@@ -61,7 +61,7 @@ end TrivialStar
 
 /-- Exact algebraic decomposition of any weight matrix into projected and complementary
 components: `W = W P + W Pᗮ` (over any ring). -/
-theorem orthogonalDecomposition {R : Type*} [Ring R] {n p : Type*} [Fintype p] [DecidableEq p]
+theorem eq_mul_add_mul_one_sub {R : Type*} [Ring R] {n p : Type*} [Fintype p] [DecidableEq p]
     (W : Matrix n p R) (P : Matrix p p R) :
     W = W * P + W * (1 - P) := by
   rw [Matrix.mul_sub, Matrix.mul_one, add_sub_cancel]

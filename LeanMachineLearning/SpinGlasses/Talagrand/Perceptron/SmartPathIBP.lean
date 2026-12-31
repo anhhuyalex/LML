@@ -5,9 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 
 /-!
 # Gaussian integration by parts on the smart path
@@ -127,7 +137,7 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
   have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
     (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F hF hFb
     (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ)) hε hεb 1 q
-    (fun x => by rw [← sq]; exact Int.units_cast_sq _)
+    (fun x => by rw [← sq]; exact Int.cast_units_sq _)
   exact hbr ▸ hbd
 
 /-- **The `E'_Y` term of Proposition 2.2.3 (Stein in the last field).** For the last field
@@ -247,7 +257,7 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
         (fun x => V'' k (smartPathField t ω x) +
           V' k (smartPathField t ω x) ^ 2) := by
   classical
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
     measurable_spin_only f
   have hstep (k : Fin M) := (isStdGaussianCoord_smartPathBase_auxiliary (N := N) (ρ := ρ) k)

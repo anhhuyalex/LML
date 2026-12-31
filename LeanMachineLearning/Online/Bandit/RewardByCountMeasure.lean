@@ -5,10 +5,15 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.Online.Bandit.ArrayProbSpace
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
+import Mathlib.Probability.Independence.InfinitePi
 
 /-! # Law of the rewards by count
 

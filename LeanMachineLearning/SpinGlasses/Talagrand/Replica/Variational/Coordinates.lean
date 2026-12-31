@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Structure
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # From pair couplings to symmetric matrices, and the existence of a maximizer of `B`

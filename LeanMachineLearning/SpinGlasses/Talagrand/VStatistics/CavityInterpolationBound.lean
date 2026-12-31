@@ -5,10 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationSpeed
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationSpeed
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 
 /-!
 # Proposition 5.5.1: the cavity interpolation bound
@@ -184,7 +196,7 @@ theorem abs_integral_integral_nuBg_sub_le_of_segment {N M : ℕ} {ι : Type*} [F
     rw [cavityFieldEnergyBg_def, cavityFieldEnergyBg_def, add_sub_add_left_eq_sub]
   have hspin : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (ι → SmartPathState N M × (Fin M → ℝ)) => fun r : ι => (b.2 r).1.1 := by fun_prop
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hseg := abs_integral_integral_pi_tilted_sub_le_of_segment (R := ι)
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

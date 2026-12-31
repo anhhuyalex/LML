@@ -5,11 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 
 /-!
 # Decoupling a Gaussian constraint from a Gibbs state
@@ -388,7 +400,7 @@ theorem integrable_and_integral_abs_mul_label_le_exp_mul (c : L → L → ℝ) :
           |f p.1 (fun r => (a (some (some r))).1) * c (π (a i).1) (π (a j).1)|
             ∂(Measure.pi fun _ : Option (Option R) => ν[p]) ∂(P.prod ρ) := by
   have hμ ω : IsProbabilityMeasure (μ.tilted (E ω)) := isProbabilityMeasure_tilted (hEi ω)
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun l : L × L => c l.1 l.2
+  obtain ⟨C, hC⟩ := Finite.exists_le fun l : L × L ↦ |c l.1 l.2|
   obtain ⟨h₁, h₂, h₃⟩ := integrable_integral_pi_tilted_comp_mul (P := P) hE hf hfi hfi₁
     (e := fun r : R => some (some r)) ((Option.some_injective _).comp (Option.some_injective _))
     (c := fun a => c (π (a i)) (π (a j))) ((measurable_of_finite fun l : L × L => c l.1 l.2).comp
@@ -662,7 +674,7 @@ private theorem exists_integrable_pair_bound (hm : ∀ i j : Option (Option R), 
   have hFi i j : Integrable (F i j) P := by
     by_cases hij : i = j
     · simp [F, hij]
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun l : L × L => q - X l.1 ⬝ᵥ X l.2
+    obtain ⟨C, hC⟩ := Finite.exists_le fun l : L × L ↦ |q - X l.1 ⬝ᵥ X l.2|
     simpa only [F, ite_eq_right hij] using
       (integrable_integral_pi_tilted_comp_mul (P := P) hE hf hfi hfi₁ (e := fun r => some (some r))
       ((Option.some_injective _).comp (Option.some_injective _))

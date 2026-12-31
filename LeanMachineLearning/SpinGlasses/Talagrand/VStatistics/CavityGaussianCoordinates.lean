@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 
 /-!
 # Gaussian coordinates of the cavity field and their coordinate lines

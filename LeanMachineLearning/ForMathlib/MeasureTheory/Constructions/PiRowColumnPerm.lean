@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Row and column permutations of an i.i.d. matrix
@@ -122,7 +123,7 @@ theorem measurePreserving_pi_pi_update_column [DecidableEq κ] (μ : Measure X)
   let P := Measure.pi fun _ : ι => μ
   have hT := measurePreserving_pi_pi_swap (fun (_ : ι) (_ : κ) => μ)
   have hT' := measurePreserving_pi_pi_swap (fun (_ : κ) (_ : ι) => μ)
-  have h := hT'.comp ((measurePreserving_update_pi (fun _ : κ => P) j).comp
+  have h := hT'.comp ((TauCeti.measurePreserving_update_prod_pi (fun _ : κ => P) j).comp
     (hT.prod (MeasurePreserving.id P)))
   convert h using 1
   funext z i l

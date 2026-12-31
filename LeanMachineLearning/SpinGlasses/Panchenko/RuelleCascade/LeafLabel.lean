@@ -5,10 +5,11 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Data.Fin.Tuple.Take
 
 /-!
 # Labels along the paths of a tree

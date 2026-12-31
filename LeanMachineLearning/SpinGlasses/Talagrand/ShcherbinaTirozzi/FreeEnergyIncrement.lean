@@ -5,13 +5,22 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 
 /-!
 # Adding a constraint to the Shcherbina--Tirozzi partition function
@@ -285,8 +294,7 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_shcherbinaTirozziCavity
     rw [hX, hY]
     rfl
   have hin (x y : ℝ^(N + 1)) : X x ⬝ᵥ X y = ((N : ℝ) + 1)⁻¹ * ⟪x, y⟫ := by
-    rw [hXX, one_mul, PiLp.inner_apply, Fin.sum_univ_castSucc]
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+    rw [hXX, one_mul, EuclideanSpace.real_inner_eq_sum_castSucc_add]
   have h := hasDerivAt_and_continuousOn_log_integral_exp_comp_measurePreserving
     (volume : Measure (ℝ^(N + 1))) hκ hB hmom hem hconf hlow X Y hXm hXb horth
     (Real.sqrt (ρ - q)) hu hu₂ hu0 hD hD₂

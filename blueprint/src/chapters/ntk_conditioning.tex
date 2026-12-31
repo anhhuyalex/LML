@@ -30,7 +30,7 @@ A real square matrix $P$ is an \emph{orthogonal projection matrix} if $P^\top=P$
 \begin{lemma}[Algebra of a projector and its complement]\label{lem:ntkcond:projectorAlgebra}
   \uses{def:ntkcond:projector}
   \lean{Matrix.orthogonalComplement_isOrthogonalProjection,
-        Matrix.mul_self_orthogonalComplement, Matrix.orthogonalDecomposition, Matrix.residual_annihilates,
+        Matrix.mul_self_orthogonalComplement, Matrix.eq_mul_add_mul_one_sub, Matrix.residual_annihilates,
         Matrix.orthogonalDecomposition_mul}
   \leanok
 \litsource{Li, proof of Lemma~2.26, (A.21), (A.22)}
@@ -205,7 +205,7 @@ A map into matrices is measurable when its entries are. Products, sums and trans
 The arguments in Chapter~\ref{chap:ntkdn} manipulate dozens of sequences that converge in probability. This section records the closure properties that are used, beyond the continuous-mapping, two-stage and measure-preserving statements of Lemma~\ref{lem:ntkdeep:probTools}. Throughout, $(\Omega,\mu)$ is a measure space and $(f_n),(g_n)$ are real-valued.
 
 \begin{lemma}[Algebra of limits in measure]\label{lem:ntkcond:mconvAlgebra}
-  \lean{MeasureTheory.tendstoInMeasure_const, MeasureTheory.tendstoInMeasure_of_tendsto, MeasureTheory.tendstoInMeasure_add,
+  \lean{MeasureTheory.tendstoInMeasure_const, Filter.Tendsto.tendstoInMeasure_const, MeasureTheory.tendstoInMeasure_add,
         MeasureTheory.tendstoInMeasure_sub, MeasureTheory.tendstoInMeasure_mul, MeasureTheory.tendstoInMeasure_sum_mul,
         MeasureTheory.tendstoInMeasure_pi, MeasureTheory.tendstoInMeasure_of_dist_le_add}
   \leanok
@@ -399,10 +399,9 @@ The matrix measure is by definition the product of one-dimensional standard Gaus
 \end{proof}
 
 \begin{theorem}[Second moment of a Gaussian quadratic form]\label{thm:ntkcond:stdQuad}
-  \uses{thm:inference-zk:quadratic-form-variance}
   \lean{NTK.integral_quadForm_sq_stdGaussian}
   \leanok
-\litsource{No source found for this form; it follows from the four-point function in Theorem~\ref{thm:inference-zk:quadratic-form-variance}}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:vanhandel:quadratic-form-normal}}
 Let $z\sim\mathcal N(0,I_N)$ and let $C$ be any real $N\times N$ matrix. Then
 \[
   \mathbb E\bigl[(z^\top Cz)^2\bigr]=(\operatorname{tr}C)^2+\operatorname{tr}(C^2)+\|C\|_F^2 .
@@ -411,11 +410,11 @@ In particular $\operatorname{Var}(z^\top Cz)=\operatorname{tr}(C^2)+\|C\|_F^2$.
 \end{theorem}
 
 \begin{proof}
-  \uses{thm:inference-zk:quadratic-form-variance}
+  \uses{thm:vanhandel:quadratic-form-normal}
   \leanok
-$(z^\top Cz)^2=\sum_{a,b,c,d}C_{ab}C_{cd}\,z_az_bz_cz_d$. By the four-point function of independent centred unit-variance coordinates with fourth moment $3$ (Isserlis' formula; Theorem~\ref{thm:inference-zk:quadratic-form-variance}) the expectation is
-$\sum C_{ab}C_{cd}(\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\delta_{bc})
-=(\sum_aC_{aa})^2+\sum_{a,b}C_{ab}^2+\sum_{a,b}C_{ab}C_{ba}$. The mean of $z^\top Cz$ is $\operatorname{tr}C$, which gives the variance.
+By Theorem~\ref{thm:vanhandel:quadratic-form-normal}, $z^\top Cz$ has mean $\operatorname{tr}C$ and variance
+$\frac12\|C+C^\top\|_F^2=\|C\|_F^2+\operatorname{tr}(C^2)$. The second moment is the square of the mean plus the variance.
+Alternatively, expand the square and apply Lemma~\ref{lem:ntkcond:coordFour} to each term.
 \end{proof}
 
 \begin{theorem}[Second moment and Chebyshev bound for the Gaussian trace form and the sandwich]\label{thm:ntkcond:sandwichVariance}
@@ -485,24 +484,21 @@ $u\cdot Wc=\sum_{i,k}u_ic_kW_{ik}$ is a centred Gaussian with variance $\sum_{i,
 \subsection{Transfer from sections to the joint law}
 
 \begin{lemma}[Section bound transfers to the joint probability]\label{lem:ntkcond:sectionTransfer}
-  \uses{thm:ntkcond:lemma226}
-  \lean{NTK.gaussianInit_measure_le_lintegral_of_section}
+  \lean{ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral, ProbabilityTheory.IndepFun.measure_prodMk_mem_eq_lintegral,
+    ProbabilityTheory.IndepFun.measure_prodMk_mem_le}
   \leanok
-\litsource{No source found for this form; it follows from the independence in Li, Lemma~2.26, and Fubini's theorem}
-Let $P\in\mathbb R^{p\times p}$ be an orthogonal projection matrix, $W\sim\mathcal N(0,1)^{\otimes n\times p}$, and $E$ a measurable subset of pairs of $n\times p$ matrices. Let $B:\mathbb R^{n\times p}\to[0,\infty]$ be measurable such that for every fixed $x$,
+\litsource{No source found for this form; it is Fubini's theorem for the law of a pair of independent variables}
+Let $Y$ and $Z$ be independent random variables on a probability space, with values in any measurable spaces, and let $E$ be a measurable set of pairs. Then
 \[
-  \Pr\bigl[(x,\,WP^\perp)\in E\bigr]\le B(x).
+  \Pr\bigl[(Y,Z)\in E\bigr]=\int\Pr\bigl[(Y(\omega),Z)\in E\bigr]\,d\Pr(\omega).
 \]
-Then
-\[
-  \Pr\bigl[(WP,\,WP^\perp)\in E\bigr]\le\mathbb E\bigl[B(WP)\bigr].
-\]
+So if $\Pr[(Y(\omega),Z)\in E]\le B(\omega)$ for almost every $\omega$, then $\Pr[(Y,Z)\in E]\le\int B\,d\Pr$, where $B$ need not be measurable. In particular, for an orthogonal projection matrix
+$P\in\mathbb R^{p\times p}$ and $W\sim\mathcal N(0,1)^{\otimes n\times p}$ this holds for $Y=WP$ and $Z=WP^\perp$, by Theorem~\ref{thm:ntkcond:lemma226}(2).
 \end{lemma}
 
 \begin{proof}
-  \uses{thm:ntkcond:lemma226}
   \leanok
-By Theorem~\ref{thm:ntkcond:lemma226}(2) the law of $(WP,WP^\perp)$ is the product of its marginals. By Tonelli, $\Pr[(WP,WP^\perp)\in E]=\int\Pr[(x,WP^\perp)\in E]\,d\mathcal L(WP)(x)\le\int B\,d\mathcal L(WP)=\mathbb E[B(WP)]$.
+The law of $(Y,Z)$ is the product of its marginals. By Tonelli's theorem $\Pr[(Y,Z)\in E]=\int\Pr[(y,Z)\in E]\,d\mathcal L(Y)(y)$, and this is the integral over $\omega$ by the change of variables $y=Y(\omega)$.
 \end{proof}
 
 \subsection{Sandwich and linear form on the residual}
@@ -526,7 +522,7 @@ Since $Q^\top=Q$, $(VQ)A(VQ)^\top=V(QAQ)V^\top$, so Theorem~\ref{thm:ntkcond:san
 \end{proof}
 
 \begin{theorem}[Conditional Chebyshev bounds]\label{thm:ntkcond:conditionalChebyshev}
-  \uses{lem:ntkcond:sectionTransfer, lem:ntkcond:sectionBounds, lem:ntkcond:measurability, lem:ntkcond:projectorNorms}
+  \uses{thm:ntkcond:lemma226, lem:ntkcond:sectionTransfer, lem:ntkcond:sectionBounds, lem:ntkcond:measurability, lem:ntkcond:projectorNorms}
   \lean{NTK.conditional_quadForm_chebyshev, NTK.conditional_quadForm_chebyshev_normalized,
         NTK.conditional_linearForm_chebyshev, NTK.conditional_linearForm_chebyshev_normalized,
         NTK.conditional_traceForm_chebyshev, NTK.conditional_measure_le_lintegral_of_section}

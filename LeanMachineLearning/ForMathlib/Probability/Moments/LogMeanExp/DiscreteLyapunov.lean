@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Lyapunov monotonicity of a finite weighted log-partition function

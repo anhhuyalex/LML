@@ -6,7 +6,7 @@ Authors: Isidoor Pinillo Esquivel
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
+import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Topology
 

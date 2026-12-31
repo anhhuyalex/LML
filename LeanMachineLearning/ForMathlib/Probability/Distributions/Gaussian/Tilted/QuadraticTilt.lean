@@ -7,12 +7,14 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Densities with a quadratic confinement

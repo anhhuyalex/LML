@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtendedEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtendedEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 
 /-!
 # The triple-kernel bound (5.77) for the interpolating system
@@ -62,7 +66,7 @@ private theorem measurable_and_exists_abs_pairTriple_le {u w w₁ : ℝ → ℝ 
       ((((x a).1 (Fin.last N) : ℤ) : ℝ) * (((x b).1 (Fin.last N) : ℤ) : ℝ) *
         (w ((x a).2 k₀) ((x a).2 k₁) * w ((x b).2 k₀) ((x b).2 k₂)))| ≤ C := by
   have := Fintype.ofFinite ι
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hs (c : ι) : Measurable fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
       (((x c).1 (Fin.last N) : ℤ) : ℝ) :=
     (measurable_of_finite fun σ : Fin (N + 1) → ℤˣ => ((σ (Fin.last N) : ℤ) : ℝ)).comp

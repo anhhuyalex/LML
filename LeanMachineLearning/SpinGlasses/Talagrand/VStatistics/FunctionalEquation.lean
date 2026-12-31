@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldDeleted
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldDeleted
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointEndpoint
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 
 /-!
 # Theorem 5.4.3: the empirical field concentrates around the fixed point

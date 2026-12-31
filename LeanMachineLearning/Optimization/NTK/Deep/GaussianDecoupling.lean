@@ -6,7 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Deep.LimitingNTK
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
+public import LeanMachineLearning.Optimization.NTK.Deep.LayerwiseNTK
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
 
 /-!
 # Deep NTK Convergence: Backward Decoupling and Theorem 2.27

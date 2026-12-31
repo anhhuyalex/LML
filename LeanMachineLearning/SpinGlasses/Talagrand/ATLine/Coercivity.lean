@@ -5,14 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStep
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # Coercivity of the two-replica bound below the de Almeida–Thouless line
@@ -329,7 +338,7 @@ private theorem integrable_integral_of_abs_le_one {F : ℝ → ℝ} (hF : Measur
 theorem integral_integral_tanh_sq_le_one (w : ℝ) :
     ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 := by
   have h1 (h : ℝ) : ‖∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1‖ ≤ 1 := by
-    simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const
+    exact norm_integral_le_of_ae_norm_le
       (μ := gaussianReal 0 1) (.of_forall fun z => Real.abs_tanh_sq_le_one (h + w * z))
   have h2 := norm_integral_le_of_norm_le_const (μ := ν) (.of_forall h1)
   rw [probReal_univ, mul_one] at h2

@@ -977,7 +977,7 @@ For fixed $j$, the map $(x,t)\mapsto x[j:=t]$ from $\prod_iE_i\times E_j$ to $\p
 \end{definition}
 
 \begin{lemma}[Resampling one coordinate]\label{lem:sg:resample}
-  \lean{MeasureTheory.measurePreserving_update_pi, MeasureTheory.integrable_update_pi,
+  \lean{TauCeti.measurePreserving_update_prod_pi, MeasureTheory.integrable_update_pi,
         MeasureTheory.integral_pi_eq_integral_update}
   \leanok
   \uses{def:sg:update}
@@ -1674,7 +1674,7 @@ mean and its variance.
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
   \lean{SpinGlasses.mixedPSpin_hasGaussianLaw, SpinGlasses.integral_mixedPSpin_eq_zero,
-        Int.abs_units_cast_le_one, Int.units_cast_sq}
+        Int.abs_units_cast_le_one, Int.cast_units_sq}
   \leanok
   \uses{lem:sg:serieslaw, thm:sg:mixedcov}
 \pansource{(1.12), (1.14), (1.15)}
@@ -2081,7 +2081,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 \end{remark}
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
-  \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
+  \lean{Finset.log_sum_exp_mono, abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
         Real.hasDerivAt_cos_mul_add_sin_mul, TauCeti.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
         ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
@@ -3819,7 +3819,7 @@ Equality in distribution always means equality of the laws on the product space 
         ProbabilityTheory.identDistrib_of_forall_finset,
         ProbabilityTheory.identDistrib_of_identDistrib_comp,
         Set.Infinite.exists_perm_finite_mapsTo,
-        Function.Injective.exists_perm_comp_eq}
+        TauCeti.exists_perm_apply_eq}
   \leanok
 \pansource{(1.84)}
 Let $(s_l)_{l\in T}$ be an exchangeable family of random variables, where $T$ is any index set.
@@ -6422,7 +6422,7 @@ If $M$ is a counting measure, this is its $(n+1)$-st largest positive point, cou
         MeasureTheory.antitone_nthLargestAtom,
         MeasureTheory.ofReal_lt_nthLargestAtom_iff,
         MeasureTheory.tsum_ite_add_one_le,
-        MeasureTheory.volume_ofReal_lt_inter_Ioi,
+        ENNReal.volume_restrict_Ioi_setOf_ofReal_lt,
         MeasureTheory.measure_Ioi_eq_iSup_add_one_div,
         MeasureTheory.tsum_nthLargestAtom}
   \leanok
@@ -9560,7 +9560,7 @@ one are $\sum_aw_a=1$. The same holds for the coordinate $*$. (4) Bound $|\Phi|$
 
 \begin{lemma}[Independent Gaussian variables, and Fubini's theorem for two independent variables]
   \label{lem:sg:gauss-coordinates}
-  \lean{ProbabilityTheory.isGaussianProcess_of_iIndepFun,
+  \lean{ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw,
         ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal,
         ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
         ProbabilityTheory.IsGaussianProcess.sum_elim_scaled,
@@ -9601,7 +9601,7 @@ $P_Z\otimes P_G$; use Fubini's theorem.
   \lean{MeasurableSpace.comap_pi,
         MeasurableSpace.comap_pi_subtype,
         MeasurableSpace.comap_pi_range,
-        ProbabilityTheory.iIndepFun.indepFun_set_of_disjoint,
+        ProbabilityTheory.iIndepFun.indepFun_set,
         ProbabilityTheory.Measure.prod_diagonal_eq_zero,
         TauCeti.measurePreserving_finThreeArrow,
         MeasureTheory.measurePreserving_prod_regroup,
@@ -9798,15 +9798,26 @@ where $\delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)}$.
 For a model with the covariance function $\xi$ one takes $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$, and writes $\mathscr P(\zeta,q)$.
 \end{definition}
 
-\begin{lemma}[Two properties of the recursion]\label{lem:sg:parisi-recursion-properties}
-  \lean{SpinGlasses.lipschitzWith_parisiRecursion, SpinGlasses.parisiRecursion_id}
+\begin{lemma}[Properties of the recursion]\label{lem:sg:parisi-recursion-properties}
+  \lean{SpinGlasses.lipschitzWith_parisiRecursion, SpinGlasses.parisiRecursion_id,
+        ProbabilityTheory.logMeanExp_comp_add_linear_gaussianReal,
+        ProbabilityTheory.integral_tilted_add_linear_gaussianReal,
+        SpinGlasses.parisiRecursion_add_affine,
+        SpinGlasses.parisiRecursionMean_terminal_add_affine,
+        SpinGlasses.parisiRecursionMean_sq_parisiRecursionMean_add_affine}
   \leanok
   \uses{def:sg:parisi-functional}
-\pansource{proof of Lemma~3.1}
+\pansource{proof of Lemma~3.1, for (1) and (2)}
+\litsource{No source found for the form in (3); it is the change of the mean of a Gaussian variable under an exponential tilt, applied at every level}
 Let $\zeta_0,\dots,\zeta_{r-1}$ be real numbers.
 \begin{enumerate}
 \item If $f$ is Lipschitz with the constant $K$, then $\mathcal P_{\zeta,\delta}f$ is Lipschitz with the constant $K$.
 \item If $f(x)=x$, then $\mathcal P_{\zeta,\delta}f(x)=x+\frac12\sum_{p<r}\zeta_p\delta_p^2$.
+\item Let $f$ be measurable with $|f(x)|\le C(1+|x|)$, let $a\in\mathbb R$, and let $c\in\mathbb R$, and put $f_a(x)=f(x)+ax+c$ and $S=\sum_{p<r}\zeta_p\delta_p^2$. Then
+\[
+ \mathcal P_{\zeta,\delta}f_a(x)=\mathcal P_{\zeta,\delta}f(x+aS)+ax+\tfrac12a^2S+c .
+\]
+Let $X_0=x,X_1,\dots,X_r$ be the Markov chain of the recursion: its step at the level $l$ is the Gaussian step, tilted by $\zeta_l$ times the function at the level $l+1$. Replacing $f$ by $f_a$ also only shifts the starting point of the chain in the mean of $A(X_r)$, from $x$ to $x+aS$, for every function $A$. The same holds for the mean of the square of the conditional mean of $A(X_r)$ given the first $p$ steps.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -9819,6 +9830,8 @@ $f_l(x)\le f_l(y)+K|x-y|$; for $\zeta_l<0$ the exponential inequality and the di
  f_l(x)=\frac1{\zeta_l}\log\mathbb E\,e^{\zeta_l(x+\delta_l\eta+c)}=x+c+\frac1{\zeta_l}\cdot\frac{\zeta_l^2\delta_l^2}2=x+c+\frac12\zeta_l\delta_l^2
 \]
 if $\zeta_l\ne0$, and $f_l(x)=x+c$ if $\zeta_l=0$.
+
+(3) By induction on the number of levels. For a standard Gaussian variable $\eta$ and $t\in\mathbb R$ one has $\mathbb E\,e^{t\eta}G(\eta)=e^{t^2/2}\,\mathbb E\,G(\eta+t)$. With $t=\zeta_la\delta_l$, the linear term $a\delta_l\eta$ in the step at the level $l$ shifts the starting point by $a\zeta_l\delta_l^2$ and adds $\frac12a^2\zeta_l\delta_l^2$. For $\zeta_l=0$ it has the mean $0$. The formula for $G$ also gives the tilted means at each step. Item (2) is the case $f=0$, $a=1$; the formal proof of (2) uses this.
 \end{proof}
 
 \begin{theorem}[The recursion as a free energy of the cascade]\label{thm:sg:parisi-recursion-cascade}
@@ -10189,6 +10202,7 @@ If $I=0$, then $\Delta=0$ almost surely, and a point with $A(x)\le\mathbb EA$ wi
 \begin{lemma}[Monomials suffice for the Ghirlanda--Guerra identities]\label{lem:sg:gg-moment-criterion}
   \lean{MeasureTheory.exists_continuousLinearMap_eq_integral_mul_comp,
         MeasureTheory.Measure.ext_of_integral_eq_of_dense_span,
+        ProbabilityTheory.exists_continuousLinearMap_eq_ghirlandaGuerra_defect,
         ProbabilityTheory.ghirlandaGuerra_of_integral_prod_pow_mul_pow,
         ProbabilityTheory.ghirlandaGuerra_of_dense_span_pow,
         ProbabilityTheory.integral_prod_pow_mul_pow_eq_of_tendsto,
@@ -10732,7 +10746,7 @@ a law on $[0,1]$. Such a law is called a \emph{discrete order parameter}. The se
   \leanok
   \uses{thm:sg:gram13-book}
 \pansource{Theorem~1.3 applied conditionally on $G$, as in (3.85) and (3.86)}
-Let $\mathcal X$ be a metrizable space with a countable base, $C:\mathcal X\to\mathbb R$ continuous, $v\ge0$, and $\phi>0$ a continuous function on $\mathbb R$ such that $\phi(x)$ and $\phi(x)^{-1}$ are at most a constant times $e^{|x|}$. There is a
+Let $\mathcal X$ be a metrizable space with a countable base, $C:\mathcal X\to\mathbb R$ continuous, $v\ge0$, and $\phi>0$ a continuous function on $\mathbb R$ such that $\phi(x)$ and $\phi(x)^{-1}$ are at most a constant times $e^{c|x|}$ for some $c\in\mathbb R$. There is a
 continuous function $\Phi$ on the laws of arrays with entries in $\mathcal X$ such that the following holds. Let $G$ be a random probability measure on a measurable space $S$ with a measurable overlap $q:S\times S\to\mathcal X$. Let $g$ be a jointly measurable centered Gaussian process on $S$, independent of $G$, with
 \[
  \mathbb Eg_sg_t=C(q(s,t)),\qquad\mathbb Eg_s^2\le v .
@@ -10744,12 +10758,14 @@ Let $\Lambda$ be the law of $(q(\sigma^l,\sigma^{l'}))_{l,l'}$ for a sample $\si
 \end{theorem}
 \begin{proof}
   \leanok
-Theorem~1.3 of the book, in the form for a general function $\phi$, gives for every $n$ a number $m$ and a bounded continuous function $F_n$ of the overlaps of $m$ replicas that depend only on $C$, $v$, $\phi$ and $n$, with
+Let first $c=1$. Theorem~1.3 of the book, in the form for a general function $\phi$, gives for every $n$ a number $m$ and a bounded continuous function $F_n$ of the overlaps of $m$ replicas that depend only on $C$, $v$, $\phi$ and $n$, with
 \[
  \Big|\mathbb E_g\log\int\phi(g_s)\,dG(s)-\big\langle F_n\big((q(\sigma^l,\sigma^{l'}))_{l,l'\le m}\big)\big\rangle\Big|\le\frac1{n+1}
 \]
 for every fixed measure $G$. Average over $G$: the left side of the statement differs from $\Phi_n(\Lambda)=\int F_n\,d\Lambda$ by at most $1/(n+1)$, and $\Phi_n$ is continuous in $\Lambda$. The functions $\Phi_n$ converge uniformly on the laws that occur. So the
 value is determined by $\Lambda$, it depends continuously on $\Lambda$, and it extends to a continuous function on all laws.
+
+For general $c$ put $d=\max(c,1)$ and apply this to the function $x\mapsto\phi(x/d)$, the field $dg$ and the covariance function $d^2C$.
 \end{proof}
 
 \begin{theorem}[One functional for the increments and for the Parisi functional]\label{thm:sg:parisi-law-functional}
@@ -11189,23 +11205,151 @@ Theorem~\ref{thm:sg:covariance-derivative-limit}, and $\eta$ is continuous on $[
 
 \subsection{Identities without a perturbation}
 
+\begin{theorem}[An observable lies between the one-sided derivatives of the limiting free energy]\label{thm:sg:observable-near-derivative}
+  \lean{ProbabilityTheory.mul_integral_max_zero_le_log_two_add_max_cgf,
+        ProbabilityTheory.mul_integral_integral_max_sub_count_tilted_le,
+        ProbabilityTheory.tendsto_integral_integral_max_div_sub_of_hasDerivWithinAt_Ioi,
+        ProbabilityTheory.tendsto_integral_integral_max_sub_div_of_hasDerivWithinAt_Iio,
+        ProbabilityTheory.tendsto_integral_integral_abs_div_sub_of_hasDerivAt,
+        ProbabilityTheory.exists_convexOn_tendsto_integral_log_sum_exp_div,
+        ProbabilityTheory.exists_subseq_convexOn_tendsto_integral_log_sum_exp_div,
+        ProbabilityTheory.abs_integral_log_sum_exp_add_mul_sub_le}
+  \leanok
+  \uses{thm:sg-tal:coupled-calculus}
+\litsource{No source found for this form. The case of a differentiable limit and a Gaussian term of the energy is Theorem~3.8 of Panchenko's book, Theorem~\ref{thm:sg:concentration-differentiability}; (3) and (4) are standard compactness arguments. Prepared for the lower bound of Remark~\ref{rem:pp:teacher-labels}}
+Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$. Put $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$, and let $\langle\cdot\rangle$ be the Gibbs average with the energy $X_i+tb_i$.
+\begin{enumerate}
+\item For every $i$, every number $m$ and every $y\ge0$,
+\[
+ y\,\mathbb E\langle(b_i-m)^+\rangle\le\log2+\big(\mathbb E\varphi_{i,t+y}-\mathbb E\varphi_{i,t}-ym\big)^+
+ +\mathbb E|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+\mathbb E|\varphi_{i,t}-\mathbb E\varphi_{i,t}| .
+\]
+\item Let $n_i\to\infty$ along a filter, and let $p$ be a function on $\mathbb R$. Suppose that for every $x$ in a neighborhood of $t$
+\[
+ \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0 .
+\]
+If $p$ has the left derivative $d_-$ and the right derivative $d_+$ at $t$, then
+\[
+ \mathbb E\Big\langle\Big(\frac{b_i}{n_i}-d_+\Big)^+\Big\rangle\to0,\qquad\mathbb E\Big\langle\Big(d_--\frac{b_i}{n_i}\Big)^+\Big\rangle\to0 .
+\]
+For the first limit the hypotheses are needed only for $x\ge t$, and for the second only for $x\le t$. If $p$ is differentiable at $t$, then $\mathbb E\langle|b_i/n_i-p'(t)|\rangle\to0$.
+\item Let the filter be an ultrafilter, and suppose that eventually $n_i>0$, $|b_i|\le Cn_i$ and $|\mathbb E\varphi_{i,0}|\le Kn_i$. Then there is a convex function $p:\mathbb R\to\mathbb R$ with $\mathbb E\varphi_{i,x}/n_i\to p(x)$ for every $x$.
+\item Under the same bounds for every $i\in\mathbb N$ there is a subsequence along which $\mathbb E\varphi_{i,x}/n_i$ converges for every $x$ to a convex function $p$. The subsequence does not depend on $x$.
+\end{enumerate}
+A convex function on $\mathbb R$ has one-sided derivatives everywhere, and it is differentiable at all but countably many points. The exceptional points depend on $p$ only. A change of $X_i$ by $o(n_i)$ does not change $p$, so the same $t$ can be used for all such changes.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Fix the randomness and put $x^+=\max(x,0)$. Since $e^{y(b-m)^+}\le1+e^{y(b-m)}$, Jensen's inequality gives
+\[
+ y\langle(b_i-m)^+\rangle\le\log\big(1+\langle e^{y(b_i-m)}\rangle\big)\le\log2+\big(\log\langle e^{y(b_i-m)}\rangle\big)^+ ,
+\]
+and $\log\langle e^{y(b_i-m)}\rangle=\varphi_{i,t+y}-\varphi_{i,t}-ym$. Replace the two free energies by their means and take the mean.
+
+(2) Take $m=n_id_+$ in (1), divide by $yn_i$, and let $i$ go to the limit:
+\[
+ \limsup_i\mathbb E\Big\langle\Big(\frac{b_i}{n_i}-d_+\Big)^+\Big\rangle\le\Big(\frac{p(t+y)-p(t)}y-d_+\Big)^+ .
+\]
+The right side tends to $0$ for $y\downarrow0$. The second limit is the first one for $-b_i$ and $-t$. The last claim is the sum of the two.
+
+(3) We have $|\mathbb E\varphi_{i,x}-\mathbb E\varphi_{i,x'}|\le Cn_i|x-x'|$, so $\mathbb E\varphi_{i,x}/n_i$ is eventually in the compact interval $[-(K+|x|C),K+|x|C]$ and converges along the ultrafilter. A pointwise limit of convex functions is convex (Theorem~\ref{thm:sg-tal:coupled-calculus}).
+
+(4) The functions $x\mapsto\mathbb E\varphi_{i,x}/n_i$ are Lipschitz with the constant $C$ and bounded at $0$. Use the theorem of Arzel\`a and Ascoli.
+\end{proof}
+
+\begin{theorem}[An observable is exponentially concentrated at the derivative of the limiting free energy]\label{thm:sg:observable-exponential-concentration}
+  \lean{ProbabilityTheory.exists_slope_add_rate_le,
+        ProbabilityTheory.measureReal_le_exp_neg_of_cgf_le,
+        ProbabilityTheory.exists_tendsto_measure_exp_neg_lt_measureReal_of_hasDerivWithinAt_Ioi,
+        ProbabilityTheory.exists_tendsto_measure_card_mul_exp_neg_lt_measureReal_iUnion,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_measureReal_of_hasDerivWithinAt,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_measureReal_abs_of_hasDerivAt,
+        ProbabilityTheory.exists_tendsto_measure_card_mul_exp_neg_lt_exists_abs_of_hasDerivAt,
+        ProbabilityTheory.tendsto_measure_add_lt_cgf_count_tilted,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_of_hasDerivWithinAt,
+        ProbabilityTheory.exists_tendsto_measure_two_mul_exp_neg_lt_count_tilted_abs_of_hasDerivAt}
+  \leanok
+  \uses{thm:sg:observable-near-derivative}
+\litsource{No source found for this form with random measures. For measures that are not random it is a part of the upper bound of the G\"artner--Ellis theorem, Dembo and Zeitouni, Section~2.3}
+\begin{enumerate}
+\item Let $\nu_i$ be random finite measures, let $b_i$ be random functions, and let $n_i\ge0$ along a filter. Let $\Lambda$ be a function with $\Lambda(0)=0$, the left derivative $d_-$ and the right derivative $d_+$ at $0$. Suppose that for every $y$ near $0$ the functions $e^{yb_i}$ are $\nu_i$-integrable, and that for every $\delta>0$
+\[
+ \mathbb P\Big(\log\int e^{yb_i}\,d\nu_i>n_i\big(\Lambda(y)+\delta\big)\Big)\to0 .
+\]
+Then for every $\varepsilon>0$ there is a number $c>0$, which is not random, with
+\[
+ \mathbb P\Big(\nu_i\big\{b_i\le n_i(d_--\varepsilon)\text{ or }b_i\ge n_i(d_++\varepsilon)\big\}\le2e^{-cn_i}\Big)\to1 .
+\]
+If $\Lambda$ has the derivative $d$ at $0$, the set is $\{|b_i-n_id|\ge n_i\varepsilon\}$. If $\Lambda$ has only the right derivative $d_+$ at $0$, and the hypotheses hold for small $y>0$, then $\mathbb P(\nu_i(b_i\ge n_i(d_++\varepsilon))\le e^{-cn_i})\to1$.
+\item Let $b_i^k$, for $k$ in a finite set $K$, satisfy the hypotheses of (1) with functions $\Lambda^k$ that have the derivatives $d^k$ at $0$. Then for every $\varepsilon>0$ there is one number $c>0$ with
+\[
+ \mathbb P\Big(\nu_i\big\{|b_i^k-n_id^k|\ge n_i\varepsilon\text{ for some }k\in K\big\}\le2|K|e^{-cn_i}\Big)\to1 .
+\]
+\item Let $X_i,b_i,\varphi_{i,x}$ and $\langle\cdot\rangle$ be as in Theorem~\ref{thm:sg:observable-near-derivative}, and let $n_i>0$. Under the hypotheses of part (2) of that theorem for every $x$ near $t$, let $p$ have the left derivative $d_-$ and the right derivative $d_+$ at $t$. Then for every $\varepsilon>0$ there is a number $c>0$ such that
+\[
+ \mathbb P\Big(\big\langle\mathbf 1\{b_i/n_i\le d_--\varepsilon\text{ or }b_i/n_i\ge d_++\varepsilon\}\big\rangle\le2e^{-cn_i}\Big)\to1 .
+\]
+If $p$ is differentiable at $t$, the set is $\{|b_i/n_i-p'(t)|\ge\varepsilon\}$.
+\end{enumerate}
+Almost sure convergence of the free energies is not needed. The probability of the exceptional event need not be exponentially small, because the hypotheses contain no rate for the fluctuations of the free energy.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Since $\Lambda(y)/y\to d_+$ for $y\downarrow0$, there are $y>0$ and $c>0$ with $\Lambda(y)+2c\le y(d_++\varepsilon)$. On the event $\log\int e^{yb_i}d\nu_i\le n_i(\Lambda(y)+c)$ the exponential Chebyshev inequality gives
+\[
+ \nu_i\big(b_i\ge n_i(d_++\varepsilon)\big)\le\exp\big(-yn_i(d_++\varepsilon)+n_i(\Lambda(y)+c)\big)\le e^{-cn_i} .
+\]
+The probability of this event tends to $1$. The lower tail is the upper tail for $-b_i$. Only one slope on each side is used. Take the smaller one of the two rates.
+
+(2) Take the smallest of the rates in (1) for the observables $b_i^k$. If the union of the sets has a mass of more than $2|K|e^{-cn_i}$, then for some $k$ the set for $b_i^k$ has a mass of more than $2e^{-cn_i}$. Finitely many events whose probabilities tend to $0$ have a union whose probability tends to $0$.
+
+(3) For the Gibbs measure at $t$, $\log\langle e^{yb_i}\rangle=\varphi_{i,t+y}-\varphi_{i,t}$. Put $\Lambda(y)=p(t+y)-p(t)$. Eventually the difference of the means is at most $n_i(\Lambda(y)+\delta/2)$. So the event in (1) implies that $|\varphi_{i,t+y}-\mathbb E\varphi_{i,t+y}|+|\varphi_{i,t}-\mathbb E\varphi_{i,t}|\ge n_i\delta/2$, and Markov's inequality bounds its probability.
+\end{proof}
+
+\begin{theorem}[A penalty is small on average over dyadic strengths]\label{thm:sg:dyadic-penalty}
+  \lean{ProbabilityTheory.sum_integral_integral_count_tilted_two_pow_mul_le,
+        ProbabilityTheory.sq_sub_le_two_mul_integral_integral_add}
+  \leanok
+\litsource{No source found for this form; for each strength it is Jensen's inequality}
+Let $X$ be a random energy on a finite set $S$ such that $\log\sum_\sigma e^{X(\sigma)}$ is integrable, and let $D$ be a random function on $S$ with integrable values. Let $\langle\cdot\rangle_a$ be the Gibbs average for the energy $X-aD$, and let $\varphi(a)=\mathbb E\log\sum_\sigma e^{X(\sigma)-aD(\sigma)}$. Then for every $J\ge0$
+\[
+ \sum_{j<J}\mathbb E\big\langle2^{j+1}D\big\rangle_{2^{j+1}}\le2\big(\varphi(1)-\varphi(2^J)\big) .
+\]
+For an observable $D$ and numbers $m$ and $x$, every random Gibbs average satisfies $(m-x)^2\le2\,\mathbb E\langle(D-m)^2\rangle+2\,\mathbb E\langle(D-x)^2\rangle$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Jensen's inequality, $a'\,\mathbb E\langle D\rangle_{2a'}\le\varphi(a')-\varphi(2a')$ for every $a'$. Take $a'=2^j$, multiply by $2$ and sum over $j$: the right sides telescope. The second claim is the mean of the inequality $(m-x)^2\le2(D-m)^2+2(D-x)^2$.
+\end{proof}
+
+\begin{remark}[Every parameter, with an exponential rate]\label{rem:sg:observable-every-parameter}
+Theorem~\ref{thm:sg:observable-near-derivative}(2) holds for every $t$, but only in the mean. Theorem~\ref{thm:sg:observable-exponential-concentration}(3) has an exponential rate, and it also holds for every $t$: the limit $p$ is convex, so it has one-sided derivatives $p'(t-)\le p'(t+)$.
+
+\emph{Consequences.} If $p$ is differentiable at $t$, the interval shrinks to the point $p'(t)$ as $\varepsilon\to0$, and $b_i/n_i$ concentrates there. Two systems whose free energies differ by $o(n_i)$ in probability, for every parameter near $t$, have the same $p$, so their observables are close to the same interval.
+
+\emph{The interval cannot be shortened in general.} Let $\sigma\in\{-1,1\}^N$ have the energy $N(\beta R^2/2+tR)$ with $R=N^{-1}\sum_i\sigma_i$ and $\beta>1$, let $b=NR$, and let $m_*>0$ solve $m_*=\tanh(\beta m_*)$. At $t=0$ the one-sided derivatives are $\pm m_*$. By symmetry, $R$ is close to $m_*$ and to $-m_*$ with Gibbs weights that tend to $\frac12$. If $p$ is not differentiable at $t$, the observable can still concentrate, because terms of the order $o(n_i)$ in the energy can select one of the end points.
+
+The example is not formalized.
+\end{remark}
+
 \begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
-  \lean{HasDerivAt.tendsto_inv_smul_second_difference,
-        tendsto_zero_of_mul_le_second_difference,
+  \lean{MeasureTheory.integral_integral_abs_sub_integral_count_tilted_le,
         ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
+        ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted_of_affine,
+        MeasureTheory.integral_norm_sub_integral_le_two_mul,
         ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
         SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt}
   \leanok
-  \uses{thm:sg:observable-concentration, thm:sg:gg-defect, thm:sg:feconc-general, thm:sg:covariance-path}
+  \uses{thm:sg:observable-near-derivative, thm:sg:gg-defect, thm:sg:feconc-general, thm:sg:covariance-path}
 \pansource{Theorem~3.8, (3.100), and Corollary~3.2, (3.101)}
 Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differentiable at $t$.
 \begin{enumerate}
-\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x\in\mathbb R$
+\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x$ in a neighborhood of $t$
 \[
  \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
 \]
-then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
-\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
+then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$. For the first condition it is enough that $(\mathbb E\varphi_{i,x}-c_i-xd_i)/n_i\to p(x)$ for some numbers $c_i$, $d_i$.
+\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$ near $t$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
 \[
  \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
 \]
@@ -11218,15 +11362,11 @@ covariances $D_i+t^2n_iC_i$, all functions $\Phi_i$ of $n$ replicas with $|\Phi_
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $\Delta_i$ be the quantity in the conclusion and $F_i(x)=\mathbb E\varphi_{i,x}/n_i$. For every $y>0$ Theorem~\ref{thm:sg:observable-concentration}(1), divided by $n_i$, gives
+(1) The mean distance of a random variable to its mean is at most twice its mean distance to any number $c$. Take $c=n_ip'(t)$ and use Theorem~\ref{thm:sg:observable-near-derivative}(2):
 \[
- y\,\Delta_i\le F_i(t+y)+F_i(t-y)-2F_i(t)+o(1),
+ n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\le2\,\mathbb E\Big\langle\Big|\frac{b_i}{n_i}-p'(t)\Big|\Big\rangle\to0 .
 \]
-where the error contains $\log2/n_i$ and the three fluctuations at $t-y,t,t+y$. Let $i$ go to the limit and divide by $y$:
-\[
- \limsup_i\Delta_i\le\frac{p(t+y)+p(t-y)-2p(t)}y .
-\]
-The right side tends to zero for $y\downarrow0$, because $p$ is differentiable at $t$.
+The book bounds the fluctuations for the Gibbs measure by the second difference of the free energy, and then the fluctuations of the Gibbs mean by convexity.
 
 (2) Take $b_i=\sqrt{n_i}\,g_i$ in (1). By Theorem~\ref{thm:sg:feconc-general} the fluctuations satisfy $\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|\le((\kappa+x^2)n_i)^{1/2}=o(n_i)$.
 
@@ -11236,7 +11376,9 @@ $\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2
 
 \begin{lemma}[Convergence of overlap arrays from moments]\label{lem:sg:gg-moment-convergence}
   \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq,
-        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw}
+        ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_dense_span,
+        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw,
+        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw_of_dense_span}
   \leanok
   \uses{lem:sg:gg-moment-criterion, thm:sg:gg-uniqueness, lem:sg:gg-weak-limit, thm:sg:asymptotic-overlap}
 \pansource{proofs of Corollaries~3.1 and~3.3}
@@ -11245,11 +11387,12 @@ Let $T\subseteq\{0,1,2,\dots\}$ be such that the span of the functions $x^p$, $p
 \item If two laws in $\mathcal G_1$ give the same value to $\mathbb ER_{1,2}^p$ for all $p\in T$, $p\ne0$, then they are equal.
 \item Let $\Lambda_i$ be laws of exchangeable positive semidefinite arrays with the diagonal $1$. For every $p\in T$, $p\ne0$, let $\mathbb E_{\Lambda_i}R_{1,2}^p$ converge to a number $M_p$, and let the difference of the two sides of the identity ($*$) of Lemma~\ref{lem:sg:gg-moment-criterion} under $\Lambda_i$ tend to zero for all $n$, $j$ and monomials $f$. Then $\Lambda_i$
 converges weakly to a law $\Gamma\in\mathcal G_1$, and $\mathbb E_\Gamma R_{1,2}^p=M_p$ for $p\in T$, $p\ne0$.
+\item Both statements are true with any set $\mathcal D\subseteq C([-1,1])$ in the place of the powers $x^p$, $p\in T$, $p\ne0$, if $\mathcal D$ and the constant $1$ have a dense span.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The moments determine the law of $R_{1,2}$ on $[-1,1]$, because the span is dense. This law determines the law of the array (Theorem~\ref{thm:sg:gg-uniqueness} in the form of Lemma~\ref{lem:sg:gg-weak-limit}(2)). (2) The laws $\Lambda_i$ are in a compact set. Every limit point is in $\mathcal G_1$ by Lemma~\ref{lem:sg:gg-moment-criterion} and has the moments $M_p$. By (1) there is only one limit point.
+(1) The moments determine the law of $R_{1,2}$ on $[-1,1]$, because the span is dense. This law determines the law of the array (Theorem~\ref{thm:sg:gg-uniqueness} in the form of Lemma~\ref{lem:sg:gg-weak-limit}(2)). (2) The laws $\Lambda_i$ are in a compact set. Every limit point is in $\mathcal G_1$ by Lemma~\ref{lem:sg:gg-moment-criterion} and has the moments $M_p$. By (1) there is only one limit point. (3) For a fixed monomial $f$ the difference of the two sides of ($*$), with $\psi(x)$ in the place of $x^p$, is a linear function of $\psi$ with a norm of at most $2n+1$, and it is zero for constants. So convergence for $\psi\in\mathcal D$ implies convergence for all $\psi$.
 \end{proof}
 
 \subsection{Convergence of the overlap array}
@@ -11436,20 +11579,20 @@ Let $\eta$ be a finite nonzero measure on a measurable space $S$.
 \begin{enumerate}
 \item Let $F_1,\dots,F_m$ be Hilbert spaces, $a_k:S\to F_k$ measurable with $\|a_k\|\le A_k$ almost everywhere, and $(x_k)$, $(y_k)$ as in Theorem~\ref{thm:sg:lindeberg}. Then
 \[
- \Big|\mathbb E\log\int e^{\sum_k\langle x_k,a_k(\sigma)\rangle}d\eta(\sigma)-\mathbb E\log\int e^{\sum_k\langle y_k,a_k(\sigma)\rangle}d\eta(\sigma)\Big|\le\sum_{k\le m}\frac{A_k^3}3\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
+ \Big|\mathbb E\log\int e^{\sum_k\langle x_k,a_k(\sigma)\rangle}d\eta(\sigma)-\mathbb E\log\int e^{\sum_k\langle y_k,a_k(\sigma)\rangle}d\eta(\sigma)\Big|\le\sum_{k\le m}\frac{A_k^3}6\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
 \]
-\item Let $F_k=\mathbb R$, $\mathbb Ex_k=0$, $\mathbb Ex_k^2=1$, and let $y_k$ be standard Gaussian. Then the right side can be replaced by $\sum_kA_k^3\,\mathbb E|x_k|^3$.
+\item Let $F_k=\mathbb R$, $\mathbb Ex_k=0$, $\mathbb Ex_k^2=1$, and let $y_k$ be standard Gaussian. Then the right side can be replaced by $\sum_k\frac{A_k^3}6(\mathbb E|x_k|^3+2)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) Fix all blocks except $u\in F_k$, and let $\nu$ be the Gibbs measure on $S$ for $u=0$. As a function of $u$ the log-partition function is a constant plus the logarithm of $\int e^{\langle u,a_k\rangle}d\nu$. Apply Lemma~\ref{lem:sg:cgf-expansion} to $Y=\langle u/\|u\|,a_k\rangle$, $|Y|\le A_k$, and the parameter $\|u\|$:
 \[
- \Big|\log\int e^{\langle u,a_k\rangle}d\nu-\int\langle u,a_k\rangle\,d\nu-\frac12\mathrm{Var}_\nu\langle u,a_k\rangle\Big|\le\frac{A_k^3}3\|u\|^3 .
+ \Big|\log\int e^{\langle u,a_k\rangle}d\nu-\int\langle u,a_k\rangle\,d\nu-\frac12\mathrm{Var}_\nu\langle u,a_k\rangle\Big|\le\frac{A_k^3}6\|u\|^3 .
 \]
-The second and third terms are a linear and a quadratic function of $u$. So Theorem~\ref{thm:sg:lindeberg}(1) applies with $C_k=A_k^3/3$. The log-partition function is Lipschitz in the $x_k$, hence integrable.
+The second and third terms are a linear and a quadratic function of $u$. So Theorem~\ref{thm:sg:lindeberg}(1) applies with $C_k=A_k^3/6$. The log-partition function is Lipschitz in the $x_k$, hence integrable.
 
-(2) For a standard Gaussian variable $\mathbb E|y_k|^3=2\sqrt{2/\pi}\le2$, and $\mathbb E|x_k|^3\ge(\mathbb Ex_k^2)^{3/2}=1$. So $\frac13(\mathbb E|x_k|^3+\mathbb E|y_k|^3)\le\mathbb E|x_k|^3$.
+(2) For a standard Gaussian variable $\mathbb E|y_k|^3=2\sqrt{2/\pi}\le2$.
 \end{proof}
 
 \begin{theorem}[Theorem 3.9: universality of the free energy]\label{thm:sg:disorder-universality}
@@ -11461,23 +11604,23 @@ The second and third terms are a linear and a quadratic function of $u$. So Theo
 \pansource{Theorem~3.9, (3.121)}
 Let the disorder variables be independent, with mean zero, variance one and third absolute moments at most $M$. They need not have the same law.
 \begin{enumerate}
-\item Let $H(\sigma)=\sum_kX_ka_k(\sigma)$ be a finite sum on a finite set $S$, with disorder variables $X_k$ and $|a_k|\le A_k$, and let $c\ge0$. If the $X_k$ are replaced by independent standard Gaussian variables, then $c\,\mathbb E\log\sum_\sigma e^{H(\sigma)}$ changes by at most $Mc\sum_kA_k^3$.
+\item Let $H(\sigma)=\sum_kX_ka_k(\sigma)$ be a finite sum on a finite set $S$, with disorder variables $X_k$ and $|a_k|\le A_k$, and let $c\ge0$. If the $X_k$ are replaced by independent standard Gaussian variables, then $c\,\mathbb E\log\sum_\sigma e^{H(\sigma)}$ changes by at most $\frac M2c\sum_kA_k^3$.
 \item For $\beta\in\mathbb R$, $N\ge1$ and the Hamiltonian $H_N(\sigma)=N^{-1/2}\sum_{i,j\le N}x_{ij}\sigma_i\sigma_j$ let $F_N$ and $F_N^g$ be the free energies $N^{-1}\mathbb E\log\sum_\sigma e^{\beta H_N(\sigma)}$ for the disorder $x_{ij}$ and for Gaussian disorder. Then
 \[
- |F_N-F_N^g|\le\frac{|\beta|^3M}{\sqrt N}.
+ |F_N-F_N^g|\le\frac{|\beta|^3M}{2\sqrt N}.
 \]
 \item For a finite set $J\subseteq\{1,2,\dots\}$ and the Hamiltonian
 \[
  H_N(\sigma)=\sum_{p\in J}\frac{\beta_p}{N^{(p-1)/2}}\sum_{i_1,\dots,i_p\le N}x_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}
 \]
-the free energy changes by at most $M\sum_{p\in J}|\beta_p|^3N^{-(p-1)/2}$ if the disorder is replaced by Gaussian disorder.
+the free energy changes by at most $\frac M2\sum_{p\in J}|\beta_p|^3N^{-(p-1)/2}$ if the disorder is replaced by Gaussian disorder.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure on $S$. (2) There are $N^2$ variables, and $A_{ij}=|\beta|N^{-1/2}$. With $c=N^{-1}$,
+(1) is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure on $S$, because $\mathbb E|X_k|^3\ge(\mathbb EX_k^2)^{3/2}=1$ gives $\frac16(\mathbb E|X_k|^3+2)\le\frac M2$. (2) There are $N^2$ variables, and $A_{ij}=|\beta|N^{-1/2}$. With $c=N^{-1}$,
 \[
- \frac MN\cdot N^2\cdot\frac{|\beta|^3}{N^{3/2}}=\frac{|\beta|^3M}{\sqrt N}.
+ \frac M{2N}\cdot N^2\cdot\frac{|\beta|^3}{N^{3/2}}=\frac{|\beta|^3M}{2\sqrt N}.
 \]
 (3) The order $p$ has $N^p$ variables with $A=|\beta_p|N^{-(p-1)/2}$, and $N^{-1}N^pN^{-3(p-1)/2}=N^{-(p-1)/2}$.
 \end{proof}
@@ -11502,14 +11645,14 @@ where $\xi(x)=\sum_{p\ge1}c_px^p$, $c_p\ge0$, $\sum_ppc_p<\infty$. Then $N^{-1}\
 \end{theorem}
 \begin{proof}
   \leanok
-(1) With Gaussian disorder the Hamiltonian is a centered Gaussian field with the covariance $N\xi(R)$, and Theorem~\ref{thm:sg:parisi-formula}(1) applies. The difference is at most $MN^{-1}\sum_kA_{N,k}^3\to0$ by Theorem~\ref{thm:sg:disorder-universality}(1). (2) The bounds in Theorem~\ref{thm:sg:disorder-universality} tend to zero. For random signs $\mathbb E|x|^3=1$.
+(1) With Gaussian disorder the Hamiltonian is a centered Gaussian field with the covariance $N\xi(R)$, and Theorem~\ref{thm:sg:parisi-formula}(1) applies. The difference is at most $\frac M2N^{-1}\sum_kA_{N,k}^3\to0$ by Theorem~\ref{thm:sg:disorder-universality}(1). (2) The bounds in Theorem~\ref{thm:sg:disorder-universality} tend to zero. For random signs $\mathbb E|x|^3=1$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~3.8]\label{rem:sg:disorder-universality-comparison}
 \pansource{Theorem~3.9, Lemma~3.7}
 \emph{What the book states.} For i.i.d.\ $x_{ij}$ with mean zero, variance one and a finite third moment, $|F_N(1)-F_N(0)|\le3\beta^3\,\mathbb E|x_{11}|^3/\sqrt N$. The mixed models are mentioned without a statement.
 
-\emph{What Lean proves.} The constant is $1$ instead of $3$. The variables need not have the same law. The result is also proved for all finite mixtures of $p$-spin interactions, and for Hamiltonians on any finite set that are linear in the disorder.
+\emph{What Lean proves.} The constant is $\frac12$ instead of $3$. The variables need not have the same law. The result is also proved for all finite mixtures of $p$-spin interactions, and for Hamiltonians on any finite set that are linear in the disorder.
 
 \emph{Sign of $\beta$ (line 3927).} The right side of (3.121) is negative for $\beta<0$. It must contain $|\beta|^3$, or $\beta\ge0$ must be assumed.
 
@@ -11586,6 +11729,7 @@ The same holds for functions on a normed space, with the second derivative as a 
         ProbabilityTheory.hasDerivAt_integral_tilted_mul_self,
         ProbabilityTheory.hasDerivAt_variance_tilted_mul,
         ProbabilityTheory.intervalIntegral_variance_tilted_mul_eq_sub,
+        ProbabilityTheory.abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc,
         ProbabilityTheory.abs_integral_sub_integral_pow_three_le_of_ae_abs_le,
         ProbabilityTheory.abs_variance_tilted_mul_sub_le,
         ProbabilityTheory.abs_cgf_sub_le}
@@ -11598,17 +11742,21 @@ Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the
 \[
  \frac d{dt}\langle X^n\rangle_t=\langle X^{n+1}\rangle_t-\langle X^n\rangle_t\langle X\rangle_t,\qquad\frac d{dt}\langle X\rangle_t=\mathrm{Var}_t(X),\qquad\frac d{dt}\mathrm{Var}_t(X)=\big\langle(X-\langle X\rangle_t)^3\big\rangle_t .
 \]
-\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
+\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le B^3|s-t|$.
 \item If $|X|\le B$ almost everywhere and $\mu$ is a probability measure, then for all $t\in\mathbb R$
 \[
- \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}3 .
+ \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}6 .
+\]
+\item If $\mu$ is a probability measure and $a\le X\le b$ almost everywhere, then the third central moment of $X$ satisfies
+\[
+ \big|\big\langle(X-\langle X\rangle_0)^3\big\rangle_0\big|\le\frac{(b-a)^3}{6\sqrt3} .
 \]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Differentiate the quotient $\int X^ne^{tX}d\mu/\int e^{tX}d\mu$ under the integral. (2) The first formula is the integral of the second identity in (1). For $m=\langle X\rangle_t$ one has $|X-m|\le2B$ and $\mathrm{Var}_t(X)\le B^2$, so $|\langle(X-m)^3\rangle_t|\le2B\cdot B^2$. (3) The function $\Lambda(t)=\log\int e^{tX}d\mu$ has the derivatives $\Lambda'(t)=\langle X\rangle_t$ and $\Lambda''(t)=\mathrm{Var}_t(X)$, and $\Lambda''$ is Lipschitz with
-the constant $2B^3$. Taylor's formula gives the remainder $\frac{2B^3}6|t|^3$.
+(1) Differentiate the quotient $\int X^ne^{tX}d\mu/\int e^{tX}d\mu$ under the integral. (2) The first formula is the integral of the second identity in (1). By (4) with $a=-B$ and $b=B$ one has $|\langle(X-\langle X\rangle_t)^3\rangle_t|\le\frac4{3\sqrt3}B^3\le B^3$. (3) The function $\Lambda(t)=\log\int e^{tX}d\mu$ has the derivatives $\Lambda'(t)=\langle X\rangle_t$ and $\Lambda''(t)=\mathrm{Var}_t(X)$, and $\Lambda''$ is Lipschitz with
+the constant $B^3$. Taylor's formula gives the remainder $\frac{B^3}6|t|^3$. (4) Let $Y=X-\langle X\rangle_0$, $p=b-\langle X\rangle_0$, $q=\langle X\rangle_0-a$ and $v=\langle Y^2\rangle_0\le pq$. The average of $(p-Y)(Y-s)^2\ge0$ gives $\langle Y^3\rangle_0\le ps^2+(p+2s)v$ for every $s$. If $p\le2q$, take $s=-p/2$; the bound is $p^3/4\le\frac2{27}(p+q)^3$. If $p\ge2q$, take $s=-q$; the bound is at most $pq(p-q)\le(p+q)^3/(6\sqrt3)$. Apply this also to $-X$.
 \end{proof}
 
 \section{Limits of the array of all spins (Panchenko Section~4.1)}\label{sec:sg:spin-array}
@@ -12166,21 +12314,21 @@ The second product is the probability of the signs $e$ for independent signs wit
   \leanok
   \uses{thm:sg:density-replica-averages}
 \pansource{(4.36), (4.56)--(4.60)}
-Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\delta_0,\dots,\delta_{r-1}$ be real, and let $f$ be a Lipschitz function on $\mathbb R$. There is a measurable function $g'$ on $\mathbb R\times[0,1]^r$ with the following property. Let $y_1,\dots,y_n$ be random variables, and
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\delta_0,\dots,\delta_{r-1}$ be real, and let $(f_t)_{t\in\Theta}$ be a jointly measurable family of functions on $\mathbb R$ with a common Lipschitz constant. In the book there is one function $f$. There is a measurable function $g'$ on $\Theta\times\mathbb R\times[0,1]^r$ with the following property. Let $t_1,\dots,t_n$ be points of $\Theta$, let $y_1,\dots,y_n$ be random variables, and
 \[
  g_i(\alpha)=y_i+\sum_{p<r}\delta_p\,\eta^i_{\alpha,p},\qquad i\le n,
 \]
 with standard Gaussian labels $\eta^i$. Let $\eta'^i$ be labels that are uniform on $[0,1]$. Let all the labels be independent of each other, of the cascade and of $(y_i)$. Let $\langle\cdot\rangle$ be the average for replicas $\alpha^1,\dots,\alpha^m$ from the weights $v$ of the cascade. For every bounded measurable function $h$ of the numbers $\alpha^k\wedge\alpha^l$ and
 of the fields at the $m$ leaves
 \[
- \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
+ \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f_{t_i}(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f_{t_i}(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(t_i,y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
 \]
-The function $g'$ does not depend on $n$, $m$ and $h$. In particular, if $h$ depends only on the numbers $\alpha^k\wedge\alpha^l$, the left side is $\mathbb E\langle h\rangle$: a change of density by independent Gaussian fields of this form does not change the law of the overlaps of the cascade.
+The function $g'$ does not depend on $n$, $m$, $h$ and the $t_i$. In particular, if $h$ depends only on the numbers $\alpha^k\wedge\alpha^l$, the left side is $\mathbb E\langle h\rangle$: a change of density by independent Gaussian fields of this form does not change the law of the overlaps of the cascade.
 \end{theorem}
 \begin{proof}
   \leanok
-For fixed $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameter $x$ in a measurable
-way. The field is a function of the marks on the path, so after the change it is a function $g'(x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$. For fixed root terms, take the root law to be a point mass and express each sum over replicas as an integral against the product of normalized cascade measures. This gives the same formula for mark-dependent tests in the product-measure form used in the perceptron chapter.
+For fixed $t_i=t$ and $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f_t(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f_t$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameters $(t,x)$ in a measurable
+way. The field is a function of the marks on the path, so after the change it is a function $g'(t,x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$. For fixed root terms, take the root law to be a point mass and express each sum over replicas as an integral against the product of normalized cascade measures. This gives the same formula for mark-dependent tests in the product-measure form used in the perceptron chapter.
 \end{proof}
 
 \begin{theorem}[The cavity coordinates of a cascade]\label{thm:sg:cascade-cavity}
@@ -12445,15 +12593,14 @@ Theorem~\ref{thm:sg:cut-norm-test-functions}(1). The second statement follows fr
 \begin{theorem}[Lemma A.4: maps that match two partitions]\label{thm:sg:measure-preserving-matching}
   \lean{MeasureTheory.exists_measurePreserving_map_eq_coupling,
         MeasureTheory.exists_measurePreserving_ae_eq,
-        MeasureTheory.exists_coupling_measure_ne_lt,
-        MeasureTheory.exists_measurePreserving_measure_ne_lt}
+        MeasureTheory.exists_measurePreserving_measure_ne_eq}
   \leanok
 \pansource{Lemma~A.4}
 Let $(S,P)$ be a probability space and $(\alpha,\mu)$ a standard Borel probability space. Let $p:S\to F$ and $a:\alpha\to F$ be measurable maps to a measurable space with a measurable diagonal. Let $\lambda$ be the uniform law on $[0,1]$.
 \begin{enumerate}
 \item For every coupling $\gamma$ of the laws of $p$ and $a$ there is a measure preserving map $T$ from $(S\times[0,1],P\otimes\lambda)$ to $(\alpha,\mu)$ such that $\big(p(s),a(T(s,t))\big)$ has the law $\gamma$.
 \item If $p$ and $a$ have the same law, then there is a $T$ with $a(T(s,t))=p(s)$ almost everywhere.
-\item Let $F$ be finite, and let $\varepsilon$ be larger than $\sum_f\big(P(p=f)-\min(P(p=f),\mu(a=f))\big)$. Then there is a $T$ with $a(T(s,t))\ne p(s)$ only on a set of measure less than $\varepsilon$.
+\item There is a $T$ for which the set where $a(T(s,t))\ne p(s)$ has the least possible measure, the distance in total variation of the laws of $p$ and $a$. If $F$ is finite, this is $\sum_f\big(P(p=f)-\mu(a=f)\big)_+$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}

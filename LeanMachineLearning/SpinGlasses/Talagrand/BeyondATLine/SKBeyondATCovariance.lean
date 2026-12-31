@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATSolve
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATSolve
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATRows
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Lemma 1.9.4 for the SK model

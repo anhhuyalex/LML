@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
 public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # Transport-cost contraction for operators built from Poisson clauses

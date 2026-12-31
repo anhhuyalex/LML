@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 
 /-!
 # Comparing Gaussian laws of different variances

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
@@ -15,7 +16,6 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ShermanMorrison
 
 /-!
 # The ridge resolvent of a positive semidefinite matrix
@@ -287,7 +287,7 @@ theorem l2_opNorm_inv_add_smul_one_le (hM : M.PosSemidef) (hlam : 0 < lam) :
     simp only [dotProduct, sq]
   have h2 : v.ofLp ⬝ᵥ w.ofLp ≤ ‖v‖ * ‖w‖ := by
     refine le_trans ?_ (real_inner_le_norm v w)
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+    rw [EuclideanSpace.real_inner_eq_dotProduct]
   rcases (norm_nonneg w).eq_or_lt with h0 | h0
   · rw [← h0]
     positivity
@@ -323,8 +323,7 @@ theorem inv_add_smul_vecMulVec_mulVec (hM : M.PosSemidef) (hlam : 0 < lam) (hc :
       (1 + c * (x ⬝ᵥ ((M + lam • 1)⁻¹ *ᵥ x)))⁻¹ • ((M + lam • 1)⁻¹ *ᵥ x) := by
   have hq : 0 < 1 + c * (x ⬝ᵥ ((M + lam • 1)⁻¹ *ᵥ x)) :=
     add_pos_of_pos_of_nonneg one_pos (mul_nonneg hc (hM.dotProduct_inv_mulVec_nonneg hlam x))
-  have h := Matrix.inv_add_vecMulVec_mulVec (hM.isUnit_add_smul_one hlam) (u := x) (v := c • x)
-    (isUnit_iff_ne_zero.2 (by simpa [smul_dotProduct] using hq.ne'))
+  have h := Matrix.inv_add_vecMulVec_mulVec (hM.isUnit_add_smul_one hlam) x (c • x)
   rwa [vecMulVec_smul, smul_dotProduct, smul_eq_mul, Ring.inverse_eq_inv', add_right_comm] at h
 
 /-- **A rank-one perturbation moves `tr (C (M + λ)⁻¹)` by at most `‖C‖ / λ`.** -/

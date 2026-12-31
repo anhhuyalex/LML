@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+public import Mathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
 
 /-!
 # Derivatives of averages over the hypercube, Lemma 6.3.3 in differentiated form

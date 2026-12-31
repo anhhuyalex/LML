@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
@@ -480,9 +481,7 @@ private theorem integral_gaussianReal_affine_smul_eq_integral_density_smul {c : 
   let v : ℝ≥0 := ⟨c ^ 2, sq_nonneg c⟩
   have hv : v ≠ 0 := NNReal.coe_ne_zero.1 (pow_ne_zero 2 hc)
   have hm : (gaussianReal 0 1).map (fun ξ => s + c * ξ) = gaussianReal s v := by
-    rw [show (fun ξ : ℝ => s + c * ξ) = (s + ·) ∘ (c * ·) from rfl,
-      ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-      mul_zero, mul_one, gaussianReal_map_const_add, zero_add]
+    rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul, mul_zero, mul_one, add_zero]
     rfl
   let T : ℝ ≃ᵐ ℝ := (MeasurableEquiv.mulLeft₀ c hc).trans (MeasurableEquiv.addLeft s)
   have hT : ∀ ξ : ℝ, T ξ = s + c * ξ := fun _ => rfl

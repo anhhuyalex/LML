@@ -5,8 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
 public import LeanMachineLearning.SequentialLearning.Algorithm
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Deterministic algorithms and environments

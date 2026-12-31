@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import Mathlib.Analysis.Convex.Continuous
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 
 /-!
 # Strongly log-concave tilts of Haar measure: variance and moments of Lipschitz functions

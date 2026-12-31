@@ -5,10 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 
 /-!
 # Overlap concentration along the `s`-interpolating Hamiltonian (Talagrand Section 2.4, Eq. (2.80))
@@ -169,7 +177,7 @@ private lemma integrable_spinAvg {u : ℝ → ℝ} (hu : Measurable u) (s q r : 
       (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin L => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
         (Measure.pi fun _ : Fin L => gaussianReal 0 1)) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   exact integrable_integral_pi_count_tilted_of_bound _
     (fun τ => measurable_interpSpinEnergy hu s q r τ) (fun _ τ => F τ)
     (fun _ => measurable_const) C (fun _ τ => hC τ)

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.FinitePartition
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
 
 /-!
 # Derivative of the replica objective

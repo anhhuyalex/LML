@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Second moment of a compound Poisson sum
@@ -74,7 +75,7 @@ theorem lintegral_ofReal_sq_sum_range_poisson_infinitePi_le {b : T → ℝ} (hb 
     _ = ENNReal.ofReal ((lam : ℝ) + (lam : ℝ) ^ 2) * m := by
         rw [lintegral_mul_const _ (by fun_prop)]
         congr 1
-        have hint := integrable_pow_natCast_poissonMeasure lam 2
+        have hint := TauCeti.Probability.integrable_natCast_pow_poissonMeasure lam 2
         have := ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun n => sq_nonneg (n : ℝ))
         rw [integral_sq_poissonMeasure] at this
         simpa using this.symm

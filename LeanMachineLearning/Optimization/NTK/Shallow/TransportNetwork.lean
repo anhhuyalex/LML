@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
 public import LeanMachineLearning.Optimization.Renormalization.Activation
 public import TauCeti.Statistics.Learning.Rademacher.KernelBall
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
@@ -12,9 +13,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
 # The Shcherbina--Tirozzi model: the derivative along the auxiliary cavity path
@@ -177,10 +183,9 @@ theorem exists_contraction_inner_eq_truncated (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t
     split
     · rwa [Real.sq_sqrt ht0]
     · rw [one_pow]
-  · rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
+  · rw [EuclideanSpace.real_inner_eq_sum_castSucc_add]
     simp only [T, (Fin.castSucc_lt_last _).ne, reduceIte, one_mul]
-    refine congrArg₂ _ (Finset.sum_congr rfl fun i _ => mul_comm _ _) ?_
+    refine congrArg (_ + ·) ?_
     linear_combination (x (Fin.last N) * y (Fin.last N)) * Real.mul_self_sqrt ht0
 
 /-- The product of a spin observable, read on all but two replicas, and a centered overlap whose

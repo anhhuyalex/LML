@@ -5,8 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
+public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 
 /-!
 # Theorem 2.13 (deep NNGP recursion): main theorems
@@ -466,7 +475,7 @@ private lemma memLp_and_posSemidef_layerCovarianceSeq_of_polynomial_growth
         (multivariateGaussian 0 (layerCovarianceSeq 1 0 φ m Φ0 r)) := fun r α =>
     memLp_activation_coordinate_of_polynomial_growth m (layerCovarianceSeq 1 0 φ m Φ0 r) φ
       hφ_cont.measurable C hC p hp hφ_growth α
-  exact ⟨hφ_L2, layerCovarianceSeq_posSemidef 1 0 φ hφ_cont.measurable m Φ0 hΦ0 hφ_L2⟩
+  exact ⟨hφ_L2, layerCovarianceSeq_posSemidef 1 0 φ m Φ0 hΦ0 hφ_L2⟩
 
 /-- **Successor step for feature covariances of layer `ℓ + 1`.** If the empirical activation
 covariance of layer `ℓ` converges in measure to a PSD limit `Klim`, then for any continuous

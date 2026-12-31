@@ -13,6 +13,7 @@ public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import LeanMachineLearning.ForMathlib.Analysis.MeanInequalities
+public import LeanMachineLearning.Optimization.Renormalization.Network
 
 /-!
 # Number of affine pieces (Section 5.2, Lemmas 5.1 and 5.2)

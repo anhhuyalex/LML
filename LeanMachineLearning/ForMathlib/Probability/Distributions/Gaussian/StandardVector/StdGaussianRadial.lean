@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Radial moments of the standard Gaussian
@@ -40,6 +41,7 @@ normalization `∫ 1 = 1`, so no spherical measure is ever computed. The Lebesgu
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Real Set
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped InnerProductSpace
 
 namespace ProbabilityTheory
@@ -365,14 +367,6 @@ theorem integrable_inv_norm_sq_pow_stdGaussian [Nontrivial E] {j : ℕ}
   simpa only [Real.rpow_neg (norm_nonneg _), rpow_two_mul_natCast (norm_nonneg _), inv_pow]
     using this
 
-/-- The product of i.i.d. standard normals is `stdGaussian` pushed to coordinates: the
-`ofLp`-version of `map_pi_eq_stdGaussian`. -/
-theorem pi_gaussianReal_eq_map_stdGaussian {κ : Type*} [Fintype κ] :
-    (Measure.pi fun _ : κ => gaussianReal 0 1) =
-      (stdGaussian (EuclideanSpace ℝ κ)).map (fun x => x.ofLp) := by
-  rw [← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
-  simp [Function.comp_def]
-
 /-- **A proper subspace is `stdGaussian`-null.** The standard Gaussian has a Lebesgue density
 (`TauCeti.Probability.stdGaussian_eq_withDensity_norm`) and proper subspaces are Lebesgue-null
 (`MeasureTheory.Measure.addHaar_submodule`). -/
@@ -385,7 +379,8 @@ theorem stdGaussian_submodule_eq_zero (K : Submodule ℝ E) (hK : K ≠ ⊤) :
 theorem pi_gaussianReal_submodule_eq_zero {ι : Type*} [Fintype ι] (K : Submodule ℝ (ι → ℝ))
     (hK : K ≠ ⊤) : (Measure.pi fun _ : ι => gaussianReal 0 1) K = 0 := by
   have hKc : IsClosed (K : Set (ι → ℝ)) := K.isClosed_of_finiteDimensional
-  rw [pi_gaussianReal_eq_map_stdGaussian, Measure.map_apply (by fun_prop) hKc.measurableSet]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq,
+    Measure.map_apply (by fun_prop) hKc.measurableSet]
   refine stdGaussian_submodule_eq_zero (K.comap (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap) ?_
   intro h
   apply hK

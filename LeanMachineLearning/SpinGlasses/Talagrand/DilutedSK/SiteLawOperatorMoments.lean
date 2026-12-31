@@ -6,11 +6,18 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 
 /-!
 # Theorem 6.7.9: the moments of `μ_N` are asymptotically invariant under `T`
@@ -96,7 +103,7 @@ noncomputable def orderIsoWithTopNeTop (ι : Type*) [LinearOrder ι] :
 measurable `f_s`. -/
 theorem integral_prod_integral_tilted_eq_siteLaw {α ι : Type*} [MeasurableSpace α] [Fintype ι]
     [LinearOrder ι] {η : Measure α} [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-    [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {p : ℕ}
+    [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)] {p : ℕ}
     {θ : T → (Fin p → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0) (i : ι) {R : Type*} [Fintype R]
     {f : R → α → ℝ} (hf : ∀ s, Measurable (f s)) (hfb : ∀ s x, |f s x| ≤ 1) :
@@ -196,7 +203,7 @@ for `(θ', ν.map f)`. -/
 theorem siteLaw_comp_marks {α T' : Type*} [MeasurableSpace α] [MeasurableSpace T']
     {ι : Type*} [Fintype ι] [LinearOrder ι] (η : Measure α) [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {p : ℕ} {θ : T → (Fin p → α) → ℝ}
+    [SecondCountableTopology (Lp ℝ 1 η)] {p : ℕ} {θ : T → (Fin p → α) → ℝ}
     {θ' : T' → (Fin p → α) → ℝ} {f : T → T'} (hf : Measurable f) (hθ : ∀ t, θ t = θ' (f t))
     (hθ'm : Measurable (uncurry θ')) {Sθ' : T' → ℝ} (hS : ∀ t x, θ' t x ≤ Sθ' t)
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : ι) :
@@ -353,7 +360,7 @@ site, and each normalized one-site weight is a probability density. -/
 theorem tendsto_transportCost_continuousSpinOperator_siteLaw_unary
     {α : Type*} [MeasurableSpace α] (η : Measure α) [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    [SecondCountableTopology (Lp ℝ 1 η)]
     {ι : ℕ → Type u1}
     [∀ N, Fintype (ι N)] [∀ N, LinearOrder (ι N)] (i : ∀ N, ι N)
     {θ : T → (Fin 1 → α) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))

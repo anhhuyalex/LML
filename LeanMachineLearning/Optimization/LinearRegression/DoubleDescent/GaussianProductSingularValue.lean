@@ -5,6 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DeepFeatures

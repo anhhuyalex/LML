@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.Lasso.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # DLN Gradient Flow Dynamics

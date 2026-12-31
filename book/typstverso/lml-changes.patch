@@ -66,16 +66,17 @@
  
  ROOT = Path(__file__).resolve().parent
  PROJECT = ROOT / "LeanProject"
-@@ -36,6 +42,8 @@
+@@ -36,6 +42,9 @@
  DOCUMENT_KINDS = ("slides", "article", "book", "blog")
  BUILD = DOCUMENT / "build"
  MODULES = ["LeanProject"]
++EXTRACTION_JOBS = 3  # LML: Lean processes that extract at once; each needs 2 GB of its own, and all share 4 GB
 +CACHE_FORMAT = 1  # LML: change when lean.json's content or the requests it answers change
 +EXPORT_SCRIPT = ROOT / "ExportLean.lean"  # LML: kept next to build.py, not in the Lean project
  REQUEST_PREFIX = "LEAN_REQUEST:"
  
  
-@@ -97,10 +105,63 @@
+@@ -97,10 +106,68 @@
                  fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
  
  
@@ -136,11 +137,16 @@
      path.parent.mkdir(parents=True, exist_ok=True)
 -    content = json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 +    # LML: compact separators and a shared tooltip table keep lean.json loadable by Typst.
-+    content = json.dumps(compact_cache(value), ensure_ascii=False, separators=(",", ":")) + "\n"
++    write_text(path, json.dumps(compact_cache(value), ensure_ascii=False, separators=(",", ":")) + "\n")
++
++
++def write_text(path, content):
++    """LML: atomically replace a text file, only when it changes."""
++    path.parent.mkdir(parents=True, exist_ok=True)
      if path.is_file() and path.read_text() == content:
          return
      with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=".lean-", suffix=".tmp",
-@@ -153,6 +214,30 @@
+@@ -153,6 +220,30 @@
      run(["git", "apply", patch], cwd=package)
  
  
@@ -171,7 +177,7 @@
  def source_snapshot(project):
      """Include dependency sources; exclude compiled artifacts and nested caches."""
      paths = []
-@@ -247,7 +332,15 @@
+@@ -247,7 +338,15 @@
  class Builder:
      def __init__(self, project=PROJECT, document=DOCUMENT, output=None,
                   modules=None, refresh=False, formats="both", library=LIBRARY,
@@ -188,7 +194,17 @@
          self.project = Path(project).resolve()
          self.document = Path(document).resolve()
          self.library = Path(library).resolve()
-@@ -274,7 +367,7 @@
+@@ -262,7 +361,9 @@
+                                    for m in self.modules):
+             raise ValueError("Provide valid Lean module names with --module")
+         self.formats = formats
++        self.tools = None
+         self.path = self.library / "lean.json"
++        self.entry_data = {}  # LML: entry file -> the file with the Lean results it uses
+         self.refresh = refresh
+         self.load_cache(refresh)
+ 
+@@ -274,7 +375,7 @@
          self.fingerprint = self.lean_fingerprint()
          if self.path.is_file() and not refresh:
              try:
@@ -197,7 +213,7 @@
                  if (saved.get("schemaVersion") == 1 and
                          saved.get("_cache", {}).get("fingerprint") == self.fingerprint and
                          isinstance(saved.get("declarations"), dict) and
-@@ -284,10 +377,26 @@
+@@ -284,10 +385,26 @@
              except (ValueError, AttributeError):
                  print("Discarding invalid extraction cache: " + str(self.path), file=sys.stderr)
  
@@ -226,7 +242,7 @@
          return digest.hexdigest()
  
      def save(self):
-@@ -300,6 +409,17 @@
+@@ -300,6 +417,17 @@
          targets = set(self.modules) | set(extra_modules)
          if self.ready and targets <= self.built_modules:
              return
@@ -244,7 +260,7 @@
          if not (self.project / ".lake/packages/subverso").is_dir():
              run(["lake", "update"], cwd=self.project)
          prepare_subverso(self.project)
-@@ -318,7 +438,7 @@
+@@ -318,7 +446,7 @@
          self.ready = True
  
      def bridge(self, arguments, value):
@@ -253,7 +269,24 @@
                       cwd=self.project, capture=True, env=self.env,
                       input=value if isinstance(value, str) else json.dumps(value))
          return json.loads(result)
-@@ -373,7 +493,9 @@
+@@ -367,17 +495,90 @@
+                 # Importing Mathlib registers global Lean extensions. Reusing an
+                 # older environment afterwards can panic inside Lean. Keep distinct
+                 # import contexts in separate processes, including their initial import.
+-                commands.extend(self.bridge(["--commands"], {
+-                    "modules": self.modules if module is None else [module], "commands": requests}))
++                # LML: the commands do not depend on each other, so several processes share them.
++                # Interleaving spreads slow neighbours; results are put back in request order.
++                workers = min(self.jobs, EXTRACTION_JOBS, 1 + len(requests) // 200)
++                modules = self.modules if module is None else [module]
++                with ThreadPoolExecutor(workers) as pool:
++                    parts = list(pool.map(lambda i: self.bridge(["--commands"], {
++                        "modules": modules, "commands": requests[i::workers]}), range(workers)))
++                results = [None] * len(requests)
++                for i, part in enumerate(parts):
++                    results[i::workers] = part
++                commands.extend(results)
+             for command in commands:
                  self.data["inlineCommands"].append({
                      "module": command["module"], "source": command["source"],
                      "lines": quote_lines(command["fragments"]),
@@ -264,7 +297,80 @@
                                   for m in command["messages"]]})
          self.save()
          return bool(missing or pending)
-@@ -401,7 +523,11 @@
+ 
++    def split_data(self, entry, requests):
++        """LML: write the Lean results that ``entry`` uses to a file of their own.
++
++        Every Typst run parses its whole data file, and all results together are about 100 MB.
++        """
++        keys = {request_key(validate_request(r)) for r in requests}
++        names = {json.loads(k)["name"] for k in keys if json.loads(k)["kind"] == "declaration"}
++        data = {"schemaVersion": 1,
++                "declarations": {n: d for n, d in self.data["declarations"].items() if n in names},
++                "commands": self.data["commands"],
++                "inlineCommands": [c for c in self.data["inlineCommands"] if request_key(
++                    {"kind": "command", "source": c["source"], "module": c["module"]}) in keys]}
++        path = self.library / "entry-data" / self.document.name / (entry.stem + ".json")
++        write_json(path, data)
++        self.entry_data[entry] = path
++
++    def data_input(self, entry):
++        path = self.entry_data.get(entry)
++        return [] if path is None else ["--input", "lean-data=" + path.relative_to(self.library).as_posix()]
++
++    def stamp_path(self, entry):
++        return self.output / ".stamps" / (entry.stem + ".json")
++
++    def toolchain_digest(self):
++        """LML: everything besides the entry's own files that determines an HTML page."""
++        if self.tools is None:
++            digest = hashlib.sha256(Path(__file__).read_bytes())
++            for command in (["typst", "--version"], ["typst", "fonts", "--variants"]):
++                digest.update(run(command, cwd=self.document, capture=True).encode())
++            for path in sorted(p for p in self.templates.rglob("*") if p.is_file()):
++                digest.update(path.relative_to(self.templates).as_posix().encode() + path.read_bytes())
++            self.tools = digest.hexdigest()
++        return self.tools
++
++    def file_digests(self, paths):
++        return {Path(os.path.relpath(p, self.root)).as_posix(): hashlib.sha256(Path(p).read_bytes()).hexdigest()
++                for p in sorted(map(str, paths))}
++
++    def is_current(self, entry):
++        """LML: whether the saved HTML page was made from exactly the present inputs.
++
++        The stamp lists every file Typst read. A new dependency can only come from a change
++        in one of them, so comparing their contents is enough.
++        """
++        if self.formats != "html" or entry not in self.entry_data:
++            return False
++        page = self.output / (entry.stem + ".html")
++        try:
++            stamp = json.loads(self.stamp_path(entry).read_text())
++            files = [self.root / name for name in stamp["files"]]
++            return (stamp["kind"] == self.kind and stamp["tools"] == self.toolchain_digest() and
++                    stamp["files"] == self.file_digests(files) and
++                    stamp["page"] == hashlib.sha256(page.read_bytes()).hexdigest())
++        except (OSError, ValueError, KeyError, TypeError):
++            return False
++
++    def write_stamp(self, entry, dependencies):
++        page = self.output / (entry.stem + ".html")
++        write_text(self.stamp_path(entry), json.dumps({
++            "kind": self.kind, "tools": self.toolchain_digest(), "files": self.file_digests(dependencies),
++            "page": hashlib.sha256(page.read_bytes()).hexdigest()}, indent=1))
++
+     def typst(self, arguments):
+         result = subprocess.run(["typst", *map(str, arguments), "--root", str(self.root),
+                                  "--diagnostic-format", "short"],
+@@ -395,21 +596,36 @@
+                                       "--input", "lean-discover=true"]))
+ 
+     def export(self, entry):
++        data = self.data_input(entry)
+         self.output.mkdir(parents=True, exist_ok=True)
+         stem = entry.stem
+         with tempfile.TemporaryDirectory(prefix="export-", dir=self.output) as temporary:
              directory = Path(temporary)
              targets = []
              if self.formats in {"pdf", "both"}:
@@ -273,28 +379,47 @@
 +                # needs: Lean hover boxes, and the per-glyph accessibility tags that made a
 +                # whole book of signatures ten times larger.
 +                light = ["--input", "lean-plain=true", "--no-pdf-tags"] if self.light_pdf else []
-+                self.typst(["compile", *light, entry, directory / "document.pdf"])
++                self.typst(["compile", *light, *data, entry, directory / "document.pdf"])
              if self.formats in {"html", "both"}:
-                 self.typst(["compile", "--format", "svg", entry, directory / "page-{n}.svg"])
-             expression = '''query(metadata).filter(item => type(item.value) == dictionary and
-@@ -409,7 +535,15 @@
+-                self.typst(["compile", "--format", "svg", entry, directory / "page-{n}.svg"])
+-            expression = '''query(metadata).filter(item => type(item.value) == dictionary and
++                self.typst(["compile", "--format", "svg", "--deps", directory / "deps.json", *data,
++                            entry, directory / "page-{n}.svg"])
++                read = json.loads((directory / "deps.json").read_text())["inputs"]
++                dependencies = {(self.document / name).resolve() for name in read}
++            regions_expression = '''query(metadata).filter(item => type(item.value) == dictionary and
+               item.value.at("kind", default: "") == "lean-hover").map(item => {
                let p = item.location().position()
                (page: p.page, x: p.x.pt(), y: p.y.pt(), ..item.value)
              })'''
 -            regions = json.loads(self.typst(["eval", expression, "--in", entry]))
 +            needs_regions = self.formats != "pdf" or not self.light_pdf
-+            regions = json.loads(self.typst(["eval", expression, "--in", entry])) if needs_regions else []
 +            # LML: link regions (cross-references) and anchors (link targets) for the HTML reader.
 +            navigation_expression = '''query(metadata).filter(item => type(item.value) == dictionary and
 +              item.value.at("kind", default: "") in ("book-link", "book-anchor")).map(item => {
 +              let p = item.location().position()
 +              (page: p.page, x: p.x.pt(), y: p.y.pt(), ..item.value)
 +            })'''
-+            navigation = json.loads(self.typst(["eval", navigation_expression, "--in", entry])) if needs_regions else []
++            outline_expression = "()"
              if self.formats in {"html", "both"}:
                  # Ask Typst for outlined headings and their final locations, including
                  # computed chapter numbers; never infer a contents list from page text.
-@@ -443,6 +577,8 @@
+@@ -433,7 +649,13 @@
+                       else { n + " " + plain(h.body) },
+                       page: p.page, y: p.y.pt())
+                   })'''
+-                headings = json.loads(self.typst(["eval", outline_expression, "--in", entry]))
++            regions, navigation, headings = [], [], []
++            if needs_regions:
++                # LML: one run answers the three questions; each run lays out the whole document.
++                answer = json.loads(self.typst(["eval", "(regions: {" + regions_expression + "\n}, navigation: {" +
++                    navigation_expression + "\n}, headings: {" + outline_expression + "\n})", "--in", entry, *data]))
++                regions, navigation, headings = (answer[k] for k in ("regions", "navigation", "headings"))
++            if self.formats in {"html", "both"}:
+                 for index, heading in enumerate(headings, 1):
+                     heading["id"] = f"heading-{index}"
+                 pages = []
+@@ -443,6 +665,8 @@
                      width, height = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', markup).groups()
                      pages.append({"svg": markup, "width": float(width), "height": float(height),
                                    "regions": [r for r in regions if r["page"] == number],
@@ -303,7 +428,7 @@
                                    "headings": [h for h in headings if h["page"] == number]})
                  template = (self.templates / (self.kind + ".html")).read_text()
                  for marker, name in (("__TOOLTIPS_CSS__", "tooltips.css"),
-@@ -456,27 +592,51 @@
+@@ -456,27 +680,60 @@
                  (directory / "document.html").write_text(document)
                  targets.append((directory / "document.html", self.output / (stem + ".html")))
              if self.formats in {"pdf", "both"}:
@@ -318,6 +443,8 @@
 +                    targets.append((directory / "document.pdf", self.output / (stem + ".pdf")))
              for source, destination in targets:
                  source.replace(destination)
++            if self.formats == "html":
++                self.write_stamp(entry, dependencies)
              print("Built " + ", ".join(str(p) for _, p in targets) +
                    f" ({len(regions)} Lean hover regions)", flush=True)
  
@@ -345,10 +472,17 @@
 +        # LML: all entries are discovered first, so Lean runs once for the union of requests.
 +        entries = [entries] if isinstance(entries, (str, os.PathLike)) else list(entries)
 +        resolved = [self.resolve_entry(entry) for entry in entries]
-+        requests = [request for entry in resolved for request in self.discover(entry)]
-+        self.ensure_requests(requests)
++        with ThreadPoolExecutor(self.jobs) as pool:
++            found = dict(zip(resolved, pool.map(self.discover, resolved)))
++        self.ensure_requests([request for requests in found.values() for request in requests])
          if extract_only:
              return
++        for entry, requests in found.items():
++            self.split_data(entry, requests)
++        current = [entry for entry in resolved if self.is_current(entry)]
++        if current:
++            print(f"Keeping {len(current)} page(s) whose inputs did not change", flush=True)
++            resolved = [entry for entry in resolved if entry not in current]
 +        if self.jobs == 1 or len(resolved) == 1:
 +            for entry in resolved:
 +                self.export_with_recovery(entry)
@@ -362,18 +496,19 @@
          attempted = set()
          for _ in range(32):
              try:
-@@ -491,7 +651,9 @@
+@@ -491,7 +748,10 @@
                      raise RuntimeError(recovery_error(request)) from error
                  attempted.add(key)
                  print("Preparing the missing result for " + request_description(request) + " and rebuilding...", flush=True)
 -                if not self.ensure_requests([request]):
 +                with self.recovery_lock:
 +                    prepared = self.ensure_requests([request])
++                    self.entry_data.pop(entry, None)  # LML: read all results from now on
 +                if not prepared:
                      raise RuntimeError(recovery_error(request)) from error
          raise RuntimeError("Stopped after 32 missing-data retries; check document-dependent requests")
  
-@@ -531,9 +693,9 @@
+@@ -531,9 +791,9 @@
          writer.write(stream)
  
  
@@ -385,7 +520,16 @@
      documents = [document] if isinstance(document, (str, os.PathLike)) else document
      for root in documents:
          for directory, dirs, files in os.walk(root):
-@@ -560,7 +722,8 @@
+@@ -549,6 +809,8 @@
+                 paths.append((str(path), stat.st_mtime_ns, stat.st_size))
+     for base in (library, templates):
+         for path in sorted(Path(base).rglob("*")):
++            if "entry-data" in path.relative_to(base).parts:
++                continue  # LML: written by every build
+             if path.is_file() and path.name not in {"lean.json", ".build.lock"} and path.suffix != ".tmp":
+                 try:
+                     stat = path.stat()
+@@ -560,7 +822,8 @@
  
  def main(argv=None):
      parser = argparse.ArgumentParser(description=__doc__)
@@ -395,7 +539,7 @@
      parser.add_argument("--project", type=Path, default=PROJECT)
      selection = parser.add_mutually_exclusive_group()
      selection.add_argument("--document", type=Path, default=DOCUMENT)
-@@ -574,6 +737,15 @@
+@@ -574,6 +837,15 @@
      parser.add_argument("--extract-only", action="store_true")
      parser.add_argument("--refresh", action="store_true", help="Discard the extraction cache once")
      parser.add_argument("--watch", action="store_true")
@@ -411,7 +555,7 @@
      args = parser.parse_args(argv)
      documents = [ROOT / "documents" / kind for kind in DOCUMENT_KINDS] if args.all else [args.document]
      previous = None
-@@ -582,7 +754,7 @@
+@@ -582,7 +854,7 @@
          if args.watch and Path(__file__).stat().st_mtime_ns != loaded_script:
              os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
          current = watch_snapshot(args.project.resolve(), [p.resolve() for p in documents],
@@ -420,7 +564,7 @@
          failed = False
          if current != previous:
              previous = current
-@@ -591,9 +763,11 @@
+@@ -591,9 +863,11 @@
                  output = args.output / document.name if args.all and args.output else args.output
                  try:
                      builder = Builder(args.project, document, output, args.modules,
@@ -436,10 +580,13 @@
                      print(f"Build failed ({document.name}): {error}", file=sys.stderr)
 --- a/typst/lean.typ
 +++ b/typst/lean.typ
-@@ -19,6 +19,21 @@
+@@ -17,7 +17,22 @@
+ #let lean-discover = sys.inputs.at("lean-discover", default: "false") == "true"
+ #let lean-data = if lean-discover {
    (schemaVersion: 1, declarations: (:), commands: (), inlineCommands: ())
- } else { json("lean.json") }
- 
+-} else { json("lean.json") }
++} else { json(sys.inputs.at("lean-data", default: "lean.json")) }
++
 +// LML: tokens store `t`, an index into the shared `tooltips` table (see build.py).
 +#let lean-tooltip(part) = if "t" in part { lean-data.tooltips.at(part.t) } else { part.at("tooltip", default: "") }
 +
@@ -454,10 +601,9 @@
 +  }
 +  index
 +}
-+
+ 
  #let lean-request(request) = metadata((kind: "lean-request", request: request))
  #let lean-build-fix = "If build.py is already running, wait about a minute for it to update the saved Lean results, then save this Typst file again. Check its terminal for errors.\n\nIf it is not running, open a terminal in the folder containing build.py and run:\n.venv/bin/python build.py --watch --all\n\nTo build once instead, run:\n.venv/bin/python build.py --all\n\nOn Windows, use .venv\\Scripts\\python.exe instead of .venv/bin/python."
- 
 @@ -42,8 +57,12 @@
    "They were created by an older version of the template or do not contain the information this document needs.",
    lean-build-fix + "\n\nIf rebuilding does not help, run:\n.venv/bin/python build.py --all --refresh")

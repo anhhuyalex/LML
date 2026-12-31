@@ -5,17 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Integral.Prod
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 
 /-!
 # Exponential tilts of counting measure on a finite space
@@ -140,6 +140,13 @@ theorem real_count_tilted_finset (f : α → ℝ) (A : Finset α) :
       (∑ a ∈ A, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
   rw [← sum_measureReal_singleton A, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
+
+/-- **The Gibbs mass of a property is a ratio of sums:** the numerator is the sum of the weights
+over the subtype of the points with the property `p`. -/
+theorem real_count_tilted_setOf (f : α → ℝ) (p : α → Prop) [DecidablePred p] :
+    (Measure.count.tilted f).real {a | p a} =
+      (∑ a : {a // p a}, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
+  rw [← Finset.coe_filter_univ, real_count_tilted_finset, Finset.sum_subtype _ (p := p) (by simp)]
 
 omit [Fintype α] in
 /-- The mean of a single Ising spin with energy `s y` is `tanh y`. -/

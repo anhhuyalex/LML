@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
+import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
 import TauCeti.Probability.Distributions.Gaussian.Affine
 public import Mathlib.MeasureTheory.Measure.TightNormed
 public import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -14,6 +14,9 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Analysis.Matrix.EuclideanLin
+public import LeanMachineLearning.Optimization.Renormalization.Activation
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Cho-Saul / Arc-Cosine Kernel for ReLU (Proposition 2.5)
@@ -45,8 +48,7 @@ variable {d n m : ℕ}
 
 /-! ## Cho-Saul / Arc-Cosine Kernel for ReLU (Proposition 2.5) -/
 
-/-- Equation lemma for `NeuralNetwork.relu`. -/
-@[simp] lemma relu_apply (u : ℝ) : relu u = max u 0 := rfl
+attribute [simp] NeuralNetwork.relu_def
 
 /-! ### 2×2 Covariance and Correlation Geometry -/
 

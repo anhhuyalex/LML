@@ -5,10 +5,13 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Probability.Independence.Integration
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 
 /-!
 # The characteristic function of a Poisson sum

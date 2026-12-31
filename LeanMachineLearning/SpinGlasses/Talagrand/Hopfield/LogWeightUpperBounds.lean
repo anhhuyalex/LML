@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 
 /-!
 # Upper bounds for the Hopfield log weight

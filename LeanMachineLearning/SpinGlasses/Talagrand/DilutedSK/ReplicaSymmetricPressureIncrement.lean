@@ -5,8 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureDerivativeComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureDerivativeComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseMagnetizationComparison
 
 /-!
 # Lemma 6.4.10: the increment of the free energy in the rate

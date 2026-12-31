@@ -40,9 +40,17 @@ built LML environment. This needs no patch and does not touch LML's SubVerso, wh
 * `--light-pdf`: no Lean hover annotations, no hover boxes (`lean-plain` input) and no accessibility
   tags (`--no-pdf-tags`). A whole book has over 100 000 hover regions; the full PDF was 103 MB
   and is 7 MB this way.
-* `--jobs N`: export entry files in parallel (they are independent Typst runs).
+* `--jobs N`: export entry files in parallel (they are independent Typst runs). Up to `EXTRACTION_JOBS`
+  Lean processes also share the inline commands.
+* `split_data`: each entry gets a data file with only the Lean results it uses (`typst/entry-data/`);
+  every Typst run parses its whole data file. One `typst eval` answers the three questions about a
+  laid-out document instead of three runs.
+* `is_current`/`write_stamp`: an HTML page is kept if nothing it was made from has changed. Its stamp
+  (`build/.stamps/`) records the contents of every file Typst read, the templates, `build.py`, the
+  Typst version, the fonts and the page itself.
 
 `typst/lean.typ`
+* `lean-data` input: the file with the Lean results (default `lean.json`).
 * `lean-plain` input (hover boxes off), `lean-command(source: false)`, and `lean-signature(name, opens:, width:)` (a `#check` with
   `format.width` and `open … in`).
 * `lean-tooltip(part)` resolves the shared tooltip table.

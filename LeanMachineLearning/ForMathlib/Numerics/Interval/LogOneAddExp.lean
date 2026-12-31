@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
+import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshHalfLine
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Probability.Cdf
+public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianQuadrature
+public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Log
 
 /-!
 # Computable enclosures of the Gaussian averages of `log (1 + exp (-a z))` and `log (2 cosh (a z))`

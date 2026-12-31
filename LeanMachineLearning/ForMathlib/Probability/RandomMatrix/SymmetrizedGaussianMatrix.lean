@@ -5,10 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Semicircle.LocationScale
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import Mathlib.Combinatorics.Matroid.Init
+import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # The semicircle law for a symmetrized Gaussian matrix
@@ -24,6 +33,26 @@ Let `G` be a square matrix of size `N` with independent standard Gaussian entrie
 open TauCeti.Probability
 
 open Complex Filter Matrix MeasureTheory Topology
+
+/-- **The inner products of the vectors `e_(i, j) + e_(j, i)`:** two of them are orthogonal unless
+the unordered pairs are equal, and the square of the norm is `2` for `i ≠ j` and `4` for `i = j`. -/
+theorem Matrix.single_add_single_swap_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [Semiring R] (i j k l : ι) :
+    (Pi.single (i, j) 1 + Pi.single (j, i) 1 : ι × ι → R) ⬝ᵥ
+        (Pi.single (k, l) 1 + Pi.single (l, k) 1) =
+      if s(i, j) = s(k, l) then if i = j then 4 else 2 else 0 := by
+  simp only [add_dotProduct, dotProduct_add, single_dotProduct, one_mul, Pi.single_apply,
+    Prod.mk.injEq, Sym2.eq_iff]
+  by_cases h1 : i = k ∧ j = l
+  · obtain ⟨rfl, rfl⟩ := h1
+    by_cases h2 : i = j
+    · subst h2; norm_num
+    · simp [h2, Ne.symm h2, one_add_one_eq_two]
+  · by_cases h2 : i = l ∧ j = k
+    · obtain ⟨rfl, rfl⟩ := h2
+      have h3 : i ≠ j := fun h => h1 ⟨h, h.symm⟩
+      simp [h3, h3.symm, one_add_one_eq_two]
+    · simp [h1, h2, and_comm (a := j = _)]
 
 namespace ProbabilityTheory
 
@@ -47,11 +76,9 @@ theorem map_symmetrize_pi_gaussianReal {ι : Type*} [Fintype ι] [DecidableEq ι
     intro e e'
     induction e with | _ i j =>
     induction e' with | _ k l =>
-    simp only [a, Sym2.lift_mk, smul_dotProduct, dotProduct_smul, add_dotProduct, dotProduct_add,
-      single_dotProduct, one_mul, smul_eq_mul, Pi.single_apply, Prod.mk.injEq,
-      Sym2.eq_iff, Sym2.mk_isDiag_iff]
-    by_cases h1 : i = k <;> by_cases h2 : j = l <;> by_cases h3 : i = l <;> by_cases h4 : j = k <;>
-      simp_all <;> norm_num <;> grind
+    simp only [a, Sym2.lift_mk, smul_dotProduct, dotProduct_smul, single_add_single_swap_dotProduct,
+      smul_smul, h2, Sym2.mk_isDiag_iff]
+    split_ifs <;> norm_num
   have hG := hasGaussianLaw_dotProduct_family a
   have hcov : ∀ e e', cov[fun g => a e ⬝ᵥ g, fun g => a e' ⬝ᵥ g;
       Measure.pi fun _ : ι × ι => gaussianReal 0 1] = a e ⬝ᵥ a e' := fun e e' => by

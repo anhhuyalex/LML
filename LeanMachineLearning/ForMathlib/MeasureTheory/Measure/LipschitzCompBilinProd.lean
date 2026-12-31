@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Lipschitz functions of a product of two independent variables

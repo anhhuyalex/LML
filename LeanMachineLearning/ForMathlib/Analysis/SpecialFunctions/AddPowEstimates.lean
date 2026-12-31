@@ -36,6 +36,10 @@ Most of the polynomial estimates hold in any linearly ordered commutative ring o
 * `Real.pow_mul_pow_rpow_div_le_add`: `(a^k b^l)^{n/(k+l)} ≤ a^n + b^n` for `a, b ≥ 0`.
 * `pow_succ_sub_pow_sub_mul_le`: the second order Taylor remainder of a power,
   `0 ≤ (u+1)^{p+2} - u^{p+2} - (p+2) u^{p+1} ≤ (p+2)(p+1)(u+1)^p` for `u ≥ 0`.
+* `Real.rpow_sub_rpow_le_mul_sub`, `Real.add_rpow_le_two_rpow_mul`,
+  `Real.sq_abs_rpow_half_sub_le`: real powers of a difference and of a sum, and the powers
+  `|a| ^ (p / 2)` and `|b| ^ (p / 2)` of two numbers at distance at most `d`.
+* `Real.le_rpow_add_of_le_mul_rpow_add`: absorption of a lower power of `X` in a bound for `X`.
 * `Real.pow_le_factorial_mul_exp`: `y^r ≤ r! exp y` for `y ≥ 0` (a one-line form of
   `Real.pow_div_factorial_le_exp`, used to bound moments by exponential moments).
 * `abs_inv_succ_mul_sum_sub_le`: a sum of `m` errors of order `(N+1)^(-(k+1)/2)`, multiplied by
@@ -66,12 +70,6 @@ theorem Real.pow_mul_rpow_sub_div_le_add {x y : ℝ} {m n : ℕ}
   rw [hxw, hsub] at h
   exact h.trans (add_le_add (mul_le_of_le_one_left (pow_nonneg hx n) hw)
     (mul_le_of_le_one_left hy ((div_le_one hnR).2 (Nat.cast_le.mpr (Nat.sub_le n m)))))
-
-/-- Square roots commute with natural powers on the nonnegative reals. -/
-theorem Real.sqrt_pow_nat {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    Real.sqrt (x ^ n) = Real.sqrt x ^ n := by
-  have h : x ^ n = (Real.sqrt x ^ n) ^ 2 := by rw [pow_right_comm, Real.sq_sqrt hx]
-  exact (congrArg Real.sqrt h).trans (Real.sqrt_sq (by positivity))
 
 /-- A uniform variance bound controls all powers of its square root at any positive scale. -/
 theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v ≤ B)
@@ -618,3 +616,95 @@ theorem le_mul_of_forall_holderConjugate {x b u m : ℝ} (hm : 0 < m)
   have h2 := h (1 - s)⁻¹ s⁻¹ (Real.holderConjugate_iff.2
     ⟨(one_lt_inv₀ (sub_pos.2 hs.2)).2 (by linarith [hs.1]), by rw [inv_inv, inv_inv]; ring⟩)
   rwa [one_div, inv_inv] at h2
+
+/-- **The tangent bound for real powers:** `x ^ r - y ^ r ≤ r x ^ (r - 1) (x - y)` for `0 ≤ y ≤ x`
+and `r ≥ 1`. -/
+theorem Real.rpow_sub_rpow_le_mul_sub {x y r : ℝ} (hy : 0 ≤ y) (h : y ≤ x) (hr : 1 ≤ r) :
+    x ^ r - y ^ r ≤ r * x ^ (r - 1) * (x - y) := by
+  rcases (hy.trans h).eq_or_lt with rfl | hx
+  · simp [le_antisymm h hy]
+  have h1 := one_add_mul_self_le_rpow_one_add (s := y / x - 1)
+    (by linarith [div_nonneg hy hx.le]) hr
+  rw [add_sub_cancel, Real.div_rpow hy hx.le, le_div_iff₀ (Real.rpow_pos_of_pos hx r)] at h1
+  have h2 : x ^ r = x ^ (r - 1) * x := by
+    rw [← Real.rpow_add_one hx.ne', sub_add_cancel]
+  have h3 : (1 + r * (y / x - 1)) * x ^ r = x ^ r - r * x ^ (r - 1) * (x - y) := by
+    rw [h2]
+    field_simp
+    ring
+  linarith
+
+/-- `(x + y) ^ q ≤ 2 ^ q (x ^ q + y ^ q)` for `x, y ≥ 0` and every real exponent `q ≥ 0`. -/
+theorem Real.add_rpow_le_two_rpow_mul {x y q : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hq : 0 ≤ q) :
+    (x + y) ^ q ≤ 2 ^ q * (x ^ q + y ^ q) := by
+  have h : (x + y) ^ q ≤ 2 ^ q * (max x y) ^ q := by
+    rw [← Real.mul_rpow zero_le_two (hx.trans (le_max_left x y))]
+    exact Real.rpow_le_rpow (add_nonneg hx hy)
+      (by linarith [le_max_left x y, le_max_right x y]) hq
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  rcases max_choice x y with e | e <;> rw [e]
+  · exact le_add_of_nonneg_right (Real.rpow_nonneg hy q)
+  · exact le_add_of_nonneg_left (Real.rpow_nonneg hx q)
+
+/-- **The powers** `|a| ^ (p / 2)` and `|b| ^ (p / 2)` of two numbers at distance at most `d`, for
+`p ≥ 2`: the square of their difference is at most `(p ^ 2 / 4) 2 ^ (p - 2)` times
+`d ^ 2 |b| ^ (p - 2) + d ^ p`. -/
+theorem Real.sq_abs_rpow_half_sub_le {a b d p : ℝ} (hp : 2 ≤ p) (h : |a - b| ≤ d) :
+    (|a| ^ (p / 2) - |b| ^ (p / 2)) ^ 2 ≤
+      p ^ 2 / 4 * 2 ^ (p - 2) * (d ^ 2 * |b| ^ (p - 2) + d ^ p) := by
+  have hd := (abs_nonneg _).trans h
+  have hab := (abs_abs_sub_abs_le a b).trans h
+  have hq : 0 ≤ p - 2 := sub_nonneg.2 hp
+  have key {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ x) (hx : x ≤ |b| + d) (hxy : x - y ≤ d) :
+      |x ^ (p / 2) - y ^ (p / 2)| ≤ p / 2 * (|b| + d) ^ (p / 2 - 1) * d := by
+    rw [abs_of_nonneg (sub_nonneg.2 (Real.rpow_le_rpow hy hyx (by linarith)))]
+    refine (Real.rpow_sub_rpow_le_mul_sub hy hyx (by linarith)).trans ?_
+    have := Real.rpow_le_rpow (hy.trans hyx) hx (by linarith : 0 ≤ p / 2 - 1)
+    have h0 := Real.rpow_nonneg (hy.trans hyx) (p / 2 - 1)
+    gcongr
+  have h1 : |(|a| ^ (p / 2) - |b| ^ (p / 2))| ≤ p / 2 * (|b| + d) ^ (p / 2 - 1) * d := by
+    rcases le_total |b| |a| with hle | hle
+    · exact key (abs_nonneg b) hle (by linarith [(abs_le.1 hab).2]) (abs_le.1 hab).2
+    · rw [abs_sub_comm]
+      exact key (abs_nonneg a) hle (le_add_of_nonneg_right hd) (by linarith [(abs_le.1 hab).1])
+  have h2 : ((|b| + d) ^ (p / 2 - 1)) ^ 2 = (|b| + d) ^ (p - 2) := by
+    rw [← Real.rpow_mul_natCast (by positivity)]
+    congr 1
+    push_cast
+    ring
+  have h3 : d ^ 2 * d ^ (p - 2) = d ^ p := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add_of_nonneg hd (by norm_num) hq]
+    congr 1
+    push_cast
+    ring
+  calc _ ≤ (p / 2 * (|b| + d) ^ (p / 2 - 1) * d) ^ 2 := sq_le_sq' (abs_le.1 h1).1 (abs_le.1 h1).2
+    _ = p ^ 2 / 4 * d ^ 2 * (|b| + d) ^ (p - 2) := by rw [← h2]; ring
+    _ ≤ p ^ 2 / 4 * d ^ 2 * (2 ^ (p - 2) * (|b| ^ (p - 2) + d ^ (p - 2))) := by
+        gcongr
+        exact Real.add_rpow_le_two_rpow_mul (abs_nonneg b) hd hq
+    _ = _ := by rw [← h3]; ring
+
+/-- **Absorption of a lower power.** If `X ≤ (K / 2) (V X ^ ((p - 2) / p) + T)`, then
+`X ≤ K ^ (p / 2) V ^ (p / 2) + K T`. -/
+theorem Real.le_rpow_add_of_le_mul_rpow_add {p K X V T : ℝ} (hp : 2 ≤ p) (hK : 0 ≤ K) (hX : 0 ≤ X)
+    (hV : 0 ≤ V) (hT : 0 ≤ T) (h : X ≤ K / 2 * (V * X ^ ((p - 2) / p) + T)) :
+    X ≤ K ^ (p / 2) * V ^ (p / 2) + K * T := by
+  have hp0 : 0 < p := by linarith
+  have hKV : 0 ≤ K ^ (p / 2) * V ^ (p / 2) := by positivity
+  rcases le_total X (K * T) with h1 | h1
+  · linarith
+  rcases hX.eq_or_lt with rfl | hX
+  · positivity
+  have h2 : X ≤ K * V * X ^ ((p - 2) / p) := by linarith
+  have h3 : X = X ^ (2 / p) * X ^ ((p - 2) / p) := by
+    have e : 2 / p + (p - 2) / p = 1 := by
+      field_simp
+      ring
+    rw [← Real.rpow_add hX, e, Real.rpow_one]
+  have h4 : X ^ (2 / p) ≤ K * V := by
+    refine le_of_mul_le_mul_right ?_ (Real.rpow_pos_of_pos hX ((p - 2) / p))
+    rwa [← h3]
+  have h5 := Real.rpow_le_rpow (Real.rpow_nonneg hX.le _) h4 (by positivity : 0 ≤ p / 2)
+  have e : 2 / p * (p / 2) = 1 := by field_simp
+  rw [← Real.rpow_mul hX.le, e, Real.rpow_one, Real.mul_rpow hK hV] at h5
+  linarith [mul_nonneg hK hT]

@@ -5,10 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTwoReplica
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTwoReplica
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedOverlap
 
 /-!
 # Overlap moments under the magnetization Gibbs measure (Talagrand, Proposition 4.5.11)

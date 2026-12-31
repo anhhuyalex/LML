@@ -49,6 +49,7 @@ arXiv identifiers are in the file names.
 | Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
 | Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
 | Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Aronow_Lopatto_2026_overlap_structure_mixed_even_pspin_2609.17442.pdf | Added 29 December, preprint: the limit law of all overlaps for SK and mixed even p-spin models without a perturbation (roadmap step 62; M14/M12 plan, item K). Statements and part of Section 3 read, not the proofs |
 
 Fu & Sohn's preprint (hexagonmath.org/2610.00154v1) was added by hand on 17 December 2026; hexagonmath.org is not on the session's network allowlist.
 
@@ -79,6 +80,7 @@ For the plan `docs/Gardner_Hopfield_plan.md`.
 | File | Why it is here |
 | --- | --- |
 | Agliari_Barra_Bianco_Fachechi_Pallara_2026_Hopfield_infinite_volume_limit_RS_s00023-026-01770-4.pdf | Replica-symmetric free energy of the Hopfield model for all loads and temperatures, conditional on fourth-moment self-averaging of the overlaps; compare with stage H2 (Ann. Henri Poincaré, open access, added 23 December 2026) |
+| Ali_et_al_2026_free_energy_Hopfield_model_2611.03306.pdf | Added 29 December, preprint, unrefereed: the limit for random signs at every temperature and load; Corollary 1.5 reduces it to Gaussian patterns with a uniform field, with equality for β ≤ 1, and Proposition 1.6 separates the two limits (roadmap steps 57 and 65). Statements and outline read, not the proofs |
 | Shcherbina_Tirozzi_2003_rigorous_solution_Gardner_problem_math-ph_0112003.pdf | The original proof of the Gardner formula on the sphere |
 | Chen_ElAlaoui_2026_how_abundant_are_good_interpolators_2606.06469.pdf | Volume of good interpolators; cited in the Shcherbina-Tirozzi chapter |
 | Zhu_et_al_2026_high_dimensional_interpolators_can_be_fragile_2607.09547.pdf | Large deviations for interpolators; read for the source tags |
@@ -177,6 +179,8 @@ Added 24 December 2026. Sources for the convex-distance inequality.
 | --- | --- |
 | Talagrand_1995_concentration_isoperimetric_inequalities_product_spaces_math_9406212.pdf | The convex-distance inequality (Theorem 4.1.1), cited in the Hopfield chapter |
 | Pollard_2006_note_on_Talagrand_convex_hull_concentration_math_0611770.pdf | A short proof of the convex-distance inequality |
+| Boissard_LeGouic_2014_empirical_measures_Wasserstein_1105.5263.pdf | Rate of the Wasserstein law of large numbers from covering numbers (Proposition 1.1, Corollary 1.2); compare with van Handel, Problem 5.11. Added 26 December 2026 |
+| vanHandel_2016_probability_in_high_dimension_APC550.pdf | R. van Handel, *Probability in High Dimension*, version of 21 December 2016 (326 pp.); the source of the van Handel chapter. The text version is `docs/SpinGlasses_vanHandel_source_text.md`. Added 29 December 2026 |
 
 ## Neural_networks
 
@@ -200,6 +204,80 @@ Added 24 December 2026. Sources of the chapters on the neural tangent kernel, fe
 | Roberts_Yaida_2021_principles_of_deep_learning_theory_2106.10165.pdf | Source of the chapter on renormalization; equation numbers there are those of this version |
 | Berthier_2026_diagonal_linear_networks_lasso_path_2509.18766.pdf | Source of the Lasso chapter |
 
+## Restricted_Boltzmann_machines
+
+Added 27 December 2026 for Phase 5d of the roadmap. The statements of the results named below were read, and not the
+proofs. The rest are reviews and physics papers, read for their claims.
+
+| File | Why it is here |
+| --- | --- |
+| Alberici_Contucci_Mingione_2020_deep_Boltzmann_machines_arbitrary_depth_2004.04495.pdf | Bounds for deep Boltzmann machines of any depth |
+| Alberici_et_al_2021_deep_Boltzmann_machine_Nishimori_line_2012.13987.pdf | The formula for deep machines on the Nishimori line (Theorem 1), by adaptive interpolation |
+| Bachtis_et_al_2024_cascade_phase_transitions_training_EBM_2405.14689.pdf | Training as a cascade of phase transitions |
+| Barra_Genovese_Guerra_2011_bipartite_spin_systems_1012.1261.pdf | The annealed phase of the bipartite SK model (Theorem 3); step 30 |
+| Barra_Guerra_2008_ergodic_regime_analogical_Hopfield_0911.3515.pdf | The annealed value for the Hopfield model with Gaussian patterns at small β (Theorem 1); step 57 |
+| Barra_et_al_2017_phase_transitions_RBM_generic_priors_1612.03132.pdf | Replica-symmetric phase diagram for general units and weights, short version |
+| Barra_et_al_2018_phase_diagram_RBM_Hopfield_arbitrary_priors_1702.05882.pdf | The same, long version, with the link to generalized Hopfield networks |
+| Boursier_Mourrat_2026_nonconvex_multispecies_Ising_external_fields_2610.18350.pdf | The formula for ±1 units of several species with external fields; preprint, unrefereed; step 36 |
+| Boursier_et_al_2026_free_energy_nonconvex_vector_spin_glasses_2610.18744.pdf | The formula for bounded units of several species (version of 23 December 2026); unrefereed; step 36 |
+| Bresler_Koehler_Moitra_Mossel_2018_learning_RBM_influence_maximization_1805.10262.pdf | Learning ferromagnetic machines from the GHS inequality; hardness in general; step 35 |
+| Camilli_Contucci_Mingione_2026_solution_Hopfield_model_Gaussian_patterns_2610.32618.pdf | The limit of the free energy for all α and β, and the annealed region T ≥ 1 + √α; a letter, with the detailed proofs announced for a later paper; unrefereed; step 57 |
+| Feng_Guo_Yang_2026_rapid_mixing_positive_RBM_2604.00963.pdf | Rapid mixing for positive weights (Theorem 1); quotes Tosh’s contraction bound |
+| Franchini_2026_constructive_cavity_RBM_DBM_2610.36505.pdf | Formal cavity derivation for random restricted and deep machines |
+| Genovese_2022_minimax_RS_free_energy_deep_RBM_2005.09424.pdf | Min–max form of the replica-symmetric formula for deep machines; Conjecture 1.3 |
+| Goel_Klivans_Koehler_2020_Boltzmann_machines_to_neural_networks_2007.12815.pdf | Learning general machines, and the link to two-layer networks |
+| Hartnett_Parker_Geist_2018_RSB_bipartite_spin_glasses_1803.06442.pdf | Full replica symmetry breaking in the bipartite model, by the replica method |
+| Kwon_et_al_2024_phase_transition_sampling_RBM_2410.08423.pdf | Mixing time of the Gibbs sampler in a one-parameter machine |
+| Manzan_Tantari_2026_effect_of_priors_learning_RBM_2412.02623.pdf | Teacher and student machines with general priors; replica method |
+| Montufar_2018_RBM_introduction_review_1806.07066.pdf | Review; the best bounds for the number of hidden units, and open problems |
+| Montufar_Ay_2010_universal_approximation_RBM_DBN_1005.1593.pdf | Universal approximation with 2^(n-1) - 1 hidden units (Theorem 1) |
+| Montufar_Rauh_Ay_2014_expressive_power_RBM_1406.3140.pdf | Approximation error as a function of the number of hidden units |
+| Tubiana_Monasson_2017_compositional_representations_RBM_1611.06759.pdf | The compositional phase with sparse weights |
+| Xu_Krzakala_Zdeborova_2025_learning_with_RBM_AMP_GD_2505.18046.pdf | Likelihood with few hidden units (Theorem 1), message passing, gradient descent; step 34 |
+
+Related papers in other folders: Chen, Issa and Mourrat (2606.16636), Mourrat (2004.01679) and Fu and Sohn (Corollary
+1.3) in `M14_Ising_perceptron`.
+
+## Two_layer_networks
+
+Added 27 December 2026 for Phase 5e of the roadmap. The statements of the results named below were read, and not the
+proofs.
+
+| File | Why it is here |
+| --- | --- |
+| Abbe_BoixAdsera_Misiakiewicz_2023_leap_complexity_2302.11055.pdf | Leap complexity (Conjecture 1 and Theorem 1) |
+| Bach_Chizat_2021_infinitely_wide_networks_review_2110.08084.pdf | Review of global convergence at infinite width, with open problems |
+| Baldassi_Malatesta_Zecchina_2019_geometry_capacity_ReLU_committee_1907.07578.pdf | Replica capacity of wide networks with ReLU units |
+| Barbier_2020_overlap_matrix_concentration_1904.02808.pdf | Concentration of the overlap matrix; needed for step 33 |
+| Barbier_et_al_2025_extensive_width_Bayesian_networks_2505.24849.pdf | Effective theory for general units at extensive width |
+| BenArous_et_al_2025_quadratic_networks_SGD_scaling_laws_2508.03688.pdf | SGD and scaling laws for quadratic networks |
+| Bruna_Hsu_2025_survey_multi_index_models_2504.05426.pdf | Survey of algorithms for multi-index models |
+| Chizat_2022_mean_field_Langevin_annealing_2202.01009.pdf | Exponential convergence of mean-field Langevin dynamics (Theorem 3.2) |
+| Damian_Lee_Bruna_2025_generative_leap_2506.05500.pdf | The generative leap exponent |
+| Damian_Lee_Soltanolkotabi_2022_learn_representations_gradient_descent_2206.15144.pdf | Networks learn representations by gradient descent |
+| Du_Lee_2018_overparametrization_quadratic_activation_1803.01206.pdf | All local minima are global for wide quadratic networks (Theorem 3.1); step 32 |
+| Erba_et_al_2025_nuclear_route_quadratic_networks_2505.17958.pdf | Regularized empirical risk of wide quadratic networks |
+| Goel_et_al_2020_superpolynomial_lower_bounds_one_layer_2006.12011.pdf | Lower bounds for learning one-layer networks by gradient methods |
+| Goldt_et_al_2019_SGD_two_layer_teacher_student_1906.08632.pdf | Online SGD for a teacher and a student with two layers |
+| Maillard_et_al_2024_extensive_width_quadratic_samples_2408.03733.pdf | Prediction of the optimal error for quadratic units and order N² samples |
+| Martin_Biroli_Bach_2026_gradient_flow_extensive_width_quadratic_2601.10483.pdf | Gradient flow of quadratic networks at extensive width |
+| Mei_Misiakiewicz_Montanari_2019_dimension_free_mean_field_1902.06015.pdf | Dimension-free error of the mean-field limit (Theorem 1); step 10 |
+| Montanari_Urbani_2025_decoupling_generalization_overfitting_2502.21269.pdf | Dynamical mean-field theory of feature learning and overfitting |
+| Nitanda_Wu_Suzuki_2022_mean_field_Langevin_convex_analysis_2201.10469.pdf | The same, by convex analysis |
+| Safran_Shamir_2018_spurious_local_minima_ReLU_1712.08968.pdf | Computer-assisted proof of bad local minima for ReLU networks |
+| Soltanolkotabi_Javanmard_Lee_2018_landscape_shallow_networks_1707.04926.pdf | The same without a penalty, for output weights of both signs (Theorem 2.1) |
+| Stojnic_2023_treelike_sign_perceptrons_capacity_2312.08244.pdf | Upper bounds for the capacity of tree committee machines (Table 1); step 31 |
+| Stojnic_2023_treelike_sign_perceptrons_lifted_2312.08257.pdf | Sharper upper bounds for the same capacity (Table 1) |
+| Stojnic_2024_wide_treelike_networks_capacity_2402.05719.pdf | Capacity of wide trees for general units |
+| Suzuki_Wu_Nitanda_2023_mean_field_Langevin_discretization_2306.07221.pdf | Finite width and discrete time for mean-field Langevin dynamics |
+| Veiga_et_al_2022_phase_diagram_SGD_two_layer_2202.00293.pdf | Convergence rate to the Saad–Solla equations (Theorem 3.1); step 37 |
+| Venturi_Bandeira_Bruna_2018_spurious_valleys_1802.06384.pdf | Networks without spurious valleys |
+| Xu_et_al_2025_matrix_sensing_limits_2503.14121.pdf | Proof of that prediction (Theorem 2.10), through matrix sensing |
+| Zhang_et_al_2026_networks_learn_multi_index_near_optimal_2511.15120.pdf | Two-layer networks learn multi-index targets from nearly optimal samples |
+
+Related papers in other folders: Aubin et al., *The committee machine* (1806.05451), and Troiani et al. (2405.15480) in
+`Loureiro_HDR`; Mei, Montanari and Nguyen (1804.06561) and Chizat and Bach (1805.09545) in `Neural_networks`.
+
 ## Ridge_and_double_descent
 
 Added 24 December 2026. Sources of the chapters on double descent and on deterministic equivalents for ridge regression.
@@ -213,6 +291,77 @@ Added 24 December 2026. Sources of the chapters on double descent and on determi
 
 Three more sources of these chapters are in `Loureiro_HDR`: Bach (2303.01372), Cheng and Montanari (2210.08571), and
 Defilippis, Loureiro and Misiakiewicz (2405.15699). The theorem numbers in the blueprint are those of the stored versions.
+
+## Learning_mechanics
+
+Added 29 December 2026. Papers behind the essay *Reflections on one year of learning mechanics*
+(<https://learningmechanics.pub/reflections-2026/>), with a few on trees and on learning in stages that the essay does
+not cite. The roadmap has the map from its questions to LML (Phase 6) and the steps 42-54. The theorem numbers are those
+of the stored versions.
+
+The site also has a page for each of its twelve open directions (<https://learningmechanics.pub/openquestions>); the main
+sources of those pages are stored here too.
+
+| File | Why it is here |
+| --- | --- |
+| Balestriero_2026_platonic_representation_JEPAs_2610.39302.pdf | Rotation alignment of representations, under strong assumptions |
+| Barkeshli_Alfarano_Gromov_2026_origin_of_neural_scaling_laws_2601.10684.pdf | Scaling laws for random walks on graphs; no theorems |
+| BenArous_Gheissari_Jagannath_2020_online_SGD_information_exponent_2003.10409.pdf | Samples needed by online SGD (Theorems 1.3 and 1.4); step 53 |
+| Berthier_2022_incremental_learning_diagonal_linear_networks_2208.14673.pdf | Learning in stages, proved for positive diagonal networks (Theorem 1); step 46 |
+| Bordelon_Canatar_Pehlevan_2020_spectrum_dependent_learning_curves_2002.02561.pdf | Learning curves of kernel regression by the replica method |
+| Brill_Carlson_2026_critical_percolation_synthetic_data_2606.20347.pdf | Hierarchical synthetic data with known critical exponents |
+| Bruna_2026_multiscale_single_index_model_2607.03347.pdf | A hierarchical extension of single-index models, with a depth separation |
+| Cagnetta_et_al_2023_random_hierarchy_model_2307.02129.pdf | Defines the random hierarchy model; conjectures m^L samples for deep and m^(s^L) for shallow networks; step 45 |
+| Cagnetta_et_al_2026_scaling_laws_from_language_statistics_2602.07488.pdf | Exponents from correlation and entropy decay in text; no theorems |
+| Cagnetta_Kang_Wyart_2025_learning_curves_hierarchical_power_law_2505.07067.pdf | Learning curves when the production rules have power-law frequencies |
+| Chen_et_al_2026_superposition_training_dynamics_2602.01045.pdf | Exponent near 1 in training time under superposition |
+| Dandi_et_al_2025_computational_advantage_of_depth_2502.13961.pdf | Three-layer networks reduce the dimension of hierarchical targets step by step |
+| Dandi_et_al_2026_neural_LoFi_backward_coupling_2610.32849.pdf | Neural LoFi with feedback between layers |
+| Dandi_et_al_2026_neural_low_degree_filtering_2605.13612.pdf | Neural LoFi: features by an iterated spectral procedure; after step 18 |
+| Daniely_2026_deep_networks_learn_deep_hierarchical_models_2601.00455.pdf | Layerwise SGD on residual networks learns another class of hierarchical models |
+| Defilippis_et_al_2025_scaling_laws_spectra_shallow_networks_2509.24882.pdf | Quadratic and diagonal networks through message passing; rests on two conjectures; step 22 |
+| Domine_et_al_2025_exact_dynamics_lazy_to_rich_2409.14623.pdf | Exact solution of two-layer linear networks from balanced weights |
+| Doshi_et_al_2026_theory_platonic_representations_language_models_2610.07168.pdf | Similar representations explained by belief propagation on grammars; a calculation |
+| Furman_et_al_2026_benign_landscapes_worst_case_hardness_2609.13057.pdf | Tree tensor networks: local minima of minimum norm are global (Theorem 4.3); step 48 |
+| GarnierBrun_et_al_2025_transformers_hierarchical_filtering_2408.15138.pdf | Transformers approach belief propagation on filtered hierarchical data; Phase 7, item 7 |
+| GarnierBrun_Kulka_Lucibello_2026_linear_classification_hierarchical_tree_data_2611.28824.pdf | Replica learning curves of a linear classifier on data from a tree; step 44 |
+| Hsu_2025_dimension_lower_bounds_linear_approaches_2508.13346.pdf | Lower bound for kernel methods (Theorem 1); step 52 |
+| Hunt_Kamb_Ganguli_2026_information_theory_diffusion_models_2607.08041.pdf | Memorization when log N is below an information (Appendix D); step 50 |
+| Jacot_2025_deep_learning_convex_paradigm_computation_2511.20888.pdf | The HTMC norm (Theorem 4); step 49 |
+| Jacot_et_al_2021_saddle_to_saddle_deep_linear_networks_2106.15933.pdf | First escape from the saddle at zero (Theorem 2) and Conjecture 3; step 54 |
+| Karkada_et_al_2025_kernel_learning_curves_raw_data_statistics_2510.14878.pdf | The Hermite eigenstructure ansatz, with theorems for Gaussian data; step 47 |
+| Karkada_et_al_2026_symmetry_in_language_statistics_2602.15029.pdf | Fourier structure of embeddings from translation-symmetric statistics |
+| Lauditi_Pehlevan_Bordelon_2026_spectral_dynamics_deep_networks_2605.07870.pdf | Spectral outliers by dynamical mean-field theory |
+| Liu_et_al_2026_universal_one_third_time_scaling_2602.03685.pdf | The t^(-1/3) law of softmax and cross-entropy; its Appendix A names the condition on the gap; step 42 |
+| Liu_Gore_2026_neural_scaling_universality_2606.25008.pdf | Position paper on universal exponents |
+| Liu_Liu_Gore_2025_superposition_robust_neural_scaling_2505.10465.pdf | Loss like 1/m from overlaps of features; to-do list 5 |
+| Maloney_Roberts_Sully_2022_solvable_model_neural_scaling_laws_2210.16859.pdf | Scaling laws of random features with a power-law spectrum; not a proof |
+| Marchetti_et_al_2026_sequential_group_composition_2602.03655.pdf | Networks learn group composition one irreducible representation at a time |
+| Mei_2024_UNets_as_belief_propagation_2404.18444.pdf | U-Nets approximate belief propagation in hierarchical models |
+| Mezard_Montanari_2005_reconstruction_on_trees_spin_glass_transition_cond-mat_0512295.pdf | Reconstruction and the dynamical transition of spin glasses |
+| Michaud_et_al_2023_quantization_model_neural_scaling_2303.13506.pdf | Units learned in order of use frequency; step 51 |
+| Mossel_2004_survey_information_flow_on_trees_math_0406446.pdf | Reconstruction and census thresholds on trees; step 44 |
+| Mossel_2018_deep_learning_hierarchical_generative_models_1612.09057.pdf | A labelling task on trees where methods with low-order moments fail |
+| Musat_et_al_2026_invariant_learning_dynamics_transformers_2607.11875.pdf | Invariant manifolds of attention models |
+| Nam_et_al_2024_exactly_solvable_multitask_parity_2404.17563.pdf | Solvable model of skills learned in turn |
+| Pesme_Flammarion_2023_saddle_to_saddle_diagonal_linear_networks_2304.00488.pdf | The same for regression with almost no condition on the data; step 46 |
+| Radhakrishnan_et_al_2022_mechanism_of_feature_learning_2212.13881.pdf | Recursive feature machines |
+| Ren_Dandi_Krzakala_Lee_2026_provable_learning_random_hierarchy_2601.19756.pdf | Proof that a deep network trained layer by layer needs about m^L samples (Theorem 4.1); step 45 |
+| Ren_Nichani_Wu_Lee_2025_emergence_scaling_laws_SGD_2504.19983.pdf | Power-law loss from many directions learned in turn (Proposition 2.2); step 53 |
+| Saxe_McClelland_Ganguli_2013_exact_solutions_deep_linear_networks_1312.6120.pdf | Logistic dynamics of the modes; step 54 |
+| Schaeffer_et_al_2025_large_language_monkeys_power_laws_2502.17578.pdf | The power law of repeated attempts (Theorems E.1 and E.2); step 43 |
+| Sclocchi_Favero_Wyart_2024_phase_transition_diffusion_hierarchical_data_2402.16991.pdf | Diffusion on hierarchical data has a phase transition in the noise |
+| Simon_et_al_2026_scientific_theory_of_deep_learning_2604.21691.pdf | The programme behind the essay |
+| Town_Boursier_2026_ReLU_orthogonal_data_incremental_learning_2605.27097.pdf | Learning in stages, proved for two-layer ReLU networks on orthogonal data |
+| Tsiolis_et_al_2026_SGD_multiclass_logistic_regression_2609.07868.pdf | Proved scaling laws for logistic regression with power-law classes |
+| Turnbull_Ottlik_Simon_2026_feature_ODE_shallow_MLP_2610.25652.pdf | Deep polynomial regression and its differential equations; no theorems |
+| Urfin_Bonnaire_Biroli_Mezard_2026_first_learn_then_memorize_2609.35377.pdf | Spectral bias of diffusion models; Phase 7, item 5 |
+| Wortsman_Loureiro_2025_kernel_ridge_regression_power_law_data_2510.04780.pdf | Kernel spectrum from the input covariance (Proposition 1); step 47 |
+| Yamins_Nayebi_2026_contravariance_theory_2607.08561.pdf | Conditions under which alignment of layers propagates |
+| Zhang_Saxe_Latham_2025_saddle_to_saddle_simplicity_bias_2512.20607.pdf | Embedded fixed points and invariant manifolds (Theorems 1 and 3); step 48 |
+
+Related papers in other folders: Berthier 2026 (2509.18766) in `Neural_networks`; Ben Arous et al. (2508.03688) and Bruna
+and Hsu (2504.05426) in `Two_layer_networks`.
 
 ## Formalization
 
@@ -236,14 +385,54 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Hucht_2017_square_lattice_Ising_on_the_rectangle_I_1609.01963.pdf | Exact partition function with open boundaries and two couplings |
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
 | Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
+| Marinari_Mourrat_Parisi_2026_Edwards_Anderson_large_dimension_2612.39737.pdf | Added 29 December, preprint, unrefereed: the free energy of the Edwards–Anderson model on a torus of dimension D differs from that of SK by at most (3/2 + 6β²)√(log D / D), without a field; a matrix bound for the fluctuations of the overlaps. Read in full. The authors link a Lean formalization, https://doi.org/10.5281/zenodo.25575328, checked on 30 December: it passes (`Marinari_Mourrat_Parisi_2026_Lean_audit.md`, with the check file `Marinari_Mourrat_Parisi_2026_Lean_audit_Check.lean`) |
+| Aronow_Lopatto_2026_quantitative_Parisi_formulas_SK_fluctuations_2609.09103.pdf | Added 29 December, preprint, unrefereed: rates for the Parisi formula of SK without a field; the source of the method in 2612.39737. Abstract and introduction read |
+| Chatterjee_2005_simple_invariance_theorem_math_0508213.pdf | Added 29 December: replacing the couplings one at a time, used for couplings that are not Gaussian in 2612.39737 |
+| Timar_2007_boundary_connectivity_via_graph_theory_0711.1713.pdf | Added 26 December: connected boundaries without topology; source of `EdgeBoundaryConnected.lean` (Peierls) |
+| Scott_Sokal_2005_repulsive_lattice_gas_independent_set_polynomial_cond-mat0309352.pdf | Added 29 December: Theorem 5.1 (Dobrushin) is the source of `SimpleGraph/IndependencePolynomial.lean` |
+| Clisby_Jensen_2011_enumeration_self_avoiding_polygons_square_lattice_1111.5877.pdf | Added 26 December: exact numbers of contours, and the growth rate 2.638 that limits Peierls' argument |
+| Couronne_2022_upper_bound_connective_constant_square_lattice_2211.16146.pdf | Added 26 December: numerical upper bound 2.6623 for the growth rate of self-avoiding walks, by automata |
+
+## Edwards_Anderson
+
+Added 30 December 2026 for the chapter on the Edwards–Anderson model. The paper of Marinari, Mourrat
+and Parisi is in the folder `Ising`.
+
+| File | Why it is here |
+| --- | --- |
+| Contucci_Graffi_2003_monotonicity_thermodynamic_limit_math-ph_0302013.pdf | The mean pressure is monotone in the interaction and superadditive in the volume; existence of the limit |
+| Contucci_Giardina_2004_stochastic_stability_math-ph_0408002.pdf | Stochastic stability in the mean over β, for the overlap of the bonds |
+| Contucci_Giardina_2005_Ghirlanda_Guerra_identities_math-ph_0505055.pdf | Ghirlanda–Guerra identities if the variance of the energy grows like the volume |
+| Contucci_Giardina_Giberti_2008_interaction_flip_identities_0811.2472.pdf | Identities from flipping the couplings in a part of the volume |
+| Chatterjee_2009_disorder_chaos_multiple_valleys_0907.3381.pdf | The overlap of the bonds is not chaotic under a perturbation of the couplings |
+| Arguin_Hanson_2019_absence_disorder_chaos_1909.09860.pdf | The same for other laws of the couplings |
+| Chatterjee_2023_spin_glass_phase_zero_temperature_EA_2301.04112.pdf | Sensitivity of the ground state to the disorder; critical droplets |
 
 ## Cited but not stored
 
+- P. M. Long and R. A. Servedio, *Restricted Boltzmann machines are hard to approximately evaluate or simulate* (ICML
+  2010), and C. Tosh, *Mixing rates for the alternating Gibbs sampler over restricted Boltzmann machines and friends*
+  (ICML 2016): on the pages of the conference. Tosh's bound is quoted through Feng, Guo and Yang (2604.00963).
+- G. J. Mitchison and R. M. Durbin, *Bounds on the learning capacity of some multi-layer networks* (Biol. Cybern. 60,
+  1989): publisher copy; quoted through later papers. The bounds of step 31 were computed again.
+- Barbier et al., *Statistical physics of deep learning* (arXiv:2510.24616), 17 MB, and Ben Arous, Gheissari and
+  Jagannath, *High-dimensional limit theorems for SGD* (arXiv:2206.04030), 16 MB.
+- J. A. Zavatone-Veth and C. Pehlevan, *Activation function dependence of the storage capacity of treelike neural
+  networks* (arXiv:2007.11136), 7 MB.
 - Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217: the file has 16 MB.
 - T. M. Cover, *Geometrical and statistical properties of systems of linear inequalities* (IEEE Trans. Electronic
   Computers, 1965) and *The number of linearly inducible orderings of points in d-space* (SIAM J. Appl. Math., 1967):
   publisher copies.
+- S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, chapter 3 (Peierls' argument; Exercise 3.21 has
+  the bounds 0.88 and 0.493): on the web page of the authors, https://www.unige.ch/math/folks/velenik/smbook/
+- A. Pönitz and P. Tittmann, *Improved upper bounds for self-avoiding walks in Z^d* (Electron. J. Combin. 7, 2000, R21):
+  open access at the journal.
 - R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.
+- Cited by the learning mechanics essay, files over 11 MB: Wang, Zavatone-Veth and Pehlevan, consistency of diffusion
+  models by random matrix theory (arXiv:2602.02908); Bhalla et al., sparse autoencoders and concept manifolds
+  (arXiv:2604.28119); Shai et al., factored representations (arXiv:2602.02385); Cohen, Damian et al., central flows
+  (arXiv:2410.24206, 42 MB). Experimental, or not used here:
+  arXiv:2512.08296, 2604.00208, 2604.20817, 2606.03990, 2609.24209, 1611.00740 and 1708.06633.
 
 ## STAT260_Mei2021
 

@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 
 /-!
 # The end points of the interpolation of the bipartite Gaussian channel
@@ -87,7 +90,7 @@ theorem bipartiteFreeEntropy_zero (hf : Measurable f) (hμ₁ : ∀ᵐ x ∂μ�
   have hv₂ (i : ι₂) : Measurable fun x : ι₁ ⊕ ι₂ → ℝ => f (x (.inr i)) :=
     hf.comp (measurable_pi_apply _)
   have hae : ∀ᵐ x ∂Measure.pi (Sum.elim (fun _ : ι₁ => μ₁) fun _ : ι₂ => μ₂), ∀ k, f (x k) = x k :=
-    Measure.ae_forall_pi (P := fun _ x => f x = x) fun k => by cases k <;> assumption
+    Measure.ae_pi_of_ae (p := fun _ x => f x = x) fun k => by cases k <;> assumption
   have hT := measurePreserving_sumElim (ι₁ := ι₁) (ι₂ := ι₂) (μ₁ := μ₁) (μ₂ := μ₂)
   -- The side observations have strength zero, so only the products remain.
   have h0 := separableFreeEntropy_congr_mul
@@ -117,7 +120,7 @@ private theorem separableFreeEntropy_comp_eval_eq_mul {ι : Type*} [Fintype ι] 
     separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ => √s) (fun i x => f (x i)) =
       Fintype.card ι * scalarChannelFreeEntropy μ s := by
   rw [separableFreeEntropy_congr_ae (u' := fun i x => x i)
-      (Measure.ae_forall_pi_of_ae (P := fun x => f x = x) μ hμ),
+      (Measure.ae_pi_of_ae (p := fun _ x => f x = x) fun _ => hμ),
     separableFreeEntropy_site_eq_mul μ (hμ.mono fun x hx => hx ▸ hfb x) hs]
 
 /-- **The end of the interpolation are independent scalar channels.** -/

@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 
 /-!
 # The dependence of the SK free energy on the inverse temperature and the field

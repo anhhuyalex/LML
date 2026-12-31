@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.MeasureTheory.Integral.Average

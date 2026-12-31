@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ScaledMassBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ScaledMassBound
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The mass of the smoothed Hopfield Gibbs measure outside the ball of radius `2 m`

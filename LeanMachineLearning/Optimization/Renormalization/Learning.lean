@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.Iterate
+import LeanMachineLearning.ForMathlib.Order.Iterate
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 
 /-!

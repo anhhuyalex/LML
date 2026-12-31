@@ -14,7 +14,11 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlap
 import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityLastSpinMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
 /-!
 # The Shcherbina--Tirozzi model: weighted auxiliary cavity derivatives

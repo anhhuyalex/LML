@@ -6,8 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 
 /-!
 # Lemma 5.3.2: the bounds (5.35) and (5.37)
@@ -83,7 +88,7 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
             ∂((smartPathDisorder Pold v).prod
               (Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
   have hf : Measurable f := measurable_of_finite f
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     hf.comp (measurable_pi_iff.2 fun r =>
       (measurable_fst.comp measurable_fst).comp (measurable_pi_apply r))

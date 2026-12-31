@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # Standard Gaussian coordinates of a measure

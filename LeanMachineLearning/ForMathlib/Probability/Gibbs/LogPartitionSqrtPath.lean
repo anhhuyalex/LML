@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Random log-partition functions along a square-root path

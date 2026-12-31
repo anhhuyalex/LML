@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 
 /-!
 # The Poisson cloud with independent marks: the new term is a fresh copy

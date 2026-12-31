@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoising
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 
 /-!
 # Sparse vector denoising: exponential decay and the replicated moment

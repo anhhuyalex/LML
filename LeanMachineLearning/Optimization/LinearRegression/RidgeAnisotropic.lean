@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Ridge regression with an anisotropic covariance in the proportional regime
@@ -202,7 +207,7 @@ theorem tendsto_integral_abs_ridge_bias_sub
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (ha : ∀ k, ‖A k‖ ≤ a)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (ha : ∀ k, ‖A k‖ ≤ a)
     (hν : ∀ k, 0 < ν k)
     (hνeq : ∀ k, lam = ν k * (1 - (S k * (S k + ν k • 1)⁻¹).trace / Fintype.card (ι k)))
     (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
@@ -219,7 +224,7 @@ theorem tendsto_integral_abs_ridge_bias_sub
     posSemidef_of_integral_quadForm (hmean k (Classical.arbitrary (ι k)))
   have hκ k := kappa_of_effective (hS k) hlam (hν k) (hνeq k)
   have h := (tendsto_integral_abs_trace_two_resolvents_sub (B := S) (κ := fun k => lam / ν k)
-    h4 hmean hvar hv hs hlam hS hs ha (fun k => (hκ k).1) (fun k => (hκ k).2.2) hα hn hratio
+    h4 hmean hvar hs hlam hS hs ha (fun k => (hκ k).1) (fun k => (hκ k).2.2) hα hn hratio
     hvd).const_mul (lam ^ 2)
   rw [mul_zero] at h
   refine h.congr fun k => ?_
@@ -237,7 +242,7 @@ private lemma tendsto_integral_abs_trace_resolvent_sub
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) {κ : ℕ → ℝ} (hκ : ∀ k, 0 < κ k)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) {κ : ℕ → ℝ} (hκ : ∀ k, 0 < κ k)
     (hκeq : ∀ k, κ k * (1 + (S k * (κ k • S k + lam • 1)⁻¹).trace / Fintype.card (ι k)) = 1)
     (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
     (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α))
@@ -257,7 +262,7 @@ private lemma tendsto_integral_abs_trace_resolvent_sub
     (continuous_inv_add_smul_one (M := fun x : ι k → d k → ℝ => 𝐒[ι k, x]) (by fun_prop) hpsd
       hlam) fun z => (hpsd z).l2_opNorm_inv_add_smul_one_le hlam).sub
     (integrable_const ((S k * (κ k • S k + lam • 1)⁻¹).trace / Fintype.card (d k)))
-  have key := integral_sq_trace_resolvent_add_sub_le (h4 k) (hmean k) (hvar k) (hv k) (hs k)
+  have key := integral_sq_trace_resolvent_add_sub_le (h4 k) (hmean k) (hvar k) (hs k)
     hlam PosSemidef.zero (hκ k) (by rw [add_zero]; exact hκeq k) (S k) (hs k)
   simp only [add_zero] at key
   have hsq : Integrable (fun z => ((S k * (𝐒[ι k, z] + lam • 1)⁻¹).trace / Fintype.card (d k) -
@@ -324,7 +329,7 @@ theorem tendsto_integral_abs_ridge_variance_sub
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
     (hνeq : ∀ k, lam = ν k * (1 - (S k * (S k + ν k • 1)⁻¹).trace / Fintype.card (ι k)))
     (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
     (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α))
@@ -339,10 +344,10 @@ theorem tendsto_integral_abs_ridge_variance_sub
   have hS k : (S k).PosSemidef :=
     posSemidef_of_integral_quadForm (hmean k (Classical.arbitrary (ι k)))
   have hκ k := kappa_of_effective (hS k) hlam (hν k) (hνeq k)
-  have h1 := tendsto_integral_abs_trace_resolvent_sub h4 hmean hvar hv hs hlam (fun k => (hκ k).1)
+  have h1 := tendsto_integral_abs_trace_resolvent_sub h4 hmean hvar hs hlam (fun k => (hκ k).1)
     (fun k => (hκ k).2.2) hα hn hratio hvd
   have h2 := tendsto_integral_abs_trace_two_resolvents_sub (A := S) (B := fun _ => 1) (b := 1)
-    h4 hmean hvar hv hs hlam (fun _ => PosSemidef.one) (fun _ => norm_one.le) hs
+    h4 hmean hvar hs hlam (fun _ => PosSemidef.one) (fun _ => norm_one.le) hs
     (fun k => (hκ k).1) (fun k => (hκ k).2.2) hα hn hratio hvd
   have h := (h1.add (h2.const_mul lam)).const_mul (σ ^ 2 * (α + 1))
   rw [mul_zero, add_zero, mul_zero] at h

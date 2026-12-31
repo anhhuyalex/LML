@@ -65,3 +65,11 @@ theorem summable_of_tsum_ofReal_lt_top {α : Type*} {G : α → ℝ}
     (hG : ∀ a, 0 ≤ G a) (h : ∑' a, ENNReal.ofReal (G a) < ∞) : Summable G := by
   have hs := ENNReal.summable_toReal h.ne
   simpa only [ENNReal.toReal_ofReal (hG _)] using hs
+
+/-- The supremum of a family of real numbers that is bounded above, in `ℝ≥0∞`. -/
+theorem ENNReal.iSup_ofReal_of_bddAbove {ι : Sort*} {f : ι → ℝ} (hf : BddAbove (Set.range f)) :
+    ⨆ i, ENNReal.ofReal (f i) = ENNReal.ofReal (⨆ i, f i) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  · exact (ENNReal.ofReal_mono.map_ciSup_of_continuousAt
+      ENNReal.continuous_ofReal.continuousAt hf).symm

@@ -6,6 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Talagrand's convex distance inequality on a product over any finite index type

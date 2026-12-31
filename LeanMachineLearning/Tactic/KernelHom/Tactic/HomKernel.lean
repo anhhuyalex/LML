@@ -6,7 +6,9 @@ Authors: Gaëtan Serré
 module
 
 public import LeanMachineLearning.Tactic.KernelHom.Tactic.KernelHom
-public import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.KernelUnlift
+import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.KernelUnlift
+public import LeanMachineLearning.Tactic.EqLift.Tactic.Unlift
+import LeanMachineLearning.Tactic.KernelHom.Kernel.Hom
 
 /-!
 # `hom_kernel` tactic

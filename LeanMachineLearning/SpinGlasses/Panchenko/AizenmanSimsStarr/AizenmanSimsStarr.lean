@@ -5,10 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 
 /-!
 # The Aizenman–Sims–Starr scheme
@@ -179,7 +190,7 @@ private theorem cavity_eq_dotProduct (N : ℕ) (q : (Fin N × Fin N → ℝ) × 
           (((ρ 0 : ℤ) : ℝ) * ((ρ j : ℤ) : ℝ)))
         (fun i : Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
           (((ρ i.succ : ℤ) : ℝ) * ((ρ 0 : ℤ) : ℝ))) ⬝ᵥ q.2 := by
-  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq (ρ 0)
+  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq (ρ 0)
   rw [mul_dotProduct_mulVec_eq_dotProduct, add_assoc]
   congr 1
   simp only [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_succ, Sum.elim_inl, Sum.elim_inr]
@@ -208,16 +219,6 @@ private theorem integral_coord_eq_zero {K : Type*} [Fintype K] (k : K) :
 private theorem measurable_log_sum_exp_pi {M : ℕ} (β : ℝ) :
     Measurable fun x : (Fin M → ℤˣ) → ℝ => Real.log (∑ σ, Real.exp (β * x σ)) :=
   measurable_log_sum_exp (H := fun x : (Fin M → ℤˣ) → ℝ => x) (fun a => measurable_pi_apply a) β
-
-/-- The SK Hamiltonian is a measurable function of the disorder with values in
-`(Fin M → ℤˣ) → ℝ`. -/
-private theorem measurable_skHamiltonian_pi
-    (H : ∀ N : ℕ, (Fin N → Fin N → ℝ) → (Fin N → ℤˣ) → ℝ)
-    (hH : ∀ N G σ, H N G σ = (Real.sqrt N)⁻¹ *
-      ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))) (M : ℕ) :
-    Measurable fun (G : Fin M → Fin M → ℝ) (σ : Fin M → ℤˣ) => H M G σ :=
-  measurable_pi_iff.2 fun σ => by
-    simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable (ι := Fin M) σ).1
 
 /-- The cavity field `c (√(N+1))⁻¹ ∑ᵢ (ζ (inl (i+1)) + ζ (inr i)) ρᵢ` is a linear form of `ζ`. -/
 theorem cavity_z_eq_dotProduct (N : ℕ) (c : ℝ) (ρ : Fin N → ℝ) (ζ : Fin (N + 1) ⊕ Fin N → ℝ) :

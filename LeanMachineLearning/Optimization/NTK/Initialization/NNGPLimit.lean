@@ -5,8 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
-public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoPi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
+public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Theorems 2 and 3: kernel convergence and the NNGP limit
@@ -37,7 +47,7 @@ of the output to the NNGP at initialization (Theorem 3).
   define the scalar random variables
   $$Y_i := \varphi(\mathbf{w}_i^\top \mathbf{x}^\alpha)
     \varphi(\mathbf{w}_i^\top \mathbf{x}^\beta)$$
-  for $i \in \{1, \dots, n\}$ (`NTK.measurable_cov_summand`).
+  for $i \in \{1, \dots, n\}$ (`NTK.measurable_ntkSummand`).
 * Step 3: Under square-integrability of $\varphi$, the expectation exists and is finite by
   Cauchy-Schwarz:
   $$\mathbb{E}_{\mathbf{w}_i}\left[ |Y_i| \right] \le
@@ -134,14 +144,6 @@ section Theorem2
 
 /-! ## Theorem 2: Asymptotic Kernel Convergence and the NNGP Limit -/
 
-/-! ### Step 1: Summand Measurability -/
-
-/-- Step 1 (Measurability): For measurable `φ`, the product `w ↦ φ(w ⬝ᵥ x) * φ(w ⬝ᵥ x')` is
-measurable. -/
-lemma measurable_cov_summand (φ : ℝ → ℝ) (hφ : Measurable φ) (x x' : Fin d → ℝ) :
-    Measurable (fun w : Fin d → ℝ => φ (w ⬝ᵥ x) * φ (w ⬝ᵥ x')) :=
-  (hφ.comp (measurable_dotProduct_left x)).mul (hφ.comp (measurable_dotProduct_left x'))
-
 /-! ### Step 3: Integrability via Cauchy-Schwarz -/
 
 /-- Step 3 (Integrability via Cauchy-Schwarz): If `φ(· ⬝ᵥ x)` and `φ(· ⬝ᵥ x')` are square-integrable
@@ -169,7 +171,6 @@ integrable.
 * Step 4: By Kolmogorov/Etemadi's SLLN (`strong_law_ae`), `(1/n) ∑_{i=1}^n Y_i →_as 𝔼[Y_0]`. -/
 theorem empiricalCovariance_tendsto_integral
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
     (α β : Fin m) :
     ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ => (Measure.pi fun _ : Fin d => gaussianReal
@@ -180,10 +181,9 @@ theorem empiricalCovariance_tendsto_integral
       (nhds (∫ w, φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d =>
           gaussianReal 0 1))) := by
   set g := fun w : Fin d → ℝ => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)
-  have hg_meas : Measurable g := measurable_cov_summand φ hφ_meas (X α) (X β)
   have hg_int : Integrable g (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_cov_summand_of_memLp φ (X α) (X β) (hφ_L2 α) (hφ_L2 β)
-  refine (ae_tendsto_mean_infinitePi _ hg_meas hg_int).mono fun rows h => h.congr fun n => ?_
+  refine (ae_tendsto_mean_infinitePi _ hg_int).mono fun rows h => h.congr fun n => ?_
   rw [← Fin.sum_univ_eq_sum_range (fun i => g (rows i))]
   rfl
 
@@ -194,7 +194,6 @@ limiting NNGP Gram matrix in `Matrix (Fin m) (Fin m) ℝ`:
   `Φ^{(n)} →_as (fun α β => 𝔼_{w ~ 𝒩(0, I_d)}[φ(w ⬝ᵥ X α) φ(w ⬝ᵥ X β)])`. -/
 theorem empiricalCovariance_tendsto_matrix_integral
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1)) :
     ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ => (Measure.pi fun _ : Fin d => gaussianReal
         0 1)),
@@ -203,8 +202,8 @@ theorem empiricalCovariance_tendsto_matrix_integral
         Filter.atTop
         (nhds ((fun α β => ∫ w, φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d =>
             gaussianReal 0 1)) : Matrix (Fin m) (Fin m) ℝ)) := by
-  exact ae_tendsto_matrix_of_forall_entry fun α β =>
-    empiricalCovariance_tendsto_integral φ X hφ_meas hφ_L2 α β
+  exact ae_tendsto_pi_iff.2 fun α => ae_tendsto_pi_iff.2 fun β =>
+    empiricalCovariance_tendsto_integral φ X hφ_L2 α β
 
 end Theorem2
 
@@ -238,7 +237,6 @@ lemma limitingCovariance_isHermitian
 /-- Full matrix almost sure convergence from Theorem 2 packaged with `limitingCovariance`. -/
 lemma empiricalCovariance_tendsto_limitingCovariance
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1)) :
     ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ => (Measure.pi fun _ : Fin d => gaussianReal
         0 1)),
@@ -246,7 +244,7 @@ lemma empiricalCovariance_tendsto_limitingCovariance
         (fun n : ℕ => empiricalCovariance n φ (fun i => rows i.val) X)
         Filter.atTop
         (nhds (limitingCovariance φ X)) :=
-  empiricalCovariance_tendsto_matrix_integral φ X hφ_meas hφ_L2
+  empiricalCovariance_tendsto_matrix_integral φ X hφ_L2
 
 /-- The quadratic form with a matrix `M ↦ c ⬝ᵥ M *ᵥ c` is continuous. -/
 lemma continuous_matrix_quadratic (c : Fin m → ℝ) :
@@ -323,11 +321,10 @@ lemma sum_sum_mul_limitingCovariance_nonneg
 -/
 lemma limitingCovariance_nonneg
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
     (c : Fin m → ℝ) :
     0 ≤ c ⬝ᵥ (limitingCovariance φ X) *ᵥ c := by
-  have h_ae := empiricalCovariance_tendsto_limitingCovariance φ X hφ_meas hφ_L2
+  have h_ae := empiricalCovariance_tendsto_limitingCovariance φ X hφ_L2
   obtain ⟨rows, hrows⟩ := h_ae.exists
   have h_tend : Filter.Tendsto
       (fun n : ℕ => c ⬝ᵥ (empiricalCovariance n φ (fun i => rows i.val) X) *ᵥ c)
@@ -341,11 +338,10 @@ lemma limitingCovariance_nonneg
 /-- The limiting NNGP covariance matrix `Φ^{(∞)}` is positive semidefinite (`PosSemidef`). -/
 theorem limitingCovariance_posSemidef
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1)) :
     (limitingCovariance φ X).PosSemidef :=
   Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (limitingCovariance_isHermitian φ X)
-    fun x => by simpa using limitingCovariance_nonneg φ X hφ_meas hφ_L2 x
+    fun x => by simpa using limitingCovariance_nonneg φ X hφ_L2 x
 
 /-- The scalar network output `evalSingle` is jointly measurable in the input and readout weights.
 -/
@@ -436,7 +432,7 @@ lemma measurable_exp_quadratic_empiricalCovariance
       refine Measurable.const_mul ?_ _
       refine Finset.measurable_sum _ fun i _ => ?_
       have h_summand : Measurable (fun w : Fin d → ℝ => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)) :=
-        measurable_cov_summand φ hφ (X α) (X β)
+        measurable_ntkSummand hφ (X α) (X β)
       exact h_summand.comp (measurable_pi_apply i)
     exact (measurable_const.mul h_cov).mul measurable_const
   exact Complex.measurable_exp.comp
@@ -473,7 +469,6 @@ By Theorem 2, `Φ^{(n)} →_as Φ^{(∞)}`. By continuity of `M ↦ exp(- (1/2) 
 characteristic integrand converges almost surely. -/
 lemma charFun_integrand_tendsto_ae
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α, MemLp (fun w => φ (w ⬝ᵥ X α)) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
     (t : EuclideanSpace ℝ (Fin m)) :
     ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ => (Measure.pi fun _ : Fin d => gaussianReal
@@ -484,7 +479,7 @@ lemma charFun_integrand_tendsto_ae
         Filter.atTop
         (nhds (Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (limitingCovariance φ X) *ᵥ t.ofLp) /
             2))) := by
-  have h_mat := empiricalCovariance_tendsto_limitingCovariance φ X hφ_meas hφ_L2
+  have h_mat := empiricalCovariance_tendsto_limitingCovariance φ X hφ_L2
   filter_upwards [h_mat] with rows hrows
   exact ((continuous_charFun_integrand t).tendsto (limitingCovariance φ X)).comp hrows
 
@@ -518,7 +513,7 @@ lemma tendsto_integral_charFun_infinitePi
       Filter.atTop
       (nhds (Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (limitingCovariance φ X) *ᵥ t.ofLp) / 2))) :=
           by
-  have h_ae := charFun_integrand_tendsto_ae φ X hφ_meas hφ_L2 t
+  have h_ae := charFun_integrand_tendsto_ae φ X hφ_L2 t
   have h_bound : ∀ n : ℕ, ∀ᵐ rows : ℕ → Fin d → ℝ ∂(Measure.infinitePi fun _ : ℕ => (Measure.pi fun
       _ : Fin d => gaussianReal 0 1)),
       ‖Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ
@@ -576,7 +571,7 @@ lemma tendsto_charFun_outputMeasure_eq_multivariateGaussian
       (nhds (charFun (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
           (limitingCovariance φ X)) t)) := by
   have hPos : (limitingCovariance φ X).PosSemidef :=
-    limitingCovariance_posSemidef φ X hφ_meas hφ_L2
+    limitingCovariance_posSemidef φ X hφ_L2
   have h_cf : charFun (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
       (limitingCovariance φ X)) t =
       Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (limitingCovariance φ X) *ᵥ t.ofLp) / 2) := by
@@ -752,7 +747,7 @@ theorem tendstoInDistribution_projection
           (Measure.pi fun _ : Fin n => gaussianReal 0 1)))
       (gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u))) := by
   have hG := measurePreserving_inner_multivariateGaussian (μ := 0)
-    (limitingCovariance_posSemidef φ X hφ_meas hφ_L2) (WithLp.toLp 2 u)
+    (limitingCovariance_posSemidef φ X hφ_L2) (WithLp.toLp 2 u)
   rw [inner_zero_right] at hG
   have h := (tendstoInDistribution_evalVector φ X hφ_meas hφ_L2).continuous_comp
     (g := fun v => ⟪(WithLp.toLp 2 u : EuclideanSpace ℝ (Fin m)), v⟫) (by fun_prop)

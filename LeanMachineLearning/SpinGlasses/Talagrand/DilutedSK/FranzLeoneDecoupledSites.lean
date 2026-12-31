@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 
 /-!
 # The free energy of the interpolation at `t = 0`: decoupled sites
@@ -106,7 +107,7 @@ theorem integrable_integral_log_sum_exp_range (γ : ℝ≥0) :
     Integrable (fun r : ℕ => ∫ y, log (∑ s, exp (∑ j ∈ range r, u (y j) s))
       ∂Measure.infinitePi (fun _ : ℕ => ν)) (poissonMeasure γ) := by
   refine Integrable.mono' ((integrable_const (log (Fintype.card S))).add
-    ((integrable_natCast_poissonMeasure γ).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
+    ((TauCeti.Probability.integrable_natCast_poissonMeasure γ).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
     Measurable.of_discrete.aestronglyMeasurable (ae_of_all _ fun r => ?_)
   rw [Real.norm_eq_abs]
   exact abs_integral_log_sum_exp_range_le ν u hum hu r

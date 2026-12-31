@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -39,7 +40,7 @@ quantile functions.
 @[expose] public section
 
 open Filter ProbabilityTheory Set Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -199,6 +200,44 @@ theorem ae_eq_of_monotoneOn_of_map_eq (hp : AEMeasurable p μ) (hq : AEMeasurabl
   simp only [h, sub_self, abs_zero, ENNReal.ofReal_zero, lintegral_zero] at h0
   filter_upwards [(lintegral_eq_zero_iff' (hp.sub hq).norm.ennreal_ofReal).1 h0] with u hu
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (ENNReal.ofReal_eq_zero.1 hu))
+
+/-- **Mixing laws is a contraction in `L¹`** for monotone functions. If the laws of the monotone
+functions `q` and `r` are the combinations `a μ_p + b μ_p'` and `a μ_g + b μ_g'` of laws of monotone
+functions, then `∫ |q - r| ≤ a ∫ |p - g| + b ∫ |p' - g'|`. -/
+theorem lintegral_ofReal_abs_sub_le_of_map_eq_add {q r p p' g g' : S → ℝ} {a b : ℝ≥0∞}
+    (ha : a ≠ ∞) (hb : b ≠ ∞) (hs : ∀ᵐ u ∂μ, u ∈ s)
+    (hq : AEMeasurable q μ) (hqs : MonotoneOn q s) (hr : AEMeasurable r μ) (hrs : MonotoneOn r s)
+    (hp : AEMeasurable p μ) (hps : MonotoneOn p s) (hp' : AEMeasurable p' μ)
+    (hps' : MonotoneOn p' s) (hg : AEMeasurable g μ) (hgs : MonotoneOn g s)
+    (hg' : AEMeasurable g' μ) (hgs' : MonotoneOn g' s)
+    (h : μ.map q = a • μ.map p + b • μ.map p') (h' : μ.map r = a • μ.map g + b • μ.map g') :
+    ∫⁻ u, ENNReal.ofReal |q u - r u| ∂μ ≤ a * ∫⁻ u, ENNReal.ofReal |p u - g u| ∂μ +
+      b * ∫⁻ u, ENNReal.ofReal |p' u - g' u| ∂μ := by
+  have hm (ν : Measure ℝ) [IsFiniteMeasure ν] : Measurable fun x => ν.real (Iic x) :=
+    Monotone.measurable fun x y hxy => measureReal_mono (Iic_subset_Iic.2 hxy)
+  have hd (ν ν' : Measure ℝ) [IsFiniteMeasure ν] [IsFiniteMeasure ν'] :
+      Measurable fun x => ENNReal.ofReal |ν.real (Iic x) - ν'.real (Iic x)| := by
+    have := hm ν
+    have := hm ν'
+    fun_prop
+  rw [lintegral_ofReal_abs_sub_eq_of_monotoneOn hq hr hs hqs hrs,
+    lintegral_ofReal_abs_sub_eq_of_monotoneOn hp hg hs hps hgs,
+    lintegral_ofReal_abs_sub_eq_of_monotoneOn hp' hg' hs hps' hgs']
+  rw [← lintegral_const_mul _ (hd _ _), ← lintegral_const_mul _ (hd _ _),
+    ← lintegral_add_left ((hd _ _).const_mul _)]
+  refine lintegral_mono fun x => ?_
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using hb
+  rw [h, h', measureReal_smul_add_smul ENNReal.coe_ne_top ENNReal.coe_ne_top,
+    measureReal_smul_add_smul ENNReal.coe_ne_top ENNReal.coe_ne_top]
+  simp only [ENNReal.coe_toReal]
+  simp only [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul NNReal.zero_le_coe]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc _ = |(a : ℝ) * ((μ.map p).real (Iic x) - (μ.map g).real (Iic x)) +
+        b * ((μ.map p').real (Iic x) - (μ.map g').real (Iic x))| := by congr 1; ring
+    _ ≤ _ := (abs_add_le _ _).trans_eq (by
+      rw [abs_mul, abs_mul, NNReal.abs_eq, NNReal.abs_eq])
 
 /-- **Convergence in law of monotone functions on `(0, 1)` is almost everywhere convergence.** The
 functions need not have a common bound. Both sides agree almost everywhere with the quantile

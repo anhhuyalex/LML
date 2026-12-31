@@ -6,7 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEvaluation
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 
 /-!
 # Moments of a spin covariance as cavity path averages
@@ -66,7 +74,9 @@ theorem integral_sk_covariance_pow_eq_skCavityPathMean (N k : ℕ) (β q h : ℝ
   simp only [h0, h1] at hsym
   simp only [skGibbsEnergy_succ_eq (N + 1)]
   rw [hsym]
-  simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 2) → ℤˣ) => (x i : ℝ)]
+  simp_rw [fun i j (E : (Fin (N + 2) → ℤˣ) → ℝ) => cov_pow_eq_two_inv_pow_mul_integral
+    (Measure.count.tilted E) (a := fun x => (x i : ℝ))
+    (b := fun x => (x j : ℝ)) .of_discrete .of_discrete]
   rw [integral_const_mul, skCavityPathMean_one]
   simp_rw [Finset.prod_mul_distrib]
   rfl
@@ -90,7 +100,7 @@ theorem sk_hanen_pairing_derivative_eq_sum (N m n : ℕ) (β q h : ℝ) (hq : q 
       (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
       ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
         ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-            F ρ * P.val.blockProduct (Renormalization.pairWeight fun u v =>
+            F ρ * P.val.blockProduct (Finpartition.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v ρ)
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
@@ -101,14 +111,14 @@ theorem sk_hanen_pairing_derivative_eq_sum (N m n : ℕ) (β q h : ℝ) (hq : q 
   congr 1
   have hsum := skCavityPathMean_finset_sum N n β q h 0
     (univ : Finset (Finpartition.Pairing (univ : Finset (Fin (2 * m))))) (fun _ => 1)
-    (fun P σ => F (fun k i => σ k i.castSucc) * P.val.blockProduct (Renormalization.pairWeight
+    (fun P σ => F (fun k i => σ k i.castSucc) * P.val.blockProduct (Finpartition.pairWeight
       fun u v => skCavityRectTrunc N n m q pairMap u v (fun k i => σ k i.castSucc)))
   simp only [one_mul, ← Finset.mul_sum] at hsum
   have hold (G : (Fin n → Fin N → ℤˣ) → ℝ) := (skCavityPathMean_zero_old N n β q h G).symm
-  rw [hold fun ρ => F ρ * Renormalization.wick
+  rw [hold fun ρ => F ρ * Finpartition.wick
     (fun u v => skCavityRectTrunc N n m q pairMap u v ρ) univ]
   refine hsum.trans (Finset.sum_congr rfl fun P _ => ?_)
-  exact (hold fun ρ => F ρ * P.val.blockProduct (Renormalization.pairWeight fun u v =>
+  exact (hold fun ρ => F ρ * P.val.blockProduct (Finpartition.pairWeight fun u v =>
     skCavityRectTrunc N n m q pairMap u v ρ)).symm
 
 end SpinGlasses

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
 public import Mathlib.Analysis.Complex.ExponentialBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The diluted SK model: the pure state (Theorem 6.2.2)

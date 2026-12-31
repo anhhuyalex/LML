@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Finite-Width Multilayer Architecture, Sensitivities, and Empirical Covariances

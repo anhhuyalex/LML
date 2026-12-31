@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.InteractionFunction
 public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # The exponential capacity of an associative memory

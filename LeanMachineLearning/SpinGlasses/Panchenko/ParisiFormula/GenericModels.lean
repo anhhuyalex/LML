@@ -5,14 +5,31 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentConvergence
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
 
 /-!
 # Generic mixed `p`-spin models
@@ -446,7 +463,7 @@ theorem tendsto_div_sqrt_integral_integral_abs_sub_mixed_pSpin {p : ℕ} (hp : p
   refine tendsto_div_sqrt_integral_integral_abs_sub_gaussian (n := fun N : ℕ => (N : ℝ))
     (κ := ∑' q, Function.update c p 0 q) (g := fun N σ ω => g N ω σ)
     (p := fun x => parisiInfimum[Function.update c p (x ^ 2)]) hX ?_ hg hg0 ?_
-    tendsto_natCast_atTop_atTop (fun x => ?_)
+    tendsto_natCast_atTop_atTop (.of_forall fun x => ?_)
     (differentiable_parisiInfimum_update_sq hc0 hc00 hc hp t) hm
   · filter_upwards [hXc, eventually_gt_atTop 0] with N h hN σ
     simp only [sq]

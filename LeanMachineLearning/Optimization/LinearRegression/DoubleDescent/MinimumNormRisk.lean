@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DoubleDescentLimits
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 
 /-!
 # The risk of the minimum-norm interpolator on a Gaussian design

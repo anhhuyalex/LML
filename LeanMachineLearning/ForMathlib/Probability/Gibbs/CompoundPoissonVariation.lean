@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # The second-order variation of a compound Poisson functional
@@ -27,8 +30,8 @@ The proof telescopes the replacement one summand at a time
 (`abs_sub_sub_sum_le_of_second_difference`), uses that the number of ordered pairs of summands has
 mean `r² / 2` (`integral_sum_pairs_compound`), and that the mean of the single replacements is
 `r` times the replacement of the `K`-th summand: the Chen–Stein identity
-(`integral_smul_poissonMeasure`) and the invariance of the i.i.d. measure under swapping two
-coordinates (`integral_infinitePi_comp_equiv` at `Equiv.swap`).
+(`TauCeti.Probability.integral_natCast_smul_poissonMeasure`) and the invariance of the i.i.d.
+measure under swapping two coordinates (`integral_infinitePi_comp_equiv` at `Equiv.swap`).
 -/
 
 @[expose] public section
@@ -119,7 +122,7 @@ theorem integrable_of_ae_le_poly {r : ℝ≥0} {F : (ℕ × Ω) × (ℕ → ℝ 
   refine Integrable.mono' (g := fun q => C * (q.1.1 : ℝ) ^ m) ?_ hF.aestronglyMeasurable
     (hle.mono fun q hq => by simpa using hq)
   have h1 : Integrable (fun n : ℕ => C * (n : ℝ) ^ m) (poissonMeasure r) :=
-    (integrable_pow_natCast_poissonMeasure r m).const_mul C
+    (TauCeti.Probability.integrable_natCast_pow_poissonMeasure r m).const_mul C
   exact (h1.comp_fst (ν := ρ)).comp_fst (ν := infinitePi fun _ : ℕ => π)
 
 /-- Fubini for a triple product of σ-finite measures. -/
@@ -275,12 +278,11 @@ theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
 `a n (n - 1)`), the mean over a Poisson number `n` of `∑_{k < n} a n k` is `r` times the mean of
 `a (n + 1) n`. -/
 theorem integral_sum_range_poissonMeasure_of_swap {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {r : ℝ≥0} {a : ℕ → ℕ → E}
-    (hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r))
+    [NormedSpace ℝ E] {r : ℝ≥0} {a : ℕ → ℕ → E}
     (hswap : ∀ n k, k < n → a n k = a n (n - 1)) :
     ∫ n, ∑ k ∈ range n, a n k ∂poissonMeasure r =
       (r : ℝ) • ∫ n, a (n + 1) (n + 1 - 1) ∂poissonMeasure r := by
-  rw [← integral_smul_poissonMeasure (r := r) (f := fun n => a n (n - 1)) hb]
+  rw [← TauCeti.Probability.integral_natCast_smul_poissonMeasure r fun n => a n (n - 1)]
   refine integral_congr_ae (.of_forall fun n => ?_)
   simp only
   rw [sum_congr rfl fun k hk => hswap n k (mem_range.1 hk), sum_const, card_range,
@@ -338,14 +340,10 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
     .of_bound (htm n k).aestronglyMeasurable (L * B) (htb n k)
   obtain ⟨a, ha⟩ : ∃ a : ℕ → ℕ → ℝ, a = fun n k => ∫ z, t n k z ∂(ρ.prod
     (infinitePi fun _ : ℕ => π)) := ⟨_, rfl⟩
-  have hab : ∀ n k, ‖a n k‖ ≤ L * B := fun n k => by
-    simpa [ha] using norm_integral_le_of_norm_le_const (htb n k)
   have hswap : ∀ n k, k < n → a n k = a n (n - 1) := fun n k hk => by
     simp only [ha]
     exact integral_replace_term_swap ht hk (hti n k) (hti n (n - 1))
-  have hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r) :=
-    .of_bound .of_discrete (L * B) (.of_forall fun n => hab _ _)
-  have hCS := integral_sum_range_poissonMeasure_of_swap hb hswap
+  have hCS := integral_sum_range_poissonMeasure_of_swap (r := r) hswap
   have hTi := integrable_sum_replace_compound f (ρ := ρ) (r := r) hψ hπ hf
   have hFi := integrable_replace_last_compound f (ρ := ρ) (r := r) hψ hπ hf
   rw [integral_prod_prod hTi, integral_prod_prod hFi]
@@ -552,7 +550,7 @@ theorem integrable_compoundLaw_of_lipschitz {r : ℝ≥0} (hf : Measurable f) (h
     measurable_of_countable_prod fun n => by dsimp only; fun_prop
   rw [compoundLaw, integrable_map_measure hψm.aestronglyMeasurable hs.aemeasurable]
   have hwald := (integrable_and_integral_sum_range_infinitePi (ν := ν)
-    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)).1
+    (b := fun u : ℝ => |u|) hν.abs (TauCeti.Probability.integrable_natCast_poissonMeasure r)).1
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     (measurePreserving_proj_compound (ρ := ρ) (r := r) ν).integrable_comp_of_integrable hwald
@@ -581,7 +579,7 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
       (measurePreserving_fst (μ := (poissonMeasure r).prod ρ) (ν := infinitePi fun _ : ℕ => ν))
   have hmpP := measurePreserving_proj_compound (ρ := ρ) (r := r) ν
   have hwald := integrable_and_integral_sum_range_infinitePi (ν := ν)
-    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)
+    (b := fun u : ℝ => |u|) hν.abs (TauCeti.Probability.integrable_natCast_poissonMeasure r)
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     hmpP.integrable_comp_of_integrable hwald.1

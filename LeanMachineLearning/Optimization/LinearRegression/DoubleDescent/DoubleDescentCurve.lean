@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The double-descent curve
@@ -38,7 +40,7 @@ global analysis follows from this and from `κ > 0`:
   increases to `+∞` as `δ ↑ 1`;
 * `double_descent_second_descent_strictAntiOn`: it decreases strictly for `δ > 1`;
 * `double_descent_infinite_width_limit`: it tends to `σ² / (γ - 1) + (1 - γ⁻¹) ρ⋆` as `δ → ∞`;
-* `undercomplete_continuousAt_gamma`, `undercomplete_saturated_flat_segment`: for `γ < 1` the risk
+* `undercomplete_continuousAt_gamma`, `asymptoticTotalRisk_of_ambient`: for `γ < 1` the risk
   is continuous at `δ = γ` and constant on `δ ≥ γ`.
 
 `κ > 0` is exactly the sharp hypothesis; it holds when `σ², ρ⋆ ≥ 0` and one of them is positive
@@ -132,7 +134,8 @@ theorem asymptoticTotalRisk_of_feature (h : δ < min 1 γ) :
   rw [asymptoticTotalRiskOfLinearEstimator, asymptoticBias_of_feature ρ_star h,
     asymptoticVariance_of_feature σ_sq h]
 
-/-- Total risk in the ambient-bottleneck regime: constant in `δ`. -/
+/-- **Total risk in the ambient-bottleneck regime** `γ < 1`, `γ ≤ δ`: once the width reaches the
+ambient dimension, further width does not change the risk, which equals `σ² γ / (1 - γ)`. -/
 theorem asymptoticTotalRisk_of_ambient (hγ : γ < 1) (hδ : γ ≤ δ) :
     asymptoticTotalRiskOfLinearEstimator σ_sq ρ_star γ δ = σ_sq * (γ / (1 - γ)) := by
   rw [asymptoticTotalRiskOfLinearEstimator, asymptoticBias_of_ambient ρ_star hγ hδ,
@@ -261,12 +264,6 @@ section Undercomplete
 
 variable {σ_sq ρ_star γ : ℝ}
 
-/-- **Saturated flat segment** (`γ < 1`): once the width reaches the ambient dimension
-(`δ ≥ γ`), further width does not change the risk, which equals `σ² γ / (1 - γ)`. -/
-theorem undercomplete_saturated_flat_segment (hγ : γ < 1) {δ : ℝ} (hδ : γ ≤ δ) :
-    asymptoticTotalRiskOfLinearEstimator σ_sq ρ_star γ δ = σ_sq * (γ / (1 - γ)) :=
-  asymptoticTotalRisk_of_ambient σ_sq ρ_star hγ hδ
-
 /-- **The total risk is continuous at the ambient boundary `δ = γ`** (`0 < γ < 1`): the feature
 branch `δ < γ` meets the flat ambient branch with no jump. -/
 theorem undercomplete_continuousAt_gamma (hγ₀ : 0 < γ) (hγ₁ : γ < 1) :
@@ -289,15 +286,15 @@ theorem undercomplete_continuousAt_gamma (hγ₀ : 0 < γ) (hγ₁ : γ < 1) :
   · rw [asymptoticTotalRisk_of_ambient σ_sq ρ_star hγ₁ le_rfl]
     simp
   · exact (continuousWithinAt_const (b := σ_sq * (γ / (1 - γ)))).congr
-      (fun δ hδ => undercomplete_saturated_flat_segment hγ₁ hδ)
-      (undercomplete_saturated_flat_segment hγ₁ le_rfl)
+      (fun δ hδ => asymptoticTotalRisk_of_ambient σ_sq ρ_star hγ₁ hδ)
+      (asymptoticTotalRisk_of_ambient σ_sq ρ_star hγ₁ le_rfl)
 
 /-- **No jump at the ambient boundary**, as a left limit: `R(δ) → σ² γ / (1 - γ)` as `δ ↑ γ`. -/
 theorem undercomplete_continuous_transition_at_gamma (hγ₀ : 0 < γ) (hγ₁ : γ < 1) :
     Tendsto (fun δ => asymptoticTotalRiskOfLinearEstimator σ_sq ρ_star γ δ) (𝓝[<] γ)
       (𝓝 (σ_sq * (γ / (1 - γ)))) := by
   have h := (undercomplete_continuousAt_gamma (σ_sq := σ_sq) (ρ_star := ρ_star) hγ₀ hγ₁).tendsto
-  rw [undercomplete_saturated_flat_segment hγ₁ le_rfl] at h
+  rw [asymptoticTotalRisk_of_ambient σ_sq ρ_star hγ₁ le_rfl] at h
   exact h.mono_left nhdsWithin_le_nhds
 
 end Undercomplete

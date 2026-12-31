@@ -5,6 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DeepFeatures
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureResidual
 

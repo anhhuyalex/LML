@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 
 /-!
 # Symmetry between the sites of the Sherrington-Kirkpatrick model
@@ -243,7 +247,8 @@ theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ)
         (∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))) *
           (∫ σ : Fin (N + 1) → ℤˣ, (σ j : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ)]
+  simp_rw [fun i j g => cov_pow_eq_two_inv_pow_mul_integral (Measure.count.tilted (E g))
+    (a := fun x => (x i : ℝ)) (b := fun x => (x j : ℝ)) .of_discrete .of_discrete]
   simp_rw [integral_const_mul]
   congr 1
   let Θ : (Fin (2 * k) → Fin (N + 1) → ℤˣ) → ℝ := fun ρ =>

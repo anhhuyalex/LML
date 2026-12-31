@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Covariance relations of the cavity family
@@ -195,8 +198,8 @@ theorem cavityCoef_dotProduct_self_add (ht : t ∈ Set.Icc (0 : ℝ) 1) (σ : Pe
     cavityCoef N t σ ⬝ᵥ cavityCoef N t σ + Real.sqrt ((1 - t) / (N + 1)) ^ 2 = 1 := by
   rw [cavityCoef_dotProduct ht.1, Real.sq_sqrt (div_nonneg (sub_nonneg.2 ht.2) (by positivity))]
   have hs : ∀ i : Fin N, ((σ.1 i : ℤ) : ℝ) * ((σ.1 i : ℤ) : ℝ) = 1 := fun i => by
-    rw [← sq]; exact Int.units_cast_sq _
-  have hε : ((σ.2 : ℤ) : ℝ) * ((σ.2 : ℤ) : ℝ) = 1 := by rw [← sq]; exact Int.units_cast_sq _
+    rw [← sq]; exact Int.cast_units_sq _
+  have hε : ((σ.2 : ℤ) : ℝ) * ((σ.2 : ℤ) : ℝ) = 1 := by rw [← sq]; exact Int.cast_units_sq _
   simp only [hs, hε, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   field_simp
   ring

@@ -5,18 +5,40 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.IncrementSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Discrete cavity increment and second-proof interpolation (Talagrand Section 2.4)
@@ -359,14 +381,15 @@ private theorem interpolation_deriv_zero (hu : Measurable u) {B : ℝ} (hB : ∀
     have hp : IsProbabilityMeasure
         ((gaussianReal 0 1).tilted fun ξ => u (√q * ω.2 + √(1 - q) * ξ)) :=
       isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hB q ω.2)
-    have hθ : Measurable fun ξ : ℝ => deriv u (√q * ω.2 + √(1 - q) * ξ) :=
-      (measurable_deriv u).comp (by fun_prop)
     have h := integral_pi_tilted_prod_add_mul (μ := G[ω.1.1]) (ν := gaussianReal 0 1)
       (ι := Fin 2) (fun _ => 0) (fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
       (fun τ => R[N, q](τ 0, τ 1))
       (fun η => deriv u (√q * ω.2 + √(1 - q) * η 0) * deriv u (√q * ω.2 + √(1 - q) * η 1))
-    rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ.aestronglyMeasurable
-      hθ.aestronglyMeasurable, ← sq] at h
+    rw [integral_pi_mul_of_ne
+      (fun _ => (gaussianReal 0 1).tilted fun ξ => u (√q * ω.2 + √(1 - q) * ξ))
+      (zero_ne_one' (Fin 2))
+      (fun ξ => deriv u (√q * ω.2 + √(1 - q) * ξ)) (fun ξ => deriv u (√q * ω.2 + √(1 - q) * ξ)),
+      ← sq] at h
     simpa [mul_assoc] using h
   simp only [hpt]
   refine (integral_prod_mul (fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
@@ -594,7 +617,7 @@ private theorem secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈
   refine ⟨fun τ => by simp [dotProduct], by simp [dotProduct], fun τ => ?_, by rw [hy, hya]; ring,
     fun τ₁ τ₂ => by rw [hy, hx]⟩
   have hone (i : Fin (N + 1)) : ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) = 1 :=
-    (sq _).symm.trans (Int.units_cast_sq _)
+    (sq _).symm.trans (Int.cast_units_sq _)
   rw [hx, dotProduct_zero, add_zero, Finset.sum_congr rfl fun i _ => hone i]
   simpa using inv_mul_cancel₀ (show (N : ℝ) + 1 ≠ 0 by positivity)
 
@@ -638,7 +661,7 @@ private theorem exists_hasDerivAt_rotation_abs_le {B D₁ D₂ D₃ : ℝ}
   have hi (φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) : Integrable (fun g₀ : Fin M → Fin (N + 1) → ℝ =>
       ∫ a, φ a ∂(Measure.pi fun _ : Fin 2 => G[g₀])) (Measure.pi fun _ : Fin M =>
         γ[Fin (N + 1)]) := by
-    obtain ⟨K, hK⟩ := exists_abs_le_of_finite φ
+    obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |φ x|
     exact integrable_integral_pi_tilted (measurable_energy hu.measurable)
       ((measurable_of_finite φ).comp measurable_snd) fun _ => hK
   have hC (g₀ : Fin M → Fin (N + 1) → ℝ) : ∫ a : Fin 2 → Fin (N + 1) → ℤˣ,

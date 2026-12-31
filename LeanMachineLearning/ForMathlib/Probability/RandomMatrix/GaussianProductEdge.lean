@@ -6,7 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
 
 /-!
 # The right spectral edge of a product of Gaussian matrices

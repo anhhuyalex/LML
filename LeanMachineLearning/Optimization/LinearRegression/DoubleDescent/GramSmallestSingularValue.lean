@@ -5,6 +5,9 @@ Authors: Anh Nguyen
 -/
 module
 
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
 public import Mathlib.Analysis.CStarAlgebra.Matrix

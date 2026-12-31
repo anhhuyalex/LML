@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.DecouplingBounds
-public import LeanMachineLearning.Optimization.NTK.Deep.DeepSpaceForward
+import LeanMachineLearning.Optimization.NTK.Deep.DecouplingBounds
+import LeanMachineLearning.Optimization.NTK.Deep.DeepSpaceForward
+public import LeanMachineLearning.Optimization.NTK.Deep.BackwardStructure
+public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardAlgebra
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # The Decoupling Approximation `G_k ≈ G_{k+1} Φ'_k` and Gradient Independence

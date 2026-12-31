@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 import TauCeti.Topology.Order.Monotone.Helly
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
 
 /-!
 # Atom-preserving monotone grid rounding for overlap laws

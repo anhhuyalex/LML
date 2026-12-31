@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicResidual
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.StructuredDeepFeatures
 

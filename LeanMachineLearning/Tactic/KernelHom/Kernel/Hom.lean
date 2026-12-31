@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Tactic.EqLift.Kernel.Lift
 public import Mathlib.Combinatorics.Quiver.ReflQuiver
 public import Mathlib.Probability.Kernel.Category.SFinKer
+public import LeanMachineLearning.Tactic.EqLift.ForMathlib.Kernel
 
 /-!
 # Kernel morphisms

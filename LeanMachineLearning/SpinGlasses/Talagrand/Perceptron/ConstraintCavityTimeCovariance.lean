@@ -6,8 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 
 /-!
 # Time covariances of the smart-path fields (2.60) and Exercise 2.3.3
@@ -271,7 +281,7 @@ theorem integrable_and_integral_smartPathFieldDeriv_mul_partial {J : Type*} [Fin
     (hV.abs_partial₂_le k) (e := fun ω x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2)
     (Y := smartPathField t) (by fun_prop) (measurable_pi_iff.2 (measurable_smartPathField t))
     (fun ω => ⟨|√(1 - t) * ω.2|, lastSpin_mul_lastField_le t ω⟩)
-    (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.units_cast_sq])
+    (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.cast_units_sq])
     hF hFb ℓ (integrable_coupling_smartPathDisorder v k) (smartPathDisorderUpdate_self · k)
     (isStdGaussianCoord_smartPathBase_auxiliary (ρ := ρ) k) (integrable_auxiliary_smartPathBase k)
     (fun x => by simp) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
@@ -309,7 +319,7 @@ theorem integral_replicaDiff_smartPathFieldDeriv_mul_partial {R : Type*} [Fintyp
     (Y := smartPathField t) (by fun_prop) (measurable_pi_iff.2 (measurable_smartPathField t))
     (fun ω => ⟨|√(1 - t) * ω.2|, lastSpin_mul_lastField_le t ω⟩)
     (fun _ _ _ => rfl) (fun _ _ _ => rfl)
-    (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.units_cast_sq])
+    (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.cast_units_sq])
     (smartPath_sqrt_scaling_prefactor_eq (N := N) ht.1)
     (smartPath_sqrt_scaling_prefactor_eq (sub_pos.2 ht.2))
     (fun ω x => ⟨_, fun τ => by rw [smartPathField_disorderUpdate_eq]; push_cast; rfl⟩)
@@ -460,7 +470,7 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
               deriv u (smartPathField t ω (σ (some ℓ)) k) *
               deriv u (smartPathField t ω (σ none) k)
             ∂(Measure.pi fun _ : Option J => ν[N, M, u, t, ω]) ∂ℙ[N, M, v]) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := (integrable_and_integral_smartPathFieldDeriv_mul_partial (ρ := Measure.count)
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) ht
     hu.toField v k ℓ (F := fun _ σ => f fun r => (σ r).1)
@@ -490,7 +500,7 @@ theorem smartPath_one_step_recovery
       (1 / (N + 1)) * ∫ ω, replicaPairAverage ν[N, M, u, t, ω]
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (smartPathPotentialKernel u t ω k) ∂ℙ[N, M, v] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage
     (ρ := Measure.count)
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) ht

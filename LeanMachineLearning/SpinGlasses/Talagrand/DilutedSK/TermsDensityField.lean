@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # The field of a finite family of terms (continuous spins)
@@ -121,7 +123,7 @@ theorem termsDensityField_mem (hθm : ∀ s, Measurable (θ s)) {Sθ : T → ℝ
 section Measurability
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {Sθ : T → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {Sθ : T → ℝ}
 
 /-- **The field is measurable in the marks and the cavity densities.** -/
 theorem measurable_termsDensityField (hθm : Measurable (Function.uncurry θ))
@@ -208,7 +210,7 @@ end Measurability
 section Prefix
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {Sθ : T → ℝ}
+  [SecondCountableTopology (Lp ℝ 1 η)] {Sθ : T → ℝ}
 
 /-- **The law of the field of `r` clauses under the i.i.d. arrays.** -/
 theorem map_fieldAt_clip_eq_map_pi_termsDensityField (hθm : Measurable (Function.uncurry θ))

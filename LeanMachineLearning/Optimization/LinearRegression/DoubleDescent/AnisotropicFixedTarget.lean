@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjectorLimit
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicResidual
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.StructuredDeepFeatures
@@ -114,7 +115,8 @@ theorem tendsto_measure_residual_quadForm_of_covariance {d r : ℕ → ℕ} {ρ 
   have hm : Measurable fun W : Fin (d k) → Fin (r k) → ℝ => fun i j => (V k * Matrix.of W) i j :=
     (continuous_const.matrix_mul continuous_id : Continuous fun W : Fin (d k) → Fin (r k) → ℝ =>
       V k * Matrix.of W).measurable
-  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin (r k)) (V k) (hV k)
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin (r k)) (V k)
+    (mul_eq_one_comm.1 (hV k))
   refine le_trans (measure_mono fun G hG => ?_) ((Measure.le_map_apply hm.aemeasurable _).trans_eq
     (by rw [hmap]))
   simp only [Set.mem_ofPred_eq, Set.preimage_ofPred_eq] at hG ⊢

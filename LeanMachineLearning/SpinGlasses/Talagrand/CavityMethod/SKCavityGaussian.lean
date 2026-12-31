@@ -5,13 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Gaussian inputs for the last-spin cavity interpolation
@@ -702,8 +713,8 @@ theorem sk_cavity_covariance_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (hq 
     -β ^ 2 * (1 - q) +
       (p.1.2 : ℝ) * (p.2.2 : ℝ) *
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q)) := by
-  rw [integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (Y p.1.1),
-    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (X p.1.1)]
+  rw [integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.cast_units_sq p.1.2) (Y p.1.1),
+    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.cast_units_sq p.1.2) (X p.1.1)]
   rw [integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)
       (Y p.1.1) (Y p.2.1),
     integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)

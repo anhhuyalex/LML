@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Matrix images of a vector of independent standard Gaussians
@@ -23,31 +27,25 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 * `ProbabilityTheory.measurePreserving_smul_add_sub_smul`: the component of a standard Gaussian
   vector in the direction of a unit vector can be replaced by an independent standard Gaussian
   variable.
+* `ProbabilityTheory.measurePreserving_add_smul_prod`: a map that preserves the law of this
+  component and of an independent variable can be applied to the two, and the other components stay.
 -/
 
 public section
 
 open MeasureTheory Matrix
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 
 namespace ProbabilityTheory
 
 /-- **Row-orthonormal maps preserve the product Gaussian.** If `A Aᵀ = 1`, then `A x` is a
-standard Gaussian vector for `x` with i.i.d. standard normal coordinates. -/
+standard Gaussian vector for `x` with i.i.d. standard normal coordinates. This is
+`IsGaussian.measurePreserving_sum_smul_pi` for the standard Gaussian law on `ℝ`. -/
 theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (A : Matrix κ ι ℝ) (hA : A * Aᵀ = 1) :
     (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => A *ᵥ x) =
       Measure.pi fun _ : κ => gaussianReal 0 1 := by
-  classical
-  have h := map_mulVec_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1
-    Matrix.PosSemidef.one A
-  rw [multivariateGaussian_zero_one] at h
-  have hm : (fun x => A *ᵥ x) ∘ (fun y : EuclideanSpace ℝ ι => y.ofLp) =
-      (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>
-        (WithLp.toLp 2 (A *ᵥ x.ofLp) : EuclideanSpace ℝ κ)) := rfl
-  rw [pi_gaussianReal_eq_map_stdGaussian (κ := ι), pi_gaussianReal_eq_map_stdGaussian (κ := κ),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rw [hm, ← Measure.map_map (by fun_prop) (by fun_prop), h]
-  simp [hA, multivariateGaussian_zero_one]
+  exact (IsGaussian.measurePreserving_sum_smul_pi integral_id_gaussianReal hA).map_eq
 
 /-- **Orthogonal invariance of a Gaussian matrix.** If `X` has i.i.d. standard normal entries and
 `Q` has orthonormal columns (`Qᵀ Q = 1`), then `X Q` again has i.i.d. standard normal entries. -/
@@ -74,7 +72,7 @@ theorem measurePreserving_smul_add_sub_smul {κ : Type*} [Fintype κ] {e : κ �
       (Measure.pi fun _ : κ => gaussianReal 0 1) := by
   have h0 : MeasurePreserving (fun x : EuclideanSpace ℝ κ => x.ofLp) (stdGaussian _)
       (Measure.pi fun _ : κ => gaussianReal 0 1) :=
-    ⟨by fun_prop, pi_gaussianReal_eq_map_stdGaussian.symm⟩
+    measurePreserving_ofLp_stdGaussian
   have he' : ‖(WithLp.toLp 2 e : EuclideanSpace ℝ κ)‖ = 1 := by
     rw [EuclideanSpace.norm_eq, ← Real.sqrt_one, ← he]
     simp [dotProduct, sq]
@@ -135,5 +133,40 @@ theorem map_prod_gaussianMatrix_mulVec {ρ ι : Type*} [Fintype ρ] [Fintype ι]
   have h := congrArg (fun m => m t) (map_gaussianMatrix_mulVec (ρ := ρ) f)
   rw [Measure.map_apply hW ht, Measure.map_apply (measurable_const_smul _) ht] at h
   exact h
+
+
+/-- `measurePreserving_smul_add_sub_smul` with one more independent variable `t`. -/
+private theorem measurePreserving_smul_add_sub_smul_prod {κ β : Type*} [Fintype κ]
+    [MeasurableSpace β] {e : κ → ℝ} (he : e ⬝ᵥ e = 1) (μ : Measure β) [SFinite μ] :
+    MeasurePreserving (fun p : (ℝ × β) × (κ → ℝ) => (p.1.1 • e + (p.2 - (e ⬝ᵥ p.2) • e), p.1.2))
+      (((gaussianReal 0 1).prod μ).prod (Measure.pi fun _ : κ => gaussianReal 0 1))
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ) :=
+  ((measurePreserving_smul_add_sub_smul he).prod (.id μ)).comp
+    (measurePreserving_prodRightComm _ μ _)
+
+/-- **Changing one component of a standard Gaussian vector together with an independent variable.**
+Let `e` be a unit vector, `x` a standard Gaussian vector and `t` an independent variable with the
+law `μ`. If the map `φ` sends the law of `(e · x, t)` to a law of the same form, then one can apply
+`φ` to this pair and keep the part of `x` that is orthogonal to `e`. -/
+theorem measurePreserving_add_smul_prod {κ β β' : Type*} [Fintype κ] [MeasurableSpace β]
+    [MeasurableSpace β'] {μ : Measure β} {μ' : Measure β'} [SFinite μ] [SFinite μ'] {e : κ → ℝ}
+    (he : e ⬝ᵥ e = 1) {φ : ℝ × β → ℝ × β'}
+    (hφ : MeasurePreserving φ ((gaussianReal 0 1).prod μ) ((gaussianReal 0 1).prod μ')) :
+    MeasurePreserving (fun p : (κ → ℝ) × β =>
+        (p.1 + ((φ (e ⬝ᵥ p.1, p.2)).1 - e ⬝ᵥ p.1) • e, (φ (e ⬝ᵥ p.1, p.2)).2))
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ)
+      ((Measure.pi fun _ : κ => gaussianReal 0 1).prod μ') := by
+  have hS := measurePreserving_smul_add_sub_smul_prod he μ
+  have hφm := hφ.measurable
+  have h := (measurePreserving_smul_add_sub_smul_prod he μ').comp (hφ.prod (MeasurePreserving.id _))
+  refine ⟨by fun_prop, ?_⟩
+  rw [← hS.map_eq, Measure.map_map (by fun_prop) hS.measurable, ← h.map_eq]
+  refine congrArg (Measure.map · _) (funext fun p => ?_)
+  have h1 : e ⬝ᵥ (p.1.1 • e + (p.2 - (e ⬝ᵥ p.2) • e)) = p.1.1 := by
+    simp [dotProduct_add, dotProduct_sub, dotProduct_smul, he]
+  simp only [Function.comp_apply, h1, Prod.mk.eta]
+  refine Prod.ext ?_ rfl
+  simp only [Prod.map_fst, Prod.map_snd, id_eq]
+  module
 
 end ProbabilityTheory

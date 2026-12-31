@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionProd
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.LogProductGaussianLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.LogProductGaussianLimit
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # The log-normal limit of deep linear networks

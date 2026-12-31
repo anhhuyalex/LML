@@ -9,7 +9,11 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.RandomPatternSphere
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereUpperBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The Gardner formula on the sphere: the lower bound

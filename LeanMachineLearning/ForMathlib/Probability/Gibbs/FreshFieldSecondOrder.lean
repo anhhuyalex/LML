@@ -5,12 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Kernel.Defs
 
 /-!
 # A fresh field centered at its mean: second-order cavity estimates
@@ -162,10 +173,8 @@ theorem integral_integral_kernel_prod_mul_sub_eq_zero {ν' : Measure Ξ} [IsProb
   have hC : 0 ≤ C := (abs_nonneg _).trans (hhb (ν'.nonempty_of_neZero.some))
   rw [integral_integral_kernel_prod_comm (H := fun ω a ξ => h ξ * (F ω a ξ - G ξ))
     ((hh.comp measurable_snd).mul (hF.sub (hGm.comp measurable_snd))) (C := C * (B + B))
-    fun ω a ξ => by
-      rw [abs_mul]
-      exact mul_le_mul (hhb ξ) ((abs_sub _ _).trans (add_le_add (hFb _ _ _) (hGb ξ)))
-        (abs_nonneg _) hC]
+    fun ω a ξ =>
+      abs_mul_le_mul_of_abs_le (hhb ξ) ((abs_sub _ _).trans (add_le_add (hFb _ _ _) (hGb ξ)))]
   refine (integral_congr_ae (ae_of_all _ fun ξ => ?_)).trans (integral_zero _ _)
   have hin (ω : Ω) : Integrable (fun a => F ω a ξ) (κ ω) :=
     Integrable.of_bound (hF.comp (measurable_const.prodMk measurable_id |>.prodMk

@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 
 /-!
 # The integer moments of a Gaussian partition function

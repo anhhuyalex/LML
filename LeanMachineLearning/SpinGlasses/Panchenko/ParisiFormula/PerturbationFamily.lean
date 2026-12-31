@@ -5,10 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 
 /-!
 # The Ghirlanda–Guerra identities for a countable family of perturbations
@@ -280,7 +287,7 @@ theorem memLp_top_integral_gibbs_perturbation {α : Type*} [Finite α] [Nonempty
   obtain ⟨C, hC⟩ := Finite.exists_le fun σ => |Ψ σ|
   refine memLp_top_of_bound (measurable_integral_gibbs_perturbation hH hG Ψ).aestronglyMeasurable C
     (ae_of_all _ fun y => ?_)
-  simpa using norm_integral_le_of_norm_le_const (μ := P₀.prod gaussianField[ρ]) (C := C)
+  exact norm_integral_le_of_ae_norm_le (μ := P₀.prod gaussianField[ρ]) (C := C)
     (f := fun ω => ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω)) (ae_of_all _ fun ω => by
       rw [hG]
       exact abs_integral_pi_count_tilted_le _ hC)

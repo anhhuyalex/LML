@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
-public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
+import LeanMachineLearning.ForMathlib.Dynamics.Consensus
+import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.ODE.Basic
+import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
 
 /-!
 # Clustering of self-attention dynamics on the sphere

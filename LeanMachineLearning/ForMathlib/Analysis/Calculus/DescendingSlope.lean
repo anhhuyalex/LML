@@ -25,7 +25,8 @@ Herbst inequalities for functions that are only Lipschitz.
   (`LipschitzWith.measurable_limsup_max_sub_div_norm`) and its square is integrable for every
   finite measure (`LipschitzWith.integrable_limsup_max_sub_div_norm_sq`).
 * At a point where `f` has derivative `L`, the slope is at most `‖L‖`
-  (`HasFDerivAt.limsup_max_sub_div_norm_le`).
+  (`HasFDerivAt.limsup_max_sub_div_norm_le`), because the increments of `f` are at most
+  `(‖L‖ + ε) ‖y - x‖` nearby (`HasFDerivAt.eventually_norm_sub_le`, for maps between normed spaces).
 * For a locally Lipschitz `f`: the slope is nonnegative, it depends only on the germ of `f`
   (`Filter.EventuallyEq.limsup_max_sub_div_norm_eq`), and it does not increase under truncation
   `max (-M) (min M f)` and grows by at most `B` under multiplication by a `1`-Lipschitz cutoff
@@ -170,6 +171,18 @@ theorem LipschitzWith.integrable_limsup_max_sub_div_norm_sq
 
 end Lipschitz
 
+/-- Near a point where `f` has the derivative `L`, the increments of `f` are at most
+`(‖L‖ + ε) ‖y - x‖`. -/
+theorem HasFDerivAt.eventually_norm_sub_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {L : E →L[𝕜] F} {x : E} (hd : HasFDerivAt f L x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, ‖f y - f x‖ ≤ (‖L‖ + ε) * ‖y - x‖ := by
+  filter_upwards [hd.isLittleO.def hε] with y hy
+  calc ‖f y - f x‖ ≤ ‖f y - f x - L (y - x)‖ + ‖L (y - x)‖ := by
+        simpa only [sub_add_cancel] using norm_add_le (f y - f x - L (y - x)) (L (y - x))
+    _ ≤ ε * ‖y - x‖ + ‖L‖ * ‖y - x‖ := add_le_add hy (L.le_opNorm _)
+    _ = _ := by ring
+
 /-- The descending slope at a differentiability point is bounded by the norm of the derivative. -/
 theorem HasFDerivAt.limsup_max_sub_div_norm_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ}
@@ -180,17 +193,10 @@ theorem HasFDerivAt.limsup_max_sub_div_norm_le
     IsCoboundedUnder.of_frequently_ge
       (Eventually.of_forall fun _ => div_nonneg (le_max_right _ _) (norm_nonneg _)).frequently
   apply limsup_le_of_le hc
-  filter_upwards [hd.isLittleO.def hε] with y hy
-  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) (max_le ?_ (by positivity))
-  calc
-    f x - f y ≤ ‖f y - f x‖ := by
-      rw [norm_sub_rev, Real.norm_eq_abs]
-      exact le_abs_self _
-    _ ≤ ‖f y - f x - L (y - x)‖ + ‖L (y - x)‖ := by
-      simpa only [sub_add_cancel] using norm_add_le (f y - f x - L (y - x)) (L (y - x))
-    _ ≤ ε * ‖y - x‖ + ‖L‖ * ‖y - x‖ :=
-      add_le_add hy (L.le_opNorm _)
-    _ = _ := by ring
+  filter_upwards [hd.eventually_norm_sub_le hε] with y hy
+  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) (max_le (le_trans ?_ hy) (by positivity))
+  rw [norm_sub_rev, Real.norm_eq_abs]
+  exact le_abs_self _
 
 section LocallyLipschitz
 

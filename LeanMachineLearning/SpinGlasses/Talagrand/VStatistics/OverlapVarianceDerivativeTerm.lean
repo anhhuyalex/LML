@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 
 /-!
 # Corollary 5.5.3: the time derivative of `ν_t(f)` for two replicas

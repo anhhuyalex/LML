@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import Mathlib.Analysis.Calculus.Deriv.Support
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 
 /-!
 # Smooth approximation of Lipschitz functions and of locally bounded functions
@@ -24,6 +27,8 @@ functions keep the bounds of the given function.
 * `ConvexOn.convolution_lsmul`: convolution with a nonnegative function preserves convexity.
 * `LipschitzWith.exists_contDiff_convexOn_abs_sub_le`: the approximation of a convex Lipschitz
   function by convex functions.
+* `LipschitzWith.exists_seq_contDiff_tendsto`: smooth approximation of a Lipschitz map together with
+  its derivative.
 * `MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae`: a locally integrable function is
   the limit almost everywhere of `C^∞` functions with compact support, each of which is bounded at a
   point by every bound of the function on the unit ball around the point. Mathlib has the density of
@@ -168,6 +173,36 @@ theorem MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae {E F : Ty
     · have h0 : (φ n).normed μ y = 0 := Function.notMem_support.1 fun h =>
         hy (ball_subset_ball (hr n) ((φ n).support_normed_eq (μ := μ) ▸ h))
       simp only [h0, map_zero, zero_apply]
+
+/-- **Smooth functions that approximate a Lipschitz function together with its derivative.** Let
+`f` be a `K`-Lipschitz map between finite-dimensional spaces. There are `C^∞` maps `g n` that are
+`K`-Lipschitz, have their values in every closed convex set that contains the values of `f`, and
+converge to `f` at every point, while their derivatives converge to the derivative of `f` almost
+everywhere. -/
+theorem LipschitzWith.exists_seq_contDiff_tendsto {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {f : E → F} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∃ g : ℕ → E → F, (∀ n, ContDiff ℝ ∞ (g n)) ∧ (∀ n, LipschitzWith K (g n)) ∧
+      (∀ s : Set F, Convex ℝ s → IsClosed s → (∀ x, f x ∈ s) → ∀ n x, g n x ∈ s) ∧
+      (∀ x, Tendsto (fun n => g n x) atTop (𝓝 (f x))) ∧
+        ∀ᵐ x ∂μ, Tendsto (fun n => fderiv ℝ (g n) x) atTop (𝓝 (fderiv ℝ f x)) := by
+  let ρ (n : ℕ) : ContDiffBump (0 : E) := .shrinking one_pos n
+  have hρ : Tendsto (fun n => (ρ n).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking one_pos
+  have hl : LocallyIntegrable (fderiv ℝ f) μ := by
+    borelize (E →L[ℝ] F)
+    exact (locallyIntegrable_const (K : ℝ)).mono (measurable_fderiv ℝ f).aestronglyMeasurable
+      (.of_forall fun x => (norm_fderiv_le_of_lipschitz ℝ hf).trans_eq (by simp))
+  refine ⟨fun n => (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, fun n =>
+    (ρ n).contDiff_normed_convolution hf.continuous.locallyIntegrable, fun n => ?_,
+    fun s hs hsc hfs n x => (ρ n).normed_convolution_mem_of_convex hs hsc
+      hf.continuous.locallyIntegrable (.of_forall hfs) x, fun x => ?_, ?_⟩
+  · exact .of_dist_le_mul fun x y => (ρ n).dist_normed_convolution_le_of_dist_sub_le hf.continuous
+      fun t _ => (hf.dist_le_mul _ _).trans_eq (by rw [dist_sub_right])
+  · exact (ContDiffBump.tendstoUniformly_normed_convolution hρ hf.uniformContinuous).tendsto_at x
+  · filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable (K := 2) hρ
+      (.of_forall fun n => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos n).le) hl] with x hx
+    exact hx.congr fun n => (hf.fderiv_normed_convolution (ρ n) x).symm
 
 /-- A `C³` function with compact support has three bounded derivatives. -/
 theorem HasCompactSupport.exists_forall_hasDerivAt_abs_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)

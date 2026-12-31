@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Logic.Equiv.Fintype
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Products of averages of a finite exchangeable family

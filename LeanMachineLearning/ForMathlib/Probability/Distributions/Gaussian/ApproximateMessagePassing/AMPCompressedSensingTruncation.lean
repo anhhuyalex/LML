@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLipschitz
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import Mathlib.Tactic.LinearCombination
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # State evolution under truncation of the signal and noise

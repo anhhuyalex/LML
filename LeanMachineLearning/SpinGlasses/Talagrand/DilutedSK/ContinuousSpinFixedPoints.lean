@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
 /-!
 # Comparison of the fixed points `μ_γ` of the continuous-spin operators

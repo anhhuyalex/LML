@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 
 /-!
 # The inverse-temperature derivative of the expected free energy

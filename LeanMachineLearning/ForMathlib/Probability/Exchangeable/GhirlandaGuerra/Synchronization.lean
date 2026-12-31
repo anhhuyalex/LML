@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+import Mathlib.Analysis.Matrix.MeasurableSpace
+import Mathlib.Probability.Moments.Variance
+import Mathlib.Topology.Algebra.Star.Real
 
 /-!
 # Synchronization of two overlaps

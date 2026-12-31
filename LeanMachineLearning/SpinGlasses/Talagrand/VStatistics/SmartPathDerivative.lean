@@ -5,10 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 
 /-!
 # The smart path of the V-statistics model (Proposition 5.2.2, Corollary 5.2.3)
@@ -394,7 +401,7 @@ theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs 
         ∫ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
           ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           ∂smartPathDisorder Pold v := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   rw [(hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) ht hu v f).deriv]

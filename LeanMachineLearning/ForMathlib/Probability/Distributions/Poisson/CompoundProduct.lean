@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 import LeanMachineLearning.ForMathlib.Probability.HasLaw
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 
 /-!
 # Products over the points of a compound Poisson block

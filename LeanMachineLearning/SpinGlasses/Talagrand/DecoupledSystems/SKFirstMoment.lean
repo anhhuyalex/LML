@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Monotone
@@ -16,20 +16,24 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Algebra.BigOperators.Field
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # First Moment of the Partition Function & Temperature Derivative in the SK Model
@@ -78,7 +82,7 @@ theorem sk_first_moment_term_sq (N : ℕ) (β : ℝ) (σ : Fin N → ℤˣ) (p :
   calc ((Real.sqrt N)⁻¹ * β * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ^ 2 / 2
     _ = (((Real.sqrt N)⁻¹) ^ 2 * β ^ 2 * (((σ p.val.1 : ℤ) : ℝ) ^ 2) *
           (((σ p.val.2 : ℤ) : ℝ) ^ 2)) / 2 := by ring
-    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, Int.units_cast_sq, Int.units_cast_sq]
+    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, Int.cast_units_sq, Int.cast_units_sq]
     _ = β ^ 2 / (2 * (N : ℝ)) := by ring
 
 theorem sum_sk_first_moment_term_sq {N : ℕ} (hN : 0 < N) (β : ℝ) (σ : Fin N → ℤˣ) :
@@ -347,7 +351,7 @@ theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
     rfl
   have hx_sq (i : Fin N) : x i ^ 2 = 1 := by
     dsimp [x]
-    rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq]
+    rw [mul_pow, Int.cast_units_sq, Int.cast_units_sq]
     norm_num
   have hsquares : ∑ i, x i ^ 2 = N := by
     simp_rw [hx_sq]

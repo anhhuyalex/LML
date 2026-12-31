@@ -31,7 +31,8 @@ Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_po
   positive semidefinite, so is the array `(A (f l) (f l'))_{l, l'}` for any `f : ℕ → ℕ`.
 * `Matrix.posSemidef_of_const_mul_dotProduct`: the matrix `(c ⬝ᵥ-Gram of v)`
   `(l, l') ↦ c * (v l ⬝ᵥ v l')` is positive semidefinite for `c ≥ 0`.  For the overlaps of
-  spin configurations `c = N⁻¹`.
+  spin configurations `c = N⁻¹`. `Matrix.posSemidef_of_const_add_const_mul_dotProduct` is the same
+  for `b + c * (v l ⬝ᵥ v l')` with `b ≥ 0`.
 -/
 
 @[expose] public section
@@ -187,6 +188,16 @@ theorem posSemidef_of_const_mul_dotProduct {R : Type*} [CommRing R] [PartialOrde
   ext l l'
   simp [Matrix.mul_apply, dotProduct]
 
+/-- A nonnegative constant plus a nonnegative multiple of a Gram matrix is positive semidefinite. -/
+theorem posSemidef_of_const_add_const_mul_dotProduct {R : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [TrivialStar R] {κ : Type*} [Fintype κ] (v : n → κ → R)
+    {b c : R} (hb : 0 ≤ b) (hc : 0 ≤ c) :
+    (Matrix.of fun l l' => b + c * (v l ⬝ᵥ v l')).PosSemidef := by
+  convert (posSemidef_of_const_mul_dotProduct (fun (_ : n) (_ : Unit) => (1 : R)) hb).add
+    (posSemidef_of_const_mul_dotProduct v hc) using 1
+  ext l l'
+  simp [dotProduct]
+
 /-- An infinite array all of whose finite principal submatrices are positive semidefinite is
 symmetric (over any commutative ring with trivial star). -/
 theorem posSemidef_symm {R : Type*} [CommRing R] [PartialOrder R] [StarRing R] [TrivialStar R]
@@ -204,7 +215,6 @@ theorem posSemidef_comp {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
   set N := (Finset.univ.sup fun l : Fin k => f l) + 1 with hN
   have hlt : ∀ l : Fin k, f l < N := fun l =>
     Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Fin k => f l) (Finset.mem_univ l))
-  have h := (hA N).submatrix (fun l : Fin k => (⟨f l, hlt l⟩ : Fin N))
-  exact h
+  exact (hA N).submatrix (fun l : Fin k => (⟨f l, hlt l⟩ : Fin N))
 
 end Matrix

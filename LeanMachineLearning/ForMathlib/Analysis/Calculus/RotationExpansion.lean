@@ -6,13 +6,13 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Topology.Algebra.Support
 
 /-!
 # Expansion of a function along a rotation
@@ -20,7 +20,8 @@ import Mathlib.Topology.Algebra.Support
 If `(s, w)` is a pair of independent standard Gaussian variables, then `cos θ s + sin θ w` is again
 standard Gaussian. So a cavity argument that adds a coordinate to a normalized sum replaces `s` by
 `cos θ s + sin θ w` with a small angle `θ`. This file has the corresponding second-order expansion
-in `θ`, with an error that is uniform in `s`.
+in `θ`, with an error that is uniform in `s` and in the functions of a family that vanish outside a
+common ball and have a common bound for their third derivatives.
 -/
 
 @[expose] public section
@@ -117,50 +118,49 @@ private theorem hasDerivAt_comp_rotation {f g₁ g₂ g₃ : ℝ → ℝ} (hd0 :
     push_cast
     ring
 
-/-- **Second-order expansion along a rotation.** Let `f` be `C³` with compact support. For a small
-angle `θ ≥ 0`, `f (cos θ s + sin θ w)` is
-`f s + θ w f' s + θ² / 2 (w² f'' s - s f' s)` up to an error of at most `C θ³ (1 + |w|³)`, uniformly
-in `s`. The point `s` can be far from `0`, because the derivatives have compact support. -/
-theorem exists_forall_abs_comp_rotation_sub_le {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
-    (hfc : HasCompactSupport f) : ∃ C, 0 ≤ C ∧ ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s w : ℝ,
-      |f (Real.cos θ * s + Real.sin θ * w) - f s - θ * (w * deriv f s) -
-        θ ^ 2 / 2 * (w ^ 2 * deriv (deriv f) s - s * deriv f s)| ≤ C * θ ^ 3 * (1 + |w| ^ 3) := by
-  have hf1 : ContDiff ℝ 2 (deriv f) := (contDiff_succ_iff_deriv (n := 2).1 hf).2.2
-  have hf2 : ContDiff ℝ 1 (deriv (deriv f)) := (contDiff_succ_iff_deriv (n := 1).1 hf1).2.2
-  have hf3 : Continuous (deriv (deriv (deriv f))) := hf2.continuous_deriv le_rfl
-  have hd0 (x) : HasDerivAt f (deriv f x) x := (hf.differentiable (by simp) x).hasDerivAt
-  have hd1 (x) : HasDerivAt (deriv f) (deriv (deriv f) x) x :=
-    (hf1.differentiable (by simp) x).hasDerivAt
-  have hd2 (x) : HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) x) x :=
-    (hf2.differentiable (by simp) x).hasDerivAt
-  obtain ⟨D₁, hD₁⟩ := hfc.deriv.exists_bound_of_continuous hf1.continuous
-  obtain ⟨D₂, hD₂⟩ := hfc.deriv.deriv.exists_bound_of_continuous hf2.continuous
-  obtain ⟨D₃, hD₃⟩ := hfc.deriv.deriv.deriv.exists_bound_of_continuous hf3
-  have h1 := (norm_nonneg _).trans (hD₁ 0)
-  have h2 := (norm_nonneg _).trans (hD₂ 0)
-  have h3 := (norm_nonneg _).trans (hD₃ 0)
-  obtain ⟨R₀, hR₀⟩ := hfc.isCompact.isBounded.subset_closedBall (0 : ℝ)
-  obtain ⟨R, hR1, hR⟩ : ∃ R : ℝ, 1 ≤ R ∧ ∀ x, R < |x| → x ∉ tsupport f :=
-    ⟨max 1 R₀, le_max_left _ _, fun x hx h => by
-      have := hR₀ h
-      rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at this
-      exact absurd hx (not_lt.2 (this.trans (le_max_right _ _)))⟩
-  have hz1 (x : ℝ) (hx : R < |x|) : deriv f x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h => hR x hx (tsupport_deriv_subset h)
-  have hz2 (x : ℝ) (hx : R < |x|) : deriv (deriv f) x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h => hR x hx (tsupport_deriv_subset
-      (tsupport_deriv_subset h))
-  have hz3 (x : ℝ) (hx : R < |x|) : deriv (deriv (deriv f)) x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h => hR x hx (tsupport_deriv_subset
-      (tsupport_deriv_subset (tsupport_deriv_subset h)))
-  refine ⟨(D₃ + 3 * D₂ * R + D₁) * (32 * R ^ 3) / 6, by positivity, fun θ hθ s w => ?_⟩
+/-- **Second-order expansion along a rotation.** Let the functions `f ϑ` of a family be `C³`,
+vanish outside a common ball, and have third derivatives with a common bound. For a small angle
+`θ ≥ 0`, `f ϑ (cos θ s + sin θ w)` is
+`f ϑ s + θ w (f ϑ)' s + θ² / 2 (w² (f ϑ)'' s - s (f ϑ)' s)` up to an error of at most
+`C θ³ (1 + |w|³)`, uniformly in `ϑ` and `s`. The point `s` can be far from `0`, because the
+derivatives vanish there. -/
+theorem exists_forall_abs_comp_rotation_sub_le {Θ : Type*} {f : Θ → ℝ → ℝ} {R D : ℝ}
+    (hf : ∀ ϑ, ContDiff ℝ 3 (f ϑ)) (hR : ∀ ϑ x, R < ‖x‖ → f ϑ x = 0)
+    (hD : ∀ ϑ x, ‖iteratedDeriv 3 (f ϑ) x‖ ≤ D) :
+    ∃ C, 0 ≤ C ∧ ∀ ϑ, ∀ θ ∈ Icc (0 : ℝ) 1, ∀ s w : ℝ,
+      |f ϑ (Real.cos θ * s + Real.sin θ * w) - f ϑ s - θ * (w * deriv (f ϑ) s) -
+        θ ^ 2 / 2 * (w ^ 2 * deriv (deriv (f ϑ)) s - s * deriv (f ϑ) s)| ≤
+          C * θ ^ 3 * (1 + |w| ^ 3) := by
+  obtain ⟨D, hD0, hD⟩ : ∃ D', 0 ≤ D' ∧ ∀ ϑ x, ‖iteratedDeriv 3 (f ϑ) x‖ ≤ D' :=
+    ⟨|D|, abs_nonneg D, fun ϑ x => (hD ϑ x).trans (le_abs_self D)⟩
+  refine ⟨(D + 3 * (D * (2 * |R| + 1)) * (|R| + 1) + D * (2 * |R| + 1) ^ 2) *
+    (32 * (|R| + 1) ^ 3) / 6, by positivity, fun ϑ θ hθ s w => ?_⟩
+  have hb1 := norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ) (hD ϑ) (j := 1) (by norm_num)
+  have hb2 := norm_iteratedDeriv_le_of_forall_lt_norm (hf ϑ) (hR ϑ) (hD ϑ) (j := 2) (by norm_num)
+  have hz (j : ℕ) (x : ℝ) (hx : |R| + 1 < |x|) : iteratedDeriv j (f ϑ) x = 0 :=
+    iteratedDeriv_eq_zero_of_forall_lt_norm (hR ϑ) j (by
+      rw [Real.norm_eq_abs]; linarith [le_abs_self R])
+  have hd (j : ℕ) (hj : j < 3) (x : ℝ) :
+      HasDerivAt (iteratedDeriv j (f ϑ)) (iteratedDeriv (j + 1) (f ϑ) x) x := by
+    rw [iteratedDeriv_succ]
+    exact ((hf ϑ).differentiable_iteratedDeriv j (mod_cast hj) x).hasDerivAt
+  have hd0 := hd 0 (by norm_num)
+  have hd1 := hd 1 (by norm_num)
+  have hd2 := hd 2 (by norm_num)
+  have hz1 := hz 1
+  have hz2 := hz 2
+  have hz3 := hz 3
+  replace hD := hD ϑ
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, Nat.add_one_sub_one, pow_one,
+    Nat.reduceSub] at hb1 hb2 hz1 hz2 hz3 hd0 hd1 hd2 hD
   -- the point and the velocity on the path
   let u : ℝ → ℝ := fun t => Real.cos t * s + Real.sin t * w
   let v : ℝ → ℝ := fun t => -Real.sin t * s + Real.cos t * w
   have e := hasDerivAt_comp_rotation hd0 hd1 hd2 (u := u) (v := v) (fun _ => rfl) fun _ => rfl
   -- the third derivative
-  have hb (t) (ht : t ∈ Icc (0 : ℝ) 1) := norm_third_deriv_comp_rotation_le hD₁ hD₂ hD₃ hR1 hz1 hz2
-    hz3 ht (s := s) (w := w) (u := u t) (v := v t) rfl rfl
+  have hb (t) (ht : t ∈ Icc (0 : ℝ) 1) := norm_third_deriv_comp_rotation_le hb1 hb2 hD
+    (le_add_of_nonneg_left (abs_nonneg R)) hz1 hz2 hz3 ht (s := s) (w := w) (u := u t)
+    (v := v t) rfl rfl
   have hsub : uIcc 0 θ ⊆ Icc (0 : ℝ) 1 := by
     rw [uIcc_of_le hθ.1]; exact Icc_subset_Icc_right hθ.2
   have hT := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := θ)

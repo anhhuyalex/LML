@@ -5,7 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Layer-by-layer conditional Gaussian structure and covariance propagation
@@ -86,7 +91,7 @@ noncomputable def layerCovarianceSeq (σw σb : ℝ) (φ : ℝ → ℝ) (m : ℕ
 `Φ0` is and `φ` is square-integrable against `Φ_ℓ` at every layer `ℓ`. Each step reuses the
 already-proven `limitingRecurrence_posSemidef_multivariate` (the `MultilayerSequentialNNGP`
 single-transition PSD fact) rather than re-deriving positive semidefiniteness from scratch. -/
-theorem layerCovarianceSeq_posSemidef (σw σb : ℝ) (φ : ℝ → ℝ) (hφ_meas : Measurable φ) (m : ℕ)
+theorem layerCovarianceSeq_posSemidef (σw σb : ℝ) (φ : ℝ → ℝ) (m : ℕ)
     (Φ0 : Matrix (Fin m) (Fin m) ℝ) (hΦ0 : Φ0.PosSemidef)
     (hφ_L2 : ∀ ℓ : ℕ, ∀ α : Fin m, MemLp (fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α)) 2
       (multivariateGaussian 0 (layerCovarianceSeq σw σb φ m Φ0 ℓ))) :
@@ -95,7 +100,7 @@ theorem layerCovarianceSeq_posSemidef (σw σb : ℝ) (φ : ℝ → ℝ) (hφ_me
   induction ℓ with
   | zero => exact hΦ0
   | succ ℓ _ih =>
-    exact limitingRecurrence_posSemidef_multivariate σw σb m φ hφ_meas
+    exact limitingRecurrence_posSemidef_multivariate σw σb m φ
       (layerCovarianceSeq σw σb φ m Φ0 ℓ) (hφ_L2 ℓ)
 
 /-! ### Kronecker Concatenation of i.i.d. Gaussian Vectors -/
@@ -451,7 +456,7 @@ theorem conditional_empiricalCovariance_tendstoInMeasure
           (measurable_pi_apply j.val)))
   simpa using
     (empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
-      1 0 m φ hφ_meas K hφ_L2)
+      1 0 m φ K hφ_L2)
 
 /-- The conditional covariance propagation theorem under the stated polynomial-growth condition.
 Continuity supplies measurability, while

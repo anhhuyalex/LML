@@ -5,10 +5,11 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.Kernel.Composition.CompNotation
 
 /-! # The Kullback–Leibler divergence of composition-products with kernels factoring through a map
 

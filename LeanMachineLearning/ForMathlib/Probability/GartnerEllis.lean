@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import Mathlib.Algebra.Order.Field.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -15,6 +15,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Probability.Moments.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-! # Exponential-moment bounds and the Gärtner–Ellis theorem
 

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RegressionLowerBound
+import LeanMachineLearning.ForMathlib.Probability.RegressionLowerBound
 public import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 
 /-!

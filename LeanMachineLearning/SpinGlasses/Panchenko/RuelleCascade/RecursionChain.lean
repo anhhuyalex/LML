@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionT
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # The Markov chain of the Parisi recursion, driven by independent labels

@@ -8,7 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
 
 /-!
 # The right derivative of a Gaussian Gibbs path with normalized marks

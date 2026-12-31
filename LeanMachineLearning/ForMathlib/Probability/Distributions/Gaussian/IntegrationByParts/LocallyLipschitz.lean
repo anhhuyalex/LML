@@ -8,7 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Primitive
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.BoundedVariation
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Probability.Distributions.Gaussian.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Stein's identity for locally Lipschitz functions
@@ -34,20 +36,6 @@ public section
 
 open Filter MeasureTheory Set
 open scoped NNReal Topology
-
-/-- A locally Lipschitz function on the line is differentiable almost everywhere. -/
-theorem LocallyLipschitz.ae_differentiableAt_real {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {F : ℝ → V} (hF : LocallyLipschitz F) :
-    ∀ᵐ x, DifferentiableAt ℝ F x := by
-  refine LocallyBoundedVariationOn.ae_differentiableAt fun a b _ _ => ?_
-  obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-    (isCompact_Icc (a := a) (b := b))
-  rw [univ_inter]
-  rcases le_or_gt a b with h | h
-  · simpa only [inter_self] using
-      hK.locallyBoundedVariationOn a b (left_mem_Icc.2 h) (right_mem_Icc.2 h)
-  · rw [Icc_eq_empty h.not_ge]
-    simp [BoundedVariationOn]
 
 /-- **The fundamental theorem of calculus** for a locally Lipschitz function. -/
 theorem LocallyLipschitz.intervalIntegral_deriv {F : ℝ → ℝ} (hF : LocallyLipschitz F) (a b : ℝ) :

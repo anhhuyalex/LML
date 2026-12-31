@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # The empirical measures and the independent cavity laws for the assignment problem
@@ -116,7 +119,8 @@ theorem map_cavityW_insert_eq_map_inv_sum [DecidableEq ι] [DecidableEq κ]
   let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   let Q := Measure.pi fun _ : κ => ρ
   let U (z : (ι → κ → ℝ) × (κ → ℝ)) := Function.update z.1 i z.2
-  have hU : MeasurePreserving U (P.prod Q) P := measurePreserving_update_pi (fun _ : ι => Q) i
+  have hU : MeasurePreserving U (P.prod Q) P :=
+    TauCeti.measurePreserving_update_prod_pi (fun _ : ι => Q) i
   refine (congrArg (Measure.map F) hU.map_eq).symm.trans
     ((Measure.map_map hF hU.measurable).trans ?_)
   have hae : ∀ᵐ z ∂P.prod Q, ∀ x y, 0 < z.1 x y :=

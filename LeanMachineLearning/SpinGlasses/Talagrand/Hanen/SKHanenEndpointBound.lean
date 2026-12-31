@@ -5,8 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Bounds for the endpoint derivatives in Hanen's moment proof
@@ -47,9 +55,8 @@ theorem abs_skCavityPathMean_zero_mul_spin_prod_le {n s m : ℕ} (N : ℕ) (β q
     (fun ε => (∏ v : Fin s, ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) *
       ∏ r : Fin m, (ε (p r).1 : ℝ) * (ε (p r).2 : ℝ))
   refine (congrArg abs key).trans_le ?_
-  rw [abs_mul]
-  exact mul_le_mul (abs_integral_le_of_forall_abs_le _ fun _ =>
-    abs_integral_le_of_forall_abs_le _ hG) hF (abs_nonneg _) (by positivity)
+  exact abs_mul_le_mul_of_abs_le (abs_integral_le_of_forall_abs_le _ fun _ =>
+    abs_integral_le_of_forall_abs_le _ hG) hF
 
 /-- Talagrand Eq. (1.352): the `m`-th endpoint derivative of the two-site product
 of `s` disjoint spin differences is of order `(N+2)^(-(ceil(s/2)+m)/2)`. -/

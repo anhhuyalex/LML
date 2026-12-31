@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -19,7 +19,7 @@ public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
-public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -701,24 +701,52 @@ theorem IsGaussian.integral_id_map_sub_integral_id {E : Type*} [NormedAddCommGro
   rw [integral_sub (f := fun x => x) (IsGaussian.integrable_id (μ := ρ)) (integrable_const _)]
   simp
 
+/-- **A rotation of two independent copies** of a centered Gaussian measure, for coefficients with
+`ρ² + σ² = 1` in place of an angle: `(x, y) ↦ (ρ x + σ y, -σ x + ρ y)` preserves the law. -/
+theorem IsGaussian.measurePreserving_rotation {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ}
+    (h : ρ ^ 2 + σ ^ 2 = 1) :
+    MeasurePreserving (fun p : E × E => (ρ • p.1 + σ • p.2, -σ • p.1 + ρ • p.2)) (μ.prod μ)
+      (μ.prod μ) := by
+  have hn : ‖(⟨ρ, σ⟩ : ℂ)‖ = 1 := by
+    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, h, Real.sqrt_one]
+  have hz : (⟨ρ, σ⟩ : ℂ) ≠ 0 := norm_ne_zero_iff.1 (hn ▸ one_ne_zero)
+  have hc : Real.cos (Complex.arg ⟨ρ, σ⟩) = ρ := by rw [Complex.cos_arg hz, hn, div_one]
+  have hs : Real.sin (Complex.arg ⟨ρ, σ⟩) = σ := by rw [Complex.sin_arg, hn, div_one]
+  have hr : (fun p : E × E => (ρ • p.1 + σ • p.2, -σ • p.1 + ρ • p.2)) =
+      ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) :=
+    funext fun p => by rw [ContinuousLinearMap.rotation_apply, hc, hs]
+  exact ⟨by fun_prop, hr ▸ IsGaussian.map_rotation_eq_self hμ _⟩
+
 /-- **An orthogonal combination of two independent copies** of a centred Gaussian measure has
 the same law: `(x, y) ↦ ρ x + σ y` with `ρ² + σ² = 1` preserves the measure. -/
 theorem IsGaussian.measurePreserving_smul_add_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
     [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ}
     (h : ρ ^ 2 + σ ^ 2 = 1) :
-    MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ := by
-  have hn : ‖(⟨ρ, σ⟩ : ℂ)‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_mk, ← sq, ← sq, h, Real.sqrt_one]
-  have hz : (⟨ρ, σ⟩ : ℂ) ≠ 0 := norm_ne_zero_iff.1 (hn ▸ one_ne_zero)
-  have hc : Real.cos (Complex.arg ⟨ρ, σ⟩) = ρ := by rw [Complex.cos_arg hz, hn, div_one]
-  have hs : Real.sin (Complex.arg ⟨ρ, σ⟩) = σ := by rw [Complex.sin_arg, hn, div_one]
-  refine ⟨by fun_prop, ?_⟩
-  rw [show (fun p : E × E => ρ • p.1 + σ • p.2) =
-      Prod.fst ∘ ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) from
-    funext fun p => by simp [ContinuousLinearMap.rotation_apply, hc, hs],
-    ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
-    IsGaussian.map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+    MeasurePreserving (fun p : E × E => ρ • p.1 + σ • p.2) (μ.prod μ) μ :=
+  measurePreserving_fst.comp (IsGaussian.measurePreserving_rotation hμ h)
+
+/-- **A linear combination of two independent copies** of a centered Gaussian measure: if
+`c² = a² + b²`, then `a x + b y` has the law of `c x`. The sign of `c` is arbitrary. -/
+theorem IsGaussian.map_smul_add_smul_prod {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] {μ : Measure E} [IsGaussian μ] (hμ : μ[id] = 0) {a b c : ℝ}
+    (h : c ^ 2 = a ^ 2 + b ^ 2) :
+    (μ.prod μ).map (fun p => a • p.1 + b • p.2) = μ.map (c • ·) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg a) (sq_nonneg b)).1
+      (h.symm.trans (zero_pow two_ne_zero))
+    simp [pow_eq_zero_iff two_ne_zero |>.1 ha, pow_eq_zero_iff two_ne_zero |>.1 hb,
+      Measure.map_const]
+  · have h1 : (a / c) ^ 2 + (b / c) ^ 2 = 1 := by
+      field_simp
+      exact h.symm
+    rw [← (IsGaussian.measurePreserving_smul_add_smul hμ h1).map_eq,
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    simp only [Function.comp_def, smul_add, smul_smul, mul_div_cancel₀ _ hc,
+      (IsGaussian.measurePreserving_smul_add_smul hμ h1).map_eq]
 
 /-- **Rotating two independent copies of a centered Gaussian measure.**  For a Gaussian measure
 `ρ` on a separable Banach space with mean `m = ρ[id]` and centered version `ρ₀ = ρ.map (· - m)`,

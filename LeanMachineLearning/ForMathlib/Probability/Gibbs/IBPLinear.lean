@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Gaussian integration by parts for a Gibbs measure with a linear Gaussian energy
@@ -60,6 +65,18 @@ theorem hasFDerivAt_integral_tilted_linear [NeZero μ]
   refine Finset.sum_congr rfl fun l _ => ?_
   field_simp
   ring
+
+/-- **Derivative of a Gibbs average along a path of parameters.** If `t ↦ z t` has derivative
+`z'` at `t`, then `t ↦ ⟨Y⟩_{z t}` has derivative `∑ₗ z'ₗ (⟨Y Xₗ⟩ - ⟨Y⟩⟨Xₗ⟩)` at `t`. The path need
+be differentiable only at `t`. -/
+theorem hasDerivAt_integral_tilted_linear_path [NeZero μ]
+    (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hY : Measurable Y)
+    (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hYb : ∀ a, |Y a| ≤ M)
+    {z : ℝ → K → ℝ} {z' : K → ℝ} {t : ℝ} (hz : HasDerivAt z z' t) :
+    HasDerivAt (fun s => ∫ a, Y a ∂ν[z s])
+      (∑ l, z' l * (∫ a, Y a * X l a ∂ν[z t] - (∫ a, Y a ∂ν[z t]) * ∫ a, X l a ∂ν[z t])) t :=
+  ((hasFDerivAt_integral_tilted_linear hD hX hY hDb hXb hYb (z t)).comp_hasDerivAt t
+    hz).congr_deriv (by simp [mul_comm])
 
 /-- The Gibbs average is continuous in the parameters. -/
 theorem continuous_integral_tilted_linear [NeZero μ]

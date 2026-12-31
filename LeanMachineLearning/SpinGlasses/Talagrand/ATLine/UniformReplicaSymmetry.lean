@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBound
+import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Uniform replica symmetry up to the de Almeida–Thouless line

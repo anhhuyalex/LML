@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.DecoupledSpinDisorderAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.AuxiliaryMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.DecoupledSpinDisorderAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.AuxiliaryMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The decoupled endpoint of the perceptron smart path

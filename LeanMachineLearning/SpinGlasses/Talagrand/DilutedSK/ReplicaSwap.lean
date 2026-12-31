@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Data.Finset.Piecewise
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!

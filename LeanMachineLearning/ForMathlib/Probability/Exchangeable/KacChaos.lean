@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.ConvergenceInMeasure
@@ -174,8 +174,7 @@ theorem integral_sq_integral_empiricalMeasure_sub_le [Nonempty κ] [IsProbabilit
     fun k _ l _ => hδ k l
   · refine .of_bound ((hm k).mul (hm l)).aestronglyMeasurable (2 * C * (2 * C))
       (ae_of_all _ fun ω => ?_)
-    rw [norm_mul]
-    exact mul_le_mul (hb _) (hb _) (norm_nonneg _) hC0
+    exact norm_mul_le_of_le (hb _) (hb _)
   · exact (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
       (ae_of_all _ fun ω => sq_le_sq' (abs_le.1 (hb _)).1 (abs_le.1 (hb _)).2)).trans_eq (by simp)
 
@@ -440,7 +439,8 @@ theorem isKacChaotic_of_tendsto_empiricalMeasure (hY : ∀ i k, AEMeasurable (Y 
   refine tendsto_integral_marginal_of_tendsto_integral_pi_empiricalMeasure hY hexch hcard
     F.continuous.measurable F.norm_coe_le_norm ?_
   simp only [← hΦ]
-  refine tendsto_integral_of_tendsto_measure_notMem_nhds h Φ fun i => ?_
+  refine tendsto_integral_of_tendsto_measure_notMem_nhds h Φ.continuous.continuousAt (fun i => ?_)
+    (.of_forall fun i => ae_of_all _ fun ω => Φ.norm_coe_le_norm _)
   simp only [hΦ, integral_pi_empiricalMeasureOfFintype _ F.continuous.measurable.stronglyMeasurable]
   have hu (u : Fin m → κ i) : AEMeasurable (fun ω => F fun j => Y i (u j) ω) (P i) :=
     F.continuous.measurable.comp_aemeasurable (by fun_prop)
@@ -482,7 +482,7 @@ theorem isKacChaotic_tfae [OpensMeasurableSpace (ProbabilityMeasure X)] {Ω' : T
   tfae_have 1 → 2 := fun h => h 2
   tfae_have 2 → 3 := tendsto_measure_empiricalMeasure_notMem_nhds_of_pair hY hcard
   tfae_have 3 → 1 := isKacChaotic_of_tendsto_empiricalMeasure hY hexch hcard
-  tfae_have 3 ↔ 4 := (tendstoInDistribution_const_iff fun i =>
+  tfae_have 3 ↔ 4 := (tendstoInDistribution_const_iff_forall_nhds fun i =>
     measurable_empiricalMeasureOfFintype.comp_aemeasurable (by fun_prop)).symm
   tfae_finish
 

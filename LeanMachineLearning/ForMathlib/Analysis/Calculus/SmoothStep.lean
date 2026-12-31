@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 /-!

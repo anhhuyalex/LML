@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Variance under quadratically confined affine constraints

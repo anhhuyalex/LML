@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
+import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # Averages over all tuples versus injective tuples

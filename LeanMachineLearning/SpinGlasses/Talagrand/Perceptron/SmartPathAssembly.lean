@@ -5,8 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Assembling the derivative of the smart path (Propositions 2.2.3 and 5.2.2)
@@ -236,7 +246,7 @@ theorem integral_coupling_mul_replicaDiff {N M : ℕ}
       (Y := smartPathField t) (by fun_prop) (measurable_smartPathField_vec t)
       (fun ω => ⟨_, lastSpin_mul_lastField_le t ω⟩)
       (fun _ _ _ => rfl) (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop)
-      (fun x => by rw [← sq, Int.units_cast_sq]) (ρ := √(t / (N + 1)))
+      (fun x => by rw [← sq, Int.cast_units_sq]) (ρ := √(t / (N + 1)))
       (fun ω x => ⟨_, fun τ => by rw [smartPathField_disorderUpdate_eq]⟩) hF hFb
   simp only [smartPathConstraintTerm_eq]
   rw [integral_add (integrable_replicaDiff_partial₂_add_sq hu F hF hFb k _)
@@ -393,7 +403,7 @@ theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ}
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)
         ∂(smartPathDisorder Pold v) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   simp_rw [replicaDiff_smartPathFieldEnergyDerivXi ht hu _ f]
@@ -444,7 +454,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ}
           ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine (hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only ht

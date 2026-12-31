@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 
 /-!

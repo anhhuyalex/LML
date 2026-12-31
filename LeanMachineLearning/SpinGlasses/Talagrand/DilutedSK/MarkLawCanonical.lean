@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 
 /-!
 # The quenched quantities only depend on the law of the function-valued mark

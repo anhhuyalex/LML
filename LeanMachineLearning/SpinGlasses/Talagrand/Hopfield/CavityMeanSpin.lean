@@ -5,8 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity
 
 /-!
 # The mean of one spin with an error of the order of the variance of the overlaps
@@ -157,7 +170,7 @@ theorem exists_const_abs_integral_pivotRow_ratio_pow_sub_le (β h R : ℝ) :
   have hcoord (k : κ) {f : EuclideanSpace ℝ κ → EuclideanSpace ℝ κ} (hf : Integrable f γ) :
       ∫ z, f z k ∂γ = (∫ z, f z ∂γ) k :=
     (EuclideanSpace.proj (𝕜 := ℝ) k).integral_comp_comm hf
-  have hm : ‖∫ z, z ∂γ‖ ≤ R := by simpa using norm_integral_le_of_norm_le_const hγ
+  have hm : ‖∫ z, z ∂γ‖ ≤ R := by exact norm_integral_le_of_ae_norm_le hγ
   have hz0 : Integrable (fun z => z k₀) γ := (EuclideanSpace.proj (𝕜 := ℝ) k₀).integrable_comp hid
   have hW : ∫ z, (β * z k₀ + h) ∂γ = β * ∫ z, z k₀ ∂γ + h := by
     rw [integral_add (hz0.const_mul β) (integrable_const h), integral_const_mul]

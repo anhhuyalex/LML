@@ -5,11 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The second replica-symmetric equation
@@ -78,20 +87,25 @@ theorem hasDerivWithinAt_stepPathRecursion_const_of_oscillation (hf : Measurable
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hcT)] with v h5 h6
   exact ⟨h5, (mem_Iio.1 h6).le⟩
 
+/-- **The second moment is continuous on `[0, T]` for `T < 1`,** also for a discontinuous function
+`f` of bounded oscillation. -/
+theorem continuousOn_oneJumpSecondMoment_of_oscillation (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) {c T : ℝ} (hc : c ∈ Icc 0 T) (hT : T < 1) :
+    ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) := by
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
+    (s := √(1 - T)) (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
+  exact (continuousOn_oneJumpSecondMoment h3 hD h5 hD₂
+    (abs_deriv_deriv_parisiRecursion_le_add_sq h3 hD h5 hD₂) hc).congr fun s hs =>
+      oneJumpSecondMoment_eq_of_smoothing hf (isBigO_of_oscillation hC) hc.2 hs.2 hT.le
+
 /-- The integral of the second moment is differentiable at `c`. -/
 private theorem hasDerivWithinAt_integral_oneJumpSecondMoment (hf : Measurable f)
     (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hc : c ∈ Ico (0 : ℝ) 1) :
     HasDerivWithinAt (fun v => ∫ s in c..v, oneJumpSecondMoment f 1 c s)
       (oneJumpSecondMoment f 1 c c) (Ici 0) c := by
-  have hO := isBigO_of_oscillation hC
   obtain ⟨T, hcT, hT⟩ := exists_between hc.2
-  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
-    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
-    (s := √(1 - T)) (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
-  have hg : ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) :=
-    (continuousOn_oneJumpSecondMoment h3 hD h5 hD₂
-      (abs_deriv_deriv_parisiRecursion_le_add_sq h3 hD h5 hD₂) ⟨hc.1, hcT.le⟩).congr fun s hs =>
-      oneJumpSecondMoment_eq_of_smoothing hf hO hcT.le hs.2 hT.le
+  have hg := continuousOn_oneJumpSecondMoment_of_oscillation hf hC (T := T) ⟨hc.1, hcT.le⟩ hT
   have hmem : c ∈ Icc 0 T := ⟨hc.1, hcT.le⟩
   have : Fact (c ∈ Icc 0 T) := ⟨hmem⟩
   refine (intervalIntegral.integral_hasDerivWithinAt_right (by simp) (t := Icc 0 T) (s := Icc 0 T)
@@ -102,25 +116,12 @@ private theorem hasDerivWithinAt_integral_oneJumpSecondMoment (hf : Measurable f
 
 /-! ### The equation from an inequality for the slopes -/
 
-/-- The slopes of the entropy at constant paths: `S(v) - S(c) ≤ ρ (v - c) / 2` for
-`v = 𝔼 tanh² (√ρ Z)`. The entropies are written with the fields `ρ` and `r`. -/
-theorem isingFieldFunctional_const_add_sub_le (hr : 0 ≤ r)
-    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) {ρ : ℝ} (hρ : 0 ≤ ρ) (v : ℝ) :
-    isingFieldFunctional 1 (fun p => p) κ[ρ] + ρ * v / 2 -
-      (isingFieldFunctional 1 (fun p => p) κ[r] + r * c / 2) ≤ ρ * (v - c) / 2 := by
-  have h := le_isingEntropy (stepPath 1 (fun p => p) κ[c]) (isStepPath_const hρ)
-  rw [isingEntropy_const hr hc, EReal.coe_le_coe_iff, integral_congr_of_eqOn_Ico
-    (g' := fun _ => ρ * c) (fun u hu => by rw [stepPath_const _ hu.1, stepPath_const _ hu.1])
-      (left_mem_Icc.2 zero_le_one)] at h
-  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
-  linarith
-
-/-- If `G(v) - G(c) ≤ ρ (v - c)` for all `ρ ≥ 0` and `v = 𝔼 tanh² (√ρ Z)`, then the derivative `d`
-of `G` at `c = 𝔼 tanh² (√r Z)` is at most `r`, and equal to `r` for `r > 0`. -/
+/-- If `G(v) - G(c) ≤ ρ (v - c)` for all `ρ ≥ 0` near `r` and `v = 𝔼 tanh² (√ρ Z)`, then the
+derivative `d` of `G` at `c = 𝔼 tanh² (√r Z)` is at most `r`, and equal to `r` for `r > 0`. -/
 theorem deriv_le_and_eq_of_forall_sub_le {G : ℝ → ℝ} {d : ℝ} (hr : 0 ≤ r)
     (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hG : HasDerivWithinAt G d (Ici 0) c)
-    (h : ∀ ρ, 0 ≤ ρ → G (∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - G c ≤
+    (h : ∀ᶠ ρ in 𝓝[Ici 0] r, G (∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - G c ≤
       ρ * ((∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - c)) : d ≤ r ∧ (0 < r → d = r) := by
   subst hc
   obtain ⟨h1, h2⟩ := hG.le_and_ge_of_strictMonoOn_of_sub_le_mul
@@ -143,18 +144,22 @@ private theorem eq_mul_of_le_and_eq {g : ℝ} (hr : 0 ≤ r) (hg : 0 ≤ g) (hα
 /-! ### The second replica-symmetric equation -/
 
 /-- **The equation for a constant minimizer, for any energy term.** Let `V` have the derivative
-`-g / 2` at `c = 𝔼 tanh² (√r Z)` within `[0, ∞)`, with `g ≥ 0`. If `c` minimizes `α V(v) + S(v)`
-over the constant paths `v ∈ [0, 1)`, and if `r > 0` or `α ≥ 0`, then `r = α g`. -/
+`-g / 2` at `c = 𝔼 tanh² (√r Z)` within `[0, ∞)`, with `g ≥ 0`. If `c` is a local minimizer of
+`α V(v) + S(v)` over the constant paths `v ≥ 0`, and if `r > 0` or `α ≥ 0`, then `r = α g`. -/
 theorem eq_mul_of_forall_mul_add_isingEntropy_const_le {V : ℝ → ℝ} {g : ℝ} (hr : 0 ≤ r)
     (hα : 0 < r ∨ 0 ≤ α) (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) (hg : 0 ≤ g)
     (hV : HasDerivWithinAt V (-g / 2) (Ici 0) c)
-    (hmin : ∀ v ∈ Ico (0 : ℝ) 1,
+    (hmin : ∀ᶠ v in 𝓝[Ici 0] c,
       ((α * V c : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]) ≤
         ((α * V v : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[v])) : r = α * g := by
   have hd := hV.const_mul (-2 * α)
   rw [show -2 * α * (-g / 2) = α * g by ring] at hd
-  refine eq_mul_of_le_and_eq hr hg hα (deriv_le_and_eq_of_forall_sub_le hr hc hd fun ρ hρ => ?_)
-  have h := hmin _ ⟨(integral_tanh_sq_sqrt_mem_Icc ρ).1, integral_tanh_sq_sqrt_lt_one hρ⟩
+  refine eq_mul_of_le_and_eq hr hg hα (deriv_le_and_eq_of_forall_sub_le hr hc hd ?_)
+  have hm : Tendsto (fun ρ => ∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) (𝓝[Ici 0] r)
+      (𝓝[Ici 0] c) := tendsto_nhdsWithin_iff.2 ⟨hc ▸ ((continuous_integral_tanh_sq_sqrt
+    (gaussianReal 0 1)).tendsto r).mono_left nhdsWithin_le_nhds,
+      .of_forall fun ρ => (integral_tanh_sq_sqrt_mem_Icc ρ).1⟩
+  filter_upwards [hm.eventually hmin, self_mem_nhdsWithin] with ρ h hρ
   rw [isingEntropy_const hr hc, isingEntropy_const hρ rfl] at h
   rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
   linarith [isingFieldFunctional_const_add_sub_le hr hc hρ
@@ -176,7 +181,9 @@ theorem eq_mul_oneJumpSecondMoment_of_forall_const_le (hf : Measurable f)
     r = α * oneJumpSecondMoment f 1 c c :=
   eq_mul_of_forall_mul_add_isingEntropy_const_le hr hα hc (oneJumpSecondMoment_nonneg f 1 c c)
     (hasDerivWithinAt_stepPathRecursion_const_of_oscillation hf hC
-      (hc ▸ ⟨(integral_tanh_sq_sqrt_mem_Icc r).1, integral_tanh_sq_sqrt_lt_one hr⟩)) hmin
+      (hc ▸ ⟨(integral_tanh_sq_sqrt_mem_Icc r).1, integral_tanh_sq_sqrt_lt_one hr⟩)) <|
+        eventually_of_mem (inter_mem_nhdsWithin _ (Iio_mem_nhds
+          (hc ▸ integral_tanh_sq_sqrt_lt_one hr))) hmin
 
 /-- **The second replica-symmetric equation from the criterion.** Let `f` be measurable with bounded
 oscillation, and let `c = 𝔼 tanh² (√r Z)`. If for each `v ∈ [0, 1)` there is `t ≥ 0` with
@@ -192,7 +199,7 @@ theorem eq_mul_oneJumpSecondMoment_of_forall_exists_le (hf : Measurable f)
     ⟨(integral_tanh_sq_sqrt_mem_Icc ρ).1, integral_tanh_sq_sqrt_lt_one hρ⟩
   refine eq_mul_of_le_and_eq hr (oneJumpSecondMoment_nonneg f 1 c c) hα
     (deriv_le_and_eq_of_forall_sub_le hr hc ((hasDerivWithinAt_integral_oneJumpSecondMoment hf hC
-      (hc ▸ hm hr)).const_mul α) fun ρ hρ => ?_)
+      (hc ▸ hm hr)).const_mul α) (eventually_mem_nhdsWithin.mono fun ρ hρ => ?_))
   obtain ⟨t, ht, h1⟩ := h _ (hm hρ)
   have h2 := (isStepPath_const ht).isingFieldFunctional_const_sub_le hr
   have h3 := isingFieldFunctional_const_add_sub_le hρ rfl ht

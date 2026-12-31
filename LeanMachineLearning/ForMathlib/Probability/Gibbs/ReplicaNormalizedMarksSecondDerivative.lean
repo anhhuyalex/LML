@@ -9,6 +9,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
 
 /-!
 # Second derivatives of marked Gaussian Gibbs paths

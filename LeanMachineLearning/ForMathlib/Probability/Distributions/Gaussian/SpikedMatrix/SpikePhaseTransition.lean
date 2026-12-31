@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeUpperBoundLimit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeUpperBoundLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import TauCeti.Analysis.Calculus.DerivativeTest
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 
 /-!
 # The spike-Wigner free entropy limit, self-consistent equation, and phase transitions (L6)
@@ -430,10 +437,6 @@ section RademacherTransition
 /-- The Rademacher law on `ℝ` (`±1` with probability `1 / 2`). -/
 local notation "ℛ" => rademacherMeasure
 
-/-- The Rademacher prior is supported in `[-1, 1]`. -/
-theorem ae_abs_le_one_rademacher : ∀ᵐ x ∂ℛ, |x| ≤ 1 :=
-  ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun x hx => by rcases hx with rfl | rfl <;> simp
-
 /-- Explicit posterior mean for `ℛ`: `⟨x⟩ = tanh (√s * y)`. -/
 theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
     postMean[ℛ, s, y] = tanh (√s * y) := by
@@ -457,12 +460,13 @@ theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 :=
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
 theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) :
     postVar[ℛ, s, y] = 1 - tanh (√s * y) ^ 2 := by
-  have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacher hs y).ne'
+  have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacherMeasure hs y).ne'
   have h2 : Mom[2, ℛ, s, y] = Z[ℛ, s, y] := by
     rw [integral_rademacherMeasure, integral_rademacherMeasure]
     norm_num
-  rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacher hs y, h2, div_self hZ_ne,
-    ← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]
+  rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacherMeasure hs y, h2,
+    div_self hZ_ne]
+  rw [← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]
 
 /-- Explicit overlap for `ℛ`: `q(s) = 𝔼_{x₀, ω} [tanh (√s (√s x₀ + ω))²]`. -/
 theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
@@ -475,7 +479,7 @@ theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
 /-- Continuity of `s ↦ scalarChannelOverlap ℛ s` on `[0, ∞)`. -/
 theorem continuousOn_scalarChannelOverlap_rademacher :
     ContinuousOn (scalarChannelOverlap ℛ) (Ici 0) :=
-  continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacher)
+  continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
 
 /-- For `c > 0` the mean of `(1 - tanh² (√c (√c x + ω)))²` is below one. -/
 theorem integral_one_sub_tanh_sq_sq_lt_one (q : Measure ℝ) [IsProbabilityMeasure q] {c : ℝ}
@@ -515,7 +519,7 @@ theorem rademacher_selfConsistent_eq_zero_of_le_one {lam m : ℝ} (hlam0 : 0 ≤
         ∂(ℛ).prod (gaussianReal 0 1))
       hs (continuousOn_scalarChannelOverlap_rademacher.mono Icc_subset_Ici_self)
       fun t ht => (hasDerivAt_scalarChannelOverlap_posteriorVar (R := 1)
-        ae_abs_le_one_rademacher ht.1)
+        ae_abs_le_one_rademacherMeasure ht.1)
     rw [scalarChannelOverlap_rademacher_zero, sub_zero, sub_zero, eq_div_iff hs.ne'] at hmv
     have hlt1 : ∫ p : ℝ × ℝ, postVar[ℛ, c, √c * p.1 + p.2] ^ 2
         ∂(ℛ).prod (gaussianReal 0 1) < 1 := by
@@ -595,7 +599,7 @@ private theorem exists_forall_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hl
     (mul_pos hlam0 hm₁_pos)
     (continuousOn_scalarChannelOverlap_rademacher.mono Icc_subset_Ici_self)
     fun t ht => ((hasDerivAt_scalarChannelOverlap_posteriorVar (R := 1)
-      ae_abs_le_one_rademacher ht.1).congr_deriv (integral_congr_ae (.of_forall fun p => by
+      ae_abs_le_one_rademacherMeasure ht.1).congr_deriv (integral_congr_ae (.of_forall fun p => by
         dsimp only; rw [scalarChannelPosteriorVar_rademacher ht.1.le])))
   have hc_dist : dist c 0 < δ := by
     rw [Real.dist_eq, sub_zero, abs_of_pos hc.1]
@@ -628,10 +632,11 @@ theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < l
   subst h0
   obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
   have hc : ContinuousOn (spikeRSFreeEntropy ℛ lam) (Icc 0 m₀) :=
-    (continuousOn_spikeRSFreeEntropy ae_abs_le_one_rademacher hlam0.le).mono
+    (continuousOn_spikeRSFreeEntropy ae_abs_le_one_rademacherMeasure hlam0.le).mono
       (Icc_subset_Icc_right (by simpa using hlt.le))
   obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hpos hc fun t ht =>
-    hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacher) hlam0 ht.1
+    hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
+      hlam0 ht.1
   have h1 : 0 < lam / 2 * (scalarChannelOverlap ℛ (lam * c) - c) :=
     mul_pos (half_pos hlam0) (sub_pos.2 (h c ⟨hc.1, hc.2.le⟩))
   rw [he, sub_zero] at h1

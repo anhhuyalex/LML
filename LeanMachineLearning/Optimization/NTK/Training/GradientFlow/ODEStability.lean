@@ -5,8 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.Spectrum
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # Stability of linear ODEs under coefficient perturbation

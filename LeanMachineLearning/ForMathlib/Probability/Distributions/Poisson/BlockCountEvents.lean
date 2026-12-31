@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # Rare events for independent Poisson blocks

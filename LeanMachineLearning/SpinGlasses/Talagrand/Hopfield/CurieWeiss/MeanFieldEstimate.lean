@@ -5,10 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The mean-field equation for one spin of the Curie--Weiss model
@@ -125,7 +133,7 @@ theorem abs_integral_spin_curieWeiss_sub_tanh_le (β h : ℝ) {N : ℕ} (i : Fin
   set X : (Fin N → ℤˣ) → ℝ := fun ρ => (∑ i, ((ρ i : ℤ) : ℝ)) / N
   have hb : ∀ ρ, |X ρ| ≤ 1 := fun ρ => abs_sum_units_div_le_one ρ
   have hm : |∫ ρ, X ρ ∂ν| ≤ 1 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := X) (ae_of_all _ hb)
+    exact norm_integral_le_of_ae_norm_le (μ := ν) (f := X) (ae_of_all _ hb)
   have hM : ∀ x : ℝ, |x| ≤ 1 → |β * x + h| ≤ |β| + |h| := fun x hx => (abs_add_le _ _).trans <|
     add_le_add_left ((abs_mul β x).trans_le (mul_le_of_le_one_right (abs_nonneg β) hx)) _
   have hold := abs_integral_mul_div_integral_sub_integral_le (ν := ν) (O := X) (X := X)

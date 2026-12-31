@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The exact cavity identity for the free energy (Talagrand's (6.114))

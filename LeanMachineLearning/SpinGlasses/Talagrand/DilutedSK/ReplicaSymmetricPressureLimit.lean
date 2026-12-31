@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureDerivativeComparison
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureDerivativeComparison
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # The limit of the free energy and its rate `K / N` (Talagrand's Theorem 6.4.13)

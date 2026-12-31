@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.PowDiagLimit
 import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
 # The free energy of the infinitely long Ising cylinder

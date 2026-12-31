@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 
 /-!
 # Lemma 5.3.2: the derivative of the second cavity interpolation for observables of the spins
@@ -68,7 +74,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq {R : Type*} 
             V' k (cavityFieldVec J t q s p.1 p.2 y))
         ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))) s := by
   have hf : Measurable f := measurable_of_finite f
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     hf.comp (by fun_prop)
   have h := hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq (R := R) hV J ht hq v

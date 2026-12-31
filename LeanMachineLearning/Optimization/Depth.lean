@@ -71,9 +71,9 @@ Composition of ReLU networks and networks side by side, with exact widths.
 | `Depth.deltaTentIter_eq` | Δ^L(x) = Δ(⟨2^{L−1}x⟩) (Proposition 5.1) |
 | `Depth.numAffinePieces_comp_le` | N_A(f ∘ g) ≤ N_A(f) · N_A(g) (Lemma 5.2) |
 | `Depth.numAffinePieces_network_le` | N_A(f) ≤ (2m/L)^L (Lemma 5.1) |
-| `Depth.depthSeparation` | ∫|Δ^{L²+2} − g| ≥ 1/8 (Theorem 5.1) |
+| `Depth.one_eighth_le_integral_abs_deltaTentIter_sub_eval` | ∫|Δ^{L²+2} − g| ≥ 1/8 (Theorem 5.1) |
 | `Depth.squareInterp_error` | \|hᵢ(x) − x²\| ≤ 4^{−i−1} (Theorem 5.2) |
 | `Depth.approxProdL_eval` | \|prod_{k,l}(x) − ∏xⱼ\| ≤ l·4^{−k} (Lemma 5.3) |
-| `Depth.sobolevBallApprox` | Sobolev ball approximation (Theorem 5.4) |
+| `Depth.exists_mlp_abs_eval_sub_le_of_mem_sobolevBall` | Sobolev ball approximation (Theorem 5.4) |
 
 -/

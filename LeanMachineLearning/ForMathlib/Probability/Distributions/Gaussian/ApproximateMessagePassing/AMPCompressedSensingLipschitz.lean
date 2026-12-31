@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPRectangular
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # State evolution in compressed sensing for Lipschitz denoisers
@@ -435,21 +441,6 @@ private theorem norm_csAmp_succ_sub_le_of_approximation {ι κ : Type*} [Fintype
     ((h.isAmpDenoiser m).abs_deriv_le t) hx hz hW hν (by simp)
   simpa only [add_zero] using h'
 
-/-- An event covered by three events of vanishing probability has vanishing probability. -/
-private theorem tendsto_measureReal_of_subset_union₃ {Ω : ℕ → Type*}
-    [∀ N, MeasurableSpace (Ω N)] (μ : ∀ N, Measure (Ω N)) [∀ N, IsFiniteMeasure (μ N)]
-    {E A B C : ∀ N, Set (Ω N)} (h : ∀ᶠ N in atTop, E N ⊆ A N ∪ B N ∪ C N)
-    (hA : Tendsto (fun N => (μ N).real (A N)) atTop (𝓝 0))
-    (hB : Tendsto (fun N => (μ N).real (B N)) atTop (𝓝 0))
-    (hC : Tendsto (fun N => (μ N).real (C N)) atTop (𝓝 0)) :
-    Tendsto (fun N => (μ N).real (E N)) atTop (𝓝 0) := by
-  have hsum := (hA.add hB).add hC
-  simp only [add_zero] at hsum
-  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ hsum
-  filter_upwards [h] with N hN
-  exact (measureReal_mono hN (measure_ne_top _ _)).trans ((measureReal_union_le _ _).trans
-    (add_le_add_left (measureReal_union_le _ _) _))
-
 /-- Few coordinates of an effective observation lie near the jumps when the smooth test function
 for that neighbourhood has a small average. -/
 private theorem inv_card_mul_sum_indicator_le {ι κ : Type*} [Fintype ι] [Fintype κ] {T : Set ℝ}
@@ -503,20 +494,13 @@ private theorem exists_step_tolerance {C τ ε : ℝ} (hC : 0 ≤ C) (hτ : 0 < 
 private theorem exists_average_tolerance {q a k l ε : ℝ} (hq : 0 < q) (ha : 0 < a) (hk : 0 ≤ k)
     (hl : 0 ≤ l) (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ l * (q * ((a + 1) * δ)) ≤ 1 ∧
       k * (l * (q * ((a + 1) * δ))) ≤ ε / 2 := by
-  have hqa : 0 < (l + 1) * q * (a + 1) := by positivity
-  set δ := min 1 (min (1 / ((l + 1) * q * (a + 1))) (ε / (3 * (k + 1) * ((l + 1) * q * (a + 1)))))
-    with hδ_def
-  have hδ : 0 < δ := lt_min one_pos (lt_min (by positivity) (by positivity))
-  have h0 : 0 ≤ q * ((a + 1) * δ) := by positivity
-  have h1 : δ * ((l + 1) * q * (a + 1)) ≤ 1 :=
-    (le_div_iff₀ hqa).1 ((min_le_right _ _).trans (min_le_left _ _))
-  have h2 : δ * (3 * (k + 1) * ((l + 1) * q * (a + 1))) ≤ ε :=
-    (le_div_iff₀ (by positivity)).1 ((min_le_right _ _).trans (min_le_right _ _))
-  have h3 : 0 ≤ (l + 1) * (q * ((a + 1) * δ)) := by positivity
-  refine ⟨δ, hδ, min_le_left _ _, by nlinarith, ?_⟩
-  have h4 : k * (l * (q * ((a + 1) * δ))) ≤ k * ((l + 1) * (q * ((a + 1) * δ))) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) h0) hk
-  nlinarith
+  obtain ⟨δ, hδ, hδ1, h⟩ := exists_pos_le_one_mul_le (A := (k + 1) * (l * (q * (a + 1))))
+    (by positivity) (lt_min one_pos (half_pos hε))
+  have h1 := h.trans (min_le_left _ _)
+  have h2 := h.trans (min_le_right _ _)
+  have h3 : 0 ≤ l * (q * ((a + 1) * δ)) := by positivity
+  have h4 : 0 ≤ k * (l * (q * ((a + 1) * δ))) := by positivity
+  exact ⟨δ, hδ, hδ1, by linarith, by linarith⟩
 
 /-- With at least `α / 2` unknowns per measurement, averages over the unknowns are controlled by
 the root mean square at the scale of the measurements. -/
@@ -764,9 +748,9 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
       h.tendsto_radius.eventually (eventually_le_nhds hτ)] with m hD hEm hem hρm
     have hν := tendsto_measureReal_csAmp_thickenedIndicator hα hn hmn hμx hμw (h.isAmpDenoiser m)
       t hτ (Metric.thickening τ (S t)) (show 0 < η₀ / (2 * c) by positivity)
-    refine tendsto_measureReal_of_subset_union₃ _ ?_ hbad hD hν
-    filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, _⟩
-    intro p hp
+    refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+      (tendsto_measureReal_union_zero hbad hD) hν) ?_
+    filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, _⟩ p hp
     by_contra hcon
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not, not_le, not_lt] at hcon
     obtain ⟨⟨⟨hW, hwb, hxb⟩, hx, hz⟩, hF⟩ := hcon
@@ -855,10 +839,11 @@ theorem tendsto_measureReal_csAmp_joint_of_approximation (hα : 0 < α)
     hψC hψL (show 0 < ε / 4 by positivity)
   have hD' := tendsto_finsetSum univ fun b (_ : b ∈ univ) => hD b
   rw [sum_const_zero] at hD'
-  refine tendsto_measureReal_of_subset_union₃ _ ?_ hbad
-    (squeeze_zero (fun N => measureReal_nonneg) (fun N => measureReal_iUnion_fintype_le _) hD') hν
-  filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, h2⟩
-  intro p hp
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_union_zero hbad
+      (squeeze_zero (fun N => measureReal_nonneg) (fun N => measureReal_iUnion_fintype_le _) hD'))
+    hν) ?_
+  filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, h2⟩ p hp
   by_contra hcon
   simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, not_or, not_exists, not_not,
     not_le, not_lt] at hcon

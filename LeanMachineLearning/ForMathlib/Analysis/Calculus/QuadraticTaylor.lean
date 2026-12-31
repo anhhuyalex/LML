@@ -35,6 +35,9 @@ and for derivatives of polynomial growth.
 `ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq` gives a uniform quadratic remainder on any set
 for a bounded function that is `C²` at the base point.
 
+`exists_forall_abs_le_mul_abs_sub_of_abs_sub_sub_le` goes in the other direction: a function with
+a uniform first-order expansion on a bounded set is Lipschitz there, and so is its derivative.
+
 `norm_sub_sub_fderiv_le_of_lipschitz_fderiv` is the bound `(L / 2) ‖x - x₀‖²` on a ball for a
 derivative which is `L`-Lipschitz at the center.
 -/
@@ -423,3 +426,55 @@ theorem norm_sub_sub_fderiv_le_of_lipschitz_fderiv
   have hxΔ : x₀ + Δ = x := by rw [hΔ]; abel
   simp only [hg, one_smul, hxΔ] at hbound
   linarith
+
+/-- **A function with a uniform first-order expansion is Lipschitz, and so is its derivative.** Let
+`|f y - f x - f' x (y - x)| ≤ L (y - x)²` for all `x`, `y` in a bounded set `s`. Then `f` and `f'`
+are bounded and Lipschitz on `s`, with one constant `b`. No differentiability is assumed. -/
+theorem exists_forall_abs_le_mul_abs_sub_of_abs_sub_sub_le {f f' : ℝ → ℝ} {s : Set ℝ} {L : ℝ}
+    (hs : Bornology.IsBounded s)
+    (h : ∀ x ∈ s, ∀ y ∈ s, |f y - f x - f' x * (y - x)| ≤ L * (y - x) ^ 2) :
+    ∃ b, (∀ x ∈ s, |f x| ≤ b ∧ |f' x| ≤ b) ∧
+      ∀ x ∈ s, ∀ y ∈ s, |f y - f x| ≤ b * |y - x| ∧ |f' y - f' x| ≤ b * |y - x| := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨z, hz⟩
+  · exact ⟨0, by simp, by simp⟩
+  obtain ⟨d, hd⟩ := Metric.isBounded_iff.1 hs
+  have hd' (x) (hx : x ∈ s) (y) (hy : y ∈ s) : |y - x| ≤ |d| := (hd hy hx).trans (le_abs_self d)
+  -- the expansions at `x` and at `y` bound the increment of `f'`
+  have h1 (x) (hx : x ∈ s) (y) (hy : y ∈ s) : |f' y - f' x| ≤ 2 * |L| * |y - x| := by
+    rcases eq_or_ne y x with rfl | hxy
+    · simp
+    refine le_of_mul_le_mul_right ?_ (abs_pos.2 (sub_ne_zero.2 hxy))
+    calc |f' y - f' x| * |y - x|
+        = |(f y - f x - f' x * (y - x)) + (f x - f y - f' y * (x - y))| := by
+          rw [← abs_mul]; ring_nf
+      _ ≤ L * (y - x) ^ 2 + L * (x - y) ^ 2 := (abs_add_le _ _).trans
+          (add_le_add (h x hx y hy) (h y hy x hx))
+      _ = 2 * L * |y - x| * |y - x| := by rw [mul_assoc, abs_mul_abs_self]; ring
+      _ ≤ 2 * |L| * |y - x| * |y - x| := by gcongr; exact le_abs_self L
+  have h2 (x) (hx : x ∈ s) : |f' x| ≤ |f' z| + 2 * |L| * |d| := by
+    have h3 := (h1 z hz x hx).trans (mul_le_mul_of_nonneg_left (hd' z hz x hx) (by positivity))
+    linarith [abs_sub_abs_le_abs_sub (f' x) (f' z)]
+  set b₁ := |f' z| + 2 * |L| * |d|
+  have hb₁ : 0 ≤ b₁ := by positivity
+  have h3 (x) (hx : x ∈ s) (y) (hy : y ∈ s) : |f y - f x| ≤ (b₁ + |L| * |d|) * |y - x| :=
+    calc |f y - f x| = |f' x * (y - x) + (f y - f x - f' x * (y - x))| := by ring_nf
+      _ ≤ b₁ * |y - x| + |L| * |d| * |y - x| := (abs_add_le _ _).trans <| add_le_add
+          ((abs_mul _ _).trans_le (by gcongr; exact h2 x hx)) <| (h x hx y hy).trans <| by
+            rw [← sq_abs (y - x), sq, ← mul_assoc]
+            exact mul_le_mul_of_nonneg_right (mul_le_mul (le_abs_self L) (hd' x hx y hy)
+              (abs_nonneg _) (abs_nonneg _)) (abs_nonneg _)
+      _ = _ := by ring
+  have h4 (x) (hx : x ∈ s) : |f x| ≤ |f z| + (b₁ + |L| * |d|) * |d| := by
+    have h5 := (h3 z hz x hx).trans (mul_le_mul_of_nonneg_left (hd' z hz x hx) (by positivity))
+    linarith [abs_sub_abs_le_abs_sub (f x) (f z)]
+  refine ⟨|f z| + (b₁ + |L| * |d|) * |d| + b₁ + |L| * |d| + 2 * |L|, fun x hx =>
+    ⟨(h4 x hx).trans ?_, (h2 x hx).trans ?_⟩, fun x hx y hy =>
+      ⟨(h3 x hx y hy).trans ?_, (h1 x hx y hy).trans ?_⟩⟩
+  · linarith [show 0 ≤ |L| * |d| by positivity, abs_nonneg L]
+  · linarith [show 0 ≤ (b₁ + |L| * |d|) * |d| by positivity, show 0 ≤ |L| * |d| by positivity,
+      abs_nonneg L, abs_nonneg (f z)]
+  · refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    linarith [show 0 ≤ (b₁ + |L| * |d|) * |d| by positivity, abs_nonneg L, abs_nonneg (f z)]
+  · refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    linarith [show 0 ≤ (b₁ + |L| * |d|) * |d| by positivity, show 0 ≤ |L| * |d| by positivity,
+      abs_nonneg (f z)]

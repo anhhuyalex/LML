@@ -6,9 +6,12 @@ Authors: Anh Nguyen
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # First order corrections to the predictor of a deep linear network

@@ -6,6 +6,7 @@ Authors: Rémy Degenne
 module
 
 public import LeanMachineLearning.SequentialLearning.StoppedHistory
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Identification algorithms: sampling rule, stopping rule, output rule

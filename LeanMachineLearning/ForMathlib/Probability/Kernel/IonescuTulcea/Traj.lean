@@ -6,10 +6,11 @@ Authors: Rémy Degenne, Paulo Rauber
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
-public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
+public import Mathlib.Probability.HasCondDistrib
 
 /-! # Lemmas about `traj` and `trajMeasure`
 

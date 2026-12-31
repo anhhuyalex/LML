@@ -36,6 +36,25 @@ theorem norm_le_add_mul_norm (hφ : LipschitzWith K φ) (z : E) : ‖φ z‖ ≤
   calc ‖φ z‖ = ‖φ 0 + (φ z - φ 0)‖ := by rw [add_sub_cancel]
     _ ≤ _ := (norm_add_le _ _).trans (add_le_add le_rfl h)
 
+/-- **Exponential moments of a Lipschitz function of a noisy point:** if `U` has the Lipschitz
+constant `K` and `exp (|t| K ‖Z‖)` is integrable, then `exp (t U(x + Z))` is integrable for every
+`x`. -/
+theorem integrable_exp_mul_comp_add {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [SeminormedAddCommGroup E] {U : E → ℝ} {K : ℝ≥0} (hU : LipschitzWith K U) {Z : Ω → E} {t : ℝ}
+    (hexp : Integrable (fun ω => Real.exp (|t| * K * ‖Z ω‖)) μ) (hZ : AEStronglyMeasurable Z μ)
+    (x : E) : Integrable (fun ω => Real.exp (t * U (x + Z ω))) μ := by
+  have hc : Continuous fun z => Real.exp (t * U (x + z)) :=
+    Real.continuous_exp.comp
+      (continuous_const.mul (hU.continuous.comp (continuous_const.add continuous_id)))
+  refine (hexp.const_mul (Real.exp (t * U x))).mono' (hc.comp_aestronglyMeasurable hZ)
+    (ae_of_all _ fun ω => ?_)
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp]
+  have h : |U (x + Z ω) - U x| ≤ K * ‖Z ω‖ := by
+    simpa [Real.dist_eq, dist_eq_norm] using hU.dist_le_mul (x + Z ω) x
+  have h2 : t * (U (x + Z ω) - U x) ≤ |t| * (K * ‖Z ω‖) := (le_abs_self _).trans (by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left h (abs_nonneg t))
+  linarith
+
 /-- A Lipschitz function of an integrable function is integrable for a finite measure. -/
 theorem integrable_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
     (hφ : LipschitzWith K φ) {f : α → E} (hf : Integrable f μ) : Integrable (fun x => φ (f x)) μ :=

@@ -5,8 +5,15 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsFamily
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsFamily
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadePoint
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # One step of the coalescent in a Ruelle cascade

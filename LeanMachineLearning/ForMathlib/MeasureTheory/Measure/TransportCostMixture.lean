@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 import TauCeti.MeasureTheory.Measure.Restrict.Partition
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # Transport cost of a parameter-dependent image: the mixture coupling

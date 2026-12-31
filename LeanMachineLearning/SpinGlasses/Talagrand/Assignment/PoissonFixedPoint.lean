@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.PoissonOperators
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.SamplingOperatorCharFun
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 
 /-!
 # Theorem 7.1.2 with the Poisson formulas (7.9)-(7.10)

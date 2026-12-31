@@ -5,6 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
+public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
 

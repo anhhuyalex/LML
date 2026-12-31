@@ -5,10 +5,12 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.KernelHom.Kernel.MonoidalComp
+import LeanMachineLearning.Tactic.KernelHom.Kernel.MonoidalComp
 public import LeanMachineLearning.Tactic.KernelHom.Tactic.Utils
 public import Lean.Elab.Tactic.Location
-public import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.KernelLift
+import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.KernelLift
+public import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.Utils
+public import LeanMachineLearning.Tactic.EqLift.Tactic.Lift
 
 /-!
 # `kernel_hom` tactic

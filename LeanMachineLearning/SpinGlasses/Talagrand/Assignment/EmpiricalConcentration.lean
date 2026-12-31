@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalAverage
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 
 /-!
 # Empirical-measure concentration for the assignment problem (Talagrand, Section 7.5)

@@ -5,8 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
 
 /-!
 # Training limits of the two-layer network: initialization events
@@ -83,18 +93,9 @@ private lemma sq_sqrt_two_log_add_le {δ : ℝ} (hδ : 0 < δ) (r : ℝ) {n : �
 open Filter Topology in
 private theorem tendsto_sq_sqrt_two_log_add_div_nat {δ : ℝ} (hδ : 0 < δ) (r : ℝ) :
     Tendsto (fun n : ℕ => (Real.sqrt (2 * Real.log (2 * n / δ)) + r) ^ 2 / n) atTop (𝓝 0) := by
-  have hx : Tendsto (fun n : ℕ => 2 * (n : ℝ) / δ) atTop atTop :=
-    (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : 0 < 2 / δ)).congr
-      fun n => by ring
   have hlog : Tendsto (fun n : ℕ => Real.log (2 * n / δ) / n) atTop (𝓝 0) := by
-    have h := (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp hx
-    have h2 := h.const_mul (2 / δ)
-    rw [mul_zero] at h2
-    refine h2.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    simp only [Function.comp, pow_one, add_zero, one_mul]
-    have : (n : ℝ) ≠ 0 := by positivity
-    field_simp
+    simpa only [add_zero, div_mul_eq_mul_div] using
+      tendsto_log_mul_natCast_add_div_natCast (by positivity : 0 < 2 / δ) 0
   have hbound : Tendsto (fun n : ℕ => 4 * (Real.log (2 * n / δ) / n) + 2 * r ^ 2 * (1 / (n : ℝ)))
       atTop (𝓝 0) := by
     have h1 := hlog.const_mul 4
@@ -162,9 +163,7 @@ private lemma memLp_two_gaussianRow_mul_comp_of_bounded {d : ℕ} (g : ℝ → �
     MemLp (fun w => g (w ⬝ᵥ x) * g (w ⬝ᵥ x')) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
   MemLp.of_bound ((hg.comp (measurable_dotProduct_left x)).mul
     (hg.comp (measurable_dotProduct_left x'))).aestronglyMeasurable (B * B)
-    (Filter.Eventually.of_forall fun w => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul (hB _) (hB _) (abs_nonneg _) ((abs_nonneg _).trans (hB 0)))
+    (Filter.Eventually.of_forall fun _ => abs_mul_le_mul_of_abs_le (hB _) (hB _))
 
 open Filter Topology in
 /-- The Jacobian-Lipschitz scale at a *fixed* displacement radius `r` vanishes as the width

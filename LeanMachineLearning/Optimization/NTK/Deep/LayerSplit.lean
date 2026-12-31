@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.Optimization.NTK.Deep.Architecture
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import TauCeti.Probability.Independence.Update
 
 /-!
 # Splitting One Weight Layer from the Rest of the Initialization
@@ -74,7 +76,8 @@ theorem indepFun_layer_zeroLayer {d : ℕ} (i₀ : Fin d) :
       ((Measure.pi fun _ : Fin d =>
           Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1).prod
               (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) :=
-  ((iIndepFun_pi fun _ => aemeasurable_id).indepFun_update (fun i => measurable_pi_apply i)
+  ((iIndepFun_pi fun _ => aemeasurable_id).indepFun_update
+    (fun i => (measurable_pi_apply i).aemeasurable)
     i₀ 0).fst_prod (measurable_pi_apply i₀)
     ((measurable_zeroLayer i₀).fst.comp (measurable_id.prodMk (measurable_const (a := 0))))
 

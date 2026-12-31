@@ -5,18 +5,28 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Elementary bounds on the logarithm of a finite sum of exponentials
 
 This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
+* `Finset.log_sum_exp_mono`: `log ∑ exp u` is nondecreasing in `u`.
+* `Finset.rpow_sum_exp_le_sum_exp_mul`, `Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul`: for
+  `0 < t ≤ 1` we have `(∑ exp u) ^ t ≤ ∑ exp (t u)` and `log ∑ exp u ≤ t⁻¹ log ∑ exp (t u)`.
 * `abs_log_sum_exp_sub_le_of_forall`: `log ∑ exp (u + h)` is 1-Lipschitz for the supremum norm
   (the counting-measure case of `MeasureTheory.abs_log_integral_exp_sub_le`); in the `ℓ¹` form,
   `abs_log_sum_exp_sub_le`.
@@ -26,6 +36,8 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 * `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
   family of energies.
+* `log_sum_exp_le_log_two_add_of_notMem_range`: configurations of low energy can be left out at the
+  cost of `log 2`.
 * `log_sum_mem_Icc_sup'_log`: the logarithm of a sum of positive terms is within `log #terms` of
   the logarithm of its largest term; `log_sum_exp_comp_mem_Icc` applies it to the energy levels
   of a partition function.
@@ -34,6 +46,44 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 @[expose] public section
 
 open Finset Real
+
+/-- **The logarithm of a sum of exponentials is nondecreasing in the exponents.** The finite set
+`s` may be empty; then both sides are `0`. -/
+theorem Finset.log_sum_exp_mono {ι : Type*} {s : Finset ι} {u v : ι → ℝ}
+    (h : ∀ a ∈ s, u a ≤ v a) :
+    Real.log (∑ a ∈ s, Real.exp (u a)) ≤ Real.log (∑ a ∈ s, Real.exp (v a)) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  · exact Real.log_le_log (sum_pos (fun _ _ => Real.exp_pos _) hs)
+      (sum_le_sum fun a ha => Real.exp_le_exp.2 (h a ha))
+
+/-- The average of `exp (E i)` over `s` is at least `1` if `E` is nonnegative on `s`. The number `c`
+is the number of elements of `s`, or any smaller positive number. -/
+theorem Finset.one_le_inv_mul_sum_exp {ι : Type*} {s : Finset ι} {E : ι → ℝ} {c : ℝ} (hc0 : 0 < c)
+    (hc : c ≤ s.card) (hE : ∀ i ∈ s, 0 ≤ E i) : 1 ≤ c⁻¹ * ∑ i ∈ s, Real.exp (E i) := by
+  rw [← div_eq_inv_mul, one_le_div₀ hc0]
+  refine hc.trans ?_
+  simpa using s.card_nsmul_le_sum _ (1 : ℝ) fun i hi => Real.one_le_exp (hE i hi)
+
+/-- **A power of a sum of exponentials.** For `0 < t ≤ 1` we have
+`(∑ a, exp (u a)) ^ t ≤ ∑ a, exp (t u a)`, because `x ↦ x ^ t` is subadditive. -/
+theorem Finset.rpow_sum_exp_le_sum_exp_mul {ι : Type*} (s : Finset ι) (u : ι → ℝ) {t : ℝ}
+    (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (∑ a ∈ s, Real.exp (u a)) ^ t ≤ ∑ a ∈ s, Real.exp (t * u a) :=
+  (Real.rpow_sum_le_sum_rpow s (fun _ _ => (Real.exp_pos _).le) ht0 ht1).trans_eq
+    (Finset.sum_congr rfl fun a _ => by rw [← Real.exp_mul, mul_comm])
+
+/-- **The free energy at a higher temperature is an upper bound.** For `0 < t ≤ 1` we have
+`log ∑ a, exp (u a) ≤ t⁻¹ log ∑ a, exp (t u a)`. The finite set `s` may be empty; then both sides
+are `0`. -/
+theorem Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul {ι : Type*} (s : Finset ι) (u : ι → ℝ)
+    {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    Real.log (∑ a ∈ s, Real.exp (u a)) ≤ t⁻¹ * Real.log (∑ a ∈ s, Real.exp (t * u a)) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hpos := Finset.sum_pos (fun a _ => Real.exp_pos (u a)) hs
+  rw [le_inv_mul_iff₀ ht0, ← Real.log_rpow hpos]
+  exact Real.log_le_log (Real.rpow_pos_of_pos hpos t) (s.rpow_sum_exp_le_sum_exp_mul u ht0 ht1)
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 
@@ -124,6 +174,36 @@ theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty �
   calc log (∑ a, exp (E a)) ≤ log (exp ε * ∑ j, ∑ a, exp (T j a)) :=
         log_le_log (sum_pos (fun _ _ => exp_pos _) univ_nonempty) hle
     _ = _ := by rw [log_mul (exp_pos _).ne' hpos.ne', log_exp]
+
+omit [Nonempty α] in
+/-- **Configurations of low energy can be left out of `log ∑ exp`.** If the energy of every
+configuration outside the image of `ι` is below the energy of one configuration `ι t₀` by at least
+the logarithm of the number of configurations, then the configurations in the image of `ι` carry
+at least one half of the sum. -/
+theorem log_sum_exp_le_log_two_add_of_notMem_range {β : Type*} [Fintype β]
+    {ι : β → α} (hι : Function.Injective ι) (u : α → ℝ) {t₀ : β}
+    (h : ∀ a ∉ Set.range ι, u a + log (Fintype.card α) ≤ u (ι t₀)) :
+    log (∑ a, exp (u a)) ≤ log 2 + log (∑ t, exp (u (ι t))) := by
+  classical
+  have hα : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨ι t₀⟩)
+  have hβ : 0 < ∑ t, exp (u (ι t)) := sum_pos (fun _ _ => exp_pos _) ⟨t₀, by simp⟩
+  have h1 : ∑ s with s ∉ Set.range ι, exp (u s) ≤ ∑ t, exp (u (ι t)) := by
+    refine (sum_le_card_nsmul _ _ (exp (u (ι t₀)) / Fintype.card α) fun s hs => ?_).trans ?_
+    · rw [le_div_iff₀ hα]
+      calc _ = exp (u s + log (Fintype.card α)) := by rw [exp_add, exp_log hα]
+        _ ≤ _ := exp_le_exp.2 (h s (mem_filter.1 hs).2)
+    · refine le_trans ?_ (single_le_sum (f := fun t => exp (u (ι t)))
+        (fun _ _ => (exp_pos _).le) (mem_univ t₀))
+      rw [nsmul_eq_mul, mul_div_left_comm]
+      exact mul_le_of_le_one_right (exp_pos _).le ((div_le_one hα).2
+        (Nat.cast_le.2 (card_le_univ _)))
+  have h2 : ∑ s with s ∈ Set.range ι, exp (u s) = ∑ t, exp (u (ι t)) := by
+    rw [← sum_image (f := fun s => exp (u s)) (g := ι) hι.injOn]
+    exact sum_congr (by ext; simp) fun _ _ => rfl
+  rw [← log_mul two_ne_zero hβ.ne']
+  refine log_le_log (sum_pos (fun _ _ => exp_pos _) ⟨ι t₀, by simp⟩) ?_
+  rw [← sum_filter_add_sum_filter_not _ (· ∈ Set.range ι), h2, two_mul]
+  exact add_le_add_right h1 _
 
 /-- **The logarithm of a finite sum of positive terms** lies between the logarithm of its largest
 term and that plus the logarithm of the number of terms. -/

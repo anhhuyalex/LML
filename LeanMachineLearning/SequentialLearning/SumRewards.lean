@@ -6,7 +6,9 @@ Authors: Rémy Degenne, Paulo Rauber
 module
 
 public import LeanMachineLearning.SequentialLearning.FiniteActions
-public import LeanMachineLearning.SequentialLearning.IonescuTulceaSpace
+import LeanMachineLearning.SequentialLearning.IonescuTulceaSpace
+public import Mathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
 
 /-!
 # Sums of rewards and empirical means

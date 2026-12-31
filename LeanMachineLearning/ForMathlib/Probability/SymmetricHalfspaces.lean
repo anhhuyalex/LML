@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The probability that random symmetric half-spaces have a common point
@@ -149,7 +151,7 @@ private theorem ae_pi_linearIndepOn_finset (μ : ι → Measure E) [∀ i, IsPro
       have h1 : Continuous fun (x : ι → E) (i : ((insert a s : Finset ι) : Set ι)) => x i := by
         fun_prop
       exact ((isOpen_setOfPred_linearIndependent (𝕜 := ℝ)).preimage h1).measurableSet
-    have h2 := measurePreserving_update_pi μ a
+    have h2 := TauCeti.measurePreserving_update_prod_pi μ a
     rw [← h2.map_eq, ae_map_iff h2.measurable.aemeasurable hm]
     refine (Measure.ae_prod_iff_ae_ae (h2.measurable hm)).2 ?_
     filter_upwards [ih (by omega)] with x hx
@@ -229,7 +231,7 @@ theorem sum_range_choose_div_two_pow_le {n N : ℕ} (h : 2 * N ≤ n) :
   refine h1.trans ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h2 n)
     (Real.exp_pos _).le).trans_eq ?_)
   have h3 (x y : ℝ) : Real.exp x * (2 * Real.exp y) ^ n = Real.exp (x + n * y) * 2 ^ n := by
-    rw [mul_pow, Real.exp_add, Real.exp_nat_mul, mul_assoc, mul_comm (_ ^ n)]
+    rw [mul_pow, Real.exp_add, Real.exp_natCast_mul, mul_assoc, mul_comm (_ ^ n)]
   rw [h3]
   congr 2
   rw [hl]

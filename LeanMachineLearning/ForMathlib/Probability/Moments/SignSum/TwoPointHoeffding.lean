@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
@@ -37,11 +38,8 @@ theorem cosh_add_mul_sinh_mul_exp_neg_le (q : ℝ) (hq : |q| ≤ 1) (u : ℝ) :
   obtain ⟨ν, hν⟩ : ∃ ν : Measure ℝ, ν = ENNReal.ofReal ((1 + q) / 2) • Measure.dirac (1 : ℝ) +
     ENNReal.ofReal ((1 - q) / 2) • Measure.dirac (-1 : ℝ) := ⟨_, rfl⟩
   have hI : ∀ g : ℝ → ℝ, ∫ x, g x ∂ν = (1 + q) / 2 * g 1 + (1 - q) / 2 * g (-1) := fun g => by
-    rw [hν, integral_add_measure ((integrable_dirac eNorm_lt_top).smul_measure (by simp))
-      ((integrable_dirac eNorm_lt_top).smul_measure (by simp)), integral_smul_measure,
-      integral_smul_measure]
-    rw [integral_dirac, integral_dirac,
-      ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by linarith)]
+    rw [hν, integral_ofReal_smul_add_ofReal_smul (by linarith) (by linarith)
+      (integrable_dirac eNorm_lt_top) (integrable_dirac eNorm_lt_top)]
     simp
   have hprob : IsProbabilityMeasure ν := ⟨by
     rw [hν]

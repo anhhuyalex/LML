@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConcavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The two regimes of Theorem 4.2.2

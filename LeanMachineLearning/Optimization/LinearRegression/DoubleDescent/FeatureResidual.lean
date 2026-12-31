@@ -5,6 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneckLimits
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DoubleDescentLimits
 
 /-!

@@ -5,6 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjector
 

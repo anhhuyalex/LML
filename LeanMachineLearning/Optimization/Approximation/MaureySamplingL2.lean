@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.MaureySampling
+import LeanMachineLearning.Optimization.Approximation.MaureySampling
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.Basic
 
 /-!
 # Maurey's sampling lemma in `L₂(P)`

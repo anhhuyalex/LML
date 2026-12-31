@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Basic.Real.Basic
@@ -28,6 +28,8 @@ coordinates.
 * `Int.units_cast_mul_mul_le`: `u * c * x ≤ c * |x|` for a sign `u` and `0 ≤ c`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
+* `Int.abs_sum_mul_units_cast_le_card_mul`, `Int.sq_sum_mul_units_cast_le`: bounds for a sum with
+  signs.
 * `Int.abs_prod_units_cast_sub_le_two_pow`, `Int.prod_units_cast_sub_sq_le_four_pow`: a product of
   `k` differences of signs is at most `2 ^ k`, and the product of their squares at most `4 ^ k`.
 -/
@@ -84,16 +86,40 @@ theorem units_cast_mul_mul_le {R : Type*} [CommRing R] [LinearOrder R] [IsOrdere
     {c : R} (hc : 0 ≤ c) (x : R) : ((u : ℤ) : R) * c * x ≤ c * |x| :=
   (le_abs_self _).trans_eq (by simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg hc])
 
-/-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
-theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
 /-- The absolute value of a sum of spin configurations is bounded by the cardinality of the
 index type, in any ordered ring. -/
 lemma abs_sum_units_cast_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (ε : ι → ℤˣ) :
     |∑ i, ((ε i : ℤ) : R)| ≤ Fintype.card ι := by
   simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : R))
     (C := 1) fun i => abs_units_cast_le_one _
+
+/-- If `|vᵢ| ≤ C`, then a sum of the `vᵢ` with signs is at most `n C`, where `n` is the number of
+terms, in any ordered commutative ring. -/
+theorem abs_sum_mul_units_cast_le_card_mul {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {v : ι → R} {C : R} (hv : ∀ i, |v i| ≤ C) (u : ι → ℤˣ) :
+    |∑ i, v i * ((u i : ℤ) : R)| ≤ Fintype.card ι * C :=
+  Finset.abs_sum_le_card_mul_of_abs_le _ fun i => by
+    simpa only [abs_mul, abs_unit_intCast, mul_one] using hv i
+
+/-- **The Cauchy–Schwarz inequality for a sum with signs:** `(∑ vᵢ uᵢ)² ≤ n ∑ vᵢ²`, where `n` is the
+number of terms, in any ordered field. -/
+theorem sq_sum_mul_units_cast_le {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    (v : ι → R) (u : ι → ℤˣ) :
+    (∑ i, v i * ((u i : ℤ) : R)) ^ 2 ≤ Fintype.card ι * ∑ i, v i ^ 2 := by
+  refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans_eq ?_
+  have h (i : ι) : ((u i : ℤ) : R) ^ 2 = 1 := by
+    rcases units_cast_eq_one_or (R := R) (u i) with h | h <;> simp [h]
+  simp [h, mul_comm]
+
+/-- If the number of terms and the sum of the squares `vᵢ²` are at most `c`, then a sum of the `vᵢ`
+with signs is at most `c`, in any ordered field. -/
+theorem abs_sum_mul_units_cast_le {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {v : ι → R} {c : R} (hc : (Fintype.card ι : R) ≤ c) (hv : ∑ i, v i ^ 2 ≤ c) (u : ι → ℤˣ) :
+    |∑ i, v i * ((u i : ℤ) : R)| ≤ c := by
+  have hc0 : 0 ≤ c := (Nat.cast_nonneg _).trans hc
+  refine abs_le_of_sq_le_sq ((sq_sum_mul_units_cast_le v u).trans ?_) hc0
+  rw [sq]
+  gcongr
 
 /-- The scalar product of two spin configurations is at most the number of spins, in any ordered
 ring. -/

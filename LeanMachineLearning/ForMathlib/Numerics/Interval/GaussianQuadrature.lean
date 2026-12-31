@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianCdf
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
@@ -80,9 +81,7 @@ theorem setIntegral_mem_cellIntegral {μ : Measure ℝ} {g g' g'' : ℝ → ℝ}
         have h : ∫ z in s, (z - c) ^ 2 ∂μ = 0 := by
           have h' : 0 = (∫ z in s, (z - c) ^ 2 ∂μ) / 2 := h0
           linarith
-        filter_upwards [(integral_eq_zero_iff_of_nonneg (fun z => sq_nonneg (z - c)) h2).1 h]
-          with z hz
-        simpa [sub_eq_zero] using hz
+        exact (integral_sub_sq_nonpos_iff h2).1 h.le
       have e0 : ∫ z in s, g z ∂μ = ∫ _z in s, g c ∂μ :=
         integral_congr_ae (hz.mono fun z h => by simp only [h])
       have e1 : ∫ z in s, (z - c) ∂μ = 0 := integral_eq_zero_of_ae (hz.mono fun z h => by simp [h])

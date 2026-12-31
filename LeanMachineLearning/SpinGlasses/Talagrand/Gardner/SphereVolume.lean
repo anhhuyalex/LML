@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RadialShell
+import LeanMachineLearning.ForMathlib.Probability.RadialShell
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 /-!
 # The Gardner volume of the spherical perceptron

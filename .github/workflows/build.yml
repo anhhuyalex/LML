@@ -9,10 +9,12 @@ on:
       - main
   workflow_dispatch:        # Allow manual triggering of the workflow from the GitHub Actions interface
 
-# Cancel previous runs if a new commit is pushed to the same PR or branch
+# A new commit on a PR cancels the PR's previous run. A run on `main` always finishes: with frequent
+# pushes every run would otherwise be cancelled, and nothing would be checked or deployed. Of the
+# pushes that arrive meanwhile, GitHub runs only the newest one afterwards.
 concurrency:
   group: ${{ github.ref }}  # Group runs by the ref (branch or PR)
-  cancel-in-progress: true  # Cancel any ongoing runs in the same group
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -139,10 +141,8 @@ jobs:
       # root, so that a review of any Statlib declaration filed in LeanMachineLearning/LML-evidence (the
       # library site, leanmachinelearning.org/library, sends them there) finds it in LML's dataset.
       #
-      # Allowed to fail for now: three Statlib modules that LML does not import (Bernoulli,
-      # EValues/Utility/Log, Inference/QMD) do not compile at the Mathlib commit LML pins. The fix
-      # is stat-lib/statlib#100; once it is merged and LML's Statlib pin includes it, remove
-      # `continue-on-error` here and put Statlib back as a root of the referee site below.
+      # Allowed to fail: LML imports only a few Statlib modules, which its own build checks, and
+      # Statlib is not a root of the referee site at the moment (see `root` below).
       - name: Build Statlib
         if: github.event_name != 'pull_request'
         continue-on-error: true
@@ -163,13 +163,15 @@ jobs:
         uses: LeanTrustBuilders/referee-site@v0.26.0
         with:
           # Normally two roots, `LeanMachineLearning Statlib`: LML and Statlib extracted as one
-          # project (Statlib's reviews are filed in LML-evidence). Statlib is left out until it
-          # builds whole at LML's Mathlib commit (stat-lib/statlib#100, see "Build Statlib" above).
-          #
-          # No `args: --modules LeanMachineLearning`: with one root it selects the same declarations,
-          # but it marks the site as a slice, and "Add exposition statistics" below accepts only a
-          # full-library site. With Statlib as a second root the flag keeps the site LML's, and
-          # scripts/website_stats/reader.py must then accept that scope.
+          # project (Statlib's reviews are filed in LML-evidence). Statlib builds whole at LML's
+          # Mathlib commit since stat-lib/statlib#100, but it cannot be extracted together with Tau
+          # Ceti, because no environment can import two declarations of one name. On 2026-12-27 both
+          # defined `Real.mul_log_div`, `EReal.continuous_coe_mul` and
+          # `MeasureTheory.Measure.pi_eq_withDensity_prod_rnDeriv`. Once no name clashes, use the
+          # two roots with
+          # `args: --modules LeanMachineLearning --full-graph`, which keeps the site LML's.
+          # scripts/website_stats/ accepts the resulting dataset. With one root, leave `args` out:
+          # it would mark the site as a slice.
           root: LeanMachineLearning
           # An editorial claim, not a derived fact: it says whoever publishes this site vouches for
           # Mathlib and everything under it. Drop it and every upstream package counts as unaudited.
@@ -273,6 +275,20 @@ jobs:
         with:
           path: book/typstverso/typst/lean.json
           key: talagrand-signatures-${{ hashFiles('LeanMachineLearning/**/*.lean', 'lean-toolchain', 'lake-manifest.json', 'blueprint/src/chapters/spinglasses_talagrand.tex', 'blueprint/src/chapters/spinglasses_talagrand_perceptron.tex', 'blueprint/src/chapters/spinglasses_talagrand_shcherbina_tirozzi.tex', 'blueprint/src/chapters/spinglasses_talagrand_hopfield.tex', 'blueprint/src/chapters/spinglasses_talagrand_vstatistics.tex', 'blueprint/src/chapters/spinglasses_talagrand_diluted.tex', 'blueprint/src/chapters/spinglasses_talagrand_assignment.tex', 'blueprint/src/chapters/inference_zdeborova.tex', 'book/typstverso/ExportLean.lean', 'book/typstverso/build.py') }}
+
+      # Finished pages of both books. An older cache is fine here: each page has a stamp with the
+      # contents of everything it was made from, and `build.py` keeps it only if all of it is unchanged.
+      - name: Cache the finished book pages
+        if: github.event_name == 'push'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            book/talagrand/build/s??.html
+            book/talagrand/build/.stamps
+            book/zdeborova/build/s??.html
+            book/zdeborova/build/.stamps
+          key: book-pages-${{ github.sha }}
+          restore-keys: book-pages-
 
       # Pull requests only check that the chapter still converts and compiles (no Lean needed).
       - name: Check the Talagrand book

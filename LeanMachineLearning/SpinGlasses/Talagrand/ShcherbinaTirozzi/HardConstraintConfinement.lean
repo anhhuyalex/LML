@@ -7,7 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.ContinuousSelection
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintExistence
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintExistence
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
 
 /-!
 # The critical value of the hard constraint as a function of the confinement

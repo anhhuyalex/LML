@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 
 /-!
 # The derivative of a mean log-partition function in the variances, for confined energies

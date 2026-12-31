@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Two-layer network: neuron-sum formula for the empirical NTK
@@ -298,7 +301,7 @@ lemma empiricalNTKMatrix_netFromParams_scaled_dataset_of_seq_matrix
 sequence-prefix initialization parameters to `limitingFullNTKMatrix`. -/
 theorem empiricalNTKMatrix_netFromParams_scaled_dataset_tendsto_limitingFullNTKMatrix
     {m d : ℕ} (hd : 0 < d)
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (hφ_diff : Differentiable ℝ φ)
     (X : Fin m → Fin d → ℝ)
     (hφ_int : ∀ α β : Fin m,
@@ -319,7 +322,7 @@ theorem empiricalNTKMatrix_netFromParams_scaled_dataset_tendsto_limitingFullNTKM
         Filter.atTop
         (nhds (limitingFullNTKMatrix φ X)) := by
   have h_slln := fullNTKMatrix_scaled_dataset_tendsto_limitingFullNTKMatrix hd φ
-    hφ_meas X hφ_int hdφ_int
+    X hφ_int hdφ_int
   filter_upwards [h_slln] with seq hseq
   have heq (n : ℕ) :
       empiricalNTKMatrix (netFromParams φ n d)

@@ -5,10 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import TauCeti.Analysis.Convex.Function.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # The localized smoothed Gibbs measure and the removal of one row
@@ -406,7 +413,7 @@ theorem integral_sq_norm_sq_localizedGibbs_sub_erase_le {H : Type*} [NormedAddCo
       simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e 2).integrable (by norm_num))
         fun z => Real.one_le_cosh _
   have hDn : ‖∫ z, T z ∂localizedGibbs B β a h (s.erase i) x‖ ≤ D := by
-    simpa using norm_integral_le_of_norm_le_const
+    exact norm_integral_le_of_ae_norm_le
       ((ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i) (x := x) hB).mono hD)
   have key := integral_sq_norm_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hμ
     (memLp_localizedGibbs hB hB0 hT 2) hA hlip hDn (fun e => hw e 2)

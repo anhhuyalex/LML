@@ -5,16 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Replica Gibbs measures on an arbitrary base space
@@ -31,12 +38,6 @@ open MeasureTheory Finset
 open scoped Topology
 
 namespace MeasureTheory
-
-/-- Any function on a finite type with values in a lattice-ordered additive group (for
-instance `ℝ`) is bounded in absolute value. -/
-theorem exists_abs_le_of_finite {X G : Type*} [Finite X] [Lattice G] [AddGroup G] (f : X → G) :
-    ∃ C : G, ∀ x : X, |f x| ≤ C :=
-  Finite.exists_le fun x => |f x|
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -750,8 +751,7 @@ theorem abs_replicaDiff_le {α R : Type*} [MeasurableSpace α] [Fintype R] (ν :
     |replicaDiff ν F h| ≤ C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H) := by
   rw [replicaDiff_eq_integral ν F hF hFb h hh hhb]
   refine abs_integral_le_of_forall_abs_le _ fun σ => ?_
-  rw [abs_mul]
-  refine mul_le_mul (hFb _) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hFb fun j => σ (some j)))
+  refine abs_mul_le_mul_of_abs_le (hFb _) ?_
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hhb (σ (some i))
   · rw [abs_mul, Nat.abs_cast]
@@ -981,51 +981,22 @@ theorem measurable_integral_pi_tilted_prod_tilted
   exact measurable_integral_pi_tilted hH hF
 
 /-- The integral of `∑ i ∈ s, f i - a * ∑ j ∈ t, g j + b * h` for integrable `f i`, `g j` and
-`h`. -/
-theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β] {m : Measure β}
-    {s : Finset I} {t : Finset I'} {f : I → β → ℝ} {g : I' → β → ℝ} {h : β → ℝ}
+`h`: the linear combination in the definition of `replicaPairCombination`. -/
+private theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β]
+    {m : Measure β} {s : Finset I} {t : Finset I'} {f : I → β → ℝ} {g : I' → β → ℝ} {h : β → ℝ}
     (hf : ∀ i ∈ s, Integrable (f i) m) (hg : ∀ j ∈ t, Integrable (g j) m) (hh : Integrable h m)
     (a b : ℝ) :
     ∫ x, (∑ i ∈ s, f i x - a * ∑ j ∈ t, g j x + b * h x) ∂m =
       ∑ i ∈ s, ∫ x, f i x ∂m - a * ∑ j ∈ t, ∫ x, g j x ∂m + b * ∫ x, h x ∂m := by
   have hf' := integrable_finsetSum s hf
   have hg' := (integrable_finsetSum t hg).const_mul a
-  have hs : Integrable (fun x => ∑ i ∈ s, f i x - a * ∑ j ∈ t, g j x) m := hf'.sub hg'
-  have hg'' : ∫ x, a * ∑ j ∈ t, g j x ∂m = a * ∑ j ∈ t, ∫ x, g j x ∂m := by
-    rw [integral_const_mul, integral_finsetSum t hg]
-  rw [integral_add hs (hh.const_mul b), integral_sub hf' hg', hg'', integral_finsetSum s hf]
-  exact congrArg _ (integral_const_mul b h)
+  refine ((integral_add (hf'.sub hg') (hh.const_mul b)).trans
+    (congrArg (· + _) (integral_sub hf' hg'))).trans ?_
+  simp only [integral_const_mul, integral_finsetSum _ hf, integral_finsetSum _ hg]
 
 section Exchangeability
 
 variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
-
-/-- **Two distinct replicas have the product law.** The average of a function of two distinct
-replicas of an i.i.d. family is the integral against `ν ⊗ ν`; the replica law may be zero. -/
-theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · exact integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
-
-/-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
-is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
-an i.i.d. family has the same average for every choice of the two replicas. -/
-theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠ y)
-    (hxy' : x' ≠ y') (φ : α → α → V)
-    (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · rw [(TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
-      (TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
 
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/
@@ -1074,56 +1045,6 @@ end ReplicaSymmetry
 
 section Bounded
 
-variable {β : Type*}
-
-/-- The class of uniformly bounded functions is closed under the operations used to build
-observables (sums, differences, products, constants); a bound is only claimed to exist. The
-additive closure properties hold in any linearly ordered additive commutative group. -/
-theorem exists_abs_le_add {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
-    ∃ B, ∀ x, |f x + g x| ≤ B := by
-  obtain ⟨B₁, h₁⟩ := hf
-  obtain ⟨B₂, h₂⟩ := hg
-  exact ⟨B₁ + B₂, fun x => (abs_add_le _ _).trans (add_le_add (h₁ x) (h₂ x))⟩
-
-/-- Differences of uniformly bounded functions valued in a linearly ordered additive commutative
-group are uniformly bounded. -/
-theorem exists_abs_le_sub {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
-    ∃ B, ∀ x, |f x - g x| ≤ B := by
-  obtain ⟨B₁, h₁⟩ := hf
-  obtain ⟨B₂, h₂⟩ := hg
-  exact ⟨B₁ + B₂, fun x => (abs_sub _ _).trans (add_le_add (h₁ x) (h₂ x))⟩
-
-/-- Products of uniformly bounded functions valued in a linearly ordered ring are uniformly
-bounded. -/
-theorem exists_abs_le_mul {G : Type*} [Ring G] [LinearOrder G] [IsStrictOrderedRing G]
-    {f g : β → G} (hf : ∃ B, ∀ x, |f x| ≤ B) (hg : ∃ B, ∀ x, |g x| ≤ B) :
-    ∃ B, ∀ x, |f x * g x| ≤ B := by
-  obtain ⟨B₁, h₁⟩ := hf
-  obtain ⟨B₂, h₂⟩ := hg
-  exact ⟨B₁ * B₂, fun x => by
-    rw [abs_mul]
-    exact mul_le_mul (h₁ x) (h₂ x) (abs_nonneg _) ((abs_nonneg _).trans (h₁ x))⟩
-
-/-- A constant function valued in a lattice-ordered additive group is uniformly bounded. -/
-theorem exists_abs_le_const {G : Type*} [Lattice G] [AddGroup G] (c : G) :
-    ∃ B, ∀ _ : β, |c| ≤ B :=
-  ⟨|c|, fun _ => le_rfl⟩
-
-/-- Finite sums of uniformly bounded functions valued in a linearly ordered additive commutative
-group are uniformly bounded. -/
-theorem exists_abs_le_sum {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-    {ι : Type*} (s : Finset ι) {f : ι → β → G}
-    (hf : ∀ i ∈ s, ∃ B, ∀ x, |f i x| ≤ B) : ∃ B, ∀ x, |∑ i ∈ s, f i x| ≤ B := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, fun x => by simp⟩
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact exists_abs_le_add (hf a (Finset.mem_insert_self _ _))
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
-
 /-- The two-replica combination uses only pairs of distinct indices. A bound on the kernel
 at those indices suffices, even if two indices carry the same state. -/
 theorem abs_replicaPairCombination_le_of_ne {R α : Type*} [Fintype R] [LinearOrder R]
@@ -1167,7 +1088,7 @@ bounded by `2 n² c`, where `n = |R|`; the constant depends only on `n`. The str
 number exactly `n (n - 1) / 2`. -/
 theorem abs_replicaPairCombination_le {R α : Type*} [Fintype R] [LinearOrder R]
     {U : α → α → ℝ} {c : ℝ} (hU : ∀ a b, |U a b| ≤ c) (τ : Option (Option R) → α) :
-    |replicaPairCombination U τ| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * c:=
+    |replicaPairCombination U τ| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * c :=
   abs_replicaPairCombination_le_of_ne τ fun i j _ => hU (τ i) (τ j)
 
 /-- **A pair average is the pair combination of its pair terms** `⟨F U(τ i, τ j)⟩`, `i ≠ j`, when

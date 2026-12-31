@@ -5,11 +5,12 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.Online.Bandit.ArrayProbSpace
 public import LeanMachineLearning.Online.Bandit.BayesRegret
-public import LeanMachineLearning.Online.Bandit.Regret
+import LeanMachineLearning.Online.Bandit.Regret
 public import LeanMachineLearning.SequentialLearning.BayesStationaryEnv
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-! # Concentration of the sums of rewards
 

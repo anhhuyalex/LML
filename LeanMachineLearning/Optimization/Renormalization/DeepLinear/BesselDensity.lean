@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 public import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
 
 /-!
 # The Bessel density of the prior of a one-hidden-layer linear network

@@ -13,6 +13,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 Limits and increments of the sequences `n ↦ ⌊n a⌋₊` and `n ↦ ⌈a n⌉₊` for a number `a ≥ 0`.
 
 * `Nat.floor_add_sub_floor_le_ceil`: `⌊x + y⌋₊ - ⌊x⌋₊ ≤ ⌈y⌉₊` for `x, y ≥ 0`.
+* `nonneg_of_tendsto_natCast_div`: a limit of the ratios `M n / N n` is nonnegative.
 * `tendsto_natFloor_mul_natCast_div`, `tendsto_natFloor_natCast_mul_div`: `⌊a n⌋₊ / n → a`.
 * `tendsto_natCeil_mul_natCast_div`: `⌈a n⌉₊ / n → a`.
 * `tendsto_natFloor_natCast_mul_one_add_sub_div`: `(⌊n (1 + a)⌋₊ - n) / ⌊n (1 + a)⌋₊ → a / (1 + a)`.
@@ -33,6 +34,13 @@ theorem Nat.floor_add_sub_floor_le_ceil {K : Type*} [Semiring K] [LinearOrder K]
   omega
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
+
+/-- **A limit of ratios of natural numbers is nonnegative.** So `0 ≤ a` follows from `M n / n → a`
+and is not needed as a hypothesis. -/
+theorem nonneg_of_tendsto_natCast_div [TopologicalSpace K] [OrderClosedTopology K] {ι : Type*}
+    {l : Filter ι} [l.NeBot] {m n : ι → ℕ} {a : K}
+    (h : Tendsto (fun i => (m i : K) / n i) l (𝓝 a)) : 0 ≤ a :=
+  ge_of_tendsto' h fun _ => by positivity
 
 /-- `⌊a n⌋₊ / n → a` for `a ≥ 0`: Mathlib's `tendsto_nat_floor_mul_div_atTop` along the integers. -/
 theorem tendsto_natFloor_mul_natCast_div [TopologicalSpace K] [OrderTopology K] [Archimedean K]

@@ -19,6 +19,7 @@ allows the field to use a larger set and different probabilities.
 
 ## Main results
 
+* `Real.prod_one_sub_le_exp_neg_sum`: the product is at most the exponential, if each `p i ≤ 1`.
 * `Real.abs_prod_one_sub_sub_exp_neg_sum_le`: the quadratic error for a common index set.
 * `Real.abs_prod_one_sub_sub_exp_neg_sum_le_of_subset`: the error with changed probabilities and
   extra indices in the exponential.
@@ -31,6 +32,13 @@ allows the field to use a larger set and different probabilities.
 open Finset
 
 namespace Real
+
+/-- `∏ i, (1 - p i) ≤ exp (-∑ i, p i)` if `p i ≤ 1` for all `i`. No lower bound on `p i` is
+needed; `Real.prod_one_add_le_exp_sum` is the case `p i ≤ 0`. -/
+theorem prod_one_sub_le_exp_neg_sum {ι : Type*} {s : Finset ι} {p : ι → ℝ}
+    (hp : ∀ i ∈ s, p i ≤ 1) : ∏ i ∈ s, (1 - p i) ≤ exp (-∑ i ∈ s, p i) := by
+  rw [← sum_neg_distrib, exp_sum]
+  exact prod_le_prod₀ (fun i hi => sub_nonneg.2 (hp i hi)) fun i _ => one_sub_le_exp_neg _
 
 /-- The error of replacing a finite product of `1 - p i` by the exponential of the negative
 sum is bounded by the sum of the quadratic Taylor errors. -/
@@ -45,9 +53,7 @@ theorem abs_prod_one_sub_sub_exp_neg_sum_le {ι : Type*} {s : Finset ι} {p : ι
       rw [abs_of_nonneg (exp_pos _).le]
       exact exp_le_one_iff.2 (neg_nonpos.2 (hp i hi).1))
   refine h.trans (sum_le_sum fun i hi => ?_)
-  have hlow : 1 - p i ≤ exp (-p i) := by
-    simpa [sub_eq_add_neg, add_comm] using add_one_le_exp (-p i)
-  rw [abs_of_nonpos (sub_nonpos.2 hlow)]
+  rw [abs_of_nonpos (sub_nonpos.2 (one_sub_le_exp_neg (p i)))]
   linarith only [exp_le_one_add_add_sq_div_two_of_nonpos (neg_nonpos.2 (hp i hi).1),
     show (-p i) ^ 2 = p i ^ 2 by rw [neg_sq]]
 

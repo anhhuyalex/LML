@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Expected Gibbs averages: product form, Fubini and variational bounds
@@ -170,11 +176,8 @@ and `|E| ≤ B`, then `ω ↦ log ∫ exp (E ω ·) dμ` is integrable for every
 theorem integrable_log_integral_exp_of_abs_le [IsFiniteMeasure P]
     (hE : Measurable fun p : Ω × α => E p.1 p.2) {B : ℝ} (hB : ∀ ω a, |E ω a| ≤ B) :
     Integrable (fun ω => Real.log (∫ a, Real.exp (E ω a) ∂μ)) P :=
-  Integrable.of_bound
-    (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log.aestronglyMeasurable
-    B (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le
-      (abs_log_integral_exp_le_of_ae_abs_le (hE.comp measurable_prodMk_left).aemeasurable
-        (ae_of_all _ (hB ω))))
+  integrable_log_integral_exp_of_ae_abs_le hE (integrable_const B)
+    (ae_of_all _ fun ω => ae_of_all _ (hB ω))
 
 /-- **Gibbs variational sandwich.**  For bounded jointly measurable energies `E₁`, `E₂`, the
 change of the expected log partition function lies between the expected Gibbs averages of

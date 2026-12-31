@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Integration
-public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Compound Poisson blocks

@@ -5,15 +5,26 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.IndependentBlocks
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapSharpRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapSharpRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityLastSpinMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The Shcherbina--Tirozzi model: a product of last spins against a centered overlap
@@ -175,12 +186,9 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_truncated_sub_
     (∏ z, σ (a z) (Fin.last N)) * (((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫ - m)
   have hP (σ : J → ℝ^(N + 1)) : (∏ z, σ (a z) (Fin.last N)) * (cavOverlap[N, s, σ i, σ j] - m) =
       X σ - (1 - s) / ((N : ℝ) + 1) * P σ := by
-    have hi : ⟪σ i, σ j⟫ = (∑ k : Fin N, σ i k.castSucc * σ j k.castSucc) +
-        σ i (Fin.last N) * σ j (Fin.last N) := by
-      rw [PiLp.inner_apply, Fin.sum_univ_castSucc]
-      simp only [RCLike.inner_apply, conj_trivial, mul_comm]
-    simp only [X, P, hi, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Fin.prod_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    simp only [X, P, EuclideanSpace.real_inner_eq_sum_castSucc_add, Fintype.prod_sum_type,
+      Sum.elim_inl, Sum.elim_inr, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
     ring
   have hXm : Measurable X := by fun_prop
   have hPm : Measurable P := by fun_prop
@@ -249,7 +257,7 @@ private theorem exists_abs_integral_shcherbinaTirozziCavity_zero_prod_last_mul_o
   have hZ := (abs_add_le _ _).trans (add_le_add h₂ hX)
   rw [sub_add_cancel, ← add_div] at hZ
   have h := (abs_add_le _ _).trans (add_le_add h₁
-    ((abs_mul _ _).trans_le (mul_le_mul hp hZ (abs_nonneg _) (Real.sqrt_nonneg _))))
+    (abs_mul_le_mul_of_abs_le hp hZ))
   rw [sub_add_cancel] at h
   exact h.trans_eq (by ring)
 

@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Measure.GiryMonad
-public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIoi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Partition
+import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIoi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Partition
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 
 /-!
 # The Poisson–Dirichlet intensity

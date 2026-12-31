@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The smart-path step of Theorem 1.12.1

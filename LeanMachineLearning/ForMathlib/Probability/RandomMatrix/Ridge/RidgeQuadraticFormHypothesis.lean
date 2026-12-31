@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Analysis.SpecialFunctions.Choose
 public import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
+import TauCeti.Probability.Distributions.SetBernoulli
 
 /-!
 # Binomial counts and their Poisson limit
@@ -17,8 +18,8 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
 The number of successes among finitely many independent trials with the same success probability
 `p` has the binomial law `Bin(n, p)`, whatever the set indexing the trials:
 
-* `map_ncard_setBernoulli_eq_binomial`: a random subset of a finite set `u` with law `setBer(u, p)`
-  has `Bin(u.ncard, p)` elements;
+* `map_ncard_setBernoulli` (in Tau Ceti): a random subset of a finite set `u` with law
+  `setBer(u, p)` has `Bin(u.ncard, p)` elements;
 * `map_ncard_infinitePi_bernoulli`: independent Bernoulli propositions indexed by a finite type `ι`
   have `Bin(Nat.card ι, p)` true values;
 * `map_ncard_row_infinitePi_bernoulli`: for an array of them, the counts along the rows are
@@ -38,12 +39,6 @@ open scoped Topology NNReal
 
 namespace ProbabilityTheory
 
-/-- **A Bernoulli random subset of a finite set has a binomial number of elements.** -/
-theorem map_ncard_setBernoulli_eq_binomial {ι : Type*} [Countable ι] {u : Set ι} (hu : u.Finite)
-    (p : I) : setBer(u, p).map Set.ncard = Bin(u.ncard, p) :=
-  Measure.ext_of_singleton fun k => by
-    rw [map_ncard_setBernoulli_singleton hu, binomial_singleton]
-
 /-- **Counting successes.** The number of true values among independent Bernoulli propositions of
 parameter `p`, indexed by a finite type `ι`, has law `Bin(Nat.card ι, p)`. -/
 theorem map_ncard_infinitePi_bernoulli {ι : Type*} [Finite ι] (p : I) :
@@ -52,7 +47,7 @@ theorem map_ncard_infinitePi_bernoulli {ι : Type*} [Finite ι] (p : I) :
   have hu : (fun _ : ι => Ber(True, False, p)) = fun i : ι => Ber(i ∈ Set.univ, False, p) := by
     simp
   have hset : Measurable fun x : ι → Prop => {i | x i} := MeasurableEquiv.setOfPred.measurable
-  rw [hu, ← Set.ncard_univ, ← map_ncard_setBernoulli_eq_binomial Set.finite_univ,
+  rw [hu, ← Set.ncard_univ, ← map_ncard_setBernoulli Set.finite_univ,
     setBernoulli_eq_map]
   exact (Measure.map_map (g := (Set.ncard : Set ι → ℕ)) (measurable_of_countable _) hset).symm
 

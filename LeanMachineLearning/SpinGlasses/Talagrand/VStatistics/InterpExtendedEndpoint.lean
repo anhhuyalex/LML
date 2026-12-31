@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.MeasureTheory.Measure.Count.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
 
 /-!
 # The extended cavity at the end of the smart path is the interpolating system
@@ -266,7 +270,7 @@ theorem integrable_and_integral_bgEff_one_eq_interp {R : Type*} [Fintype R]
     ∫ ω, ∫ τ : R → InterpState N M, F (fun l => (τ l).1)
       ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
       ∂interpDisorderLaw N M := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hW := integrable_and_integral_cavityBg_one_eq_interp (R := R) hV ∅ q r s φ hc hs v
     (G := fun x => F (fun l => (x l).1))
     ((measurable_of_finite F).comp (measurable_pi_iff.2 fun l =>

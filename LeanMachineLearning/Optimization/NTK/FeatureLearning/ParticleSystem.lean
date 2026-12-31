@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.FeatureLearning.MeanField
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.FeatureLearning.MeanField
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+public import LeanMachineLearning.Optimization.NTK.FeatureLearning.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Accelerated gradient flow as an interacting particle system

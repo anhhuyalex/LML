@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathSumRule
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathSumRule
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathEndpoints
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementMonotonicity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 
 /-!
 # The minimax formula for the free energy, for loads less than two
@@ -170,13 +177,12 @@ theorem exists_confined_free_energy_bounds {a : ℝ} (ha : a < 2) {D : ℝ} (hD0
   have hN1 : 0 < N := hN₀.trans_le hN
   have hρ0 : 0 < ρ := hρ₀.trans_le hρ.1
   have hl (k) := (hu k).differentiable.lipschitzWith_of_abs_deriv_le (hu k).abs_deriv_le
-  obtain ⟨κ, -, hκ, hsum, -⟩ := H N M h ρ u _ _ _ hN hM hh hρ huc hu hu1 hu''
-    (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) fun _ _ => rfl
+  obtain ⟨κ, -, hκ, hsum, -⟩ := H N M h ρ u _ hN hM hh hρ huc hu hu1 hu''
+    fun _ _ => rfl
   have hP (κ' : ℝ) (hκ' : 0 < κ') := path_freeEnergy_zero (N := N) (ρ := ρ) (h := h) hκ'
     (fun k => (hu k).differentiable.continuous.measurable) hu0 huD
-    (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
   have hE (κ' q r : ℝ) (hκ' : 0 < κ') (hr : 0 ≤ r) := path_freeEnergy_one (N := N) (ρ := ρ)
-    (h := h) hκ' hN1 hl hu0 huD (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) q hr
+    (h := h) hκ' hN1 hl hu0 huD q hr
   have h0 : (0 : ℝ × ℝ × ℝ) ∈ adaptiveRegion 0 ρ (2 * D ^ 2) := by
     simp [mem_adaptiveRegion_zero]
   have h1 (q r : ℝ) (hq : q ∈ Icc 0 ρ) (hr : r ∈ Icc 0 (2 * D ^ 2)) :

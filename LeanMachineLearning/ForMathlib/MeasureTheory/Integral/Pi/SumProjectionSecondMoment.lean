@@ -10,7 +10,12 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The part of a function of a sum that is not additive
@@ -56,9 +61,8 @@ private theorem integral_sq_sub_sub_add_eq {β : Type*} [MeasurableSpace β] {ν
         2 * c * ∫ z, h z ∂ν - 2 * c * ∫ z, A z ∂ν - 2 * c * ∫ z, B z ∂ν + c ^ 2 := by
   have hb {f g : β → ℝ} (hf : Measurable f) (hg : Measurable g) (hfC : ∀ z, |f z| ≤ C)
       (hgC : ∀ z, |g z| ≤ C) : Integrable (fun z => f z * g z) ν :=
-    Integrable.of_bound (hf.mul hg).aestronglyMeasurable (C * C) (ae_of_all _ fun z => by
-      rw [norm_mul]
-      exact mul_le_mul (hfC z) (hgC z) (norm_nonneg _) ((abs_nonneg _).trans (hfC z)))
+    Integrable.of_bound (hf.mul hg).aestronglyMeasurable (C * C) (ae_of_all _ fun z =>
+      norm_mul_le_of_le (hfC z) (hgC z))
   have hi {f : β → ℝ} (hf : Measurable f) (hfC : ∀ z, |f z| ≤ C) : Integrable f ν :=
     Integrable.of_bound hf.aestronglyMeasurable C (ae_of_all _ hfC)
   have i1 := hb hh hh hhC hhC
@@ -97,9 +101,8 @@ theorem integral_sq_add_sq_integral_eq {α : Type*} [MeasurableSpace α] (μ : M
     exact abs_integral_le_of_forall_abs_le _ fun y => hC (x, y)
   have hb {f g : α × α → ℝ} (hf : Measurable f) (hg : Measurable g) (hfC : ∀ z, |f z| ≤ C)
       (hgC : ∀ z, |g z| ≤ C) : Integrable (fun z => f z * g z) (μ.prod μ) :=
-    Integrable.of_bound (hf.mul hg).aestronglyMeasurable (C * C) (ae_of_all _ fun z => by
-      rw [norm_mul]
-      exact mul_le_mul (hfC z) (hgC z) (norm_nonneg _) ((abs_nonneg _).trans (hfC z)))
+    Integrable.of_bound (hf.mul hg).aestronglyMeasurable (C * C) (ae_of_all _ fun z =>
+      norm_mul_le_of_le (hfC z) (hgC z))
   have hm1 : Measurable fun z : α × α => a z.1 := ham.comp measurable_fst
   have hm2 : Measurable fun z : α × α => a z.2 := ham.comp measurable_snd
   have hC1 (z : α × α) : |a z.1| ≤ C := haC _

@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # The cavity operators `A` and `B` through characteristic functions

@@ -6,7 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The tangent of the recursion at a general weight function

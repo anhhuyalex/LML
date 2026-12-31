@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The increment of the free energy in the number of patterns
@@ -86,11 +92,7 @@ theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠
     (fun i => ⟨fun I => hasGaussianLaw_dotProduct_family
       fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((spin i σ.val j : ℤ) : ℝ)⟩)
     (fun i σ => integral_dotProduct_pi_gaussianReal _)
-    (fun i σ τ => by
-      rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-      simp only [dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
+    (fun i σ τ => integral_patternField_mul_patternField (spin i σ) (spin i τ))
     hΛ hlim hΓ hp
 
 /-- **The mean free energy of a fresh pattern in the perturbed perceptron.** Let the laws of the

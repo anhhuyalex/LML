@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.RpowDerivBound
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # The rate of the loss along the balanced flow

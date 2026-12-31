@@ -6,12 +6,16 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepAssociation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepAssociation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepConvexity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Association of two convex functions of the slope in a tilted Gaussian step
@@ -135,9 +139,8 @@ theorem integral_tilted_add_covariance_mul_le (hU : Differentiable ℝ U)
   have hL0 : 0 ≤ L := (abs_nonneg _).trans (haL 0)
   have hw (z : ℝ) : |deriv (deriv U) z| ≤ D₂ := (abs_of_pos (h2 z)).trans_le (hD₂ z)
   have hD0 : 0 ≤ D₂ := (abs_nonneg _).trans (hw 0)
-  have hb1 {G : ℝ → ℝ} (hG : ∀ z, |G z| ≤ L) (z : ℝ) : |G z * deriv (deriv U) z| ≤ L * D₂ := by
-    rw [abs_mul]
-    exact mul_le_mul (hG z) (hw z) (abs_nonneg _) hL0
+  have hb1 {G : ℝ → ℝ} (hG : ∀ z, |G z| ≤ L) (z : ℝ) : |G z * deriv (deriv U) z| ≤ L * D₂ :=
+    abs_mul_le_mul_of_abs_le (hG z) (hw z)
   have hi : Integrable fun z => a z * deriv (deriv U) z * b z * ρ z := by
     have := ha.measurable
     have := hb.measurable

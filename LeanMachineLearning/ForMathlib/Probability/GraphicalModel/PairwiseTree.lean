@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.Marginal
 
 /-!
 # Belief propagation on trees for pairwise models
@@ -545,29 +546,6 @@ theorem IsTree.pairWeight_univ_eq_mul (hG : G.IsTree) {i j : V} (h : G.Adj i j)
   rw [hG.isAcyclic.insert_biUnion_branch i j] at hbranch
   rw [huniv, hbranch]
   ring
-
-omit [DecidableEq V] [DecidableRel G.Adj] in
-/-- The two branches of an edge of a forest are disjoint. -/
-theorem IsAcyclic.disjoint_branch (hG : G.IsAcyclic) {i j : V} (h : G.Adj i j) :
-    Disjoint (G.branch i j) (G.branch j i) := by
-  classical
-  rw [← hG.insert_biUnion_branch i j, disjoint_insert_left, disjoint_biUnion_left]
-  refine ⟨hG.notMem_branch h.symm, fun k hk => ?_⟩
-  have hk' := mem_erase.1 hk
-  exact hG.pairwiseDisjoint_branch (i := i) (T := G.neighborFinset i)
-    (fun k hk => (mem_neighborFinset ..).1 hk) hk'.2 ((mem_neighborFinset ..).2 h) hk'.1
-
-omit [DecidableRel G.Adj] in
-/-- The two branches of an edge of a tree cover the tree. -/
-theorem IsTree.branch_union_branch (hG : G.IsTree) {i j : V} (h : G.Adj i j) :
-    G.branch i j ∪ G.branch j i = univ := by
-  classical
-  have hN : (G.neighborFinset i).biUnion (fun k => G.branch k i) = G.branch j i ∪
-      ((G.neighborFinset i).erase j).biUnion fun k => G.branch k i := by
-    conv_lhs => rw [← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i),
-      biUnion_insert]
-  rw [← hG.isAcyclic.insert_biUnion_branch i j, insert_union, union_comm, ← hN]
-  exact hG.insert_biUnion_branch i
 
 omit [∀ i, Nonempty (X i)] in
 /-- Marginalizing all vertices but the two ends of an edge. -/

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The recursion of a monotone path as a function of the weights
@@ -36,6 +37,13 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 open scoped NNReal
 
 namespace SpinGlasses
+
+namespace PathLaw
+
+/-- The law of the path `q` at a uniform point of `(0, 1)`. -/
+scoped notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))
+
+end PathLaw
 
 variable {f q : ℝ → ℝ} {K : ℝ≥0} {T : ℝ} {r : ℕ} {ζ ζ' τ : ℕ → ℝ}
 

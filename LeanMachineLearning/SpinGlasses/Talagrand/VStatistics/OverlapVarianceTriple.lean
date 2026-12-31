@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 
 /-!
 # Section 5.5: the `B_v`-weighted cavity increment (5.37) integrated along the angle

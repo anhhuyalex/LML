@@ -6,7 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overlap
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.DecoupledOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Theorem 1.12.1 (Talagrand): the overlaps concentrate
@@ -156,11 +167,9 @@ theorem skVectorCavityAverage_one_overlap_variance_eq_last_spin [IsProbabilityMe
         u v x)
       (fun u v => (measurable_skVectorLastSpinDeviation ξ hξ a b T u v).mul
         (measurable_skVectorOverlapDeviation ξ hξ a b T u v))
-      (fun u v => ⟨(d + d) * (d + d), fun x => by
-        rw [abs_mul]
-        exact mul_le_mul (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hT u v) x)
-          (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hT u v) x) (abs_nonneg _)
-          (add_nonneg hr hr)⟩),
+      (fun u v => ⟨(d + d) * (d + d), fun x =>
+        abs_mul_le_mul_of_abs_le (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hT u v) x)
+          (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hT u v) x)⟩),
     hsum_prod
       (fun u v x => skVectorOverlapDeviation ξ N a b T u v x ^ 2)
       (fun u v => (measurable_skVectorOverlapDeviation ξ hξ a b T u v).pow_const 2)
@@ -213,11 +222,9 @@ theorem abs_skVectorCavityAverage_zero_sum_le
       v x)
     (fun u v => (measurable_skVectorLastSpinDeviation ξ hξ a b T u v).mul
       (measurable_skVectorOverlapDeviation ξ hξ a b T u v))
-    (fun u v => ⟨(d + d) * (d + d), fun x => by
-      rw [abs_mul]
-      exact mul_le_mul (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hT u v) x)
-        (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hT u v) x) (abs_nonneg _)
-        (add_nonneg hr hr)⟩)]
+    (fun u v => ⟨(d + d) * (d + d), fun x =>
+      abs_mul_le_mul_of_abs_le (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hT u v) x)
+          (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hT u v) x)⟩)]
   exact abs_double_sum_le _ fun u v =>
     abs_skVectorCavityAverage_zero_overlap_le μ ξ hξ hbound β ρ q hgm hg'm hYm a b T u v (hT u v)
       (hdec u v)

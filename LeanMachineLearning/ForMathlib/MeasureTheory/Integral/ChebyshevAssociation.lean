@@ -130,10 +130,11 @@ theorem integral_norm_pow_mul_integral_norm_pow_le {Ω E : Type*} {m : Measurabl
   · exact mul_nonneg (sub_nonneg.2 (by gcongr)) (sub_nonneg.2 (by gcongr))
 
 /-- **Chebyshev's association inequality for monotone functions of a common variable** with
-values in a linear order, for a finite measure: `f` and `g` need only be monotone on the range
-of `X`. -/
-theorem integral_comp_mul_integral_comp_le_of_monotoneOn {Ω β : Type*} [LinearOrder β]
-    {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → β} {f g : β → ℝ}
+values in a totally preordered type, for a finite measure: `f` and `g` need only be monotone on the
+range of `X`. -/
+theorem integral_comp_mul_integral_comp_le_of_monotoneOn {Ω β : Type*} [Preorder β]
+    [@Std.Total β (· ≤ ·)] {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → β}
+    {f g : β → ℝ}
     (hf : MonotoneOn f (Set.range X)) (hg : MonotoneOn g (Set.range X))
     (ha : Integrable (fun x => f (X x)) μ) (hb : Integrable (fun x => g (X x)) μ)
     (hab : Integrable (fun x => f (X x) * g (X x)) μ) :
@@ -142,17 +143,17 @@ theorem integral_comp_mul_integral_comp_le_of_monotoneOn {Ω β : Type*} [Linear
     (ae_of_all _ fun z => by
       have hx : X z.1 ∈ Set.range X := ⟨_, rfl⟩
       have hy : X z.2 ∈ Set.range X := ⟨_, rfl⟩
-      rcases le_total (X z.1) (X z.2) with h | h
+      rcases total_of (· ≤ ·) (X z.1) (X z.2) with h | h
       · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hf hx hy h))
           (sub_nonpos.2 (hg hx hy h))
       · exact mul_nonneg (sub_nonneg.2 (hf hy hx h)) (sub_nonneg.2 (hg hy hx h)))
 
 /-- **Chebyshev's association inequality for monotone functions of a common variable**:
 `∫ f (X x) * ∫ g (X x) ≤ ∫ f (X x) * g (X x)` for monotone `f, g`. The variable `X` may take
-values in any linear order. -/
-theorem integral_comp_mul_integral_comp_le {Ω β : Type*} [LinearOrder β] {m : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → β} {f g : β → ℝ} (hf : Monotone f)
-    (hg : Monotone g)
+values in any totally preordered type. -/
+theorem integral_comp_mul_integral_comp_le {Ω β : Type*} [Preorder β]
+    [@Std.Total β (· ≤ ·)] {m : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : Ω → β} {f g : β → ℝ} (hf : Monotone f) (hg : Monotone g)
     (ha : Integrable (fun x => f (X x)) μ) (hb : Integrable (fun x => g (X x)) μ)
     (hab : Integrable (fun x => f (X x) * g (X x)) μ) :
     (∫ x, f (X x) ∂μ) * ∫ x, g (X x) ∂μ ≤ ∫ x, f (X x) * g (X x) ∂μ := by

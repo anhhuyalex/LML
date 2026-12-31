@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightFlow
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 
 /-!
 # The training rate for the weight matrices of a deep linear network

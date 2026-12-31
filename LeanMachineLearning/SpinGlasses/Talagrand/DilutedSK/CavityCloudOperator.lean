@@ -5,10 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsDensityField
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 
 /-!
 # Lemma 6.7.12: the cavity ratios of the cavity spin and the operator `T`
@@ -200,7 +211,7 @@ end Moments
 `u ~ ν^r` and the cavity densities `X ~ μ^{r × q}`, of the moments of the field of the `r` terms. -/
 theorem integral_continuousSpinOperator_prod_eq {α : Type*} [MeasurableSpace α] (η : Measure α)
     [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ}
+    [SecondCountableTopology (Lp ℝ 1 η)] {q : ℕ} {θ : T → (Fin (q + 1) → α) → ℝ}
     {Sθ : T → ℝ} (hθm : Measurable (uncurry θ)) (hθ : ∀ t s, θ t s ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
     (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) {R : Type*} [Fintype R] {f : R → α → ℝ}

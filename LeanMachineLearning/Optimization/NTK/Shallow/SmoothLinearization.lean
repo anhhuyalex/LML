@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Linearization of a shallow network with a smooth activation

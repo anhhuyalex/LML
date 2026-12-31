@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
 # Upper and lower bounds for the partition function grouped by magnetization

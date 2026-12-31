@@ -5,9 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
 
 /-!
 # The pair terms of Corollary 5.5.3 for the interpolating system
@@ -79,7 +94,7 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t, P]) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hΦ : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (ι → SmartPathState N M × (Fin M → ℝ)) => F fun r => (b.2 r).1.1 :=
     (measurable_of_finite F).comp (measurable_pi_iff.2 fun r => by fun_prop)
@@ -118,7 +133,7 @@ theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → 
       √(𝔼ρ⟨F (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t, P]) := by
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hEmEff := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M)
     hV.measurable s q t
   have hΦ : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) × (ι → SmartPathState N M) =>

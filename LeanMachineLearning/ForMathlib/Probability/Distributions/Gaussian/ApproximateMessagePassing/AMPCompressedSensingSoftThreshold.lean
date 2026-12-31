@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLipschitz
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # State evolution of the lasso iteration

@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointMoment
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Coordinate monomials and moment expansions
@@ -23,6 +25,7 @@ their moments.
 
 noncomputable section
 
+open ProbabilityTheory
 open MeasureTheory
 open scoped BigOperators ENNReal
 

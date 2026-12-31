@@ -5,12 +5,13 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Lemmas about `HasCondDistrib`

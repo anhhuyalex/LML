@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
+import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
 public import Mathlib.Dynamics.FixedPoints.Basic
+public import LeanMachineLearning.Optimization.Renormalization.Network
 
 /-!
 # Neuron-permutation symmetry and zero-initialization collapse

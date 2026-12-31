@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.FourPointVertex
+public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 
 /-!
 # Depth induction: the kernel and vertex recursions

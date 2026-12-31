@@ -5,13 +5,28 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsFluctuationMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Corollaries of the General Gaussian Fluctuation Bound
@@ -28,22 +43,6 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators ContDiff Matrix
 
 attribute [local instance] Fintype.ofFinite
-
-theorem integral_exp_scaled_gaussianReal_zero_one (c v : ℝ) :
-    ∫ t, Real.exp (c * (v * t)) ∂(gaussianReal 0 1) = Real.exp (c ^ 2 * v ^ 2 / 2) := by
-  have heq : (fun t => Real.exp (c * (v * t))) = fun t => Real.exp ((c * v) * t) := by
-    ext t; ring_nf
-  rw [heq, integral_exp_mul_gaussianReal_zero_one]
-  ring_nf
-
-theorem integral_id_mul_exp_scaled_gaussianReal_zero_one (c v : ℝ) :
-    ∫ t, (v * t) * Real.exp (c * (v * t)) ∂(gaussianReal 0 1) =
-      c * v ^ 2 * Real.exp (c ^ 2 * v ^ 2 / 2) := by
-  have heq : (fun t => (v * t) * Real.exp (c * (v * t))) =
-      fun t => v * (t * Real.exp ((c * v) * t)) := by
-    ext t; ring_nf
-  rw [heq, integral_const_mul, integral_id_mul_exp_mul_gaussianReal_zero_one]
-  ring_nf
 
 theorem dotProduct_ising_split (N : ℕ) (β ε : ℝ) (y : Fin N → ℝ)
     (a : Fin N → ℤˣ) (m : Fin N → ℝ) :
@@ -105,7 +104,9 @@ theorem fluctuation_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) 
       (∫ a, Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
         Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
-  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, integral_exp_scaled_gaussianReal_zero_one]
+  have h := integral_exp_mul_gaussianReal_zero_one (ε * β * √(1 - q))
+  simp only [mul_assoc (ε * β)] at h
+  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, h]
   simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
 
 /-- The analogue of `fluctuation_exp_mul_exp_eq` with the extra centered factor `Ṡ`. -/
@@ -120,9 +121,14 @@ theorem fluctuation_id_mul_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
         ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) *
           Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
-  rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq,
-    integral_id_mul_exp_scaled_gaussianReal_zero_one]
-  simp only [Real.sq_sqrt (sub_nonneg.2 hq), mul_pow, hε, one_mul, dotProduct_ising_mul_left]
+  have h := integral_id_mul_exp_mul_gaussianReal_zero_one (ε * β * √(1 - q))
+  simp only [mul_assoc (ε * β)] at h
+  rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq]
+  simp only [mul_assoc √(1 - q), integral_const_mul, h]
+  have hs := Real.sq_sqrt (sub_nonneg.2 hq)
+  simp only [hs, mul_pow, hε, one_mul, dotProduct_ising_mul_left]
+  linear_combination -(ε * β * Real.exp (β ^ 2 * (1 - q) / 2) *
+    Real.exp (ε * ((fun i => (√N)⁻¹ * (β * m i)) ⬝ᵥ y))) * hs
 
 theorem integrable_prod_derivProd_zero {m N : ℕ} (hm : 0 < m)
     {V : ℝ → ℝ} (hV : ExpTame V) (u : Fin m → Fin N → ℝ) :
@@ -275,7 +281,7 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
         simp only [sub_integral_count_tilted_eq]
         exact hC _ hV (abs_iterate_deriv_sub_const_le hc₀ hbdU hcU) q _ hq.1 hv
           (hU.integral_sub_const_mul_gaussianReal _) N hN (Fin N → ℤˣ)
-          (fun i a => ((a i : ℤ) : ℝ)) (fun i a => Int.units_cast_sq (a i))
+          (fun i a => ((a i : ℤ) : ℝ)) (fun i a => Int.cast_units_sq (a i))
           (skGibbsEnergy N β h g) _ fun a j => rfl)
       (hB g).2
   have hJ := integrable_overlapMoment_skGibbsEnergy N β h q (2 * k)
@@ -434,11 +440,11 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) 
       (by rw [abs_mul, abs_unit_intCast, one_mul]; exact hβabs) j x
   choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun s : ℤˣ =>
     h_bound β h q s _ hfix (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs))
-      (Int.units_cast_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
+      (Int.cast_units_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
   refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _
     (mul_pos two_pos hcosh).le (by omega) (fun g y => ?_) h_le h_int h_upper h_bnd
     h_bnd_le).trans_eq ?_
-  · simp only [fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) (fixedPoint_mem_Icc hfix).2,
+  · simp only [fluctuation_exp_mul_exp_eq N (Int.cast_units_sq _) (fixedPoint_mem_Icc hfix).2,
       sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
     exact abs_integral_sinh_div_integral_cosh_sub_tanh_le
       (Measure.count.tilted (skGibbsEnergy N β h g)) .of_finite .of_finite _ _ h
@@ -494,7 +500,7 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 <
         (le_add_of_nonneg_left (by positivity)) (by positivity))
   choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun i : ℤˣ ⊕ ℤˣ =>
     h_bound β h q ((Sum.elim id id i : ℤˣ) : ℝ) (U i) hfix
-      (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)) (Int.units_cast_sq _) (hU i)
+      (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)) (Int.cast_units_sq _) (hU i)
       (hbd i) N hN
   have hq := fixedPoint_mem_Icc hfix
   have hβ : 4 * β ^ 2 < 1 := by
@@ -502,8 +508,8 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 <
   refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _ hcosh.le (by omega)
     (fun g y => ?_) h_le h_int h_upper h_bnd h_bnd_le).trans_eq ?_
   · simp only [Fintype.sum_sum_type, hUdef, Sum.elim_inl, Sum.elim_inr, id,
-      fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
-      fluctuation_id_mul_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
+      fluctuation_exp_mul_exp_eq N (Int.cast_units_sq _) hq.2,
+      fluctuation_id_mul_exp_mul_exp_eq N (Int.cast_units_sq _) hq.2,
       sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
       sub_neg_eq_add]
     exact abs_integral_mul_cosh_div_integral_cosh_sub_le

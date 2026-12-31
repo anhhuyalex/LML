@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The free energy of the Hopfield model as a function of the field
@@ -115,7 +123,7 @@ theorem norm_sq_hopfieldMagnetization_le_add (η : ι → κ → ℤˣ) (σ : ι
       2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * ∑ i, (1 - ((σ i : ℤ) : ℝ)) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ => le_of_eq ?_
-    have := Int.units_cast_sq (R := ℝ) (σ i)
+    have := Int.cast_units_sq (R := ℝ) (σ i)
     linear_combination ((Fintype.card ι : ℝ)⁻¹) ^ 2 * this
   have h1 := norm_sum_smul_sq_le_of_sum_sq_inner_le _ _ (by positivity) hc hrow
   rw [← hdiff] at h1

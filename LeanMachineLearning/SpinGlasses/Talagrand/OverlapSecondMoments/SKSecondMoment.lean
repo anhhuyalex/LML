@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKRectangularDerivative
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKRectangularDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 
 /-!
 # Overlap moments and the last site of the rectangular overlap
@@ -71,10 +78,10 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
       ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
           (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2 =
       ∑ k, c k * Gj k σ := fun σ => by
-    have h0 := Int.units_cast_sq (R := ℝ) (σ 0 (Fin.last N))
-    have h1 := Int.units_cast_sq (R := ℝ) (σ 1 (Fin.last N))
-    have h2 := Int.units_cast_sq (R := ℝ) (σ 2 (Fin.last N))
-    have h3 := Int.units_cast_sq (R := ℝ) (σ 3 (Fin.last N))
+    have h0 := Int.cast_units_sq (R := ℝ) (σ 0 (Fin.last N))
+    have h1 := Int.cast_units_sq (R := ℝ) (σ 1 (Fin.last N))
+    have h2 := Int.cast_units_sq (R := ℝ) (σ 2 (Fin.last N))
+    have h3 := Int.cast_units_sq (R := ℝ) (σ 3 (Fin.last N))
     simp only [Fin.isValue, Fin.sum_univ_four, Matrix.cons_val_zero, Finset.prod_empty, mul_one,
       Matrix.cons_val_one, Finset.mem_singleton, zero_ne_one, not_false_eq_true,
       Finset.prod_insert, Finset.prod_singleton, neg_mul, Matrix.cons_val, Fin.reduceEq,

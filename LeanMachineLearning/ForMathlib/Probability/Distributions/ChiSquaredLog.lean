@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.Probability.Moments.MGFAnalytic
+public import TauCeti.Probability.Distributions.ChiSquared.Basic
 
 /-!
 # The logarithm and the square root of a normalized chi-square variable

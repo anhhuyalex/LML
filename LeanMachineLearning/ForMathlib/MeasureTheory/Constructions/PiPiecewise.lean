@@ -8,17 +8,12 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
-# Gluing two independent copies of a product measure along a set of coordinates
+# Combining two independent product vectors coordinate by coordinate
 
-Two independent vectors `x, y` with the product law `ν^ι` can be glued into one vector that
-takes the coordinates of `y` on a set `J` and those of `x` elsewhere: the glued vector again has
-the law `ν^ι`.  This is the model-free form of the "doubling trick" for coordinates that enter an
-energy in two separate blocks.
-
-* `MeasureTheory.measurePreserving_prod_pi_piecewise`: the gluing map is measure preserving from
-  `ν^ι ⊗ ν^ι` to `ν^ι`;
-* `MeasureTheory.measurePreserving_prod_pi_map`: the general form, where the coordinates `x i` and
-  `y i` are combined by a measure preserving map that depends on `i`.
+`MeasureTheory.measurePreserving_prod_pi_map`: two independent vectors `x`, `y` with product laws
+are combined into one vector, whose coordinate `i` is a measure preserving function of `(x i, y i)`.
+The function may depend on `i`. The case where each coordinate is taken from `x` or from `y` is
+`TauCeti.measurePreserving_piecewise`.
 -/
 
 @[expose] public section
@@ -39,18 +34,5 @@ theorem measurePreserving_prod_pi_map {ι X Y : Type*} [Fintype ι] [MeasurableS
       ((Measure.pi μ).prod (Measure.pi ν)) (Measure.pi ρ) :=
   (measurePreserving_pi _ _ hf).comp ((measurePreserving_arrowProdEquivProdArrow X Y ι μ ν).symm
     (MeasurableEquiv.arrowProdEquivProdArrow X Y ι))
-
-/-- **Gluing two independent product vectors.** The vector taking the coordinates of `x.2` on `J`
-and those of `x.1` elsewhere has the law `ν^ι` when `(x.1, x.2) ∼ ν^ι ⊗ ν^ι`. -/
-theorem measurePreserving_prod_pi_piecewise {ι Ξ : Type*} [Fintype ι] [MeasurableSpace Ξ]
-    (ν : Measure Ξ) [IsProbabilityMeasure ν] (J : Finset ι) [DecidablePred (· ∈ J)] :
-    MeasurePreserving (fun x : (ι → Ξ) × (ι → Ξ) => fun i => if i ∈ J then x.2 i else x.1 i)
-      ((Measure.pi fun _ : ι => ν).prod (Measure.pi fun _ : ι => ν))
-      (Measure.pi fun _ : ι => ν) := by
-  refine measurePreserving_prod_pi_map (f := fun i (p : Ξ × Ξ) => if i ∈ J then p.2 else p.1)
-    fun i => ?_
-  by_cases hi : i ∈ J
-  · simpa only [hi, ite_true] using measurePreserving_snd (μ := ν) (ν := ν)
-  · simpa only [hi, ite_false] using measurePreserving_fst (μ := ν) (ν := ν)
 
 end MeasureTheory

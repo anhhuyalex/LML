@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
-public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The cavity method for the Curie--Weiss model
@@ -53,7 +60,7 @@ theorem curieWeiss_energy_snoc (c h : ℝ) (N : ℕ) (σ : Fin (N + 1) → ℤˣ
           (2 * c * (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) + h) +
         c := by
   rw [Fin.sum_univ_castSucc]
-  linear_combination c * Int.units_cast_sq (R := ℝ) (σ (Fin.last N))
+  linear_combination c * Int.cast_units_sq (R := ℝ) (σ (Fin.last N))
 
 /-- The Gibbs measure of `N + 1` spins with the coefficient `β / (2 N)` is that of `N` spins with
 one more spin in the field `β S̄ + h`. -/

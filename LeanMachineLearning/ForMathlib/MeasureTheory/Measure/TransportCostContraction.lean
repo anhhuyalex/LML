@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
 public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 public import TauCeti.MeasureTheory.OptimalTransport.Compactness
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Fixed points of transport-cost contractions on measures concentrated on a compact set

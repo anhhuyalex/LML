@@ -5,13 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.AffineTiltedVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.AffineTiltedVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 
 /-!
 # A lower bound on the Shcherbina--Tirozzi spin variance

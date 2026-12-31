@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow
+public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
 
 /-!
 # Two-layer network: parameter packing, gradients and the Jacobian norm

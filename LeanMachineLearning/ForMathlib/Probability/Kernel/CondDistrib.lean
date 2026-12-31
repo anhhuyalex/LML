@@ -5,9 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
+import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
+import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import Mathlib.Probability.Kernel.CondDistrib
 
 /-!

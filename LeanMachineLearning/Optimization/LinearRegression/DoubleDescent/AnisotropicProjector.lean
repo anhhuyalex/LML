@@ -5,11 +5,17 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import TauCeti.Analysis.Matrix.RowMajor.MinimalStretch
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjectorRow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProdSection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GordonEscape
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianMinimalStretch
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
 
 /-!
@@ -103,7 +109,7 @@ private lemma projector_row (i : Fin (d + 1)) (hN : (𝐍[s, 𝐆[G, i], i]).Pos
     have h := hN.inv.posSemidef.dotProduct_mulVec_nonneg (𝐅[s, G] i)
     rwa [star_trivial] at h
   have h1 : 1 + τ ≠ 0 := (add_pos_of_pos_of_nonneg one_pos hτ0).ne'
-  have hsm := inv_add_vecMulVec_mulVec hN.isUnit (isUnit_iff_ne_zero.2 h1)
+  have hsm := inv_add_vecMulVec_mulVec hN.isUnit (𝐅[s, G] i) (𝐅[s, G] i)
   rw [← gram_eq_add_row, Ring.inverse_eq_inv', ← hτ] at hsm
   have hii : 𝐐[s, G] i i = (1 + τ)⁻¹ := by
     rw [Matrix.sub_apply, one_apply_eq, gramProjector_apply_eq, hsm]
@@ -301,7 +307,7 @@ private lemma exists_bad_set (hr : 0 < r) (hrd : r ≤ d) :
   set A : Set (EuclideanSpace ℝ (Fin d × Fin r)) :=
     {x | (Matrix.toEuclideanLin (EuclideanSpace.toMatrix x)).minimalStretch ≤ l} with hA
   have hAm : MeasurableSet A :=
-    (TauCeti.Probability.lipschitzWith_minimalStretch_toMatrix
+    (EuclideanSpace.lipschitzWith_minimalStretch_toMatrix
       (m := Fin d) (n := Fin r)).continuous.measurable measurableSet_Iic
   refine ⟨T ⁻¹' A, hTm hAm, ?_, fun W hW v => ?_⟩
   · rw [← map_measureReal_apply hTm hAm, hmap]
@@ -542,7 +548,7 @@ private lemma integral_projector_mul_eq_zero (s : Fin (d + 1) → ℝ) {i j k l 
   have hΦm : Measurable Φ := Measurable.of_eval fun m => Measurable.of_eval fun n => by
     simp only [hΦ']; fun_prop
   have hmp : MeasurePreserving Φ γ[d + 1, r] γ[d + 1, r] :=
-    ⟨hΦm, map_gaussianMatrix_orthogonal_mul (diagonal ε) hE⟩
+    ⟨hΦm, map_gaussianMatrix_orthogonal_mul (diagonal ε) (by rwa [diagonal_transpose] at hE ⊢)⟩
   have hemb : MeasurableEmbedding Φ :=
     (⟨hinv.toPerm Φ, hΦm, hΦm⟩ : (Fin (d + 1) → Fin r → ℝ) ≃ᵐ _).measurableEmbedding
   have hQ (G : Fin (d + 1) → Fin r → ℝ) (m n : Fin (d + 1)) :

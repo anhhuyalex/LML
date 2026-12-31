@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.PredictableFrame
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.PredictableFrame
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Adaptive queries to a symmetric Gaussian matrix

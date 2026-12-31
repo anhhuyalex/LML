@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Ring.ShiftedResolvent
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Ring.ShiftedResolvent
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!

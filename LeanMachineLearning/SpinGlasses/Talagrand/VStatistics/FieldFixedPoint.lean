@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeasurableOfContinuousParam
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeasurableOfContinuousParam
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
+import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The functional fixed point of the V-statistics model
@@ -79,7 +85,7 @@ theorem abs_tiltedFieldOperator_le [IsProbabilityMeasure μ] (hα : 0 ≤ α)
     |tiltedFieldOperator μ ν θ α u ψ x| ≤ α * D := by
   rw [tiltedFieldOperator_def, abs_mul, abs_of_nonneg hα]
   refine mul_le_mul_of_nonneg_left ?_ hα
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
+  exact norm_integral_le_of_ae_norm_le (μ := μ) (ae_of_all _ fun z =>
     (Real.norm_eq_abs _).trans_le (abs_integral_tilted_kernel_le ψ z x fun t => hu t x))
 
 /-- The difference of two values of `U`, for any two maps `θ₁`, `θ₂` and any two tilts, is `α` times

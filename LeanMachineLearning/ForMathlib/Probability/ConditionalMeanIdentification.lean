@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.L2Space
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
@@ -131,8 +132,7 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasura
           ring
   have hint : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P :=
     (hB.sub (MemLp.of_bound haR M hbd)).integrable_sq
-  have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
-  exact hae.mono fun ω hω => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
+  exact (integral_sub_sq_nonpos_iff hint).1 hzero.le
 
 /-- **Identifying a conditional mean in `L²`, by integrals over the law of `R`.** This is
 `ae_eq_comp_of_forall_integral_mul_eq` with the right-hand sides written as integrals over the law

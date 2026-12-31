@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.ColumnRatioLogLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.ColumnRatioLogLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTelescoping
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 
 /-!
 # Free energy of the assignment problem (Talagrand, Theorem 7.1.4)

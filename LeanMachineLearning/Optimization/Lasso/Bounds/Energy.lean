@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Definitions
-public import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
+import LeanMachineLearning.Optimization.Lasso.Definitions
+import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
+public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+public import LeanMachineLearning.Optimization.Lasso.Dynamic
+import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 
 /-!
 # Energy bounds for positive Lasso dynamics

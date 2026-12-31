@@ -5,7 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ProdAddSumInv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ProdAddSumInv
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Optimal architectures for the replica learning curves of linear networks

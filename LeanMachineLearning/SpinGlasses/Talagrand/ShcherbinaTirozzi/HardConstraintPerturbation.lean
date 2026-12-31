@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintRepair
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintRepair
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Hard constraints after a small change of the disorder

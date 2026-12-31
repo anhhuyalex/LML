@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
+import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.LocallyConvex.Separation
 public import Mathlib.Analysis.Normed.Module.HahnBanach
+public import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # Exponential convergence to consensus

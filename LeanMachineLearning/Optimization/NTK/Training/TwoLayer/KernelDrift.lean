@@ -5,8 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
 
 /-!
 # Two-layer network: sharp kernel drift from average neuron moments

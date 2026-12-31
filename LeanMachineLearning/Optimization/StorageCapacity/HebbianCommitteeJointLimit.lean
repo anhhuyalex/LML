@@ -620,7 +620,7 @@ private lemma tendsto_sqrt_pi_mul_centralBinom :
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div,
     exp_zero] at h
   refine h.congr fun n => ?_
-  have hmass : Bin(ℤ, 2 * n, ⟨1 / 2, by norm_num, by norm_num⟩).real {(n : ℤ) + 0} =
+  have hmass : Bin(ℤ, 2 * n, unitInterval.half).real {(n : ℤ) + 0} =
       (n.centralBinom : ℝ) / 4 ^ n := by
     have hpow : (1 / 2 : ℝ) ^ n * (1 - 1 / 2) ^ (2 * n - n) = 1 / 4 ^ n := by
       rw [show 2 * n - n = n by omega, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← mul_pow]

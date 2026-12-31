@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.PropagationOfChaos
+import LeanMachineLearning.ForMathlib.Dynamics.MeanField.PropagationOfChaos
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.Flow
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.KacChaos
 
 /-!
 # Propagation of chaos for drifts which depend on time

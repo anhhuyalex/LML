@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.PaleyZygmund
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The Paley--Zygmund inequality and the truncated mean
@@ -26,6 +29,27 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
+omit [IsProbabilityMeasure P] in
+/-- **The second moment method**: `(E X)² ≤ P(X ≠ 0) E X²` for `X` in `L²` of a finite measure. -/
+theorem sq_integral_le_measureReal_ne_zero_mul_integral_sq [IsFiniteMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) :
+    (∫ ω, X ω ∂P) ^ 2 ≤ P.real {ω | X ω ≠ 0} * ∫ ω, X ω ^ 2 ∂P := by
+  have hS : NullMeasurableSet {ω | X ω ≠ 0} P :=
+    (nullMeasurableSet_eq_fun hX.aestronglyMeasurable.aemeasurable aemeasurable_const).compl
+  set S := {ω | X ω ≠ 0} with hSdef
+  have h1 : MemLp (S.indicator fun _ => (1 : ℝ)) 2 P :=
+    (memLp_top_of_bound (aestronglyMeasurable_const.indicator₀ hS) 1
+      (.of_forall fun ω => by
+        by_cases h : ω ∈ S <;> simp [h])).mono_exponent le_top
+  have h := sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq h1 hX
+  have e1 (ω : Ω) : inner ℝ (S.indicator (fun _ => (1 : ℝ)) ω) (X ω) = X ω := by
+    by_cases h : X ω = 0 <;> simp [hSdef, h]
+  have e2 (ω : Ω) : ‖S.indicator (fun _ => (1 : ℝ)) ω‖ ^ 2 = S.indicator (fun _ => 1) ω := by
+    by_cases h : ω ∈ S <;> simp [h]
+  simp only [e1, e2] at h
+  rw [integral_indicator₀ hS, setIntegral_const, smul_eq_mul, mul_one] at h
+  simpa using h
+
 /-- **Paley--Zygmund inequality (Talagrand (A.80)).** For an almost everywhere nonnegative `X`
 in `L²`, `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`. -/
 theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
@@ -41,6 +65,33 @@ theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
       linarith
   have h2 := mul_le_mul_of_nonneg_left hmono (integral_nonneg (μ := P) fun ω => sq_nonneg (X ω))
   linarith only [h, h2]
+
+/-- **The Paley-Zygmund inequality for a symmetric random variable**: if `X` and `-X` have the same
+law, then `(1 - θ)² (E X²)² ≤ 2 E X⁴ P(X > √(θ E X²))` for `0 ≤ θ ≤ 1`. -/
+theorem one_sub_sq_mul_sq_integral_sq_le_of_identDistrib_neg {X : Ω → ℝ} (hX : MemLp X 4 P)
+    (hsymm : IdentDistrib X (fun ω => -X ω) P P) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    (1 - θ) ^ 2 * (∫ ω, X ω ^ 2 ∂P) ^ 2 ≤
+      2 * (∫ ω, X ω ^ 4 ∂P) * P.real {ω | √(θ * ∫ ω', X ω' ^ 2 ∂P) < X ω} := by
+  have hX2 : MemLp (fun ω => X ω ^ 2) 2 P := by
+    refine (memLp_two_iff_integrable_sq (hX.aestronglyMeasurable.pow 2)).2 ?_
+    refine (MemLp.integrable_norm_pow (p := 4) hX (by norm_num)).congr (ae_of_all _ fun ω => ?_)
+    simp only [Real.norm_eq_abs, Pi.pow_apply, ← pow_mul]
+    exact Even.pow_abs (n := 4) (by decide) (X ω)
+  have hPZ := TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt
+    (ae_of_all _ fun ω => sq_nonneg (X ω)) hX2 measure_univ.le hθ0 hθ1
+  simp only [← pow_mul] at hPZ
+  set m := ∫ ω, X ω ^ 2 ∂P
+  have hneg : P.real {ω | √(θ * m) < X ω} = P.real {ω | √(θ * m) < -X ω} :=
+    congrArg ENNReal.toReal (hsymm.measure_mem_eq (measurableSet_Ioi (a := √(θ * m))))
+  have hsub : {ω | θ * m < X ω ^ 2} ⊆ {ω | √(θ * m) < X ω} ∪ {ω | √(θ * m) < -X ω} :=
+    fun ω (hω : θ * m < X ω ^ 2) => by
+      have h := Real.sqrt_lt_sqrt (mul_nonneg hθ0 (integral_nonneg fun ω => sq_nonneg _)) hω
+      rw [Real.sqrt_sq_eq_abs] at h
+      exact lt_abs.1 h
+  have h1 := (measureReal_mono (μ := P) hsub).trans (measureReal_union_le _ _)
+  rw [← hneg, ← two_mul] at h1
+  have h4 : 0 ≤ ∫ ω, X ω ^ 4 ∂P := integral_nonneg fun ω => by positivity
+  linarith [mul_le_mul_of_nonneg_left h1 h4]
 
 /-- **Truncated mean from the second moment method.** If `X ∈ L²` is a.e. nonnegative with
 `E X² ≤ C (E X)²`, then for every `d ≥ 0`, `E min d X ≥ min d (E X / 2) / (4 C)`. No sign

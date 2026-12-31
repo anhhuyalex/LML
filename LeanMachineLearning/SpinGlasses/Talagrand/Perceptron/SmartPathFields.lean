@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
 /-!
 # Constant variance along the perceptron smart path
@@ -29,7 +32,7 @@ theorem sum_sq_perceptron_smart_path_coefficients {N : ℕ} {t : ℝ} (ht : t �
       (Real.sqrt (t / (N + 1)) * ((ε : ℤ) : ℝ)) ^ 2 +
       Real.sqrt ((1 - t) / (N + 1)) ^ 2 = 1 := by
   have hN : (0 : ℝ) < N + 1 := by positivity
-  simp only [mul_pow, Int.units_cast_sq, mul_one, Finset.sum_const, Finset.card_univ,
+  simp only [mul_pow, Int.cast_units_sq, mul_one, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   rw [Real.sq_sqrt (div_nonneg ht.1 hN.le),
     Real.sq_sqrt (div_nonneg (sub_nonneg.mpr ht.2) hN.le), inv_pow,

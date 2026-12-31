@@ -9,7 +9,7 @@ import hashlib
 import importlib.metadata
 import json
 
-from .reader import authored, decode, require
+from .reader import authored, decode, in_library, require
 
 
 def input_digest(path):
@@ -64,8 +64,12 @@ def load_dataset(path, project, revision):
 
     files = {}
 
+    def authored_here(decl):
+        """In LML itself. A dataset with further roots (Statlib) marks theirs as project too."""
+        return decl.is_project and in_library(decl.module, library["root"])
+
     def compiler_helper(decl):
-        if not decl.is_project:
+        if not authored_here(decl):
             return False
         source = source_record(decl)
         if source is None:
@@ -102,7 +106,7 @@ def load_dataset(path, project, revision):
     declarations = [{"name": decl.name, "moduleName": decl.module, "kind": decl.kind,
                      "deps": references(decl), "source": source_record(decl),
                      "deprecated": decl.name in deprecated_names}
-                    for decl in ds.decls if decl.is_project]
+                    for decl in ds.decls if authored_here(decl)]
     require(declarations, "No project declarations in dataset")
     data = {"rootPrefix": library["root"], "decls": declarations,
             "_format": "ltb-dataset/2"}

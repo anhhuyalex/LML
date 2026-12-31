@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.GaussianField
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Interpolation
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
 /-!
 # The fixed-point map of (1.372)--(1.373) and its contraction estimate

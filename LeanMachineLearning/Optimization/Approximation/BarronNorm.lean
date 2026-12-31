@@ -20,6 +20,8 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Probability.Distributions.Chi.Gaussian
+public import LeanMachineLearning.Optimization.Renormalization.Activation
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Barron norm and the Fourier representation theorem

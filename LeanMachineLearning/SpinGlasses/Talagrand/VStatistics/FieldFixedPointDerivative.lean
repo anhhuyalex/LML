@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The derivative of the fixed point of Lemma 5.4.2 (5.67)-(5.68)
@@ -131,7 +134,7 @@ theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ]
   have hD' : 0 ≤ D' := (abs_nonneg _).trans (hW x x)
   rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hγ x).deriv, abs_mul]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg α)
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
+  exact norm_integral_le_of_ae_norm_le (μ := μ) (ae_of_all _ fun z =>
     norm_integral_le_of_forall_norm_le (ρ := ν.tilted fun ξ => γ (θ (z, ξ)))
       (Y := fun ξ => W (θ (z, ξ)) x) hD' fun ξ => hW _ x)
 

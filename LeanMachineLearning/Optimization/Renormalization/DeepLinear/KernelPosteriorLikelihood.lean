@@ -5,12 +5,14 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ParticipationRatio
-public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ParticipationRatio
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import TauCeti.Analysis.Matrix.MeasurableSpace
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # The mean top kernel of a Bayesian deep linear network at large width

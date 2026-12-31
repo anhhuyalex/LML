@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.AEEqOfLIntegral

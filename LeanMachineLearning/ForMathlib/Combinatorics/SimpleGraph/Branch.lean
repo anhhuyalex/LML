@@ -22,6 +22,8 @@ the same values from every initialization after finitely many parallel sweeps.
 ## Main results
 
 * `SimpleGraph.IsAcyclic.insert_biUnion_branch`: the recursive decomposition of a branch;
+* `SimpleGraph.IsTree.sum_card_branch_add_one`, `SimpleGraph.IsTree.card_branch_add_card_branch`:
+  the sizes of the branches at a vertex, and on the two sides of an edge;
 * `SimpleGraph.IsAcyclic.filter_edgeFinset_insert_biUnion_branch`: the edges inside it;
 * `SimpleGraph.IsAcyclic.iterate_messagePassing_eq`: parallel message passing stabilizes;
 * `SimpleGraph.IsAcyclic.existsUnique_isFixedPt_messagePassing`: it has one fixed point.
@@ -155,6 +157,63 @@ theorem IsTree.insert_biUnion_branch (hG : G.IsTree) (i : V) :
   refine eq_univ_of_forall fun v => ?_
   simp only [mem_insert, mem_biUnion, mem_neighborFinset]
   exact eq_or_mem_branch_of_reachable le_rfl (hG.connected.preconnected i v)
+
+omit [DecidableEq V] [DecidableRel G.Adj] in
+/-- The two branches of an edge of a forest are disjoint. -/
+theorem IsAcyclic.disjoint_branch (hG : G.IsAcyclic) (h : G.Adj i j) :
+    Disjoint (G.branch i j) (G.branch j i) := by
+  classical
+  rw [← hG.insert_biUnion_branch i j, disjoint_insert_left, disjoint_biUnion_left]
+  refine ⟨hG.notMem_branch h.symm, fun k hk => ?_⟩
+  have hk' := mem_erase.1 hk
+  exact hG.pairwiseDisjoint_branch (i := i) (T := G.neighborFinset i)
+    (fun k hk => (mem_neighborFinset ..).1 hk) hk'.2 ((mem_neighborFinset ..).2 h) hk'.1
+
+omit [DecidableRel G.Adj] in
+/-- The two branches of an edge of a tree cover the tree. -/
+theorem IsTree.branch_union_branch (hG : G.IsTree) (h : G.Adj i j) :
+    G.branch i j ∪ G.branch j i = univ := by
+  classical
+  have hN : (G.neighborFinset i).biUnion (fun k => G.branch k i) = G.branch j i ∪
+      ((G.neighborFinset i).erase j).biUnion fun k => G.branch k i := by
+    conv_lhs => rw [← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i),
+      biUnion_insert]
+  rw [← hG.isAcyclic.insert_biUnion_branch i j, insert_union, union_comm, ← hN]
+  exact hG.insert_biUnion_branch i
+
+omit [DecidableEq V] [DecidableRel G.Adj] in
+/-- The sizes of the two branches of an edge of a tree add up to the number of vertices. -/
+theorem IsTree.card_branch_add_card_branch (hG : G.IsTree) (h : G.Adj i j) :
+    (G.branch i j).card + (G.branch j i).card = Fintype.card V := by
+  classical
+  rw [← card_union_of_disjoint (hG.isAcyclic.disjoint_branch h), hG.branch_union_branch h,
+    card_univ]
+
+omit [DecidableEq V] in
+/-- The branches at the neighbours of a vertex of a tree contain every other vertex once. -/
+theorem IsTree.sum_card_branch_add_one (hG : G.IsTree) (i : V) :
+    ∑ k ∈ G.neighborFinset i, (G.branch k i).card + 1 = Fintype.card V := by
+  classical
+  have hT : ∀ k ∈ G.neighborFinset i, G.Adj i k := fun k hk => (mem_neighborFinset ..).1 hk
+  have hi : i ∉ (G.neighborFinset i).biUnion fun k => G.branch k i := by
+    rw [mem_biUnion]
+    exact fun ⟨k, hk, h⟩ => hG.isAcyclic.notMem_branch (hT k hk).symm h
+  rw [← card_biUnion (hG.isAcyclic.pairwiseDisjoint_branch hT), ← card_insert_of_notMem hi,
+    hG.insert_biUnion_branch, card_univ]
+
+omit [DecidableEq V] in
+/-- The branch at a leaf is the leaf. -/
+theorem IsTree.card_branch_of_degree_eq_one (hG : G.IsTree) (h : G.Adj i j)
+    (hi : G.degree i = 1) : (G.branch i j).card = 1 := by
+  have hN : G.neighborFinset i = {j} := by
+    obtain ⟨k, hk⟩ := card_eq_one.1 ((G.card_neighborFinset_eq_degree i).trans hi)
+    have : j ∈ G.neighborFinset i := (mem_neighborFinset ..).2 h
+    rw [hk, mem_singleton] at this
+    rw [hk, this]
+  have h1 := hG.sum_card_branch_add_one i
+  have h2 := hG.card_branch_add_card_branch h
+  rw [hN, sum_singleton] at h1
+  omega
 
 /-- **The edges inside a root and some of its branches** are the edges from the root to the chosen
 neighbours and the edges inside each branch. -/

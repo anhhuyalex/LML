@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -13,8 +13,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 For an activation `φ` with `|φ|, |φ'|, |φ''| ≤ B`, the second moment `E φ(h_p) φ(h_q)` of a
 centred Gaussian vector `h` with covariance `S` is Lipschitz in the entries `S_pq`, `S_pp` and
-`S_qq` of `S`. This is `abs_integral_comp_mul_comp_sub_le` read on the covariance matrix, through the
-square root.
+`S_qq` of `S`. This is `abs_integral_comp_mul_comp_sub_le` read on the covariance matrix, through
+the square root.
 
 ## Main results
 
@@ -52,8 +52,8 @@ private lemma exists_rows_integral_multivariateGaussian {S : Matrix A A ℝ} (hS
   refine ⟨fun l => M l,
     dotProduct_row_of_mul_self hsym (CFC.sqrt_mul_sqrt_self S hS.nonneg), fun F hF => ?_⟩
   rw [multivariateGaussian, ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
-  erw [integral_map (by fun_prop)
-    (Continuous.aestronglyMeasurable (hF.comp (continuous_pi fun a => by fun_prop)))]
+  refine (integral_map (by fun_prop)
+    (Continuous.aestronglyMeasurable (hF.comp (continuous_pi fun a => by fun_prop)))).trans ?_
   refine integral_congr_ae (.of_forall fun ξ => ?_)
   simp only [Function.comp_apply, zero_add]
   rfl

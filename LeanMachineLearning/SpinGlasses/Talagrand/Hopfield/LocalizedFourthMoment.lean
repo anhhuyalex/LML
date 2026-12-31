@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # Fourth moments for the localized Gibbs measure

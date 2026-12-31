@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 
 /-!
 # The free energy `p_N(γ)` of the diluted model and its derivative (Talagrand's Lemma 6.4.11)

@@ -5,8 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import TauCeti.Analysis.Real.Sqrt
+public import Aesop.BuiltinRules
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Hanen's theorem as a limit, and the moments of the limit law (Talagrand, Eq. (1.329)-(1.330))
@@ -68,7 +75,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
       rw [hsq hM.le, hsq hv0, show k / 2 = p by omega, div_pow]
       field_simp
     · have ha : ∫ x : ℝ, x ^ k ∂gaussianReal 0 1 = 0 := by
-        rw [hp, Renormalization.integral_pow_gaussianReal_odd]
+        rw [hp, integral_pow_gaussianReal_odd]
       simp [ha]
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_)
@@ -79,7 +86,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
   simp only [Nat.cast_succ, add_assoc, one_add_one_eq_two] at hb
   rw [mul_comm ((n : ℝ) + 2), ← div_div, ← hv] at hb
   have hden' : ((n : ℝ) + 2) ^ (((k + 1 : ℕ) : ℝ) / 2) = √((n : ℝ) + 2) ^ k * √((n : ℝ) + 2) := by
-    rw [← Real.sqrt_pow_eq_rpow_div_two hM.le, Real.sqrt_pow hM.le, pow_succ]
+    rw [← Real.sqrt_pow_eq_rpow hM.le, Real.sqrt_pow hM.le, pow_succ]
   rw [← hmain ((n : ℝ) + 2) hM, ← mul_sub, norm_mul, Real.norm_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
   push_cast at hden' ⊢

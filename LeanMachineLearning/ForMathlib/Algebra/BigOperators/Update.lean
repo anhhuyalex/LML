@@ -17,6 +17,7 @@ Let `x : ∀ j, F j` be a family, and replace its member `x i` by `y`. Then a pr
 
 * `Finset.prod_apply_update`, `Finset.sum_apply_update`: the factor of the index `i ∈ s` is
   `g i y`, and the other factors do not change.
+* `Finset.sum_sub_sum_apply_update`: the change of a sum.
 * `Finset.prod_erase_apply_update`, `Finset.sum_erase_apply_update`: the product over the other
   indices does not change.
 * `Finset.sum_apply_update_update_sub`: a sum over the columns of an array after a change of one
@@ -44,6 +45,12 @@ and of the unchanged factors. -/
 theorem prod_apply_update (hi : i ∈ s) (g : ∀ j, F j → M) (x : ∀ j, F j) (y : F i) :
     ∏ j ∈ s, g j (Function.update x i y j) = g i y * ∏ j ∈ s.erase i, g j (x j) := by
   rw [← mul_prod_erase s _ hi, Function.update_self, prod_erase_apply_update]
+
+/-- If one coordinate is replaced, then a sum over `s` changes by the difference of one term. -/
+theorem sum_sub_sum_apply_update {M : Type*} [AddCommGroup M] (hi : i ∈ s) (g : ∀ j, F j → M)
+    (x : ∀ j, F j) (y : F i) :
+    ∑ j ∈ s, g j (x j) - ∑ j ∈ s, g j (Function.update x i y j) = g i (x i) - g i y := by
+  rw [sum_apply_update hi, ← add_sum_erase s (fun j => g j (x j)) hi, add_sub_add_right_eq_sub]
 
 /-- **Changing one entry of an array.** Let `σ i l` be an array and `E` a function of its columns.
 If the entry `σ i l` is `x` in one array and `y` in the other, the sums of `E` over the columns

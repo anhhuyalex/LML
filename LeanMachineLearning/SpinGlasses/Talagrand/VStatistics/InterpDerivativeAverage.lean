@@ -5,14 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeFixedSpinLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeFixedSpinLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSmallCount
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairTerm
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 
 /-!
 # Corollary 5.5.3 for the interpolating system: averaging over the external field
@@ -71,7 +80,7 @@ theorem deriv_interpAvg_eq_integral_integral {N M : ℕ} {R : Type*} [Fintype R]
             ∂(smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
               gaussianReal 0 1) v)) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)
         ∂(Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
-  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨Cf, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   obtain ⟨Φ, hΦ, hA, hint, -, hdiff, hK⟩ := exists_extAvg_eq_integral hV hs q r v f hCf
   simp_rw [hA]
   rw [(hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv]
@@ -102,7 +111,7 @@ theorem integral_interpEff_prod_eq_integral_integral {R : Type*} [Fintype R]
         ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted
           (smartPathFieldEnergy interpEff[M, V, q, s, z] t ω))
         ∂(smartPathDisorder Pold v) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite g
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |g x|
   have hint : Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) =>
       ∫ σ : R → SmartPathState N M, g (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted
@@ -213,8 +222,8 @@ theorem abs_integral_le_sqrt_interpAvg_of_forall_extSpin {R₁ R₂ : Type*} [Fi
       A * √(𝔼ₑ⟨g₁ (fun i => (τ i).1)⟩[τ; N, M, R₁, V, q, r, s, v, t]) *
         √(𝔼ₑ⟨g₂ (fun i => (τ i).1)⟩[τ; N, M, R₂, V, q, r, s, v, t]) +
       A' * √(𝔼ₑ⟨g₁ (fun i => (τ i).1)⟩[τ; N, M, R₁, V, q, r, s, v, t]) := by
-  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite g₁
-  obtain ⟨C₂, hC₂⟩ := exists_abs_le_of_finite g₂
+  obtain ⟨C₁, hC₁⟩ := Finite.exists_le fun x ↦ |g₁ x|
+  obtain ⟨C₂, hC₂⟩ := Finite.exists_le fun x ↦ |g₂ x|
   have hle₁ (z' : Fin (N + 1) → ℝ) := integral_interpEff_prod_le hV hs
     (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) q t
     (P := (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>

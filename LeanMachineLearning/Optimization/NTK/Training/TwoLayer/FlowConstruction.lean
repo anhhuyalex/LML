@@ -5,8 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.PredictionLimits
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.PredictionLimits
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.InitializationEvents
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.FiniteHorizon
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
 
 /-!
 # Two-layer network: construction of the gradient-flow family

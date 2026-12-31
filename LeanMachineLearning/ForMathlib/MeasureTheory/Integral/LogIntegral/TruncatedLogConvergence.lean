@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # From a truncated logarithm in the mean to a random variable in probability
@@ -20,6 +23,8 @@ limit above `-κ` shows that it is not active.
 
 * `Real.mem_Ioo_exp_of_abs_inv_mul_log_max_sub_lt`: the bounds for one number.
 * `MeasureTheory.tendsto_measureReal_notMem_Icc_exp`: the bounds in probability.
+* `Real.abs_log_max_exp_sub_le`: the effect of the truncation level.
+* `MeasureTheory.tendsto_integral_log_exp_neg_add`: the limit of a large penalty.
 -/
 
 @[expose] public section
@@ -38,7 +43,50 @@ theorem Real.mem_Ioo_exp_of_abs_inv_mul_log_max_sub_lt {a κ ℓ δ p : ℝ} (ha
     (le_max_right _ _).trans_lt h.1⟩
   nlinarith
 
+/-- The truncation level `b` changes `log (max (exp b) p)` by at most the change of `b`. -/
+theorem Real.abs_log_max_exp_sub_le {b b' p : ℝ} (hb : b' ≤ b) :
+    |Real.log (max (Real.exp b) p) - Real.log (max (Real.exp b') p)| ≤ b - b' := by
+  have h0 (b : ℝ) : 0 < max (Real.exp b) p := lt_max_of_lt_left (Real.exp_pos b)
+  rw [abs_of_nonneg (sub_nonneg.2 (Real.log_le_log (h0 b')
+    (max_le_max_right p (Real.exp_le_exp.2 hb)))), sub_le_iff_le_add, ← Real.log_exp (b - b'),
+    ← Real.log_mul (Real.exp_pos _).ne' (h0 b').ne']
+  refine Real.log_le_log (h0 b) (max_le ?_ ?_)
+  · rw [← sub_add_cancel b b', Real.exp_add, add_sub_cancel_right]
+    exact mul_le_mul_of_nonneg_left (le_max_left _ _) (Real.exp_pos _).le
+  · exact (le_max_right _ _).trans (le_mul_of_one_le_left (h0 b').le
+      (Real.one_le_exp (sub_nonneg.2 hb)))
+
 namespace MeasureTheory
+
+/-- **The limit of a large penalty.** For almost everywhere `0 < P ≤ 1` with `log P` integrable, the
+integrals of `log (exp (-β) + (1 - exp (-β)) P)` converge to the integral of `log P` for
+`β → ∞`. The measure is arbitrary. -/
+theorem tendsto_integral_log_exp_neg_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {P : Ω → ℝ} (h0 : ∀ᵐ z ∂μ, 0 < P z) (h1 : ∀ᵐ z ∂μ, P z ≤ 1)
+    (hi : Integrable (fun z => Real.log (P z)) μ) :
+    Tendsto (fun β : ℝ => ∫ z, Real.log (Real.exp (-β) + (1 - Real.exp (-β)) * P z) ∂μ) atTop
+      (𝓝 (∫ z, Real.log (P z) ∂μ)) := by
+  have hP : AEMeasurable P μ := (Real.measurable_exp.comp_aemeasurable hi.aemeasurable).congr
+    (h0.mono fun z hz => Real.exp_log hz)
+  refine tendsto_integral_filter_of_dominated_convergence (fun z => ‖Real.log (P z)‖)
+    (.of_forall fun β =>
+      ((hP.const_mul _).const_add _).log.aestronglyMeasurable) ?_ hi.norm (h0.mono fun z h0 => ?_)
+  · filter_upwards [eventually_ge_atTop 0] with β hβ
+    filter_upwards [h0, h1] with z h0 h1
+    have hb : Real.exp (-β) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 hβ)
+    have hb0 := Real.exp_pos (-β)
+    have h2 : P z ≤ Real.exp (-β) + (1 - Real.exp (-β)) * P z := by
+      nlinarith [mul_nonneg hb0.le (sub_nonneg.2 h1)]
+    have h3 : Real.exp (-β) + (1 - Real.exp (-β)) * P z ≤ 1 := by
+      nlinarith [mul_nonneg (sub_nonneg.2 hb) (sub_nonneg.2 h1)]
+    rw [Real.norm_of_nonpos (Real.log_nonpos (h0.le.trans h2) h3),
+      Real.norm_of_nonpos (Real.log_nonpos h0.le h1)]
+    exact neg_le_neg (Real.log_le_log h0 h2)
+  · have hb : Tendsto (fun β : ℝ => Real.exp (-β)) atTop (𝓝 0) :=
+      Real.tendsto_exp_neg_atTop_nhds_zero
+    have h := (hb.add ((hb.const_sub 1).mul_const (P z))).log (x := 0 + (1 - 0) * P z)
+      (by simpa using h0.ne')
+    simpa using h
 
 /-- **From a truncated logarithm in the mean to bounds in probability.** If
 `(a i)⁻¹ log (max (exp (-κ a i)) (Z i))` converges in mean to a number `ℓ > -κ`, then the

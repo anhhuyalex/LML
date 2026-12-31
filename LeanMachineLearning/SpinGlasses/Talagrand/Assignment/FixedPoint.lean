@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
@@ -14,6 +14,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 
 /-!
 # Fixed point and convergence of cavity laws (Talagrand, Section 7.6 and Theorem 7.1.2)

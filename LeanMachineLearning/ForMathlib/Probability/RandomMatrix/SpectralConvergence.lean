@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 
 /-!
 # From the trace of the resolvent to the distribution of the eigenvalues
@@ -35,7 +40,7 @@ the resolvent of the random Hermitian matrices `W k` converges in `L¹` to the S
 `ρ` at every point of the upper half plane, then `E |∫ f dμ_k - ∫ f dρ| → 0` for every bounded
 continuous `f`, where `μ_k` is the uniform distribution on the eigenvalues of `W k`. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} {l : Filter K}
-    [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+    {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
     {Ω : K → Type*} [∀ k, MeasurableSpace (Ω k)] {P : (k : K) → Measure (Ω k)}
     [∀ k, IsProbabilityMeasure (P k)] {W : (k : K) → Ω k → Matrix (n k) (n k) ℂ}
     (hW : ∀ k ω, (W k ω).IsHermitian) (hWm : ∀ k i j, Measurable fun ω => W k ω i j)

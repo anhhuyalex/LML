@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Depth.Basic
+import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.Products
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Data.Sym.Card
+import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -39,8 +39,10 @@ notes (Telgarsky 2021), following Yarotsky (2016) and Schmidt-Hieber (2017).
   Lemma 5.5.
 * `taylorPolynomial_error` : the Taylor bound in the proof of Theorem 5.4, for the degree r - 1. The
   notes have the degree r, see `taylor_degree_source_counterexample`.
-* `sobolevBallApprox` : Theorem 5.4 with explicit constants, which differ from those of the notes.
-* `sobolevBallApprox_optimalSize` : error ε with O(log(1/ε)) layers and O(ε^{−d/r} log(1/ε)) nodes.
+* `exists_mlp_abs_eval_sub_le_of_mem_sobolevBall` : Theorem 5.4 with explicit constants, which
+  differ from those of the notes.
+* `exists_mlp_optimalSize_of_mem_sobolevBall` : error ε with O(log(1/ε)) layers and
+  O(ε^{−d/r} log(1/ε)) nodes.
 
 -/
 
@@ -68,36 +70,18 @@ noncomputable def numMultiIndices (d r : ℕ) : ℕ :=
 lemma numMultiIndices_def (d r : ℕ) : numMultiIndices d r = #{α ∈ Fintype.piFinset
     fun _ : Fin d => range (r + 1) | ∑ i, α i ≤ r} := (rfl)
 
-/-- The multi-indices of degree at most `r` in `d` variables correspond to those of degree exactly
-`r` in `d + 1` variables: the remaining degree `r - ∑ α i` is the exponent of the additional
-variable. -/
-lemma numMultiIndices_eq_card_piAntidiag (d r : ℕ) :
-    numMultiIndices d r = #(piAntidiag (univ : Finset (Fin (d + 1))) r) := by
-  refine Finset.card_nbij' (fun α => Fin.cons (r - ∑ i, α i) α) Fin.tail (fun α hα => ?_)
-    (fun β hβ => ?_) (fun α _ => Fin.tail_cons _ _) fun β hβ => ?_
-  · have hα := (Finset.mem_filter.1 hα).2
-    simp only [mem_coe, mem_piAntidiag, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    exact ⟨Nat.sub_add_cancel hα, by simp⟩
-  · have hβ := (mem_piAntidiag.1 hβ).1
-    rw [Fin.sum_univ_succ] at hβ
-    have hle (i : Fin d) : β i.succ ≤ ∑ i : Fin d, β i.succ :=
-      Finset.single_le_sum (f := fun i : Fin d => β i.succ) (fun _ _ => Nat.zero_le _)
-        (mem_univ i)
-    simp only [mem_coe, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, Fin.tail]
-    exact ⟨fun i => by have := hle i; omega, by omega⟩
-  · have hβ := (mem_piAntidiag.1 hβ).1
-    rw [Fin.sum_univ_succ] at hβ
-    have h0 : r - ∑ i, Fin.tail β i = β 0 := by simp only [Fin.tail]; omega
-    simp only [h0, Fin.cons_self_tail]
-
 /-- There are `C(d + r, r)` monomials of degree at most `r` in `d` variables. -/
 theorem numMultiIndices_eq_choose (d r : ℕ) : numMultiIndices d r = (d + r).choose r := by
-  have h : numMultiIndices d r = Fintype.card (Sym (Fin (d + 1)) r) := by
-    rw [numMultiIndices_eq_card_piAntidiag, ← map_sym_eq_piAntidiag, card_map, sym_univ]
-    exact card_univ
-  rw [h, Sym.card_sym_eq_choose, Fintype.card_fin]
-  congr 1
-  omega
+  have h : numMultiIndices d r
+      = #((range (r + 1)).biUnion (piAntidiag (univ : Finset (Fin d)))) := by
+    rw [numMultiIndices_def]
+    refine congrArg card (Finset.ext fun α => ?_)
+    simp only [Finset.mem_filter, Fintype.mem_piFinset, mem_biUnion, Finset.mem_range,
+      mem_piAntidiag, mem_univ, implies_true, and_true]
+    refine ⟨fun h => ⟨_, Nat.lt_succ_of_le h.2, rfl⟩, fun ⟨k, hk, hα⟩ => ?_⟩
+    refine ⟨fun i => ?_, hα ▸ Nat.le_of_lt_succ hk⟩
+    exact ((single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)).trans_eq hα).trans_lt hk
+  rw [h, card_biUnion_range_succ_piAntidiag, Fintype.card_fin]
 
 /-- The bound for the number of monomials that replaces the `d ^ r` in the proof of Lemma 5.4. -/
 theorem numMultiIndices_le (d r : ℕ) : numMultiIndices d r ≤ (d + 1) ^ r := by
@@ -648,8 +632,8 @@ ReLU network with `(k + 1) (d + r - 2) + 1` hidden layers and
 `(s + 1) ^ d (5 d + (1 + d + ⋯ + d ^ (r - 1)) (k + 1) (d + r - 2) (d + r + 15) / 2)` nodes whose
 error on `[0, 1]ᵈ` is at most
 `M (2 d) ^ r / (r! s ^ r) + 2 ^ d M (2 d + 1) ^ r (d + r) 4 ^ (-k)`. -/
-theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
-    (hg : g ∈ SobolevBall d r M) :
+theorem exists_mlp_abs_eval_sub_le_of_mem_sobolevBall (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ}
+    {g : (Fin d → ℝ) → ℝ} (hg : g ∈ SobolevBall d r M) :
     ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
       N.hiddenWidths.length = (k + 1) * (d + r - 2) + 1 ∧
       2 * N.hiddenWidths.sum = (s + 1) ^ d *
@@ -695,8 +679,8 @@ theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (F
   gcongr
   exact_mod_cast hcardU
 
-/-- The choice of the parameters in `sobolevBallApprox_optimalSize`: for given constants `A` and `B`
-there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
+/-- The choice of the parameters in `exists_mlp_optimalSize_of_mem_sobolevBall`: for given
+constants `A` and `B` there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
 `A / s ^ r + B 4 ^ (-k) ≤ ε`. -/
 private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
     ∃ C, 0 ≤ C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∃ s k : ℕ, 0 < s ∧
@@ -748,7 +732,7 @@ private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 �
 There is a constant `C`, depending on `d`, `r` and `M`, such that each function of the Sobolev
 ball is approximated on `[0, 1]ᵈ` with the error `ε ≤ 1 / 2` by a ReLU network with at most
 `C log (1 / ε)` hidden layers and at most `C ε ^ (-d / r) log (1 / ε)` nodes. -/
-theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
+theorem exists_mlp_optimalSize_of_mem_sobolevBall (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
     ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ g ∈ SobolevBall d r M,
       ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
         (N.hiddenWidths.length : ℝ) ≤ C * Real.log (1 / ε) ∧
@@ -760,7 +744,7 @@ theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ)
   obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = (∑ n ∈ range r, d ^ n) * ((d + r - 2) * (d + r + 15)) := ⟨_, rfl⟩
   refine ⟨C * (d + r - 2 : ℕ) + 2 + C ^ d * (10 * d + Q * C), fun ε hε hε2 g hg => ?_⟩
   obtain ⟨s, k, hs, hsC, hkC, hsk⟩ := h ε hε hε2
-  obtain ⟨N, hlen, hsum, hN⟩ := sobolevBallApprox k hs hg
+  obtain ⟨N, hlen, hsum, hN⟩ := exists_mlp_abs_eval_sub_le_of_mem_sobolevBall k hs hg
   have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
   have h2 : 2 ≤ 1 / ε := (le_div_iff₀ hε).2 (by linarith)
   have hL : 1 / 2 ≤ Real.log (1 / ε) :=

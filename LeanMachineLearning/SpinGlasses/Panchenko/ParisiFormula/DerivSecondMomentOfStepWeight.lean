@@ -6,6 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
 
 /-!
 # The second moment of the derivative for a weight function with finitely many values

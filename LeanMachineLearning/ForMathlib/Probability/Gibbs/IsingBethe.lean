@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Order.FixedPoints
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Order.FixedPoints
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Belief propagation for ferromagnetic Ising models on arbitrary graphs

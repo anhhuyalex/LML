@@ -5,11 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Section 5.5, second part: the endpoints of the smart path for the overlap observable
@@ -46,7 +59,7 @@ theorem integrable_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fin
     (P : Measure (SmartPathDisorder N M)) [IsFiniteMeasure P] (G : (R → PerceptronSpin N) → ℝ) :
     Integrable (fun ω => ∫ σ : R → SmartPathState N M, G (fun r => (σ r).1)
       ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))) P := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |G x|
   refine Integrable.of_bound (measurable_integral_pi_tilted (μ := smartPathBase N M)
     (measurable_smartPathFieldEnergy hV s)
     ((measurable_spin_only G).comp measurable_snd)).aestronglyMeasurable |C|
@@ -99,8 +112,8 @@ theorem sq_sub_le_two_mul_add_gibbsOverlapVar {u : ℝ → ℝ → ℝ} (hu : Me
       ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g p.1 i * ((τ i : ℤ) : ℝ),
         (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g p.2 i * ((τ i : ℤ) : ℝ))) (by fun_prop)).const_mul _
   refine sub_sq_le_two_mul_integral_integral_add (fun g => .of_discrete) (fun c => ?_) q q'
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun σ : Fin 2 → Fin (N + 1) → ℤˣ =>
-    ((∑ i, (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) - c) ^ 2
+  obtain ⟨C, hC⟩ := Finite.exists_le fun σ : Fin 2 → Fin (N + 1) → ℤˣ ↦
+    |((∑ i, (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) - c) ^ 2|
   exact integrable_of_measurable_bound (measurable_integral_pi_count_tilted hE
     (Θ := fun _ σ => ((∑ i, (((σ 0 i : ℤˣ) : ℤ) : ℝ) * (((σ 1 i : ℤˣ) : ℤ) : ℝ)) /
       ((N : ℝ) + 1) - c) ^ 2) fun σ => measurable_const)

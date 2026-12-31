@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import TauCeti.Probability.Concentration.SubgaussianTail
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Almost sure convergence from sub-Gaussian concentration

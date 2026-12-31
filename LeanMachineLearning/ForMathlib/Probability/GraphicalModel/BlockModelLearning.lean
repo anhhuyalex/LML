@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Combinatorics.SimpleGraph.Dart
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Learning the parameters of the stochastic block model

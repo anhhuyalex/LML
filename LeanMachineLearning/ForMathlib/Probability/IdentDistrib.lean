@@ -5,7 +5,7 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
+import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.IdentDistrib
 
 /-!

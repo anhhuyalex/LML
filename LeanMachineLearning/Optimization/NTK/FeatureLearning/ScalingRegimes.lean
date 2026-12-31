@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.FeatureLearning.Criterion
+import LeanMachineLearning.Optimization.NTK.FeatureLearning.Criterion
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Real.Sqrt
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 
 /-!
 # Feature learning: the scaling regimes and the balance condition

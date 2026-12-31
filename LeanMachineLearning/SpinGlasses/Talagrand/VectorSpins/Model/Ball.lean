@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Limit
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Limit
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Pressure
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.ReplicaAverage
 
 /-!
 # The ball model and the singular zero-spin model

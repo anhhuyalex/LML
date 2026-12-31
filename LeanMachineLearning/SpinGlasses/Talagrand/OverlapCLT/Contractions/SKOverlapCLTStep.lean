@@ -5,11 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansion
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import TauCeti.Analysis.Real.Sqrt
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 
 /-!
 # The last-site expansion of products of overlap factors (Talagrand, Eqs. (1.309)-(1.311))
@@ -127,7 +134,7 @@ private theorem inv_pow_mul_sqrt_div_pow_le {m K : ℝ} (hm : 1 ≤ m) (hK : 0 �
       √K / m ^ (((k + d : ℕ) : ℝ) / 2) := by
   have hm0 : 0 < m := one_pos.trans_le hm
   have hs : 1 ≤ √m := Real.one_le_sqrt.2 hm
-  rw [Real.sqrt_div hK, Real.sqrt_pow_nat hm0.le, Real.rpow_div_two_eq_sqrt _ hm0.le,
+  rw [Real.sqrt_div hK, Real.sqrt_pow hm0.le, Real.rpow_div_two_eq_sqrt _ hm0.le,
     Real.rpow_natCast]
   calc _ = √K / √m ^ (2 * t + (k - t)) := by
         rw [pow_add, pow_mul, Real.sq_sqrt hm0.le, inv_pow]

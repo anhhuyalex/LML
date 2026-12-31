@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Artanh
 
@@ -143,6 +143,14 @@ theorem abs_deriv_tanh_sq_le (x : ℝ) : |2 * Real.tanh x * (1 - Real.tanh x ^ 2
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_nonneg hpos]
   nlinarith
 
+/-- The smooth truncations `tanh (s a) / s` of `a` converge to `a` as `s ↓ 0`. -/
+theorem tendsto_inv_mul_tanh_mul (a : ℝ) :
+    Filter.Tendsto (fun s : ℝ => s⁻¹ * Real.tanh (s * a)) (nhdsWithin 0 (Set.Ioi 0)) (nhds a) := by
+  have h : HasDerivAt (fun s : ℝ => Real.tanh (s * a)) a 0 := by
+    simpa [Function.comp_def] using (Real.hasDerivAt_tanh_one_sub_sq (0 * a)).comp (0 : ℝ)
+      ((hasDerivAt_id (0 : ℝ)).mul_const a)
+  simpa using h.tendsto_slope_zero_right
+
 /-- `|tanh x| ≤ |x|`. -/
 theorem abs_tanh_le_abs (x : ℝ) : |Real.tanh x| ≤ |x| := by
   simpa using abs_tanh_sub_tanh_le x 0
@@ -166,6 +174,16 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
 /-- `tanh' = 1 - tanh²`. -/
 theorem deriv_tanh_eq : deriv Real.tanh = fun y => 1 - Real.tanh y ^ 2 :=
   funext fun y => (Real.hasDerivAt_tanh_one_sub_sq y).deriv
+
+/-- The second derivative `1 - tanh² x` of `log cosh` is decreasing on `[0, ∞)`. -/
+theorem antitoneOn_deriv_deriv_log_cosh :
+    AntitoneOn (deriv (deriv fun x : ℝ => Real.log (Real.cosh x))) (Ici 0) := by
+  rw [Real.deriv_log_cosh, Real.deriv_tanh_eq]
+  intro x hx y hy hxy
+  have := Real.tanh_nonneg_iff.2 hx
+  have := Real.tanh_strictMono.monotone hxy
+  dsimp only
+  gcongr
 
 /-- `tanh x ≠ 0` for `x ≠ 0`. -/
 theorem tanh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.tanh x ≠ 0 := by
@@ -211,6 +229,16 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
       exact tanh_strictMono.monotone (interior_Iic (a := x) ▸ ht).le
   simp only [hu] at key
   linarith
+
+/-- `log cosh x ≤ x tanh x`: the tangent line of `log cosh` at `x` is at most `0` at `0`. -/
+theorem log_cosh_le_mul_tanh (x : ℝ) : Real.log (Real.cosh x) ≤ x * Real.tanh x := by
+  have h := log_cosh_add_tanh_mul_sub_le_log_cosh x 0
+  simp only [Real.cosh_zero, Real.log_one] at h
+  linarith
+
+/-- `x tanh x` differs from `|x|` by at most `log 2`. -/
+theorem abs_sub_log_two_le_mul_tanh (x : ℝ) : |x| - Real.log 2 ≤ x * Real.tanh x :=
+  (abs_sub_log_two_le_log_cosh x).trans (log_cosh_le_mul_tanh x)
 
 /-- `|tanh|` is an increasing function of the absolute value. -/
 theorem abs_tanh_le_abs_tanh {x y : ℝ} : |Real.tanh x| ≤ |Real.tanh y| ↔ |x| ≤ |y| := by

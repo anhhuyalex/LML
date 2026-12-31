@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -36,8 +36,12 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
   positive random variable `Z`.
 * `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`, and its case
   `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
+* `ConvexOn.le_log_integral_exp_comp_add`: `f x ≤ log 𝔼 exp f(x + X)` for a convex continuous `f` on
+  a Banach space and an integrable `X` with mean `0`.
 * `ProbabilityTheory.mul_integral_abs_le_log_two_add_max_cgf`: the bound
   `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for `t ≥ 0`.
+* `ProbabilityTheory.mul_integral_max_zero_le_log_two_add_max_cgf`: the bound
+  `t 𝔼 X⁺ ≤ log 2 + max (cgf X μ t) 0` for `t ≥ 0`.
 * `ProbabilityTheory.cgf_add_const`: translation `cgf (X + c) μ t = cgf X μ t + t * c`.
 * `ProbabilityTheory.cgf_sandwich_of_hasSubgaussianMGF`: quadratic sandwich
   `t * 𝔼 X ≤ cgf X μ t ≤ t * 𝔼 X + c * t² / 2` for centered sub-Gaussian variables.
@@ -128,6 +132,50 @@ theorem mul_integral_abs_le_log_two_add_max_cgf [IsProbabilityMeasure μ] {t : �
   · rw [← Real.log_le_iff_le_exp hp2]
     exact le_max_right _ _
 
+/-- **The mean of the positive part is bounded by the cumulant-generating function**, for every
+random variable with one exponential moment: `t 𝔼 X⁺ ≤ log 2 + max (cgf X μ t) 0` for `t ≥ 0`. This
+is Jensen's inequality for `exp (t X⁺) ≤ 1 + exp (t X)`. -/
+theorem mul_integral_max_zero_le_log_two_add_max_cgf [IsProbabilityMeasure μ] {t : ℝ} (ht : 0 ≤ t)
+    (h : Integrable (fun ω => Real.exp (t * X ω)) μ) :
+    t * ∫ ω, max (X ω) 0 ∂μ ≤ Real.log 2 + max (cgf X μ t) 0 := by
+  have hp := mgf_pos h
+  have hK : 0 < 1 + mgf X μ t := by linarith
+  have h1 : Integrable (fun ω => (1 + Real.exp (t * X ω)) / (1 + mgf X μ t)) μ :=
+    ((integrable_const (1 : ℝ)).add h).div_const _
+  have hi : Integrable (fun ω => (1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) μ :=
+    h1.sub (integrable_const _)
+  -- the tangent of the logarithm at the mean `1 + mgf X μ t`
+  have hle (ω : Ω) : t * max (X ω) 0 ≤ Real.log (1 + mgf X μ t) +
+      ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) := by
+    have h1 := Real.add_one_le_exp (t * max (X ω) 0 - Real.log (1 + mgf X μ t))
+    rw [Real.exp_sub, Real.exp_log hK] at h1
+    have h2 : Real.exp (t * max (X ω) 0) ≤ 1 + Real.exp (t * X ω) := by
+      rcases max_cases (X ω) 0 with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
+      · exact le_add_of_nonneg_left zero_le_one
+      · simpa using (Real.exp_pos (t * X ω)).le
+    linarith [div_le_div_of_nonneg_right h2 hK.le]
+  have hint : ∫ ω, ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1) ∂μ = 0 := by
+    rw [integral_sub h1 (integrable_const _), integral_div, integral_add (integrable_const _) h]
+    have hmgf : ∫ ω, Real.exp (t * X ω) ∂μ = mgf X μ t := rfl
+    simp [hmgf, hK.ne']
+  calc t * ∫ ω, max (X ω) 0 ∂μ
+      = ∫ ω, t * max (X ω) 0 ∂μ := (integral_const_mul _ _).symm
+    _ ≤ ∫ ω, (Real.log (1 + mgf X μ t) +
+          ((1 + Real.exp (t * X ω)) / (1 + mgf X μ t) - 1)) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ => mul_nonneg ht (le_max_right _ _))
+          ((integrable_const _).add hi) (ae_of_all _ hle)
+    _ = Real.log (1 + mgf X μ t) := by
+        rw [integral_add (integrable_const _) hi, hint]
+        simp
+    _ ≤ Real.log (2 * Real.exp (max (cgf X μ t) 0)) := by
+        refine Real.log_le_log hK ?_
+        rw [two_mul]
+        refine add_le_add (Real.one_le_exp (le_max_right _ _)) ?_
+        rw [← Real.log_le_iff_le_exp hp]
+        exact le_max_left _ _
+    _ = Real.log 2 + max (cgf X μ t) 0 := by
+        rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]
+
 /-- Shift property of the cumulant-generating function: `cgf (X + c) μ t = cgf X μ t + t * c`.
 It holds for every nonzero measure (not only probability measures) once `exp (t X)` is
 integrable; for the zero measure both sides would differ. -/
@@ -195,5 +243,36 @@ theorem integral_le_log_integral_exp [IsProbabilityMeasure μ] (hA : Integrable 
     ∫ x, A x ∂μ ≤ Real.log (∫ x, Real.exp (A x) ∂μ) := by
   simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
     ProbabilityTheory.mul_integral_le_cgf hA (t := 1) (by simpa only [one_mul] using hexp)
+
+/-- **A convex function is at most its exponential smoothing.** Let `X` be an integrable variable
+with the mean `0` in a Banach space, and let `f` be convex and continuous. If `f(x + X)` and
+`exp f(x + X)` are integrable, then `f x ≤ log 𝔼 exp f(x + X)`. -/
+theorem _root_.ConvexOn.le_log_integral_exp_comp_add [IsProbabilityMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : E → ℝ}
+    (hf : ConvexOn ℝ Set.univ f) (hc : Continuous f) {X : α → E} (hX : Integrable X μ)
+    (h0 : ∫ ω, X ω ∂μ = 0) {x : E} (hi : Integrable (fun ω => f (x + X ω)) μ)
+    (he : Integrable (fun ω => Real.exp (f (x + X ω))) μ) :
+    f x ≤ Real.log (∫ ω, Real.exp (f (x + X ω)) ∂μ) := by
+  have h := hf.map_integral_le hc.continuousOn isClosed_univ (.of_forall fun _ => Set.mem_univ _)
+    ((integrable_const x).add hX) hi
+  have e : ∫ ω, (x + X ω) ∂μ = x := by simp [integral_add (integrable_const x) hX, h0]
+  exact (congrArg f e).symm.trans_le (h.trans (integral_le_log_integral_exp hi he))
+
+/-- **The gradient inequality for the log-partition function.** The mean of `g - f` under the
+Gibbs measure of `f` is at most `log ∫ e^g - log ∫ e^f`. -/
+theorem integral_tilted_sub_le_log_integral_exp_sub [NeZero μ] {f g : α → ℝ}
+    (hf : Integrable (fun x => Real.exp (f x)) μ) (hg : Integrable (fun x => Real.exp (g x)) μ)
+    (hfg : Integrable (g - f) (μ.tilted f)) :
+    ∫ x, (g - f) x ∂μ.tilted f ≤
+      Real.log (∫ x, Real.exp (g x) ∂μ) - Real.log (∫ x, Real.exp (f x) ∂μ) := by
+  have : IsProbabilityMeasure (μ.tilted f) := isProbabilityMeasure_tilted hf
+  have hexp : Integrable (fun x => Real.exp ((g - f) x)) (μ.tilted f) := by
+    rw [integrable_tilted_iff hf]
+    refine hg.congr (.of_forall fun x => ?_)
+    simp only [smul_eq_mul, Pi.sub_apply, ← Real.exp_add, add_sub_cancel]
+  refine (integral_le_log_integral_exp hfg hexp).trans_eq ?_
+  have hg0 : μ ≠ 0 := NeZero.ne μ
+  rw [integral_exp_tilted, add_sub_cancel,
+    Real.log_div (integral_exp_pos hg).ne' (integral_exp_pos hf).ne']
 
 end MeasureTheory

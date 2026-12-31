@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 
 /-!
 # Exchangeability of the resolvent of a kernel-type random matrix

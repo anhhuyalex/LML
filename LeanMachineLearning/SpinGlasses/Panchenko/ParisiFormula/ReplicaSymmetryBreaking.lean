@@ -5,15 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetricOrderParameter
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetricOrderParameter
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 
 /-!
 # Mixed `p`-spin models with a field: instability of the replica-symmetric value
@@ -68,16 +77,6 @@ theorem deriv_log_two_mul_cosh_add (h c : ℝ) :
 theorem deriv_tanh_add (h : ℝ) :
     (deriv fun x => Real.tanh (x + h)) = fun x => 1 - Real.tanh (x + h) ^ 2 :=
   funext fun x => ((Real.hasDerivAt_tanh_one_sub_sq _).comp_add_const x h).deriv
-
-/-- **Gaussian smoothing** with the weight `1` only adds half of the variance to
-`x ↦ log (2 cosh (x + h))`. -/
-theorem log_integral_exp_log_two_mul_cosh_add (h : ℝ) {s : ℝ} (hs : 0 ≤ s) :
-    (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh (x + √s * y + h)))
-      ∂gaussianReal 0 1)) = fun x => Real.log (2 * Real.cosh (x + h)) + s / 2 := by
-  funext x
-  simp only [Real.log_two_mul_cosh, add_comm (Real.log 2), add_right_comm x,
-    log_integral_exp_log_cosh_add_const_gaussianReal, Real.sq_sqrt hs]
-  ring
 
 /-- **The replica-symmetric value of a mixed `p`-spin model with a random field:** it is the value
 of the mean Parisi functional at the point mass at `q`. -/

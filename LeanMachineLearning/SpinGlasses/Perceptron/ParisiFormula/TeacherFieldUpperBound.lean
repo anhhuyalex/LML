@@ -5,11 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGibbsMass
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGibbsMass
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
 
 /-!
 # The upper bound for the free energy at a fixed overlap with a teacher
@@ -195,7 +205,8 @@ theorem eventually_integral_log_sum_mul_exp_sliceEnergy_le {r : ℕ} {ζ : ℕ �
   by_contra hnot
   obtain ⟨φ, L, t, h, b, u, H, δ, μ, Γ, p, hφ, hφ0, hL0, ht, hh, hbu, hb2, hμ, hΓ, hgg, hp, htail,
     hδ, hfr⟩ := exists_enriched_limit_of_frequently_lt hζ0 hζ1 hmono q0' hqm hql hU
-      (fun N σ y => hC _ _ _) hm₀ hS hα hM hη ((not_eventually.1 hnot).mono fun _ h => not_le.1 h)
+      (fun N σ y => hC _ _ _) hm₀ hα hM hη (((not_eventually.1 hnot).and_eventually hS).mono
+        fun _ h => ⟨h.2, not_le.1 h.1⟩)
   have hLne k : Nonempty (L k) := ⟨⟨_, hL0 k⟩⟩
   have hmass := tendsto_integral_enrichedGibbs_fst_mem_zero (L := L)
     (ρ := fun N => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) hζ0 hζ1 hmono hU

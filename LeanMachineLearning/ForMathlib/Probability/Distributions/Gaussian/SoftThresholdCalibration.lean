@@ -5,14 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
-public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
+import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import TauCeti.Probability.Cdf
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.PDF
+public import TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold
 
 /-!
 # Calibration of the threshold of the lasso

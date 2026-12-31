@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz

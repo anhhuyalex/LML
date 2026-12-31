@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClausesContinuity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClausesContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
 
 /-!
 # Continuous spins: the order parameter of the diluted SK model
@@ -209,7 +217,7 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
       (by simp [dist_eq_norm])
 
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 private theorem measurable_cavityWeight_param (hθm : Measurable (Function.uncurry θ)) (r : ℕ) :
     Measurable fun p : (ℕ → T) × (Fin r × Fin q → α) × α =>

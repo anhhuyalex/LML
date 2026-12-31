@@ -82,6 +82,12 @@ $z_1,\dots,z_n$ be independent with laws $\mu_1,\dots,\mu_n$, and let $\mathfrak
 Rademacher complexity. Then
 \[\mathbb E\sup_{t}\frac1n\sum_{i\le n}\Big(\int f_t\,d\mu_i-f_t(z_i)\Big)\le 2\,\mathbb E\,\mathfrak R(z).\]
 \end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:vanhandel:symmetrization-convex}
+Take $\Phi(x)=x$ and $f_{t,i}=-f_t/n$ in Theorem~\ref{thm:vanhandel:symmetrization-convex}, and replace
+$\sigma$ by $-\sigma$.
+\end{proof}
 
 \begin{theorem}[Theorem 1.2.2: the generalization bound]\label{thm:hdr:generalization}
 \lean{ProbabilityTheory.measureReal_not_forall_gap_le_le}

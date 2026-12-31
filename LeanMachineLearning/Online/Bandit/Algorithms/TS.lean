@@ -6,8 +6,10 @@ Authors: Paulo Rauber
 module
 
 public import LeanMachineLearning.Online.Bandit.BayesRegret
-public import LeanMachineLearning.SequentialLearning.AlgorithmDensityBayes
+import LeanMachineLearning.SequentialLearning.AlgorithmDensityBayes
 public import LeanMachineLearning.SequentialLearning.Algorithms.Uniform
+public import LeanMachineLearning.SequentialLearning.BayesStationaryEnv
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Thompson Sampling

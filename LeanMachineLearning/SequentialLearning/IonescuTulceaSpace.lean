@@ -6,6 +6,8 @@ Authors: Rémy Degenne, Paulo Rauber
 module
 
 public import LeanMachineLearning.SequentialLearning.Algorithm
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
 
 /-!
 # Probability space for algorithm-environment interactions

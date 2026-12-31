@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpNoise
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpNoise
 public import Mathlib.Analysis.Normed.Operator.Prod
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The log-mean-exponential over Gaussian noise
@@ -173,6 +181,16 @@ theorem log_integral_exp_log_cosh_add_const_gaussianReal (x δ c : ℝ) :
   rw [logMeanExp_one] at h
   simp only [Real.exp_add, integral_mul_const]
   rw [Real.log_mul (integral_exp_pos hL).ne' (Real.exp_pos c).ne', h, Real.log_exp]
+
+/-- **Gaussian smoothing** with the weight `1` only adds half of the variance to
+`x ↦ log (2 cosh (x + h))`. -/
+theorem log_integral_exp_log_two_mul_cosh_add (h : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    (fun x => Real.log (∫ y, Real.exp (Real.log (2 * Real.cosh (x + √s * y + h)))
+      ∂gaussianReal 0 1)) = fun x => Real.log (2 * Real.cosh (x + h)) + s / 2 := by
+  funext x
+  simp only [Real.log_two_mul_cosh, add_comm (Real.log 2), add_right_comm x,
+    log_integral_exp_log_cosh_add_const_gaussianReal, Real.sq_sqrt hs]
+  ring
 
 section Derivatives
 

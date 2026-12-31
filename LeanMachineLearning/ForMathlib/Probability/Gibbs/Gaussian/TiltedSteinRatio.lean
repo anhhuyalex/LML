@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
 public import TauCeti.Data.Finset.Option
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Gaussian integration by parts for replica averages with potential energy
@@ -115,7 +123,7 @@ private theorem integrable_mul_comp_label [Fintype R] (hπ : Measurable π)
     Integrable (fun σ => F σ * v (π (σ j).1)) (Measure.pi fun _ => μ) :=
   hF.mul_bdd ((measurable_of_finite v).comp (hπ.comp (measurable_fst.comp
     (measurable_pi_apply j)))).aestronglyMeasurable
-      (ae_of_all _ fun _ => (exists_abs_le_of_finite v).choose_spec _)
+      (ae_of_all _ fun _ => (Finite.exists_le fun x ↦ |v x|).choose_spec _)
 
 /-- An integrable function of the old states, times a function of the label and an auxiliary
 Gaussian coordinate of the replica `i`, is integrable. -/
@@ -206,7 +214,7 @@ theorem stein_tilted_replica_ratio_mul_comp_log :
     (fun k q => Prod.ext rfl (Function.update_eq_self k q.2)) (S := fun w q => S[w, q]) hSm
     (a := fun k q => α_sh (π q.1) k) (a' := fun k q => α_aux (π q.1) k)
     (fun k => hvm (α_sh · k)) (fun k => .of_bound (hvm (α_sh · k)).aestronglyMeasurable _
-      (ae_of_all _ fun _ => (exists_abs_le_of_finite (α_sh · k)).choose_spec _))
+      (ae_of_all _ fun _ => (Finite.exists_le fun x ↦ |α_sh x k|).choose_spec _))
     (fun k w q τ => (hasDerivAt_dotProduct_update _ _ _ _).add_const _)
     (fun k w q => (hasDerivAt_dotProduct_update (α_aux (π q.1)) q.2 k _).const_add
       (α_sh (π q.1) ⬝ᵥ w)) hu (fun x => le_of_abs_le (hB x)) hD₁ measurable_const

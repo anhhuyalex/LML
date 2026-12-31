@@ -7,11 +7,12 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExpandingMap
-public import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
+import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExpandingMap
+import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Adaptive interpolation with a small perturbation

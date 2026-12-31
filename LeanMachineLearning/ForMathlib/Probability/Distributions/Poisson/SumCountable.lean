@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.Distributions.Poisson.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import TauCeti.Probability.Distributions.Poisson.CountableSum -- shake: keep
 public import TauCeti.Probability.Distributions.Poisson.Sum
 

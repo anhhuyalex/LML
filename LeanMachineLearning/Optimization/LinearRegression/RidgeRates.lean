@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
+import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Orders of the excess risk of kernel and random features ridge regression

@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # The generating function of a sum of independent Poisson counts

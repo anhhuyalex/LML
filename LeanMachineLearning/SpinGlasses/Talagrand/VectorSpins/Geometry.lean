@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Tactic.Positivity

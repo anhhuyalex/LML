@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LipschitzLogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Instability of the replica-symmetric solution beyond the Almeida–Thouless line
@@ -25,6 +31,11 @@ functional at `(r, q)`, and the constant path `q` is not a minimizer.
 
 ## Main results
 
+* `SpinGlasses.perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le`: the strict
+  inequality at the zero solution, from an expansion of the recursion at small constant paths.
+* `SpinGlasses.exists_two_values_add_isingEntropy_lt`: for any energy term with a second-order gain
+  at paths with two values, a path with two values is better than the constant path if the
+  Almeida–Thouless number is larger than `1`.
 * `SpinGlasses.perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt`: the strict inequality.
 * `SpinGlasses.mul_integral_mul_integral_le_one_of_const_minimizer`: a constant minimizer
   has `AT ≤ 1`.
@@ -78,25 +89,14 @@ private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ}
 
 /-! ### Smoothing of the activation -/
 
-/-- **The semigroup property for the last level.** -/
-private theorem log_integral_exp_log_integral_exp (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {c : ℝ} (hc : c ≤ T) (hT : T ≤ 1) (x : ℝ) :
-    Real.log (∫ y, Real.exp (Real.log (∫ ξ, Real.exp (f (x + √(T - c) * y + √(1 - T) * ξ))
-      ∂gaussianReal 0 1)) ∂gaussianReal 0 1) =
-        Real.log (∫ y, Real.exp (f (x + √(1 - c) * y)) ∂gaussianReal 0 1) := by
-  have h := logMeanExp_logMeanExp_comp_gaussianReal hf (t := 1) (x := x) (a := √(T - c))
-    (b := √(1 - T)) (c := √(1 - c)) (by
-      rw [Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]; ring)
-    (fun h => absurd h one_ne_zero) (integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _)
-  simpa only [logMeanExp_one] using h
-
-/-- **The activation can be replaced by its smoothing** for paths with values at most `T ≤ 1`. -/
+/-- **The activation can be replaced by its smoothing** for paths with values at most `T ≤ S`,
+where `S` is the total variance. -/
 theorem stepPathRecursion_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (h : IsStepPath k ζ p) (hp : p k ≤ T) (hT : T ≤ 1) :
-    stepPathRecursion f 1 k ζ p = stepPathRecursion
-      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(1 - T) * ξ)) ∂gaussianReal 0 1)) T k ζ p := by
+    (h : IsStepPath k ζ p) (hp : p k ≤ T) {S : ℝ} (hT : T ≤ S) :
+    stepPathRecursion f S k ζ p = stepPathRecursion
+      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(S - T) * ξ)) ∂gaussianReal 0 1)) T k ζ p := by
   simp only [stepPathRecursion_eq_parisiRecursion _ _ h,
-    log_integral_exp_log_integral_exp hf hO hp hT]
+    log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO hp hT]
 
 /-- **The second variation at a constant path for an activation of bounded oscillation.** The
 statement is as in `eventually_stepPathRecursion_two_values_le`, and `f` may be discontinuous. -/
@@ -115,7 +115,7 @@ theorem eventually_stepPathRecursion_two_values_le_of_oscillation (hf : Measurab
     differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - (1 + q) / 2)) (Real.sqrt_pos.2 (by linarith)).ne'
   have h := eventually_stepPathRecursion_two_values_le h3 hD h5 hD₂ h6 ((1 + q) / 2) hq hε
-  simp only [log_integral_exp_log_integral_exp hf hO hqT.le hT] at h
+  simp only [log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO hqT.le hT] at h
   filter_upwards [h, (continuous_snd.tendsto (q, q)).eventually_lt_const hqT] with z hz hz1 h7 h8
   rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_twoValues_one_half h7 h8) hz1.le hT,
     stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const (by linarith)) (T := (1 + q) / 2)
@@ -164,34 +164,6 @@ private theorem lt_of_second_order_gain {A B P R V₁ V₂ L₁ L₂ ρ₁ ρ₂
   subst hq
   linarith [mul_le_mul_of_nonneg_left hV hα]
 
-/-- The variational value is at most the value at the overlap path of a field path with two values.
--/
-private theorem perceptronParisiValue_le_two_values (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α) (ha : 0 ≤ a) (hab : a ≤ b) :
-    perceptronParisiValue f α ≤ α * stepPathRecursion f 1 2 halves
-        (twoValues (fieldDerivSecondMoment 2 halves (twoValues a b) 1)
-          (fieldDerivSecondMoment 2 halves (twoValues a b) 2)) +
-      (isingFieldFunctional 2 halves (twoValues a b) +
-        (a * fieldDerivSecondMoment 2 halves (twoValues a b) 1 +
-          b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) / 4) := by
-  have h1 := fieldDerivSecondMoment_mem_Icc 2 halves (twoValues a b)
-  rw [← EReal.coe_le_coe_iff, EReal.coe_add, ← isingEntropy_two_values ha hab]
-  exact perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα
-    (isStepPath_twoValues_one_half (h1 1).1 (fieldDerivSecondMoment_le_succ _ _ one_lt_two))
-    (h1 2).2
-
-/-- The constant field path `r` is optimal for the constant path `q = 𝔼 tanh² (z √r)`. -/
-private theorem add_isingFieldFunctional_const_le (f : ℝ → ℝ) (α : ℝ) (hr : 0 ≤ r)
-    (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) {x : ℝ} (hx : 0 ≤ x) :
-    α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else q) +
-      (isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else x) + x * q / 2) ≤
-        perceptronRSFunctional f α r q - Real.log 2 := by
-  have hq0 : 0 ≤ q := hq ▸ (integral_tanh_sq_sqrt_mem_Icc r).1
-  have h := perceptronRSFunctional_sub_log_two_le f α hx hq0
-  rw [← coe_perceptronRSFunctional_sub_log_two f α hr hq, EReal.coe_le_coe_iff,
-    perceptronRSFunctional_eq_stepPathRecursion_add f α hx hq0] at h
-  linarith
-
 /-- **Two field values with a given mean overlap:** near `(r, r)` there are values `a < b` such that
 the mean value of the overlap path of `(a, b)` is the overlap `𝔼 tanh² (z √r)` of `r`. -/
 private theorem exists_field_values_with_mean_overlap (hr : 0 < r) {E : ℝ × ℝ → Prop}
@@ -222,36 +194,61 @@ private theorem exists_field_values_with_mean_overlap (hr : 0 < r) {E : ℝ × �
     (ht.eventually (hE.and ((continuous_fst.tendsto (r, r)).eventually_const_lt hr)))
   exact ⟨x - d, x + d, h2.le, by linarith, h1, h3.trans (hg r hr.le)⟩
 
-/-- The strict inequality for a positive field parameter `r`. -/
-private theorem perceptronParisiValue_lt_of_pos (hf : Measurable f)
-    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hα : 0 ≤ α) (hr : 0 < r)
+/-- **A path with two values can be better than a constant path, for any energy term.** Let `r > 0`
+and `q = 𝔼 tanh² (z √r)`. Let `V x y` be the energy of the path with the values `x ≤ y` on the two
+halves of `[0, 1]`, and let `V₀` be a number, for example the energy of the constant path `q`. For
+every `ε > 0` let `V x y ≤ V₀ - (y - x)² / 4 (A / 4 - ε)` for all `x ≤ y` near `q` with the mean
+`q`. If `α A 𝔼 (1 - tanh² (z √r))² > 1`, then there is such a path at which `α V + S` is smaller
+than `α V₀ + S(q)`, where `S` is the Ising entropy. -/
+theorem exists_two_values_add_isingEntropy_lt {V : ℝ → ℝ → ℝ} {V₀ A : ℝ} (hα : 0 ≤ α) (hr : 0 < r)
     (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
-    (hB : 0 < ∫ z, (1 - Real.tanh (z * √r) ^ 2) ^ 2 ∂gaussianReal 0 1)
-    (hAT : 1 < α * (∫ z, deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
-      ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1) *
-        ∫ z, (1 - Real.tanh (z * √r) ^ 2) ^ 2 ∂gaussianReal 0 1) :
-    perceptronParisiValue f α < perceptronRSFunctional f α r q - Real.log 2 := by
-  have hq01 : q ∈ Ioo (0 : ℝ) 1 := hq ▸ integral_tanh_sq_sqrt_mem_Ioo hr
-  obtain ⟨ε, hε, hεB, hgain⟩ := exists_pos_error hB hAT
+    (hV : ∀ ε > 0, ∀ᶠ z : ℝ × ℝ in 𝓝 (q, q), 0 ≤ z.1 → z.1 ≤ z.2 → (z.1 + z.2) / 2 = q →
+      V z.1 z.2 ≤ V₀ - (z.2 - z.1) ^ 2 / 4 * (A / 4 - ε))
+    (hA : 1 < α * A * ∫ z, (1 - Real.tanh (z * √r) ^ 2) ^ 2 ∂gaussianReal 0 1) :
+    ∃ x y, 0 ≤ x ∧ x ≤ y ∧ y ≤ 1 ∧ (x + y) / 2 = q ∧
+      ((α * V x y : ℝ) : EReal) + isingEntropy (stepPath 2 halves (twoValues x y)) <
+        ((α * V₀ : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[q]) := by
+  have hB : 0 < ∫ z, (1 - Real.tanh (z * √r) ^ 2) ^ 2 ∂gaussianReal 0 1 :=
+    (integral_nonneg fun _ => sq_nonneg _).lt_of_ne fun h => by
+      rw [← h] at hA; norm_num at hA
+  obtain ⟨ε, hε, hεB, hgain⟩ := exists_pos_error hB hA
   have hρc := continuous_fieldDerivSecondMoment_two_values
   have hV := (((hρc 1).prodMk (hρc 2)).tendsto (r, r)).eventually (by
     rw [show (fieldDerivSecondMoment 2 halves (twoValues r r) 1,
       fieldDerivSecondMoment 2 halves (twoValues r r) 2) = (q, q) from
         Prod.ext ((fieldDerivSecondMoment_two_equal_values hr.le two_pos).trans hq.symm)
           ((fieldDerivSecondMoment_two_equal_values hr.le one_lt_two).trans hq.symm)]
-    exact eventually_stepPathRecursion_two_values_le_of_oscillation hf hC hq01.1.le hq01.2 hε)
+    exact hV ε hε)
   obtain ⟨a, b, ha, hab, ⟨h1, h2⟩, h3⟩ := exists_field_values_with_mean_overlap hr
     (hV.and (eventually_isingFieldFunctional_two_values hr.le hε))
   dsimp only at h1 h2
-  have h4 := h1 (fieldDerivSecondMoment_mem_Icc 2 halves (twoValues a b) 1).1
-    (fieldDerivSecondMoment_le_succ halves (twoValues a b) (p := 1) one_lt_two)
-  obtain ⟨h5, h6⟩ := h2 ha hab.le
-  have h7 := perceptronParisiValue_le_two_values hf (isBigO_of_oscillation hC) hα ha hab.le
-  have h8 := add_isingFieldFunctional_const_le f α hr.le hq (x := (a + b) / 2) (by linarith)
-  have h9 := second_order_gain hεB hgain hε (sub_pos.2 hab) h6
-  have h10 := h3.trans hq.symm
-  rw [h10] at h4
-  exact lt_of_second_order_gain hα h4 h5 h7 h8 h10 h9
+  have h4 := fieldDerivSecondMoment_mem_Icc 2 halves (twoValues a b)
+  have h5 := fieldDerivSecondMoment_le_succ halves (twoValues a b) (p := 1) one_lt_two
+  have h6 := h3.trans hq.symm
+  obtain ⟨h7, h8⟩ := h2 ha hab.le
+  have h9 := isingFieldFunctional_const_add_sub_le hr.le hq (ρ := (a + b) / 2) (by linarith) q
+  refine ⟨_, _, (h4 1).1, h5, (h4 2).2, h6, ?_⟩
+  rw [isingEntropy_two_values ha hab.le, isingEntropy_const hr.le hq]
+  norm_cast
+  exact lt_of_second_order_gain hα (h1 (h4 1).1 h5 h6) h7 le_rfl (by linarith) h6
+    (second_order_gain hεB hgain hε (sub_pos.2 hab) h8)
+
+/-- The strict inequality for a positive field parameter `r`. -/
+private theorem perceptronParisiValue_lt_of_pos (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hα : 0 ≤ α) (hr : 0 < r)
+    (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hAT : 1 < α * (∫ z, deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
+      ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1) *
+        ∫ z, (1 - Real.tanh (z * √r) ^ 2) ^ 2 ∂gaussianReal 0 1) :
+    perceptronParisiValue f α < perceptronRSFunctional f α r q - Real.log 2 := by
+  have hq01 : q ∈ Ioo (0 : ℝ) 1 := hq ▸ integral_tanh_sq_sqrt_mem_Ioo hr
+  obtain ⟨x, y, hx, hxy, hy, -, h⟩ := exists_two_values_add_isingEntropy_lt
+    (V := fun x y => stepPathRecursion f 1 2 halves (twoValues x y)) hα hr hq (fun ε hε =>
+      (eventually_stepPathRecursion_two_values_le_of_oscillation hf hC hq01.1.le hq01.2 hε).mono
+        fun z hz h1 h2 h3 => by simpa only [h3] using hz h1 h2) hAT
+  rw [← EReal.coe_lt_coe_iff, coe_perceptronRSFunctional_sub_log_two f α hr.le hq]
+  exact (perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf (isBigO_of_oscillation hC)
+    hα (isStepPath_twoValues_one_half hx hxy) hy).trans_lt h
 
 /-! ### The zero solution -/
 
@@ -304,7 +301,8 @@ theorem eventually_stepPathRecursion_const_le_of_oscillation (hf : Measurable f)
     differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - 1 / 2)) (Real.sqrt_pos.2 (by norm_num)).ne'
   have h := eventually_stepPathRecursion_const_le h3 hD h5 hD₂ h6 (1 / 2) hε
-  have e := fun x => log_integral_exp_log_integral_exp hf hO (c := 0) one_half_pos.le hT x
+  have e := fun x => log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO (c := 0)
+    one_half_pos.le hT x
   simp only [sub_zero, Real.sqrt_one, one_mul] at e
   simp only [e] at h
   filter_upwards [h, eventually_lt_nhds (one_half_pos (α := ℝ))] with s hs hs1 h7
@@ -349,21 +347,26 @@ private theorem eventually_isingFieldFunctional_const (hε : 0 < ε) :
       Real.norm_eq_abs, abs_of_nonneg h8] at h9
     linarith [(abs_le.1 h9).1]
 
-/-- The strict inequality at the zero solution `r = 0`, `q = 0`. -/
-private theorem perceptronParisiValue_lt_of_zero (hf : Measurable f)
-    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hα : 0 ≤ α)
-    (hAT : 1 < α * deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + y))
-      ∂gaussianReal 0 1)) 0 ^ 2) :
-    perceptronParisiValue f α < perceptronRSFunctional f α 0 0 - Real.log 2 := by
+/-- **A small constant path is better than the zero path.** Let `V(q)` be the value of the recursion
+at the path `q`, and for every `ε > 0` let `V(s) ≤ V(0) - s² (A / 4 - ε)` for all small constant
+paths `s ≥ 0`. If `α A > 1`, then the variational value is smaller than the value
+`α log 𝔼 exp f(G)` at the zero path. The entropy of the constant path `s` is `s² / 4` to the leading
+order. The activation may have quadratic growth, since only `f(G)` and `exp f(G)` have to be
+integrable. -/
+theorem perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le {A : ℝ}
+    (hf : Measurable f) (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (hV : ∀ ε > 0, ∀ᶠ s : ℝ in 𝓝 0, 0 ≤ s →
+      stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else s) ≤
+        stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else 0) -
+          s ^ 2 * (A / 4 - ε)) (hA : 1 < α * A) :
+    perceptronParisiValue f α < α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
   obtain ⟨ε, hε, hε1, hgain⟩ := exists_pos_error one_pos (by rwa [mul_one])
-  have hφ := continuous_integral_tanh_sq_sqrt (gaussianReal 0 1)
-  have hφ0 : ∫ z, Real.tanh (z * √(0 : ℝ)) ^ 2 ∂gaussianReal 0 1 = 0 := by simp
-  have hφt := hφ.tendsto 0
-  rw [hφ0] at hφt
-  obtain ⟨s, ⟨h1, h2⟩, hs⟩ := (((hφt.eventually
-    (eventually_stepPathRecursion_const_le_of_oscillation hf hC hε)).and
-      (eventually_isingFieldFunctional_const hε)).filter_mono nhdsWithin_le_nhds |>.and
-        (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  have hφt := (continuous_integral_tanh_sq_sqrt (gaussianReal 0 1)).tendsto 0
+  rw [show ∫ z, Real.tanh (z * √(0 : ℝ)) ^ 2 ∂gaussianReal 0 1 = 0 by simp] at hφt
+  obtain ⟨s, ⟨h1, h2⟩, hs⟩ := (((hφt.eventually (hV ε hε)).and
+    (eventually_isingFieldFunctional_const hε)).filter_mono nhdsWithin_le_nhds |>.and
+      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   have hs : 0 < s := hs
   obtain ⟨h3, h4⟩ := h2 hs.le
   set t := ∫ z, Real.tanh (z * √s) ^ 2 ∂gaussianReal 0 1 with ht
@@ -371,11 +374,12 @@ private theorem perceptronParisiValue_lt_of_zero (hf : Measurable f)
   have ht1 : t ≤ s := integral_tanh_sq_sqrt_le hs.le
   have h5 := second_order_gain hε1 hgain hε hs (δ := t)
     (abs_le.2 ⟨by linarith, by linarith [mul_nonneg hε.le hs.le]⟩)
-  have hO := isBigO_of_oscillation hC
-  obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf hO
   have h6 := perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hs.le ht
   rw [perceptronRSFunctional_eq_stepPathRecursion_add f α hs.le ht0] at h6
-  rw [perceptronRSFunctional_eq_stepPathRecursion_add f α le_rfl le_rfl]
+  have h7 := coe_perceptronRSFunctional_sub_log_two f α le_rfl (s := 0) (r := 0) (by simp)
+  rw [perceptronRSFunctional_eq_stepPathRecursion_add f α le_rfl le_rfl] at h7
+  simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
+    stepPathRecursion_zero_path, EReal.coe_eq_coe_iff] at h1 h3 h7
   linarith [mul_le_mul_of_nonneg_left (h1 ht0) hα]
 
 /-! ### The main theorem -/
@@ -403,11 +407,16 @@ theorem perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt (hf : Measurab
       (mul_nonpos_of_nonpos_of_nonneg (not_le.1 h).le hA) hB]
   rcases hr.eq_or_lt with rfl | hr
   · obtain rfl : q = 0 := by simpa using hq
-    exact perceptronParisiValue_lt_of_zero hf hC hα (by simpa using hAT)
-  · refine perceptronParisiValue_lt_of_pos hf hC hα hr hq
-      (hB.lt_of_ne fun h => ?_) hAT
-    rw [← h, mul_zero] at hAT
-    exact absurd hAT (by norm_num)
+    have hO := isBigO_of_oscillation hC
+    obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf hO
+    have h := coe_perceptronRSFunctional_sub_log_two f α le_rfl hq
+    simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
+      stepPathRecursion_zero_path, EReal.coe_eq_coe_iff] at h
+    rw [h]
+    exact perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le hf hi he hα
+      (fun ε hε => eventually_stepPathRecursion_const_le_of_oscillation hf hC hε)
+      (by simpa using hAT)
+  · exact perceptronParisiValue_lt_of_pos hf hC hα hr hq hAT
 
 /-- **A constant minimizer satisfies the Almeida–Thouless condition.** If `r ≥ 0`,
 `q = 𝔼 tanh² (z √r)`, and the variational value is attained at the constant path `q`, then

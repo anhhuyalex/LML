@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Ratios of exponential averages over the hypercube

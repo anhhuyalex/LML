@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 
 /-!
 # Weakly exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4)

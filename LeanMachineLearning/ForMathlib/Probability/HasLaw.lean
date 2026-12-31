@@ -5,7 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
+import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.Probability.HasLaw

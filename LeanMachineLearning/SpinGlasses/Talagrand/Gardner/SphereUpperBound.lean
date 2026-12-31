@@ -11,6 +11,9 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.RandomPatternSphere
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The upper bound of the Gardner formula on the sphere
@@ -55,7 +58,7 @@ theorem measurePreserving_toLp_pi_gaussianReal (N M : ℕ) :
       (Measure.pi fun _ : Fin M => stdGaussian (ℝ^N)) :=
   measurePreserving_pi (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (fun _ => stdGaussian (ℝ^N)) (f := fun _ => WithLp.toLp 2)
-    fun _ => ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+    fun _ => TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal
 
 /-- **The upper bound of the Gardner formula on the sphere** (Shcherbina and Tirozzi, Theorem 3;
 the upper half of Talagrand, (8.76)). Let `0 ≤ τ`, let `α₀` be less than the critical density, and

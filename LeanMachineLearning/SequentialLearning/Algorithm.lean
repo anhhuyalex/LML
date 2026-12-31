@@ -5,11 +5,14 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Basic.Unique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
+import LeanMachineLearning.ForMathlib.Basic.Unique
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
+import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
 public import Statlib.ForMathlib.Probability.Kernel.MeasurableSpace
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+public import Mathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Algorithms and environments

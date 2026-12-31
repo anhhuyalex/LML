@@ -727,7 +727,7 @@ explicitly in the statements), and every model-independent lemma lives in `ForMa
   normalized form `… / √(2π)^n = (√det A)⁻¹`. **Moved out of**
   `Optimization/Renormalization/Action.lean` (where it was a private lemma with eight private
   helpers: `map_toEuclideanCLM_volume`, `integral_comp_toEuclideanCLM`, `normSq_toEuclideanCLM`,
-  `normSq_sqrt_inv`, `det_sqrt_sq`, `gaussianConstant`, …); `Action.lean` now imports it, restated
+  `normSq_sqrt_inv`, `det_sqrt_sq`, `sqrt_two_pi_pow_div_det_eq`, …); `Action.lean` now imports it, restated
   without `quadraticAction`.
 - `GaussianPiIntegral.lean`: `∫ x : ι → ℝ, e^{-(q/2)∑ xₐ²} / √(2π)^{card ι} = q^{-card ι / 2}` and
   its logarithm, for any finite `ι` (the first draft was for `Fin n`).

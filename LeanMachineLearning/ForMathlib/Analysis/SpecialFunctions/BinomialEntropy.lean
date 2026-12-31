@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Choose.Cast

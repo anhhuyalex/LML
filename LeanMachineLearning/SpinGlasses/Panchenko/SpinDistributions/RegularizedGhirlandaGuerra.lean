@@ -5,9 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
-public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedFreeEnergy
+import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The Ghirlanda–Guerra identities with the regularizing perturbation
@@ -74,7 +83,7 @@ private theorem measurePreserving_perturbedDisorder_prod {α Ω S : Type*} [Fint
     MeasurePreserving (fun q : ((ℕ × ℕ) × Ω × (ℕ → EuclideanSpace ℝ α) ×
       (ℕ → EuclideanSpace ℝ α)) × S => (q.1.1, (q.1.2.1, q.2), q.1.2.2))
       (perturbedDisorder[P, A, B; c].prod Q) perturbedDisorder[P.prod Q, A, B; c] :=
-  ((MeasurePreserving.id _).prod (measurePreserving_prod_right_comm _ _ _)).comp
+  ((MeasurePreserving.id _).prod (measurePreserving_prodRightComm _ _ _)).comp
     (measurePreserving_prodAssoc _ _ _)
 
 /-- **The deviation of the free energy of a system with both perturbations.** The weights of the

@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisTestFunctions
+import LeanMachineLearning.ForMathlib.Probability.GartnerEllisTestFunctions
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.Probability.LargeDeviations.Weak
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Large deviations of random probability measures

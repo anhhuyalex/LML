@@ -5,8 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
 
 /-!
 # The total mass of a Ruelle probability cascade

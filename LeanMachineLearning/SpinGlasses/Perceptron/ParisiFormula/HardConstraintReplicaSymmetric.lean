@@ -6,11 +6,22 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.TruncatedLogConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailApproximation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 
 /-!
 # The number of solutions of the half-space constraints on the discrete cube
@@ -233,7 +244,7 @@ theorem exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα : 0 �
     neg_mul_le_perceptronParisiValue_of_nonpos (by fun_prop) (isBigO_of_oscillation (hp n).2.2.2)
       (hp n).1 (hp n).2.1 hα hατ'), hV, fun M hM => ?_⟩
   have h := tendsto_integral_abs_log_max_ncard_sub_toReal (C := Ici τ) measurableSet_Ici
-    Subset.rfl hα hατ' hM
+    Subset.rfl hατ' hM
   rw [hV, EReal.toReal_coe] at h
   simpa only [mem_Ici] using h
 
@@ -283,7 +294,8 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
     (hasDerivWithinAt_integral_log_gaussianTail_overlap τ hc.1 hc1.2).congr_deriv
       (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])
   have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le hr0 (.inr hα) hr.symm
-    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' fun d hd => by
+    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' <|
+    eventually_of_mem (inter_mem_nhdsWithin _ (Iio_mem_nhds hc1.2)) fun d hd => by
       rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd]
       rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
       exact (le_add_of_nonneg_right (by positivity)).trans (H d hd)
@@ -300,7 +312,7 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
       ((eventually_gt_atTop 0).mono fun N hN => Nat.cast_pos.2 hN) hℓ hε (.of_forall fun N =>
         integrable_log_max_ncard_patternField_mem (C := Ici τ) (neg_nonpos.2 (by positivity))
           measurableSet_Ici _) (by simpa only [one_div_mul_eq_div] using hlim M hM)⟩⟩
-  have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl hα
+  have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl
     hατ' hM
   rwa [hV, EReal.toReal_coe] at h
 

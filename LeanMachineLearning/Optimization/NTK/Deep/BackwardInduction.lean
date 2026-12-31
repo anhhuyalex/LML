@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.BackwardTop
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardTop
+public import LeanMachineLearning.Optimization.NTK.Deep.BackwardDecoupling
+public import LeanMachineLearning.Optimization.NTK.Deep.LimitingNTK
+import LeanMachineLearning.Optimization.NTK.Deep.DeepSpaceForward
 
 /-!
 # The Joint Downward Induction on `population/readout product`

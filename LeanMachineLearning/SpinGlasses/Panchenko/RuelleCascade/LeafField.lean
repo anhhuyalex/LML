@@ -5,11 +5,16 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The Gaussian field on the leaves of a tree
@@ -126,8 +131,8 @@ theorem isGaussianProcess_sum_clm_leafLabel {S E : Type*} [NormedAddCommGroup E]
     IsGaussianProcess (fun (x : S × (Fin r → V)) (ℓ : (Σ p : ℕ, Fin p → V) → V → E) =>
       ∑ i, L x.1 i (leafLabel ℓ x.2 i)) (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V =>
         Measure.infinitePi fun _ : V => τ (Sigma.fst v)) :=
-  (isGaussianProcess_of_iIndepFun (iIndepFun_label τ) fun c =>
-    (hasLaw_label τ c).hasGaussianLaw).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
+  (iIndepFun.isGaussianProcess_of_hasGaussianLaw (fun c => (hasLaw_label τ c).hasGaussianLaw)
+    (iIndepFun_label τ)).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
       fun x i => (⟨i, Fin.take i i.isLt.le x.2⟩, x.2 i)
 
 section Vector

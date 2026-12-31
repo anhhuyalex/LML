@@ -5,9 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentrationLipschitz
-public import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
+import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentrationLipschitz
+import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
 import TauCeti.Analysis.Matrix.L2OpNorm
+public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentration
+public import Mathlib.MeasureTheory.Measure.Tilted
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # The leading finite width correction for a deep Bayesian network with a linear readout

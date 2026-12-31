@@ -5,11 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 
 /-!
 # Gaussian integration by parts for a countable configuration space
@@ -175,9 +182,7 @@ theorem abs_mul_sum_sub_card_mul_le [Fintype R] {C : α → α → ℝ} {v : ℝ
     |Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
       Fintype.card R * C (τ (some r₀)) (τ none))| ≤
       M * (Fintype.card R * v + Fintype.card R * v) := by
-  rw [abs_mul]
-  refine mul_le_mul (hΦ _) ((abs_sub _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _)
-    ((abs_nonneg _).trans (hΦ fun r => τ (some r)))
+  refine abs_mul_le_mul_of_abs_le (hΦ _) ((abs_sub _ _).trans (add_le_add ?_ ?_))
   · refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ => hC _ _).trans_eq ?_)
     simp
   · rw [abs_mul, Nat.abs_cast]

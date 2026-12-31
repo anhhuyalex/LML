@@ -7,15 +7,20 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
-public import LeanMachineLearning.Optimization.NTK.Initialization
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
-public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
+import LeanMachineLearning.Optimization.NTK.Initialization
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
+import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import Mathlib.Topology.UniformSpace.Matrix
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Gradient flow: function-space dynamics and risk dissipation
@@ -138,7 +143,7 @@ theorem hasDerivAt_trainingOutputs_coord_sum
     HasDerivAt (fun s => (WithLp.toLp 2 (fun α => f (X α) (θ_traj s))) α)
       (∑ j : Fin P, tangentFeature f (X α) (θ_traj t) j * θ' t j) t := by
   have h := hasDerivAt_trainingOutputs_coord f X θ_traj θ' t α hdiff hθ
-  rw [real_inner_eq_dotProduct] at h
+  rw [EuclideanSpace.real_inner_eq_dotProduct] at h
   exact h
 
 /-- Helper: a curve into `EuclideanSpace ℝ (Fin m)` has a derivative iff each of its coordinate

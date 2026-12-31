@@ -7,10 +7,12 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDecoupledSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
 
 /-!
 # The Franz-Leone bound (Talagrand, Theorem 6.5.1)

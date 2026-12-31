@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointMoment
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # The stochastic metric at an arbitrary layer
@@ -18,7 +22,7 @@ Gaussian-initialized layer, applied to a *random* batch of inputs (namely, the p
 activations) rather than a fixed dataset. `NeuralNetwork.layerCovariance` already computes this
 covariance for one fixed input batch `s : A → ι → ℝ`; this file only adds randomness by
 integrating over the law of `s`, and hence needs no new probability-theory infrastructure beyond
-what `InducedLaw.lean` and `Gaussian.lean` already provide.
+what `InducedLaw.lean` and `WickFormula.lean` already provide.
 
 See `LML/blueprint/src/chapters/renormalization.tex`, Chapter "RG flow of preactivations",
 Section "The stochastic metric at an arbitrary layer".
@@ -28,7 +32,8 @@ Section "The stochastic metric at an arbitrary layer".
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter NeuralNetwork Renormalization
+open Finpartition (pairWeight_def wick wick_def wick_pair)
+open MeasureTheory ProbabilityTheory Filter NeuralNetwork
 open scoped ENNReal NNReal
 
 namespace RGFlow

@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
-public import LeanMachineLearning.SpinGlasses.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Labels given by a teacher: reduction to a fixed overlap
@@ -26,13 +29,15 @@ that are independent of the patterns, at a fixed overlap of `σ` and `τ`.
 * The free energy is the largest of the free energies restricted to one value of the overlap, up to
   an error `log (N + 1)`.
 
-The limit of the restricted free energies is not proved here.
+The limit of the free energy, the Parisi formula with a teacher, is proved in
+`TeacherParisiFormula.lean`.
 
 ## Main results
 
 * `SpinGlasses.isingPatternFreeEnergy_teacher_mul`,
   `SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher`: change of the teacher.
-* `SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled`: the independent type.
+* `SpinGlasses.exists_measurePreserving_teacherEnergy_resampled`,
+  `SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled`: the independent type.
 * `SpinGlasses.log_sum_exp_mem_Icc_sup'_overlap`: the restriction to one overlap.
 -/
 
@@ -129,6 +134,31 @@ theorem patternField_smul_add_sub_smul (τ σ : Fin N → ℤˣ) (z : ℝ) (y : 
   simp only [dotProduct_add, dotProduct_sub, dotProduct_smul, h, smul_eq_mul]
   ring
 
+/-- **The field of the teacher can be resampled.** There is a measure preserving map from the
+patterns `((θ, z), y)` with independent `θ`, `z` and `y` to the patterns `(θ, y)`, such that `z` is
+the field of the teacher in the new pattern. The map depends neither on the activation function nor
+on the configuration. So the joint law of the energies of all configurations, for several activation
+functions, does not change. -/
+theorem exists_measurePreserving_teacherEnergy_resampled (ν : Measure Θ) [IsProbabilityMeasure ν]
+    (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) :
+    ∃ T : (Fin M → (Θ × ℝ) × (Fin N → ℝ)) → Fin M → Θ × (Fin N → ℝ),
+      MeasurePreserving T
+        (Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
+        (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
+      ∀ (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)) (σ : Fin N → ℤˣ) (i : Fin M),
+        teacherEnergy[N, f, τ] σ (T x i) = resampledEnergy[N, f, τ] σ (x i) := by
+  have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
+  have he : (fun i : Fin N => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) ⬝ᵥ
+      (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) = 1 := by
+    have h := patternField_smul_add_sub_smul τ τ 1 0
+    simpa [hself] using h
+  refine ⟨_, measurePreserving_pi _ _ fun _ => ((MeasurePreserving.id ν).prod
+    (measurePreserving_smul_add_sub_smul he)).comp (measurePreserving_prodAssoc _ _ _),
+      fun f x σ i => ?_⟩
+  simp only [Function.comp_def, MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_mk,
+    Equiv.prodAssoc_apply, Prod.map_apply, id_eq, patternField_smul_add_sub_smul, hself, one_mul,
+    sub_self, add_zero]
+
 /-- **The field of the teacher as an independent type.** For Gaussian patterns, the free energy has
 the same law as the free energy of patterns `((θ, z), y)` with independent `θ`, `z` and `y`, where
 `z` is the field of the teacher. The field of `σ` is `R z + N^{-1/2} (σ - R τ) · y`, and `R` is the
@@ -139,23 +169,9 @@ theorem identDistrib_isingPatternFreeEnergy_resampled (hN : N ≠ 0)
       (fun x => isingPatternFreeEnergy teacherEnergy[N, f, τ] x)
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have hself : overlap[N, τ, τ] = 1 := inv_mul_units_dotProduct_self (by simp) (by positivity) τ
-  have he : (fun i : Fin N => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) ⬝ᵥ
-      (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) = 1 := by
-    have h := patternField_smul_add_sub_smul τ τ 1 0
-    simpa [hself] using h
-  have h : MeasurePreserving
-      (fun (x : Fin M → (Θ × ℝ) × (Fin N → ℝ)) a =>
-        ((x a).1.1, (x a).1.2 • (fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ)) +
-          ((x a).2 - patternField[N, τ, (x a).2] • fun i => (√(N : ℝ))⁻¹ * ((τ i : ℤ) : ℝ))))
-      (Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N])
-      (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) :=
-    measurePreserving_pi _ _ fun _ => ((MeasurePreserving.id ν).prod
-      (measurePreserving_smul_add_sub_smul he)).comp (measurePreserving_prodAssoc _ _ _)
-  have h1 := h.identDistrib_comp (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ))
-  simp only [Function.comp_def, isingPatternFreeEnergy_def, patternField_smul_add_sub_smul, hself,
-    one_mul, sub_self, add_zero] at h1
-  exact h1
+  obtain ⟨T, hT, h⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  simpa only [Function.comp_def, isingPatternFreeEnergy_def, h] using
+    hT.identDistrib_comp (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ))
 
 /-! ### Restriction to one overlap -/
 

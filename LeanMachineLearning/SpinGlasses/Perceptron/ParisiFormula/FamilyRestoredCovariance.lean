@@ -5,10 +5,26 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
-public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrementLimit
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Restored covariances for a finite family of activations
@@ -227,8 +243,7 @@ theorem ae_typeArrays_eq_zero_of_tendsto [Finite Θ] (hH : ∀ i σ, Measurable 
   refine ae_all_iff.2 fun k => .and (ae_all_iff.2 fun k' => ?_) ?_
   · refine key (g := fun X => (X.2 t).1 k k') (by fun_prop) (K := D₁ * D₁) fun i x σ =>
       abs_inv_mul_sum_ite_le fun b => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ 0))
+    exact abs_mul_le_mul_of_abs_le (hD₁ _) (hD₁ _)
   · exact key (g := fun X => (X.2 t).2 k) (by fun_prop) (K := D₂) fun i x σ =>
       abs_inv_mul_sum_ite_le fun b => hD₂ _
 
@@ -467,8 +482,7 @@ theorem exists_tendsto_ultrafilter_typeArrays [Finite Θ] {ι : Type*} {U : Ultr
     fun k _ => abs_le.1 ?_⟩⟩
   · refine (abs_inv_mul_sum_ite_le (K := D₁ * D₁) fun b => ?_).trans
       (mul_le_mul_of_nonneg_right (hi t) (mul_self_nonneg _))
-    rw [abs_mul]
-    exact mul_le_mul (hD₁ _ _) (hD₁ _ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ t 0))
+    exact abs_mul_le_mul_of_abs_le (hD₁ _ _) (hD₁ _ _)
   · exact (abs_inv_mul_sum_ite_le (K := D₂) fun b => hD₂ _ _).trans
       (mul_le_mul_of_nonneg_right (hi t) hD₂0)
 
@@ -546,9 +560,9 @@ theorem exists_good_parameters_forall_family_restored_covariance [Finite Θ] {ι
             (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c := by
   have := Fintype.ofFinite Θ
   have hfm (θ : Θ) := (hf θ).continuous.measurable
-  have hd (θ : Θ) := measurable_deriv (f θ)
-  have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
-  obtain ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩ := exists_forall_abs_le_of_contDiff_two hf hfc
+  obtain ⟨R, D, hR, hD⟩ := HasCompactSupport.exists_forall_lt_norm_and_norm_iteratedDeriv_le hfc hf
+  obtain ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩ :=
+    exists_forall_abs_le_of_norm_iteratedDeriv_le le_rfl hf hR hD
   obtain ⟨S, hS, hS1, hGG⟩ :=
     exists_good_parameters_forall_ghirlandaGuerra_types hN hfm hB τ hst hMs
   refine ⟨S, hS, hS1, fun y hy U hU Λ hΛ => ?_⟩

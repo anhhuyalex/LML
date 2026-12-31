@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Section 5.5, free energy: the Grönwall bound averaged over the quenched parameters
@@ -97,7 +99,7 @@ theorem integrable_integral_integral_pi_interpEffective {N M : ℕ} {R : Type*} 
         ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b a], M]).tilted
           (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω))
         ∂smartPathDisorder Pold v) P := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun x : R → SmartPathState N M => f (fun r => (x r).1) :=
     measurable_spin_only f
   have hEn := measurable_smartPathFieldEnergy_interpEff (N := N) hz hV s q t

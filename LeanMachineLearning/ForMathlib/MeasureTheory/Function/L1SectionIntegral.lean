@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 
 /-!
 # Averages of families of `L¹` classes

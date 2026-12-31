@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The derivative of a Gaussian average in its mean and standard deviation

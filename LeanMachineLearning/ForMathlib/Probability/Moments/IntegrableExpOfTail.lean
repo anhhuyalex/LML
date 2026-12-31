@@ -5,69 +5,129 @@ Authors: LML Contributors
 -/
 module
 
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
-
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
-public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # An exponential tail bound gives exponential moments
 
-If the measure of `{t ≤ Y}` is at most `C exp (-η t)` for all large `t`, then `exp (c Y)` is
-integrable for `0 ≤ c < η`. The contrapositive gives lower bounds for the tail at arbitrarily large
-`t` if `Y` has no exponential moment.
+If the measure of `{t ≤ Y}` is at most `C exp (-η t)` for all `t > 0`, then the integral of
+`exp (c Y)` is at most `μ univ + C c / (η - c)` for `0 ≤ c < η`. If the tail bound is known for
+large `t` only, then `exp (c Y)` is still integrable. The contrapositive gives lower bounds for the
+tail at arbitrarily large `t` if `Y` has no exponential moment. For `Y = X ^ 2` a Gaussian tail of
+`X` gives quadratic exponential moments.
 
 ## Main results
 
-* `MeasureTheory.integrable_exp_mul_of_eventually_measureReal_le`: the exponential moment.
+* `MeasureTheory.integral_exp_mul_le_of_measureReal_le`: the bound for the exponential moment.
+* `MeasureTheory.integrable_exp_mul_of_eventually_measureReal_le`: its finiteness.
+* `MeasureTheory.integral_exp_mul_sq_le_of_measureReal_abs_ge_le`: quadratic exponential moments.
+
+## References
+
+* R. van Handel, *Probability in High Dimension*, Problem 3.1 (b) and (d).
 -/
 
 public section
 
-open Filter Set
+open Filter Set Real
 open scoped ENNReal Topology
 
 namespace MeasureTheory
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {Y : Ω → ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {X Y : Ω → ℝ}
+  {b c η C : ℝ}
+
+/-- The layer cake formula for `exp (c Y⁺) - 1`, combined with the tail bound. -/
+private theorem lintegral_exp_mul_max_sub_one_le (hY : AEMeasurable Y μ) (hc : 0 ≤ c)
+    (hcη : c < η) (h : ∀ t, 0 < t → μ.real {ω | t ≤ Y ω} ≤ C * exp (-(η * t))) :
+    ∫⁻ ω, ENNReal.ofReal (exp (c * max (Y ω) 0) - 1) ∂μ ≤ ENNReal.ofReal (C * c / (η - c)) := by
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (measureReal_nonneg.trans (h 1 one_pos)) (exp_pos _)
+  have hderiv (x : ℝ) : ∫ t in 0..x, c * exp (c * t) = exp (c * x) - 1 := by
+    have hd (t : ℝ) : HasDerivAt (fun t ↦ exp (c * t)) (c * exp (c * t)) t := by
+      simpa only [mul_one, mul_comm, id_eq] using ((hasDerivAt_id t).const_mul c).exp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hd t)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), mul_zero, exp_zero]
+  have hexp : IntegrableOn (fun t ↦ C * c * exp (-(η - c) * t)) (Ioi 0) :=
+    (integrableOn_exp_mul_Ioi (by linarith) 0).const_mul _
+  simp only [← hderiv]
+  rw [lintegral_comp_eq_lintegral_meas_le_mul μ (f := fun ω ↦ max (Y ω) 0)
+    (ae_of_all _ fun ω ↦ le_max_right _ _)
+    (hY.max aemeasurable_const) (fun t _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _)
+    (ae_of_all _ fun t ↦ by positivity)]
+  calc ∫⁻ t in Ioi 0, μ {ω | t ≤ max (Y ω) 0} * ENNReal.ofReal (c * exp (c * t))
+      ≤ ∫⁻ t in Ioi 0, ENNReal.ofReal (C * c * exp (-(η - c) * t)) := by
+        refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+        simp only [le_max_iff, ht.not_ge, or_false]
+        rw [← ofReal_measureReal, ← ENNReal.ofReal_mul measureReal_nonneg]
+        refine ENNReal.ofReal_le_ofReal
+          ((mul_le_mul_of_nonneg_right (h t ht) (by positivity)).trans_eq ?_)
+        rw [show -(η - c) * t = -(η * t) + c * t by ring, exp_add]
+        ring
+    _ = ENNReal.ofReal (C * c / (η - c)) := by
+        rw [← ofReal_integral_eq_lintegral_ofReal hexp (ae_of_all _ fun t ↦ by positivity),
+          integral_const_mul, integral_exp_mul_Ioi (by linarith)]
+        rw [mul_zero, exp_zero]
+        congr 1
+        field
+
+/-- **An exponential tail bound gives a bound for the exponential moments.** If the measure of
+`{t ≤ Y}` is at most `C exp (-η t)` for all `t > 0`, then `exp (c Y)` is integrable for
+`0 ≤ c < η` and its integral is at most `μ univ + C c / (η - c)`. -/
+theorem integral_exp_mul_le_of_measureReal_le (hY : AEMeasurable Y μ) (hc : 0 ≤ c) (hcη : c < η)
+    (h : ∀ t, 0 < t → μ.real {ω | t ≤ Y ω} ≤ C * exp (-(η * t))) :
+    Integrable (fun ω ↦ exp (c * Y ω)) μ ∧
+      ∫ ω, exp (c * Y ω) ∂μ ≤ μ.real univ + C * c / (η - c) := by
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (measureReal_nonneg.trans (h 1 one_pos)) (exp_pos _)
+  have hle := lintegral_exp_mul_max_sub_one_le hY hc hcη h
+  have h0 : 0 ≤ᵐ[μ] fun ω ↦ exp (c * max (Y ω) 0) - 1 :=
+    ae_of_all _ fun ω ↦ sub_nonneg.2 (one_le_exp (mul_nonneg hc (le_max_right _ _)))
+  have hm : AEStronglyMeasurable (fun ω ↦ exp (c * max (Y ω) 0) - 1) μ :=
+    AEMeasurable.aestronglyMeasurable (by fun_prop)
+  have hi : Integrable (fun ω ↦ exp (c * max (Y ω) 0) - 1) μ :=
+    ⟨hm, (hasFiniteIntegral_iff_ofReal h0).2 (hle.trans_lt ENNReal.ofReal_lt_top)⟩
+  have hi1 := (integrable_const (μ := μ) (1 : ℝ)).add hi
+  have hY1 (ω : Ω) : exp (c * Y ω) ≤ 1 + (exp (c * max (Y ω) 0) - 1) := by
+    rw [add_sub_cancel]
+    exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (le_max_left _ _) hc)
+  have hYi : Integrable (fun ω ↦ exp (c * Y ω)) μ :=
+    hi1.mono' (AEMeasurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun ω ↦ by
+      rw [norm_of_nonneg (exp_pos _).le]
+      exact hY1 ω)
+  refine ⟨hYi, (integral_mono hYi hi1 hY1).trans ?_⟩
+  simp only [Pi.add_apply]
+  rw [integral_add (integrable_const _) hi, integral_const, smul_eq_mul, mul_one]
+  gcongr
+  rw [integral_eq_lintegral_of_nonneg_ae h0 hm]
+  exact ENNReal.toReal_le_of_le_ofReal
+    (div_nonneg (mul_nonneg hC hc) (sub_pos.2 hcη).le) hle
 
 /-- **An exponential tail bound gives exponential moments.** The tail bound is needed for large `t`
 only. -/
-theorem integrable_exp_mul_of_eventually_measureReal_le (hY : AEMeasurable Y μ) {c η C : ℝ}
-    (hc : 0 ≤ c) (hcη : c < η)
-    (h : ∀ᶠ t in atTop, μ.real {ω | t ≤ Y ω} ≤ C * Real.exp (-(η * t))) :
-    Integrable (fun ω => Real.exp (c * Y ω)) μ := by
-  have hm : AEMeasurable (fun ω => ⌊Y ω⌋₊) μ := Nat.measurable_floor.comp_aemeasurable hY
-  have hS : Summable fun k : ℕ => Real.exp (c * (k + 1)) * μ.real {ω | ⌊Y ω⌋₊ = k} := by
-    refine Summable.of_norm_bounded_eventually_nat
-      (g := fun k : ℕ => C * Real.exp c * Real.exp (c - η) ^ k)
-      ((summable_geometric_of_lt_one (Real.exp_pos _).le
-        (Real.exp_lt_one_iff.2 (sub_neg.2 hcη))).mul_left _) ?_
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually h, eventually_gt_atTop 0] with k hk hk0
-    rw [Real.norm_of_nonneg (by positivity)]
-    have h1 : μ.real {ω | ⌊Y ω⌋₊ = k} ≤ C * Real.exp (-(η * k)) :=
-      (measureReal_mono (show {ω | ⌊Y ω⌋₊ = k} ⊆ {ω | (k : ℝ) ≤ Y ω} from fun ω hω =>
-        (Nat.le_floor_iff' hk0.ne').1 (Eq.ge hω))).trans hk
-    refine (mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le).trans_eq ?_
-    rw [← Real.exp_natCast_mul, mul_left_comm, mul_assoc]
-    rw [← Real.exp_add, ← Real.exp_add]
-    ring_nf
-  refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ => (Real.exp_pos _).le)).2
-    ?_⟩
-  have hle (ω : Ω) : ENNReal.ofReal (Real.exp (c * Y ω)) ≤
-      ENNReal.ofReal (Real.exp (c * (⌊Y ω⌋₊ + 1))) :=
-    ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
-      (Nat.lt_floor_add_one _).le hc))
-  refine (lintegral_mono hle).trans_lt ?_
-  rw [← lintegral_map' (f := fun k : ℕ => ENNReal.ofReal (Real.exp (c * (k + 1))))
-    (by fun_prop) hm, lintegral_countable']
-  refine lt_of_eq_of_lt (tsum_congr fun k => ?_) hS.tsum_ofReal_lt_top
-  rw [Measure.map_apply_of_aemeasurable hm (measurableSet_singleton k),
-    ENNReal.ofReal_mul (Real.exp_pos _).le, ofReal_measureReal]
-  rfl
+theorem integrable_exp_mul_of_eventually_measureReal_le (hY : AEMeasurable Y μ)
+    (hc : 0 ≤ c) (hcη : c < η) (h : ∀ᶠ t in atTop, μ.real {ω | t ≤ Y ω} ≤ C * exp (-(η * t))) :
+    Integrable (fun ω ↦ exp (c * Y ω)) μ := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 h
+  refine (integral_exp_mul_le_of_measureReal_le (C := max C (μ.real univ * exp (η * T))) hY hc hcη
+    fun t _ ↦ ?_).1
+  rcases le_total T t with ht | ht
+  · exact (hT t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
+  · calc μ.real {ω | t ≤ Y ω} ≤ μ.real univ * exp (η * T + -(η * t)) :=
+          (measureReal_mono (subset_univ _)).trans (le_mul_of_one_le_right measureReal_nonneg
+            (one_le_exp (by nlinarith)))
+      _ ≤ _ := by
+          rw [exp_add, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
+
+/-- **A Gaussian tail bound gives quadratic exponential moments.** If the measure of `{t ≤ |X|}` is
+at most `C exp (-b t²)` for all `t > 0`, then `exp (c X²)` is integrable for `0 ≤ c < b` and its
+integral is at most `μ univ + C c / (b - c)`. -/
+theorem integral_exp_mul_sq_le_of_measureReal_abs_ge_le (hX : AEMeasurable X μ) (hc : 0 ≤ c)
+    (hcb : c < b) (h : ∀ t, 0 < t → μ.real {ω | t ≤ |X ω|} ≤ C * exp (-(b * t ^ 2))) :
+    Integrable (fun ω ↦ exp (c * X ω ^ 2)) μ ∧
+      ∫ ω, exp (c * X ω ^ 2) ∂μ ≤ μ.real univ + C * c / (b - c) := by
+  refine integral_exp_mul_le_of_measureReal_le (hX.pow_const 2) hc hcb fun t ht ↦ ?_
+  simpa only [sq_sqrt ht.le, sqrt_le_left (abs_nonneg _), sq_abs] using h _ (sqrt_pos.2 ht)
 
 end MeasureTheory

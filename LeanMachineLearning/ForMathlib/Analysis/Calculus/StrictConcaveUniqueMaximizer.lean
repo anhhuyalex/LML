@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
+import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle

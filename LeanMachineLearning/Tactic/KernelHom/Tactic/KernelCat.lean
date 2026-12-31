@@ -5,8 +5,9 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.KernelHom.Tactic.KernelHom
+import LeanMachineLearning.Tactic.KernelHom.Tactic.KernelHom
 public import Mathlib.Tactic.CategoryTheory.Coherence
+import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
 # Kernel category tactics

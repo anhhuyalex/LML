@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.Convex.LogConcave
 
 /-!
 # The volume of an intersection of half-spaces with a ball

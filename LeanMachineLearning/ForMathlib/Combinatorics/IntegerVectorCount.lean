@@ -6,17 +6,19 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+import Mathlib.Data.Sym.Card
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The number of vectors of natural numbers with a bounded sum
 
-A generating-function bound for the number of `n : ι → ℕ` with `∑ i, n i ≤ m`: for every
-`0 < z < 1` it is at most `z ^ (-m) (1 - z) ^ (-card ι)`. If `m` is a small proportion of `card ι`,
-a small `z` shows that the number grows with a small exponential rate.
+The number of `n : ι → ℕ` with `∑ i, n i ≤ m` is `choose (card ι + m) m`. A generating-function
+bound says that for every `0 < z < 1` it is at most `z ^ (-m) (1 - z) ^ (-card ι)`: if `m` is a
+small proportion of `card ι`, a small `z` shows that the number grows with a small exponential rate.
 
 ## Main results
 
+* `Finset.card_biUnion_range_succ_piAntidiag`: the exact number.
 * `Finset.card_biUnion_piAntidiag_mul_pow_le`: the bound.
 
 ## References
@@ -29,6 +31,32 @@ a small `z` shows that the number grows with a small exponential rate.
 public section
 
 namespace Finset
+
+/-- **The number of vectors of natural numbers with sum at most `m`** is `choose (card ι + m) m`:
+the missing amount `m - ∑ i, n i` is one extra entry of a vector with sum exactly `m`. -/
+theorem card_biUnion_range_succ_piAntidiag {ι : Type*} [Fintype ι] [DecidableEq ι] (m : ℕ) :
+    #((range (m + 1)).biUnion (piAntidiag (univ : Finset ι)))
+      = (Fintype.card ι + m).choose m := by
+  have h : #((range (m + 1)).biUnion (piAntidiag (univ : Finset ι)))
+      = #(piAntidiag (univ : Finset (Option ι)) m) := by
+    have hmem (n : ι → ℕ) : n ∈ (range (m + 1)).biUnion (piAntidiag univ) ↔ ∑ i, n i ≤ m := by
+      simp [mem_piAntidiag]
+    have hmem' (b : Option ι → ℕ) :
+        b ∈ piAntidiag univ m ↔ b none + ∑ i, b (some i) = m := by
+      simp [mem_piAntidiag, Fintype.sum_option]
+    refine card_nbij' (fun n o => o.elim (m - ∑ i, n i) n) (fun b i => b (some i))
+      (fun n hn => ?_) (fun b hb => ?_) (fun n _ => rfl) fun b hb => ?_
+    · rw [mem_coe, hmem']
+      exact Nat.sub_add_cancel ((hmem n).1 hn)
+    · exact (hmem _).2 (le_of_add_le_right ((hmem' b).1 hb).le)
+    · funext o
+      cases o with
+      | none => exact Nat.sub_eq_of_eq_add ((hmem' b).1 hb).symm
+      | some i => rfl
+  rw [h, ← map_sym_eq_piAntidiag, card_map, sym_univ]
+  simp only [card_univ, Sym.card_sym_eq_choose, Fintype.card_option]
+  congr 1
+  omega
 
 /-- **Counting vectors of natural numbers with a bounded sum.** For `0 ≤ z < 1`, the number of
 `n : ι → ℕ` with `∑ i, n i ≤ m` satisfies `card * z ^ m * (1 - z) ^ card ι ≤ 1`. -/

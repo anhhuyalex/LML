@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Real.Sqrt

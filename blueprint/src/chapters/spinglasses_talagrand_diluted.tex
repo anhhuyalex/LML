@@ -454,7 +454,7 @@ $\mathrm{Po}(\lambda)$ on $\mathbb N$ with $\lambda\ge0$.
 \begin{lemma}[Chen--Stein identity]\label{lem:sg-tal:diluted-chen-stein}
   \lean{ProbabilityTheory.lintegral_mul_poissonMeasure,
     ProbabilityTheory.integrable_smul_poissonMeasure,
-    ProbabilityTheory.integral_smul_poissonMeasure, ProbabilityTheory.poissonWeight_succ_mul}
+    TauCeti.Probability.integral_natCast_smul_poissonMeasure, ProbabilityTheory.poissonWeight_succ_mul}
   \leanok
 \talsource{Appendix, (A.64), used in Sections~6.2--6.5}
 Let $r$ have law $\mathrm{Po}(\lambda)$. For every $f:\mathbb N\to[0,\infty]$,
@@ -471,9 +471,9 @@ first equality also gives the summability of $n p_n\|f(n)\|$.
 \end{proof}
 
 \begin{corollary}[Moments]\label{cor:sg-tal:diluted-poisson-moments}
-  \lean{TauCeti.Probability.integral_natCast_poissonMeasure, ProbabilityTheory.integrable_natCast_poissonMeasure,
+  \lean{TauCeti.Probability.integral_natCast_poissonMeasure, TauCeti.Probability.integrable_natCast_poissonMeasure,
     ProbabilityTheory.integral_descFactorial_two_poissonMeasure,
-    ProbabilityTheory.integrable_pow_natCast_poissonMeasure,
+    TauCeti.Probability.integrable_natCast_pow_poissonMeasure,
     ProbabilityTheory.integral_sq_poissonMeasure, ProbabilityTheory.integral_cube_poissonMeasure,
     ProbabilityTheory.poissonMeasure_ne_zero_le}
   \leanok
@@ -4854,7 +4854,8 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
     MeasureTheory.Measure.map_pi_prod_infinitePi_prod_eq,
     SpinGlasses.pi_map_poissonMeasure_prod_eq_map_removedSites,
     SpinGlasses.measure_removedSitesBad_eq_counts,
-    SpinGlasses.card_filter_inter_eq_singleton, SpinGlasses.mul_choose_pred_sub_choose_le}
+    Finset.card_filter_powersetCard_inter_eq, SpinGlasses.card_filter_inter_eq_singleton,
+    SpinGlasses.mul_choose_pred_sub_choose_le}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
 \talsource{Section~6.4, Proposition~6.4.6, (6.93), the computation of $\gamma'$ and (6.75)}
@@ -5365,7 +5366,7 @@ disorder of Lemma~\ref{lem:sg-tal:diluted-disorder-split} reduces the integral t
     ProbabilityTheory.integral_indicator_total_count_eq_sum,
     ProbabilityTheory.integral_indicator_total_count_le_of_add_single,
     ProbabilityTheory.abs_integral_sub_integral_poissonMeasure_le_mul_indicator,
-    MeasureTheory.Measure.ae_forall_pi_of_ae}
+    MeasureTheory.Measure.ae_pi_of_ae}
   \leanok
   \uses{thm:sg-tal:pressure-cavity-observable, prop:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, (6.105), (6.115), lines 14296--14300 and 14441--14447 of docs/SpinGlasses\_Talagrand\_source\_text.md}
@@ -6319,7 +6320,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
     MeasureTheory.abs_integral_apply_integral_sub_le,
     MeasureTheory.abs_integral_apply_integral_sub_le_of_tail,
     MeasureTheory.integrable_comp_of_ae_mem_isCompact,
-    Finset.abs_prod_pow_sub_prod_pow_le, MvPolynomial.exists_abs_eval_sub_eval_le,
+    Finset.norm_prod_pow_sub_prod_pow_le, MvPolynomial.exists_norm_eval_sub_eval_le,
     MvPolynomial.exists_eval_comp_linear, ContinuousMap.exists_mvPolynomial_abs_sub_lt,
     ContinuousMap.exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le,
     ContinuousMap.abs_sub_prod_cutoff_mul_eval_le, abs_sub_mul_prod_cutoff_le,

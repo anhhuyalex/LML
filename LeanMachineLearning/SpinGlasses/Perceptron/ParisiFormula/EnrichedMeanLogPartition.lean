@@ -5,10 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonBox
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedModel
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 
 /-!
 # The mean log-partition function of the enriched model
@@ -95,7 +102,7 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
           (K ^ 2 * ∑' p, b p ^ 2) / 2) := by
     have hi := integrable_enrichedLogPartition (ρ := ρ) hN hf hC w h0 hm hb hb0 hu0 n
     have hpert := integral_log_sum_exp_perturbation_mem_Icc_of_measurePreserving
-      (measurePreserving_prod_right_comm fieldLaw[N, L] perturbLaw[N, L] patternSeqLaw[ρ])
+      (measurePreserving_prodRightComm fieldLaw[N, L] perturbLaw[N, L] patternSeqLaw[ρ])
       (c := jointMonomialVec (N := N) (L := L)) (b := b) (y := u) (K := K)
       (H := fun ω₀ x => Real.log (w x) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω₀.1 + ∑ j ∈ Finset.range n, f x.1 (ω₀.2 j))
@@ -135,8 +142,7 @@ theorem abs_enrichedCovariance_sub_le {N : ℕ} {L : Finset (Fin r → V)}
   rw [add_sub_add_comm, ← mul_sub]
   refine (abs_add_le _ _).trans (add_le_add ?_ (abs_tsum_mul_sq_mul_sub_tsum_le (hb.pow two_pos)
     (abs_dotProduct_jointMonomialVec_le_one x y) hu₁ hu₂ hδu))
-  rw [abs_mul]
-  exact mul_le_mul hdot_le (hδh _) (abs_nonneg _) (Nat.cast_nonneg N)
+  exact abs_mul_le_mul_of_abs_le hdot_le (hδh _)
 
 /-- **Lipschitz dependence of the mean log-partition function with `n` patterns on `(h, u)`:** the
 Gaussian covariance comparison, together with the change `-N (h₁_r - h₂_r) / 2` of the deterministic

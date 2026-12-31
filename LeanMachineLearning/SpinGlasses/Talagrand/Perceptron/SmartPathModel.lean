@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The perceptron smart path: the named objects
@@ -633,7 +640,7 @@ theorem smartPathPotentialKernel_eq_field {N M : ℕ} (u : ℝ → ℝ) :
 theorem lastSpinKernel_self {N M : ℕ} (x : SmartPathState N M) : lastSpinKernel x x = 1 := by
   rw [lastSpinKernel_eq]
   rw [← sq]
-  exact Int.units_cast_sq _
+  exact Int.cast_units_sq _
 
 theorem lastSpinKernel_comm {N M : ℕ} (x y : SmartPathState N M) :
     lastSpinKernel x y = lastSpinKernel y x := by

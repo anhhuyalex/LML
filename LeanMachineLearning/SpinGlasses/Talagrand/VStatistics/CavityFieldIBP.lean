@@ -5,8 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinOfField
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinOfField
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 
 /-!
 # Lemma 5.3.2 for observables of the interpolated fields
@@ -208,7 +218,7 @@ theorem integral_fieldFirstDeriv_cavityBg_eq {R : Type*} [Fintype R] [DecidableE
     (β' := Sum.elim (fun _ _ => -Real.sin s * √((1 - t) / (N + 1)))
       fun _ _ => Real.cos s * √(1 - q))
     (measurable_cavityFieldVecBg (N := N) J t q φ s) (by fun_prop) (by fun_prop)
-    (fun p => (exists_abs_le_of_finite _).imp fun _ h σ => (le_abs_self _).trans (h σ)) hVm hV'm
+    (fun _ => Finite.exists_le _) hVm hV'm
     hV''m hV hV' hB hD hD₂ hΦ hΦ' hΦ'' hΦb hΦ'b hΦ''b hΦd hΦ'd
     (Sum.rec (isStdGaussianCoord_cavityQuenchedCoord v hPold) fun _ =>
       isStdGaussianCoord_cavity_z Pold v k)

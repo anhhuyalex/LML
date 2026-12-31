@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Ultrametricity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Ultrametricity
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 
 /-!
 # The law of one overlap determines the law of the array

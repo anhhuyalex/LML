@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Maximizers of `β t² / 2 + h t + binEntropy ((1 + t) / 2)` on `[-1, 1]`

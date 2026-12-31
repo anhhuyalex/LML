@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Probability.Moments.Sample.Mean

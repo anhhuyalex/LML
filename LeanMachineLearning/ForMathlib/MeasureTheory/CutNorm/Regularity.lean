@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GreedyApproximation
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GreedyApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.FactorsThrough
 public import Mathlib.MeasureTheory.Function.L2Space
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 
 /-!
 # The weak regularity lemma for the cut norm

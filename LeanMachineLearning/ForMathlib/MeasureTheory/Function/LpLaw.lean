@@ -24,8 +24,8 @@ For a probability measure `π`, the law of `X ∈ Lᵖ(π; E)` is a probability 
 
 * `MeasureTheory.Lp.lipschitzWith_law`: `Lp.law` is Lipschitz with constant `1`.
 * `MeasureTheory.Lp.law_compMeasurePreserving`: the law is invariant under measure preserving maps.
-* `TauCeti.IsCoupling.edist_le_edist_toLp`, `TauCeti.WassersteinSpace.le_edist`: the distance of two
-  laws is the infimum of the `Lᵖ` distances of the pairs of random variables with these laws.
+* `TauCeti.WassersteinSpace.le_edist`: the distance of two laws is the infimum of the `Lᵖ` distances
+  of the pairs of random variables with these laws.
 -/
 
 @[expose] public section

@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
+import LeanMachineLearning.ForMathlib.Data.Fintype.SumEquivExtend
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The feedback term of the global recurrence (Talagrand, Eqs. (1.327)-(1.328))
@@ -147,9 +153,8 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   have key := abs_sum_mul_le_div univ (skCavityReplicaPairWeight n) _ (fun j => A₀ * C j)
     (D := ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2)) fun j _ => by
       rw [mul_div_assoc]
-      exact (abs_mul _ _).trans_le (mul_le_mul
-        (hbc (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j)) (hj j) (abs_nonneg _)
-        hA₀0.le)
+      exact abs_mul_le_mul_of_abs_le
+        (hbc (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j)) (hj j)
   rw [← hcount, ← sum_sub_distrib]
   simp only [← mul_sub]
   exact key.trans (div_le_div_of_nonneg_right (by linarith) (by positivity))

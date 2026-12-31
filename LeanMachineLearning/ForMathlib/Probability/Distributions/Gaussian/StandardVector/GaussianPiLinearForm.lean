@@ -6,15 +6,17 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.CovarianceBilin
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Linear forms of an i.i.d. standard Gaussian vector
@@ -23,9 +25,9 @@ For `g` with i.i.d. `𝒩(0, 1)` coordinates indexed by a finite type `κ`
 (`Measure.pi fun _ : κ => gaussianReal 0 1`), the linear forms `a ⬝ᵥ g` are centered with
 covariance `𝔼[(a ⬝ᵥ g)(b ⬝ᵥ g)] = a ⬝ᵥ b`.  This is the covariance of `stdGaussian`
 (`covarianceBilin_stdGaussian`) transported along
-`pi_gaussianReal_eq_map_stdGaussian`.  It is the Gaussian-field covariance used for the pure
-`p`-spin Hamiltonians of `SpinGlasses/Panchenko/Foundations/MixedPSpin.lean`,
-with `κ = (Fin p → ι)`.
+`TauCeti.Probability.measurePreserving_ofLp_stdGaussian`.  It is the Gaussian-field
+covariance used for the pure `p`-spin Hamiltonians of
+`SpinGlasses/Panchenko/Foundations/MixedPSpin.lean`, with `κ = (Fin p → ι)`.
 
 The coordinate-free statements, for `stdGaussian E` on a finite-dimensional real inner product
 space and the linear forms `x ↦ ⟪a, x⟫`, include the exponential and `cosh` moments.
@@ -34,6 +36,7 @@ space and the linear forms `x ↦ ⟪a, x⟫`, include the exponential and `cosh
 @[expose] public section
 
 open MeasureTheory
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped Matrix ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -198,24 +201,21 @@ private lemma dotProduct_eq_inner (a g : κ → ℝ) :
 `𝔼[(a ⬝ᵥ g)(b ⬝ᵥ g)] = a ⬝ᵥ b`. -/
 theorem integral_dotProduct_mul_dotProduct_pi_gaussianReal (a b : κ → ℝ) :
     ∫ g : κ → ℝ, (a ⬝ᵥ g) * (b ⬝ᵥ g) ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = a ⬝ᵥ b := by
-  rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq, integral_map (by fun_prop) (by fun_prop)]
   simp only [dotProduct_eq_inner a, dotProduct_eq_inner b, WithLp.toLp_ofLp]
   exact integral_inner_mul_inner_stdGaussian _ _
 
 /-- Linear forms of i.i.d. standard Gaussians are centered. -/
 theorem integral_dotProduct_pi_gaussianReal (a : κ → ℝ) :
     ∫ g : κ → ℝ, a ⬝ᵥ g ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = 0 := by
-  rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq, integral_map (by fun_prop) (by fun_prop)]
   simp only [dotProduct_eq_inner a, WithLp.toLp_ofLp]
   exact integral_strongDual_stdGaussian (innerSL ℝ (WithLp.toLp 2 a))
 
 /-- Linear forms of i.i.d. standard Gaussians are square-integrable. -/
 theorem memLp_dotProduct_pi_gaussianReal (a : κ → ℝ) :
-    MemLp (fun g : κ → ℝ => a ⬝ᵥ g) 2 (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  rw [pi_gaussianReal_eq_map_stdGaussian]
-  refine (memLp_map_measure_iff (by fun_prop) (by fun_prop)).2 ?_
-  simp only [Function.comp_def, dotProduct_eq_inner a]
-  exact IsGaussian.memLp_dual _ (innerSL ℝ (WithLp.toLp 2 a)) 2 (by simp)
+    MemLp (fun g : κ → ℝ => a ⬝ᵥ g) 2 (Measure.pi fun _ : κ => gaussianReal 0 1) :=
+  memLp_dotProduct_pi (fun _ => memLp_id_gaussianReal 2) a
 
 /-- A linear form `∑ k, g k * a k` is the dot product `a ⬝ᵥ g`. -/
 theorem sum_mul_comm_eq_dotProduct (a g : κ → ℝ) : ∑ k, g k * a k = a ⬝ᵥ g :=

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 
 /-!
 # Symmetries of the output of a deep linear network

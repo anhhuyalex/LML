@@ -5,15 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiUpdateNormalizedAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiUpdateNormalizedAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 
 /-!
 # The density of one removed spin under independent cavity densities (continuous spins)
@@ -255,7 +263,7 @@ theorem removedSitesDensity_mem (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x
 section Measurability
 
 variable [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **The density `w_ℓ` is measurable** in the clause data and the cavity densities. -/
 theorem measurable_removedSitesDensity (hθm : Measurable (Function.uncurry θ))
@@ -576,7 +584,7 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T]
 /-- The law of the densities `w` depends on the marks only through the functions `θ t`. -/
 theorem map_removedSitesDensity_comp_marks {T' α : Type*} [MeasurableSpace T'] [MeasurableSpace α]
     {p : ℕ} (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-    [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
     {θ' : T' → (Fin p → α) → ℝ} (hθ'm : Measurable (Function.uncurry θ')) {Sθ' : T' → ℝ}
     (hθ' : ∀ t x, |θ' t x| ≤ Sθ' t) {f : T → T'} (hf : Measurable f) (ν : Measure T)
     [IsProbabilityMeasure ν] (lam : ℝ≥0) (A : Finset ι) (d : ℕ × (ℕ → T))

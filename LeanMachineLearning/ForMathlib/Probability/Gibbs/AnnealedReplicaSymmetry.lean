@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import TauCeti.MeasureTheory.Measure.Count.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Symmetries of the annealed law of the replicas

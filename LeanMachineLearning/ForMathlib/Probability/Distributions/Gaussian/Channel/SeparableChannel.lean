@@ -5,16 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Free-entropy derivative of a separable Gaussian channel (Guerra interpolation, Nishimori form)
@@ -173,10 +178,9 @@ theorem integrable_integral_separablePosterior_sq {u : K → α → ℝ}
       exact pow_le_pow_left₀ (abs_nonneg _) (abs_integral_tilted_le_of_forall_abs_le hM hfb) 2
 
 omit [MeasurableSpace α] [Fintype K] in
-theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
+theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hub : ∀ k x, |u k x| ≤ B)
     (ξ : α) (k : K) (x : α) : |(u k ξ * u k x - u k x ^ 2 / 2)| ≤ B * B + B ^ 2 / 2 := by
-  have h1 : |u k ξ * u k x| ≤ B * B := by
-    rw [abs_mul]; exact mul_le_mul (hub _ _) (hub _ _) (abs_nonneg _) hB
+  have h1 : |u k ξ * u k x| ≤ B * B := abs_mul_le_mul_of_abs_le (hub _ _) (hub _ _)
   have h2 : |u k x ^ 2 / 2| ≤ B ^ 2 / 2 := by
     rw [abs_div, abs_pow, abs_two]
     exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hub _ _) 2) (by norm_num)
@@ -184,14 +188,13 @@ theorem abs_separableDet_le {u : K → α → ℝ} {B : ℝ} (hB : 0 ≤ B) (hub
 
 /-- The posterior mean of the deterministic feature. -/
 theorem integral_separableDet {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ}
-    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ξ : α) (z : K → ℝ) (k : K) :
+    (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (ξ : α) (z : K → ℝ) (k : K) :
     ∫ x, (u k ξ * u k x - u k x ^ 2 / 2) ∂separablePosterior ν a u ξ z =
       u k ξ * separableMean ν a u ξ z k -
         (∫ x, u k x * u k x ∂separablePosterior ν a u ξ z) / 2 := by
   have i1 := integrable_separablePosterior (ν := ν) hu a ξ z (hu k) (hub k)
   have i2 := integrable_separablePosterior (ν := ν) hu a ξ z (f := fun x => u k x * u k x)
-    ((hu k).mul (hu k)) (M := B * B) fun x => by
-      rw [abs_mul]; exact mul_le_mul (hub k x) (hub k x) (abs_nonneg _) hB
+    ((hu k).mul (hu k)) (M := B * B) fun x => abs_mul_le_mul_of_abs_le (hub k x) (hub k x)
   have hsq : (fun x => (u k ξ * u k x - u k x ^ 2 / 2)) = fun x => u k ξ * u k x - (u k x * u k x)
       / 2 := by
     funext x; ring
@@ -221,8 +224,7 @@ theorem separable_integral_combine {u : K → α → ℝ} (hu : ∀ k, Measurabl
   have hΦ := integrable_integral_separablePosterior (ν := ν) hu a ξ (hu k) (hub k)
   have hΦ2 := integrable_integral_separablePosterior_sq (ν := ν) hu a ξ (hu k) hB (hub k)
   have hΨ := integrable_integral_separablePosterior (ν := ν) hu a ξ (f := fun x => u k x * u k x)
-    ((hu k).mul (hu k)) (M := B * B) fun x => by
-      rw [abs_mul]; exact mul_le_mul (hub k x) (hub k x) (abs_nonneg _) hB
+    ((hu k).mul (hu k)) (M := B * B) fun x => abs_mul_le_mul_of_abs_le (hub k x) (hub k x)
   simp only [separableMean_def] at hΦ ⊢
   rw [integral_sub hΨ hΦ2, integral_sub (hΦ.const_mul _) (hΨ.div_const 2),
     integral_sub (hΦ.const_mul (2 * u k ξ)) hΦ2, integral_const_mul, integral_const_mul,
@@ -255,7 +257,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   set Pz : Measure (K → ℝ) := Measure.pi fun _ : K => gaussianReal 0 1 with hPz
   have hsq : 0 ≤ B ^ 2 := sq_nonneg B
   have hDet : ∀ k x, |(u k ξ * u k x - u k x ^ 2 / 2)| ≤ B + 2 * B ^ 2 := fun k x =>
-    (abs_separableDet_le hB hub ξ k x).trans (by have := (sq B).symm; linarith)
+    (abs_separableDet_le hub ξ k x).trans (by have := (sq B).symm; linarith)
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := ν) (P := Pz)
     (D := fun _ => (0 : ℝ)) (X := u) (Xs := (fun k x => u k ξ * u k x - u k x ^ 2 / 2)) (Eb := 0)
     (B := B + 2 * B ^ 2) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
@@ -278,7 +280,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     Finset.mem_univ, ite_true]
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [tilted_separable_eq_separablePosterior, integral_separableDet hu hB hub]
+  simp only [tilted_separable_eq_separablePosterior, integral_separableDet hu hub]
   simp only [← separableMean_def, hmul k]
   exact separable_integral_combine hu hB hub (fun k => a k t) ξ k (a k t) (a' k t)
 
@@ -334,16 +336,12 @@ theorem abs_separableEnergy_le {u : K → α → ℝ} {B A : ℝ} (hub : ∀ k x
     (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) (x : α) :
     |(∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^ 2 / 2))| ≤
       ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) := by
-  have hg : ∀ k x, |(a k * u k x)| ≤ A * B := fun k x => by
-    rw [abs_mul]
-    exact mul_le_mul (ha k) (hub k x) (abs_nonneg _) ((abs_nonneg _).trans (ha k))
+  have hg : ∀ k x, |(a k * u k x)| ≤ A * B := fun k x => abs_mul_le_mul_of_abs_le (ha k) (hub k x)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
   have h1 : |(a k * u k ξ) + z k| ≤ A * B + |z k| :=
     (abs_add_le _ _).trans (add_le_add (hg k ξ) le_rfl)
   have h2 : |((a k * u k ξ) + z k) * (a k * u k x)| ≤
-      (A * B + |z k|) * (A * B) := by
-    rw [abs_mul]
-    exact mul_le_mul h1 (hg k x) (abs_nonneg _) ((abs_nonneg _).trans h1)
+      (A * B + |z k|) * (A * B) := abs_mul_le_mul_of_abs_le h1 (hg k x)
   have h3 : |(a k * u k x) ^ 2 / 2| ≤ (A * B) ^ 2 / 2 := by
     rw [abs_div, abs_pow, abs_two]
     exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hg k x) 2) (by norm_num)
@@ -361,14 +359,7 @@ theorem abs_separableLogZ_le {u : K → α → ℝ} (hu : ∀ k, Measurable (u k
       (measurable_const.prodMk measurable_id)
   have hb := abs_separableEnergy_le hub a ha ξ z
   rw [separableLogZ_def]
-  set L := Real.log (∫ x, Real.exp (∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^
-      2 / 2)) ∂ν)
-  have hlog : |L - Real.log (ν.real Set.univ)| ≤ _ :=
-    abs_log_integral_exp_sub_log_measureReal_le hm.aemeasurable (ae_of_all ν hb)
-  calc
-    |L| = |Real.log (ν.real Set.univ) + (L - Real.log (ν.real Set.univ))| := by ring_nf
-    _ ≤ _ := (abs_add_le _ _).trans (add_le_add_right hlog _)
-
+  exact abs_log_integral_exp_le_abs_log_add hm.aemeasurable (ae_of_all ν hb)
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
 theorem measurable_integral_separable_term {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))
@@ -503,10 +494,8 @@ theorem hasDerivAt_integral_integral_separableLogZ [IsProbabilityMeasure ν] {u 
     rw [Real.norm_eq_abs]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
     rw [abs_mul]
-    have h1 : |a k r * a' k r| ≤ |A| * |C| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hA k r).trans (le_abs_self A)) ((hC k r).trans (le_abs_self C))
-        (abs_nonneg _) (abs_nonneg _)
+    have h1 : |a k r * a' k r| ≤ |A| * |C| :=
+      abs_mul_le_mul_of_abs_le ((hA k r).trans (le_abs_self A)) ((hC k r).trans (le_abs_self C))
     exact mul_le_mul h1 (abs_integral_separable_term_le hB hub (fun k => a k r) k ξ)
       (abs_nonneg _) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
   have := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := ν) (F := F) (F' := F')
@@ -534,9 +523,7 @@ theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardB
   have hΦb : ∀ p, |Φ p| ≤ B := fun p => abs_separableMean_le hB hub a p.1 p.2 k
   have hi1 : Integrable (fun p : α × (K → ℝ) => u k p.1 * Φ p) (ν.prod Pz) :=
     integrable_of_measurable_bound (((hu k).comp measurable_fst).mul hΦm) (M := B * B)
-      fun p => by
-        rw [abs_mul]
-        exact mul_le_mul (hub k p.1) (hΦb p) (abs_nonneg _) hB
+      fun p => abs_mul_le_mul_of_abs_le (hub k p.1) (hΦb p)
   have hi2 : Integrable (fun p : α × (K → ℝ) => Φ p ^ 2) (ν.prod Pz) :=
     integrable_of_measurable_bound (hΦm.pow_const 2) (M := B ^ 2) fun p => by
       rw [abs_pow]
@@ -545,8 +532,7 @@ theorem integral_integral_separable_term_eq [IsProbabilityMeasure ν] [StandardB
     (g := (fun x k => a k * u k x)) (measurable_separableSignal hu a)
     (f := fun x₁ x₂ => u k x₁ * u k x₂)
     (((hu k).comp measurable_fst).mul ((hu k).comp measurable_snd)) (B := B * B)
-    (fun x₁ x₂ => by
-      rw [abs_mul]; exact mul_le_mul (hub k x₁) (hub k x₂) (abs_nonneg _) hB)
+    (fun x₁ x₂ => abs_mul_le_mul_of_abs_le (hub k x₁) (hub k x₂))
   simp only [integral_const_mul, integral_mul_const] at hN
   have hint : Integrable (fun p : α × (K → ℝ) =>
       2 * u k p.1 * Φ p - Φ p ^ 2) (ν.prod Pz) := by

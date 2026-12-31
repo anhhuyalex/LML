@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Depth.Basic
+import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
 public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 public import Mathlib.Analysis.Convex.Function

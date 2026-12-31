@@ -5,7 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyMassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyMassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCriterion
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The criterion for replica symmetry is necessary
@@ -23,7 +33,8 @@ is a minimizer among all paths if it is a minimizer among the paths with two val
 
 For the proof, move a small mass `e` of the constant path from `c` to `v`. The value of the
 recursion changes by `-(e / 2) ∫ g over [c, v]` in the first order (`MassTransfer`), and the entropy
-by at most `(e / 2) max over t ≥ 0 of (t v - r c - ∫ γ over [r, t])` (`EntropyMassTransfer`).
+by at most `(e / 2) max over t ≥ 0 of (t v - r c - ∫ γ over [r, t])` (`EntropyMassTransfer`, a case
+of the first variation of the entropy).
 
 ## Main results
 
@@ -93,6 +104,14 @@ theorem tendsto_stepPathRecursion_two_values_sub_div_of_oscillation (hf : Measur
 
 /-! ### The criterion is necessary -/
 
+/-- The law of a path with two values. -/
+private theorem map_stepPath_two_values {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (ha : 0 ≤ a)
+    (hab : a ≤ b) : (volume.restrict (Ioo (0 : ℝ) 1)).map (stepPath 2 (twoValues x 1)
+      (twoValues a b)) =
+        ENNReal.ofReal x • Measure.dirac a + ENNReal.ofReal (1 - x) • Measure.dirac b := by
+  rw [(isStepPath_twoValues_weight hx ha hab).map_stepPath]
+  simp [Finset.sum_range_succ]
+
 /-- A lower bound of the entropy of a path that is not better than a path with a finite value. -/
 private theorem coe_add_mul_le_isingEntropy {q : ℝ → ℝ} {x y s e : ℝ} (he : e ≠ 0)
     (h : ((α * x : ℝ) : EReal) + (s : EReal) ≤ ((α * y : ℝ) : EReal) + isingEntropy q) :
@@ -120,14 +139,22 @@ theorem exists_forall_le_of_forall_two_values_le (hf : Measurable f)
   have hc1 : c < 1 := hc.trans_lt (integral_tanh_sq_sqrt_lt_one hr)
   rw [isingEntropy_const hr hc] at hmin
   rcases le_total c v with hcv | hvc
-  · obtain ⟨t, ht, h⟩ := exists_field_of_isingEntropy_two_values_ge_of_le hr hc hcv hv.2
+  · have hx {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) : 1 - e ∈ Ioo (0 : ℝ) 1 :=
+      ⟨by linarith [he.2], by linarith [he.1]⟩
+    obtain ⟨t, ht, h⟩ := exists_field_of_add_le_isingEntropy_of_map_eq_dirac hr hc hv
+      (Q := fun e => stepPath 2 (twoValues (1 - e) 1) (twoValues c v))
+      (fun e he => (isStepPath_twoValues_weight (hx he) hc0 hcv).isMonotonePath
+        (le_max_right c v))
+      (fun e he => by rw [map_stepPath_two_values (hx he) hc0 hcv, sub_sub_cancel])
       ((tendsto_stepPathRecursion_two_values_sub_div_of_oscillation hf hC hc0 hcv
         hv.2).1.const_mul (-α)) (by
         filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with e he
-        exact coe_add_mul_le_isingEntropy he.1.ne'
-          (hmin (1 - e) ⟨by linarith [he.2], by linarith [he.1]⟩ c v hc0 hcv hv.2))
+        exact coe_add_mul_le_isingEntropy he.1.ne' (hmin (1 - e) (hx he) c v hc0 hcv hv.2))
     exact ⟨t, ht, by linarith⟩
-  · obtain ⟨t, ht, h⟩ := exists_field_of_isingEntropy_two_values_ge_of_ge hr hc hv.1 hvc
+  · obtain ⟨t, ht, h⟩ := exists_field_of_add_le_isingEntropy_of_map_eq_dirac hr hc hv
+      (Q := fun e => stepPath 2 (twoValues e 1) (twoValues v c))
+      (fun e he => (isStepPath_twoValues_weight he hv.1 hvc).isMonotonePath (le_max_left c v))
+      (fun e he => by rw [map_stepPath_two_values he hv.1 hvc, add_comm])
       ((tendsto_stepPathRecursion_two_values_sub_div_of_oscillation hf hC hv.1 hvc
         hc1).2.const_mul (-α)) (by
         filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with e he

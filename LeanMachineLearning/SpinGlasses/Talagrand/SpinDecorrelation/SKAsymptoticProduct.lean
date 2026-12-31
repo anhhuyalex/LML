@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 
 /-!
 # The Gibbs measure is asymptotically a product measure (Talagrand, Theorem 1.4.15)
@@ -104,7 +112,7 @@ theorem sq_sum_abs_le_sum_sq {ξ : Fin N → α → ℝ} (hξ : ∀ j a, ξ j a 
   have he2 : ∀ (η : Fin n → ℤˣ) (I : Finset (Fin n)), (∏ i ∈ I, ((η i : ℤ) : ℝ)) ^ 2 = 1 :=
     fun η I => by
       rw [← Finset.prod_pow]
-      exact Finset.prod_eq_one fun i _ => Int.units_cast_sq _
+      exact Finset.prod_eq_one fun i _ => Int.cast_units_sq _
   simp only [sum_mul_indicator_sub_prod_eq hξ w ι, ← hc]
   have hD : ∀ η : Fin n → ℤˣ, ((1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset,
       (∏ i ∈ I, ((η i : ℤ) : ℝ)) * c I) ^ 2 ≤ (1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset

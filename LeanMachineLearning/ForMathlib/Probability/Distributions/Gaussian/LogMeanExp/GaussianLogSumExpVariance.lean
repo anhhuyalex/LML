@@ -5,19 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Variance of a log-partition function under a Gaussian field
@@ -174,7 +179,7 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
   have hfm : AEMeasurable f ((Measure.pi fun _ : κ => gaussianReal 0 v).map (WithLp.toLp 2)) := by
     refine (contDiff_log_sum_exp_inner c (fun a => WithLp.toLp 2 (s a))).continuous.measurable
       |>.aemeasurable
-  rw [hfy, ← variance_map hfm hmeas, map_toLp_pi_gaussianReal]
+  rw [hfy, ← variance_map hfm hmeas, TauCeti.Probability.map_toLp_pi_gaussianReal_zero]
   have h := variance_log_sum_exp_inner_le (E := EuclideanSpace ℝ κ) c
     (fun a => WithLp.toLp 2 (s a)) hvn 0 ((Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ _)
   simp only [zero_add, smul_apply, ContinuousLinearMap.id_apply] at h

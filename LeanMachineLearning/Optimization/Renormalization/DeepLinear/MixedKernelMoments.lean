@@ -5,9 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 public import TauCeti.Data.ENNReal.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Product
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
+public import LeanMachineLearning.Optimization.Renormalization.Initialization
+import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
 # Kernel moments of deep linear networks with a fixed mixing between layers

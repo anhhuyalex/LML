@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
-public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLeExp
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLeExp
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Rows selected by a large projection

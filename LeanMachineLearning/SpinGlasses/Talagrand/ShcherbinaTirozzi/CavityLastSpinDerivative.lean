@@ -5,14 +5,20 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGronwall
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityLastSpinMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGronwall
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityLastSpinMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
 # The Shcherbina--Tirozzi model: Proposition 3.2.10 (cavity derivative of last-spin moments)
@@ -71,14 +77,8 @@ private lemma abs_truncated_overlap_sub_full_le {N : ℕ} {t : ℝ} (ht0 : 0 ≤
         t * (x (Fin.last N) * y (Fin.last N))) -
       ((N : ℝ) + 1)⁻¹ * ⟪x, y⟫| ≤
       ((N : ℝ) + 1)⁻¹ * |x (Fin.last N) * y (Fin.last N)| := by
-  have hinner : ⟪x, y⟫ = (∑ i : Fin N, x i.castSucc * y i.castSucc) +
-      x (Fin.last N) * y (Fin.last N) := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-    · ring
-  rw [hinner, ← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
+  rw [EuclideanSpace.real_inner_eq_sum_castSucc_add, ← mul_sub, abs_mul,
+    abs_of_nonneg (by positivity)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hsub : (∑ i : Fin N, x i.castSucc * y i.castSucc) + t * (x (Fin.last N) * y (Fin.last N)) -
       ((∑ i : Fin N, x i.castSucc * y i.castSucc) + x (Fin.last N) * y (Fin.last N)) =

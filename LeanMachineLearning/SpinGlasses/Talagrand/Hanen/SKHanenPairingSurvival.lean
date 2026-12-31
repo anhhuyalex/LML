@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
-public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
-public import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
+import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 
 /-!
 # Exact support of the surviving critical cavity terms

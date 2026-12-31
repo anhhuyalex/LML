@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Statistics.LassoStability
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Statistics.LassoStability
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.SubgaussianDesign
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 

@@ -11,6 +11,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctiona
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 public import Mathlib.Data.EReal.Basic
+import Mathlib.Analysis.Convex.Continuous
 
 /-!
 # The infimum over the overlap of the functional of hard constraints

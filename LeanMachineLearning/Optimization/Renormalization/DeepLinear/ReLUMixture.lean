@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
 
 /-!
 # The prior of a ReLU network is a binomial mixture of linear priors

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Concentration of sums of row outer products over all directions

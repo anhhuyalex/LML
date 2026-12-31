@@ -5,11 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # Thermodynamic integration for the Ising model on `G(V, p)`
@@ -161,10 +168,9 @@ theorem integral_integral_log_sum_exp_isingEnergy_zero [DecidableEq V]
   have h1 : ∀ (G : SimpleGraph V) (ω : V → Ω), Real.log (∑ x, Real.exp
       (G.isingEnergy (fun w => f (ω w)) (fun _ => 0) x)) =
       ∑ v, Real.log (2 * Real.cosh (f (ω v))) := fun G ω => by
-    have := Real.sum_exp_sum_units_mul_eq_prod fun v => f (ω v)
-    simp only [isingEnergy_apply, zero_mul, sum_const_zero, add_zero]
-    simp only [mul_comm (f _)] at *
-    rw [this, Real.log_prod fun v _ => (mul_pos two_pos (Real.cosh_pos _)).ne']
+    have h := Real.sum_exp_sum_units_mul_eq_prod fun v => f (ω v)
+    simp only [isingEnergy_apply, zero_mul, sum_const_zero, add_zero, mul_comm (f _)]
+    rw [h, Real.log_prod fun v _ => (mul_pos two_pos (Real.cosh_pos _)).ne']
   have h2 : ∫ ω : V → Ω, ∑ v, Real.log (2 * Real.cosh (f (ω v))) ∂(Measure.pi fun _ => ρ) =
       Fintype.card V * ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ := by
     rw [integral_finsetSum _ fun v _ =>
@@ -198,18 +204,9 @@ theorem integral_tilted_isingEnergy_comap {W : Type*} [Fintype W] (τ : W ≃ V)
       ∫ y, (e.map fun w => (y w : ℝ)).mul ∂Measure.count.tilted
         ((G.comap τ).isingEnergy (h ∘ τ) fun _ => J) := by
   classical
-  rw [integral_count_tilted_equiv (τ.arrowCongr (Equiv.refl ℤˣ))]
-  have h1 : ∀ a : W → ℤˣ, G.isingEnergy h (fun _ => J) (τ.arrowCongr (Equiv.refl ℤˣ) a) =
-      (G.comap τ).isingEnergy (h ∘ τ) (fun _ => J) a := fun a => by
-    have := G.isingEnergy_comap τ h (fun _ => J) (τ.arrowCongr (Equiv.refl ℤˣ) a)
-    rw [← this]
-    congr
-    funext w
-    simp [Equiv.arrowCongr_apply]
-  have h2 : ∀ a : W → ℤˣ, ((e.map τ).map fun v => ((τ.arrowCongr (Equiv.refl ℤˣ) a v : ℤˣ) :
-      ℝ)).mul = (e.map fun w => (a w : ℝ)).mul := fun a => by
-    induction e with | _ u v => simp [Equiv.arrowCongr_apply]
-  simp only [h1, h2]
+  rw [G.integral_tilted_isingEnergy_iso (H := G.comap τ) (Iso.comap τ G)]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  induction e with | _ u v => simp [Iso.comap_symm_apply]
 
 omit [Fintype V] in
 /-- Relabelling the vertices commutes with adding the edge. -/

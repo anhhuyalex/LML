@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 
 /-!
 # Weak asymptotic invariance and tightness give convergence of the transport cost

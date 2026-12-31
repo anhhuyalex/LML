@@ -5,13 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The external-field term of the interpolating pressure derivative (Talagrand Section 5.5)
@@ -78,7 +87,7 @@ private theorem integral_interp_external_coord_eq {N M : ℕ} {V : (Fin M → �
   have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s ω
   have h1 (x : InterpState N M) :
       0 + ((x.1 i : ℤ) : ℝ) * (√(1 - s) * √r * ((x.1 i : ℤ) : ℝ)) = √(1 - s) * √r := by
-    have h2 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+    have h2 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
     linear_combination (√(1 - s) * √r) * h2
   simp only [h1, integral_const, probReal_univ, one_smul, integral_const_mul]
   rw [integral_pi_fin_two_mul_fun _ (fun x : InterpState N M => ((x.1 i : ℤ) : ℝ))

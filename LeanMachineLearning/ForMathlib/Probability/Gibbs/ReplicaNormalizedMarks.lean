@@ -7,7 +7,10 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 
 /-!
 # Gaussian path derivatives with normalized replica marks

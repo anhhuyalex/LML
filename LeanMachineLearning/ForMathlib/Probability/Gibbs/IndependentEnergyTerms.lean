@@ -5,17 +5,25 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexFunctionalApproximation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexFunctionalApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 /-!
 # The free energy of a sum of independent random energy terms
@@ -32,13 +40,19 @@ gives to the configuration `s` of a finite set. The free energy is
 * `MeasureTheory.variance_log_sum_exp_add_sum_le_sum_sq`: if `|g a s t| ≤ C a`, the variance is at
   most `∑ a, C a ^ 2`. `MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a
   constant bound `C`, with the value `C² |ι|`.
+* `MeasureTheory.tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le`,
+  `MeasureTheory.tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le`: for bounded terms, convergence
+  of the mean free energies implies convergence in mean square and in `L¹`.
 * `MeasureTheory.integral_log_sum_exp_mem_Icc`: if the mean and the exponential moment of
   `g a s (x a)` do not depend on `s`, then the mean free energy lies between the values that
   correspond to these two numbers.
+* `MeasureTheory.integrable_and_integral_integral_log_sum_exp_retained_le`: a lower bound for the
+  mean free energy. The terms of a finite set are kept, and all others are replaced by smaller
+  bounded terms.
 * `MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le`: the mean of a Gibbs average
   of a function of `x a`, for weights that do not depend on `x a`.
-* `MeasureTheory.exists_integrable_abs_log_sum_exp_sub_le`: the replacement of the energy terms one
-  at a time, for any bound of the effect of one term.
+* `MeasureTheory.integrable_and_integral_abs_log_sum_exp_sub_le`: the replacement of the energy
+  terms one at a time, for any bound of the effect of one term.
 * `MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le`: the mean free energy of
   bounded terms is continuous in `L¹`, with a constant that depends only on the bound.
 * `MeasureTheory.integral_log_sum_exp_comp_mem_Icc`: the same for terms `u (φ s x)`, where the law
@@ -271,6 +285,61 @@ theorem variance_log_sum_exp_add_sum_le_of_abs_le (hg : ∀ a s, Measurable (g a
       C ^ 2 * Fintype.card ι :=
   (variance_log_sum_exp_add_sum_le_sum_sq hg hC h).trans_eq (by simp [mul_comm])
 
+omit [Nonempty S] in
+/-- The free energy of bounded independent energy terms is square integrable. -/
+theorem memLp_two_log_sum_exp_add_sum_of_abs_le (hg : ∀ a s, Measurable (g a s)) {C : ℝ}
+    (hC : ∀ a s t, |g a s t| ≤ C) (h : S → ℝ) :
+    MemLp (fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) 2
+      (Measure.pi μ) :=
+  memLp_two_log_sum_exp fun s => (memLp_const _).add (memLp_finsetSum univ fun a _ =>
+    .of_bound ((hg a s).comp (measurable_pi_apply a)).aestronglyMeasurable C
+      (ae_of_all _ fun _ => hC a s _))
+
+/-- **Keeping the energy terms of a finite set.** Let `g ≤ f` and `g ≤ K`. Keep the terms `f a` for
+`a ∈ A`, and add the terms `g a` for all `a`, at an independent copy `y` of the points. Then the
+mean free energy is at most the one for all terms `f a`, plus `K` for every element of `A`. The mean
+over `y` is an integrable function of `x`. -/
+theorem integrable_and_integral_integral_log_sum_exp_retained_le (A : Finset ι)
+    {f : ∀ a, S → X a → ℝ} (hf : ∀ a s, Integrable (f a s) (μ a))
+    (hg : ∀ a s, Integrable (g a s) (μ a)) (hgf : ∀ a s t, g a s t ≤ f a s t) {K : ℝ}
+    (hK : ∀ a s t, g a s t ≤ K) (h : S → ℝ) :
+    Integrable (fun x => ∫ y, Real.log (∑ s, Real.exp (h s +
+      (∑ a ∈ A, f a s (x a) + ∑ a, g a s (y a)))) ∂Measure.pi μ) (Measure.pi μ) ∧
+    ∫ x, ∫ y, Real.log (∑ s, Real.exp (h s + (∑ a ∈ A, f a s (x a) + ∑ a, g a s (y a))))
+        ∂Measure.pi μ ∂Measure.pi μ ≤
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, f a s (x a))) ∂Measure.pi μ + A.card * K := by
+  classical
+  have hE {u : ∀ a, S → X a → ℝ} (hu : ∀ a s, Integrable (u a s) (μ a)) (T : Finset ι) (s : S) :
+      Integrable (fun x : ∀ a, X a => ∑ a ∈ T, u a s (x a)) (Measure.pi μ) :=
+    integrable_finsetSum _ fun a _ =>
+      (measurePreserving_eval μ a).integrable_comp_of_integrable (hu a s)
+  have hF : Integrable (fun x => Real.log (∑ s, Real.exp (h s + ∑ a, f a s (x a))))
+      (Measure.pi μ) := integrable_log_sum_exp fun s => (integrable_const _).add (hE hf _ s)
+  have hL : Integrable (fun p : (∀ a, X a) × (∀ a, X a) => Real.log (∑ s, Real.exp (h s +
+      (∑ a ∈ A, f a s (p.2 a) + ∑ a, g a s (p.1 a))))) ((Measure.pi μ).prod (Measure.pi μ)) :=
+    integrable_log_sum_exp fun s => (integrable_const _).add
+      (((hE hf A s).comp_snd _).add ((hE hg univ s).comp_fst _))
+  have hmp := TauCeti.measurePreserving_piecewise μ (A : Set ι)
+  refine ⟨hL.integral_prod_right, ?_⟩
+  rw [← integral_prod_symm _ hL,
+    ← hmp.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]
+  refine integral_log_sum_exp_le_add_of_injective (E := fun (p : (∀ a, X a) × (∀ a, X a)) s =>
+      h s + (∑ a ∈ A, f a s (p.2 a) + ∑ a, g a s (p.1 a)))
+    (H := fun p s => h s + ∑ a, f a s ((A : Set ι).piecewise p.2 p.1 a))
+    (fun s => (integrable_const _).add (((hE hf A s).comp_snd _).add ((hE hg univ s).comp_fst _)))
+    (fun s => (integrable_const _).add (hmp.integrable_comp_of_integrable (hE hf univ s)))
+    Function.injective_id fun p s => ?_
+  have h1 : ∑ a ∈ A, f a s ((A : Set ι).piecewise p.2 p.1 a) = ∑ a ∈ A, f a s (p.2 a) :=
+    sum_congr rfl fun a ha => by rw [Set.piecewise_eq_of_mem _ _ _ (mem_coe.2 ha)]
+  have h2 : ∑ a ∈ Aᶜ, g a s (p.1 a) ≤ ∑ a ∈ Aᶜ, f a s ((A : Set ι).piecewise p.2 p.1 a) :=
+    sum_le_sum fun a ha => by
+      rw [Set.piecewise_eq_of_notMem _ _ _ (mt mem_coe.1 (mem_compl.1 ha))]
+      exact hgf a s _
+  have h3 : ∑ a ∈ A, g a s (p.1 a) ≤ A.card * K :=
+    (sum_le_card_nsmul _ _ K fun a _ => hK a s _).trans_eq (nsmul_eq_mul _ _)
+  rw [id_eq, ← sum_add_sum_compl A fun a => f a s _, ← sum_add_sum_compl A fun a => g a s _]
+  linarith
+
 /-- **The mean free energy of independent energy terms lies between the mean and the exponential
 moment of the terms.** If `𝔼 g a s (x a) = m a` and `𝔼 exp (g a s (x a)) = K a` for all `s`, then
 `Z₀ + ∑ m a ≤ 𝔼 log ∑ s, exp (h s + ∑ a, g a s (x a)) ≤ Z₀ + ∑ log (K a)`, where
@@ -321,26 +390,33 @@ theorem integral_log_sum_exp_mem_Icc (hgi : ∀ a s, Integrable (g a s) (μ a))
 replaced by `g' a`. Suppose that for every probability measure `P` on the configurations and every
 point `t` the values of `log ∫ exp (g a s t) dP(s)` and `log ∫ exp (g' a s t) dP(s)` differ by at
 most `∫ φ a s t dP(s)`, where `φ a s (x a)` has a mean of at most `δ a` for all `s`. Then the free
-energies differ by at most a function `Ψ` with a mean of at most `∑ δ a`. The number of
-configurations does not enter. -/
-theorem exists_integrable_abs_log_sum_exp_sub_le [MeasurableSpace S] [MeasurableSingletonClass S]
-    {g' : ∀ a, S → X a → ℝ} (hg : ∀ a s, Measurable (g a s)) (hg' : ∀ a s, Measurable (g' a s))
-    {φ : ∀ a, S → X a → ℝ} (hφ0 : ∀ a s t, 0 ≤ φ a s t) (hφ : ∀ a s, Integrable (φ a s) (μ a))
+energies differ in mean by at most `∑ δ a`. The number of configurations does not enter. -/
+theorem integrable_and_integral_abs_log_sum_exp_sub_le [MeasurableSpace S]
+    [MeasurableSingletonClass S] {g' : ∀ a, S → X a → ℝ} (hg : ∀ a s, Measurable (g a s))
+    (hg' : ∀ a s, Measurable (g' a s)) {φ : ∀ a, S → X a → ℝ} (hφ0 : ∀ a s t, 0 ≤ φ a s t)
+    (hφ : ∀ a s, Integrable (φ a s) (μ a))
     {δ : ι → ℝ} (hδ : ∀ a s, ∫ t, φ a s t ∂μ a ≤ δ a)
     (hrep : ∀ a t (P : Measure S) [IsProbabilityMeasure P],
       |Real.log (∫ s, Real.exp (g' a s t) ∂P) - Real.log (∫ s, Real.exp (g a s t) ∂P)| ≤
         ∫ s, φ a s t ∂P) (h : S → ℝ) :
-    ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
-      (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
-        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
-      ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a, δ a := by
+    Integrable (fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) (Measure.pi μ) ∧
+      ∫ x : ∀ a, X a, |Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ∂Measure.pi μ ≤ ∑ a, δ a := by
   classical
   -- the energy terms with an index in `A` are replaced
   suffices H : ∀ A : Finset ι, ∃ Ψ : (∀ a, X a) → ℝ, Integrable Ψ (Measure.pi μ) ∧
       (∀ x, |Real.log (∑ s, Real.exp (h s + ∑ a, A.piecewise g' g a s (x a))) -
         Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))| ≤ Ψ x) ∧
       ∫ x, Ψ x ∂Measure.pi μ ≤ ∑ a ∈ A, δ a by
-    simpa only [piecewise_univ] using H univ
+    obtain ⟨Ψ, hΨ, h1, h2⟩ := H univ
+    simp only [piecewise_univ] at h1
+    have hm : Measurable fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g' a s (x a))) -
+        Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) := by fun_prop
+    have hi := hΨ.mono' (f := fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a,
+      g' a s (x a))) - Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) hm.aestronglyMeasurable
+        (ae_of_all _ h1)
+    exact ⟨hi, (integral_mono hi.abs hΨ h1).trans h2⟩
   intro A
   induction A using Finset.induction_on with
   | empty => exact ⟨0, integrable_zero _ _ _, fun x => by simp, by simp⟩
@@ -395,7 +471,7 @@ theorem abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le {g' : ∀ a, S �
   have hφ (a : ι) (s : S) : Integrable (fun t => |g' a s t - g a s t|) (μ a) :=
     (Integrable.of_bound ((hg' a s).sub (hg a s)).aestronglyMeasurable (K + K)
       (ae_of_all _ fun t => (abs_sub _ _).trans (add_le_add (hK' a s t) (hK a s t)))).abs
-  obtain ⟨Ψ, hΨ, hΨ1, hΨ2⟩ := exists_integrable_abs_log_sum_exp_sub_le (μ := μ) hg' hg
+  have key := integrable_and_integral_abs_log_sum_exp_sub_le (μ := μ) hg' hg
     (φ := fun a s t => Real.exp (2 * K) * |g' a s t - g a s t|)
     (δ := fun a => Real.exp (2 * K) * δ a) (fun a s t => by positivity)
     (fun a s => (hφ a s).const_mul _) (fun a s => by
@@ -407,8 +483,7 @@ theorem abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le {g' : ∀ a, S �
         measurable_from_top.aemeasurable (ae_of_all _ fun s => hK' a s t)
         (ae_of_all _ fun s => hK a s t)) h
   rw [← integral_sub (hI hg hK) (hI hg' hK'), mul_sum]
-  exact (abs_integral_le_integral_abs).trans ((integral_mono ((hI hg hK).sub (hI hg' hK')).abs hΨ
-    hΨ1).trans hΨ2)
+  exact abs_integral_le_integral_abs.trans key.2
 
 /-- **The mean free energy is convex in the energy.** If every energy `H v s` is a convex function
 of a parameter `v`, then so is `𝔼 log ∑ s, exp (H v s)`. -/
@@ -447,6 +522,42 @@ theorem integral_log_sum_exp_comp_mem_Icc {S ι X : Type*} [Fintype S] [Nonempty
     (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hu.1)
     (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hue.1) h
   simpa only [sum_const, card_univ, nsmul_eq_mul] using key
+
+/-- **Convergence of the mean free energy implies convergence in mean square,** for bounded
+independent energy terms. The model may change with `j`: the configurations, the function `h j`, the
+number `|ι j|` of terms, their laws and the terms themselves. If `r j ^ 2 * |ι j| → 0`, the terms
+are at most `C` in absolute value, and `r j` times the mean free energies converge to `p`, then
+`r j` times the free energies converge to `p` in mean square. -/
+theorem tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le {l : Filter J} {X : ∀ j, ι j → Type*}
+    [∀ j a, MeasurableSpace (X j a)] {μ : ∀ j a, Measure (X j a)}
+    [∀ j a, IsProbabilityMeasure (μ j a)] {g : ∀ j a, S j → X j a → ℝ}
+    (hg : ∀ j a s, Measurable (g j a s)) {C : ℝ} (hC : ∀ j a s t, |g j a s t| ≤ C)
+    (h : ∀ j, S j → ℝ) {r : J → ℝ}
+    (hr : Tendsto (fun j => r j ^ 2 * Fintype.card (ι j)) l (𝓝 0)) {p : ℝ}
+    (hp : Tendsto (fun j => r j * ∫ x, Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a)))
+      ∂Measure.pi (μ j)) l (𝓝 p)) :
+    Tendsto (fun j => ∫ x, (r j * Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a))) - p) ^ 2
+      ∂Measure.pi (μ j)) l (𝓝 0) :=
+  tendsto_integral_sq_mul_sub_of_variance_le (.of_forall fun j =>
+    ⟨memLp_two_log_sum_exp_add_sum_of_abs_le (hg j) (hC j) (h j),
+      variance_log_sum_exp_add_sum_le_of_abs_le (hg j) (hC j) (h j)⟩) hp
+    (by simpa [mul_left_comm] using hr.const_mul (C ^ 2))
+
+/-- For bounded independent energy terms, convergence of the mean free energy implies convergence in
+`L¹`. The conditions are those of `tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le`. -/
+theorem tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le {l : Filter J} {X : ∀ j, ι j → Type*}
+    [∀ j a, MeasurableSpace (X j a)] {μ : ∀ j a, Measure (X j a)}
+    [∀ j a, IsProbabilityMeasure (μ j a)] {g : ∀ j a, S j → X j a → ℝ}
+    (hg : ∀ j a s, Measurable (g j a s)) {C : ℝ} (hC : ∀ j a s t, |g j a s t| ≤ C)
+    (h : ∀ j, S j → ℝ) {r : J → ℝ}
+    (hr : Tendsto (fun j => r j ^ 2 * Fintype.card (ι j)) l (𝓝 0)) {p : ℝ}
+    (hp : Tendsto (fun j => r j * ∫ x, Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a)))
+      ∂Measure.pi (μ j)) l (𝓝 p)) :
+    Tendsto (fun j => ∫ x, |r j * Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a))) - p|
+      ∂Measure.pi (μ j)) l (𝓝 0) :=
+  tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun j =>
+    ((memLp_two_log_sum_exp_add_sum_of_abs_le (hg j) (hC j) (h j)).const_mul _).sub (memLp_const _))
+    (tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le hg hC h hr hp)
 
 /-- **The mean free energy depends continuously on the energy function, uniformly in the model.**
 Let the energy of the configuration `s` be `h s + ∑ a, f (φ s (x a))` for independent points `x a`,

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Integral.Scheffe
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Composition with convergent maps is continuous in the mean
@@ -111,9 +112,7 @@ theorem tendsto_integral_comp_add_mul_gaussianReal {ι : Type*} {l : Filter ι}
       ∫ y, gaussianPDFReal c (d ^ 2).toNNReal y * ψ y := by
     have hm : (gaussianReal 0 1).map (fun x => c + d * x) =
         gaussianReal c (d ^ 2).toNNReal := by
-      have hcomp : (fun x => c + d * x) = (fun x => c + x) ∘ fun x => d * x := rfl
-      rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-        gaussianReal_map_const_add]
+      rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul]
       simp [Real.toNNReal_of_nonneg (sq_nonneg d)]
     rw [← integral_map (φ := fun x => c + d * x) (f := ψ) (by fun_prop) hψ.aestronglyMeasurable,
       hm, integral_gaussianReal_eq_integral_smul (by simpa using hd)]

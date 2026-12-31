@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Products of centred variables with mean zero

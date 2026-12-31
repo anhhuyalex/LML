@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.MaureySamplingL2
+import LeanMachineLearning.Optimization.Approximation.MaureySamplingL2
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Sampling from a signed measure

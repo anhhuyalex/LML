@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TiltedCascadeOverlap
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TiltedCascadeOverlap
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.FiberSquares
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
 
 /-!
 # The overlap of two leaves of the Ruelle cascade

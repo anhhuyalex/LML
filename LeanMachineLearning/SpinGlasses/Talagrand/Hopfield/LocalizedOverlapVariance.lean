@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 
 /-!
 # The total fluctuations of the overlaps for the localized Gibbs measure

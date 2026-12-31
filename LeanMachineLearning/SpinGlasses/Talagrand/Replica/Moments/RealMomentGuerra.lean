@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathProfileComp
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathProfileComp
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 
 /-!
 # A Guerra-type upper bound for the real moments of the SK partition function

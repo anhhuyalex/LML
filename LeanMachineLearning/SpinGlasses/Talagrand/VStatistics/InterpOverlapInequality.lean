@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceInequality
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 
 /-!
 # Section 5.5: the overlap inequality (5.83) for the interpolating system

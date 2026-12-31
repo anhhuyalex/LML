@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.Basic
-public import LeanMachineLearning.Optimization.Renormalization.Network
+import LeanMachineLearning.Optimization.Approximation.Basic
+import LeanMachineLearning.Optimization.Renormalization.Network
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
+public import LeanMachineLearning.Optimization.Renormalization.Activation
 
 /-!
 # The Δ mapping and its iterated composition (Section 5.1)

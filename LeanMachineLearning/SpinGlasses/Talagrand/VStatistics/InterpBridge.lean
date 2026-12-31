@@ -5,11 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeEndpoint
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 
 /-!
 # Bridge between the interpolating system and the smart-path overlap inequality: averages
@@ -172,7 +182,7 @@ theorem integrable_integral_pi_extSpin {N M : ℕ} {R : Type*} [Fintype R] {Ω' 
     Integrable (fun ω => ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
       ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b a], M]).tilted
         (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω))) P := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   refine Integrable.of_bound
     ((measurable_integral_pi_extSpin hz hb hV s q t f).comp
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable |C|

@@ -5,13 +5,17 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CountableSumLaw
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CountableSumLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
 
 /-!
 # Poisson point processes: existence theorem (Panchenko, Theorem 2.5)

@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The Gibbs variational principle

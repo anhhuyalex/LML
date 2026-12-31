@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.Optimization.NTK.FeatureLearning.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Mean-field description of the two-layer network: the neuron integral

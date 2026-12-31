@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 public import TauCeti.LinearAlgebra.Matrix.Centering
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Belief propagation for the stochastic block model

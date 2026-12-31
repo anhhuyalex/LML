@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import Mathlib.Probability.IdentDistrib
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOfIntegral
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Exchangeability of the assignment problem (Talagrand, Chapter 7)

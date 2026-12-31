@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonMinimizerDerivatives
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonMinimizerDerivatives
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 
 /-!
 # The upper bound for the Ising perceptron (Proposition 5.1)
@@ -255,10 +261,10 @@ end MinimizerLimits
 
 /-- **The comparison argument of Proposition 5.1** (OpenAI, (5.1), (5.7), (5.8), (5.20) and Lemmas
 5.3–5.5), for any pattern space and any positive probability weights `m₀ N` of the spin
-configurations. Let `S_q` be a number such that, for all large `N`, the mean log-partition function
-without patterns and with the field `h` is at most
-`N (S_q - ½ ∫₀¹ h(u) q(u) du) + 𝔼[-log ∑_{β ∈ L} v_β]` for all `h`, and let `V_q` be any number.
-Suppose that the mean free energy per spin exceeds `α V_q + S_q + η` for infinitely many `N`. Then
+configurations. Let `S_q` and `V_q` be numbers. Suppose that for infinitely many `N`, the mean
+log-partition function without patterns and with the field `h` is at most
+`N (S_q - ½ ∫₀¹ h(u) q(u) du) + 𝔼[-log ∑_{β ∈ L} v_β]` for all `h`, and the mean free energy per
+spin exceeds `α V_q + S_q + η`. Then
 there are enriched models with `φ k → ∞` spins, with parameters in a bounded set, whose overlap laws
 `μ k` converge to a law `Γ` with these properties: the spin overlaps under `Γ` satisfy the
 Ghirlanda–Guerra identities, the tail integrals of their quantile path `p` are at least those of the
@@ -269,18 +275,18 @@ theorem exists_enriched_limit_of_frequently_lt {r : ℕ} {ζ : ℕ → ℝ}
     {𝒳 : ℕ → Type*} [∀ N, MeasurableSpace (𝒳 N)] {ρ : ∀ N, Measure (𝒳 N)}
     [∀ N, IsProbabilityMeasure (ρ N)] {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ}
     (hf : ∀ N σ, Measurable (f N σ)) {C : ℝ≥0} (hC : ∀ N σ y, |f N σ y| ≤ C)
-    {m₀ : ∀ N, (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ N, (∀ σ, 0 < m₀ N σ) ∧ ∑ σ, m₀ N σ = 1) {S_q : ℝ}
-    (hS : ∀ᶠ N in atTop, ∀ L : Finset (Fin r → ℕ), (fun _ => 0) ∈ L → ∀ b : ℕ × ℕ → ℝ, Summable b →
-      (∀ p, 0 ≤ b p) → ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+    {m₀ : ∀ N, (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ N, (∀ σ, 0 < m₀ N σ) ∧ ∑ σ, m₀ N σ = 1)
+    {α : ℝ} (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    {V_q S_q η : ℝ} (hη : 0 < η)
+    (hlt : ∃ᶠ N : ℕ in atTop, (∀ L : Finset (Fin r → ℕ), (fun _ => 0) ∈ L → ∀ b : ℕ × ℕ → ℝ,
+      Summable b → (∀ p, 0 ≤ b p) → ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
       cascadeTruncatedMeanLogPartition (ρ N) ζ L (f N) (m₀ N) b 0 h 0 ≤
         N * (S_q - (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
           ((if i.val + 1 ≤ r then ζ i.val else 1) -
             (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i) +
-        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ))
-    {α : ℝ} (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    {V_q η : ℝ} (hη : 0 < η)
-    (hlt : ∃ᶠ N : ℕ in atTop, α * V_q + S_q + η < (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ, m₀ N σ *
-      Real.exp (∑ a : Fin (M N), f N σ (x a))) ∂patternSeqLaw[ρ N]) :
+        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) ∧
+      α * V_q + S_q + η < (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ, m₀ N σ *
+        Real.exp (∑ a : Fin (M N), f N σ (x a))) ∂patternSeqLaw[ρ N]) :
     ∃ (φ : ℕ → ℕ) (L : ℕ → Finset (Fin r → ℕ)) (t : ℕ → ℝ) (h : ℕ → Fin (r + 1) → ℝ)
       (b u : ℕ → ℕ × ℕ → ℝ) (H δ : ℝ) (μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ))
       (Γ : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)) (p : ℝ → ℝ),
@@ -325,14 +331,14 @@ theorem exists_enriched_limit_of_frequently_lt {r : ℕ} {ζ : ℕ → ℝ}
     (hφ_mono.comp ((strictMono_id.add_const 1).comp hψ)).tendsto_atTop
   obtain ⟨hgg, p, hp, htail⟩ := hlimit x hx hmin μ (fun _ => rfl) (Filter.map _ atTop) hidx Γ hΓ
   have hint : ∀ᶠ k in atTop, 0 < (x (φ (ψ k + 1))).1 ∧ (x (φ (ψ k + 1))).2.1 (Fin.last r) < H := by
-    filter_upwards [hidx.eventually hS, hidx.eventually (hsmall.eventually
+    filter_upwards [hidx.eventually (hsmall.eventually
         (gt_mem_nhds (lt_min (half_pos hη) one_pos))),
       hidx.eventually ((tendsto_mul_sqrt_div_sqrt_add_abs_sub hM C).eventually
-        (ge_mem_nhds (by positivity : 0 < η / 4)))] with k hSk hsm herr
+        (ge_mem_nhds (by positivity : 0 < η / 4)))] with k hsm herr
     exact hcap (hφ0 _) (hL0 _) (hL1 _ (hφ0 _)) (hf _) (hC _) (hm₀ _) (hb _) (hb0 _)
-      (hSk _ (hL0 _) _ (hb _) (hb0 _)) (enum _) (hpen _) hsm
+      ((hφ _).1 _ (hL0 _) _ (hb _) (hb0 _)) (enum _) (hpen _) hsm
       (cascadeComparisonFunctional_test_le_neg_half (hφ0 _) hζ0 hζ1 hmono (hf _) (hC _) (hm₀ _)
-        (hb _) (hb0 _) q (enum _) (pen _) hα.le (hφ _) herr hαδ) _ (hx _) (hmin _)
+        (hb _) (hb0 _) q (enum _) (pen _) hα.le (hφ _).2 herr hαδ) _ (hx _) (hmin _)
   refine ⟨fun k => φ (ψ k + 1), fun k => L _, fun k => (x (φ (ψ k + 1))).1,
     fun k => (x (φ (ψ k + 1))).2.1, fun k => b (φ (ψ k + 1)),
     fun k => extend (enum (φ (ψ k + 1))) (x _).2.2 fun _ => (3 / 2 : ℝ), H, η / (4 * α), _, Γ, p,
@@ -355,8 +361,8 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
 /-- **The comparison argument of Proposition 5.1 for Gaussian patterns and general weights of the
 spins** (OpenAI, (5.1)). Let `f` be a jointly measurable and bounded family of activation functions,
 `M N / N → α > 0`, and `q` a step path on a cascade partition with `q (Fin.last r) < 1`. Let `S_q`
-bound the model without patterns as in `exists_enriched_limit_of_frequently_lt`. Then for every
-`η > 0`, eventually
+be a number and `η > 0`. For all large `N` for which `S_q` bounds the model without patterns as in
+`exists_enriched_limit_of_frequently_lt`,
 `N⁻¹ 𝔼 log ∑_σ m₀ σ exp (∑_{j < M N} f θ_j (N⁻¹/² σ · g_j)) ≤ α V(q) + S_q + η`, where
 `V(q)` is the mean of `V_{f θ}(q)` over the types. The paper has uniform weights and the entropy
 `S_q = S_I(q)`. -/
@@ -364,17 +370,16 @@ theorem eventually_integral_log_sum_mul_exp_le_cascade_stepPath {r : ℕ} {ζ : 
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q) (hql : q (Fin.last r) < 1)
     {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f)) {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C)
-    {m₀ : ∀ N, (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ N, (∀ σ, 0 < m₀ N σ) ∧ ∑ σ, m₀ N σ = 1) {S_q : ℝ}
-    (hS : ∀ᶠ N in atTop, ∀ L : Finset (Fin r → ℕ), (fun _ => 0) ∈ L → ∀ b : ℕ × ℕ → ℝ, Summable b →
-      (∀ p, 0 ≤ b p) → ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
+    {m₀ : ∀ N, (Fin N → ℤˣ) → ℝ} (hm₀ : ∀ N, (∀ σ, 0 < m₀ N σ) ∧ ∑ σ, m₀ N σ = 1)
+    {α : ℝ} (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (S_q : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ N : ℕ in atTop, (∀ L : Finset (Fin r → ℕ), (fun _ => 0) ∈ L → ∀ b : ℕ × ℕ → ℝ,
+      Summable b → (∀ p, 0 ≤ b p) → ∀ h : Fin (r + 1) → ℝ, 0 ≤ h 0 → Monotone h →
       cascadeTruncatedMeanLogPartition typedPatternLaw[ν, N] ζ L typedEnergy[N, f] (m₀ N) b 0 h 0 ≤
         N * (S_q - (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
           ((if i.val + 1 ≤ r then ζ i.val else 1) -
             (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i) +
-        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ))
-    {α : ℝ} (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ N : ℕ in atTop,
+        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) →
       (N : ℝ)⁻¹ * ∫ x, Real.log
     (∑ σ, m₀ N σ * Real.exp (∑ a : Fin (M N), typedEnergy[N, f] σ (x a)))
         ∂patternSeqLaw[typedPatternLaw[ν, N]] ≤
@@ -384,7 +389,8 @@ theorem eventually_integral_log_sum_mul_exp_le_cascade_stepPath {r : ℕ} {ζ : 
   by_contra hnot
   obtain ⟨φ, L, t, h, b, u, H, δ, μ, Γ, p, -, hφ0, hL0, -, -, -, -, hμ, hΓ, hgg, hp, htail, hδ,
     hfr⟩ := exists_enriched_limit_of_frequently_lt hζ0 hζ1 hmono q0 hqm hql hU
-      (fun N σ y => hC _ _) hm₀ hS hα hM hη ((not_eventually.1 hnot).mono fun _ h => not_le.1 h)
+      (fun N σ y => hC _ _) hm₀ hα hM hη ((not_eventually.1 hnot).mono fun _ h =>
+        (Classical.not_imp.1 h).imp_right not_le.1)
   have hLne k : Nonempty (L k) := ⟨⟨_, hL0 k⟩⟩
   have hle := integral_monotonePathRecursion_le_of_forall_node hf hC (ν := ν)
     (isStepPath_extendFieldPath hζ0 hζ1 hmono q0 hqm)
@@ -421,11 +427,12 @@ theorem eventually_integral_isingPatternFreeEnergy_le_cascade_stepPath {r : ℕ}
           (isingEntropy (stepPath (r + 1) cascadePartition[r, ζ] (extendFieldPath q))).toReal +
           η := by
   simp only [isingPatternFreeEnergy_def, Finset.mul_sum]
-  exact eventually_integral_log_sum_mul_exp_le_cascade_stepPath hζ0 hζ1 hmono q0 hqm hql hf hC
-    (fun _ => uniform_pos_and_sum_eq_one) ((eventually_ne_atTop 0).mono fun N hN L hL b hb hb0 h h0
-      hm => cascadeTruncatedMeanLogPartition_uniform_zero_t_zero_u_le_isingEntropy hN hζ0 hζ1
-        hmono hL (fun σ => measurable_typedEnergy hf σ) (fun _ _ => hC _ _) hb hb0 q0 hqm hS h0 hm)
-      hα hM hη
+  filter_upwards [eventually_integral_log_sum_mul_exp_le_cascade_stepPath (ν := ν) hζ0 hζ1 hmono q0
+    hqm hql hf hC (fun _ => uniform_pos_and_sum_eq_one) hα hM _ hη, eventually_ne_atTop 0]
+      with N h hN
+  exact h fun L hL b hb hb0 h h0 hm =>
+    cascadeTruncatedMeanLogPartition_uniform_zero_t_zero_u_le_isingEntropy hN hζ0 hζ1 hmono hL
+      (fun σ => measurable_typedEnergy hf σ) (fun _ _ => hC _ _) hb hb0 q0 hqm hS h0 hm
 
 /-- **Proposition 5.1 for an arbitrary step path** `q` with `q k < 1` and finite entropy. -/
 theorem eventually_integral_isingPatternFreeEnergy_le_stepPath {k : ℕ} {ζ q : ℕ → ℝ}
@@ -438,47 +445,15 @@ theorem eventually_integral_isingPatternFreeEnergy_le_stepPath {k : ℕ} {ζ q :
         ∂patternSeqLaw[typedPatternLaw[ν, N]] ≤
         α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν + (isingEntropy (stepPath k ζ q)).toReal + η :=
           by
-  rcases Nat.exists_eq_succ_of_ne_zero (by have := hq.one_le; omega : k ≠ 0) with ⟨r, rfl⟩
-  let ζ' : ℕ → ℝ := fun p => ζ (p + 1)
-  let q' : Fin (r + 1) → ℝ := fun i => q (i.val + 1)
-  have hζ0 : ∀ p < r, 0 < ζ' p := fun p hp => by
-    rw [← hq.weight_zero]
-    exact hq.strictMonoOn_weight (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hζ1 : ∀ p < r, ζ' p < 1 := fun p hp => by
-    rw [← hq.weight_last]
-    exact hq.strictMonoOn_weight (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hmono : StrictMonoOn ζ' (Set.Iio r) := fun a ha b hb hab =>
-    hq.strictMonoOn_weight (mem_Iic.2 (by rw [Set.mem_Iio] at ha; omega))
-      (mem_Iic.2 (by rw [Set.mem_Iio] at hb; omega)) (by omega)
-  have hq0 : 0 ≤ q' 0 := hq.value_nonneg (by omega)
-  have hqm : Monotone q' := fun a b hab =>
-    hq.monotoneOn_value (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega)
-  have hql' : q' (Fin.last r) < 1 := hql
-  have hζ_eq : ∀ i ≤ r + 1, cascadePartition[r, ζ'] i = ζ i := fun i hi => by
-    rcases eq_or_ne i 0 with rfl | hi0
-    · simpa using hq.weight_zero.symm
-    · rcases hi.eq_or_lt with rfl | hilt
-      · simpa using hq.weight_last.symm
-      · simp [hi0, show i ≤ r by omega, ζ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
-  have hq_eq : ∀ i ≤ r + 1, extendFieldPath q' i = q i := fun i hi => by
-    rcases eq_or_ne i 0 with rfl | hi0
-    · simpa [extendFieldPath_zero] using hq.value_zero.symm
-    · simp only [extendFieldPath, hi0, ↓reduceIte, hi, ↓reduceDIte, q',
-        Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)]
-  have hpath : stepPath (r + 1) cascadePartition[r, ζ'] (extendFieldPath q') =
-      stepPath (r + 1) ζ q := by
-    funext u
-    simp only [stepPath_def]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_range.1 hi
-    rw [show (if i = 0 then (0 : ℝ) else if i ≤ r then ζ' (i - 1) else 1) = ζ i from hζ_eq i hi'.le,
-      hq_eq i hi'.le, hq_eq (i + 1) hi']
+  obtain ⟨r, ζ', q', hζ0, hζ1, hmono, hqm, hq0, hql', hpath⟩ := hq.exists_cascadePartition
+  have hq0 : 0 ≤ q' 0 := hq0 ▸ hq.value_nonneg hq.one_le
+  have hql' : q' (Fin.last r) < 1 := hql' ▸ hql
+  have hst := isStepPath_extendFieldPath hζ0 hζ1 hmono hq0 hqm
   have hrec (θ : Θ) : stepPathRecursion (f θ) 1 (r + 1) cascadePartition[r, ζ']
-      (extendFieldPath q') = stepPathRecursion (f θ) 1 (r + 1) ζ q := by
-    have hst := isStepPath_extendFieldPath hζ0 hζ1 hmono hq0 hqm
-    exact stepPathRecursion_eq_of_ae_eq hf.of_uncurry_left
-      (isBigO_one_add_abs_of_forall_abs_le (hC θ)) hst hq
-      (by rw [hq_eq (r + 1) le_rfl]; exact hql.le) hql.le (ae_of_all _ fun u => congrFun hpath u)
+      (extendFieldPath q') = stepPathRecursion (f θ) 1 k ζ q :=
+    stepPathRecursion_eq_of_ae_eq hf.of_uncurry_left (isBigO_one_add_abs_of_forall_abs_le (hC θ))
+      hst hq ((extendFieldPath_succ q' (Fin.last r)).trans_le hql'.le) hql.le
+        (ae_of_all _ fun u => congrFun hpath u)
   simp only [← hpath, ← hrec]
   exact eventually_integral_isingPatternFreeEnergy_le_cascade_stepPath hζ0 hζ1 hmono hq0 hqm hql'
     (hpath ▸ hS) hf hC hα hM hη
@@ -488,12 +463,13 @@ jointly measurable and bounded family `f` of activation functions, every law `ν
 `α ≥ 0`, every sequence `M N` with `M N / N → α`, and every `ε > 0`, the mean free energy per spin
 is eventually at most `randomPerceptronParisiValue ν f α + ε`. -/
 theorem eventually_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f))
-    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop,
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤
           randomPerceptronParisiValue ν f α + ε := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have hseq (N : ℕ) := integral_isingPatternFreeEnergy_infinitePi typedPatternLaw[ν, N] (M N)
     (measurable_typedEnergy hf)
   simp only [← hseq]
@@ -513,8 +489,8 @@ theorem eventually_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (
         ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
           isingEntropy (stepPath k ζ q)) <
         ((randomPerceptronParisiValue ν f α + ε / 2 : ℝ) : EReal) := by
-      rw [iInf_isStepPath_lt_one_eq_random hf hC α,
-        ← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hαpos.le]
+      rw [← (IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue_eq_iInf_lt_one
+        hαpos.le]
       exact EReal.coe_lt_coe_iff.2 (by linarith)
     simp only [iInf_lt_iff] at hlt
     obtain ⟨k, ζ, q, hq, hql, hval⟩ := hlt
@@ -532,19 +508,19 @@ every `α ≥ 0`, every sequence `M N` with `M N / N → α`, and every `ε > 0`
 `N⁻¹ 𝔼 log (2⁻ᴺ ∑_σ exp (∑_{j < M N} f(N⁻¹/² σ · g_j))) ≤ perceptronParisiValue f α + ε`. This is
 the case of one type. -/
 theorem eventually_integral_perceptronFreeEnergy_le {f : ℝ → ℝ} (hf : Measurable f)
-    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop,
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N] ≤
         perceptronParisiValue f α + ε := by
   simpa only [integral_isingPatternFreeEnergy_const_eq hf, randomPerceptronParisiValue_const] using
     eventually_integral_isingPatternFreeEnergy_le (ν := Measure.dirac ()) (f := fun _ : Unit => f)
-      (hf.comp measurable_snd) (fun _ => hC) hα hM hε
+      (hf.comp measurable_snd) (fun _ => hC) hM hε
 
 /-- **Proposition 5.1 in `limsup` form** (OpenAI, (5.1)), for patterns with random activation
 functions. -/
 theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f))
-    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Filter.limsup (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop ≤
@@ -552,7 +528,7 @@ theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf :
   refine le_of_forall_pos_le_add fun ε hε => ?_
   refine Filter.limsup_le_of_le
     (Filter.isCoboundedUnder_le_of_eventually_le atTop (x := -((C : ℝ) * (α + 1))) ?_)
-    (eventually_integral_isingPatternFreeEnergy_le hf hC hα hM hε)
+    (eventually_integral_isingPatternFreeEnergy_le hf hC hM hε)
   filter_upwards [hM.eventually (ge_mem_nhds (lt_add_one α))] with N hMN
   have h1 := neg_le_of_abs_le (abs_integral_isingPatternFreeEnergy_le
     (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) (U := typedEnergy[N, f])
@@ -565,14 +541,14 @@ theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf :
 /-- **Proposition 5.1 in `limsup` form** (OpenAI, (5.1)):
 `limsup_{N → ∞} N⁻¹ 𝔼 F_N ≤ perceptronParisiValue f α`. -/
 theorem limsup_integral_perceptronFreeEnergy_le {f : ℝ → ℝ} (hf : Measurable f)
-    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Filter.limsup (fun N : ℕ =>
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N]) atTop ≤
       perceptronParisiValue f α := by
   simpa only [integral_isingPatternFreeEnergy_const_eq hf, randomPerceptronParisiValue_const] using
     limsup_integral_isingPatternFreeEnergy_le (ν := Measure.dirac ()) (f := fun _ : Unit => f)
-      (hf.comp measurable_snd) (fun _ => hC) hα hM
+      (hf.comp measurable_snd) (fun _ => hC) hM
 
 end UpperBound
 

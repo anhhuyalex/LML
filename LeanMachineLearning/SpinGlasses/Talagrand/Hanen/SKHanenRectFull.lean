@@ -6,10 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-public import LeanMachineLearning.Optimization.Renormalization.PairingRestrict
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingRestrict
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Full rectangles: truncation plus spin correction (Talagrand, Eq. (1.347)-(1.348))
@@ -60,8 +66,8 @@ theorem integral_spin_diff_sq {ι : Type*} [Fintype ι] (Y : ℝ) (x y : ι)
         ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) =
       2 - 2 * (a : ℝ) * Real.tanh Y := by
     have hsq (b : ℤˣ) : ((a : ℝ) - (b : ℝ)) ^ 2 = 2 - 2 * (a : ℝ) * (b : ℝ) := by
-      have ha := Int.units_cast_sq (R := ℝ) a
-      have hb := Int.units_cast_sq (R := ℝ) b
+      have ha := Int.cast_units_sq (R := ℝ) a
+      have hb := Int.cast_units_sq (R := ℝ) b
       nlinarith [ha, hb]
     simp_rw [hsq]
     rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,

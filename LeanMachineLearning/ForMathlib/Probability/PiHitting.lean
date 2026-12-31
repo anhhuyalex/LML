@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
+
 /-!
 # Whether one of many independent samples hits its target
 
@@ -24,6 +26,8 @@ distributed.
 ## Main results
 
 * `MeasureTheory.measureReal_pi_forall_notMem`: the probability that no sample hits.
+* `MeasureTheory.exists_forall_exists_mem_of_sum_prod_lt_one`: a point which hits each of finitely
+  many families of targets, by the union bound.
 * `MeasureTheory.tendsto_measureReal_pi_forall_notMem`,
   `MeasureTheory.tendsto_measureReal_pi_exists_mem`: the two limits.
 * `MeasureTheory.measureReal_pi_le_abs_ncard_sub_le`: the number of hits concentrates about its
@@ -55,6 +59,25 @@ theorem measureReal_pi_forall_notMem {ι : Type*} [Fintype ι] {X : ι → Type*
   rw [hset, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
   exact prod_congr rfl fun i _ => probReal_compl_eq_one_sub (hA i)
 
+/-- **A sample which hits each of finitely many families of targets.** If the probabilities
+`∏ i, μ i (D j i)ᶜ` that independent samples `x i ∼ μ i` miss all the targets `D j i` of the family
+`j` have a sum less than `1`, then some `x` hits a target of each family. The sets need not be
+measurable. -/
+theorem exists_forall_exists_mem_of_sum_prod_lt_one {ι κ : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {J : Finset κ} {D : κ → ∀ i, Set (X i)} (h : ∑ j ∈ J, ∏ i, (μ i).real (D j i)ᶜ < 1) :
+    ∃ x : ∀ i, X i, ∀ j ∈ J, ∃ i, x i ∈ D j i := by
+  by_contra! hcon
+  have huniv : (Set.univ : Set (∀ i, X i)) ⊆ ⋃ j ∈ J, Set.univ.pi fun i => (D j i)ᶜ := fun x _ => by
+    obtain ⟨j, hj, hx⟩ := hcon x
+    exact Set.mem_iUnion₂.2 ⟨j, hj, fun i _ => hx i⟩
+  have hle := (measureReal_mono huniv (measure_ne_top (Measure.pi μ) _)).trans
+    (measureReal_biUnion_finset_le J _)
+  rw [probReal_univ] at hle
+  simp only [measureReal_def (Measure.pi μ), Measure.pi_pi,
+    ENNReal.toReal_prod] at hle
+  exact h.not_ge hle
+
 variable {α : Type*} {l : Filter α} {ι : α → Type*} {X : ∀ n, ι n → Type*} [∀ n, Fintype (ι n)]
   [∀ n i, MeasurableSpace (X n i)] {μ : ∀ n i, Measure (X n i)}
   [∀ n i, IsProbabilityMeasure (μ n i)] {A : ∀ n i, Set (X n i)}
@@ -65,10 +88,8 @@ theorem tendsto_measureReal_pi_forall_notMem (hA : ∀ n i, MeasurableSet (A n i
     Tendsto (fun n => (Measure.pi (μ n)).real {x | ∀ i, x i ∉ A n i}) l (𝓝 0) := by
   refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
     (tendsto_exp_neg_atTop_nhds_zero.comp h)
-  rw [measureReal_pi_forall_notMem (μ n) (hA n), Function.comp_apply, ← sum_neg_distrib,
-    exp_sum]
-  exact Finset.prod_le_prod₀ (fun _ _ => sub_nonneg.2 measureReal_le_one)
-    fun _ _ => one_sub_le_exp_neg _
+  rw [measureReal_pi_forall_notMem (μ n) (hA n)]
+  exact prod_one_sub_le_exp_neg_sum fun _ _ => measureReal_le_one
 
 /-- **Few expected hits**: if `∑ i, μ i (A i) → 0`, no sample hits with high probability. -/
 theorem tendsto_measureReal_pi_exists_mem
@@ -134,10 +155,7 @@ theorem tendsto_measureReal_pi_log_ncard_div (hA : ∀ n i, MeasurableSet (A n i
       {x | ε ≤ |log ({i | x i ∈ A n i}.ncard) / L n - σ|}) l (𝓝 0) := by
   set M : α → ℝ := fun n => ∑ i, (μ n i).real (A n i)
   have hM0 (n : α) : 0 ≤ M n := sum_nonneg fun _ _ => measureReal_nonneg
-  have hlogM : Tendsto (fun n => log (M n)) l atTop := by
-    refine (h.pos_mul_atTop hσ hL).congr' ?_
-    filter_upwards [hL.eventually_ne_atTop 0] with n hn
-    rw [div_mul_cancel₀ _ hn]
+  have hlogM : Tendsto (fun n => log (M n)) l atTop := hL.num hσ h
   have hM : Tendsto M l atTop :=
     tendsto_atTop_mono (fun n => log_le_self (hM0 n)) hlogM
   have hsmall : Tendsto (fun n => 4 / M n) l (𝓝 0) := hM.const_div_atTop 4
@@ -270,7 +288,6 @@ theorem measureReal_pi_forall_exists_mem {ι κ : Type*} [Fintype ι] {X : ι �
     {F : ∀ i, Set (X i)} (hF : ∀ i, MeasurableSet (F i)) :
     (Measure.pi μ).real {x | (∀ a ∈ S, ∃ i, x i ∈ A a i) ∧ ∀ i, x i ∉ F i} =
       ∑ T ∈ S.powerset, (-1) ^ #T * ∏ i, (1 - (μ i).real (F i ∪ ⋃ a ∈ T, A a i)) := by
-  classical
   have hU (T : Finset κ) (i : ι) : MeasurableSet (F i ∪ ⋃ a ∈ T, A a i) :=
     (hF i).union (T.measurableSet_biUnion fun a _ => hA a i)
   set N : Set (∀ i, X i) := {x | ∀ i, x i ∉ F i} with hN

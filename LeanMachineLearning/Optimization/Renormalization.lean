@@ -5,17 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Basic
 public import LeanMachineLearning.Optimization.Renormalization.Activation
 public import LeanMachineLearning.Optimization.Renormalization.Action
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.Convolution
 public import LeanMachineLearning.Optimization.Renormalization.FiniteConvolution
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear
-public import LeanMachineLearning.Optimization.Renormalization.Finpartition
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import LeanMachineLearning.Optimization.Renormalization.Initialization
 public import LeanMachineLearning.Optimization.Renormalization.InitializationUniversality

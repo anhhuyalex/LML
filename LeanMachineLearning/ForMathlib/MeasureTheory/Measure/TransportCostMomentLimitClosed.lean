@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Subtype
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimit
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Theorem 6.7.13 on a closed subset of a Polish metric space

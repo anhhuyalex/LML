@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # The first variation of the field functional of the Ising perceptron
@@ -47,6 +50,15 @@ theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
   obtain ⟨h1, h2, h3, h4, -⟩ := Real.log_two_mul_cosh_add_derivative_bounds 0
   rw [e, deriv_sub_const_fun]
   exact ⟨h1.sub_const _, h2, h3, h4⟩
+
+/-- **The second moments of a field path with the external field** `e`: the second moments of the
+slopes in the recursion of `log cosh` along the path `h` that starts at `e`. -/
+noncomputable def fieldDerivSecondMomentWithField (e : ℝ) (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) : ℝ :=
+  parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ (fun p => √(h (p + 1) - h p)) p e
+
+theorem fieldDerivSecondMomentWithField_def (e : ℝ) (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
+    fieldDerivSecondMomentWithField e k ζ h p = parisiDerivSecondMoment
+      (fun x => Real.log (Real.cosh x)) k ζ (fun p => √(h (p + 1) - h p)) p e := rfl
 
 /-- **The second moments `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path** (Eq. (3.6)), where `U i` is
 the function at level `i` of the recursion of `log cosh` and `Z i` is the chain that starts at `0`.

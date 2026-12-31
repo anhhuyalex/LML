@@ -1,0 +1,579 @@
+\chapter{The Edwards--Anderson Model}\label{chap:edwards-anderson}
+
+Let $G=(V,E)$ be a finite graph with $N$ vertices. The Edwards--Anderson model on $G$ has the configurations $\sigma\in\{-1,1\}^V$ and one independent random coupling $g_e$ for each edge. For an edge $e=\{i,j\}$ write $\sigma_e=\sigma_i\sigma_j$. The free energy for couplings with the strength $t$ is
+\[
+ F_G(t)=-\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^V}\exp\Big(t\sum_{e\in E}g_e\sigma_e\Big).
+\]
+On a graph in which every vertex has the degree $z$, the natural strength at the inverse temperature $\beta$ is $t=\beta/\sqrt z$. On the complete graph with $t=\beta/\sqrt N$ this is the Sherrington--Kirkpatrick model.
+
+E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The proofs need only that the degrees are at most $z$, so boxes with a free boundary are included. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
+
+\section{General lemmas}\label{sec:ea:general}
+
+\begin{lemma}[Taylor bounds of $\log\cosh$]\label{lem:ea:log-cosh}
+  \lean{Real.tanh_lt_sub_pow_three_add_pow_five,
+        Real.log_cosh_le_sq_half_sub_pow_four_add_pow_six,
+        ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of (6.6), there with a constant that is not explicit}
+For $x>0$ we have $\tanh x<x-\frac{x^3}3+\frac{2x^5}{15}$. For every real $x$ we have $\log\cosh x\le\frac{x^2}2-\frac{x^4}{12}+\frac{x^6}{45}$. If $g$ is a standard Gaussian variable, then for every real $t$
+\[
+ \mathbb E\log\cosh(tg)\le\frac{t^2}2-\frac{t^4}4+\frac{t^6}3 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $u(x)=x-\frac{x^3}3+\frac{2x^5}{15}-\tanh x$. Then $u'(x)=\tanh^2x-(x^2-\frac23x^4)$. For $0<x^2\le3$ use $\tanh x>x-\frac{x^3}3\ge0$, whose square is at least $x^2-\frac23x^4$. For $x^2\ge3$ the number $x^2-\frac23x^4$ is negative. So $u$ increases from $0$. Integrate this for the bound of $\log\cosh$, and use $\mathbb Eg^2=1$, $\mathbb Eg^4=3$ and $\mathbb Eg^6=15$.
+\end{proof}
+
+\begin{lemma}[An upper bound of the mean log-partition function]\label{lem:ea:cosh-bound}
+  \lean{ProbabilityTheory.integral_log_integral_exp_sum_mul_le,
+        ProbabilityTheory.integral_log_integral_exp_sum_mul_le_of_isNegInvariant}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of Proposition~6.2, there for $a_k=\sigma_e$; the general form has no source that we know}
+Let $\eta$ be a finite nonzero measure on a measurable space $S$, and let $a_1,\dots,a_m$ be measurable functions with $|a_k|\le A_k$ almost everywhere. Let $x_1,\dots,x_m$ be independent integrable random variables such that $\mathbb E\tanh(A_kx_k)=0$. This holds if the law of each $x_k$ is symmetric. Then
+\[
+ \mathbb E\log\int_S\exp\Big(\sum_kx_ka_k\Big)d\eta\le\log\eta(S)+\sum_k\mathbb E\log\cosh(A_kx_k).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $b_k=a_k/A_k$, with $b_k=0$ if $A_k=0$. By convexity $e^{x_ka_k}\le\cosh(A_kx_k)\,(1+b_k\tanh(A_kx_k))$. So the integral is at most $Y\prod_k\cosh(A_kx_k)$ with $Y=\int\prod_k(1+b_k\tanh(A_kx_k))\,d\eta$. The mean of $Y$ is $\eta(S)$, because the $x_k$ are independent. Finally $\log Y\le\log\eta(S)+Y/\eta(S)-1$.
+\end{proof}
+
+\section{Bounds for graphs with bounded degrees}\label{sec:ea:regular}
+
+\begin{definition}[The free energy]\label{def:ea:free-energy}
+  \lean{SpinGlasses.edwardsAndersonFreeEnergy,
+        SpinGlasses.edwardsAndersonFreeEnergy_eq_integral,
+        SpinGlasses.sum_mul_edgeCharacter_eq_isingEnergy}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, (1.1) and (1.2), there with $t=\beta/\sqrt z$}
+For a finite graph $G$ and a law $\mu$ of the couplings let $F_G(t)$ be the number defined at the beginning of the chapter. The independent couplings can be defined on any probability space. The energy is the energy of the Ising model on $G$ with the couplings $tg_e$ and without a field.
+\end{definition}
+
+\begin{theorem}[The lower bound of the free energy]\label{thm:ea:lower-bound}
+  \lean{SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_degree_le,
+        SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:cosh-bound, lem:ea:log-cosh}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.2 and (1.9)}
+\begin{enumerate}
+\item Let the couplings have a symmetric law with a finite mean. On every finite graph $F_G(t)\ge-\log2-\frac{|E|}N\mathbb E\log\cosh(tg)$.
+\item If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)\ge-\log2-\frac z2\,\mathbb E\log\cosh(\beta g/\sqrt z)$.
+\item If in addition the couplings are standard Gaussian variables, then for every real $\beta$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Use Lemma~\ref{lem:ea:cosh-bound} for the counting measure on $\{-1,1\}^V$ and $a_e=t\sigma_e$, $A_e=|t|$. (2) If the degrees are at most $z$, then there are at most $Nz/2$ edges. (3) Use Lemma~\ref{lem:ea:log-cosh} with $t=\beta/\sqrt z$.
+\end{proof}
+
+\begin{theorem}[Other couplings]\label{thm:ea:universality}
+  \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_degree_le}
+  \leanok
+  \uses{def:ea:free-energy, thm:sg:log-partition-universality}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.1}
+Let $J$ have the mean $0$, the variance $1$ and a finite third absolute moment. If the independent copies of $J$ are replaced by standard Gaussian couplings, then $F_G(t)$ changes by at most $\frac{|E|}N\cdot\frac{|t|^3}6(\mathbb E|J|^3+2)$. If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)$ changes by at most
+\[
+ \frac{|\beta|^3}{12\sqrt z}\big(\mathbb E|J|^3+2\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+This is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure, with $A_e=|t|$ for each of the $|E|$ edges.
+\end{proof}
+
+\section{The complete graph}\label{sec:ea:complete-graph}
+
+\begin{theorem}[The distance to the Sherrington--Kirkpatrick model]\label{thm:ea:gap}
+  \lean{SimpleGraph.ltPairsEquivEdgeSetTop,
+        SpinGlasses.edwardsAndersonFreeEnergy_top_eq,
+        SpinGlasses.tendsto_edwardsAndersonFreeEnergy_top,
+        SpinGlasses.add_le_edwardsAndersonFreeEnergy_of_tendsto_top}
+  \leanok
+  \uses{thm:ea:lower-bound, thm:at:rs-formula}
+\litsource{Marinari, Mourrat and Parisi, (1.3), (1.4) and the text after (1.9)}
+On the complete graph with $N$ vertices the free energy $F_G(\beta/\sqrt N)$ is the one of the Sherrington--Kirkpatrick model. For standard Gaussian couplings and $\beta^2\le1$ it converges to $F_{\mathrm{SK}}(\beta)=-\log2-\frac{\beta^2}4$. For these $\beta$ and every finite graph $G$ with degrees at most $z$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)-F_{\mathrm{SK}}(\beta)\ge\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+So for fixed $\beta$ with $0<\beta^2\le1$ the difference is at least of the order $1/z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The pairs $i<j$ are the edges of the complete graph. The limit is the case $h=0$, $q=0$ of Theorem~\ref{thm:at:rs-formula}. Then use Theorem~\ref{thm:ea:lower-bound}(3).
+\end{proof}
+
+\section{Superadditivity and the thermodynamic limit}\label{sec:ea:limit}
+
+P.~Contucci and S.~Graffi (\emph{Monotonicity and thermodynamic limit for short range disordered models}, J.~Stat.~Phys.~115, 2004, \href{https://arxiv.org/abs/math-ph/0302013}{arXiv:math-ph/0302013}) prove that the pressure of a spin glass with Gaussian couplings is superadditive in the volume. Their proof uses an interpolation and Gaussian integration by parts. They remark that for other laws this method gives the inequality only up to a small error. The proof below uses Jensen's inequality instead, and it needs only that the couplings are independent and have the mean zero.
+
+\begin{lemma}[Jensen's inequality in some of the coordinates]\label{lem:ea:partial-jensen}
+  \lean{ConvexOn.integral_pi_piecewise_le,
+        ProbabilityTheory.convexOn_log_integral_exp_sum_inner,
+        ProbabilityTheory.integral_log_integral_exp_sum_inner_comp_embedding_le}
+  \leanok
+\litsource{No source found for the general form; the case of Gaussian variables is Contucci and Graffi, Theorem~2}
+Let $x=(x_i)$ have independent integrable coordinates in Banach spaces, and let $f$ be convex and continuous. If some of the coordinates are replaced by their means, then $\mathbb Ef(x)$ does not increase. In particular, let the $x_k$ be independent and integrable vectors with the mean zero in Hilbert spaces, let the functions $a_k$ be bounded, and let $\eta$ be a finite measure. Then
+\[
+ \mathbb E\log\int\exp\Big(\sum_{k\in I}\langle x_k,a_k\rangle\Big)d\eta\le\mathbb E\log\int\exp\Big(\sum_{k\in K}\langle x_k,a_k\rangle\Big)d\eta\qquad(I\subseteq K).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For fixed values of the other coordinates this is Jensen's inequality. The logarithm of the integral is a convex function of $x$ by H\"older's inequality.
+\end{proof}
+
+\begin{theorem}[Superadditivity of the pressure]\label{thm:ea:superadditivity}
+  \lean{SpinGlasses.card_mul_edwardsAndersonFreeEnergy_le_sum,
+        SpinGlasses.edwardsAndersonFreeEnergy_anti,
+        SpinGlasses.edwardsAndersonFreeEnergy_le_neg_log_two,
+        SpinGlasses.edwardsAndersonFreeEnergy_congr}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:partial-jensen}
+\litsource{Contucci and Graffi, Theorem~2, there for Gaussian couplings}
+Let the couplings have an integrable law with the mean zero.
+\begin{enumerate}
+\item Let the graphs $H_1,\dots,H_m$ be mapped into $G$ with disjoint images, and let $r$ vertices of $G$ be outside the images. Then $|V(G)|\,F_G(t)\le\sum_i|V(H_i)|\,F_{H_i}(t)-r\log2$.
+\item If $G$ and $G'$ have the same vertices and $G'\subseteq G$, then $F_G(t)\le F_{G'}(t)$. In particular $F_G(t)\le-\log2$.
+\end{enumerate}
+Isomorphic graphs have the same free energy, for every law of the couplings.
+\end{theorem}
+\begin{proof}
+  \leanok
+Remove the couplings of the edges that are not in one of the images. By Lemma~\ref{lem:ea:partial-jensen} the mean of the logarithm of the partition function does not increase. Without these edges the partition function is a product.
+\end{proof}
+
+\begin{theorem}[The thermodynamic limit]\label{thm:ea:limit}
+  \lean{SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_cube,
+        SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_latticeGraph,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy_of_degree_le}
+  \leanok
+  \uses{thm:ea:superadditivity, thm:ea:lower-bound}
+\litsource{Contucci and Graffi, Theorems~2 and~3, there for Gaussian couplings; the lower bound for the limit is Marinari, Mourrat and Parisi, (1.9)}
+Let $L$ be a graph on $\mathbb Z^d$ that is invariant under translations and has bounded degrees, and let the couplings have an integrable law with the mean zero. Then the free energy on the cube $\{0,\dots,n-1\}^d$ converges as $n\to\infty$. The limit $F$ is at most the free energy of every cube. If $L$ is the graph of the nearest neighbours and the couplings are standard Gaussian variables with the strength $\beta/\sqrt{2d}$, then
+\[
+ F\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{16d}-\frac{\beta^6}{24d^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The cube of side $N\ge kn$ contains $k^d$ disjoint copies of the cube of side $n$. So $n^d(-F_n)$ is nonnegative and superadditive by Theorem~\ref{thm:ea:superadditivity}. It is at most a constant times $n^d$, because the number of edges is. The degrees in a cube are at most $2d$, so the lower bound is Theorem~\ref{thm:ea:lower-bound}(3) with $z=2d$.
+\end{proof}
+
+\section{Fluctuations of the free energy}\label{sec:ea:fluctuations}
+
+Let $Z$ be the partition function for given couplings, so that $F_G(t)=-|V|^{-1}\mathbb E\log Z$. The variance of $\log Z$ has the order of the number of edges, for every law of the couplings that is symmetric, has a finite second moment, and for which $|g|$ is not constant. S.~Chatterjee (\emph{Disorder chaos and multiple valleys in spin glasses}, \href{https://arxiv.org/abs/0907.3381}{arXiv:0907.3381}) proves a lower bound for Gaussian couplings with an expansion of the variance. The proof below uses only the means given one coupling, an idea that M.~Aizenman and J.~Wehr (Comm. Math. Phys. 130, 1990) use for random fields. Its constant is not the constant of Chatterjee.
+
+\begin{lemma}[The variance and the means given one variable]\label{lem:ea:conditional-means}
+  \lean{ProbabilityTheory.sum_variance_integral_update_le,
+        ProbabilityTheory.covariance_integral_prod_right}
+  \leanok
+\litsource{B. Efron and C. Stein, \emph{The jackknife estimate of variance}, Ann. Statist. 9 (1981), 586--596; the inequality follows from their orthogonal decomposition}
+Let $x=(x_i)$ have independent coordinates and let $f(x)$ be square integrable. Then $\sum_i\operatorname{Var}\mathbb E[f(x)\mid x_i]\le\operatorname{Var}f(x)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $S=\sum_i\mathbb E[f(x)\mid x_i]$. The covariance of $f(x)$ with $\mathbb E[f(x)\mid x_i]$ is the variance of this mean, so $\operatorname{Cov}(f(x),S)=\operatorname{Var}S$, and $0\le\operatorname{Var}(f(x)-S)=\operatorname{Var}f(x)-\operatorname{Var}S$.
+\end{proof}
+
+\begin{theorem}[A lower bound for the variance of a log-partition function]\label{thm:ea:log-partition-variance}
+  \lean{ProbabilityTheory.sum_variance_le_variance_log_integral_exp_sum_mul,
+        ProbabilityTheory.log_one_add_sq_sinh_div_cosh_sub_le}
+  \leanok
+  \uses{lem:ea:conditional-means}
+\litsource{No source found for this form; for the Edwards--Anderson model with Gaussian couplings see Chatterjee, Theorem~1.8}
+Let the $g_k$ be independent and symmetric with finite second moments, let $\eta$ be a finite measure that is not zero, and let $|a_k|\le A_k$. For every $k$ let $a_k$ have the values $t_k$ and $-t_k$ only, and let $T_k$ be a transformation that preserves $\eta$, changes the sign of $a_k$, and multiplies every other $a_j$ by $1$ or by $-1$. Let the sum of $|g_j|A_j$ over the $j\ne k$ with the sign $-1$ be at most $c_k$ with a probability at least $p_k\ge0$. Then
+\[
+ \operatorname{Var}\log\int\exp\Big(\sum_kg_ka_k\Big)d\eta\ \ge\ \sum_k\frac{p_k^2}4\operatorname{Var}\log\Big(1+\frac{\sinh^2(t_kg_k)}{\cosh^2c_k}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:conditional-means} it is enough to bound the variance of the mean $\varphi(u)$ given $g_k=u$. Without the term $k$, let $P$ and $Q$ be the parts of the integral where $a_k$ is $t_k$ and $-t_k$. The transformation $T_k$ and the symmetry of the laws give $\varphi(-u)=\varphi(u)$, so
+\[
+ 2\varphi(u)=\mathbb E\log\big((P+Q)^2+4\sinh^2(t_ku)\,PQ\big).
+\]
+The transformation $T_k$ exchanges the two parts. If the sum in the assumption is at most $c_k$, then $e^{-2c_k}\le P/Q\le e^{2c_k}$ and $4PQ\ge(P+Q)^2/\cosh^2c_k$. The increments of $\log(1+bs)$ in $s$ are monotone in $b$. So for $|v|\le|u|$ the increment of $2\varphi$ from $v$ to $u$ is at least $p_k$ times the increment of $\log(1+\sinh^2(t_ku)/\cosh^2c_k)$.
+\end{proof}
+
+\begin{theorem}[The fluctuations of the free energy]\label{thm:ea:fluctuations}
+  \lean{SpinGlasses.memLp_and_variance_log_sum_exp_edgeCharacter_le,
+        SpinGlasses.card_mul_variance_le_variance_log_sum_exp_edgeCharacter,
+        SpinGlasses.variance_log_one_add_pos,
+        ProbabilityTheory.memLp_and_variance_log_integral_exp_sum_mul_le}
+  \leanok
+  \uses{def:ea:free-energy, thm:ea:log-partition-variance}
+\litsource{Chatterjee, Theorem~1.8, there for Gaussian couplings and with other constants}
+Let the couplings have a finite second moment. Then $\operatorname{Var}\log Z\le|E|\,t^2\operatorname{Var}g$. If the law is also symmetric and every vertex has at most the degree $z$, then
+\[
+ \operatorname{Var}\log Z\ \ge\ \frac{|E|}{16}\operatorname{Var}\log\Big(1+\frac{\sinh^2(tg)}{\cosh^2(2z|t|\,\mathbb E|g|)}\Big).
+\]
+The variance on the right is positive if $t\ne0$ and $|g|$ is not almost surely constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the inequality of Efron and Stein, because $\log Z$ is Lipschitz in each coupling with the constant $|t|$. For the lower bound let $T_e$ change the sign of the spin at one end of the edge $e$. This changes the sign of the terms of at most $z$ edges. By Markov's inequality their total strength is at most $2z|t|\,\mathbb E|g|$ with probability at least $1/2$. Now apply Theorem~\ref{thm:ea:log-partition-variance}.
+\end{proof}
+
+\begin{remark}\label{rem:ea:constant-size}
+For constant $|g|$ there is no such bound. If $G$ is a tree and $g=\pm J$, then a change of the signs of the spins removes the signs of the couplings, so $\log Z$ does not depend on them.
+\end{remark}
+
+\begin{theorem}[Almost sure convergence]\label{thm:ea:self-averaging}
+  \lean{SpinGlasses.ae_tendsto_edwardsAnderson_sub,
+        SpinGlasses.ae_tendsto_edwardsAnderson_of_tendsto,
+        SpinGlasses.ae_tendsto_edwardsAnderson_cube}
+  \leanok
+  \uses{thm:ea:fluctuations, thm:ea:limit}
+\litsource{Contucci and Graffi, for Gaussian couplings}
+Let $G_n$ be finite graphs with independent couplings that have a common law with a finite second moment, and let $\sum_n|E(G_n)|/|V(G_n)|^2<\infty$. Then $-|V(G_n)|^{-1}\log Z_n-F_{G_n}(t)\to0$ almost surely. The couplings of different graphs may depend on each other. In particular, in the setting of Theorem~\ref{thm:ea:limit} with couplings that have a finite second moment and $d\ge2$, the random free energy per spin on the cubes converges almost surely to the limit of the means.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:ea:fluctuations} the variances are summable, and the claim follows from the lemma of Borel and Cantelli. For the cubes $|E|/|V|^2$ is at most a constant times $n^{-d}$.
+\end{proof}
+
+\section{Tools for the matrix bound}
+\label{sec:ea:matrix-tools}
+
+The comparison of the model with the Sherrington--Kirkpatrick model by Marinari, Mourrat and Parisi (arXiv:2612.39737) rests on a bound for the matrix of the fluctuations of the overlaps (their Proposition~3.1). Its proof uses the inequality of Brascamp and Lieb with the inverse of the matrix of second derivatives. This bound itself is not formalized yet.
+
+\begin{lemma}[A variance bound without derivatives]\label{lem:ea:midpoint-variance}
+  \lean{MeasureTheory.variance_le_integral_of_frequently_midpoint_gap,
+        MeasureTheory.lintegral_exp_mul_lintegral_exp_le_one_of_midpoint_gap}
+  \leanok
+\litsource{No source found for this form; the inequality is the one of Brascamp and Lieb, Theorem~4.1, for smooth functions}
+Let $C$ be a convex set in a finite-dimensional space, let $\mu$ be the probability measure on $C$ with density proportional to $e^{-H}$, let $g$ be bounded and measurable, and let $k$ be integrable. If for arbitrarily small $t>0$ and all $x,y\in C$
+\[
+ t\,(g(x)-g(y))-t^2k(x)\ \le\ H(x)+H(y)-2H\Big(\frac{x+y}2\Big),
+\]
+then $\operatorname{Var}_\mu g\le\int k\,d\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inequality of Pr\'ekopa and Leindler with the weight $1/2$ gives $\int e^{tg-t^2k}d\mu\int e^{-tg}d\mu\le1$. Expand both factors to second order in $t$, divide by $t^2$ and let $t\to0$. The assumption with $x=y$ shows that $k\ge0$ on $C$.
+\end{proof}
+
+\begin{theorem}[The inequality of Brascamp and Lieb]\label{thm:ea:brascamp-lieb}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian,
+        MeasureTheory.div_four_le_midpoint_gap_of_hasFDerivAt}
+  \leanok
+  \uses{lem:ea:midpoint-variance}
+\litsource{Brascamp and Lieb 1976, Theorem~4.1, as quoted by Marinari, Mourrat and Parisi in the proof of Proposition~3.1}
+Let $H$ be twice differentiable with a uniformly continuous second derivative and $\nabla^2H\ge\lambda\,\mathrm{Id}$ for some $\lambda>0$. Let $g$ be differentiable with a bounded and uniformly continuous derivative. Let $k\ge0$ be integrable for the probability measure $\mu$ with density proportional to $e^{-H}$, and let
+\[
+ (\nabla g(x)\cdot v)^2\le k(x)\,\nabla^2H(x)(v,v)\qquad\text{for all }x,v.
+\]
+Then $g$ is square integrable and $\operatorname{Var}_\mu g\le\int k\,d\mu$. The smallest such $k$ is $\nabla g\cdot(\nabla^2H)^{-1}\nabla g$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let first $g$ be bounded. For $y$ near $x$ and $v=y-x$, the right side in Lemma~\ref{lem:ea:midpoint-variance} is at least $\frac{1-\eta}4\nabla^2H(x)(v,v)$, and $g(x)-g(y)\le|\nabla g(x)\cdot v|+\eta\|v\|$. By Young's inequality the assumption of the lemma holds with $k/(1-2\eta)+\eta/\lambda$ in place of $k$. For $y$ far from $x$ it holds for small $t$, because $g$ is Lipschitz and the right side is at least $\frac\lambda4\|v\|^2$. Let $\eta\to0$. In general apply this to $s^{-1}\tanh(sg)$, whose derivative is smaller than the one of $g$, and let $s\to0$.
+\end{proof}
+
+\begin{corollary}[Cancellation of one Hessian]\label{cor:ea:hessian-cancellation}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_sum_of_fderiv_eq_sum}
+  \leanok
+  \uses{thm:ea:brascamp-lieb}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.5 and Step~4 of the proof of Lemma~3.6, there with an integral in place of the sum}
+Let $H$ and $g$ be as in Theorem~\ref{thm:ea:brascamp-lieb}, and let $\nabla g(x)=\sum_jQ_j(x)y_j(x)$ with finitely many symmetric positive semidefinite matrices $Q_j(x)$ such that $\sum_jQ_j(x)\le\nabla^2H(x)$. If $\sum_jy_j\cdot Q_jy_j$ is integrable, then
+\[
+ \operatorname{Var}_\mu g\le\int\sum_jy_j\cdot Q_jy_j\,d\mu.
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality $(\sum_jQ_jy_j\cdot v)^2\le\sum_jy_j\cdot Q_jy_j\ \sum_jv\cdot Q_jv$. So $k=\sum_jy_j\cdot Q_jy_j$ satisfies the condition of the theorem.
+\end{proof}
+
+\begin{theorem}[A lower bound for the variance]\label{thm:ea:variance-lower-bound}
+  \lean{MeasureTheory.sq_norm_integral_fderiv_le_mul_variance,
+        MeasureTheory.sq_integral_lineDeriv_le_variance_mul_integral_lineDeriv}
+  \leanok
+\litsource{No source found for this form; it is the inequality of Cram\'er and Rao for translations. Marinari, Mourrat and Parisi use a bound of this kind for their Lemma~3.2}
+Let $H$ be twice differentiable, let $\mu$ be the probability measure with density proportional to $e^{-H}$, let $g$ be differentiable, and let the functions below be integrable. For every direction $v$
+\[
+ \Big(\int\nabla g\cdot v\,d\mu\Big)^2\le\operatorname{Var}_\mu g\int\nabla^2H(v,v)\,d\mu.
+\]
+If $\nabla^2H\le c\,\mathrm{Id}$ with $c\ge0$, then $\big\|\int\nabla g\,d\mu\big\|^2\le c\operatorname{Var}_\mu g$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integration by parts gives $\int\nabla g\cdot v\,d\mu=\int(g-\int g\,d\mu)\,\nabla H\cdot v\,d\mu$ and $\int(\nabla H\cdot v)^2d\mu=\int\nabla^2H(v,v)\,d\mu$. The first claim follows from the Cauchy--Schwarz inequality, and the second one by the choice $v=\int\nabla g\,d\mu$.
+\end{proof}
+
+\section{Recursions over levels for coupled spins}\label{sec:ea:chain}
+
+Marinari, Mourrat and Parisi put the spins into an auxiliary Gaussian field whose levels form a continuum $[0,1]$, and describe it by a partial differential equation. Here the field has finitely many levels, and the equation becomes a recursion. The statements of this section hold for functions on any normed space and steps with any law.
+
+\begin{lemma}[One step of the recursion]\label{lem:ea:one-step}
+  \lean{ProbabilityTheory.hasFDerivAt_logMeanExp_of_norm_le,
+        ProbabilityTheory.hasFDerivAt_integral_tilted_of_norm_le,
+        ProbabilityTheory.lipschitzWith_integral_tilted_of_norm_le,
+        ProbabilityTheory.hasFDerivAt_logMeanExp_comp_add,
+        ProbabilityTheory.hasFDerivAt_integral_tilted_comp_add}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, Lemma~2.2, there for the solution of a partial differential equation}
+Let $W(x,\omega)$ be random variables with $\|\partial_xW\|\le D$, let $t\in\mathbb R$ and let the exponential means be finite. Let $U(x)=t^{-1}\log\mathbb E\,e^{tW(x)}$, with $U(x)=\mathbb E\,W(x)$ for $t=0$, and let $\langle\cdot\rangle_x$ be the mean for the law with density proportional to $e^{tW(x)}$. Then $\nabla U(x)=\langle\partial_xW\rangle_x$, and for bounded $G(x,\omega)$ with a bounded derivative
+\[
+ \nabla\langle G\rangle_x=\langle\partial_xG\rangle_x+t\big(\langle\partial_xW\otimes G\rangle_x-\langle\partial_xW\rangle_x\otimes\langle G\rangle_x\big).
+\]
+If $\|G\|\le C$ and $G$ has the Lipschitz constant $K$ in $x$, then $\langle G\rangle_x$ has the Lipschitz constant $K+2|t|DC$. This applies to $W(x,\omega)=V(x+Z(\omega))$ for a random vector $Z$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Moving $x$ by at most $1$ changes $e^{tW}$ by a factor of at most $e^{|t|D}$. So one can differentiate under the integrals. For the Lipschitz constant, change first $G$ with the law fixed, and then the law with $G$ fixed. The derivative of the second change is $t$ times a covariance of norm at most $2DC$.
+\end{proof}
+
+\begin{definition}[Bounded and Lipschitz second derivative]\label{def:ea:lipschitz-hessian}
+  \lean{HasLipschitzHessian,
+        HasLipschitzHessian.lipschitzWith_self,
+        HasLipschitzHessian.lipschitzWith_fderiv,
+        HasLipschitzHessian.fderiv_fderiv_comm,
+        HasLipschitzHessian.const_add_clm,
+        HasLipschitzHessian.comp_add_const}
+  \leanok
+A function $U$ on a normed space is in the class with the constants $D,D_2,K$ if it is twice differentiable, $\|\nabla U\|\le D$, $\|\nabla^2U\|\le D_2$, and $\nabla^2U$ has the Lipschitz constant $K$. Affine functions are in the class with $D_2=K=0$, and the class is invariant under translations.
+\end{definition}
+
+\begin{lemma}[The second derivative of one step]\label{lem:ea:one-step-hessian}
+  \lean{ProbabilityTheory.hasLipschitzHessian_logMeanExp,
+        ProbabilityTheory.fderiv_logMeanExp_of_hasLipschitzHessian,
+        ProbabilityTheory.fderiv_fderiv_logMeanExp_of_hasLipschitzHessian,
+        HasLipschitzHessian.logMeanExp_comp_add,
+        HasLipschitzHessian.fderiv_logMeanExp_comp_add,
+        HasLipschitzHessian.fderiv_fderiv_logMeanExp_comp_add}
+  \leanok
+  \uses{def:ea:lipschitz-hessian,lem:ea:one-step}
+\litsource{Marinari, Mourrat and Parisi, proof of Lemma~2.2, there for the solution of a partial differential equation}
+In Lemma~\ref{lem:ea:one-step}, let all functions $W(\cdot,\omega)$ be in the class of Definition~\ref{def:ea:lipschitz-hessian} with the same constants $D,D_2,K$. Then $U$ is in the class with the same $D$ and with some other constants in place of $D_2,K$, and
+\[
+ \nabla^2U(x)(u,v)=\langle\partial_x^2W(u,v)\rangle_x+t\,\big(\langle\partial_xW(u)\,\partial_xW(v)\rangle_x-\langle\partial_xW(u)\rangle_x\langle\partial_xW(v)\rangle_x\big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:ea:one-step} to $G=\partial_xW$. All terms on the right are means of bounded Lipschitz functions of $x$, so they are Lipschitz.
+\end{proof}
+
+\begin{definition}[Tilted chain]\label{def:ea:tilted-chain}
+  \lean{ProbabilityTheory.tiltedChainPosition,
+        ProbabilityTheory.tiltedChainLogDensity,
+        ProbabilityTheory.tiltedChainPosition_def,
+        ProbabilityTheory.tiltedChainLogDensity_def,
+        ProbabilityTheory.tiltedChainPosition_succ,
+        ProbabilityTheory.tiltedChainLogDensity_succ,
+        ProbabilityTheory.dependsOn_tiltedChainPosition,
+        ProbabilityTheory.dependsOn_tiltedChainLogDensity}
+  \leanok
+Let $y_0,\dots,y_{n-1}$ be independent with the laws $\nu_i$, and let $X_j=\sum_{i<j}A_i(y_i)$. Let $V_0,\dots,V_n$ be functions with
+\[
+ V_i(x)=\zeta_i^{-1}\log\int e^{\zeta_iV_{i+1}(x+A_i(z))}\,\nu_i(dz),
+\]
+and with the mean of $V_{i+1}(x+A_i(z))$ if $\zeta_i=0$. The \emph{tilted chain} is the law of $(y_i)$ with the density $e^{L_n}$ with respect to $\bigotimes_i\nu_i$, where $L_j=\sum_{i<j}\zeta_i\,(V_{i+1}(X_{i+1})-V_i(X_i))$.
+\end{definition}
+
+\begin{theorem}[Markov property of a tilted chain]\label{thm:ea:tilted-chain}
+  \lean{ProbabilityTheory.integral_tiltedChain_step,
+        ProbabilityTheory.integral_tilted_tiltedChainLogDensity_eq_of_dependsOn,
+        ProbabilityTheory.integrable_and_integral_exp_tiltedChainLogDensity,
+        MeasureTheory.integral_tilted_add_eq_integral_integral_update,
+        MeasureTheory.integral_exp_add_eq_of_integral_update_eq_one,
+        MeasureTheory.integrable_exp_add_of_integral_update_eq_one}
+  \leanok
+  \uses{def:ea:tilted-chain}
+\litsource{Marinari, Mourrat and Parisi, Lemmas~2.2 and~2.5, there for a continuum of levels}
+The total mass of $e^{L_j}$ is $1$ for every $j\le n$. The law of the first $j$ steps has the density $e^{L_j}$. Given the first $i$ steps, the step $y_i$ has the law $\nu_i$ tilted by $\zeta_iV_{i+1}(X_i+A_i(z))$: for every bounded $H$ that depends only on $y_0,\dots,y_i$,
+\[
+ \mathbb E\,H(y)=\mathbb E\int H(y_0,\dots,y_{i-1},z)\,\big(\nu_i\big)_{\zeta_iV_{i+1}(X_i+A_i(\cdot))}(dz).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The factor $e^{\zeta_i(V_{i+1}(X_{i+1})-V_i(X_i))}$ depends only on the first $i+1$ steps, and by the recursion its mean over $y_i$ is $1$. By Fubini's theorem such a factor changes only the law of $y_i$, and it does not change the law of the other steps. The claims follow by induction.
+\end{proof}
+
+\begin{theorem}[Second derivatives along the recursion]\label{thm:ea:chain-hessian}
+  \lean{ProbabilityTheory.exists_hasLipschitzHessian_of_recursion,
+        ProbabilityTheory.integrable_exp_mul_recursion,
+        ProbabilityTheory.fderiv_recursion_eq,
+        ProbabilityTheory.fderiv_fderiv_recursion_eq,
+        ProbabilityTheory.fderiv_fderiv_recursion_nonneg,
+        ProbabilityTheory.mul_sub_sq_le_fderiv_fderiv_recursion,
+        ProbabilityTheory.fderiv_fderiv_recursion_le_sub_sq,
+        LipschitzWith.integrable_exp_mul_comp_add,
+        LipschitzWith.smulRight_of_norm_le}
+  \leanok
+  \uses{def:ea:tilted-chain,lem:ea:one-step-hessian}
+\litsource{Marinari, Mourrat and Parisi, equation~(2.16) in Lemma~2.2, and Lemma~2.3, there for a continuum of levels}
+Let $V_0,\dots,V_n$ be as in Definition~\ref{def:ea:tilted-chain}, let $e^{r\|A_i\|}$ be integrable for every $r$, and let $V_n$ be in the class of Definition~\ref{def:ea:lipschitz-hessian}. Then every $V_j$ is in this class, with the same bound $D$ for the first derivative. If $\zeta_i\ge0$ and $V_n$ is convex, in the sense that $\nabla^2V_n\ge0$, then $\nabla^2V_j\ge0$ for all $j$.
+
+Fix a direction $u$. Let $S_j$ be bounded continuous functions such that $S_i(x)$ is the mean of $S_{i+1}(x+A_i(z))$ for the tilted law of the step. Let $C_j=S_j-(\nabla V_j\cdot u)^2$ and $B_j=\nabla^2V_j(u,u)$.
+\begin{itemize}
+\item If $\zeta_0\le\dots\le\zeta_n$, $C_n\ge0$ and $\zeta_nC_n\le B_n$, then $C_j\ge0$ and $\zeta_jC_j\le B_j$ for all $j$.
+\item If $\zeta_i\le1$ for all $i<n$ and $B_n\le C_n$, then $B_j\le C_j$ for all $j$.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $T_i$ for the mean over step $i$ under its tilted law, and $\Delta_i\ge0$ for the variance of $\nabla V_{i+1}\cdot u$ under this law. By Lemma~\ref{lem:ea:one-step-hessian}, $\nabla V_i=T_i\nabla V_{i+1}$ and $B_i=T_iB_{i+1}+\zeta_i\Delta_i$. Hence also $C_i=T_iC_{i+1}+\Delta_i$. All claims follow by induction from $n$ down to $0$.
+\end{proof}
+
+\begin{lemma}[Affine changes of variables, multiples and sums]\label{lem:ea:lipschitz-hessian-closure}
+  \lean{HasLipschitzHessian.comp_add_clm,
+        HasLipschitzHessian.fderiv_comp_add_clm,
+        HasLipschitzHessian.fderiv_fderiv_comp_add_clm,
+        HasLipschitzHessian.hasFDerivAt_fderiv_apply_comp_add_clm,
+        HasLipschitzHessian.const_mul,
+        HasLipschitzHessian.fderiv_fderiv_const_mul,
+        HasLipschitzHessian.add,
+        HasLipschitzHessian.fderiv_fderiv_add,
+        exists_hasLipschitzHessian_sum,
+        HasLipschitzHessian.lipschitzWith_fderiv_apply,
+        HasLipschitzHessian.norm_fderiv_fderiv_apply_le,
+        HasLipschitzHessian.continuous_fderiv_fderiv_apply,
+        LipschitzWith.bilinear_of_norm_le}
+  \leanok
+  \uses{def:ea:lipschitz-hessian}
+No source is needed for this elementary statement. The class of Definition~\ref{def:ea:lipschitz-hessian} is closed under multiples, finite sums, and maps $z\mapsto U(x+Lz)$ for bounded linear $L$. The second derivative of the last map is $\nabla^2U(x+Lz)(Lv,Lw)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is the chain rule, together with $\|\nabla^2U(x+Lz)(L\cdot,L\cdot)\|\le\|L\|^2\|\nabla^2U(x+Lz)\|$. A bounded bilinear map of two bounded Lipschitz functions is Lipschitz.
+\end{proof}
+
+\begin{lemma}[Partition functions with linear energies]\label{lem:ea:linear-energy}
+  \lean{ProbabilityTheory.exists_hasLipschitzHessian_log_integral_exp_clm,
+        ProbabilityTheory.fderiv_log_integral_exp_clm,
+        ProbabilityTheory.fderiv_fderiv_log_integral_exp_clm,
+        ProbabilityTheory.integrable_exp_clm_apply}
+  \leanok
+  \uses{def:ea:lipschitz-hessian,lem:ea:one-step-hessian}
+No source is needed for this elementary statement. Let $\rho$ be a probability measure and let $v_\sigma$ be bounded linear forms on a normed space, with a common bound. Then $V(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ is in the class of Definition~\ref{def:ea:lipschitz-hessian}. With $\langle\cdot\rangle_x$ for the mean over the density proportional to $e^{v_\sigma(x)}$,
+\[
+ \nabla V(x)\cdot u=\langle v_\sigma(u)\rangle_x,\qquad
+ \nabla^2V(x)(u,w)=\langle v_\sigma(u)v_\sigma(w)\rangle_x-\langle v_\sigma(u)\rangle_x\langle v_\sigma(w)\rangle_x .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Lemma~\ref{lem:ea:one-step-hessian} for linear functions, whose second derivatives are zero.
+\end{proof}
+
+\begin{theorem}[Level averages form a martingale]\label{thm:ea:level-averages}
+  \lean{ProbabilityTheory.integral_mul_levelAverage_eq,
+        ProbabilityTheory.integral_mul_comp_tiltedChainPosition_succ,
+        ProbabilityTheory.integral_sq_sub_levelAverage_eq,
+        ProbabilityTheory.integral_variance_step_eq,
+        ProbabilityTheory.integrable_variance_step,
+        ProbabilityTheory.sum_integral_variance_step_eq,
+        ProbabilityTheory.isProbabilityMeasure_tilted_tiltedChainLogDensity,
+        ProbabilityTheory.fderiv_recursion_apply}
+  \leanok
+  \uses{thm:ea:tilted-chain,thm:ea:chain-hessian}
+\litsource{Marinari, Mourrat and Parisi, proof of Lemma~2.2 and equation~(2.12), there for a continuum of levels}
+Let $f_0,\dots,f_n$ be bounded functions such that $f_i(x)$ is the mean of $f_{i+1}(x+A_i(z))$ for the tilted law of the step $i$. For the law of the tilted chain and $i\le j$,
+\[
+ \mathbb E\,G\,f_j(X_j)=\mathbb E\,G\,f_i(X_i),\qquad
+ \mathbb E\,(f_j(X_j)-f_i(X_i))^2=\mathbb E\,f_j(X_j)^2-\mathbb E\,f_i(X_i)^2,
+\]
+where $G$ is any bounded function of the first $i$ steps. Hence the mean variances of the single steps have the sum $\mathbb E\,f_n(X_n)^2-f_0(0)^2$. By Theorem~\ref{thm:ea:chain-hessian}, the functions $f_j=\nabla V_j\cdot u$ have this property.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first identity is the Markov property of Theorem~\ref{thm:ea:tilted-chain}, applied $j-i$ times. The second one follows from it with $G=f_i(X_i)$. The variance of step $i$ is the mean of $(f_{i+1}(X_{i+1})-f_i(X_i))^2$ over this step.
+\end{proof}
+
+\begin{definition}[Conditional means along a tilted chain]\label{def:ea:tilted-chain-mean}
+  \lean{ProbabilityTheory.tiltedChainMean,
+        ProbabilityTheory.tiltedChainMean_self,
+        ProbabilityTheory.tiltedChainMean_apply,
+        ProbabilityTheory.eq_tiltedChainMean,
+        ProbabilityTheory.measurable_tiltedChainMean,
+        ProbabilityTheory.abs_tiltedChainMean_le,
+        ProbabilityTheory.tiltedChainMean_sum,
+        ProbabilityTheory.tiltedChainMean_mono,
+        ProbabilityTheory.integral_mul_comp_tiltedChainPosition_eq_tiltedChainMean}
+  \leanok
+  \uses{thm:ea:tilted-chain,thm:ea:level-averages}
+\litsource{Marinari, Mourrat and Parisi, Section~2, there for a continuum of levels}
+For a bounded measurable function $f$, let $\langle f\rangle_n=f$, and let $\langle f\rangle_j(x)$ be the mean of $\langle f\rangle_{j+1}(x+A_j(z))$ for the tilted law of the step $j$. This function is linear and monotone in $f$, and $\langle f\rangle_j(X_j)$ is the conditional mean of $f(X_n)$ given the first $j$ steps.
+\end{definition}
+
+\begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
+  \lean{ProbabilityTheory.sq_integral_fderiv_tilted_stdGaussian_le,
+        ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,
+        ProbabilityTheory.integrable_exp_mul_norm_tilted_of_lipschitzWith,
+        LipschitzWith.memLp_of_integrable_exp_mul_norm}
+  \leanok
+  \uses{def:ea:lipschitz-hessian}
+No source was found for this form; for $W=0$ it is the known lower bound for the variance of a function of a Gaussian vector. Let $\gamma$ be the standard Gaussian measure, let $W$ be in the class of Definition~\ref{def:ea:lipschitz-hessian}, and let $\tau$ have the density proportional to $e^W$ with respect to $\gamma$. For every differentiable Lipschitz function $g$ and every direction $v$,
+\[
+ \Big(\int\partial_vg\,d\tau\Big)^2\le\Big(|v|^2-\int\partial_v^2W\,d\tau\Big)\operatorname{Var}_\tau(g).
+\]
+If $\nabla^2W\ge0$, then $\big|\int\nabla g\,d\tau\big|^2\le\operatorname{Var}_\tau(g)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of $\tau$ with respect to Lebesgue measure is proportional to $e^{-H}$ with $H=|x|^2/2-W$. By integration by parts, $\int\partial_vg\,d\tau$ is the covariance of $g$ and $\partial_vH$, and the variance of $\partial_vH$ is $\int\partial_v^2H\,d\tau=|v|^2-\int\partial_v^2W\,d\tau$. The first claim is the Cauchy--Schwarz inequality, and the second one follows by taking the supremum over $|v|\le1$.
+\end{proof}
+
+\begin{theorem}[Response budget]\label{thm:ea:response-budget}
+  \lean{ProbabilityTheory.sum_integral_sq_norm_response_le,
+        HasLipschitzHessian.sq_norm_integral_fderiv_fderiv_comp_le_variance,
+        ProbabilityTheory.integrable_exp_mul_norm_clm_stdGaussian}
+  \leanok
+  \uses{thm:ea:convex-tilt-variance,thm:ea:level-averages,lem:ea:lipschitz-hessian-closure}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.2, there an identity for a continuum of levels}
+Let the steps be $A_i(z)=L_iz$ with standard Gaussian vectors $z$ and linear maps $L_i$. Let $\zeta_i\ge0$, and let $V_n$ be convex and in the class of Definition~\ref{def:ea:lipschitz-hessian}. Let $R_i(x)$ be the mean of the linear form $v\mapsto\nabla^2V_{i+1}(x+L_iz)(u,L_iv)$ over the tilted law of the step $i$. Then
+\[
+ \sum_{i<n}\mathbb E\,\|R_i(X_i)\|^2\le\mathbb E\,(\nabla V_n(X_n)\cdot u)^2-(\nabla V_0(0)\cdot u)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For each $i$, apply Theorem~\ref{thm:ea:convex-tilt-variance} to $W(z)=\zeta_iV_{i+1}(x+L_iz)$ and $g(z)=\nabla V_{i+1}(x+L_iz)\cdot u$. The variances have the sum given in Theorem~\ref{thm:ea:level-averages}.
+\end{proof}
+
+\begin{theorem}[Concentration under a convex energy along several linear maps]\label{thm:ea:convex-field-variance}
+  \lean{MeasureTheory.memLp_and_variance_le_of_fderiv_eq_sum_hessian}
+  \leanok
+  \uses{lem:ea:lipschitz-hessian-closure}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.5 and Step~4 of the proof of Lemma~3.6, there with an integral over the levels}
+Let $H_0$ be uniformly convex with a uniformly continuous second derivative. Let $U_j$ be convex and in the class of Definition~\ref{def:ea:lipschitz-hessian}, let $X_j$ be linear, and let $c_j>0$. Let $g$ have the derivative $v\mapsto\sum_j\nabla^2U_j(X_jy)(u_j(y),X_jv)$ with bounded Lipschitz vectors $u_j(y)$. For the density proportional to $\exp(-H_0(y)-\sum_jc_jU_j(X_jy))$,
+\[
+ \operatorname{Var}(g)\le\mathbb E\sum_jc_j^{-1}\,\nabla^2U_j(X_jy)(u_j(y),u_j(y)).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $H$ be the full energy. By the Cauchy--Schwarz inequality for each form $\nabla^2U_j$ and then for the sum, the square of the derivative of $g$ in the direction $v$ is at most $\sum_jc_j^{-1}\nabla^2U_j(u_j,u_j)$ times $\sum_jc_j\nabla^2U_j(X_jv,X_jv)\le\nabla^2H(v,v)$. The Brascamp--Lieb inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Concentration given the sampled configuration]\label{thm:ea:chain-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_tilted_tiltedChain_le,
+        ProbabilityTheory.tilted_tiltedChain_eq_tilted_volume,
+        ProbabilityTheory.tiltedChainLogDensity_eq_sub_sum,
+        ProbabilityTheory.pi_stdGaussian_eq_tilted_volume,
+        ProbabilityTheory.exists_clm_eq_tiltedChainPosition}
+  \leanok
+  \uses{thm:ea:convex-field-variance,thm:ea:chain-hessian}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.6, there for a continuum of levels}
+Let $V_0,\dots,V_n$ be as in Theorem~\ref{thm:ea:response-budget}, with weights $0\le\zeta_0<\dots<\zeta_n=1$. Let $l$ be a linear form, and tilt the law of the chain by $l(X_n)-V_n(X_n)$. If $g$ is a function of the steps with the derivative $v\mapsto\sum_{i<n}\nabla^2V_{i+1}(X_{i+1}y)(u_i(y),X_{i+1}v)$ with bounded Lipschitz vectors $u_i(y)$, then
+\[
+ \operatorname{Var}(g)\le\mathbb E\sum_{i<n}(\zeta_{i+1}-\zeta_i)^{-1}\,\nabla^2V_{i+1}(X_{i+1})(u_i,u_i).
+\]
+For $V_n(x)=\log\sum_\sigma e^{v_\sigma(x)}$ and $l=v_\sigma$ this is the conditional law of the steps given the sampled configuration $\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By summation by parts, the logarithm of the density with respect to the Gaussian measure is, up to a constant, $l(X_n)-\sum_{i<n}(\zeta_{i+1}-\zeta_i)V_{i+1}(X_{i+1})$. Here $\zeta_n=1$ is used for the coefficient of $V_n(X_n)$. Apply Theorem~\ref{thm:ea:convex-field-variance}.
+\end{proof}

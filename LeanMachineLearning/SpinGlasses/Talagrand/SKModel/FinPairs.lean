@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.MeasureTheory.Constructions.Pi

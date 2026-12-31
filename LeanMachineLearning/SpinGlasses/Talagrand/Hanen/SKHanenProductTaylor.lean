@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEndpointBound
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEndpointBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The leading Taylor term of a two-site spin product

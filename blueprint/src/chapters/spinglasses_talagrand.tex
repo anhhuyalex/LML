@@ -1416,7 +1416,7 @@ which gives the uniform moment bounds of Theorem~\ref{thm:sg-tal:overlap-conc}.
         ProbabilityTheory.gaussianPDFReal_zero_one_mul_exp_sq_add_mul,
         ProbabilityTheory.integral_exp_mul_sq_gaussianReal,
         ProbabilityTheory.integrable_exp_mul_sq_gaussianReal,
-        SpinGlasses.integral_exp_sq_le_of_mgf_le,
+        ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le,
         SpinGlasses.sum_sum_exp_overlap_site,
         SpinGlasses.sum_sum_decoupled_overlap_exp,
         SpinGlasses.integral_decoupled_pair_exp,
@@ -1458,6 +1458,7 @@ because $\sum_{s,t=\pm1}e^{(s+t)y+ust}=2e^u\cosh2y+2e^{-u}=4\cosh^2y\,(\cosh u+\
 \[
 \mathbb{E}\,\langle e^{\theta X^2/2}\rangle=\mathbb{E}_g\,\mathbb{E}\,\langle e^{\sqrt\theta\,gX}\rangle\le\mathbb{E}_g\,e^{N\theta g^2/2}=(1-N\theta)^{-1/2}\qquad(N\theta<1).
 \]
+In Lean this step is Tau Ceti's bound for the square of a sub-Gaussian variable. It is applied to $X$ under the law of the two replicas averaged over the disorder, where $X$ is sub-Gaussian with parameter $N$ by Step~3.
 \emph{Step 5.} With $\theta=2\lambda/N$ one has $\theta X^2/2=\lambda N(R_{1,2}-q)^2$ and $1-N\theta=1-2\lambda$, which is the claim.
 \emph{Step 6 (general form).} Steps 1--5 use only that the $Y_i$ are independent with $\mathbb{E}\tanh^2Y_i=q$, so they prove the general form directly (\texttt{integral\_decoupled\_exp\_overlap\_sq\_le\_of\_law}). The statement for $Y_i=\varphi(x_i)$ with i.i.d.\ data $x_i$ of law $\nu$ reduces to it by the image-measure formula $\nu^{\otimes N}\circ(\varphi^{\otimes N})^{-1}=(\nu\circ\varphi^{-1})^{\otimes N}$ (\texttt{integral\_decoupled\_map}); for a random external field the data are the pairs $(h_i,z_i)$, and $\mu^{\otimes N}\otimes\gamma^{\otimes N}$ is identified with $(\mu\otimes\gamma)^{\otimes N}$ (\texttt{integral\_decoupled\_random\_field\_map}).
 \emph{Formalization note.} The fixed-point equation is a hypothesis; only existence of a solution is formalized (Theorem~\ref{thm:sg-tal:fixed-point}, Remark~\ref{rem:sg-tal:fixed-point-scope}).
@@ -3089,7 +3090,7 @@ no rate).  \emph{Status:} fully proved.
   \lean{MeasureTheory.integral_pi_comp_injective,
         MeasureTheory.integral_pi_comp_injective_prod,
         MeasureTheory.integral_pi_comp_equiv,
-        MeasureTheory.integral_pi_count_tilted_pair}
+        MeasureTheory.integral_pi_pair_eq_of_aestronglyMeasurable}
   \leanok
 \litsource{Elementary symmetry among replicas; used implicitly in Talagrand, Volume~I, proof of
 Proposition~1.6.5}
@@ -3347,7 +3348,8 @@ logarithm of its factor $2$.
 
 \begin{lemma}[Gaussian coefficient split (Proposition 1.6.8, Eq.~(1.174))]
 \label{lem:sg-tal:cavity-beta-plus-law}
-  \lean{ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
+  \lean{ProbabilityTheory.IsGaussian.map_smul_add_smul_prod,
+        ProbabilityTheory.map_pi_gaussianReal_scale_eq_prod_linear_combo,
         SpinGlasses.map_pi_gaussianReal_sk_beta_plus}
   \leanok
 \talsource{Proposition~1.6.8, Eq.~(1.174)}
@@ -3355,15 +3357,16 @@ For independent standard Gaussian edge arrays $g,g'$, the edge field
 \[
   \frac\beta{\sqrt{N+1}}g+\frac\beta{\sqrt{N(N+1)}}g'
 \]
-has the same law as $(\beta/\sqrt N)g$.  The first Lean lemma proves the reusable statement
-for every finite coordinate type and coefficients $a,b,c$ with $c^2=a^2+b^2$; the second
-instantiates it for \texttt{FinPairs (N+1)}.
+has the same law as $(\beta/\sqrt N)g$.  More generally, let $X,X'$ be independent copies of a
+centered Gaussian variable in a separable Banach space, and let $c^2=a^2+b^2$. Then $aX+bX'$ has the
+law of $cX$. The first Lean lemma is this statement, the second is the case of a standard Gaussian
+vector, and the third is the edge field above.
 \end{lemma}
 \begin{proof}
   \leanok
-Use the existing two-block Gaussian Gram-transfer theorem.  The coefficient of coordinate $i$
-is represented by the Kronecker vector $c\,\mathbf1_{\{i\}}$; its covariance is diagonal and
-agrees with the two independent coefficient vectors precisely when $c^2=a^2+b^2$.
+If $c=0$, then $a=b=0$ and both sides are $0$. Otherwise $(a/c)^2+(b/c)^2=1$. The law of the pair
+$(X,X')$ is invariant under rotations, so $(a/c)X+(b/c)X'$ has the law of $X$. Multiply by $c$.
+For the edge field, $\frac{\beta^2}{N+1}+\frac{\beta^2}{N(N+1)}=\frac{\beta^2}N$.
 \end{proof}
 
 \begin{lemma}[Log-partition transport (Proposition 1.6.8, Eq.~(1.175))]
@@ -4740,7 +4743,7 @@ For $\xi_i^2=1$ put $R(a,b)=N^{-1}\sum_i\xi_i(a)\xi_i(b)$ and $J_k=\int(R(\sigma
 \begin{lemma}[Jensen for even powers, pair marginals and the overlap moment]
 \label{lem:sg-tal:gibbs-jensen}
   \lean{MeasureTheory.pow_integral_le_integral_pow_of_even,
-        MeasureTheory.integral_pi_pair_eq_integral_integral,
+        MeasureTheory.integral_pi_two_coordinates,
         SpinGlasses.overlapMoment_eq,
         SpinGlasses.integral_overlap_right}
   \leanok
@@ -4944,7 +4947,7 @@ powers, hence nonnegative, and integrable in $y$, being powers of averages of th
         Int.abs_units_cast_le_one,
         Int.abs_units_cast_sub_le_two,
         Int.abs_mul_units_cast_mul_units_cast,
-        Int.units_cast_sq}
+        Int.cast_units_sq}
   \leanok
 \talsource{the Hamiltonian (1.1) with the disorder $g$ held fixed}
 For $g\in\mathbb R^{\mathrm{FinPairs}\,N}$ let $f_g(a)=\frac{\beta}{\sqrt N}\sum_{i<j}g_{ij}a_ia_j+h\sum_ia_i$ be the SK energy on $\{-1,1\}^N$ and $\xi_i(a)=a_i$.  Then $|\xi_i|\le1$ and $\xi_i^2=1$. Two signs differ by at most $2$, and multiplication by signs does not change an absolute value.
@@ -5053,9 +5056,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/GaussianProjecti
 \begin{lemma}[Gaussian averages of the two observables]
 \label{lem:sg-tal:exp-gauss-averages}
   \lean{integral_exp_mul_gaussianReal_zero_one,
-        integral_id_mul_exp_mul_gaussianReal_zero_one,
-        SpinGlasses.integral_exp_scaled_gaussianReal_zero_one,
-        SpinGlasses.integral_id_mul_exp_scaled_gaussianReal_zero_one}
+        integral_id_mul_exp_mul_gaussianReal_zero_one}
   \leanok
 \talsource{``(using Gaussian integration by parts and (A.6)) $\mathrm E_\xi U(\xi\sqrt{1-q})=\varepsilon\beta(1-q)\exp(\beta^2(1-q)/2)$''}
 For a standard Gaussian $\xi$ and $c,v\in\mathbb R$:
@@ -5068,7 +5069,7 @@ In particular, for $\varepsilon^2=1$ and $v^2=1-q$: $\mathbb E\,e^{\varepsilon\b
   \leanok
 The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
 $F'(x)=cv\,e^{cvx}$, followed by the first identity.  The integrability hypotheses of Stein's lemma are the domination $|x|e^{cvx}\le e^{(1+|cv|)|x|}$ and the integrability of $e^{w|x|}$ against a Gaussian.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} for $v=1$; the general case is this one with $cv$ in place of $c$.
 \end{proof}
 
 \begin{lemma}[Splitting off the thermal mean]
@@ -5279,7 +5280,7 @@ Since $\mathrm{Av}\,\mathcal E=\cosh(X+h)$ and $\mathrm{Av}\,\varepsilon\mathcal
 \label{lem:sg-tal:hyperbolic}
   \lean{Real.cosh_add_eq_exp,
         Real.sinh_add_eq_exp,
-        Real.exp_le_two_cosh,
+        Real.exp_le_two_mul_cosh,
         Real.exp_neg_le_two_cosh,
         Real.abs_exp_mul_add_exp_neg_mul_div_two_le,
         Real.abs_exp_mul_sub_exp_neg_mul_div_two_le,
@@ -6284,7 +6285,7 @@ Eq.~(1.215) with $\tau_1=\infty$ and $a_N^2\le16$, and Lemma~\ref{lem:sg-tal:rec
   \uses{thm:sg-tal:lemma-194, lem:sg-tal:uniformly-rs, def:sg-tal:limit-variances}
   \lean{SpinGlasses.IsUniformlyReplicaSymmetric.exists_abs_sk_overlap_second_moments_sub_le,
         SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
-        MeasureTheory.integral_two_replicas_coord_cov,
+        MeasureTheory.integral_pi_sub_mul_sub_eq_two_mul_covariance,
         SpinGlasses.sk_rect_second_moment}
   \leanok
 \talsource{Proposition~1.8.5, Eq.~(1.238)}
@@ -6625,7 +6626,7 @@ Both sides reduce, after expanding the squares of the sums over sites, to $M^{-2
 \end{proof}
 
 \begin{remark}[Generality of the Lean statements]
-The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a finite set $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub} and is stated for any probability measure and square-integrable $\varphi_i,\varphi_j$.  Finiteness of $\Omega$ is kept elsewhere because it makes every integral a finite sum; the identities hold for any probability measure with fourth moments, but all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
+The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a space $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub}.  It and the identities over two, three and six replicas for one pair $i,j$ hold for square-integrable $\varphi_i,\varphi_j$ on any $\Omega$.  In the identities for sums over the sites $\Omega$ is finite, so that all products are integrable; all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
 \end{remark}
 
 \begin{theorem}[The overlap covariances in the $T$-basis, exact form]
@@ -7795,7 +7796,7 @@ cross terms. Distributing the finite product gives the product version.
 \begin{lemma}[Positive-functional estimates and square-root scaling]
 \label{lem:sg-tal:positive-functional-square}
 \lean{LinearMap.abs_apply_le_apply_abs, LinearMap.sq_apply_le_apply_sq,
-Real.sqrt_pow_nat}
+Real.sqrt_pow}
 \leanok
 \talsource{Elementary inequalities used in Eqs.~(1.297)--(1.299) and (1.310)}
 Let $L:\mathbb R^X\to\mathbb R$ be a monotone real linear functional. Then
@@ -10139,7 +10140,7 @@ so $U_J=U_J^-+(N+1)^{-1}\eta_J$.
 \end{proof}
 
 \begin{lemma}[Multi-replica representation of covariance powers]\label{lem:sg-tal:hanen-cov-powers}
-\lean{MeasureTheory.integral_two_replicas_coord_cov, MeasureTheory.integral_two_mul_replicas_cov_pow, MeasureTheory.cov_pow_eq_two_inv_pow_mul_integral}
+\lean{MeasureTheory.integral_pi_sub_mul_sub_eq_two_mul_covariance, MeasureTheory.integral_two_mul_replicas_cov_pow, MeasureTheory.cov_pow_eq_two_inv_pow_mul_integral}
 \leanok
 \talsource{Eq.~(1.349)}
 For any Gibbs measure $\mu$ on $\{-1, 1\}^M$ and any two sites $i, j$, the covariance is
@@ -10155,8 +10156,8 @@ $2k$ independent replicas of the product of spin differences:
 2^{-k} \int \prod_{w < k} (\rho_{2w}(i) - \rho_{2w+1}(i))(\rho_{2w}(j) - \rho_{2w+1}(j))
 \, d\mu^{\otimes 2k}(\rho).
 \]
-In Lean these identities hold for any probability measure $\mu$ on a finite set and any real
-coordinates $\varphi_i$ in place of the spins $\sigma_i$.
+In Lean these identities hold for any probability measure $\mu$ and any two square-integrable
+functions in place of the spins $\sigma_i$ and $\sigma_j$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -10666,7 +10667,7 @@ $m!\sum_P\prod_{B\in P}w(B)$.
 \end{proof}
 
 \begin{lemma}[Leading Taylor term of a product of rectangles]\label{lem:sg-tal:hanen-rect-leading}
-\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Renormalization.exists_labels_prod_pairWeight_mul}
+\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Finpartition.exists_labels_prod_pairWeight_mul}
 \leanok
 \uses{lem:sg-tal:hanen-rect-product-taylor,thm:sg-tal:hanen-pairing-derivative}
 \talsource{Proof of Proposition~1.11.10, step from Eq.~(1.342) to Eq.~(1.337)}
@@ -10708,7 +10709,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, ProbabilityTheory.integral_pi_gaussian_two_pairings_eq_prod, ProbabilityTheory.integral_pi_gaussian_pairing_sq, ProbabilityTheory.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10751,7 +10752,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Finpartition.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}
@@ -11202,7 +11203,7 @@ No disorder-averaged differentiation or pressure limit is claimed here.
 \end{lemma}
 
 \begin{lemma}[Gaussian integration by parts for a Gibbs average with a linear Gaussian energy]\label{lem:sg-tal:gibbs-ibp-linear}
-\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path}
+\lean{MeasureTheory.hasFDerivAt_integral_mul_exp_linear, MeasureTheory.hasFDerivAt_integral_tilted_linear, MeasureTheory.abs_integral_tilted_le_of_forall_abs_le, MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le, MeasureTheory.integral_mul_integral_tilted_linear_eq_sum, MeasureTheory.integral_mul_integral_tilted_linear_mul_comp_log_eq_sum, MeasureTheory.integrable_exp_linear, MeasureTheory.hasDerivAt_integral_integral_tilted_linear_path, MeasureTheory.hasDerivAt_integral_tilted_linear_path}
 \leanok
 \uses{lem:sg-tal:bounded-tilt}
 \talsource{Eqs.~(1.376)--(1.377); the Gaussian integration by parts inside the proof of Proposition~1.12.4}
@@ -11219,6 +11220,8 @@ More generally, let $G:\mathbb R\to\mathbb R$ be differentiable, let $G$ and $G'
 \[
 \mathbb E\bigl[Z_i\langle Y\rangle_Z\,G(L(Z))\bigr]=\sum_l\mathbb E[Z_iZ_l]\;\mathbb E\bigl[\bigl(\langle YX_l\rangle_Z-\langle Y\rangle_Z\langle X_l\rangle_Z\bigr)G(L(Z))+\langle Y\rangle_Z\langle X_l\rangle_Z\,G'(L(Z))\bigr].
 \]
+Along a path $t\mapsto z(t)$ in $\mathbb R^K$ differentiable at $t$, the chain rule gives
+$\frac d{dt}\langle Y\rangle_{z(t)}=\sum_lz_l'(t)\bigl(\langle YX_l\rangle_{z(t)}-\langle Y\rangle_{z(t)}\langle X_l\rangle_{z(t)}\bigr)$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -11746,7 +11749,7 @@ This is Theorem~\ref{thm:sg-tal:log-partition-cavity} with $s_k(b)=b$ and no det
 \end{proof}
 
 \begin{theorem}[$\partial p_{N+1}/\partial\beta$ through the overlaps]\label{thm:sg-tal:vector-free-energy-derivative}
-\lean{SpinGlasses.skVectorFreeEnergy, SpinGlasses.skVectorPairFeature, SpinGlasses.skVectorEnergy_eq_sum_features, SpinGlasses.hasDerivAt_skVectorLogPartition, SpinGlasses.sum_skVectorPairFeature_mul, SpinGlasses.variance_eq_integral_pi_two, SpinGlasses.sum_skVectorPairFeature_gibbsVariance_eq, SpinGlasses.hasDerivAt_skVectorFreeEnergy}
+\lean{SpinGlasses.skVectorFreeEnergy, SpinGlasses.skVectorPairFeature, SpinGlasses.skVectorEnergy_eq_sum_features, SpinGlasses.hasDerivAt_skVectorLogPartition, SpinGlasses.sum_skVectorPairFeature_mul, MeasureTheory.integral_pi_fin_two_mul_sub_eq_covariance, SpinGlasses.sum_skVectorPairFeature_gibbsVariance_eq, SpinGlasses.hasDerivAt_skVectorFreeEnergy}
 \leanok
 \uses{lem:sg-tal:gibbs-temperature-derivative}
 \talsource{Proof of Theorem~1.12.3: the first display, $\partial p_N/\partial\beta$ in terms of $\nu((R^{u,v})^2)-\nu((R^{u,v}_{1,2})^2)$}

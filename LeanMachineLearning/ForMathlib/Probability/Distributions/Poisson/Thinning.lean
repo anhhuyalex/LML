@@ -5,12 +5,14 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Data.Nat.Choose.Multinomial
 
 /-!
 # Poisson thinning

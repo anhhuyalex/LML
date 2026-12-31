@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Adding one spin to the random field Ising model
@@ -41,7 +45,7 @@ theorem rfimPartition_snoc_eq_sum (h : Fin N → ℝ) (h' : ℝ) :
           β / (2 * ((N : ℝ) + 1)) + ∑ i : Fin N, β * ((σ i.castSucc : ℤ) : ℝ) * h i) +
         ((σ (Fin.last N) : ℤ) : ℝ) *
           (β * (h' + (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) / ((N : ℝ) + 1)))) := by
-  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq
+  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq
   refine Finset.sum_congr rfl fun σ _ => ?_
   congr 1
   simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Nat.cast_add, Nat.cast_one]

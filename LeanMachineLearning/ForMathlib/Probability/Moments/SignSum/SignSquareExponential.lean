@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Square-exponential moments of sums of independent signs
@@ -101,7 +102,7 @@ theorem sum_units_eq_add_and_sub_and_card (σ τ : ι → ℤˣ) :
       (Finset.univ.filter fun i => σ i ≠ τ i).card = Fintype.card ι := by
     exact_mod_cast Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i => σ i = τ i
   have hover := hτ σ
-  simp only [← sq, Int.units_cast_sq, Finset.sum_const, nsmul_eq_mul, mul_one] at hover
+  simp only [← sq, Int.cast_units_sq, Finset.sum_const, nsmul_eq_mul, mul_one] at hover
   exact ⟨fun ε => (Finset.sum_filter_add_sum_filter_not _ _ _).symm, hτ, by linarith, by linarith⟩
 
 /-- **Square-exponential moment of two sums of signs with overlap `R`**, with the constant of the

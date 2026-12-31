@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
@@ -26,6 +27,9 @@ for every bilinear map `B` on `K^n` the antiperiodic nearest-neighbour sum
 * `IsPrimitiveRoot.sum_pow_odd_mul_pow_odd_rev`: completeness of the antiperiodic plane waves.
 * `IsPrimitiveRoot.sum_pow_odd_mul_pow_odd`: orthogonality for the bilinear pairing.
 * `IsPrimitiveRoot.sum_apply_single_antiperiodic`: the momentum-space form of the sum.
+* `IsPrimitiveRoot.inv_smul_pow_odd_rev_mul_pow_odd`, `IsPrimitiveRoot.linearIndependent_pow_odd`:
+  the plane waves form a basis, with explicit inverse.
+* `Fin.sum_univ_eq_sum_add_rev`: a sum over the momenta is a sum over the pairs of momenta.
 
 ## References
 
@@ -36,6 +40,15 @@ for every bilinear map `B` on `K^n` the antiperiodic nearest-neighbour sum
 public section
 
 open Finset
+
+/-- A sum over `Fin (q + q)` is the sum over the pairs of an index and its reflection. -/
+theorem Fin.sum_univ_eq_sum_add_rev {M : Type*} [AddCommMonoid M] {q : ℕ} (f : Fin (q + q) → M) :
+    ∑ k, f k = ∑ p : Fin q, (f (p.castAdd q) + f (p.castAdd q).rev) := by
+  rw [Fin.sum_univ_add, sum_add_distrib]
+  congr 1
+  refine (Fintype.sum_equiv Fin.revPerm (fun p ↦ f (p.castAdd q).rev) _ fun p ↦ ?_).symm
+  rw [Fin.revPerm_apply, Fin.rev_castAdd]
+  exact congrArg f (Fin.ext (by simp [add_comm]))
 
 /-- If `∑ k, u k i * v k j = δ i j`, then `∑ j, B (e_j) (s j) = ∑ k, B (v k) (∑ i, u k i • s i)`. -/
 theorem LinearMap.sum_apply_single_eq_sum_apply_of_dual {R ι κ N P : Type*} [CommSemiring R]
@@ -172,5 +185,25 @@ theorem sum_apply_single_antiperiodic {P : Type*} [AddCommGroup P] [Module K P]
       hz.sum_pow_odd_mul_pow_odd_rev, mul_ite, mul_zero, inv_mul_cancel₀ hn]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [hz.sum_smul_antiperiodic_shift, map_smul, map_smul, LinearMap.smul_apply, smul_comm]
+
+/-- The plane waves `u_k` and the dual waves `n⁻¹ • u_{n-1-k}` are inverse matrices. -/
+theorem inv_smul_pow_odd_rev_mul_pow_odd (hz : IsPrimitiveRoot z (2 * n)) :
+    (Matrix.of fun k j : Fin n ↦ (n : K)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * j)) *
+      (Matrix.of fun j k : Fin n ↦ z ^ ((2 * (k : ℕ) + 1) * j)) = 1 := by
+  ext k l
+  have hn : (n : K) ≠ 0 := by
+    have : NeZero (2 * n) := ⟨by have := k.pos; omega⟩
+    refine right_ne_zero_of_mul (a := ((2 : ℕ) : K)) ?_
+    rw [← Nat.cast_mul]
+    exact hz.neZero'.out
+  simp only [Matrix.mul_apply, Matrix.of_apply, mul_assoc, ← mul_sum,
+    hz.sum_pow_odd_mul_pow_odd, Fin.rev_rev, Matrix.one_apply, eq_comm (a := l), mul_ite,
+    mul_zero, inv_mul_cancel₀ hn]
+
+/-- The antiperiodic plane waves are linearly independent. -/
+theorem linearIndependent_pow_odd (hz : IsPrimitiveRoot z (2 * n)) :
+    LinearIndependent K fun k j : Fin n ↦ z ^ ((2 * (k : ℕ) + 1) * j) :=
+  Matrix.linearIndependent_cols_of_isUnit
+    (IsUnit.of_mul_eq_one_right _ hz.inv_smul_pow_odd_rev_mul_pow_odd)
 
 end IsPrimitiveRoot

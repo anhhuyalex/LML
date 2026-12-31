@@ -5,11 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
-public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IncrementsAtGoodParameters
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 
 /-!
 # The lower bound for patterns with random activations from a finite family
@@ -306,10 +319,7 @@ theorem exists_averaged_free_energy (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     abs_integral_typedMeanLogZ_succ_sub_le (ν := ν) hfu hB hn m (hs0 n)
   have heq {n : ℕ} (hn : n ≠ 0) (m : ℕ) :=
     integral_typed_increments_eq (ν := ν) hfm hB hn m (hs0 n) (hs0 (n + 1)) α
-  have hcast (n m : ℕ) (y : ℕ → ℝ) :
-      U (n + 1) m y = typedMeanLogZ[n + 1, m, ν, f, s (n + 1), y] := by
-    simpa only [Nat.cast_add, Nat.cast_one] using hU (n + 1) m y
-  simp only [← hU, ← hcast] at hUi hUp heq
+  simp only [← hU] at hUi hUp heq
   have hΔ {n : ℕ} (hn : n ≠ 0) (m : ℕ) := (integral_sub_add_mul_integral_sub_eq (hUi hn m).1
     (hUi n.succ_ne_zero m).1 (hUi hn (m + 1)).1 α (Real.log 2) n).trans (heq hn m)
   refine ⟨fun n m => if n = 0 then 0 else ∫ y, U n m y ∂uniformParameters[ℕ] - n * Real.log 2, B,
@@ -338,11 +348,12 @@ independent type with the law `ν` on a finite space, and the activation `f θ` 
 `M / N → α`, then the mean free energy per spin is eventually at least
 `randomPerceptronParisiValue ν f α - ε`. -/
 theorem eventually_le_integral_isingPatternFreeEnergy_of_contDiff (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {α : ℝ} (hα : 0 ≤ α) {M : ℕ → ℕ}
+    (hfc : ∀ θ, HasCompactSupport (f θ)) {α : ℝ} {M : ℕ → ℕ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop, randomPerceptronParisiValue ν f α - ε ≤
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
   obtain ⟨F, B, hFB, -, hF, hFs⟩ := exists_averaged_free_energy (ν := ν) hf hfc α hs0 hst
     (squeeze_zero (fun n => by have := hs0 n; positivity) (fun n => by
@@ -352,7 +363,7 @@ theorem eventually_le_integral_isingPatternFreeEnergy_of_contDiff (hf : ∀ θ, 
   have hpair : Tendsto (fun N => (N, M N))
       atTop (comap (fun p : ℕ × ℕ => (p.1, (p.2 : ℝ) / p.1)) (atTop ×ˢ 𝓝 α)) :=
     tendsto_comap_iff.2 (tendsto_id.prodMk hM)
-  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB
+  filter_upwards [hpair.eventually (Eventually.sub_le_inv_mul_of_le_add_mul hα rfl hFB 0
       (hF _ (by positivity : 0 < ε / 3)) (by positivity : 0 < ε / 3)), eventually_ne_atTop 0,
     (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs2).eventually_le_const
       (by positivity : 0 < ε / 3)] with N hN hN0 hs

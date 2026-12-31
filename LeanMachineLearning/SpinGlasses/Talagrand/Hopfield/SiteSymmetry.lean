@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Symmetry among sites in the Hopfield model (Talagrand, Lemma 4.6.2)
@@ -358,7 +364,7 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
       ∂(Measure.count.tilted fun σ => -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)
   have e (ω : Ω) (σ : ι → ℤˣ) :=
     spin_mul_sum_magnetization_eq k₀ (fun l k => ζ (l, k) ω) σ σ i₀
-  simp only [← sum_magnetization_mul_eq_sum_site, e, ← sq, Int.units_cast_sq, mul_one] at key
+  simp only [← sum_magnetization_mul_eq_sum_site, e, ← sq, Int.cast_units_sq, mul_one] at key
   rw [key]
   simp_rw [integral_add (integrable_const _) Integrable.of_finite, integral_const,
     probReal_univ, one_smul]

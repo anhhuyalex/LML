@@ -6,15 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 
 /-!
 # Restored Gaussian pattern moments on Ruelle cascades (OpenAI, Proposition 6.2)
@@ -81,6 +84,20 @@ private lemma sq_prefixCondMean_le {r : ℕ} {h : (Fin r → E) → ℝ} {M : �
     ‖prefixCondMean τ r h i u ^ 2‖ ≤ M ^ 2 := by
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   exact sq_le_sq.2 ((abs_prefixCondMean_le τ hM i u).trans (le_abs_self M))
+
+/-- The prefix second moments of a family of functions are measurable in the parameter. -/
+theorem measurable_prefixSecondMoment {T : Type*} [MeasurableSpace T] {r : ℕ}
+    {h : T → (Fin r → E) → ℝ} (hh : Measurable (uncurry h)) (i : Fin (r + 1)) :
+    Measurable fun t => prefixSecondMoment τ r (h t) i := by
+  have hcm : Measurable fun p : T × (Fin i.val → E) => prefixCondMean τ r (h p.1) i p.2 :=
+    (StronglyMeasurable.integral_prod_right
+      (f := fun (p : T × (Fin i.val → E)) (v : Fin (r - i.val) → E) =>
+        h p.1 (joinPrefixSuffix r i p.2 v))
+      (hh.comp (measurable_fst.fst.prodMk ((measurable_joinPrefixSuffix r i).comp
+        (measurable_fst.snd.prodMk measurable_snd)))).stronglyMeasurable).measurable
+  exact (StronglyMeasurable.integral_prod_right
+    (f := fun t u => (prefixCondMean τ r (h t) i u) ^ 2)
+    (hcm.pow_const 2).stronglyMeasurable).measurable
 
 omit [IsProbabilityMeasure τ] in
 theorem prefixSecondMoment_nonneg (r : ℕ) (h : (Fin r → E) → ℝ) (i : Fin (r + 1)) :
@@ -185,7 +202,7 @@ private lemma prefixSecondMoment_le_succ {r : ℕ} {h : (Fin r → E) → ℝ} (
       (M ^ 2) (ae_of_all _ fun u => sq_prefixCondMean_le τ hM ⟨k, by omega⟩ u)
   have hcm : Measurable fun u => prefixCondMean τ r h ⟨k + 1, by omega⟩ u ^ 2 :=
     (measurable_prefixCondMean τ hh _).pow_const 2
-  have hmp := measurePreserving_finSnoc fun _ : Fin (k + 1) => τ
+  have hmp := Measure.measurePreserving_finSnoc_castSucc fun _ : Fin (k + 1) => τ
   have hi_r := hmp.integrable_comp_of_integrable <|
     .of_bound hcm.aestronglyMeasurable (M ^ 2)
       (ae_of_all _ (sq_prefixCondMean_le τ hM ⟨k + 1, by omega⟩))
@@ -256,21 +273,6 @@ private lemma prefixCondMean_cons {r : ℕ} (h : (Fin (r + 1) → E) → ℝ) (k
       exact (Fin.cons_succ (α := fun _ => E) t u ⟨j'.val, hj⟩).symm
     · rw [dite_eq_right hj, dite_eq_right (by omega)]
       exact congrArg v (Fin.ext (Nat.add_sub_add_right _ _ _).symm)
-
-private lemma measurable_prefixSecondMoment_cons {r : ℕ} {h : (Fin (r + 1) → E) → ℝ}
-    (hh : Measurable h) (k : Fin (r + 1)) :
-    Measurable fun t : E => prefixSecondMoment τ r (fun v => h (Fin.cons t v)) k := by
-  have hcm : Measurable fun p : E × (Fin k.val → E) =>
-      prefixCondMean τ r (fun v => h (Fin.cons p.1 v)) k p.2 :=
-    (StronglyMeasurable.integral_prod_right
-      (f := fun (p : E × (Fin k.val → E)) (v : Fin (r - k.val) → E) =>
-        h (Fin.cons p.1 (joinPrefixSuffix r k p.2 v)))
-      (hh.comp ((measurable_fin_cons_pair (α := fun _ => E)).comp (measurable_fst.fst.prodMk
-        ((measurable_joinPrefixSuffix r k).comp
-          (measurable_fst.snd.prodMk measurable_snd))))).stronglyMeasurable).measurable
-  exact (StronglyMeasurable.integral_prod_right
-    (f := fun t u => (prefixCondMean τ r (fun v => h (Fin.cons t v)) k u) ^ 2)
-    (hcm.pow_const 2).stronglyMeasurable).measurable
 
 /-- **Averaging over a root coordinate raises the prefix level by one**:
 `∫ m_k(h(t, ·)) dτ(t) = m_{k+1}(h)`. -/
@@ -432,7 +434,8 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
       rw [(measurePreserving_eval_infinitePi (fun _ : ℕ => τ)
           n).integral_comp_of_aestronglyMeasurable
         (g := fun t => prefixSecondMoment τ r (fun v => h (Fin.cons t v)) (Fin.prefixOverlap α' β'))
-        (measurable_prefixSecondMoment_cons τ hh _).aestronglyMeasurable]
+        (measurable_prefixSecondMoment τ (h := fun t v => h (Fin.cons t v))
+          (hh.comp measurable_fin_cons_pair) _).aestronglyMeasurable]
       exact integral_prefixSecondMoment_cons τ hh hM _
     · -- different children: the two factors are independent
       simp only [hnm, ↓reduceIte]
@@ -528,8 +531,7 @@ theorem integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment {ι S : Type*}
   simp_rw [← leafLabel_component]
   have hbound (i : ι) (σ : S) (x : (Σ p : ℕ, Fin p → ℕ) → ℕ → E) :
       |h i (leafLabel x (a σ)) * h i (leafLabel x (b σ))| ≤ M i * M i :=
-    (abs_mul _ _).trans_le (mul_le_mul (hM i (leafLabel x (a σ))) (hM i (leafLabel x (b σ)))
-      (abs_nonneg _) ((abs_nonneg _).trans (hM i (leafLabel x (a σ)))))
+    abs_mul_le_mul_of_abs_le (hM i (leafLabel x (a σ))) (hM i (leafLabel x (b σ)))
   rw [integral_integral_labelLaw_pi_prod τ μ t hD hC hg hbound]
   simp_rw [integral_leafLabel_mul_eq_prefixSecondMoment τ (hh _) (hM _)]
 

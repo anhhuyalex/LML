@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Median
+import LeanMachineLearning.ForMathlib.Probability.Median
 public import Mathlib.Algebra.Order.Rearrangement
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.Kernel.Posterior

@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinRecursion
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinRecursion
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The cost bound of Theorem 6.6.8, conditional on the analogue of Proposition 6.4.6
@@ -105,7 +108,7 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
 theorem exists_coupling_of_continuousSpinCost_lt {α : Type*} [MeasurableSpace α] {q : ℕ}
     {T : Type*} [MeasurableSpace T] {η : Measure α} [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] {θ : T → (Fin (q + 1) → α) → ℝ}
+    {θ : T → (Fin (q + 1) → α) → ℝ}
     {Sθ : T → ℝ} (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     {ν : Measure T} [IsProbabilityMeasure ν] {γ : ℝ≥0} {N k : ℕ} {b : ℝ}
     (hb : continuousSpinCost η θ ν γ N k < b) {ι : Type} [Fintype ι] [LinearOrder ι]

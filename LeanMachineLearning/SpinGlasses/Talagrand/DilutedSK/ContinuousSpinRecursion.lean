@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.CountablyGeneratedPi
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityStep
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.CountablyGeneratedPi
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityStep
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricRecursion
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The recursion (6.97) for the cost of Theorem 6.6.8

@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Matrix.Spectrum
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Gradient flow: closed-form linear dynamics

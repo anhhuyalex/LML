@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The Poisson operators of the assignment problem (Talagrand, (7.9)-(7.10))

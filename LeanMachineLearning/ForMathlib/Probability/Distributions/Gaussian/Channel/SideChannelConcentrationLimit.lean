@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 
 /-!
 # Overlap concentration in a large side channel, uniformly over the models
@@ -131,8 +133,7 @@ theorem continuous_sideOverlapVariance {ν : Measure α} [IsProbabilityMeasure �
   · exact Finset.measurable_sum _ fun j _ =>
       ((hv j).comp measurable_fst).mul ((hv j).comp measurable_snd)
   · refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
-    rw [abs_mul]
-    exact mul_le_mul (hvb j ξ) (hvb j x) (abs_nonneg _) ((abs_nonneg _).trans (hvb j ξ))
+    exact abs_mul_le_mul_of_abs_le (hvb j ξ) (hvb j x)
   · refine continuous_pi fun k => ?_
     cases k
     · simp only [Sum.elim_inl]

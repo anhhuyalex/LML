@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import Mathlib.MeasureTheory.Measure.Support
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
@@ -15,6 +16,12 @@ import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import Mathlib.Analysis.Convex.Deriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 
 /-!
 # The energy of the random field Ising model with symmetric fields
@@ -87,7 +94,7 @@ theorem abs_le_one_of_isMaxOn_rfim_rs_potential (hμ : Integrable id μ) {β : �
   have h := (mul_eq_zero.1 ((hm.isLocalMax univ_mem).hasDerivAt_eq_zero
     (hasDerivAt_rfim_rs_potential_comp_mul hμ β m))).resolve_left hβ
   rw [← sub_eq_zero.1 h]
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (C := 1)
+  exact norm_integral_le_of_ae_norm_le (μ := μ) (C := 1)
     (f := fun h => Real.tanh (β * (h + m))) (ae_of_all _ fun x => (Real.abs_tanh_lt_one _).le)
 
 /-- For symmetric fields the potential `Φ_RS (β, ·)` is an even function. -/

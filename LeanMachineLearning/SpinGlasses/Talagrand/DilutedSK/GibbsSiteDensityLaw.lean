@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensityClass
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensityClass
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # The law `μ_N` of the site density and Lemma 6.7.16
@@ -53,7 +57,7 @@ theorem exists_measurable_gibbsSiteDensityClass (p : ℕ) {θ : T → (Fin p →
     (hA : ∀ t (s s' : Fin p → X), |θ t s - θ t s'| ≤ A * ∑ j, dist (s j) (s' j))
     (hθ0 : ∀ t s, θ t s ≤ 0) (η : Measure X) [IsProbabilityMeasure η]
     [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+    [SecondCountableTopology (Lp ℝ 1 η)]
     (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : ι) :
     ∃ Y : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → Lp ℝ 1 η, Measurable Y ∧
       (∀ ω, 0 ≤ᵐ[η] Y ω ∧ ∫ x, Y ω x ∂η = 1) ∧

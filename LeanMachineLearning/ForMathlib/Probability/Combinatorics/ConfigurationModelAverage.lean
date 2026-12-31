@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Averages of local quantities in the configuration model

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
-public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
+import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import TauCeti.MeasureTheory.Integral.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+public import LeanMachineLearning.Optimization.Renormalization.Quartic
 
 /-!
 # The four-point vertex and the nearly-Gaussian action match
@@ -35,6 +37,7 @@ Section "The four-point vertex and the nearly-Gaussian action match".
 
 noncomputable section
 
+open Finpartition (wick_four wick_pair)
 open MeasureTheory ProbabilityTheory Filter NeuralNetwork Renormalization
 open scoped ENNReal NNReal
 
@@ -48,7 +51,7 @@ variable {A : Type uA} {ι : Type uI} [Fintype ι] [Fintype A] [DecidableEq A]
 stochastic metric, i.e. the second joint cumulant of `stochasticMetric _ _ · a₁ a₂` and
 `stochasticMetric _ _ · a₃ a₄` under the previous layer's law `ν`.
 
-Using `Renormalization.jointCumulant` rather than a bespoke covariance definition means every
+Using `ProbabilityTheory.jointCumulant` rather than a bespoke covariance definition means every
 symmetry, bilinearity, and vanishing-under-independence lemma already proved for `jointCumulant`
 transfers to `fourPointVertex` for free.
 

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Least-squares estimators on a projected design
@@ -101,7 +103,8 @@ theorem norm_sq_residual_eq_leftInverse_add (η : EuclideanSpace ℝ n) :
     simp [ha, hb, Matrix.mulVec_sub]
   have horth : ⟪a, b⟫ = 0 := by
     have ha' : a.ofLp = Z *ᵥ (((Zᵀ * Z)⁻¹ * Zᵀ) *ᵥ y.ofLp) - y.ofLp := by simp [ha]
-    rw [real_inner_eq_dotProduct, ha', hb, WithLp.ofLp_toLp, Matrix.dotProduct_mulVec,
+    rw [EuclideanSpace.real_inner_eq_dotProduct, ha', hb, WithLp.ofLp_toLp,
+      Matrix.dotProduct_mulVec,
       ← Matrix.mulVec_transpose, transpose_mulVec_residual_leftInverse Z hZ y.ofLp, zero_dotProduct]
   rw [hsplit, norm_add_sq_real, horth]
   ring

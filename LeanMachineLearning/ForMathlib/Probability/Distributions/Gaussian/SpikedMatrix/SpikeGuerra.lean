@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!
 # Guerra interpolation for the spike-Wigner free entropy
@@ -253,8 +255,7 @@ omit [Fintype ι] [MeasurableSpace α] [StandardBorelSpace α] [Nonempty α] in
 theorem abs_spikeFeature_le (hv : ∀ x i, |v x i| ≤ R) (hR0 : 0 ≤ R) (k : SymPairs ι ⊕ ι)
     (x : α) : |spikeFeature v k x| ≤ R * R + R := by
   rcases k with p | i
-  · have : |v x p.val.1 * v x p.val.2| ≤ R * R := by
-      rw [abs_mul]; exact mul_le_mul (hv _ _) (hv _ _) (abs_nonneg _) hR0
+  · have : |v x p.val.1 * v x p.val.2| ≤ R * R := abs_mul_le_mul_of_abs_le (hv _ _) (hv _ _)
     simpa [spikeFeature] using this.trans (by linarith)
   · simpa [spikeFeature] using (hv x i).trans (by have := mul_nonneg hR0 hR0; linarith)
 

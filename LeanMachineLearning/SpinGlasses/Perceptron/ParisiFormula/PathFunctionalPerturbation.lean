@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
 # Perturbations of the variational problem over monotone paths
@@ -20,61 +21,72 @@ minimizers of the unperturbed problem, which need not be unique. For a jointly c
 on a compact set this is `hasDerivWithinAt_Ioi_sSup_image`. Here the entropy is only lower
 semicontinuous and can be infinite.
 
-The file also gives the continuity of the functional and the formula for the infimum over monotone
-paths for finitely many random activation functions of linear growth.
-
 ## Main results
 
 * `SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div`: the first-order change of the
   minimum.
+* `SpinGlasses.IsPathContinuous.hasDerivAt_iInf_of_forall_eq`: the minimum is differentiable in a
+  parameter, if the first-order term has the same value at all minimizers.
+* `SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer`: the set of minimizers is compact.
 * `SpinGlasses.isPathContinuous_integral_comp`: the integral of a continuous function of the path.
-* `SpinGlasses.isPathContinuous_integral_monotonePathRecursion_of_finite`,
-  `SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite`: finitely many
-  activation functions of linear growth.
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Set
+open MeasureTheory ProbabilityTheory Filter Topology Set Asymptotics
 
 namespace SpinGlasses
 
-/-- The integral of a continuous function of the path is continuous along monotone paths. -/
-theorem isPathContinuous_integral_comp {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+/-- The integral of a function `K` of the path is continuous along monotone paths with values in
+`[0, T]`, if `K` is continuous on `[0, T]`. -/
+theorem isPathContinuous_integral_comp {K : ℝ → ℝ} {T : ℝ} (hK : ContinuousOn K (Icc 0 T)) :
     IsPathContinuous T fun p => ∫ s in (0 : ℝ)..1, K (p s) := by
   intro q p hq hp hlim
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hK.continuousOn
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  exact tendsto_integral_of_dominated_convergence (fun _ => C)
-    (fun n => (hK.measurable.comp_aemeasurable (hq n).aemeasurable).aestronglyMeasurable)
-    (integrable_const C) (fun n => (ae_restrict_mem measurableSet_Ioo).mono fun s hs =>
-      hC _ ((hq n).mem_Icc s hs)) (hlim.mono fun s hs => (hK.tendsto _).comp hs)
+  have hmem {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
+      ∀ᵐ s ∂volume.restrict (Ioo (0 : ℝ) 1), p s ∈ Icc 0 T :=
+    (ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc
+  refine tendsto_integral_of_dominated_convergence (fun _ => C)
+    (fun n => (hq n).aestronglyMeasurable_comp hK)
+    (integrable_const C) (fun n => (hmem (hq n)).mono fun s hs => hC _ hs) ?_
+  filter_upwards [hlim, hmem hp, ae_all_iff.2 fun n => hmem (hq n)] with s h1 h2 h3
+  exact (hK _ h2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨h1, .of_forall h3⟩)
 
 namespace IsPathContinuous
 
 variable {T P₀ : ℝ} {V κ : (ℝ → ℝ) → ℝ}
+
+/-- **The set of minimizers is compact.** Let `G` be a function of the path with values in a
+metrizable space, which is continuous for convergence almost everywhere. Then the image under `G` of
+the set of all minimizers of `V + S` is compact. -/
+theorem isCompact_image_isMinimizer (hV : IsPathContinuous T V)
+    (hP : (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (V q : EReal) + isingEntropy q) = P₀)
+    {X : Type*} [TopologicalSpace X] [TopologicalSpace.PseudoMetrizableSpace X] {G : (ℝ → ℝ) → X}
+    (hG : ∀ {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
+      (∀ᵐ s ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n s) atTop (𝓝 (p s))) →
+        Tendsto (fun n => G (q n)) atTop (𝓝 (G p))) :
+    IsCompact (G '' {p | IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀}) := by
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric X
+  refine IsSeqCompact.isCompact fun x hx => ?_
+  choose q hq hqx using hx
+  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto fun n => (hq n).1
+  have hlim := (ae_restrict_mem (μ := volume) measurableSet_Ioo).mono hlim
+  refine ⟨G p, ⟨p, ⟨hp, le_antisymm ?_ (hP ▸ iInf₂_le p hp)⟩, rfl⟩, φ, hφ, ?_⟩
+  · exact hV.add_isingEntropy_le_of_ae_tendsto (fun n => (hq (φ n)).1) hp hlim
+      (c := fun _ => P₀) tendsto_const_nhds (.of_forall fun n => (hq (φ n)).2.le)
+  · simpa only [Function.comp_def, ← hqx] using hG (fun n => (hq (φ n)).1) hp hlim
 
 /-- Among the minimizers of `V + S`, there is one with the least value of `κ`. -/
 theorem exists_isMinimizer_forall_le (hV : IsPathContinuous T V) (hκ : IsPathContinuous T κ)
     (hP : (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (V q : EReal) + isingEntropy q) = P₀) :
     ∃ p, IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀ ∧
       ∀ p', IsMonotonePath T p' → (V p' : EReal) + isingEntropy p' = P₀ → κ p ≤ κ p' := by
-  let A : Set EReal := (fun p => (κ p : EReal)) ''
-    {p | IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀}
   obtain ⟨p₀, hp₀⟩ := hV.exists_isMonotonePath_eq hP
-  obtain ⟨u, -, hu, huA⟩ := exists_seq_tendsto_sInf (S := A) ⟨_, p₀, hp₀, rfl⟩ (OrderBot.bddBelow A)
-  choose q hq hqu using huA
-  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto fun n => (hq n).1
-  have hlim := (ae_restrict_mem (μ := volume) measurableSet_Ioo).mono hlim
-  have h1 : sInf A = κ p := by
-    refine tendsto_nhds_unique (hu.comp hφ.tendsto_atTop) ?_
-    simp only [Function.comp_def, ← hqu]
-    exact (continuous_coe_real_ereal.tendsto _).comp (hκ (fun n => (hq (φ n)).1) hp hlim)
-  refine ⟨p, hp, le_antisymm (hV.add_isingEntropy_le_of_ae_tendsto (fun n => (hq (φ n)).1) hp hlim
-    tendsto_const_nhds (.of_forall fun n => (hq (φ n)).2.le)) (hP ▸ iInf₂_le p hp),
-    fun p' hp' h' => ?_⟩
-  rw [← EReal.coe_le_coe_iff, ← h1]
-  exact sInf_le ⟨p', ⟨hp', h'⟩, rfl⟩
+  obtain ⟨_, ⟨p, hp, rfl⟩, h⟩ :=
+    (hV.isCompact_image_isMinimizer hP (G := κ) fun hq hp h => hκ hq hp h).exists_isLeast
+      ⟨_, p₀, hp₀, rfl⟩
+  exact ⟨p, hp.1, hp.2, fun p' hp' h' => h ⟨p', ⟨hp', h'⟩, rfl⟩⟩
 
 variable {ι : Type*} {l : Filter ι} {W : ι → (ℝ → ℝ) → ℝ} {P c s r : ι → ℝ}
 
@@ -173,45 +185,46 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
   rw [lt_div_iff₀ h0, div_lt_iff₀ h0]
   constructor <;> nlinarith [mul_lt_mul_of_pos_left h3 h0, mul_lt_mul_of_pos_left h4 h0]
 
+/-- **The derivative of the minimum in a parameter.** Let `W t` be functionals of the path, and let
+`P t` be the infimum of `W t + S`. Suppose that `W t = W t₀ + (t - t₀) κ` up to an error `r t`,
+uniformly in the path, with `r t = o(t - t₀)`, and that `W t₀` and `κ` are continuous along monotone
+paths. If `κ` has the same value `k` at all minimizers of `W t₀ + S`, then `P` has the derivative
+`k` at `t₀`. The minimizer need not be unique. -/
+theorem hasDerivAt_iInf_of_forall_eq {W : ℝ → (ℝ → ℝ) → ℝ} {κ : (ℝ → ℝ) → ℝ} {P r : ℝ → ℝ}
+    {t₀ k : ℝ} (hW : IsPathContinuous T (W t₀)) (hκ : IsPathContinuous T κ)
+    (hP : ∀ t, (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (W t q : EReal) + isingEntropy q) = P t)
+    (hr : r =o[𝓝 t₀] fun t => t - t₀)
+    (h : ∀ᶠ t in 𝓝 t₀, ∀ p, IsMonotonePath T p → |W t p - (W t₀ p + (t - t₀) * κ p)| ≤ r t)
+    (hk : ∀ p, IsMonotonePath T p → (W t₀ p : EReal) + isingEntropy p = P t₀ → κ p = k) :
+    HasDerivAt P k t₀ := by
+  -- the derivative in one direction, for the sign `c` of `t - t₀`
+  have key {l : Filter ℝ} [l.IsCountablyGenerated] (hl : l ≤ 𝓝 t₀) {c : ℝ} (hc : c * c = 1)
+      (h0 : ∀ᶠ t in l, 0 < c * (t - t₀)) :
+      Tendsto (fun t => (P t - P t₀) / (t - t₀)) l (𝓝 k) := by
+    have hs : Tendsto (fun t => c * (t - t₀)) l (𝓝 0) :=
+      ((Continuous.tendsto' (by fun_prop) _ _ (by simp) :
+        Tendsto (fun t => c * (t - t₀)) (𝓝 t₀) (𝓝 0))).mono_left hl
+    have hr' : Tendsto (fun t => r t / (c * (t - t₀))) l (𝓝 0) := by
+      have := (hr.tendsto_div_nhds_zero.mono_left hl).const_mul c⁻¹
+      rw [mul_zero] at this
+      exact this.congr fun t => by rw [← div_div, div_right_comm, inv_mul_eq_div]
+    obtain ⟨p, hp, hpP, -, hlim⟩ := hW.exists_isMinimizer_tendsto_sub_div (hκ.const_mul c)
+      (hP t₀) hP (c := 0) h0 hs hr' ((h.filter_mono hl).mono fun t ht p hp => by
+        refine (congrArg abs ?_).trans_le (ht p hp)
+        simp only [Pi.zero_apply]
+        linear_combination (t - t₀) * κ p * (-hc))
+    have h2 := hlim.const_mul c
+    rw [hk p hp hpP, ← mul_assoc, hc, one_mul] at h2
+    refine h2.congr' (h0.mono fun t ht => ?_)
+    have hc0 : c ≠ 0 := left_ne_zero_of_mul ht.ne'
+    simp only [Pi.zero_apply, sub_zero]
+    rw [← mul_div_assoc, mul_div_mul_left _ _ hc0]
+  rw [hasDerivAt_iff_tendsto_slope, slope_fun_def_field, ← nhdsLT_sup_nhdsGT]
+  exact (key nhdsWithin_le_nhds (c := -1) (by norm_num) (eventually_mem_nhdsWithin.mono
+      fun t ht => by linarith [mem_Iio.1 ht])).sup
+    (key nhdsWithin_le_nhds (one_mul 1) (eventually_mem_nhdsWithin.mono
+      fun t ht => by linarith [mem_Ioi.1 ht]))
+
 end IsPathContinuous
-
-/-! ### Finitely many random activation functions of linear growth -/
-
-section Finite
-
-variable {Θ : Type*} [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
-  {f : Θ → ℝ → ℝ}
-
-/-- **The mean value over finitely many activation functions of linear growth is continuous** along
-monotone paths. -/
-theorem isPathContinuous_integral_monotonePathRecursion_of_finite [IsFiniteMeasure ν]
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (T : ℝ) :
-    IsPathContinuous T fun p => ∫ θ, monotonePathRecursion (f θ) T p ∂ν := by
-  have := Fintype.ofFinite Θ
-  simp only [integral_fintype .of_finite]
-  exact fun _ _ hq hp hlim => tendsto_finsetSum _ fun θ _ =>
-    (isPathContinuous_monotonePathRecursion (hf θ).1 (hf θ).2 T hq hp hlim).const_smul _
-
-/-- **The variational value is the infimum over monotone paths** for finitely many activation
-functions of linear growth. -/
-theorem iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite [IsFiniteMeasure ν]
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) {α : ℝ} (hα : 0 ≤ α) :
-    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν : ℝ) : EReal) + isingEntropy q) =
-    randomPerceptronParisiValue ν f α := by
-  have := Fintype.ofFinite Θ
-  rw [randomPerceptronParisiValue_def, coe_isingParisiValue
-    (c := α * ∫ θ, ∫ y, f θ (√1 * y) ∂gaussianReal 0 1 ∂ν) fun k ζ q hq hq1 =>
-      mul_le_mul_of_nonneg_left (integral_mono .of_finite .of_finite fun θ =>
-        integral_le_stepPathRecursion (hf θ).1 (hf θ).2 hq hq1) hα]
-  refine iInf_isMonotonePath_eq_of_tendsto
-    (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν) (fun k ζ p hp hp1 => by
-      simp only [monotonePathRecursion_stepPath (hf _).1 (hf _).2 hp hp1])
-    fun _ hq _ _ _ hp hp1 hlim => .const_mul α ?_
-  simp only [integral_fintype .of_finite]
-  exact tendsto_finsetSum _ fun θ _ => (tendsto_stepPathRecursion_monotonePathRecursion (hf θ).1
-    (hf θ).2 hq hp hp1 hlim).const_smul _
-
-end Finite
 
 end SpinGlasses

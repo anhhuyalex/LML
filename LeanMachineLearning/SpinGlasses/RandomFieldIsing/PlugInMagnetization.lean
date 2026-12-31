@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The cavity average is a function of the mean magnetization up to the Gibbs variance

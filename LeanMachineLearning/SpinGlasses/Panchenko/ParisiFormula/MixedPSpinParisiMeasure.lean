@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureUniqueness
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ZeroInParisiMeasureSupport
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureUniqueness
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ZeroInParisiMeasureSupport
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureSupport
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 
 /-!
 # The support of the Parisi measure of a mixed `p`-spin model

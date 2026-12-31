@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.Po
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # The replica-symmetric functional of hard constraints with a law of thresholds

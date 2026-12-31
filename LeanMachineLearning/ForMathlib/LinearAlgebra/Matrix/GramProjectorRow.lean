@@ -5,9 +5,9 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ShermanMorrison
 
 /-!
 # One row of a least squares projector

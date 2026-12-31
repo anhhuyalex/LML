@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Calculus.MeanValue
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Elementary Lipschitz bounds for powers, roots, logarithms and hyperbolic functions
@@ -17,7 +19,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
   commutative ring.
 * `mul_abs_pow_sub_pow_le`: `M |x ^ n - y ^ n| ≤ n M ^ n |x - y|` for `|x|, |y| ≤ M`.
 * `abs_pow_mul_sub_pow_mul_le`: `|x ^ n a - y ^ n b| ≤ m ^ n (n d + c)`.
-* `abs_sqrt_sub_sqrt_le_sqrt_abs_sub`: `|√a - √b| ≤ √|a - b|` for all real `a, b`.
 * `abs_inv_cosh_sub_le`, `abs_inv_cosh_pow_sub_le`: `sech` is 1-Lipschitz and `sech ^ n` is
   `n`-Lipschitz.
 * `abs_tanh_pow_four_sub_le`: `tanh ^ 4` is 4-Lipschitz.
@@ -80,11 +81,6 @@ theorem abs_pow_mul_sub_pow_mul_le {R : Type*} [CommRing R] [LinearOrder R] [IsS
       gcongr
       exact (abs_nonneg _).trans h1
     _ = _ := by ring
-
-/-- `|√a - √b| ≤ √|a - b|` for all real `a, b` (`Real.sqrt` is `0` on negative numbers). -/
-theorem abs_sqrt_sub_sqrt_le_sqrt_abs_sub (a b : ℝ) :
-    |Real.sqrt a - Real.sqrt b| ≤ Real.sqrt |a - b| :=
-  Real.abs_le_sqrt (Real.sq_sqrt_sub_le_abs_sub a b)
 
 /-- The hyperbolic secant is 1-Lipschitz. -/
 theorem abs_inv_cosh_sub_le (u v : ℝ) : |(Real.cosh u)⁻¹ - (Real.cosh v)⁻¹| ≤ |u - v| := by

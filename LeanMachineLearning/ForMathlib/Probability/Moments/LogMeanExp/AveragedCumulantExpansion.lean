@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Basic
 
 /-!
 # Second-order expansion of an averaged log-partition function
@@ -44,8 +48,8 @@ theorem integrable_variance_and_integral_variance_eq (hY : Measurable (uncurry Y
       (∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G := by
   have hB2 (s : S) (ω : Ω) : |Y s ω ^ 2| ≤ B ^ 2 := by
     rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hB s ω) 2
-  have hBB (s s' : S) (ω : Ω) : |Y s ω * Y s' ω| ≤ B * B := by
-    rw [abs_mul]; exact mul_le_mul (hB s ω) (hB s' ω) (abs_nonneg _) ((abs_nonneg _).trans (hB s ω))
+  have hBB (s s' : S) (ω : Ω) : |Y s ω * Y s' ω| ≤ B * B :=
+    abs_mul_le_mul_of_abs_le (hB s ω) (hB s' ω)
   have h1 : Integrable (uncurry fun s ω => Y s ω ^ 2) (G.prod P) :=
     .of_bound (hY.pow_const 2).aestronglyMeasurable (B ^ 2) (ae_of_all _ fun p => hB2 p.1 p.2)
   have h2 : Integrable (fun q : (S × S) × Ω => Y q.1.1 q.2 * Y q.1.2 q.2) ((G.prod G).prod P) :=
@@ -89,22 +93,22 @@ private theorem abs_integral_sub_le_of_forall_abs_sub_le (hY : Measurable (uncur
     (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (h ω))
 
 /-- **The second-order expansion of an averaged log-partition function** of a function bounded by
-`B`: the remainder is at most `B³ |t|³ / 3`. -/
+`B`: the remainder is at most `B³ |t|³ / 6`. -/
 theorem abs_integral_cgf_sub_le (hY : Measurable (uncurry Y)) (hB : ∀ s ω, |Y s ω| ≤ B) (t : ℝ) :
     |∫ ω, cgf (fun s => Y s ω) G t ∂P - (t * (∫ s, ∫ ω, Y s ω ∂P ∂G) + t ^ 2 / 2 *
       ((∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G))| ≤
-        B ^ 3 / 3 * |t| ^ 3 := by
+        B ^ 3 / 6 * |t| ^ 3 := by
   refine abs_integral_sub_le_of_forall_abs_sub_le hY hB ?_ fun ω =>
     abs_cgf_sub_le (by fun_prop) (ae_of_all _ fun s => hB s ω) t
   exact (hY.const_mul t).exp.stronglyMeasurable.integral_prod_left.measurable.log
 
 /-- **The first-order expansion of an averaged tilted mean** of a function bounded by `B`: the
-remainder is at most `B³ t²`. -/
+remainder is at most `B³ t² / 2`. -/
 theorem abs_integral_integral_tilted_mul_sub_le (hY : Measurable (uncurry Y))
     (hB : ∀ s ω, |Y s ω| ≤ B) (t : ℝ) :
     |∫ ω, ∫ s, Y s ω ∂G.tilted (fun s => t * Y s ω) ∂P - ((∫ s, ∫ ω, Y s ω ∂P ∂G) + t *
       ((∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G))| ≤
-        B ^ 3 * t ^ 2 := by
+        B ^ 3 / 2 * t ^ 2 := by
   have h := abs_integral_sub_le_of_forall_abs_sub_le (G := G) (P := P) hY hB (a := 1) (b := t)
     (measurable_integral_tilted_dep (μ := G) (e := fun ω s => t * Y s ω) (Y := fun ω s => Y s ω)
       (by fun_prop) (by fun_prop)) fun ω => by

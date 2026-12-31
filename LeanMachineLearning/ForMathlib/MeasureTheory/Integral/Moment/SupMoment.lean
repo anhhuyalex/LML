@@ -15,6 +15,8 @@ If `Δ_1, ..., Δ_M` are random variables with `𝔼 Δ_i^{2k} ≤ K / M^k` then
 `𝔼 max_i |Δ_i| ≤ (1 + K) M^{-(k-1)/(2k)}` (`integral_sup'_abs_le_rpow`).  The proof avoids
 Lyapunov's inequality: for `x ≥ 0` and `a > 0`, `x ≤ a + x^{2k} / a^{2k-1}`, and
 `max^{2k} ≤ ∑ Δ_i^{2k}`.  This is the argument of Talagrand's Corollary 1.7.8.
+
+`integrable_and_integral_sup'_le_sup'_integral_add` compares `𝔼 max_i X_i` with `max_i 𝔼 X_i`.
 -/
 
 @[expose] public section
@@ -75,6 +77,33 @@ theorem integral_sup'_norm_le {Ω ι E : Type*} [MeasurableSpace Ω] {P : Measur
     _ = _ := by
         rw [integral_add (integrable_const a) hsum, integral_const, integral_div,
           integral_finsetSum _ hint, smul_eq_mul, mul_comm]
+
+/-- **The expectation of a maximum and the maximum of the expectations.** For finitely many
+integrable random variables, `𝔼 max_i X_i ≤ max_i 𝔼 X_i + ∑_i 𝔼 |X_i - 𝔼 X_i|`. -/
+theorem integrable_and_integral_sup'_le_sup'_integral_add {Ω ι : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {s : Finset ι} (hs : s.Nonempty) {X : ι → Ω → ℝ}
+    (hX : ∀ i ∈ s, Integrable (X i) P) :
+    Integrable (fun ω => s.sup' hs fun i => X i ω) P ∧
+      ∫ ω, s.sup' hs (fun i => X i ω) ∂P ≤ s.sup' hs (fun i => ∫ ω, X i ω ∂P) +
+        ∑ i ∈ s, ∫ ω, |X i ω - ∫ ω', X i ω' ∂P| ∂P := by
+  have hi : Integrable (fun ω => s.sup' hs fun i => X i ω) P := by
+    convert Finset.sup'_induction hs X (p := fun f => Integrable f P)
+      (fun _ h _ h' => h.sup h') hX using 1
+    ext ω
+    exact (Finset.sup'_apply hs X ω).symm
+  have hd (i : ι) (h : i ∈ s) : Integrable (fun ω => |X i ω - ∫ ω', X i ω' ∂P|) P :=
+    ((hX i h).sub (integrable_const _)).abs
+  refine ⟨hi, (integral_mono hi ((integrable_const (s.sup' hs fun i => ∫ ω, X i ω ∂P)).add
+    (integrable_finsetSum _ hd)) fun ω => Finset.sup'_le _ _ fun i h => ?_).trans_eq ?_⟩
+  · have h1 := Finset.le_sup' (fun i => ∫ ω, X i ω ∂P) h
+    have h2 := Finset.single_le_sum (f := fun i => |X i ω - ∫ ω', X i ω' ∂P|)
+      (fun _ _ => abs_nonneg _) h
+    have h3 := le_abs_self (X i ω - ∫ ω', X i ω' ∂P)
+    simp only [Pi.add_apply]
+    linarith
+  · simp only [Pi.add_apply]
+    rw [integral_add (integrable_const _) (integrable_finsetSum _ hd), integral_finsetSum _ hd]
+    simp
 
 /-- **Expectation of a maximum from `2k`-th moments, with a free parameter.**  For finitely many
 random variables with integrable `2k`-th powers and every `a > 0`,

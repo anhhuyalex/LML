@@ -5,8 +5,12 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.RankedPoints
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.RankedPoints
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The ranked points of the Poisson process behind the Poisson-Dirichlet distribution

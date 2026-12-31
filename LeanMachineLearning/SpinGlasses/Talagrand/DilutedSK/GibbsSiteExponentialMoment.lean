@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # One-site exponential moment of the Gibbs measure of the diluted model

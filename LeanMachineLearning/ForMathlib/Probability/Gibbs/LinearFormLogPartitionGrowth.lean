@@ -5,17 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
+import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Growth of the logarithm of the exponential integral of a random linear form
@@ -181,11 +187,6 @@ private theorem measurable_variance_tilted (ha : Measurable a) {f : T → ℝ} (
 
 variable {κ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (κ i)] {B : ℝ}
 
-/-- Almost every row has all coordinates in the common bounded set. -/
-theorem ae_forall_abs_le_of_pi (hκB : ∀ i, ∀ᵐ x ∂κ i, |x| ≤ B) :
-    ∀ᵐ y ∂Measure.pi κ, ∀ i, |y i| ≤ B :=
-  ae_all_iff.2 fun i => (measurePreserving_eval κ i).quasiMeasurePreserving.ae (hκB i)
-
 /-- **A function that grows in one coordinate,** for independent bounded coordinates. This is
 `mul_integral_le_integral_mul_of_mul_sq_sub_le` for the coordinate `i`, with the other coordinates
 fixed. -/
@@ -198,7 +199,7 @@ private theorem mul_integral_pi_le_integral_pi_mul [DecidableEq ι]
     C / 2 * (∫ x, x ^ 2 ∂κ i) * ∫ y, V y ∂Measure.pi κ ≤ ∫ y, y i * Φ y ∂Measure.pi κ := by
   have hi1 : Integrable (fun y : ι → ℝ => y i * Φ y) (Measure.pi κ) :=
     .of_bound ((measurable_pi_apply i).mul hΦ).aestronglyMeasurable (B * A)
-      ((ae_forall_abs_le_of_pi hκB).mono fun y hy => by
+      ((Measure.ae_pi_of_ae hκB).mono fun y hy => by
         rw [norm_mul]
         exact mul_le_mul (hy i) (hΦA y) (abs_nonneg _) ((abs_nonneg _).trans (hy i)))
   have hi2 : Integrable V (Measure.pi κ) := .of_bound hV.aestronglyMeasurable A' (.of_forall hVA)
@@ -293,7 +294,7 @@ theorem sum_integral_variance_le_integral_tilted_dotProduct (ha : Measurable a)
       u * a t ⬝ᵥ y) (Measure.pi κ) :=
     .of_bound ((measurable_pi_apply i).mul (measurable_integral_tilted
       (e := fun (y : ι → ℝ) t => u * a t ⬝ᵥ y) (measurable_mul_dotProduct ha u)
-        (hai i))).aestronglyMeasurable (B * √d) ((ae_forall_abs_le_of_pi hκB).mono fun y hy => by
+        (hai i))).aestronglyMeasurable (B * √d) ((Measure.ae_pi_of_ae hκB).mono fun y hy => by
       rw [norm_mul]
       exact mul_le_mul (hy i) (abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _)
         fun t => hb t i) (abs_nonneg _) ((abs_nonneg _).trans (hy i)))
@@ -383,7 +384,7 @@ theorem integrable_log_integral_exp_mul_dotProduct (ha : Measurable a)
     (had : ∀ t, a t ⬝ᵥ a t ≤ d) (hκB : ∀ i, ∀ᵐ x ∂κ i, |x| ≤ B) (s : ℝ) :
     Integrable (fun y : ι → ℝ => Real.log (∫ t, Real.exp (s * a t ⬝ᵥ y) ∂G)) (Measure.pi κ) :=
   .of_bound (measurable_log_integral_exp_mul_dotProduct ha s).aestronglyMeasurable
-    (|s| * (√d * (B * √(Fintype.card ι)))) ((ae_forall_abs_le_of_pi hκB).mono fun _ hy =>
+    (|s| * (√d * (B * √(Fintype.card ι)))) ((Measure.ae_pi_of_ae hκB).mono fun _ hy =>
       abs_log_integral_exp_le_of_ae_abs_le
         ((ha.dotProduct measurable_const).const_mul s).aemeasurable (.of_forall fun t =>
           (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left
@@ -397,7 +398,7 @@ private theorem integrable_integral_tilted_dotProduct (ha : Measurable a)
   .of_bound (measurable_integral_tilted_dep (e := fun (y : ι → ℝ) t => u * a t ⬝ᵥ y)
     (Y := fun y t => a t ⬝ᵥ y) (measurable_mul_dotProduct ha u)
       ((ha.comp measurable_snd).dotProduct measurable_fst)).aestronglyMeasurable
-    (√d * (B * √(Fintype.card ι))) ((ae_forall_abs_le_of_pi hκB).mono fun y hy => by
+    (√d * (B * √(Fintype.card ι))) ((Measure.ae_pi_of_ae hκB).mono fun y hy => by
       obtain ⟨t₀⟩ := Measure.nonempty_of_neZero G
       have h (t : T) := abs_dotProduct_le_of_forall_abs_le (had t) hy
       exact abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (h t₀)) h)
@@ -464,7 +465,7 @@ theorem mul_sq_le_integral_log_integral_exp_dotProduct (ha : Measurable a)
       ∂Measure.pi κ := by
     have h := integral_mono_ae (integrable_const (θ / 4)) (integrable_finsetSum I fun i _ =>
       integrable_variance_tilted (κ := κ) (G := G) ha had (hg i) (hgr i) u)
-      ((ae_forall_abs_le_of_pi hκB).mono fun y hy => div_four_le_sum_variance_tilted
+      ((Measure.ae_pi_of_ae hκB).mono fun y hy => div_four_le_sum_variance_tilted
         (M := u * (√d * (B * √(Fintype.card ι)))) (A := fun i => 2 * r + |g i 0|)
         ((ha.dotProduct measurable_const).const_mul u) (fun t => ?_) hgi (fun i t => ?_) hθ hG
         ((congrArg (Real.exp · * β) (by rw [hu]; ring)).trans_le hβ))

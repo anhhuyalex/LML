@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
 
 /-!
 # Gradient flow: Lipschitz propagation and Rayleigh-quotient stability

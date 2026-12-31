@@ -15,6 +15,7 @@ Over a linearly ordered ring, a bound `∑ᵢ xᵢ² ≤ c²` with `0 ≤ c` bou
 
 * `Finset.abs_apply_le_of_sum_sq_le`
 * `Finset.abs_apply_apply_le_of_sum_sum_sq_le`
+* `Finset.card_filter_lt_abs_le`: few coordinates are large
 
 Over a commutative ring, `Finset.sum_sum_sq_mul_sub_mul` expands the squared Frobenius distance of
 the rank-one matrices `a aᵀ` and `b bᵀ`.
@@ -39,6 +40,21 @@ theorem abs_apply_apply_le_of_sum_sum_sq_le {T : ι → κ → R} {c : R} (hc : 
     (h : ∑ i, ∑ j, T i j ^ 2 ≤ c ^ 2) (i : ι) (j : κ) : |T i j| ≤ c :=
   abs_apply_le_of_sum_sq_le hc ((single_le_sum (f := fun i' => ∑ j, T i' j ^ 2)
     (fun _ _ => sum_nonneg fun _ _ => sq_nonneg _) (mem_univ i)).trans h) j
+
+omit [Fintype ι] in
+/-- If `∑ᵢ xᵢ² ≤ (k + 1) r²` with `0 ≤ r`, then at most `k` of the numbers `|xᵢ|` are larger
+than `r`. -/
+theorem card_filter_lt_abs_le {s : Finset ι} {x : ι → R} {r : R} {k : ℕ} (hr : 0 ≤ r)
+    (h : ∑ i ∈ s, x i ^ 2 ≤ (k + 1) * r ^ 2) : (s.filter fun i => r < |x i|).card ≤ k := by
+  by_contra! hk
+  have h1 : ((s.filter fun i => r < |x i|).card : R) * r ^ 2 < ∑ i ∈ s, x i ^ 2 := by
+    rw [← nsmul_eq_mul, ← sum_const]
+    refine (sum_lt_sum_of_nonempty (card_pos.1 (by omega)) fun i hi => ?_).trans_le
+      (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ => sq_nonneg _)
+    rw [← sq_abs (x i)]
+    exact pow_lt_pow_left₀ (mem_filter.1 hi).2 hr two_ne_zero
+  have h2 : (k : R) + 1 ≤ ((s.filter fun i => r < |x i|).card : R) := by exact_mod_cast hk
+  exact (h1.trans_le h).not_ge (mul_le_mul_of_nonneg_right h2 (sq_nonneg r))
 
 omit [Fintype ι] in
 /-- The squared Frobenius distance between the rank-one matrices `a aᵀ` and `b bᵀ`. -/

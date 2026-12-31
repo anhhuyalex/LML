@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
@@ -42,9 +43,9 @@ theorem intervalIntegrable_integral_of_bounded [IsProbabilityMeasure P]
   refine (intervalIntegrable_const (c := M)).mono_fun ?_ (ae_of_all _ fun B => ?_)
   · exact (hF.stronglyMeasurable.integral_prod_right' (ν := P)).aestronglyMeasurable
   · rw [Real.norm_eq_abs]
-    have := norm_integral_le_of_norm_le_const (μ := P) (f := F B) (C := M)
+    have := norm_integral_le_of_ae_norm_le (μ := P) (f := F B) (C := M)
       (ae_of_all _ fun x => by simpa using hM B x)
-    simp only [Real.norm_eq_abs, probReal_univ, mul_one] at this ⊢
+    simp only [Real.norm_eq_abs] at this ⊢
     exact this.trans (le_abs_self M)
 
 /-- **Averaging a bound that holds for every sample.** If `F` is bounded and jointly measurable and

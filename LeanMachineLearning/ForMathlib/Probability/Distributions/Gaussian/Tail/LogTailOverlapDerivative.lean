@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import Mathlib.Analysis.Calculus.FDeriv.Extend
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The derivative of the mean Gaussian log tail in the overlap

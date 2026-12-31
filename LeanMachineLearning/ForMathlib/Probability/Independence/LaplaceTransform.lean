@@ -5,8 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
 public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 
 /-!
 # The Laplace transform of a countable sum of independent variables

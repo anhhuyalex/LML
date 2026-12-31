@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.AffineDynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.AffineDynamics
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NormDerivBound
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.ODEStability
 
 /-!
 # Gradient flow: test-point prediction

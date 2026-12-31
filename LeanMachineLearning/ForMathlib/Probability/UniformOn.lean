@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -27,9 +29,11 @@ public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
   uniform law).
 * `integral_units_uniformOn_eq`: the uniform random sign, `∫ f ∂(uniformOn univ) =
   2⁻¹ • (f 1 + f (-1))` on `ℤˣ`.
-* `measurePreserving_uniformOn_univ_equiv`, `measurePreserving_pi_uniformOn_univ_equiv`: every
-  bijection between finite types preserves the uniform law, in particular every bijection of
-  `J → Ω` preserves the product of uniform laws.
+* `count_tilted_eq_uniformOn_tilted`: tilting the counting measure or the uniform law gives the same
+  measure.
+* `measurePreserving_pi_uniformOn_univ_equiv`: every bijection of `J → Ω` preserves the product of
+  uniform laws. Tau Ceti has the statement for one uniform law,
+  `Equiv.measurePreserving_uniformOn_univ`.
 -/
 
 @[expose] public section
@@ -60,15 +64,15 @@ theorem integral_units_uniformOn_eq (f : ℤˣ → E) :
   rw [TauCeti.Probability.integral_uniformOn_univ, Fintype.card_units_int, sum_units_int]
   norm_num
 
-/-- **Every bijection between finite types preserves the uniform law.** -/
-theorem measurePreserving_uniformOn_univ_equiv {α β : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] [Finite β] [MeasurableSpace β] [MeasurableSingletonClass β]
-    (e : α ≃ β) :
-    MeasurePreserving e (uniformOn (univ : Set α)) (uniformOn (univ : Set β)) := by
-  have := Fintype.ofFinite α
-  have := Fintype.ofFinite β
-  exact measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by
-    simp [uniformOn_univ, Fintype.card_congr e]
+/-- **Tilting the counting measure and the uniform law** of a finite type gives the same probability
+measure. -/
+theorem count_tilted_eq_uniformOn_tilted {S : Type*} [Finite S] [Nonempty S] [MeasurableSpace S]
+    (F : S → ℝ) :
+    (Measure.count : Measure S).tilted F = (uniformOn univ).tilted F := by
+  have : Fintype S := .ofFinite S
+  rw [uniformOn, ProbabilityTheory.cond, Measure.restrict_univ, Measure.tilted_smul_measure]
+  · simp
+  · simp
 
 /-- **Every bijection of `J → Ω` preserves the product of uniform laws** (`uniformOn_pi`). -/
 theorem measurePreserving_pi_uniformOn_univ_equiv {J Ω : Type*} [Fintype J] [Finite Ω]
@@ -78,6 +82,6 @@ theorem measurePreserving_pi_uniformOn_univ_equiv {J Ω : Type*} [Fintype J] [Fi
   classical
   have := Fintype.ofFinite Ω
   rw [← uniformOn_pi, pi_univ]
-  exact measurePreserving_uniformOn_univ_equiv e
+  exact e.measurePreserving_uniformOn_univ (measurable_of_finite _)
 
 end ProbabilityTheory

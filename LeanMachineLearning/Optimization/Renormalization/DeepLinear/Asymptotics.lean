@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
-public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.ProdOneAdd
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.ProdOneAdd
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 

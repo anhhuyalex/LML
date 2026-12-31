@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!
 # Section 5.5, free energy: the cavity of the interpolating system
@@ -297,7 +302,7 @@ theorem integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul {R : Type*
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
           ∂smartPathDisorder Pold v := by
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite f
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |f x|
   have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) => f (fun r => (p.2 r).1.1) :=
     (measurable_of_finite f).comp (by fun_prop)

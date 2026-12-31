@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetProd
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetProd
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 
 /-!
 # Independent choices and choices of a fixed number of elements

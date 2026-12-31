@@ -393,8 +393,25 @@ Combining and using $f(w') \ge f(\bar{w})$:
   and was not seen next to the statement.
 \end{remark}
 
+\begin{theorem}[Linear convergence under the Polyak--\L ojasiewicz inequality]\label{thm:opt:gf-pl}
+  \uses{def:gfTrajectory}
+  \lean{ConvexOpt.gf_obj_convergence_of_mul_sub_le_norm_gradient_sq}
+  \leanok
+\litsource{The argument of Telgarsky, Theorem~7.6, with the inequality as the hypothesis}
+Let $w$ be a gradient flow trajectory, $f$ differentiable along it, $c,f_\star\in\mathbf R$ and
+$c\,(f(w(s))-f_\star)\le\|\nabla f(w(s))\|^2$ for $s>0$. Then for $t\ge0$
+\[
+  f(w(t))-f_\star\le(f(w(0))-f_\star)\,e^{-ct}.
+\]
+Neither convexity nor a minimizer is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+$\frac d{ds}f(w(s))=-\|\nabla f(w(s))\|^2$; apply Gr\"onwall's lemma to $f(w(s))-f_\star$.
+\end{proof}
+
 \begin{theorem}[GF strongly convex: exponential rate]\label{thm:gfStronglyConvex}
-  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer}
+  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer, thm:opt:gf-pl}
   \lean{ConvexOpt.gf_strongly_convex_exists_minimizer, ConvexOpt.gf_strongly_convex_convergence,
         ConvexOpt.gf_strongly_convex_obj_convergence}
   \leanok

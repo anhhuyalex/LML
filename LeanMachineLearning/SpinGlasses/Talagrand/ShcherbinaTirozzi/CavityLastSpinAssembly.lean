@@ -5,11 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
 # The Shcherbina--Tirozzi model: Proposition 3.2.10 (assembly)
@@ -316,9 +324,7 @@ private theorem cavity_kernels_measurable_and_abs_le {N M : ℕ} (t : ℝ) {D : 
     fun σ => by simpa using hε σ, fun σ => by simpa using hε2 σ⟩
   · rw [abs_mul, pow_one]
     exact mul_le_mul (hD1 _) (hε σ) (abs_nonneg _) hD0
-  · rw [abs_mul]
-    exact mul_le_mul (abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _) (hε2 σ) (abs_nonneg _)
-      (by positivity)
+  · exact abs_mul_le_mul_of_abs_le (abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _) (hε2 σ)
 
 /-- **Proposition 3.2.1 with one constraint.** By the symmetry between the `M + 1` constraints, the
 sum over the constraints in the derivative of `ν_t(f)` is `M + 1` times the term of the last one:

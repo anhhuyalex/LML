@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
 public import TauCeti.Probability.Distributions.Semicircle.Pastur
 

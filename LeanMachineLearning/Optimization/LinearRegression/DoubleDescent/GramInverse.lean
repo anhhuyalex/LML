@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import Mathlib.Analysis.Matrix.Order
 
 /-!
 # Deterministic reductions for Gaussian random-feature regression

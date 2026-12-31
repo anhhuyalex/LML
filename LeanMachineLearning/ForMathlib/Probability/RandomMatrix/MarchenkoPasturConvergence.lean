@@ -5,10 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 
 /-!
 # Universality of the Marchenko–Pastur law
@@ -437,7 +446,7 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
 with independent standardised entries, `N → ∞` and `M / N → α > 0`, the spectral measures of
 `X Xᵀ / N` converge weakly in mean to the Marchenko–Pastur law of ratio `α`. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type*}
-    {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*} [∀ k, Fintype (m k)]
+    {l : Filter K} {m n : K → Type*} [∀ k, Fintype (m k)]
     [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
     {ν : (k : K) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)

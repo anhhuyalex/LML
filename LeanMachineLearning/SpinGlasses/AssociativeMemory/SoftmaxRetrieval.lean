@@ -5,14 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseDense
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdSequenceSection
-public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseDense
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdSequenceSection
+import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
+import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.StrongLaw
+import TauCeti.Probability.Moments.Convex
 
 /-!
 # The retrieval threshold of a dense associative memory

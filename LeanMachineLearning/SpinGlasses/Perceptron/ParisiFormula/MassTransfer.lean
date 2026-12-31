@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
 
 /-!
 # The first variation when mass is moved away from a constant path
@@ -35,8 +37,6 @@ the second moments are continuous in the weights.
   with the same partition is the integral of the first variation.
 * `SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_one_sub`,
   `SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div`: the two derivatives in the mass.
-* `SpinGlasses.convexOn_stepPathRecursion_two_values_weight`: for convex `f`, the value is a convex
-  function of the mass.
 -/
 
 @[expose] public section
@@ -55,34 +55,6 @@ theorem sqrt_increment_two_values (T a b : ℝ) {p : ℕ} (hp : p < 3) :
     √(Function.update (twoValues a b) (2 + 1) T (p + 1) - twoValues a b p) =
       √(if p = 0 then a else if p = 1 then b - a else T - b) := by
   interval_cases p <;> simp
-
-/-- With the weight `1` at the second level the path is the constant path `a`. -/
-theorem stepPathRecursion_two_values_weight_one (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (hab : a ≤ b) (hb : b ≤ T) :
-    stepPathRecursion f T 2 (twoValues 1 1) (twoValues a b) =
-      stepPathRecursion f T 1 (fun p => p) κ[a] := by
-  rw [stepPathRecursion_def, stepPathRecursion_def]
-  refine congrFun (parisiRecursion_eq_of_two_blocks (a := 1) (b := 2) (a' := 1) (b' := 1) (u := 0)
-    (v := 1) hf hO (by simp) (by simp) (fun p hp => ?_) (by simp) ?_ ?_) 0
-  · interval_cases p <;> rfl
-  · simp
-  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, add_zero, Nat.reduceAdd]
-    simp [Real.sq_sqrt (sub_nonneg.2 hab), Real.sq_sqrt (sub_nonneg.2 hb),
-      Real.sq_sqrt (sub_nonneg.2 (hab.trans hb))]
-
-/-- With the weight `0` at the second level the path is the constant path `b`. -/
-theorem stepPathRecursion_two_values_weight_zero (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (ha : 0 ≤ a) (hab : a ≤ b) :
-    stepPathRecursion f T 2 (twoValues 0 1) (twoValues a b) =
-      stepPathRecursion f T 1 (fun p => p) κ[b] := by
-  rw [stepPathRecursion_def, stepPathRecursion_def]
-  refine congrFun (parisiRecursion_eq_of_two_blocks (a := 2) (b := 1) (a' := 1) (b' := 1) (u := 0)
-    (v := 1) hf hO (fun p hp => ?_) (by simp) (by simp) (by simp) ?_ ?_) 0
-  · interval_cases p <;> rfl
-  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-    simp [Real.sq_sqrt (sub_nonneg.2 hab), Real.sq_sqrt ha,
-      Real.sq_sqrt (ha.trans hab)]
-  · simp
 
 /-- A path with two equal values is a constant path. -/
 theorem stepPathRecursion_two_values_self (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
@@ -254,22 +226,5 @@ theorem tendsto_stepPathRecursion_two_values_sub_div (hf : Differentiable ℝ f)
     projIcc_of_mem _ (Ioo_subset_Icc_self he)]
   have := he.1.ne'
   field_simp
-
-/-- **The value is a convex function of the mass,** for a convex Lipschitz function `f`. -/
-theorem convexOn_stepPathRecursion_two_values_weight {K : ℝ≥0} (hf : LipschitzWith K f)
-    (hc : ConvexOn ℝ univ f) (T a b : ℝ) : ConvexOn ℝ (Icc 0 1) fun x =>
-      stepPathRecursion f T 2 (twoValues x 1) (twoValues a b) := by
-  refine ⟨convex_Icc 0 1, fun x hx y hy s t hs ht hst => ?_⟩
-  have hmem {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (p : ℕ) (_ : p < 3) : 0 ≤ twoValues x 1 p := by
-    rcases p with _ | _ | p
-    exacts [le_rfl, hx.1, zero_le_one]
-  have h := (convexOn_parisiRecursion_weight hf hc 3 fun p =>
-    √(Function.update (twoValues a b) (2 + 1) T (p + 1) - twoValues a b p)).2
-      (x := (twoValues x 1, 0)) (hmem hx) (y := (twoValues y 1, 0)) (hmem hy) hs ht hst
-  have e : s • twoValues x 1 + t • twoValues y 1 = twoValues (s * x + t * y) 1 := by
-    funext p
-    rcases p with _ | _ | p <;> simp [hst]
-  simpa only [Prod.smul_mk, Prod.mk_add_mk, e, mul_zero, add_zero, smul_eq_mul,
-    stepPathRecursion_def] using h
 
 end SpinGlasses

@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Transfer of limits through random measures, in the quadratic transport cost

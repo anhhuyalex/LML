@@ -13,8 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0` and `a > 0`. It is the standard way to see that
 `log T` is integrable as soon as both `T ^ a` and `T ^ (-a)` are.
-Two further facts serve to compare powers of the system size: `√(x ^ m) = x ^ (m / 2)`, and
-`K / a ^ e ≤ c ^ e K / b ^ e` when `b ≤ c a`. For natural powers, `exp (n log x) = x ^ n`.
+A further fact serves to compare powers of the system size: `K / a ^ e ≤ c ^ e K / b ^ e` when
+`b ≤ c a`. For natural powers, `exp (n log x) = x ^ n`.
 -/
 
 @[expose] public section
@@ -53,10 +53,6 @@ theorem rpow_neg_lt_iff {x t a : ℝ} (hx : 0 < x) (ht : 0 < t) (ha : 0 < a) :
   · intro h
     have h1 := Real.rpow_lt_rpow_of_neg hx h (neg_lt_zero.2 ha)
     rwa [← Real.rpow_mul ht.le, show -1 / a * -a = 1 by field_simp, Real.rpow_one] at h1
-
-/-- `√(x ^ m) = x ^ (m / 2)` for `x ≥ 0` and a natural number `m`. -/
-theorem sqrt_pow_eq_rpow_div_two {x : ℝ} (hx : 0 ≤ x) (m : ℕ) : √(x ^ m) = x ^ ((m : ℝ) / 2) := by
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hx, mul_one_div]
 
 /-- Decay rates multiply: `a / x ^ p * (b / x ^ r) = a b / x ^ (p + r)` for `x > 0`. -/
 theorem div_rpow_mul_div_rpow {x : ℝ} (hx : 0 < x) (a b p r : ℝ) :

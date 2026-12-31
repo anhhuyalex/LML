@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+public import Mathlib.Combinatorics.SimpleGraph.Operations
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+import Mathlib.Data.Nat.Choose.Cast
 
 /-!
 # Self-averaging of free entropies on binomial random graphs

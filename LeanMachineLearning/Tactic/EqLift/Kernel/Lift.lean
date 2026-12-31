@@ -5,9 +5,10 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.EqLift.ForMathlib.Kernel
+import LeanMachineLearning.Tactic.EqLift.ForMathlib.Kernel
 public import LeanMachineLearning.Tactic.EqLift.ForMathlib.MeasurableEquiv
 public import Mathlib.Probability.Kernel.Composition.CompProd
+public import Mathlib.Probability.Kernel.Deterministic
 
 /-!
 # Kernel Lift

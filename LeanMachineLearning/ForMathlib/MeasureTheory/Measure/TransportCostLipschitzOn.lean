@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Test functions that are Lipschitz for a general cost on a set of full measure

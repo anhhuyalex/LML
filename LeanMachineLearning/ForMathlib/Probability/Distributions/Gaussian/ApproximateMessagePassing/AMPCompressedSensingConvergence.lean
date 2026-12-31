@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PerturbedContraction
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingSoftThreshold
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearImagePair
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdIncrement
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
-public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PerturbedContraction
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingSoftThreshold
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearImagePair
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdIncrement
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
+import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensing
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # Convergence of the iterates of the lasso iteration

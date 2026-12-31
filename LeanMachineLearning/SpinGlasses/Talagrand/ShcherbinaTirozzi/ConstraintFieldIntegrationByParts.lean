@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RowSplitting
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The field of one constraint after Gaussian integration by parts
@@ -135,8 +143,7 @@ theorem abs_integral_replicas_overlap_mul_sub_le {N M : ℕ} {J : Type*} [Fintyp
   have hi₂ : Integrable (fun d : Dis[N, M] => ∫ σ : J → ℝ^N, χ d σ
       ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])) law[N, M] :=
     Integrable.of_bound hm₂.aestronglyMeasurable C (ae_of_all _ fun d =>
-      (norm_integral_le_of_norm_le_const (C := C) (ae_of_all _ fun σ => hC _ _)).trans_eq
-        (by rw [probReal_univ, mul_one]))
+      (norm_integral_le_of_ae_norm_le (C := C) (ae_of_all _ fun σ => hC _ _)))
   have hpt (d : Dis[N, M]) : |(∫ σ : J → ℝ^N, (N : ℝ)⁻¹ * ⟪σ a, σ b⟫ * χ d σ
       ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])) - c * ∫ σ : J → ℝ^N, χ d σ
         ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])| ≤ C * V d := by
@@ -346,11 +353,9 @@ theorem integral_integral_field_mul_prod_eq {N M : ℕ} {R : Type*} [Fintype R] 
     rw [abs_mul]
     refine mul_le_mul ((abs_add_le _ _).trans (add_le_add (hM₁ j _) ?_)) (hb _ _) (abs_nonneg _)
       (add_nonneg ((abs_nonneg _).trans (hM₁ j 0)) (mul_nonneg hM₀0 (hu k).bound_nonneg))
-    rw [abs_mul]
-    exact mul_le_mul (hM₀ j _) (hD _) (abs_nonneg _) hM₀0
-  have hb₂ (g : Fin N → ℝ) (σ : Option R → ℝ^N) : |F₂ g σ| ≤ (∏ _r : R, M₀) * D := by
-    rw [abs_mul]
-    exact mul_le_mul (hb _ _) (hD _) (abs_nonneg _) (by positivity)
+    exact abs_mul_le_mul_of_abs_le (hM₀ j _) (hD _)
+  have hb₂ (g : Fin N → ℝ) (σ : Option R → ℝ^N) : |F₂ g σ| ≤ (∏ _r : R, M₀) * D :=
+    abs_mul_le_mul_of_abs_le (hb _ _) (hD _)
   have hs : s ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
   refine integral_field_mul_eq_of_row_identity hκ hum hu0 hV hVd k i₀ hF₀ hF₁ hF₂
     (fun g σ => hb Finset.univ _) hb₁ hb₂ (fun _ _ => rfl) fun d => ?_

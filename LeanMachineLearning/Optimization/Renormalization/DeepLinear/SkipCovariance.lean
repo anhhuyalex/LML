@@ -5,10 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.SkipKernel
 public import TauCeti.Analysis.Normed.Group.Pi
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCumulants
 
 /-!
 # Large width posterior kernels of deep linear networks with skip connections

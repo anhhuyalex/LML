@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
@@ -163,9 +163,9 @@ re-exported by this module.
     and the 1D pushforward distribution along $\mathbf{c}$ is
     $\mathcal{N}(0, \mathbf{c}^\top \boldsymbol{\Phi}^{(n)} \mathbf{c})$
     (`NTK.map_readout_projection_eq_gaussianReal`).
-  * Step 5: By the Cramér-Wold device / characteristic function uniqueness for multivariate
-    distributions (`Measure.ext_of_charFun`), the conditional joint distribution of $\mathbf{f}_m$
-    is $\mathcal{N}(\mathbf{0}, \boldsymbol{\Phi}^{(n)})$ (`NTK.exact_conditional_normality`).
+  * Step 5: The outputs are linear forms of a standard Gaussian vector whose Gram matrix is
+    $\boldsymbol{\Phi}^{(n)}$, so the conditional joint distribution of $\mathbf{f}_m$ is
+    $\mathcal{N}(\mathbf{0}, \boldsymbol{\Phi}^{(n)})$ (`NTK.exact_conditional_normality`).
 
 * **Theorem 2 (Strong Law of Large Numbers for the Covariance Tensor / Asymptotic NNGP Limit)**:
   * As width $n \to \infty$, the empirical covariance matrix converges almost surely to the
@@ -186,7 +186,7 @@ re-exported by this module.
     define the scalar random variables
     $$Y_i := \varphi(\mathbf{w}_i^\top \mathbf{x}^\alpha)
       \varphi(\mathbf{w}_i^\top \mathbf{x}^\beta)$$
-    for $i \in \{1, \dots, n\}$ (`NTK.measurable_cov_summand`).
+    for $i \in \{1, \dots, n\}$ (`NTK.measurable_ntkSummand`).
   * Step 2: Because $\{\mathbf{w}_i\}_{i=1}^n$ are i.i.d. across hidden units, the sequence
     $\{Y_i\}_{i=1}^n$ is independent and identically distributed.
   * Step 3: Under square-integrability of $\varphi$, the expectation exists and is finite by
@@ -383,7 +383,7 @@ re-exported by this module.
     readout weights $a$.
 
 * **Gaussian Vector Algebra (Propositions 2.8-2.10)**:
-  * `NTK.real_inner_eq_dotProduct` : the real `EuclideanSpace` inner product is the `dotProduct`
+  * `EuclideanSpace.real_inner_eq_dotProduct` : the real inner product is the `dotProduct`
     of the underlying coordinate functions.
   * `ProbabilityTheory.map_mulVec_multivariateGaussian` : Proposition 2.8,
     `A g ~ 𝒩(A μ, A S Aᵀ)` for a linear image of a Gaussian vector.

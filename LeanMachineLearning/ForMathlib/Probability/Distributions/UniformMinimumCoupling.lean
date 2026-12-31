@@ -5,15 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import Mathlib.Probability.CDF
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Probability.Distributions.Relations
 import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Probability.Quantile
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The minimum coupling of uniform random variables

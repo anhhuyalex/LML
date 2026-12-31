@@ -5,10 +5,10 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Kernel.IndepFun
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
+import LeanMachineLearning.ForMathlib.Probability.Independence.Kernel.IndepFun
+import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
+import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Independence.Conditional
 

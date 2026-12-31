@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadePoint
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadePoint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.Matrix.Mul
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Gram vectors for overlaps on a tree

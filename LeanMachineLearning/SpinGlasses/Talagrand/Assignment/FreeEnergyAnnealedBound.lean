@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverag
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # The annealed upper bound for the free energy of the assignment problem

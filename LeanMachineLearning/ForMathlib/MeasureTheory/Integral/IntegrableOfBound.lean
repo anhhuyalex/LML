@@ -5,11 +5,13 @@ Authors: LML contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
 # Integrability of the integral of a bounded function against random probability measures
@@ -87,7 +89,7 @@ theorem memLp_integral_of_norm_le {Ω α E : Type*} [MeasurableSpace Ω] [Measur
     (hbound : ∀ᵐ ω ∂μ, ∀ᵐ x ∂κ ω, ‖Φ ω x‖ ≤ B ω) :
     MemLp (fun ω => ∫ x, Φ ω x ∂κ ω) p μ :=
   hB.mono' hm <| hbound.mono fun ω h => by
-    simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const (μ := κ ω) h
+    exact norm_integral_le_of_ae_norm_le (μ := κ ω) h
 
 /-- A finite sum of functions depending on both the outer and inner variables can be moved
 through an inner integral against a measure depending on the outer variable, then through the
@@ -265,6 +267,17 @@ theorem integrable_comp_of_ae_mem_isCompact {Ω E F : Type*} [MeasurableSpace Ω
     (hf : Continuous f) : Integrable (fun ω => f (X ω)) μ := by
   obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
   exact Integrable.of_bound (hf.comp_aestronglyMeasurable hX) B (hXS.mono fun ω hω => hB _ hω)
+
+/-- A function that is continuous on a compact set `S`, composed with a map that takes almost all
+its values in `S`, is integrable for a finite measure. If the function is continuous everywhere,
+then `MeasureTheory.integrable_comp_of_ae_mem_isCompact` applies in every topological space. -/
+theorem _root_.ContinuousOn.integrable_comp_of_isCompact {Ω E F : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [NormedAddCommGroup F] {S : Set E} {f : E → F}
+    (hf : ContinuousOn f S) (hS : IsCompact S) {X : Ω → E} (hX : AEStronglyMeasurable X μ)
+    (hXS : ∀ᵐ ω ∂μ, X ω ∈ S) : Integrable (fun ω => f (X ω)) μ := by
+  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf
+  exact .of_bound (hf.comp_aestronglyMeasurable hX hXS) B (hXS.mono fun ω hω => hB _ hω)
 
 /-- **Strict monotonicity of the integral**: for a nonzero measure, a function that is almost
 everywhere below another one has the smaller integral. -/

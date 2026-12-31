@@ -5,13 +5,18 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
 public import Mathlib.Probability.Kernel.Representation
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 
 /-!
 # Array-of-rewards probability space for stochastic bandits

@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 

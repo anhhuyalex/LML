@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GartnerEllisFinite
-public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
+import LeanMachineLearning.ForMathlib.Probability.GartnerEllisFinite
+import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 
 /-!
 # The free entropy at fixed magnetization

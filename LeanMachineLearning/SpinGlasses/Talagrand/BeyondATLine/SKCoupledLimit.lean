@@ -5,11 +5,23 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Convex.FunctionTopology
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 
 /-!
 # The limit of the coupled free energy (Talagrand, Theorem 1.9.6)
@@ -113,9 +125,9 @@ theorem abs_skCoupledOverlapMean_le (M : ℕ) (β h lam : ℝ) :
             _ = M := by simp
       _ = M * skCoupledPartition M β h lam g := by
           simp only [skCoupledPartition, Finset.mul_sum]
-  have hint := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : FinPairs M =>
+  have hint := norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : FinPairs M =>
     gaussianReal 0 1) (ae_of_all _ hbound)
-  rw [Real.norm_eq_abs, probReal_univ, mul_one] at hint
+  rw [Real.norm_eq_abs] at hint
   rw [abs_mul, abs_of_pos (inv_pos.2 hMpos), inv_mul_le_iff₀ hMpos, mul_one]
   exact hint
 
@@ -268,14 +280,7 @@ theorem tendsto_log_card_range_overlap_div :
     refine (Nat.card_mono (Finset.finite_toSet _) hsub).trans_eq ?_
     simp
     omega
-  have hlim : Tendsto (fun N : ℕ => Real.log (2 * N + 1) / N) atTop (𝓝 0) := by
-    have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 2) (-(1 / 2)) 1 (by norm_num)).comp
-      (tendsto_atTop_add_const_right atTop (1 : ℝ)
-        (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos (α := ℝ))))
-    refine h.congr fun N => ?_
-    simp only [Function.comp_apply, pow_one]
-    congr 1
-    ring
+  have hlim := tendsto_log_mul_natCast_add_div_natCast (two_pos (α := ℝ)) 1
   refine squeeze_zero (fun N => div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg N))
     (fun N => ?_) hlim
   have : 0 < Nat.card (Set.range

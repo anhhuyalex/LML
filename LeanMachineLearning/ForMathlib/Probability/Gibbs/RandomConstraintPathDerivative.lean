@@ -5,7 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import Mathlib.Analysis.Calculus.Deriv.Pi
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The derivative of the free energy of a confined energy with random constraints
@@ -298,9 +305,7 @@ private theorem constraint_energy_bounds [Fintype K] [Fintype ι] {E : Type*}
   set S := 1 + ∑ j, |constraintCoord j ω|
   have hS : 1 ≤ S := le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => abs_nonneg _)
   have hS0 : 0 ≤ S := zero_le_one.trans hS
-  have hF : |γ * ∑ i, ω.2.2 i * X i x| ≤ B * (S * ‖x‖) := by
-    rw [abs_mul]
-    exact mul_le_mul hγ h2 (abs_nonneg _) hB
+  have hF : |γ * ∑ i, ω.2.2 i * X i x| ≤ B * (S * ‖x‖) := abs_mul_le_mul_of_abs_le hγ h2
   have hn : 0 ≤ Fintype.card K * (|D| * (1 + B)) := by positivity
   have hBC : B * (S * ‖x‖) ≤ C * (S * ‖x‖) :=
     mul_le_mul_of_nonneg_right (by linarith [abs_nonneg L]) (by positivity)

@@ -5,8 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The smoothed Gibbs mass of a region around a signed center
@@ -186,7 +193,7 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
     (u : κ → ℤˣ) (t : ℝ) (k : κ) :
     ⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ),
       t • EuclideanSpace.single k (1 : ℝ)⟫ ^ 2 = t ^ 2 := by
-  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
   simp only [inner_smul_right, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
   rw [mul_pow, this, mul_one]
 

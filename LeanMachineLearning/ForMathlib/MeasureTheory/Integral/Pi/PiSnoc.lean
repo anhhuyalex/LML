@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # Integrals over `Fin (n + 1) → X` split at the last coordinate
@@ -55,8 +58,8 @@ theorem integral_pi_eq_integral_finSnoc {n : ℕ} {α : Fin (n + 1) → Type*}
       (g := fun z => (z (Fin.last n), fun j => z j.castSucc))
       ((measurable_pi_apply _).prodMk (measurable_pi_iff.2 fun j => measurable_pi_apply _))
       fun p => by simp
-  exact (((measurePreserving_finSnoc μ).comp Measure.measurePreserving_swap).integral_comp he
-    f).symm
+  exact (((Measure.measurePreserving_finSnoc_castSucc μ).comp
+    Measure.measurePreserving_swap).integral_comp he f).symm
 
 /-- **Splitting off the last coordinate with `Fin.snoc`.** An integral against the i.i.d. product
 law on `Fin (n + 1) → X` is the integral of `f (Fin.snoc a c)` against the product of the

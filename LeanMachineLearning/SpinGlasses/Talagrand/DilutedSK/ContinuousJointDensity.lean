@@ -5,12 +5,26 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityMarginals
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityMarginals
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.CountablyGeneratedPi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinCostBound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinSolution
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Quantitative couplings for the continuous-spin diluted model
@@ -335,7 +349,7 @@ theorem norm_toL1_dilutedJointDensity_sub_lpPiProduct (hθm : ∀ t, Measurable 
   simp only [hx, hy, hz]
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [SecondCountableTopology (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- Assemble the two bounds in the reduction from (6.165) to (6.152). The coupling has the
 original disorder as its first marginal and independent densities as its second marginal. -/
@@ -382,8 +396,8 @@ theorem exists_coupling_dilutedJointDensity_le_add
       Measure.pi (fun _ : {i : ι // ¬ i ∉ s} => μ) := by
     rw [Measure.snd_map_prodMk h1 h2, ← Measure.map_pi_restrict_subtype μ fun i => ¬ i ∉ s]
     exact (Measure.map_map hR measurable_snd).symm.trans (congrArg _ hκ2)
-  have hQ := Measure.ae_forall_pi_of_ae (ι := {i : ι // ¬ i ∉ s}) μ
-      ((mem_ae_iff_prob_eq_one (measurableSet_setOf_ae_nonneg_integral_eq_one η)).2 hμ)
+  have hQ := Measure.ae_pi_of_ae (ι := {i : ι // ¬ i ∉ s}) fun _ =>
+      (mem_ae_iff_prob_eq_one (measurableSet_setOf_ae_nonneg_integral_eq_one η)).2 hμ
   obtain ⟨ρ, hρ1, hρ2, hb⟩ :=
     exists_coupling_lpPiProduct_le_add (fun _ : {i : ι // ¬ i ∉ s} => η) hD hM hMmem hQ hπ1 hπ2
   have hL : (∫⁻ z, ENNReal.ofReal (∫ ε, |dilutedJointDensity η s θ z.1 ε -

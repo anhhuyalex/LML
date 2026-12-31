@@ -5,12 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
-public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
+import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.LogAverageTruncation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Replica averages for a Gaussian energy as functionals of the law of the overlap array
@@ -207,8 +218,9 @@ theorem exists_continuousMap_integral_pi_tilted {ν : Measure E} [IsProbabilityM
       (by fun_prop)
   have hBX : BorelSpace ((R → R → X) × (R → E) × (R → E)) := inferInstance
   obtain ⟨Ψ, hΨ⟩ := exists_continuousMap_integral_log_integral_comp.{max u w w', u', v} hC'
-    ((Fintype.card R : ℝ≥0) ^ 2 * v) Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul
-    inv_exp_le_exp_abs_mul
+    ((Fintype.card R : ℝ≥0) ^ 2 * v) (K := 1) (K' := 1) (c := 1) Real.continuous_exp Real.exp_pos
+    (by simpa only [one_mul] using exp_le_exp_abs_mul)
+    (by simpa only [one_mul] using inv_exp_le_exp_abs_mul)
   choose T hT using fun t => exists_continuousMap_map_bind_infinitePi_pi_prod.{u, v} (X := X)
     (R := R) (ρ t) (j := id) continuous_id
   let t : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)

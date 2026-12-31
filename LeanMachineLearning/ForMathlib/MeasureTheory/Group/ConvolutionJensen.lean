@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.Convex.Mul
 

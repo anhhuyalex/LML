@@ -5,10 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Count.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 
 /-!
 # The coefficient of the fresh replica in Eq. (2.41)
@@ -177,11 +188,9 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
       (deriv u (Sₕ[p, a (some 0)]) * deriv u (Sₕ[p, a (some 1)]) * deriv u (Sₕ[p, a none]))) =
     ∫ w, J[u, w.1, w.2] ∂γ₂ := by
   have hdu := measurable_deriv u
-  have hrot := IsGaussian.map_rotation_eq_self_of_forall_strongDual_eq_zero (μ := gaussianReal 0 1)
-    (fun L => by
-      have h (x : ℝ) : L x = x * L 1 := by simpa using L.map_smul x 1
-      rw [integral_congr_ae (ae_of_all _ h), integral_mul_const]
-      simp) (Real.pi / 4)
+  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
+  have hrot := IsGaussian.measurePreserving_rotation (μ := gaussianReal 0 1) (by simp)
+    (by linear_combination h2 / 2 : (√2 / 2) ^ 2 + (√2 / 2) ^ 2 = 1)
   have hsq : √(1 / 2) = √2 / 2 := by
     rw [Real.sqrt_div zero_le_one, Real.sqrt_one, div_eq_div_iff (by positivity) two_ne_zero]
     simp
@@ -190,14 +199,13 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
     fun_prop
   rw [integral_cavity_eq_integral_spins hu.measurable variance (Ψ := fun s' s =>
     s' none * (deriv u (s (some 0)) * deriv u (s (some 1)) * deriv u (s none))) (by fun_prop)]
-  conv_rhs => rw [← hrot]
+  conv_rhs => rw [← hrot.map_eq]
   rw [integral_map (by fun_prop) hJ.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun w => ?_)
   have hx : s[w, 1] = √2 / 2 * w.1 + √2 / 2 * w.2 := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq]; simp
   have hy : s[w, -1] = -(√2 / 2) * w.1 + √2 / 2 * w.2 := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq]; simp
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   have hinv : 1 / (2 * (√2 / 2)) = √2 / 2 := by field_simp; nlinarith
   have hx' : s'[w, 1] = -(-(√2 / 2) * w.1 + √2 / 2 * w.2) := by
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq, hinv]; simp; ring
@@ -209,8 +217,7 @@ private lemma integral_fresh_replica_eq (hu : SmartPathPotential u B D) (varianc
     integral_count_tilted_units, hx, hy, hx', hy'] at hprod
   refine Eq.trans (integral_congr_ae (ae_of_all _ fun τ => ?_)) (hprod.trans ?_)
   · ring
-  · simp only [ContinuousLinearMap.rotation_apply, Real.cos_pi_div_four, Real.sin_pi_div_four,
-      smul_eq_mul]
+  · simp only [smul_eq_mul]
     generalize √2 / 2 * w.1 + √2 / 2 * w.2 = x
     generalize -(√2 / 2) * w.1 + √2 / 2 * w.2 = y
     field_simp
@@ -264,10 +271,7 @@ theorem integral_fresh_replica_cavity_v_neg (hu : SmartPathPotential u B D)
       (deriv u (Sₕ[p, a (some 0)]) * deriv u (Sₕ[p, a (some 1)]) * deriv u (Sₕ[p, a none]))) <
       0 := by
   have hJ := integrable_fresh_replica hu
-  have hodd (x : ℝ) : deriv u (-x) = -deriv u x := by
-    have h := deriv_comp_neg u x
-    rw [show (fun x => u (-x)) = u from funext hu_even] at h
-    linarith
+  have hodd (x : ℝ) : deriv u (-x) = -deriv u x := Function.Even.deriv hu_even x
   have hneg : MeasurePreserving (fun w : ℝ × ℝ => (w.1, -w.2)) γ₂ γ₂ :=
     (MeasurePreserving.id _).prod ⟨measurable_neg,
       (gaussianReal_map_neg (μ := 0) (v := 1)).trans (by rw [neg_zero])⟩
@@ -326,9 +330,7 @@ private lemma integral_cavity_velocity_mul_add (hu : SmartPathPotential₂ u B D
     ← integral_add
     (integrable_integral_velocity_mul hum l
       (φ := fun s : Fin 2 → ℝ => deriv (deriv u) (s l) * deriv u (s m)) (C := D₂ * D)
-      (by fun_prop) fun s => by
-        rw [abs_mul]
-        exact mul_le_mul (hu.abs_deriv₂_le _) (hu.abs_deriv_le _) (abs_nonneg _) hD₂)
+      (by fun_prop) fun s => abs_mul_le_mul_of_abs_le (hu.abs_deriv₂_le _) (hu.abs_deriv_le _))
     (integrable_integral_velocity_mul hum l
       (φ := fun s : Fin 2 → ℝ => deriv u (s l) * (deriv u (s 0) * deriv u (s 1)))
       (C := D * (D * D)) (by fun_prop) fun s => by

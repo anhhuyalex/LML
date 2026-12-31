@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Concentration of the Gram operators of independent sign rows
@@ -50,7 +52,7 @@ theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :
   rw [EuclideanSpace.norm_sq_eq]
   simp only [Real.norm_eq_abs, sq_abs]
   have h1 : ∀ k, ((u k : ℤ) : ℝ) ^ 2 = 1 := fun k =>
-    Int.units_cast_sq _
+    Int.cast_units_sq _
   simp [h1]
 
 /-- **Rows of constant squared norm `dim E`** satisfy the two row-norm conditions of the partition
@@ -96,7 +98,7 @@ private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → 
       (hlaw p).integral_comp (measurable_of_countable _).aestronglyMeasurable]
     exact integral_cast_units_uniform
   · have : ∀ ω, ((η p ω : ℤ) : ℝ) ^ 2 = 1 := fun ω =>
-      Int.units_cast_sq _
+      Int.cast_units_sq _
     simp [this]
 
 /-- Every projection of a sign row onto the unit ball is sub-Gaussian with parameter one and the

@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Chi-squared fourth moment and tail bounds for standard Gaussian vectors

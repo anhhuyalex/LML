@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
 
 /-!
 # Relabelling the sites of the diluted model by an order isomorphism
@@ -103,7 +105,7 @@ theorem measurePreserving_comp_clause_orderIso [MeasurableSpace T] (e : κ ≃o 
 sites:** `siteLaw` of the site `i` of `κ` is `siteLaw` of the site `e i` of `κ'`. -/
 theorem siteLaw_eq_of_orderIso [MeasurableSpace T] {q : ℕ} (η : Measure X)
     [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-    [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] (e : κ ≃o κ')
+    [SecondCountableTopology (Lp ℝ 1 η)] (e : κ ≃o κ')
     {θ : T → (Fin (q + 1) → X) → ℝ} {Sθ : T → ℝ} (hθm : Measurable (uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν] (lam : ℝ≥0) (i : κ) :
     siteLaw[η, θ, ν, lam, i] = siteLaw[η, θ, ν, lam, e i] := by

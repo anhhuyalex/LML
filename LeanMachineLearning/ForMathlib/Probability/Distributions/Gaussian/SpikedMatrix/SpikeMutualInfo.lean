@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+import Mathlib.Probability.Independence.Integration
 
 /-!
 # Mutual information of the spike-Wigner model
@@ -47,7 +52,7 @@ private theorem measurable_spikeWignerSignal_apply (lam : ℝ) (p : SymPairs ι)
 private theorem memLp_two_spikeWignerSignal (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (lam : ℝ) (p : SymPairs ι) :
     MemLp (fun x => spikeWignerSignal lam x p) 2 (Measure.pi fun _ : ι => μ) := by
   refine .of_bound (measurable_spikeWignerSignal_apply lam p).aestronglyMeasurable
-    (√(lam / Fintype.card ι) * R * R) ((Measure.ae_forall_pi_of_ae μ hμ).mono fun x hx => ?_)
+    (√(lam / Fintype.card ι) * R * R) ((Measure.ae_pi_of_ae fun _ => hμ).mono fun x hx => ?_)
   have hR : 0 ≤ R := (abs_nonneg _).trans (hx p.val.1)
   rw [spikeWignerSignal_def, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
   exact mul_le_mul (mul_le_mul_of_nonneg_left (hx _) (sqrt_nonneg _)) (hx _) (abs_nonneg _)

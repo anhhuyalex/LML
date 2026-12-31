@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import Mathlib.Probability.CDF
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzTranslate
@@ -15,6 +15,8 @@ import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.Compactness.Compact
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The magnetization of the random field Ising model at zero temperature

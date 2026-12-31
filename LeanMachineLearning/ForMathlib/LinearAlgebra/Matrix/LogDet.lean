@@ -5,17 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzQuadratic
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzQuadratic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 
 /-!
 # The logarithm of a determinant
 
 * `Matrix.IsHermitian.det_add_smul_one`: `det (A + c) = ∏ i, (μ i + c)` over the eigenvalues.
-* `Matrix.PosDef.log_det_le_re_trace_sub_card`: `log det A ≤ tr A - n`.
 * `Matrix.PosDef.log_det_sub_log_det_le`: the tangent inequality of the concave function
   `log det`, `log det B - log det A ≤ tr (A⁻¹ (B - A))`.
 * `Matrix.lipschitzWith_log_det_smul_one_add_gram`: for real `M × N` matrices `X`, `c > 0` and
@@ -49,53 +49,17 @@ theorem IsHermitian.det_add_smul_one (hA : A.IsHermitian) (c : 𝕜) :
   rw [hprod, Finset.prod_neg, Finset.card_univ] at h
   exact mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) h
 
-/-- `log det A ≤ tr A - n` for a positive definite matrix. -/
-theorem PosDef.log_det_le_re_trace_sub_card (hA : A.PosDef) :
-    Real.log (RCLike.re A.det) ≤ RCLike.re A.trace - Fintype.card n := by
-  have hdet : A.det = ((∏ i, hA.1.eigenvalues i : ℝ) : 𝕜) := by
-    rw [hA.1.det_eq_prod_eigenvalues]
-    push_cast
-    rfl
-  have htr : A.trace = ((∑ i, hA.1.eigenvalues i : ℝ) : 𝕜) := by
-    rw [hA.1.trace_eq_sum_eigenvalues]
-    push_cast
-    rfl
-  simp only [hdet, htr, RCLike.ofReal_re, Real.log_prod fun i _ => (hA.eigenvalues_pos i).ne']
-  calc ∑ i, Real.log (hA.1.eigenvalues i) ≤ ∑ i, (hA.1.eigenvalues i - 1) :=
-        Finset.sum_le_sum fun i _ => Real.log_le_sub_one_of_pos (hA.eigenvalues_pos i)
-    _ = _ := by simp
-
 /-- **The tangent inequality of `log det`**: `log det B - log det A ≤ tr (A⁻¹ (B - A))` for
 positive definite `A`, `B`. -/
 theorem PosDef.log_det_sub_log_det_le (hA : A.PosDef) (hB : B.PosDef) :
     Real.log (RCLike.re B.det) - Real.log (RCLike.re A.det)
       ≤ RCLike.re (A⁻¹ * (B - A)).trace := by
-  set C := CFC.sqrt A⁻¹ with hC
-  have hCH : Cᴴ = C := (CFC.sqrt_nonneg A⁻¹).isSelfAdjoint.star_eq
-  have hCC : C * C = A⁻¹ := CFC.sqrt_mul_sqrt_self _ hA.inv.posSemidef.nonneg
-  have hdetA : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).1 hA.isUnit
-  have hCunit : IsUnit C := by
-    refine (Matrix.isUnit_iff_isUnit_det C).2 (isUnit_iff_ne_zero.2 fun h => ?_)
-    exact hA.inv.det_pos.ne' (by rw [← hCC, det_mul, h, zero_mul])
-  have hM : (C * B * Cᴴ).PosDef :=
-    hB.mul_mul_conjTranspose_same (vecMul_injective_of_isUnit hCunit)
-  have h := hM.log_det_le_re_trace_sub_card
-  have hdet : (C * B * Cᴴ).det = B.det * (A⁻¹).det := by
-    simp only [hCH, ← hCC, det_mul]
-    ring
-  have htr : (C * B * Cᴴ).trace = (A⁻¹ * B).trace := by
-    rw [hCH, trace_mul_cycle, hCC]
-  have htr' : (A⁻¹ * (B - A)).trace = (A⁻¹ * B).trace - Fintype.card n := by
-    rw [Matrix.mul_sub, nonsing_inv_mul A hdetA, trace_sub, trace_one]
-  obtain ⟨hapos, haim⟩ := RCLike.pos_iff.1 hA.det_pos
-  obtain ⟨hbpos, hbim⟩ := RCLike.pos_iff.1 hB.det_pos
-  have ha : A.det = (RCLike.re A.det : 𝕜) := RCLike.ext (by simp) (by simpa using haim)
-  have hinv : (A⁻¹).det = (((RCLike.re A.det)⁻¹ : ℝ) : 𝕜) := by
-    rw [det_nonsing_inv, Ring.inverse_eq_inv', RCLike.ofReal_inv, ← ha]
-  have hre : RCLike.re (C * B * Cᴴ).det = RCLike.re B.det * (RCLike.re A.det)⁻¹ := by
-    rw [hdet, hinv, RCLike.re_mul_ofReal]
-  rw [hre, htr, ← div_eq_mul_inv, Real.log_div hbpos.ne' hapos.ne'] at h
-  rwa [htr', map_sub, RCLike.natCast_re]
+  have h := hB.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv hA
+  have htr : (A⁻¹ * (B - A)).trace = (B * A⁻¹).trace - Fintype.card n := by
+    rw [Matrix.mul_sub, nonsing_inv_mul A hA.det_pos.ne'.isUnit]
+    rw [trace_sub, trace_one, trace_mul_comm]
+  rw [htr, map_sub, RCLike.natCast_re]
+  linarith
 
 end RCLike
 

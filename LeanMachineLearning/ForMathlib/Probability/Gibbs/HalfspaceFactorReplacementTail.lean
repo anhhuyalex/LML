@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 
 /-!
 # Replacing the factors of a partition function, for rows with a general law

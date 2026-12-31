@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ApproximateRSEquations
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ApproximateRSEquations
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintFieldIntegrationByParts
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
 
 /-!
 # The free energy with one potential for each constraint
@@ -83,7 +91,7 @@ theorem IsConstraintPotential.exists_abs_log_gaussian_average_expansion_le (D : 
   have key := (abs_integral_log_gaussian_average_sub_sub_le hC1 hf (fun _ _ => rfl)
     (fun _ _ => rfl) (fun _ _ => rfl) hq hq' hv hv').1
   have hcst {F : ℝ → ℝ} {c : ℝ} (h : ∀ z, |F z| ≤ c) : |∫ z, F z ∂gaussianReal 0 1| ≤ c := by
-    simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using norm_integral_le_of_norm_le_const
+    simpa only [Real.norm_eq_abs] using norm_integral_le_of_ae_norm_le
       (μ := gaussianReal 0 1) (f := F) (C := c) (ae_of_all _ h)
   have r1 := hcst fun z => (abs_pow (gaussianAverageRatio f 1 √v (√q * z)) 2).trans_le
     (pow_le_pow_left₀ (abs_nonneg _) (hf.abs_ratio_le (by norm_num) _ _) 2)
@@ -314,12 +322,9 @@ private theorem abs_functional_sub_le {N M : ℕ} {κ h c Q K' ε δ : ℝ} (hN 
     exact Finset.sum_congr rfl fun k _ => by ring
   rw [eS] at hS
   have hP₁ : |(v' - v) * (1 / (2 * v) - q / (2 * v ^ 2) - κ + h ^ 2 / 2 +
-      (N : ℝ)⁻¹ * ∑ k, rB k / 2)| ≤ δ * ε := by
-    rw [abs_mul]
-    exact mul_le_mul hδ₂ hG₁ (abs_nonneg _) ((abs_nonneg _).trans hδ₂)
-  have hP₂ : |(q' - q) * (1 / (2 * v) - κ + (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)| ≤ δ * ε := by
-    rw [abs_mul]
-    exact mul_le_mul hδ₁ hG₂ (abs_nonneg _) ((abs_nonneg _).trans hδ₁)
+      (N : ℝ)⁻¹ * ∑ k, rB k / 2)| ≤ δ * ε := abs_mul_le_mul_of_abs_le hδ₂ hG₁
+  have hP₂ : |(q' - q) * (1 / (2 * v) - κ + (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)| ≤ δ * ε :=
+    abs_mul_le_mul_of_abs_le hδ₁ hG₂
   have hE' := (abs_entropy_expansion_le (q' := q') hc hv hv' hq hQ).trans
     (mul_le_mul_of_nonneg_left hsq (by positivity))
   clear_value v v'

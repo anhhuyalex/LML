@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.Algebra.Order.Algebra
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Convergence in measure outside a set of density zero, and good sets

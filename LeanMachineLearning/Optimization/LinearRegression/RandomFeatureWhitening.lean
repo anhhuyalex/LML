@@ -5,9 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
-public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 
 /-!
 # Whitening a random-feature ridge regression with Gaussian data and features

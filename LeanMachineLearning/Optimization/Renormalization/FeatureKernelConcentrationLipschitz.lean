@@ -5,11 +5,14 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelCorrelationLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelCorrelationLipschitz
 public import LeanMachineLearning.Optimization.Renormalization.FeatureKernelConcentration
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 public import TauCeti.Probability.Distributions.Gaussian.Affine
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
 # The feature kernel concentrates for Lipschitz activations, such as the ReLU

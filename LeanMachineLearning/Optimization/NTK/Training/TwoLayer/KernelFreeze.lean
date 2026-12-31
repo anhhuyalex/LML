@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
 
 /-!
 # Two-layer network: end-to-end kernel-freeze bound

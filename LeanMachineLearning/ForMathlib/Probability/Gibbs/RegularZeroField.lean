@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularFreeEntropy
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularFreeEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 /-!
 # The zero field ferromagnet on random regular graphs

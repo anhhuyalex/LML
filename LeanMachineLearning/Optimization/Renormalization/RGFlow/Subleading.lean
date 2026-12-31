@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.RGFlow.DepthInduction
+import LeanMachineLearning.Optimization.Renormalization.RGFlow.DepthInduction
+public import LeanMachineLearning.Optimization.Renormalization.RGFlow.FourPointVertex
 
 /-!
 # Subleading corrections: the kernel and the next-to-leading-order metric

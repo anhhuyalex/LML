@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -35,7 +36,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   `A 0 = 0`; `Filter.Tendsto.inv_mul_sum_Icc_one` is the Cesàro limit over `1, …, N`.
 * `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
   uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
-* `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`.
+* `Filter.Tendsto.div_of_abs_sub_le`: a bounded change of `a` does not change the limit of `a / n`;
+  `Filter.tendsto_natCast_div_of_le_add` is the version for natural numbers.
 * `Filter.tendsto_of_abs_natCast_mul_sub_le_add_mul_sqrt`: if `|n u n - n l| ≤ B + C √n`, then
   `u n → l`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
@@ -75,9 +77,7 @@ theorem Eventually.sub_le_inv_mul_sum_range {u : ℕ → ℝ} {c : ℝ} (h : ∀
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hle : (n : ℝ)⁻¹ * ∑ j ∈ range n, min (u j - c) 0 ≤
       (n : ℝ)⁻¹ * ∑ j ∈ range n, u j - c := by
-    have : (n : ℝ)⁻¹ * ∑ j ∈ range n, (u j - c) = (n : ℝ)⁻¹ * ∑ j ∈ range n, u j - c := by
-      rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hn0]
-    rw [← this]
+    rw [← inv_natCast_mul_sum_sub_const (card_range n) hn0]
     exact mul_le_mul_of_nonneg_left (sum_le_sum fun j _ => min_le_left _ _)
       (inv_nonneg.2 (Nat.cast_nonneg _))
   linarith
@@ -214,6 +214,30 @@ theorem Tendsto.div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b n : ι → �
     rw [Real.norm_eq_abs, abs_div, abs_of_pos hi]
     exact div_le_div_of_nonneg_right (hab i) hi.le
   simpa [sub_div] using h0.add h
+
+/-- A bounded change of the natural number `m i` does not change the limit of `m i / d i` if
+`d i → ∞`. -/
+theorem tendsto_natCast_div_of_le_add {ι : Type*} {l : Filter ι} {m m' : ι → ℕ} {d : ι → ℝ}
+    {a : ℝ} {R : ℕ} (hd : Tendsto d l atTop) (hm : Tendsto (fun i => (m i : ℝ) / d i) l (𝓝 a))
+    (h : ∀ i, m' i ≤ m i + R) (h' : ∀ i, m i ≤ m' i + R) :
+    Tendsto (fun i => (m' i : ℝ) / d i) l (𝓝 a) := by
+  refine hm.div_of_abs_sub_le hd (R := R) fun i => ?_
+  have h1 : (m' i : ℝ) ≤ m i + R := by exact_mod_cast h i
+  have h2 : (m i : ℝ) ≤ m' i + R := by exact_mod_cast h' i
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- A constant added to a denominator that tends to infinity does not change the limit of the
+quotient. -/
+theorem Tendsto.div_add_const {ι : Type*} {l : Filter ι} {a n : ι → ℝ} {p : ℝ}
+    (h : Tendsto (fun i => a i / n i) l (𝓝 p)) (hn : Tendsto n l atTop) (c : ℝ) :
+    Tendsto (fun i => a i / (n i + c)) l (𝓝 p) := by
+  have hnc := tendsto_atTop_add_const_right l c hn
+  have h1 := h.mul ((tendsto_const_nhds (x := (1 : ℝ))).sub (hnc.const_div_atTop c))
+  rw [sub_zero, mul_one] at h1
+  refine h1.congr' ?_
+  filter_upwards [hn.eventually_gt_atTop 0, hnc.eventually_gt_atTop 0] with i h h'
+  field_simp
+  ring
 
 /-- **Convergent increments give a convergent average** (Stolz–Cesàro): if `u (n+1) - u n → l`,
 then `u n / n → l`. The converse fails: `u n = (-1) ^ n` has `u n / n → 0`. -/

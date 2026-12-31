@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsLocalObservable
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsLocalObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricSolution
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricSolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 
 /-!
 # The cavity term of Lemma 6.4.9 for fixed clauses meeting the removed site

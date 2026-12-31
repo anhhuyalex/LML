@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper

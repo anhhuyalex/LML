@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 
 /-!
 # Section 5.5, second part: the derivative of the smart path at the pair-combination level
@@ -83,7 +90,7 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
     (t := t) hu v hP h01 h02 h12 f
   have hE := measurable_smartPathFieldEnergy (N := N)
     (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (M := M) f
   rw [hderiv.deriv, ← mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination
     (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm (fun σ => hC _)
@@ -169,7 +176,7 @@ private theorem abs_integral_integral_comp_injective_mul_le {ι R : Type*} [Fint
     (hG : ∀ ω σ, |G ω σ| ≤ A) :
     |𝔼ᴿ⟨f (fun r => (σ (ρ' r)).1) * G ω σ⟩[ω, σ; ι, V, t, P]| ≤
       A * √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; R, V, t, P]) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   rw [← integral_integral_sq_comp_injective_eq hρ' hV hB t f]
   exact abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M) (P := P)
     (measurable_smartPathFieldEnergy (N := N) hV t)

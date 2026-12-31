@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The mean squared positive part of a Gaussian variable

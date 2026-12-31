@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
 # The training rate of a deep linear network for data with power laws

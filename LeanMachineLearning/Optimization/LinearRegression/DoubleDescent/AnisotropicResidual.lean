@@ -5,6 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import TauCeti.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import Mathlib.Algebra.Order.Chebyshev
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AnisotropicProjectorLimit
@@ -302,7 +308,8 @@ theorem tendsto_measure_trace_residual_deviation_of_covariance {d r m : ℕ → 
   have hm : Measurable fun W : Fin (d k) → Fin (r k) → ℝ => fun i j => (V k * Matrix.of W) i j :=
     (continuous_const.matrix_mul continuous_id : Continuous fun W : Fin (d k) → Fin (r k) → ℝ =>
       V k * Matrix.of W).measurable
-  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin (r k)) (V k) (hV k)
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin (r k)) (V k)
+    (mul_eq_one_comm.1 (hV k))
   refine le_trans (measure_mono fun G hG => ?_) ((Measure.le_map_apply hm.aemeasurable _).trans_eq
     (by rw [hmap]))
   simp only [Set.mem_ofPred_eq, Set.preimage_ofPred_eq] at hG ⊢

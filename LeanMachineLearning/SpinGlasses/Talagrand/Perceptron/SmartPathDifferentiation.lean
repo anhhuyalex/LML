@@ -7,15 +7,16 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Differentiating the perceptron smart-path fields and energy
@@ -166,7 +167,7 @@ theorem integrable_abs_snd_smartPathBase {N M : ℕ} {ρ : Measure (PerceptronSp
     [IsFiniteMeasure ρ] (k : Fin M) :
     Integrable (fun x : SmartPathState N M => |x.2 k|) smartBase[ρ, M] :=
   (integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-    (f := fun x : ℝ => |x|) (integrable_abs_id_gaussianReal (m := 0) (v := 1))).comp_snd _
+    (f := fun x : ℝ => |x|) (TauCeti.Probability.integrable_abs_gaussianReal 0 1)).comp_snd _
 
 /-- The derivative envelope is integrable against any finite base law whose auxiliary
 coordinates are integrable. -/

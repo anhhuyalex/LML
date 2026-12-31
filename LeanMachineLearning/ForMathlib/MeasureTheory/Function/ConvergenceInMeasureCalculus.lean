@@ -305,12 +305,6 @@ theorem forall_tendsto_measureReal_le_dist_iff [PseudoMetricSpace E] [∀ j, IsF
 
 end varying
 
-/-- A deterministic sequence converging to `a` converges in measure to `a`. -/
-theorem tendstoInMeasure_of_tendsto {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {l : Filter ι} [PseudoEMetricSpace E] {c : ι → E} {a : E} (h : Tendsto c l (nhds a)) :
-    TendstoInMeasure μ (fun i (_ : Ω) => c i) l (fun _ => a) :=
-  fun _ hε => tendsto_measure_le_edist_const h hε
-
 section general
 
 /-- `Matrix` inherits its `PseudoEMetricSpace` structure from the underlying Pi type. Mathlib does
@@ -532,8 +526,8 @@ theorem tendsto_integral_of_tendstoInMeasure_of_bounded
 theorem tendstoInMeasure_inv_nat_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
     {f : ℕ → Ω → ℝ} {c : ℝ} (hf : TendstoInMeasure μ f atTop (fun _ => c)) :
     TendstoInMeasure μ (fun (n : ℕ) (ω : Ω) => (n : ℝ)⁻¹ * f n ω) atTop (fun _ => 0) := by
-  simpa using tendstoInMeasure_mul (tendstoInMeasure_of_tendsto (μ := μ)
-    (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)) hf
+  simpa using tendstoInMeasure_mul 
+    ((tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).tendstoInMeasure_const (μ := μ)) hf
 
 /-- If `f n → c` in measure then `a (n⁻¹ f n) → 0` in measure for every constant `a`. -/
 theorem tendstoInMeasure_const_mul_inv_nat_mul {Ω : Type*} {mΩ : MeasurableSpace Ω}

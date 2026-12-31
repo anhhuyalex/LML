@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Constant paths and the replica-symmetric formula
@@ -67,6 +72,21 @@ theorem isingEntropy_const (hr : 0 ≤ r)
   rw [← h]
   refine isingEntropy_congr_ae ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
   rw [stepPath_const s hu.1.le, fieldOverlapPath_const hr ⟨hu.1.le, hu.2⟩, hs]
+
+/-- The slopes of the entropy at constant paths: `S(v) - S(c) ≤ ρ (v - c) / 2` for
+`v = 𝔼 tanh² (√ρ Z)`. The entropies are written with the fields `ρ` and `r`. -/
+theorem isingFieldFunctional_const_add_sub_le {c : ℝ} (hr : 0 ≤ r)
+    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) {ρ : ℝ} (hρ : 0 ≤ ρ) (v : ℝ) :
+    isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else ρ) + ρ * v / 2 -
+        (isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else r) + r * c / 2) ≤
+      ρ * (v - c) / 2 := by
+  have h := le_isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else c)
+    (isStepPath_const hρ)
+  rw [isingEntropy_const hr hc, EReal.coe_le_coe_iff, integral_congr_of_eqOn_Ico
+    (g' := fun _ => ρ * c) (fun u hu => by rw [stepPath_const _ hu.1, stepPath_const _ hu.1])
+      (left_mem_Icc.2 zero_le_one)] at h
+  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
+  linarith
 
 /-- **The functional at a constant path is the replica-symmetric functional,** up to `log 2`, if
 `s = 𝔼 tanh² (z √r)`. For other values of `s` it is at least the replica-symmetric functional, see
@@ -150,7 +170,7 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
     tendsto_succ_div_add_one hMlim
   have ha0 (N : ℕ) : 0 ≤ (M (N + 1) : ℝ) / ((N : ℝ) + 1) := by positivity
   have hRS := hcont.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨ha, .of_forall ha0⟩)
-  have hP := ((tendsto_integral_perceptronFreeEnergy hu.measurable hO hα0 hMlim).comp
+  have hP := ((tendsto_integral_perceptronFreeEnergy hu.measurable hO hMlim).comp
       (tendsto_add_atTop_nat 1)).add_const (Real.log 2)
   refine eq_sub_of_add_eq (tendsto_nhds_unique hP ?_)
   refine tendsto_of_tendsto_of_dist hRS (squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_
@@ -159,8 +179,8 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
     (ha.mul_const K₃).eventually_lt_const hα3] with N hN2 hN3
   have h := h2 N (M (N + 1)) hd hb hN2.le (hfix _ (ha0 N) hN3.le).1 (hfix _ (ha0 N) hN3.le).2
   simp only [log_sum_exp_eq_perceptronFreeEnergy_add] at h
-  rw [integral_add (integrable_perceptronFreeEnergy_of_integrable N.succ_ne_zero
-    hu.measurable hui hue _) (integrable_const _)] at h
+  rw [integral_add (integrable_perceptronFreeEnergy_of_integrable hui _ _)
+    (integrable_const _)] at h
   rw [dist_comm, Real.dist_eq]
   refine (le_of_eq ?_).trans h
   simp [Function.comp_apply, mul_add, N.cast_add_one_ne_zero]

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -22,6 +23,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   independent `(X, X')` and `(Y, Y')` with `Y`, `Y'` centered.
 * `MeasureTheory.integral_sq_add_prod`: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent `X`, `Y` with
   `𝔼 Y = 0`;
+* `MeasureTheory.memLp_and_integral_sq_sum_pi`: `𝔼 (∑ X i)² = ∑ 𝔼 (X i)²` for finitely many
+  independent centered variables;
 * `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance`, the two-replica
   identity `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` and the bounds
   `MeasureTheory.integral_prod_sum_mul_nonneg_and_le_of_memLp`;
@@ -41,12 +44,15 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   translation;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
+* `ProbabilityTheory.integral_mul_variance_sqrt_le`: `𝔼 X · Var √X ≤ Var X` for `X ≥ 0`;
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the mean square
   deviation from two moment errors;
 * `ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq`: with no moment error the variable is
   almost surely constant;
 * `ProbabilityTheory.integral_prod_inner_sub_mean_pow_le`,
-  `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center.
+  `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center;
+* `ProbabilityTheory.variance_pos_of_continuous`: a nonconstant continuous function has positive
+  variance under a measure with full support.
 -/
 
 @[expose] public section
@@ -99,6 +105,28 @@ theorem integral_sq_add_prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [Meas
     {X : Ω₁ → ℝ} {Y : Ω₂ → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 ν) (h0 : ∫ ω, Y ω ∂ν = 0) :
     ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν) = ∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂ν := by
   simpa only [sq] using integral_add_mul_add_prod hX hX hY hY h0 h0
+
+/-- **The second moment of a sum of independent centered variables:** if every `X i` is square
+integrable with mean `0`, then `∑ i, X i (x i)` is square integrable for the product measure, and
+`𝔼 (∑ i, X i) ^ 2 = ∑ i, 𝔼 (X i) ^ 2`. -/
+theorem memLp_and_integral_sq_sum_pi {ι : Type*} [Fintype ι] {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → ℝ} (hX : ∀ i, MemLp (X i) 2 (μ i)) (h0 : ∀ i, ∫ y, X i y ∂μ i = 0) :
+    MemLp (fun x => ∑ i, X i (x i)) 2 (Measure.pi μ) ∧
+      ∫ x, (∑ i, X i (x i)) ^ 2 ∂Measure.pi μ = ∑ i, ∫ y, X i y ^ 2 ∂μ i := by
+  have hL (i : ι) : MemLp (fun x : ∀ i, Ω i => X i (x i)) 2 (Measure.pi μ) :=
+    (hX i).comp_measurePreserving (measurePreserving_eval μ i)
+  have hS : MemLp (fun x : ∀ i, Ω i => ∑ i, X i (x i)) 2 (Measure.pi μ) :=
+    memLp_finsetSum _ fun i _ => hL i
+  refine ⟨hS, ?_⟩
+  have hm : ∫ x, ∑ i, X i (x i) ∂Measure.pi μ = 0 := by
+    rw [integral_finsetSum _ fun i _ => (hL i).integrable one_le_two]
+    exact Finset.sum_eq_zero fun i _ =>
+      (integral_comp_eval (hX i).aestronglyMeasurable).trans (h0 i)
+  have hv := variance_sum_pi hX
+  rw [Finset.sum_fn, variance_of_integral_eq_zero hS.aestronglyMeasurable.aemeasurable hm] at hv
+  exact hv.trans (Finset.sum_congr rfl fun i _ =>
+    variance_of_integral_eq_zero (hX i).aestronglyMeasurable.aemeasurable (h0 i))
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/
@@ -349,6 +377,32 @@ theorem variance_le_integral_sub_const_sq {Ω : Type*} [MeasurableSpace Ω]
   calc variance X μ = variance (fun ω => X ω - G) μ := (variance_sub_const hX G).symm
     _ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := variance_le_expectation_sq (hX.sub aestronglyMeasurable_const)
 
+/-- **The variance of the square root** of a nonnegative variable is at most the variance divided by
+the mean. The bound is stated without a division, so it also holds if the mean is `0`. -/
+theorem integral_mul_variance_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (h0 : 0 ≤ᵐ[μ] X) :
+    (∫ ω, X ω ∂μ) * variance (fun ω ↦ √(X ω)) μ ≤ variance X μ := by
+  have hm : 0 ≤ ∫ ω, X ω ∂μ := integral_nonneg_of_ae h0
+  set m := ∫ ω, X ω ∂μ with hmdef
+  have hs : AEStronglyMeasurable (fun ω ↦ √(X ω)) μ :=
+    Real.continuous_sqrt.comp_aestronglyMeasurable hX.aestronglyMeasurable
+  rw [variance_eq_integral hX.aemeasurable, ← hmdef]
+  refine (mul_le_mul_of_nonneg_left (variance_le_integral_sub_const_sq hs √m) hm).trans ?_
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (ae_of_all _ fun ω ↦ by positivity)
+    (hX.sub (memLp_const m)).integrable_sq (h0.mono fun ω hω ↦ ?_)
+  -- `X - m = (√X - √m) (√X + √m)`, and the square of the second factor is at least `m`.
+  have hfac : X ω - m = (√(X ω) - √m) * (√(X ω) + √m) := by
+    linear_combination -Real.sq_sqrt hω + Real.sq_sqrt hm
+  have hle : m ≤ (√(X ω) + √m) ^ 2 := by
+    calc m = √m ^ 2 := (Real.sq_sqrt hm).symm
+      _ ≤ (√(X ω) + √m) ^ 2 := by
+        gcongr
+        exact le_add_of_nonneg_left (Real.sqrt_nonneg _)
+  simp only [hfac, mul_pow]
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left hle (sq_nonneg _)
+
 /-- The mean-square distance to the mean is bounded by the mean-square distance to any constant
 (only a.e. strong measurability is needed). -/
 theorem integral_sub_integral_sq_le_integral_sub_const_sq
@@ -571,5 +625,14 @@ theorem variance_mem_Icc_of_ae_abs_le {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     (h : ∀ᵐ ω ∂P, |X ω| ≤ R) : variance X P ∈ Set.Icc 0 (R ^ 2) :=
   ⟨variance_nonneg _ _, (variance_le_sq_of_bounded (h.mono fun _ => abs_le.1) hX).trans_eq
     (by ring)⟩
+
+/-- **A nonconstant continuous function of a random variable with full support has positive
+variance.** -/
+theorem variance_pos_of_continuous {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    {μ : Measure X} [IsProbabilityMeasure μ] [μ.IsOpenPosMeasure] {f : X → ℝ} (hf : Continuous f)
+    (h2 : MemLp f 2 μ) {x y : X} (hxy : f x ≠ f y) : 0 < Var[f; μ] := by
+  refine (variance_nonneg f μ).lt_of_ne' fun h => hxy ?_
+  have h := (hf.ae_eq_iff_eq μ continuous_const).1 (ae_eq_integral_of_variance_eq_zero h2 h)
+  rw [h]
 
 end ProbabilityTheory

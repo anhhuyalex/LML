@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # One cavity step of Theorem 6.6.8: the triangle chain (continuous spins)
@@ -45,8 +49,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
       (∀ t x, |θ t x| ≤ Sθ t) → ∀ (ν : Measure T) [IsProbabilityMeasure ν],
       Integrable (fun t => Sθ t * Real.exp (4 * Sθ t)) ν →
       ∀ (η : Measure α) [IsProbabilityMeasure η] [MeasurableSpace (Lp ℝ 1 η)]
-        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)]
-        [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)],
+        [BorelSpace (Lp ℝ 1 η)] [SecondCountableTopology (Lp ℝ 1 η)],
       16 * γ₀ * (q + 1 : ℕ) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 →
       ∀ {ι : Type} [Fintype ι] [LinearOrder ι] (A : Finset ι), A.card < Fintype.card ι →
         q + 1 < Fintype.card ι →
@@ -90,7 +93,7 @@ theorem exists_transportCost_siteDensityLaw_le_chain (q : ℕ) (hq : 1 ≤ q) (�
   obtain ⟨K, hK0, hK⟩ :=
     exists_transportCost_gibbsSiteDensities_le.{0, w₁, w₂} (q + 1) (by omega) γ₀
   refine ⟨K, hK0, ?_⟩
-  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ _ h610 ι _ _ A hkN hpN _ lam γ γs hγ hγ₀ hγs d _ _
+  intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 ι _ _ A hkN hpN _ lam γ γs hγ hγ₀ hγs d _ _
     μ μs _ _ hμ hμs hfix hfixs D hD X h646
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν

@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinCostBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousCavityTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinCostBound
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 
 /-!
 # The cost bound of Theorem 6.6.8: the continuous-spin solution of the diluted model

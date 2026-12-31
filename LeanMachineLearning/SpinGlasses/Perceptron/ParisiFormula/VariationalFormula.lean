@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # The variational formula of the Ising perceptron
@@ -39,8 +42,7 @@ Both are values of the same recursion. The paths are given by their data; see `I
 * `SpinGlasses.stepPathRecursion_of_one_interval`,
   `SpinGlasses.isingFieldFunctional_of_one_interval`: the values at constant paths.
 * `SpinGlasses.isingFieldFunctional_nonpos`, `SpinGlasses.isingEntropy_nonneg`,
-  `SpinGlasses.isingEntropy_le_of_forall_integral_le`, `SpinGlasses.isingEntropy_mono`,
-  `SpinGlasses.isingEntropy_zero`.
+  `SpinGlasses.isingEntropy_mono`, `SpinGlasses.isingEntropy_zero`.
 * `SpinGlasses.coe_perceptronParisiValue`: the variational value is finite.
 * `SpinGlasses.neg_mul_le_perceptronParisiValue`, `SpinGlasses.perceptronParisiValue_le`:
   `-α ‖f‖ ≤ 𝒫(α) ≤ α log 𝔼 exp f(G)`.
@@ -65,9 +67,7 @@ noncomputable def isingFieldFunctional (k : ℕ) (ζ h : ℕ → ℝ) : ℝ :=
 
 /-- **The Ising entropy `S`** (Definition 2.2): the supremum over step paths `h` of
 `ℓ(h) + ½ ∫₀¹ h(u) q(u) du`, for any function `q`, with values in `[-∞, ∞]`. -/
-noncomputable def isingEntropy (q : ℝ → ℝ) : EReal :=
-  ⨆ (k : ℕ) (ζ : ℕ → ℝ) (h : ℕ → ℝ) (_ : IsStepPath k ζ h),
-    ((isingFieldFunctional k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 : ℝ) : EReal)
+noncomputable def isingEntropy (q : ℝ → ℝ) : EReal := stepPathConjugate isingFieldFunctional q
 
 /-- **The variational value of an energy functional `V` for Ising spins:** the infimum over step
 paths `q` with values in `[0, 1]` of `V(q) + S(q)`, where `S` is the Ising entropy. For the
@@ -156,17 +156,12 @@ theorem isingFieldFunctional_nonpos (hh : IsStepPath k ζ h) : isingFieldFunctio
 theorem le_isingEntropy (q : ℝ → ℝ) (hh : IsStepPath k ζ h) :
     ((isingFieldFunctional k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 : ℝ) : EReal) ≤
       isingEntropy q :=
-  le_iSup₂_of_le k ζ (le_iSup₂_of_le h hh le_rfl)
+  le_stepPathConjugate _ q hh
 
 /-- The entropy depends only on the values of the path almost everywhere on `(0, 1)`. -/
 theorem isingEntropy_congr_ae {q q' : ℝ → ℝ} (h : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
-    isingEntropy q = isingEntropy q' := by
-  refine iSup_congr fun k => iSup_congr fun ζ => iSup_congr fun h' => iSup_congr fun _ => ?_
-  rw [intervalIntegral.integral_congr_ae]
-  rw [uIoc_of_le zero_le_one, ← ae_restrict_iff' measurableSet_Ioc,
-    ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-  filter_upwards [h] with u hu
-  rw [hu]
+    isingEntropy q = isingEntropy q' :=
+  stepPathConjugate_congr_ae _ h
 
 /-- The constant path `0` as a function. -/
 theorem stepPath_const_zero (k : ℕ) (ζ : ℕ → ℝ) : stepPath k ζ (fun _ => 0) = fun _ => 0 :=
@@ -176,72 +171,21 @@ theorem stepPath_const_zero (k : ℕ) (ζ : ℕ → ℝ) : stepPath k ζ (fun _ 
 theorem isStepPath_zero : IsStepPath 1 (fun p => p) fun _ => 0 := by
   simpa using isStepPath_const le_rfl
 
+/-- The conjugate is never `-∞`, because the zero path gives a finite lower bound. -/
+theorem stepPathConjugate_ne_bot (L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) (q : ℝ → ℝ) :
+    stepPathConjugate L q ≠ ⊥ :=
+  ((EReal.bot_lt_coe _).trans_le (le_stepPathConjugate L q isStepPath_zero)).ne'
+
 /-- **The entropy is nonnegative,** by the trial path `h = 0`. -/
 theorem isingEntropy_nonneg (q : ℝ → ℝ) : 0 ≤ isingEntropy q := by
   refine le_trans (le_of_eq ?_) (le_isingEntropy q isStepPath_zero)
   simp [isingFieldFunctional_of_one_interval isStepPath_zero, stepPath_const_zero]
 
-/-- A step path times an integrable function is integrable. -/
-theorem IsStepPath.intervalIntegrable_mul (hh : IsStepPath k ζ h) {q : ℝ → ℝ}
-    (hq : IntervalIntegrable q volume 0 1) :
-    IntervalIntegrable (fun u => stepPath k ζ h u * q u) volume 0 1 := by
-  have hb : ∀ u, ‖stepPath k ζ h u‖ ≤ h k := fun u => by
-    rw [Real.norm_of_nonneg (hh.stepPath_nonneg u)]
-    exact hh.stepPath_le u
-  have hm := measurable_stepPath k ζ h
-  exact ⟨hq.1.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb),
-    hq.2.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb)⟩
-
-/-- **The integral of a step path times a function** `q` is a combination of the tail integrals of
-`q` at the nodes of the partition, with the increments of the path as coefficients. -/
-theorem IsStepPath.integral_mul_eq_sum_tail (hh : IsStepPath k ζ h) {q : ℝ → ℝ}
-    (hq : IntervalIntegrable q volume 0 1) :
-    ∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u =
-      ∑ p ∈ Finset.range k, (h (p + 1) - h p) * ∫ u in ζ p..1, q u := by
-  have hq' := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 hq
-  have e (p : ℕ) (hp : p < k) (u : ℝ) : (if ζ p ≤ u then h (p + 1) - h p else 0) * q u =
-      (h (p + 1) - h p) * (Ici (ζ p)).indicator q u := by
-    by_cases hu : ζ p ≤ u <;> simp [hu]
-  have hi (p : ℕ) : IntervalIntegrable ((Ici (ζ p)).indicator q) volume 0 1 :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (hq'.indicator measurableSet_Ici)
-  simp only [stepPath_def, Finset.sum_mul]
-  rw [intervalIntegral.integral_finsetSum fun p hp => by
-    simpa only [e p (Finset.mem_range.1 hp)] using (hi p).const_mul _]
-  refine Finset.sum_congr rfl fun p hp => ?_
-  have hp := Finset.mem_range.1 hp
-  simp only [e p hp]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_of_le (hh.weight_le_one hp.le),
-    setIntegral_indicator measurableSet_Ici]
-  congr 1
-  refine setIntegral_congr_set ?_
-  have h0 := hh.weight_nonneg hp.le
-  exact (EventuallyEqSet.inter .rfl Ioi_ae_eq_Ici.symm).trans
-    (.of_eq (by rw [Ioc_inter_Ioi, max_eq_right h0]))
-
-/-- **The entropy is nondecreasing in the tail order:** if `∫ q ≤ ∫ q'` over `[s, 1]` for every
-`s ∈ [0, 1]`, then `S(q) ≤ S(q')`, because the fields are nonnegative and nondecreasing. -/
-theorem isingEntropy_le_of_forall_integral_le {q q' : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 1)
-    (hq' : IntervalIntegrable q' volume 0 1)
-    (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, q u ≤ ∫ u in s..1, q' u) :
-    isingEntropy q ≤ isingEntropy q' := by
-  refine iSup_mono fun k => iSup_mono fun ζ => iSup_mono fun h => iSup_mono fun hh => ?_
-  refine EReal.coe_le_coe_iff.2 (add_le_add le_rfl (div_le_div_of_nonneg_right ?_ two_pos.le))
-  rw [hh.integral_mul_eq_sum_tail hq, hh.integral_mul_eq_sum_tail hq']
-  refine Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left ?_
-    (sub_nonneg.2 (hh.value_le_succ (Finset.mem_range.1 hp)))
-  have hp := (Finset.mem_range.1 hp).le
-  exact hle _ ⟨hh.weight_nonneg hp, hh.weight_le_one hp⟩
-
 /-- The entropy is nondecreasing in the pointwise order of the paths. -/
 theorem isingEntropy_mono {q q' : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 1)
     (hq' : IntervalIntegrable q' volume 0 1) (h : ∀ u ∈ Ioo (0 : ℝ) 1, q u ≤ q' u) :
     isingEntropy q ≤ isingEntropy q' :=
-  isingEntropy_le_of_forall_integral_le hq hq' fun s hs => by
-    have hs' : uIcc s 1 ⊆ uIcc 0 1 := by
-      rw [uIcc_of_le hs.2, uIcc_of_le zero_le_one]; exact Icc_subset_Icc_left hs.1
-    exact intervalIntegral.integral_mono_on_of_le_Ioo hs.2 (hq.mono_set hs') (hq'.mono_set hs')
-      fun u hu => h u ⟨hs.1.trans_lt hu.1, hu.2⟩
+  stepPathConjugate_mono _ hq hq' h
 
 /-- **The entropy of the zero path is `0`.** -/
 theorem isingEntropy_zero : isingEntropy (fun _ => 0) = 0 := by
@@ -260,6 +204,14 @@ theorem stepPathRecursion_zero_path (f : ℝ → ℝ) :
 theorem isingParisiValue_def (V : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ) : isingParisiValue V =
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
       ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal := rfl
+
+/-- The variational value depends only on the values of the functional at step paths in `[0, 1]`. -/
+theorem isingParisiValue_congr {V W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (h : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → V k ζ q = W k ζ q) :
+    isingParisiValue V = isingParisiValue W := by
+  rw [isingParisiValue_def, isingParisiValue_def]
+  exact congrArg EReal.toReal (iInf_congr fun k => iInf_congr fun ζ => iInf_congr fun q =>
+    iInf_congr fun hq => iInf_congr fun hq1 => by rw [h k ζ q hq hq1])
 
 theorem perceptronParisiValue_def (f : ℝ → ℝ) (α : ℝ) :
     perceptronParisiValue f α = isingParisiValue fun k ζ q => α * stepPathRecursion f 1 k ζ q := rfl
@@ -329,6 +281,21 @@ theorem isingParisiValue_le_add (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 
         gcongr
         linarith [h k ζ q hq hq1]
 
+/-- **Comparison of two variational values up to a constant:** if `|V(q) - (m + W(q))| ≤ ε` for all
+paths, then the same is true for the variational values. -/
+theorem abs_isingParisiValue_sub_add_le {m : ℝ}
+    (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q)
+    (h : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → |V k ζ q - (m + W k ζ q)| ≤ ε) :
+    |isingParisiValue V - (m + isingParisiValue W)| ≤ ε := by
+  have hW (k : ℕ) (ζ q : ℕ → ℝ) (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1) :
+      c - m - ε ≤ W k ζ q := by
+    linarith [hV k ζ q hq hq1, (abs_le.1 (h k ζ q hq hq1)).2]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [isingParisiValue_le_add (ε := ε - m) hW hV fun k ζ q hq hq1 => by
+      linarith [(abs_le.1 (h k ζ q hq hq1)).1]]
+  · linarith [isingParisiValue_le_add (ε := ε + m) hV hW fun k ζ q hq hq1 => by
+      linarith [(abs_le.1 (h k ζ q hq hq1)).2]]
+
 end GeneralFunctional
 
 /-- The functional of the perceptron is at least `α 𝔼 f(G)`. -/
@@ -385,13 +352,25 @@ theorem perceptronParisiValue_le_add_of_integrable {g : ℝ → ℝ} {ε : ℝ} 
       rw [← mul_add]
       exact mul_le_mul_of_nonneg_left (h k ζ q hq hq1) hα
 
+/-- The variational value is nondecreasing in the activation, if both activations and their
+exponentials are integrable for the Gaussian law. -/
+theorem perceptronParisiValue_mono_of_integrable {g : ℝ → ℝ} (hf : Measurable f)
+    (hfi : Integrable f (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hg : Measurable g)
+    (hgi : Integrable g (gaussianReal 0 1))
+    (hge : Integrable (fun y => Real.exp (g y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (h : ∀ x, f x ≤ g x) : perceptronParisiValue f α ≤ perceptronParisiValue g α := by
+  simpa using perceptronParisiValue_le_add_of_integrable (ε := 0) hf hfi hfe hg hgi hge hα
+    fun k ζ q hq hq1 => by
+      simpa using stepPathRecursion_le_stepPathRecursion_of_integrable (T := 1) hf hg h
+        (by simpa using hfi) (by simpa using hgi) (by simpa using hge) hq hq1
+
 /-- A measurable function of linear growth and its exponential are integrable for the Gaussian
 law. -/
 theorem integrable_and_integrable_exp_of_isBigO (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) : Integrable f (gaussianReal 0 1) ∧
-      Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1) :=
-  ⟨by simpa using integrable_comp_gaussianReal_of_isBigO hf hO 0 1,
-    by simpa using integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 0 1⟩
+      Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1) := by
+  simpa using integrable_mul_and_integrable_exp_of_isBigO hf hO 1
 
 /-- **The variational value is finite** for measurable functions of linear growth. -/
 theorem coe_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
@@ -422,7 +401,27 @@ theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| 
     (isBigO_one_add_abs_of_forall_abs_le hC) hα)
   rw [← mul_neg]
   refine mul_le_mul_of_nonneg_left (neg_le_of_abs_le ?_) hα
-  simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
+  exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
+
+/-- An additive constant in the activation is an additive constant in the value of a step path. -/
+theorem stepPathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (b T : ℝ)
+    (k : ℕ) (ζ q : ℕ → ℝ) :
+    stepPathRecursion (fun x => f x + b) T k ζ q = stepPathRecursion f T k ζ q + b :=
+  parisiRecursion_add_const hf hO b _ _ _ 0
+
+/-- An additive constant in the activation, for the variational value. -/
+theorem perceptronParisiValue_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (b : ℝ) (hα : 0 ≤ α) :
+    perceptronParisiValue (fun x => f x + b) α = perceptronParisiValue f α + α * b := by
+  have hO' : (fun x => f x + b) =O[⊤] fun x => 1 + |x| :=
+    hO.add (isBigO_one_add_abs_of_forall_abs_le fun _ => le_rfl)
+  obtain ⟨h1, h2⟩ := integrable_and_integrable_exp_of_isBigO hf hO
+  obtain ⟨h3, h4⟩ := integrable_and_integrable_exp_of_isBigO (hf.add_const b) hO'
+  refine le_antisymm (perceptronParisiValue_le_add_of_integrable (hf.add_const b) h3 h4 hf h1 h2 hα
+    fun k ζ q _ _ => (stepPathRecursion_add_const hf hO b 1 k ζ q).le) ?_
+  have h := perceptronParisiValue_le_add_of_integrable hf h1 h2 (hf.add_const b) h3 h4 hα
+    (ε := -b) fun k ζ q _ _ => by rw [stepPathRecursion_add_const hf hO]; linarith
+  linarith
 
 /-- **The annealed bound in (2.10):** `𝒫(α) ≤ α log 𝔼 exp f(G)`. -/
 theorem perceptronParisiValue_le (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

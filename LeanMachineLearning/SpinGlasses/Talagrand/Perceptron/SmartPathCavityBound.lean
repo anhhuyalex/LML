@@ -5,14 +5,27 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Smart-path derivative bounds and endpoint domination (Proposition 2.3.6 and Lemma 2.3.7)
@@ -136,7 +149,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
     Real.coe_toNNReal _ (mul_nonneg hα0 hrhat_b.1)
   have hderiv := hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows
     (N := N) (M := M + 1) (R := R) ht hu v[N, M, u, q] (Fin.last M) f
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨C_f, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun σ : R → SmartPathState N (M + 1) => f fun r => (σ r).1 :=
     (measurable_of_finite f).comp (by fun_prop)
   have hpair := abs_integral_replicaPairAverage_tilted_sub_const_mul_le (P := ℙ[N, M, u, q])
@@ -214,7 +227,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_first_moment
   refine ⟨2 * (Fintype.card R : ℝ) ^ 2 * K₂, by positivity, ?_⟩
   intro N M t q ht hq u hd hb f
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨C_f, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure ν[N, M, u, t, ω] :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable hu.le ω t
   have hμ (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure ν[N, M + 1, u, t, ω] :=
@@ -278,7 +291,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
   refine ⟨2 * (Fintype.card R : ℝ) ^ 2 * K₂, by positivity, ?_⟩
   intro N M t q ht hq u hd hb f p₁ p₂ hp
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨C_f, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure ν[N, M, u, t, ω] :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable hu.le ω t
   have hμ (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure ν[N, M + 1, u, t, ω] :=
@@ -396,7 +409,7 @@ theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
     ContinuousOn (fun t => ∫ ω, ∫ σ : R → SmartPathState N M, f (fun r => (σ r).1)
         ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
         ∂smartPathDisorder Pold v) (Set.Icc 0 1) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   refine continuousOn_of_dominated (bound := fun _ => |C|) (fun t _ => ?_)
     (fun t _ => ae_of_all _ fun ω => ?_) (integrable_const _) (ae_of_all _ fun ω => ?_)
   · exact (measurable_integral_pi_tilted (measurable_smartPathFieldEnergy hV.measurable t)

@@ -6,10 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceTriple
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
 
 /-!
 # Proposition 5.5.2: the pair-triple kernel against `r* ν_t(ε_a ε_b F)`
@@ -62,7 +69,7 @@ theorem integral_integral_pi_tilted_bgEff_deleted_le_exp_mul {N M : ℕ} {R : Ty
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
           fun z => bgEff[M, pairFieldEnergy c u, q, φ, z], t, P] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hVK := hu.toFieldOn (M := M) c K
   have hpair := hu.toField (M := M) c
   have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
@@ -482,7 +489,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have h := Hn hcard hJ h01 h02 h12 hab v (hK ▸ hα) hc hD1 (ρ := ρ) (φ := φ) ht hq hγ
     fun s => (((s a).2 : ℤ) : ℝ) * (((s b).2 : ℤ) : ℝ) * F s
   have hsq (x y : ℤˣ) (z : ℝ) : (((x : ℤ) : ℝ) * ((y : ℤ) : ℝ) * z) ^ 2 = z ^ 2 := by
-    simp only [mul_pow, Int.units_cast_sq, one_mul]
+    simp only [mul_pow, Int.cast_units_sq, one_mul]
   have hC (x y W : ℝ) (s : ι → PerceptronSpin N) : W * (x * y * F s) = F s * (x * y * W) := by ring
   simp only [hsq, hC] at h
   exact h

@@ -5,10 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import TauCeti.Data.ENNReal.Holder
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 
 /-!
 # Exact second moments of the kernels of deep linear networks

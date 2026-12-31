@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Joint
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Joint
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # The Aldous–Hoover representation of curried symmetric arrays

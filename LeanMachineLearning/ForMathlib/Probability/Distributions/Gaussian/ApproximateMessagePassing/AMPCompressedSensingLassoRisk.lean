@@ -5,7 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLasso
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLasso
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
+public import TauCeti.Analysis.Matrix.RestrictedIsometry
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingResidual
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingSoftThreshold
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # The risk of the lasso in compressed sensing
@@ -195,28 +204,23 @@ theorem tendsto_measureReal_lasso_risk [∀ N, DecidableEq (κ N)] (hα : 0 < α
   have hclose := tendsto_measureReal_lasso_sub_csAmp (ι := ι) (κ := κ) hα hn hmn hμx hμw hw ha
     hτ hfix hcontr hlam hlamP hδ hρ hRIP (ε := α * d ^ 2 / 2) (by positivity)
   have hshift := tendsto_add_atTop_nat 1
-  obtain ⟨t, ht, htψ, htM⟩ := (hclose.and ((hshift.eventually
-    (Metric.tendsto_nhds.1 (tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT hψm hC hψC
-          hψL) (ε / 3) (by positivity))).and
-      (hshift.eventually (Metric.tendsto_nhds.1
-        (tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT
-          (ψ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2)
-          (1 / 2)
-          one_half_pos)))).exists
+  have hψlim := tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT hψm hC hψC hψL
+  have hMlim := tendsto_integral_comp_softThreshold hμx hlam0 hlamθ hsT
+    (ψ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2
+  obtain ⟨t, ht, htψ, htM⟩ := (hclose.and
+    ((hshift.eventually (Metric.tendsto_nhds.1 hψlim (ε / 3) (by positivity))).and
+      (hshift.eventually (Metric.tendsto_nhds.1 hMlim (1 / 2) one_half_pos)))).exists
   have h1 := tendsto_measureReal_average_estimate (ι := ι) (κ := κ) hα hn hmn hμx hμw hw hlam0
     (t + 1) hψm hC hψC hψL (e := ε / 3) (by positivity)
   have h2 := tendsto_measureReal_average_estimate (ι := ι) (κ := κ) hα hn hmn hμx hμw hw hlam0
     (t + 1) (φ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2
     (e := 1 / 2) one_half_pos
-  have hsum := (ht.add h1).add h2
-  rw [add_zero, add_zero] at hsum
   have hsize : ∀ᶠ N in atTop, 0 < Fintype.card (ι N) ∧
       α / 2 ≤ (Fintype.card (κ N) : ℝ) / Fintype.card (ι N) :=
     (hn.eventually_gt_atTop 0).and (hmn.eventually (eventually_ge_nhds (by linarith)))
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsum
-  filter_upwards [hsize] with N hN
-  refine (measureReal_mono fun p hp => ?_).trans ((measureReal_union_le _ _).trans
-    (add_le_add (measureReal_union_le _ _) le_rfl))
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_union_zero ht h1) h2) ?_
+  filter_upwards [hsize] with N hN p hp
   obtain ⟨xhat, hmin, hfar⟩ := hp
   by_contra hbad
   simp only [Set.mem_union, not_or, Set.mem_ofPred_eq, not_exists, not_and, not_le] at hbad

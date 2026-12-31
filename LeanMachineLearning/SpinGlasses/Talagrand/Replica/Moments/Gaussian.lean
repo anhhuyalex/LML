@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Algebra
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Algebra
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The moments `𝔼 Z_N^n` as a Gaussian integral (Talagrand, Eqs. (1.398)-(1.399))
@@ -105,7 +107,7 @@ theorem integral_exp_sum_skGibbsEnergy_replicas {N : ℕ} (hN : 0 < N) (n : ℕ)
       _ = _ := by rw [this]; field_simp
   rw [hsq]
   have h397 := sum_finPairs_sq_replicas n N (fun l i => ((σ l i : ℤ) : ℝ))
-    (fun l i => Int.units_cast_sq _)
+    (fun l i => Int.cast_units_sq _)
   rw [h397, ← Real.exp_add]
   congr 1
   field_simp

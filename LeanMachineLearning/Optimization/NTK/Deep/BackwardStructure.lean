@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Deep.LayerSplit
-public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
 
 /-!
 # Structure of the Forward and Backward Passes under a Layer Substitution

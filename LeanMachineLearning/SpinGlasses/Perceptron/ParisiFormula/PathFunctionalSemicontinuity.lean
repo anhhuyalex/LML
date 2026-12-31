@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 
 /-!
 # Lower semicontinuity of the perceptron functional and existence of a minimizer
@@ -32,9 +34,13 @@ property (`SpinGlasses.IsPathContinuous`).
   over random activation functions.
 * `SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_ae_tendsto`: the functional is lower
   semicontinuous.
+* `SpinGlasses.IsPathContinuous.coe_isingParisiValue_eq_iInf`: the variational value is the infimum
+  over monotone paths.
 * `SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq`,
   `SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue`,
   `SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue`: a minimizer exists.
+* `SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt`: step paths with values less than
+  `1` are enough for the infimum, with the conjugate of any functional in place of the entropy.
 * `SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_tendsto_overlapLaw`: lower semicontinuity in
   the overlap law.
 -/
@@ -45,77 +51,9 @@ open MeasureTheory ProbabilityTheory Filter Topology Set Asymptotics
 
 namespace SpinGlasses
 
-/-- Bounded monotone paths that converge almost everywhere converge in the mean. -/
-theorem tendsto_integral_abs_sub_of_ae_tendsto {T : ℝ} {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}
-    (hq : ∀ n, IsMonotonePath T (q n))
-    (hp : IsMonotonePath T p)
-    (hlim : ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, |q n u - p u|) atTop (𝓝 0) := by
-  simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  have h : Tendsto (fun n => ∫ u in Ioo (0 : ℝ) 1, |q n u - p u|) atTop
-      (𝓝 (∫ _ in Ioo (0 : ℝ) 1, (0 : ℝ))) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ => T) (fun n =>
-      ((hq n).aemeasurable.sub hp.aemeasurable).aestronglyMeasurable.norm) (integrable_const _)
-      (fun n => (ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-      (hlim.mono fun u hu => ?_)
-    · have h1 := (hq n).mem_Icc u hu
-      have h2 := hp.mem_Icc u hu
-      rw [Real.norm_eq_abs, abs_abs]
-      exact abs_le.2 ⟨by linarith [h1.1, h2.2], by linarith [h1.2, h2.1]⟩
-    · simpa using (hu.sub_const (p u)).abs
-  rwa [integral_zero] at h
-
-/-- A functional `V` of paths `(0, 1) → [0, T]` is **continuous along monotone paths** if
-`V (q n) → V p` whenever the monotone paths `q n` converge to the monotone path `p` almost
-everywhere. -/
-def IsPathContinuous (T : ℝ) (V : (ℝ → ℝ) → ℝ) : Prop :=
-  ∀ ⦃q : ℕ → ℝ → ℝ⦄ ⦃p : ℝ → ℝ⦄, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
-    (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
-      Tendsto (fun n => V (q n)) atTop (𝓝 (V p))
-
-theorem isPathContinuous_def (T : ℝ) (V : (ℝ → ℝ) → ℝ) : IsPathContinuous T V ↔
-    ∀ ⦃q : ℕ → ℝ → ℝ⦄ ⦃p : ℝ → ℝ⦄, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
-      (∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n u) atTop (𝓝 (p u))) →
-        Tendsto (fun n => V (q n)) atTop (𝓝 (V p)) := Iff.rfl
-
-/-- **The value of the recursion is continuous** along monotone paths, for every measurable function
-of linear growth. -/
-theorem isPathContinuous_monotonePathRecursion {f : ℝ → ℝ} (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (T : ℝ) :
-    IsPathContinuous T fun p => monotonePathRecursion f T p := by
-  refine fun q p hq hp hlim => Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_monotonePathRecursion_sub_lt hf hO T hε
-  filter_upwards [(tendsto_integral_abs_sub_of_ae_tendsto hq hp hlim).eventually_lt_const hδ]
-    with n hn
-  exact h hp (hq n) hn
-
-/-- **The mean value over random activation functions is continuous** along monotone paths, for
-uniformly bounded activation functions. -/
-theorem isPathContinuous_integral_monotonePathRecursion {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsFiniteMeasure ν] {f : Θ → ℝ → ℝ} (hf : Measurable (Function.uncurry f))
-    {C : ℝ} (hC : ∀ θ x, |f θ x| ≤ C) (T : ℝ) :
-    IsPathContinuous T fun p => ∫ θ, monotonePathRecursion (f θ) T p ∂ν := fun _ _ hq hp hlim =>
-  tendsto_integral_of_dominated_convergence (fun _ => C)
-    (fun n => (integrable_monotonePathRecursion_left hf hC (hq n)).aestronglyMeasurable)
-    (integrable_const C)
-    (fun n => ae_of_all _ fun θ => abs_monotonePathRecursion_le hf.of_uncurry_left (hC θ) (hq n))
-    (ae_of_all _ fun θ => isPathContinuous_monotonePathRecursion hf.of_uncurry_left
-      (isBigO_one_add_abs_of_forall_abs_le (hC θ)) T hq hp hlim)
-
 namespace IsPathContinuous
 
 variable {T : ℝ} {V : (ℝ → ℝ) → ℝ}
-
-/-- A constant multiple of a functional that is continuous along monotone paths. -/
-protected theorem const_mul (hV : IsPathContinuous T V) (a : ℝ) :
-    IsPathContinuous T fun p => a * V p :=
-  fun _ _ hq hp hlim => (hV hq hp hlim).const_mul a
-
-/-- The functional has the same value at monotone paths that are equal almost everywhere. -/
-theorem congr_ae (hV : IsPathContinuous T V) {p p' : ℝ → ℝ} (hp : IsMonotonePath T p)
-    (hp' : IsMonotonePath T p') (h : p =ᵐ[volume.restrict (Ioo 0 1)] p') : V p = V p' :=
-  tendsto_nhds_unique tendsto_const_nhds (hV (q := fun _ => p) (fun _ => hp) hp'
-    (h.mono fun u hu => by rw [hu]; exact tendsto_const_nhds))
 
 /-- **The functional `V(p) + S(p)` is lower semicontinuous** for the convergence almost everywhere
 of monotone paths, if `V` is continuous. -/
@@ -125,8 +63,9 @@ theorem add_isingEntropy_le_of_ae_tendsto (hV : IsPathContinuous T V) {q : ℕ �
     {c : ℕ → ℝ} {c' : ℝ} (hc : Tendsto c atTop (𝓝 c'))
     (h : ∀ᶠ n in atTop, (V (q n) : EReal) + isingEntropy (q n) ≤ c n) :
     (V p : EReal) + isingEntropy p ≤ c' := by
-  have h1 := isingEntropy_le_of_ae_tendsto hq hlim
-    (L := fun n => ((c n - V (q n) : ℝ) : EReal))
+  have h1 : isingEntropy p ≤ ((c' - V p : ℝ) : EReal) := stepPathConjugate_le_of_ae_tendsto
+    (Ln := fun _ => isingFieldFunctional) (fun _ => tendsto_const_nhds) hq hlim
+    (c := fun n => ((c n - V (q n) : ℝ) : EReal))
     ((continuous_coe_real_ereal.tendsto _).comp (hc.sub (hV hq hp hlim)))
     (h.mono fun n hn => by
       rw [EReal.coe_sub]
@@ -157,6 +96,28 @@ theorem exists_isMonotonePath_eq (hV : IsPathContinuous T V) {P : ℝ}
   simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop |>.const_add
     P
 
+/-- A functional that is continuous along monotone paths is bounded below on the monotone paths with
+values in `[0, T]`, because these paths are compact. -/
+theorem exists_forall_le (hV : IsPathContinuous T V) : ∃ c, ∀ p, IsMonotonePath T p → c ≤ V p := by
+  by_contra! h
+  choose q hq hlt using fun n : ℕ => h (-n)
+  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto hq
+  have h1 := hV (fun n => hq (φ n)) hp ((ae_restrict_mem measurableSet_Ioo).mono hlim)
+  exact not_tendsto_nhds_of_tendsto_atBot (tendsto_atBot_mono (fun n => (hlt (φ n)).le)
+    (tendsto_neg_atTop_atBot.comp (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop))) _ h1
+
+/-- **The variational value is the infimum over monotone paths,** for every functional `V` that is
+continuous along monotone paths. The function `W` has the values of `V` at the step paths. -/
+theorem coe_isingParisiValue_eq_iInf (hV : IsPathContinuous 1 V)
+    {W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (hW : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → V (stepPath k ζ q) = W k ζ q) :
+    (isingParisiValue W : EReal) =
+      ⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q), (V q : EReal) + isingEntropy q := by
+  obtain ⟨c, hc⟩ := hV.exists_forall_le
+  exact (coe_isingParisiValue fun k ζ q hq hq1 =>
+    (hc _ (hq.isMonotonePath hq1)).trans_eq (hW k ζ q hq hq1)).trans
+      (hV.iInf_isStepPath_eq_iInf_isMonotonePath isingFieldFunctional hW)
+
 end IsPathContinuous
 
 /-- **The variational problem of the Ising perceptron has a minimizer:** for every measurable
@@ -169,17 +130,15 @@ theorem exists_isMonotonePath_eq_perceptronParisiValue {f : ℝ → ℝ} (hf : M
   ((isPathContinuous_monotonePathRecursion hf hO 1).const_mul α).exists_isMonotonePath_eq
     ((iInf_isMonotonePath_eq hf hO α).trans (coe_perceptronParisiValue hf hO hα).symm)
 
-/-- **The variational problem for random activation functions has a minimizer,** if the activation
-functions are uniformly bounded and `α ≥ 0`. -/
-theorem exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*} [MeasurableSpace Θ]
-    {ν : Measure Θ} [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ}
-    (hf : Measurable (Function.uncurry f)) {C : ℝ} (hC : ∀ θ x, |f θ x| ≤ C) {α : ℝ}
-    (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
+/-- **The variational problem for random activation functions has a minimizer,** under the
+integrability conditions and for `α ≥ 0`. -/
+theorem IsIntegrableActivation.exists_isMonotonePath_eq_randomPerceptronParisiValue {Θ : Type*}
+    [MeasurableSpace Θ] {ν : Measure Θ} [SFinite ν] {f : Θ → ℝ → ℝ}
+    (h : IsIntegrableActivation ν f) {α : ℝ} (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α :=
-  ((isPathContinuous_integral_monotonePathRecursion hf hC 1).const_mul α).exists_isMonotonePath_eq
-    ((iInf_isMonotonePath_eq_random hf hC α).trans
-      ((IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hα).symm)
+  (h.isPathContinuous_integral_monotonePathRecursion.const_mul α).exists_isMonotonePath_eq
+    (h.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα).symm
 
 /-! ### The functional at the quantile path of an overlap law -/
 

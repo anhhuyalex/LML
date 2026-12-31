@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 
 /-!
 # The log-partition function along a Gaussian side channel
@@ -237,8 +243,7 @@ private theorem abs_sideEnergy_le (hwb : ∀ k x, |w k x| ≤ B)
     exacts [hwb k y, hvb j y]
   have hf (k : K ⊕ ι) (y : α) : |Sum.elim b (fun _ => √t) k * Sum.elim w v k y| ≤ A * B := by
     have h := abs_sum_elim_le (b := b) (ι := ι) ht k
-    rw [abs_mul]
-    exact mul_le_mul h (hub k y) (abs_nonneg _) ((abs_nonneg _).trans h)
+    exact abs_mul_le_mul_of_abs_le h (hub k y)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · rw [abs_mul]
@@ -353,9 +358,9 @@ private theorem abs_integral_sideTilt_le (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (t : ℝ) (p : α × (K ⊕ ι → ℝ)) {f : α → ℝ} {M : ℝ}
     (hf : ∀ x, |f x| ≤ M) : |∫ x, f x ∂ρ[ν, b, w, v, t, p]| ≤ M := by
   have := isProbabilityMeasure_sideTilt (ν := ν) (b := b) hw hv t p
-  have h := norm_integral_le_of_norm_le_const (μ := ρ[ν, b, w, v, t, p]) (f := f) (C := M)
+  have h := norm_integral_le_of_ae_norm_le (μ := ρ[ν, b, w, v, t, p]) (f := f) (C := M)
     (.of_forall fun x => by rw [Real.norm_eq_abs]; exact hf x)
-  rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+  rwa [Real.norm_eq_abs] at h
 
 private theorem sideVar_nonneg_and_le (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ)

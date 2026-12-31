@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.FixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.FinitePartition
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stationarity
 
 /-!
 # Large numbers of replicas: the maximizers tend to one

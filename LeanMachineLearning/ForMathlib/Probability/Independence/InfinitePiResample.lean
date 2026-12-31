@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Resampling a coordinate of a mixture of product measures
@@ -182,9 +183,7 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
       (fun ω σ y x => ?_)
       (.of_bound ((hH.mul hp).mul hl).aestronglyMeasurable (C * D ^ k * D) (ae_of_all _ hb))
     · have h2 := ih (H := fun w => H w * ∫ x, v (Fin.last k) w x ∂G w.1) (hH.mul hVm) (C := C * D)
-        (fun w => by
-          rw [norm_mul]
-          exact mul_le_mul (hC w) (hVb w) (norm_nonneg _) ((norm_nonneg _).trans (hC w)))
+        (fun w => norm_mul_le_of_le (hC w) (hVb w))
         (fun ω σ i y hi => by simp only [hHn ω σ i y hi, hvn _ ω σ i y hi])
         (v := fun i => v i.castSucc) (fun i => hv _) (fun i => hD _) fun i => hvn _
       simp only [Fin.prod_univ_castSucc, Fin.val_last, Fin.val_castSucc]

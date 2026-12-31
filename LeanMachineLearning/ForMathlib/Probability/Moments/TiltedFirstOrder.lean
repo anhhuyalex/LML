@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedComparison
 
 /-!
 # First order expansion of a tilted mean with a concentrating exponent
@@ -182,8 +184,7 @@ theorem abs_integral_tilted_sub_sub_le_of_integral_sq_le {u l O : Ω → ℝ} {a
     rw [show ∫ ω, D ω * l ω ∂μ + ∫ ω, D ω * r ω ∂μ - Z * ∫ ω, D ω * l ω ∂μ =
       ∫ ω, D ω * r ω ∂μ + (∫ ω, D ω * l ω ∂μ) * (1 - Z) by ring]
     refine (abs_add_le _ _).trans (add_le_add hDr ?_)
-    rw [abs_mul]
-    exact mul_le_mul hDl h3 (abs_nonneg _) (mul_nonneg ha hlam)
+    exact abs_mul_le_mul_of_abs_le hDl h3
   have h0 : 0 ≤ a * (ρ + lam * (lam + ρ)) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hZh h0]
 
@@ -258,14 +259,6 @@ theorem abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq {f : E → ℝ} {L :
   have hs : √ε * √ε = ε := mul_self_sqrt hε
   linear_combination 2 * a * ‖L‖ ^ 2 * hs
 
-omit [IsProbabilityMeasure μ] in
-/-- A probability measure tilted by a bounded-above exponent is dominated by the measure. -/
-private lemma tilted_le_smul {g : Ω → ℝ} {c : ℝ} (hg : ∀ᵐ ω ∂μ, g ω ≤ c) :
-    μ.tilted g ≤ ENNReal.ofReal (exp c / ∫ ω, exp (g ω) ∂μ) • μ := by
-  rw [Measure.tilted, ← withDensity_const]
-  refine withDensity_mono (hg.mono fun ω h => ENNReal.ofReal_le_ofReal ?_)
-  exact div_le_div_of_nonneg_right (exp_le_exp.2 h) (integral_nonneg fun _ => (exp_pos _).le)
-
 /-- **A tilted covariance to first order**: it is the covariance plus the third joint cumulant of
 the two observables with the linear score `L δ`, up to `O(ε)`. -/
 theorem abs_covariance_tilted_sub_sub_le {f : E → ℝ} {L : E →L[ℝ] ℝ} {δ : Ω → E}
@@ -304,7 +297,7 @@ theorem abs_covariance_tilted_sub_sub_le {f : E → ℝ} {L : E →L[ℝ] ℝ} {
       exact exp_le_exp.2 h)
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted hfi
   have hν2 : ∀ {O : Ω → ℝ}, MemLp O 2 μ → MemLp O 2 ν := fun hO =>
-    hO.of_measure_le_smul ENNReal.ofReal_ne_top (tilted_le_smul hfc)
+    hO.smul_measure_nnreal.mono_measure (tilted_le_smul hfc)
   set D₁ := fun ω => O₁ ω - ∫ x, O₁ x ∂μ with hD₁
   set D₂ := fun ω => O₂ ω - ∫ x, O₂ x ∂μ with hD₂
   have hD : ∀ {O : Ω → ℝ} {a : ℝ}, 0 ≤ a → MemLp O 2 μ →

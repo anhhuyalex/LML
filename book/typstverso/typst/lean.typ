@@ -17,7 +17,7 @@
 #let lean-discover = sys.inputs.at("lean-discover", default: "false") == "true"
 #let lean-data = if lean-discover {
   (schemaVersion: 1, declarations: (:), commands: (), inlineCommands: ())
-} else { json("lean.json") }
+} else { json(sys.inputs.at("lean-data", default: "lean.json")) }
 
 // LML: tokens store `t`, an index into the shared `tooltips` table (see build.py).
 #let lean-tooltip(part) = if "t" in part { lean-data.tooltips.at(part.t) } else { part.at("tooltip", default: "") }

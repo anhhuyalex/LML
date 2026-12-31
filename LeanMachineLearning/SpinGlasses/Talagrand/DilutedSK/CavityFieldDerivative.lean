@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.HypercubeAverageDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.HypercubeAverageDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The derivative of the cavity field in a cavity mean: Talagrand's Lemma 6.3.3

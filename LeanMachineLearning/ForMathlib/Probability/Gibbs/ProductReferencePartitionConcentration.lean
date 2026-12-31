@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductHalfspaceMassLowerTail
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
 /-!
 # Concentration of a truncated log-partition function over a product measure

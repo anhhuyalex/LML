@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SqrtSub
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Probability.Distributions.Gaussian.Fernique

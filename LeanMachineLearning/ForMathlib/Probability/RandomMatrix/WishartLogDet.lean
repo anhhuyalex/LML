@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import Mathlib.Combinatorics.Matroid.Init
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The determinant of a shifted Wishart matrix in the large dimension limit
@@ -34,12 +41,13 @@ The two limits agree up to the factor `-t/2`: `log det` is `O (1)`-concentrated,
 exchange of the logarithm and the expectation costs nothing at the scale `M`. The quenched limit
 follows from the weak convergence of the spectral measures to the Marchenko–Pastur law. The
 logarithm is not bounded, but it is small compared with `|x|`, and `𝔼 tr (X Xᵀ / N) = M`. So the
-general theorem `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul` applies.
+general theorem `MeasureTheory.tendsto_integral_norm_integral_sub_of_le_add_mul` applies.
 -/
 
 @[expose] public section
 
 open TauCeti.Probability
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 
 open MeasureTheory Filter Matrix Set
 open scoped Topology NNReal ComplexOrder
@@ -129,7 +137,7 @@ private theorem abs_log_integral_det_rpow_sub_le (hM : (0 : ℝ) < Fintype.card 
   have hx : 0 < N⁻¹ * M / c := div_pos (mul_pos (inv_pos.2 hN) hM) hc
   have hmap (G : (m × n → ℝ) → ℝ) : ∫ y, G y ∂(Measure.pi fun _ => gaussianReal 0 1) =
       ∫ x, G x.ofLp ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
-    rw [pi_gaussianReal_eq_map_stdGaussian]
+    rw [← measurePreserving_ofLp_stdGaussian.map_eq]
     exact (MeasurableEquiv.toLp 2 (m × n → ℝ)).symm.measurableEmbedding.integral_map G
   have key := (concaveOn_const (0 : ℝ) convex_univ
     ).log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian (f := f)
@@ -163,7 +171,7 @@ theorem exists_forall_abs_log_abs_add_le {c : ℝ} (hc : 0 < c) {ε : ℝ} (hε 
   exact abs_le.2 ⟨by linarith [neg_abs_le (Real.log c), abs_nonneg (Real.log ε)],
     by linarith [neg_abs_le (Real.log ε), abs_nonneg (Real.log c)]⟩
 
-variable {K : Type*} {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*}
+variable {K : Type*} {l : Filter K} {m n : K → Type*}
   [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
 
 /-- **The quenched limit in `L¹`**: for matrices `X` with independent standardised entries with four
@@ -226,13 +234,13 @@ theorem tendsto_integral_abs_log_det_wishart_sub
   refine ⟨fun k => ?_, ?_⟩
   · simpa only [hF] using integrable_integral_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) k
-  · have key := tendsto_integral_abs_integral_sub_of_le_add_mul hm hVm hVP hlog
+  · have key := tendsto_integral_norm_integral_sub_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) (fun x => abs_nonneg x) hρi hC
       fun g hg B hB => tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur h1 h2 h4 hκ
         hmom hα hN hratio hg hB
     rw [integral_congr_ae (g := fun x => Real.log (x + c))
       (hρ.mono fun x hx => by simp only [hx])] at key
-    simpa only [hF] using key
+    simpa only [hF, Real.norm_eq_abs] using key
 
 /-- **The quenched limit**: for matrices `X` with independent standardised entries with four
 moments, `N → ∞`, `M / N → α > 0` and `λ < 0`,
@@ -260,12 +268,8 @@ theorem tendsto_integral_log_det_wishart
       = ∫ x, Real.log (x + -lam) ∂marchenkoPastur α by
     rw [integral_log_add_marchenkoPastur hα (neg_pos.2 hlam) hq (by linear_combination -heq)]
     ring]
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) h)
-  rw [← integral_const_mul]
-  have h' := integral_sub (hi k) (integrable_const (∫ x, Real.log (x + -lam) ∂marchenkoPastur α))
-  rw [integral_const, probReal_univ, one_smul] at h'
-  rw [← h']
-  exact norm_integral_le_integral_norm _
+  simp only [← integral_const_mul]
+  exact tendsto_integral_of_tendsto_integral_norm_sub (.of_forall hi) h
 
 /-- **The annealed limit** (the replica symmetric value of Krzakala–Zdeborová, Exercise 3.1): for
 Gaussian matrices `X`, `N → ∞`, `M / N → α > 0`, `λ < 0` and every real `t`,
@@ -301,10 +305,7 @@ theorem tendsto_log_integral_det_rpow_wishart
   rw [hlim]
   have hNR : Tendsto (fun k => (Fintype.card (n k) : ℝ)) l atTop :=
     tendsto_natCast_atTop_atTop.comp hN
-  have hMR : Tendsto (fun k => (Fintype.card (m k) : ℝ)) l atTop := by
-    refine (hratio.pos_mul_atTop hα hNR).congr' ?_
-    filter_upwards [hNR.eventually_gt_atTop 0] with k hk
-    exact div_mul_cancel₀ _ hk.ne'
+  have hMR : Tendsto (fun k => (Fintype.card (m k) : ℝ)) l atTop := hNR.num hα hratio
   -- the error term
   set err : K → ℝ := fun k => (Fintype.card (m k) : ℝ)⁻¹ * Real.log (∫ y : m k × n k → ℝ,
       (c • (1 : Matrix (m k) (m k) ℝ) + (Fintype.card (n k) : ℝ)⁻¹ •

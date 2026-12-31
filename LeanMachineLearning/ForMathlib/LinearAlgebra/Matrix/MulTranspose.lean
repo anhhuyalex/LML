@@ -17,7 +17,8 @@ The entries of `M Γ Mᵀ` are the bilinear forms `Γ` evaluated on the rows of 
 row-wise form of the covariance propagation rule `Cov (M x) = M Cov (x) Mᵀ`. For a Gram matrix
 `B = K Kᵀ`, Cauchy–Schwarz bounds the squared Frobenius norm by the squared trace. The same
 argument bounds scaled cross-Gram matrices (`sum_sq_const_mul_sum_mul_le`) and bilinear forms by
-the Frobenius norm of their matrix (`abs_sum_sum_mul_mul_le`).
+the Frobenius norm of their matrix (`abs_sum_sum_mul_mul_le`). The file also has an orthogonal
+matrix that mixes two given coordinates (`exists_mul_transpose_eq_one_mulVec_pair`).
 -/
 
 @[expose] public section
@@ -149,5 +150,38 @@ theorem mulVec_dotProduct_mulVec_of_transpose_mul_self {p n : Type*} [Fintype p]
 theorem mulVec_dotProduct_mulVec_self {p n : Type*} [Fintype p] [Fintype n] (A : Matrix p n R)
     (x : n → R) : (A *ᵥ x) ⬝ᵥ (A *ᵥ x) = x ⬝ᵥ ((Aᵀ * A) *ᵥ x) :=
   mulVec_dotProduct_mulVec A x x
+
+/-- **An orthogonal matrix that mixes two coordinates.** If `c² + s² = 1` and `a ≠ b`, there is a
+symmetric reflection matrix that maps the coordinates `(y a, y b)` to
+`(c y a + s y b, s y a - c y b)` and keeps all other coordinates. -/
+theorem exists_mul_transpose_eq_one_mulVec_pair {κ R : Type*} [Fintype κ]
+    [DecidableEq κ] [CommRing R] {a b : κ} (hab : a ≠ b) {c s : R} (h : c ^ 2 + s ^ 2 = 1) :
+    ∃ A : Matrix κ κ R, A * Aᵀ = 1 ∧ (∀ y, (A *ᵥ y) a = c * y a + s * y b) ∧
+      ∀ y, (A *ᵥ y) b = s * y a - c * y b := by
+  let f : κ → κ → R := fun i => if i = a then c • Pi.single a 1 + s • Pi.single b 1 else
+    if i = b then s • Pi.single a 1 - c • Pi.single b 1 else Pi.single i 1
+  have fa : f a = c • Pi.single a 1 + s • Pi.single b 1 := by simp [f]
+  have fb : f b = s • Pi.single a 1 - c • Pi.single b 1 := by simp [f, hab.symm]
+  have fi {i : κ} (ha : i ≠ a) (hb : i ≠ b) : f i = Pi.single i 1 := by simp [f, ha, hb]
+  refine ⟨.of f, ?_, fun y => ?_, fun y => ?_⟩
+  · ext i j
+    refine Eq.trans (b := f i ⬝ᵥ f j) rfl ?_
+    rw [Matrix.one_apply]
+    have hi : i = a ∨ i = b ∨ i ≠ a ∧ i ≠ b := by tauto
+    have hj : j = a ∨ j = b ∨ j ≠ a ∧ j ≠ b := by tauto
+    rcases hi with rfl | rfl | ⟨ha, hb⟩ <;> rcases hj with rfl | rfl | ⟨ha', hb'⟩
+    · simpa [fa, hab, hab.symm, sq] using h
+    · simp [fa, fb, hab, hab.symm, mul_comm]
+    · simp [fa, fi ha' hb', ha', hb', ha'.symm]
+    · simp [fa, fb, hab, hab.symm, mul_comm]
+    · simpa [fb, hab, hab.symm, sq, add_comm] using h
+    · simp [fb, fi ha' hb', ha', hb', hb'.symm]
+    · simp [fa, fi ha hb, ha, hb]
+    · simp [fb, fi ha hb, ha, hb]
+    · simp [fi ha hb, fi ha' hb', Pi.single_apply, eq_comm]
+  · refine Eq.trans (b := f a ⬝ᵥ y) rfl ?_
+    simp [fa, add_dotProduct]
+  · refine Eq.trans (b := f b ⬝ᵥ y) rfl ?_
+    simp [fb, sub_dotProduct]
 
 end Matrix

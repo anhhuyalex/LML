@@ -8,26 +8,52 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# The integral of a function of an indicator
+# The integral of a function with two values
 
-The function `A.indicator (fun _ => t)` has the two values `0` and `t`. So the integral of
-`g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`.
+Let `f` be equal to `x` on `A` and to `y` outside `A`. Then `∫ f = μ A • x + μ Aᶜ • y`. For an
+indicator, the integral of `g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`. The integral
+of `g` against the indicator of one point `i` is `μ {i} • g i`.
 -/
 
-@[expose] public section
+public section
+
+/-- The indicator function of a set is bounded by `1`. -/
+theorem Set.abs_indicator_one_le_one {X R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (A : Set X) (x : X) : |A.indicator (1 : X → R) x| ≤ 1 := by
+  by_cases hx : x ∈ A <;> simp [hx]
 
 namespace MeasureTheory
 
+variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [CompleteSpace E] {μ : Measure X} [IsFiniteMeasure μ] {A : Set X}
+
+/-- The integral of a function with two values. -/
+theorem integral_piecewise_const [∀ x, Decidable (x ∈ A)] (hA : MeasurableSet A) (x y : E) :
+    ∫ ω, A.piecewise (fun _ => x) (fun _ => y) ω ∂μ = μ.real A • x + μ.real Aᶜ • y := by
+  rw [integral_piecewise hA (integrable_const x).integrableOn (integrable_const y).integrableOn,
+    setIntegral_const, setIntegral_const]
+
 /-- The integral of a function of an indicator with a constant value. -/
-theorem integral_comp_indicator_const {X Y E : Type*} [MeasurableSpace X] [Zero Y]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} [IsFiniteMeasure μ]
-    {A : Set X} (hA : MeasurableSet A) (g : Y → E) (t : Y) :
-    ∫ x, g (A.indicator (fun _ => t) x) ∂μ = μ.real Aᶜ • g 0 + μ.real A • g t := by
-  have h : ∀ x, g (A.indicator (fun _ => t) x) =
-      Aᶜ.indicator (fun _ => g 0) x + A.indicator (fun _ => g t) x := fun x => by
-    by_cases hx : x ∈ A <;> simp [hx]
-  simp only [h]
-  rw [integral_add ((integrable_const _).indicator hA.compl) ((integrable_const _).indicator hA),
-    integral_indicator_const _ hA.compl, integral_indicator_const _ hA]
+theorem integral_comp_indicator_const {Y : Type*} [Zero Y] (hA : MeasurableSet A) (g : Y → E)
+    (t : Y) : ∫ x, g (A.indicator (fun _ => t) x) ∂μ = μ.real Aᶜ • g 0 + μ.real A • g t := by
+  classical
+  rw [add_comm, ← integral_piecewise_const hA]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  by_cases hx : x ∈ A <;> simp [hx]
+
+omit [IsFiniteMeasure μ] in
+variable (μ) in
+/-- The integral of a function against the indicator of one point. -/
+theorem integral_indicator_singleton_smul [MeasurableSingletonClass X] (i : X) (g : X → E) :
+    ∫ x, ({i} : Set X).indicator (1 : X → ℝ) x • g x ∂μ = μ.real {i} • g i := by
+  simp only [← Set.indicator_smul_left, Pi.one_apply, one_smul]
+  rw [integral_indicator (measurableSet_singleton i), integral_singleton]
+
+omit [IsFiniteMeasure μ] in
+variable (μ) in
+/-- The integral of a real function against the indicator of one point. -/
+theorem integral_indicator_singleton_mul [MeasurableSingletonClass X] (i : X) (g : X → ℝ) :
+    ∫ x, ({i} : Set X).indicator (1 : X → ℝ) x * g x ∂μ = μ.real {i} * g i :=
+  integral_indicator_singleton_smul μ i g
 
 end MeasureTheory

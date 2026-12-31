@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!

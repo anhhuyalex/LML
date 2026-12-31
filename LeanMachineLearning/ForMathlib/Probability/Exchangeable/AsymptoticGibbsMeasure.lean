@@ -5,11 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakov
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
 # The asymptotic Gibbs measure of a sequence of random measures (Panchenko §1.3 and §1.5)

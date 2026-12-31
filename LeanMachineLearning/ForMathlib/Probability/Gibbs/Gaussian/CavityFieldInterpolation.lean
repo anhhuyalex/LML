@@ -5,8 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Interpolation between two new Gaussian fields
@@ -345,7 +359,7 @@ private theorem integrable_integral_mul_covariance_mul {κ : Type*} [Fintype κ]
     Integrable (fun p : Ω × (K₁ → ℝ) => ∫ a : κ → α × (K₂ → ℝ),
       f p.1 (fun r => (a (e r)).1) * C[a i, a j] * H p.2 a
         ∂(Measure.pi fun _ : κ => ν[x, y, p])) (P.prod γ[K₁]) := by
-  obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => X p.1 ⬝ᵥ X p.2 - Y p.1 ⬝ᵥ Y p.2
+  obtain ⟨M, hM⟩ := Finite.exists_le fun p : L × L ↦ |X p.1 ⬝ᵥ X p.2 - Y p.1 ⬝ᵥ Y p.2|
   have hπ₂ : Measurable fun p : (Ω × (K₁ → ℝ)) × (κ → α × (K₂ → ℝ)) =>
       (π (p.2 i).1, π (p.2 j).1) := (hπ.comp (by fun_prop)).prodMk (hπ.comp (by fun_prop))
   refine (integrable_and_abs_integral_integral_pi_tilted_prod_le P γ[K₁] μ γ[K₂] hE hEi hfi hfi₁

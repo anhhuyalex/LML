@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
 # The marginal density of one coordinate of a density on a product
@@ -160,7 +161,7 @@ theorem norm_marginalDensity_sub_eq {f f' : (L → α) → ℝ}
 section Param
 
 variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
-  [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
+  [SecondCountableTopology (Lp ℝ 1 η)]
 
 /-- **Measurability of the marginal density in a parameter.** -/
 theorem measurable_marginalDensity {F : Θ → (L → α) → ℝ}

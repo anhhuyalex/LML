@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
 
 /-!
 # Conditional Chebyshev Concentration with a Random Conditioning Covariance

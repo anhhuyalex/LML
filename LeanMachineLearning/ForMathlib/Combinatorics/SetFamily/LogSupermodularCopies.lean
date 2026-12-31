@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
+import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic

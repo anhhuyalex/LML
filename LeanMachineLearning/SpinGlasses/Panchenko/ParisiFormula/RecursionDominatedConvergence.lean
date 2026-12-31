@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
 
 /-!
 # Dominated convergence for the Parisi recursion
@@ -84,8 +88,7 @@ theorem tendsto_parisiRecursion_of_dominated {ι : Type*} {l : Filter ι} [l.IsC
       ((measurable_parisiRecursion (hF i) _ _ _).comp (by fun_prop)).aestronglyMeasurable)
       (fun _ => h1.abs.add h3.abs) h4' (.of_forall fun i => ?_) (.of_forall fun i => ?_) ?_ ?_
     · filter_upwards [hbd (hF i) (hhF i) (hFg i)] with y hy
-      exact (abs_le_max_abs_abs hy.1 hy.2).trans (max_le_add_of_nonneg (abs_nonneg _)
-        (abs_nonneg _))
+      exact abs_le_abs_add_abs_of_le_of_le hy.1 hy.2
     · filter_upwards [hbd (hF i) (hhF i) (hFg i)] with y hy
       exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hy.2 h0.1)
     · refine h4'.mono' (((measurable_parisiRecursion hf _ _ _).comp

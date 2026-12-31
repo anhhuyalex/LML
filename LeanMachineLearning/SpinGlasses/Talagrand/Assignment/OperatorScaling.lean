@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
@@ -19,6 +19,10 @@ import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # Operator scaling estimates for the assignment problem (Talagrand, Section 7.6)
@@ -366,7 +370,7 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   have hDm : Measurable D :=
     (measurable_const.mul measurable_id).neg.exp.sub (measurable_const.mul measurable_id).neg.exp
   have hbox : ∀ᵐ x ∂P, ∀ l : ι, x l ∈ Icc (0 : ℝ) 1 :=
-    Measure.ae_forall_pi_of_ae _ (ae_restrict_mem measurableSet_Icc)
+    Measure.ae_pi_of_ae fun _ => ae_restrict_mem measurableSet_Icc
   have hD_box : ∀ᵐ t ∂unifLaw, D t ∈ Icc (0 : ℝ) 1 :=
     (ae_restrict_mem measurableSet_Icc).mono fun t ht => by
       refine ⟨sub_nonneg.2 (exp_le_exp.2 (by nlinarith [ht.1])), ?_⟩
@@ -403,14 +407,6 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   have hd_sq : (∫ t, D t ∂unifLaw) ^ 2 ≤ d ^ 2 := pow_le_pow_left₀ hED_nn hED_le 2
   gcongr
 
-/-- `1 / (x² y²)` is at most the mean of `x⁻⁴` and `y⁻⁴`. -/
-private theorem inv_sq_mul_sq_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    (x ^ 2 * y ^ 2)⁻¹ ≤ (x ^ (-4 : ℝ) + y ^ (-4 : ℝ)) / 2 := by
-  have h : ∀ {z : ℝ}, 0 < z → z ^ (-4 : ℝ) = (z ^ 2)⁻¹ ^ 2 := fun {z} hz => by
-    rw [rpow_neg hz.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
-  rw [h hx, h hy, mul_inv]
-  nlinarith [sq_nonneg ((x ^ 2)⁻¹ - (y ^ 2)⁻¹)]
-
 /-- `(∑ (uₗ - u'ₗ) aₗ)² ≤ |ι|²` when all the numbers lie in `[0, 1]`. -/
 private theorem sq_sum_sub_mul_le_card_sq {ι : Type*} [Fintype ι] {u u' a : ι → ℝ} (hu0 : 0 ≤ u)
     (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1) (ha : ∀ l, a l ∈ Icc (0 : ℝ) 1) :
@@ -438,8 +434,9 @@ private theorem integrable_sq_sum_sub_mul_div {ι : Type*} [Fintype ι] {Q : Mea
     (by fun_prop : Measurable _).aestronglyMeasurable ?_
   filter_upwards [hbox, hpos, hpos'] with a ha h1 h2
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_eq_mul_inv]
-  refine (mul_le_mul (sq_sum_sub_mul_le_card_sq hu0 hu1 hu0' hu1' ha) (inv_sq_mul_sq_le h1 h2)
-    (by positivity) (by positivity)).trans_eq ?_
+  refine (mul_le_mul (sq_sum_sub_mul_le_card_sq hu0 hu1 hu0' hu1' ha)
+    (inv_sq_mul_sq_le_half_add_rpow_neg_four h1 h2 le_rfl le_rfl) (by positivity)
+    (by positivity)).trans_eq ?_
   simp only [Pi.add_apply]; ring
 
 /-- **Term II of Proposition 7.6.7:** applying the three-term Proposition 7.4.5 bound
@@ -479,7 +476,7 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
       (measurePreserving_exp_neg_mul_pi ι γ).lintegral_comp
         (by fun_prop : Measurable g).ennreal_ofReal,
     ← ofReal_integral_eq_lintegral_ofReal (integrable_sq_sum_sub_mul_div hu0 hu1 hu0' hu1'
-      (Measure.ae_forall_pi_of_ae _ h01) hpu hpu' hiu hiu')
+      (Measure.ae_pi_of_ae fun _ => h01) hpu hpu' hiu hiu')
       (Filter.Eventually.of_forall fun a => by positivity)]
   refine ENNReal.ofReal_le_ofReal ((integral_sq_div_sq_mul_sq_le (ι := ι) h01
     (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) hθ hlap
@@ -563,7 +560,7 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
         2 * ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) +
         2 * ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
           (S x ^ 2 * Stilde x ^ 2)) := by
-    filter_upwards [Measure.ae_forall_pi_of_ae (ι := ι) _ (ae_restrict_mem measurableSet_Icc),
+    filter_upwards [Measure.ae_pi_of_ae (ι := ι) fun _ => ae_restrict_mem measurableSet_Icc,
       hpos u hu0 hu1 hs, hpos u' hu0' hu1' hs'] with x hx hS0 hSt0
     have hexp : ∀ l, exp (-(γ * x l)) ≤ exp (-(γ' * x l)) := fun l =>
       exp_le_exp.2 (by nlinarith [(hx l).1])

@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
+import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
 public import TauCeti.Probability.Distributions.Chi.Gaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The first gradient step for a multi-index target

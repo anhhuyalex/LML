@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
 public import Mathlib.MeasureTheory.Integral.Prod
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
@@ -13,6 +15,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecouplin
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
 /-!
 # Averages of Lipschitz functions of random variables
@@ -283,17 +286,16 @@ theorem integral_sq_average_comp_sub_eq {Ω Λ α V : Type*} [MeasurableSpace Ω
     (hf.comp (hY.comp ((hW.comp measurable_fst).prodMk
       measurable_snd))).stronglyMeasurable.integral_prod_right'.measurable
   have hBC : ∀ ω, |∫ c, f (Y (W ω) c) ∂Q| ≤ C := fun ω => by
-    have h := norm_integral_le_of_norm_le_const (μ := Q) (f := fun c => f (Y (W ω) c)) (C := C)
+    have h := norm_integral_le_of_ae_norm_le (μ := Q) (f := fun c => f (Y (W ω) c)) (C := C)
       (Eventually.of_forall fun _ => hC _)
-    rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+    rwa [Real.norm_eq_abs] at h
   have hbd : ∀ j ω, |f (U ω j) - ∫ c, f (Y (W ω) c) ∂Q| ≤ C + C := fun j ω =>
     (abs_sub _ _).trans (add_le_add (hC _) (hBC ω))
   refine integral_sq_average_sub_eq_of_exchangeable hj₁ hj₂ hne (fun j _ j' _ =>
     Integrable.of_bound (((hf.comp (hU j)).sub hBm).mul
       ((hf.comp (hU j')).sub hBm)).aestronglyMeasurable ((C + C) * (C + C))
       (Eventually.of_forall fun ω => ?_)) fun σ hσ => ?_
-  · rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul (hbd j ω) (hbd j' ω) (abs_nonneg _) ((abs_nonneg _).trans (hbd j ω))
+  · exact abs_mul_le_mul_of_abs_le (hbd j ω) (hbd j' ω)
   · obtain ⟨Φ, hΦ, h⟩ := hsymm σ hσ
     exact ⟨Φ, hΦ, fun ω => ⟨by rw [(h ω).1], fun j hj => by rw [(h ω).2 j hj]⟩⟩
 

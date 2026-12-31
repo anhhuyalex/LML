@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.HypergeometricLimit
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.HypergeometricLimit
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Data.Finset.Powerset
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
+import Mathlib.Data.Nat.Choose.Cast
 
 /-!
 # The random graph with a given number of edges, and the end of a random edge

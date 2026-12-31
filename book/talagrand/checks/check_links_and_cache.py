@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import verify_links
 
@@ -81,6 +82,81 @@ class CacheChecks(unittest.TestCase):
             first = build.config_snapshot(project)
             (project / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n")  # same content, new mtime
             self.assertEqual(build.config_snapshot(project), first)
+
+
+class PageStampChecks(unittest.TestCase):
+    """A page is kept only while everything it was made from is unchanged."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        for name in ("doc", "library", "templates"):
+            (self.root / name).mkdir()
+        (self.root / "lean-toolchain").write_text("x")
+        (self.root / "templates/book.html").write_text("template")
+        self.entry = self.root / "doc/s01.typ"
+        self.entry.write_text("text")
+        self.requests = [{"kind": "command", "source": "#check a", "module": None}]
+        self.write_page(self.builder("result"))
+
+    def builder(self, result, unrelated="x"):
+        builder = build.Builder(self.root, self.root / "doc", None, ["Some"], False, "html",
+                                self.root / "library", self.root / "templates", "book", prebuilt=True)
+        command = lambda name, text: {"source": "#check " + name, "module": None, "messages": [], "lines": [[text]]}
+        builder.data["inlineCommands"] = [command("a", result), command("b", unrelated)]
+        builder.split_data(self.entry, self.requests)
+        builder.tools = "tools" if not hasattr(self, "tools") else self.tools
+        return builder
+
+    def write_page(self, builder):
+        builder.output.mkdir(exist_ok=True)
+        (builder.output / "s01.html").write_text("page")
+        builder.write_stamp(self.entry, [self.entry, builder.entry_data[self.entry]])
+
+    def test_unchanged_page_is_kept_even_if_other_results_change(self):
+        self.assertTrue(self.builder("result", unrelated="y").is_current(self.entry))
+
+    def test_changed_lean_result_is_noticed(self):
+        self.assertFalse(self.builder("other result").is_current(self.entry))
+
+    def test_changed_source_tools_or_page_is_noticed(self):
+        self.entry.write_text("new text")
+        self.assertFalse(self.builder("result").is_current(self.entry))
+        self.entry.write_text("text")
+        self.assertTrue(self.builder("result").is_current(self.entry))
+        self.tools = "other tools"
+        self.assertFalse(self.builder("result").is_current(self.entry))
+        del self.tools
+        (self.root / "doc/build/s01.html").write_text("damaged")
+        self.assertFalse(self.builder("result").is_current(self.entry))
+
+    def test_tools_digest_covers_the_templates(self):
+        first, second = self.builder("result"), self.builder("result")
+        first.tools = second.tools = None
+        with mock.patch.object(build, "run", return_value="typst"):
+            before = first.toolchain_digest()
+            (self.root / "templates/book.html").write_text("new template")
+            self.assertNotEqual(second.toolchain_digest(), before)
+
+
+class ParallelExtraction(unittest.TestCase):
+    def test_results_keep_the_order_of_the_requests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            builder = build.Builder(Path(tmp), Path(tmp), None, ["Some"], False, "html", Path(tmp),
+                                    Path(tmp), "book", prebuilt=True, jobs=4)
+            builder.prepare = lambda modules=(): None
+            calls = []
+
+            def bridge(arguments, value):
+                calls.append(len(value["commands"]))
+                return [{"module": c["module"], "source": c["source"], "fragments": [], "messages": []}
+                        for c in value["commands"]]
+            builder.bridge = bridge
+            sources = [f"#check n{i}" for i in range(1001)]
+            builder.ensure_requests([{"kind": "command", "source": s, "module": None} for s in sources])
+            self.assertEqual([c["source"] for c in builder.data["inlineCommands"]], sources)
+            self.assertEqual(len(calls), build.EXTRACTION_JOBS)
 
 
 if __name__ == "__main__":

@@ -5,13 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 
 /-!
 # The mean and the third moment of one coordinate under a concave energy
@@ -376,7 +382,7 @@ theorem exists_integral_abs_apply_pow_three_tilted_pi_le {v : ℝ≥0} (hv : v �
   have hT : MeasurePreserving (fun q : ℝ × (I → ℝ) => Function.update q.2 i q.1)
       ((gaussianReal m v).prod (Measure.pi μ)) (Measure.pi μ) := by
     rw [← hi]
-    exact (measurePreserving_update_pi μ i).comp Measure.measurePreserving_swap
+    exact (TauCeti.measurePreserving_update_prod_pi μ i).comp Measure.measurePreserving_swap
   have hE : Measurable fun σ : I → ℝ => ∑ p, u p (a p ⬝ᵥ σ) := by
     simp only [dotProduct]; fun_prop
   have hconc : ConcaveOn ℝ univ fun q : ℝ × (I → ℝ) =>

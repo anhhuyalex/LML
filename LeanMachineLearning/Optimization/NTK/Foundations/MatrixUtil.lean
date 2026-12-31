@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 
 /-!
@@ -172,13 +172,6 @@ theorem mulVec_frobenius_norm_le {m n : Type*} [Fintype m] [Fintype n] (M : Matr
 lemma inv_natCast_mul_dotProduct_self_nonneg {ι : Type*} [Fintype ι] (n : ℕ) (x : ι → ℝ) :
     0 ≤ (n : ℝ)⁻¹ * (x ⬝ᵥ x) :=
   mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg n)) (dotProduct_self_star_nonneg x)
-
-/-- The real inner product on `EuclideanSpace ℝ ι` is the dot product of the underlying functions.
-Not a simp lemma: it would rewrite every real inner product on `EuclideanSpace`. -/
-lemma real_inner_eq_dotProduct {ι : Type*} [Fintype ι] (u v : EuclideanSpace ℝ ι) :
-    ⟪u, v⟫ = u.ofLp ⬝ᵥ v.ofLp := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-  simp
 
 /-! ### Matrices as continuous linear maps between Euclidean spaces -/
 

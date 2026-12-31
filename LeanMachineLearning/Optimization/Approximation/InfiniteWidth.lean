@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.Basic
+import LeanMachineLearning.Optimization.Approximation.Basic
 public import Mathlib.Algebra.Order.Module.Field
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Tactic.Measurability

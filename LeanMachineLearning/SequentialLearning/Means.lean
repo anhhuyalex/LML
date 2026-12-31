@@ -6,8 +6,10 @@ Authors: Rémy Degenne
 module
 
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # The means of the feedback distribution

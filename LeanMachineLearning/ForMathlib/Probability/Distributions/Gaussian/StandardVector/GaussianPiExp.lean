@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Exponential and hyperbolic moments of linear forms in independent standard Gaussians
@@ -36,6 +38,7 @@ Both come with their integrability statements.  The one-dimensional case is
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped BigOperators NNReal
 
 namespace ProbabilityTheory
@@ -88,7 +91,7 @@ private theorem sum_mul_eq_inner_toLp {E : Type*} [Fintype E] (c g : E → ℝ) 
 theorem integrable_exp_sum_mul_gaussianReal {E : Type*} [Fintype E] (c : E → ℝ) :
     Integrable (fun g : E → ℝ => Real.exp (∑ e, c e * g e))
       (Measure.pi fun _ : E => gaussianReal 0 1) := by
-  rw [pi_gaussianReal_eq_map_stdGaussian]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq]
   have hm : Measurable fun g : E → ℝ => Real.exp (∑ e, c e * g e) := by fun_prop
   refine (integrable_map_measure hm.aestronglyMeasurable (by fun_prop)).2 ?_
   simp only [Function.comp_def, sum_mul_eq_inner_toLp c, WithLp.toLp_ofLp]
@@ -100,7 +103,8 @@ theorem integral_exp_sum_mul_gaussianReal {E : Type*} [Fintype E] (c : E → ℝ
       ∂(Measure.pi fun _ : E => gaussianReal 0 1) =
     Real.exp (∑ e, c e ^ 2 / 2) := by
   have hm : Measurable fun g : E → ℝ => Real.exp (∑ e, c e * g e) := by fun_prop
-  rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) hm.aestronglyMeasurable]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq,
+    integral_map (by fun_prop) hm.aestronglyMeasurable]
   simp only [sum_mul_eq_inner_toLp c, WithLp.toLp_ofLp]
   rw [integral_exp_inner_stdGaussian, EuclideanSpace.real_norm_sq_eq, Finset.sum_div]
 

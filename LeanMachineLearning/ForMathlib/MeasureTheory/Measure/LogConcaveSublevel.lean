@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.LogConcave
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import Mathlib.Analysis.Convex.Slope
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -20,8 +21,6 @@ example of a convex set intersected with the ball of squared radius `r`.
 
 ## Main results
 
-* `TauCeti.LogConcave.concaveOn_log_toReal`: the logarithm of a log-concave function is concave on
-  a convex set where the function is neither `0` nor `∞`.
 * `ConvexOn.logConcave_measure_sublevel_prodMk`: the joint statement.
 * `ConvexOn.concaveOn_log_measureReal_sublevel`: the logarithm of the measure of the sublevel
   sets of a convex function is concave in the level.
@@ -34,20 +33,6 @@ public section
 
 open MeasureTheory Set
 open scoped ENNReal
-
-/-- The logarithm of a log-concave function is concave on every convex set where the function is
-neither `0` nor `∞`. -/
-theorem TauCeti.LogConcave.concaveOn_log_toReal {E : Type*} [AddCommMonoid E] [Module ℝ E]
-    {f : E → ℝ≥0∞} (hf : TauCeti.LogConcave f) {s : Set E} (hs : Convex ℝ s)
-    (h0 : ∀ x ∈ s, f x ≠ 0) (htop : ∀ x ∈ s, f x ≠ ∞) :
-    ConcaveOn ℝ s fun x => Real.log (f x).toReal := by
-  refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
-  have hx0 := ENNReal.toReal_pos (h0 x hx) (htop x hx)
-  have hy0 := ENNReal.toReal_pos (h0 y hy) (htop y hy)
-  have h := ENNReal.toReal_mono (htop _ (hs hx hy ha hb hab)) (hf.rpow_mul_rpow_le ha hb hab)
-  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h
-  have h1 := Real.log_le_log (by positivity) h
-  rwa [Real.log_mul (by positivity) (by positivity), Real.log_rpow hx0, Real.log_rpow hy0] at h1
 
 variable {E F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] [MeasurableSpace F]
   [AddCommGroup F] [Module ℝ F] {ν : Measure F}

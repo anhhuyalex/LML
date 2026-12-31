@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Definitions
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+import LeanMachineLearning.Optimization.Lasso.Definitions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+public import LeanMachineLearning.Optimization.Lasso.Dynamic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
+import LeanMachineLearning.Optimization.Lasso.LCP
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 
 /-!
 # The mirror flow of the positive network in rescaled time

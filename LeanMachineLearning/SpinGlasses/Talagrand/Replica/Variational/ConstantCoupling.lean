@@ -5,7 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Coordinates
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Coordinates
+public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Structure
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Constant couplings (Talagrand, the end of the proof of Theorem 1.13.1)

@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import Mathlib.Data.Nat.Choose.Bounds
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Sym.Card
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # Sparse random graphs are locally tree-like

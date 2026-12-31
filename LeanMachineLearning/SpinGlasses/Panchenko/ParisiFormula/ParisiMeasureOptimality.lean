@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
 import Mathlib.Order.Monotone.Extension
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 
 /-!
 # The first-order condition for the Parisi measure
@@ -312,7 +315,7 @@ theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
     integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ₁ μ₂
   have hb (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :
       |∫ x, parisiPotential f Cz Cy μ₁ x ∂μ₂| ≤ M + D ^ 2 * Cz 1 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := μ₂)
+    exact norm_integral_le_of_ae_norm_le (μ := μ₂)
       (f := fun x : Icc (0 : ℝ) 1 => parisiPotential f Cz Cy μ₁ x) (ae_of_all _
       (abs_parisiPotential_le hzm hz0 hf hD hf' hD₂ hM μ₁))
   have hs (μ₁ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] :
@@ -356,9 +359,9 @@ theorem ae_parisiPotential_eq_of_forall_le {μ : Measure (Icc (0 : ℝ) 1)} [IsP
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν) :
     ∀ᵐ x : Icc (0 : ℝ) 1 ∂μ,
       parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ :=
-  ae_eq_integral_of_forall_integral_le (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy
-    μ μ) fun x => (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x
-      x.property
+  ae_eq_integral_of_ae_integral_le (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ μ)
+    (.of_forall fun x =>
+      (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x x.property)
 
 /-- **The support of the minimizer consists of minimum points of its potential.** Here `Cz` is
 continuous, so the potential is continuous. -/

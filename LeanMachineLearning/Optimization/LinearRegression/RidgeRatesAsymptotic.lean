@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
+import Mathlib.Analysis.PSeries
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Excess risk rates of kernel and random features ridge regression

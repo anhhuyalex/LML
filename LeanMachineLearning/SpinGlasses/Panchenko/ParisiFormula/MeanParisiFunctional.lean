@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # The mean Parisi functional for a random terminal function
@@ -79,7 +83,7 @@ theorem exists_forall_abs_parisiFunctionalOfLaw_le (K : ℝ≥0) (hzm : Monotone
   refine ⟨B + M, fun {g} hg μ => ?_⟩
   have h1 := hB hg ((isMonotonePath_quantile (μ : Measure (Icc (0 : ℝ) 1))).comp_monotoneOn hzm hz0)
   have h2 : |∫ x : Icc (0 : ℝ) 1, Cy x ∂(μ : Measure (Icc (0 : ℝ) 1))| ≤ M := by
-    simpa using norm_integral_le_of_norm_le_const (μ := (μ : Measure (Icc (0 : ℝ) 1)))
+    exact norm_integral_le_of_ae_norm_le (μ := (μ : Measure (Icc (0 : ℝ) 1)))
       (f := fun x : Icc (0 : ℝ) 1 => Cy x) (ae_of_all _ fun x => hM x x.property)
   have h3 := hM 1 (right_mem_Icc.2 zero_le_one)
   rw [Real.norm_eq_abs] at h3
@@ -98,7 +102,8 @@ theorem integrable_parisiFunctionalOfLaw_left (hf : ∀ θ, LipschitzWith K (f �
     Integrable (fun θ => parisiFunctionalOfLaw (f θ) Cz Cy μ) ν := by
   obtain ⟨B, hB⟩ := exists_forall_abs_parisiFunctionalOfLaw_le (Cy := Cy) K hzm hz0 hCy
   refine (h0.abs.add (integrable_const B)).mono' ?_ (ae_of_all _ fun θ => hB (hf θ) ⟨μ, ‹_›⟩)
-  exact (aestronglyMeasurable_monotonePathRecursion_left hm (fun θ => (hf θ).isBigO_one_add_abs)
+  exact (aestronglyMeasurable_monotonePathRecursion_left hm
+    (ae_of_all _ fun θ => (hf θ).isBigO_one_add_abs)
     ((isMonotonePath_quantile μ).comp_monotoneOn hzm hz0)).sub aestronglyMeasurable_const
 
 /-- **The mean Parisi functional is continuous** in the order parameter. -/

@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 
 /-!
 # Legendre duality and the convex envelope for the Curie--Weiss rate function

@@ -5,7 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.FiniteHorizon
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.FiniteHorizon
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.InitializationEvents
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
 
 /-!
 # Training limits of the two-layer network: the train-test cross-kernel

@@ -297,7 +297,7 @@ NeuralNetwork.DeepLinear.exists_forall_measureReal_le_abs_eval_le_iff}
 Let $\sigma$ be positively homogeneous, $d$ the depth and $y_j$ an output coordinate. There is $K>0$
 such that for all $\rho\ge0$
 \[
- \mathbb P(|y_j|\ge\rho)\le2\Big(\sum_{\ell<d}n_\ell+1\Big)\exp\Big(-\frac12(\rho/K)^{2/d}\Big).
+ \mathbb P(|y_j|\ge\rho)\le\Big(\sum_{\ell<d}n_\ell+1\Big)\exp\Big(-\frac12(\rho/K)^{2/d}\Big).
 \]
 If moreover $\sigma\ne0$, $x\ne0$, $C_W\ne0$ and all hidden widths are positive, there are $A>0$
 and $B$ with $\mathbb P(|y_j|\ge\rho)\ge Ae^{-B\rho^{2/d}}$. Consequently, for $\theta>0$, a bound
@@ -837,14 +837,13 @@ $\pm\infty$, which vanish, and its derivative integrates to zero.
 
 \begin{lemma}[Stein's identity for locally Lipschitz functions]
 \label{lem:zv:steinLocallyLipschitz}
-\lean{LocallyLipschitz.ae_differentiableAt_real,
-  LocallyLipschitz.intervalIntegral_deriv,
+\lean{LocallyLipschitz.intervalIntegral_deriv,
   MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
   LocallyLipschitz.integral_id_mul_gaussianReal}
 \leanok
 \uses{lem:zv:steinPrimitive}
 Let $f$ be locally Lipschitz and $g\sim\mathcal N(0,v)$ with $gf(g)$ and $f'(g)$ integrable, $f'$
-being the almost everywhere derivative. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
+being the almost everywhere derivative, which exists by Rademacher's theorem. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
 Lemma 1, for absolutely continuous $f$).
 \end{lemma}
 \begin{proof}
@@ -1415,7 +1414,8 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 \begin{lemma}[Correlated Gaussians: Lipschitz dependence on the correlation]
 \label{lem:zv:correlationLipschitz}
 \lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive,
-  ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le}
+  ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le,
+  ProbabilityTheory.lipschitzOnWith_integral_mul_gaussianReal_correlated}
 \leanok
 \uses{thm:zv:kernelSobolev}
 \litsource{Price, \emph{A useful theorem for nonlinear devices having Gaussian inputs}, 1958,
@@ -1424,6 +1424,8 @@ Let $f,g\in H^1(\gamma)$ (primitives of square integrable functions; for instanc
 $I(\rho)=\mathbb E\,f(z)\,g(\rho z+\sqrt{1-\rho^2}\,w)$. For $\rho,\rho'\in[-1,1]$,
 $|I(\rho)-I(\rho')|\le|\rho-\rho'|\,\big(\mathbb E f'(z)^2\big)^{1/2}
 \big(\mathbb E g'(z)^2\big)^{1/2}$.
+In particular, if $f$ and $g$ have the Lipschitz constants $L$ and $M$, then $I$ has the Lipschitz
+constant $LM$ on $[-1,1]$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -4052,7 +4054,7 @@ $S=0$ it is (H.104).
 \begin{lemma}[Wiener integrals against a vector Brownian motion]
 \label{lem:zv:vectorWiener}
 \lean{ProbabilityTheory.IsPreBrownianReal.wienerIntegral_mem_of_isClosed,
-  TauCeti.Probability.inner_timeMeasureExtendLp_of_ae_eq,
+  TauCeti.Probability.inner_timeMeasureExtendLp,
   TauCeti.Probability.IsPreBrownianVector.inner_wienerIntegral_of_ne,
   TauCeti.Probability.IsPreBrownianVector.isGaussianProcess_sum_wienerIntegral,
   TauCeti.Probability.IsPreBrownianVector.integral_sum_wienerIntegral,

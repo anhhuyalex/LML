@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Real.Sqrt
 
 * `Real.sqrt_add_le_add_sqrt`: `√(a + b) ≤ √a + √b` for all `a, b`.
 * `Real.sq_sqrt_sub_le_abs_sub`: `(√a - √b)² ≤ |a - b|` for all `a, b`.
+* `Real.abs_sqrt_sub_sqrt_le_div`: `|√a - √b| ≤ |a - b| / √b` for `b > 0` and all `a`.
 * `Real.sq_sqrt_sub_le`: `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`.
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
@@ -55,17 +56,20 @@ theorem abs_one_div_two_mul_sqrt_le {δ v : ℝ} (hδ : 0 < δ) (h : δ ≤ v) :
   gcongr
 
 
-/-- `(√a - √b)² ≤ |a - b|`, since `|√a - √b| ≤ √|a - b|` by subadditivity of `√`. -/
-theorem sq_sqrt_sub_le_abs_sub (a b : ℝ) : (Real.sqrt a - Real.sqrt b) ^ 2 ≤ |a - b| := by
-  have key : ∀ x y : ℝ, Real.sqrt x - Real.sqrt y ≤ Real.sqrt |x - y| := fun x y => by
-    have h := (Real.sqrt_le_sqrt (show x ≤ y + |x - y| by linarith [le_abs_self (x - y)])).trans
-      (sqrt_add_le_add_sqrt y |x - y|)
-    linarith
-  have h : |Real.sqrt a - Real.sqrt b| ≤ Real.sqrt |a - b| :=
-    abs_sub_le_iff.2 ⟨key a b, by rw [abs_sub_comm]; exact key b a⟩
-  calc (Real.sqrt a - Real.sqrt b) ^ 2 = |Real.sqrt a - Real.sqrt b| ^ 2 := (sq_abs _).symm
-    _ ≤ Real.sqrt |a - b| ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h 2
-    _ = |a - b| := Real.sq_sqrt (abs_nonneg _)
+/-- `(√a - √b)² ≤ |a - b|` for all real `a, b`, the square of `Real.abs_sqrt_sub_sqrt_le`. -/
+theorem sq_sqrt_sub_le_abs_sub (a b : ℝ) : (√a - √b) ^ 2 ≤ |a - b| :=
+  (sq_le (abs_nonneg _)).2 (abs_le.1 (abs_sqrt_sub_sqrt_le a b))
+
+/-- **The square root is Lipschitz at a positive point `b`:** `|√a - √b| ≤ |a - b| / √b` for all
+real `a`. -/
+theorem abs_sqrt_sub_sqrt_le_div (a : ℝ) {b : ℝ} (hb : 0 < b) : |√a - √b| ≤ |a - b| / √b := by
+  rw [le_div_iff₀ (sqrt_pos.2 hb)]
+  rcases le_total 0 a with ha | ha
+  · exact (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (sqrt_nonneg a))
+      (abs_nonneg _)).trans_eq (abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt a b ha hb.le)
+  · calc |√a - √b| * √b = b := by
+          simp [sqrt_eq_zero_of_nonpos ha, abs_of_nonneg (sqrt_nonneg b), mul_self_sqrt hb.le]
+      _ ≤ |a - b| := by linarith [neg_le_abs (a - b)]
 
 /-- `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`, because
 `(q - a²)² = (√q - a)² (√q + a)²` and `(√q + a)² ≥ q`. -/

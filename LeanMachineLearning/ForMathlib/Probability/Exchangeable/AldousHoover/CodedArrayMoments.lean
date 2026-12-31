@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Probability.ProductMeasure
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Moments of a coded separately exchangeable array
@@ -36,9 +37,10 @@ namespace ProbabilityTheory
 
 variable {α γ₁ γ₂ δ E T₁ T₂ 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace γ₁]
   [MeasurableSpace γ₂] [MeasurableSpace δ] [MeasurableSpace E] [RCLike 𝕜] {μ : Measure α}
-  [IsProbabilityMeasure μ] {ν₁ : Measure γ₁} [IsProbabilityMeasure ν₁] {ν₂ : Measure γ₂}
-  [IsProbabilityMeasure ν₂] {ρ : Measure δ} [IsProbabilityMeasure ρ]
+  [IsProbabilityMeasure μ] {ν₁ : Measure γ₁} {ν₂ : Measure γ₂} [IsProbabilityMeasure ν₂]
+  {ρ : Measure δ} [IsProbabilityMeasure ρ]
 
+omit [IsProbabilityMeasure ν₂] in
 /-- **The entries of a coded array are independent given the codes of the rows and columns.**
 The mean of a product over distinct entries of the array `τ (w, u l, v i, x (l, i))` is the mean of
 the product of the averages in the variables `x`. -/

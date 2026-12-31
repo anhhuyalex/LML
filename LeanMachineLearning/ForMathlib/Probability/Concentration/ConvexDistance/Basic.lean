@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
-public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
+import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Probability.Concentration.ConvexDistance
+import Mathlib.Analysis.SpecialFunctions.Bernstein
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Talagrand's convex distance on a finite product

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The paramagnetic fixed point of the Potts model

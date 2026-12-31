@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
+public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
 /-!
 # The nearest-neighbour coupling on `ℤ^ι`

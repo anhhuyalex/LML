@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 
 /-!
 # Small-ball bounds for the cavity ratios of the assignment problem (Talagrand, Section 7.6)

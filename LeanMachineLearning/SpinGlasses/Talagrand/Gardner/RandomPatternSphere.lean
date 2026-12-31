@@ -12,6 +12,8 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RandomPattern
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import Mathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The Gardner formula on the sphere for patterns that are not Gaussian

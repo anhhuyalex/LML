@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddSeries
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddSeries
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!

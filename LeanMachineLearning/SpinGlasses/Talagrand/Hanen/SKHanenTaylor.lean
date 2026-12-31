@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Taylor bound for spin-difference observables (Talagrand, Corollaries 1.11.6, 1.11.7)
@@ -55,7 +61,7 @@ theorem skCavityPathMean_taylor_coefficient_le {Θ : Set (ℝ × ℝ × ℝ)}
   have hL2 : Real.sqrt (skCavityPathMean N n β q h 1 (fun σ => f σ ^ 2)) ≤
       Real.sqrt C / t ^ ((k : ℝ) / 2) := by
     refine (Real.sqrt_le_sqrt hmoment).trans_eq ?_
-    rw [Real.sqrt_div hC, Real.sqrt_pow_eq_rpow_div_two ht.le k]
+    rw [Real.sqrt_div hC, Real.sqrt_pow_eq_rpow ht.le k]
   have hder (u : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1) :
       |iteratedDerivWithin (m + 1) (fun u => skCavityPathMean N n β q h u f)
           (Set.Icc 0 1) u| ≤ D * Real.sqrt C / t ^ (((m : ℝ) + k + 1) / 2) := by
@@ -89,7 +95,7 @@ private theorem sq_mul_prod_units_sub_mul_prod_units_mul_le {n s : ℕ}
   rw [Finset.prod_pow, Finset.card_univ, Fintype.card_fin] at hd
   have hJ : (∏ j ∈ J, (ε j : ℝ)) ^ 2 = 1 := by
     rw [← Finset.prod_pow]
-    exact Finset.prod_eq_one fun j _ => Int.units_cast_sq _
+    exact Finset.prod_eq_one fun j _ => Int.cast_units_sq _
   refine Eq.trans_le ?_ (mul_le_mul_of_nonneg_right hd (sq_nonneg _))
   simp only [mul_pow, hJ]
   ring
@@ -188,7 +194,7 @@ theorem sk_eta_trunc_overlap_spin_bound {Θ : Set (ℝ × ℝ × ℝ)}
       (fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
         (fun i : Fin N => (σ (y j) i.castSucc : ℝ))) - q')) * 1) ^ 2)) ≤
       √K2 / ((N : ℝ) + 1) ^ ((m : ℝ) / 2) := by
-    rw [← Real.sqrt_pow_eq_rpow_div_two hN.le, ← Real.sqrt_div hK2.le, skCavityPathMean_one]
+    rw [← Real.sqrt_pow_eq_rpow hN.le, ← Real.sqrt_div hK2.le, skCavityPathMean_one]
     refine Real.sqrt_le_sqrt ?_
     simpa only [one_mul, mul_one] using hK2b β h q q' hx N n x y hxy
       (hshift.trans (div_le_div_of_nonneg_right (le_abs_self L) hN.le)) (fun _ => 1)

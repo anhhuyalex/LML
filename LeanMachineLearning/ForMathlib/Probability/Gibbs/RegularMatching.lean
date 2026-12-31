@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
 
 /-!
 # Matchings on random regular graphs

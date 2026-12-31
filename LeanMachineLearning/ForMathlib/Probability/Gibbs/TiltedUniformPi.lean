@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # The Gibbs average on a finite product of uniform spaces as a weighted sum

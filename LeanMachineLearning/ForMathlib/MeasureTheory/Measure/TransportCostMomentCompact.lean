@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Topology.MetricSpace.Polish
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # Compactness of measures with a bounded moment for the quadratic transport cost

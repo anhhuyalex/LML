@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 import TauCeti.Probability.ProductMeasure
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The Gaussian array attached to a positive semidefinite exchangeable array

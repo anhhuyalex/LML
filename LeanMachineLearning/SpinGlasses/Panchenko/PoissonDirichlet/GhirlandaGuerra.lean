@@ -5,10 +5,19 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionMoments
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionMoments
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsLaw
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
+import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 
 /-!
 # The Ghirlanda–Guerra identities for the Poisson–Dirichlet process

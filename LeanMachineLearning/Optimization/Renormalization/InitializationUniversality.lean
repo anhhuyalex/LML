@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
-public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
+import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import Mathlib.Probability.CentralLimitTheorem
 
 /-!

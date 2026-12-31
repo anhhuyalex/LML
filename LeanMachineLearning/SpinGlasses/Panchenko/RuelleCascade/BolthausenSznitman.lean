@@ -5,10 +5,14 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafPermutation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafPermutation
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
 
 /-!
 # The Bolthausen–Sznitman invariance of a Ruelle cascade

@@ -5,10 +5,13 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import TauCeti.Probability.Distributions.Gaussian.Moments
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 
 /-!
 # Fourth moment concentration of the kernels of deep linear networks
@@ -198,8 +201,8 @@ theorem integral_normalizedGram_layer_pow_four_le {ι A : Type*} [Fintype ι] {n
   have e : ∀ y : A → Fin n → ℝ, normalizedGram y a b - (Cw : ℝ) * normalizedGram D a b
       = (n : ℝ)⁻¹ * ∑ j, (y a j * y b j - S 0 1) := fun y => by
     have : (n : ℝ) ≠ 0 := by positivity
-    simp only [normalizedGram_def, div_eq_inv_mul, Fintype.card_fin, Finset.sum_sub_distrib,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ this, hS01]
+    rw [Finset.inv_natCast_mul_sum_sub_const (Finset.card_fin n) this, hS01]
+    simp only [normalizedGram_def, div_eq_inv_mul, Fintype.card_fin]
   simp only [e]
   exact h'.symm.trans_le (integral_pi_average_pow_four_le hS hn)
 

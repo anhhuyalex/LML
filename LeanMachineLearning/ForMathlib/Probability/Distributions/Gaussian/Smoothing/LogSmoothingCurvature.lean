@@ -5,14 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianSmoothingLogDeriv
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The second derivative of the logarithm of a Gaussian smoothing
@@ -105,8 +112,7 @@ theorem neg_one_div_sq_le_deriv_deriv_log_integral_comp_add_gaussianReal {g : �
   let v : NNReal := .mk (s ^ 2) (sq_nonneg s)
   have e (x : ℝ) : ∫ ξ, g (x + s * ξ) ∂gaussianReal 0 1 = ∫ z, g z ∂gaussianReal x v := by
     have h : (gaussianReal 0 1).map (fun ξ => x + s * ξ) = gaussianReal x v := by
-      rw [show (fun ξ => x + s * ξ) = (x + ·) ∘ (s * ·) from rfl, ← Measure.map_map (by fun_prop)
-        (by fun_prop), gaussianReal_map_const_mul, gaussianReal_map_const_add]
+      rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul]
       simp [v]
     rw [← h, integral_map (by fun_prop) hg.aestronglyMeasurable]
   have hv : v ≠ 0 := fun h => hs (pow_eq_zero_iff two_ne_zero |>.1 (congrArg NNReal.toReal h))
@@ -224,7 +230,7 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     have h2 := mul_le_mul_of_nonneg_left ((abs_add_le y (c * ξ)).trans_eq (by rw [abs_mul])) hD0
     linarith
   have hbi (y : ℝ) : Integrable (fun ξ => |u 0| + D * |y| + D * |c| * |ξ|) (gaussianReal 0 1) :=
-    (integrable_const _).add (integrable_abs_id_gaussianReal.const_mul _)
+    (integrable_const _).add ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul _)
   have hui (y : ℝ) : Integrable (fun ξ => u (y + c * ξ)) (gaussianReal 0 1) :=
     (hbi y).mono' (hum.comp (by fun_prop)).aestronglyMeasurable (.of_forall (hub y))
   obtain ⟨hv, -, hv0, hvD, -⟩ :=
@@ -239,7 +245,8 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     refine le_trans ?_ hjensen
     have h := (neg_le_neg (abs_integral_le_integral_abs.trans
       (integral_mono (hui y).abs (hbi y) (hub y)))).trans (neg_abs_le _)
-    rw [integral_add (integrable_const _) (integrable_abs_id_gaussianReal.const_mul _),
+    rw [integral_add (integrable_const _)
+        ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul _),
       integral_const_mul] at h
     simp only [integral_const, probReal_univ, one_smul] at h
     have h1 := mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one

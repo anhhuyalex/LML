@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Gradient flow: displacement-integral bound and continuous-induction bootstrap
