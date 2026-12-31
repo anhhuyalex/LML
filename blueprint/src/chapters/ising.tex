@@ -4249,6 +4249,38 @@ $\sigma \in \{-1, 1\}^\iota$.
   relation by a coefficient which divides all the others and reduce.
 \end{proof}
 
+\begin{lemma}[Newton's identity for $\det(1 - XA)$]
+  \label{lem:det_one_sub_X_smul_derivative}
+  \lean{Matrix.derivative_det_one_sub_X_smul}
+  \leanok
+  For a square matrix $A$ over a commutative ring,
+  $\frac{d}{dX}\det(1 - XA) = -\det(1 - XA)\sum_{k \ge 0} \operatorname{tr}(A^{k+1})X^k$.
+\end{lemma}
+\begin{proof}\leanok
+  Jacobi's formula, with the inverse $\sum_k A^kX^k$ of $1 - XA$.
+\end{proof}
+
+\begin{theorem}[The isotropic even subgraph series modulo two, Li--Li--Qi--Sun Proposition 4.2]
+  \label{thm:even_subgraph_limit}
+  \lean{Ising.exists_walk_exponential, Ising.exists_sq_eq_walk_exponential, Ising.sq_sum_even_cayley,
+    Matrix.trace_of_card_step_pow, PowerSeries.exists_X_pow_dvd_map_sub_of_pow,
+    PowerSeries.exists_sq_eq_of_derivative_eq_zero, PowerSeries.X_pow_dvd_sub_of_sq}
+  \leanok
+  \uses{thm:even_subgraph_determinant, lem:det_one_sub_X_smul_derivative}
+  Let $c_k$ be the number of closed walks of length $k$ of $\mathbb{Z}^d$. The series
+  $\Phi = \exp(-\sum_{k \ge 1} c_k t^k / k)$ has integer coefficients. There is $G \in \mathbb{F}_2[[z]]$
+  with constant term $1$ and $G^2 = (1 + z^2)^d\, \Phi\bigl(z / (1 + z^2)\bigr)$ in $\mathbb{F}_2[[z]]$,
+  such that for every odd $L > 2N$ the sum of $z^{|B|}$ over the even subgraphs $B$ of the torus
+  $(\mathbb{Z}/L)^d$ is $G^{L^d}$ modulo $z^N$. The source takes $d = 3$ and constructs the thermodynamic
+  limit first; here the limit follows from the determinant.
+\end{theorem}
+\begin{proof}\leanok
+  The square of the series is a determinant of the adjacency matrix of the torus, whose traces are
+  $L^d c_k$ for $k < L$. So the determinant agrees with $\Phi^{L^d}$ up to order $L$; two coprime values of
+  $L^d$ show that $\Phi$ is integral. Modulo two, the odd power $Z^{L^d}$ of
+  $Z = (1 + z^2)^d \Phi(z / (1 + z^2))$ agrees with a square, so $Z' = 0$ and $Z = G^2$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

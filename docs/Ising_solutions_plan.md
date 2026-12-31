@@ -1323,7 +1323,9 @@ Duplicates and generalizations (29 December, after the continuity results):
 ### Section 4 of Li, Li, Qi and Sun: the isotropic model (2026-12-31)
 
 - [x] Proposition 4.2, finite volume identity (`Combinatorics/EvenSubgraphDeterminant.lean`), for multigraphs.
-- [ ] Proposition 4.2, the limit: `G ^ 2 = (1 + z ^ 2) ^ 3 Φ (z / (1 + z ^ 2))` in `F₂⟦z⟧` from closed walks on the torus.
+- [x] Proposition 4.2, the limit (`Probability/LatticeFieldTheory/IsingEvenSubgraphLimit.lean`), in every
+  dimension, with `Φ` integral and `G` obtained from the determinant alone (no cluster expansion). Not done:
+  identifying `G` with the reduction of the integral free energy `exp F` of the boxes.
 - [x] Lemma 4.3, descent and reduction of linear dependence (`RingTheory/PowerSeries/LinearIndependent.lean`);
   `PowerSeries.exists_polynomial_mul_eq_of_map` is now its two element case.
 - [ ] Theorems 4.1, 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
@@ -1336,4 +1338,6 @@ Generalizations to do or record:
 - [ ] `natCast_card_matchings_fibers` as a statement in `ℕ` (the count is odd exactly when all fibers are even),
   from which every ring of characteristic two follows.
 - [ ] Corollary of the two determinant identities for `SimpleGraph`, with half-edges `G.Dart`.
+- [ ] `exists_sq_eq_walk_exponential` for every Cayley multigraph with a sequence of finite quotients of odd order,
+  in place of the tori `(ℤ/L)^d` (`sq_sum_even_cayley` already covers every finite one).
 - Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).
