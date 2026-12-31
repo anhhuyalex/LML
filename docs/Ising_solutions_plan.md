@@ -1280,6 +1280,17 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Duplicate pass (30 December): the order bound on the tree sum existed twice; kept
   `Matrix.sum_trees_mem_pow`. The extension by zero norm lemma moved to `HammingSingle.lean`.
   LeanExplore timed out, so Tau Ceti was searched in the local tree only.
+- [ ] Theorem 2.1 for `F(p², u)`, `p = tanh K₁`, `u = tanh K⊥` (the paper has `q = p²`; independence in the
+  `p` derivatives over `ℂ(p, u)` gives it in the `q` derivatives). Criterion:
+  `RatFunc.algebraicIndependent_of_forall_exists_pole` with `T j` the bulk coefficient of transverse degree
+  `2 j`, `n = 2 N + 1`, and `S` the primitive roots of unity of order `2 (N + 1)`.
+  1. Let `Ising.exists_pole_of_far_faces` take `dir : E → Fin r`. With `r = 1` both transverse directions share
+     one variable, so no positivity argument for a sum over monomials is needed.
+  2. Make public: below degree `2 m` the coefficients of `log μ` are rational and regular at `ζ`.
+  3. Define `T j : RatFunc ℚ`. The vacuum eigenvalue over `ℚ` maps to the one over `ℂ`.
+  4. A pole at `exp (π i / (N + 1))` of a rational function over `ℚ` gives a pole at every conjugate
+     (irreducibility of the cyclotomic polynomial).
+  5. Apply the criterion with `d / dp`.
 - [ ] Split `IsingResonantCoupling.lean` (over 880 lines).
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
