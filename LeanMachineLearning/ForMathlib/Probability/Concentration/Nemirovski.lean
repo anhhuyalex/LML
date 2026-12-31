@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-import LeanMachineLearning.ForMathlib.Probability.Moments.SelfNormalizedSum
+import LeanMachineLearning.ForMathlib.Probability.Independence.SignAveraging
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumSecondMoment
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -95,30 +95,9 @@ theorem lintegral_iSup_sq_sum_le_of_measurePreserving_zsmul {Q : Measure (ι →
     ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) ∂Q ≤
       ENNReal.ofReal (2 * (1 + log (2 * Fintype.card κ))) *
         ∫⁻ x, ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ∂Q := by
-  set R := Measure.pi fun _ : ι ↦ TauCeti.Probability.rademacherMeasure
-  have hsign : ∀ᵐ ε ∂R, ∀ i, ε i = 1 ∨ ε i = -1 :=
-    Measure.ae_pi_of_ae fun _ ↦
-      TauCeti.Probability.ae_eq_one_or_eq_neg_one_rademacherMeasure
-  have hflip : ∀ᵐ ε ∂R, ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, ε i * x i j) ^ 2) ∂Q =
-      ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) ∂Q := by
-    filter_upwards [hsign] with ε hε
-    have hs (i : ι) : ∃ s : ℤˣ, ((s : ℤ) : ℝ) = ε i := by
-      rcases hε i with h | h
-      · exact ⟨1, by simp [h]⟩
-      · exact ⟨-1, by simp [h]⟩
-    choose s hs using hs
-    rw [← (hQ s).lintegral_comp (f := fun x ↦ ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2))
-      (by fun_prop)]
-    simp [← hs]
-  calc ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) ∂Q
-      = ∫⁻ ε, ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, ε i * x i j) ^ 2) ∂Q ∂R := by
-        rw [lintegral_congr_ae hflip, lintegral_const, measure_univ, mul_one]
-    _ = ∫⁻ x, ∫⁻ ε, ⨆ j, ENNReal.ofReal ((∑ i, ε i * x i j) ^ 2) ∂R ∂Q :=
-        lintegral_lintegral_swap (by fun_prop)
-    _ ≤ ∫⁻ x, ENNReal.ofReal (2 * (1 + log (2 * Fintype.card κ))) *
-          ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ∂Q :=
-        lintegral_mono fun x ↦ lintegral_iSup_sq_sum_rademacher_le x
-    _ = _ := lintegral_const_mul _ (by fun_prop)
+  refine lintegral_le_mul_lintegral_of_measurePreserving_zsmul hQ (by fun_prop)
+    ENNReal.ofReal_ne_top (ae_of_all _ fun x ↦ ?_)
+  simpa only [Pi.smul_apply, smul_eq_mul] using lintegral_iSup_sq_sum_rademacher_le x
 
 variable (μ : ι → Measure (κ → ℝ)) [∀ i, IsProbabilityMeasure (μ i)]
 
@@ -128,23 +107,15 @@ private theorem ofReal_sq_sum_le_lintegral {j : κ} (hL : ∀ i, MemLp (fun y �
     (h0 : ∀ i, ∫ y, y j ∂μ i = 0) (x : ι → κ → ℝ) :
     ENNReal.ofReal ((∑ i, x i j) ^ 2) ≤
       ∫⁻ w, ENNReal.ofReal ((∑ i, (x i j - w i j)) ^ 2) ∂Measure.pi μ := by
-  have hw (i : ι) : MemLp (fun w : ι → κ → ℝ ↦ w i j) 2 (Measure.pi μ) :=
-    (hL i).comp_measurePreserving (measurePreserving_eval μ i)
-  have hW (i : ι) : MemLp (fun w : ι → κ → ℝ ↦ x i j - w i j) 2 (Measure.pi μ) :=
-    (memLp_const _).sub (hw i)
-  have hS : MemLp (fun w : ι → κ → ℝ ↦ ∑ i, (x i j - w i j)) 2 (Measure.pi μ) :=
-    memLp_finsetSum _ fun i _ ↦ hW i
-  have hmean : ∫ w, ∑ i, (x i j - w i j) ∂Measure.pi μ = ∑ i, x i j := by
-    rw [integral_finsetSum _ fun i _ ↦ (hW i).integrable one_le_two]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h1 : ∫ w : ι → κ → ℝ, w i j ∂Measure.pi μ = 0 :=
-      (integral_comp_eval (μ := μ) (i := i) (f := fun y ↦ y j)
-        (hL i).aestronglyMeasurable).trans (h0 i)
-    rw [integral_sub (integrable_const _) ((hw i).integrable one_le_two), h1]
-    simp
-  rw [← ofReal_integral_eq_lintegral_ofReal hS.integrable_sq (ae_of_all _ fun _ ↦ sq_nonneg _),
-    ← hmean]
-  exact ENNReal.ofReal_le_ofReal (sq_integral_le_integral_sq hS.integrable_sq)
+  have hw (i : ι) : Integrable (fun w : ι → κ → ℝ ↦ w i j) (Measure.pi μ) :=
+    ((hL i).comp_measurePreserving (measurePreserving_eval μ i)).integrable one_le_two
+  have h := enorm_pow_le_lintegral_enorm_sub_pow (integrable_finsetSum Finset.univ fun i _ ↦ hw i)
+    (by
+      rw [integral_finsetSum _ fun i _ ↦ hw i]
+      exact Finset.sum_eq_zero fun i _ ↦ (integral_comp_eval (μ := μ) (i := i) (f := fun y ↦ y j)
+        (hL i).aestronglyMeasurable).trans (h0 i)) (∑ i, x i j) two_ne_zero
+  simpa only [← Finset.sum_sub_distrib, Real.eNorm_eq_ofReal_abs,
+    ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs] using h
 
 omit [Fintype κ] in
 /-- If the weak variance is finite, then all coordinates are square integrable. -/
@@ -198,31 +169,13 @@ theorem lintegral_iSup_sq_sum_pi_le (h0 : ∀ i j, ∫ y, y j ∂μ i = 0) :
     rw [htop, ENNReal.mul_top (mul_ne_zero hC0 four_ne_zero)]
     exact le_top
   have hL (i : ι) (j : κ) := memLp_two_eval_of_lintegral_iSup_ne_top μ htop i j
-  -- the difference of two independent copies is invariant under changes of signs
-  have hd : Measurable fun p : (ι → κ → ℝ) × (ι → κ → ℝ) ↦ p.1 - p.2 := by fun_prop
-  have hdiff := lintegral_iSup_sq_sum_le_of_measurePreserving_zsmul
-    (measurePreserving_units_zsmul_map_sub_pi μ)
-  rw [lintegral_map (by fun_prop) hd, lintegral_map (by fun_prop) hd] at hdiff
-  have hdouble : ∫⁻ p, (2 * S p.1 + 2 * S p.2) ∂P.prod P = 4 * ∫⁻ x, S x ∂P := by
-    have h1 : ∫⁻ p, S p.1 ∂P.prod P = ∫⁻ x, S x ∂P := measurePreserving_fst.lintegral_comp hSm
-    have h2 : ∫⁻ p, S p.2 ∂P.prod P = ∫⁻ x, S x ∂P := measurePreserving_snd.lintegral_comp hSm
-    rw [lintegral_add_left (by fun_prop), lintegral_const_mul _ (by fun_prop),
-      lintegral_const_mul _ (by fun_prop)]
-    rw [h1, h2, ← add_mul]
-    norm_num
-  calc ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) ∂P
-      ≤ ∫⁻ x, ∫⁻ w, ⨆ j, ENNReal.ofReal ((∑ i, (x - w) i j) ^ 2) ∂P ∂P :=
-        lintegral_mono fun x ↦ iSup_le fun j ↦
-          (ofReal_sq_sum_le_lintegral μ (hL · j) (h0 · j) x).trans (lintegral_mono fun w ↦
-            le_iSup (fun j ↦ ENNReal.ofReal ((∑ i, (x - w) i j) ^ 2)) j)
-    _ = ∫⁻ p, ⨆ j, ENNReal.ofReal ((∑ i, (p.1 - p.2) i j) ^ 2) ∂P.prod P :=
-        (lintegral_prod (fun p : (ι → κ → ℝ) × (ι → κ → ℝ) ↦
-          ⨆ j, ENNReal.ofReal ((∑ i, (p.1 - p.2) i j) ^ 2)) (by fun_prop)).symm
-    _ ≤ C * ∫⁻ p, S (p.1 - p.2) ∂P.prod P := hdiff
-    _ ≤ C * ∫⁻ p, (2 * S p.1 + 2 * S p.2) ∂P.prod P := by
-        gcongr with p; exact iSup_ofReal_sum_sub_sq_le p.1 p.2
-    _ = C * (4 * ∫⁻ x, S x ∂P) := by rw [hdouble]
-    _ = _ := (mul_assoc _ _ _).symm
+  rw [mul_comm C]
+  refine lintegral_pi_le_mul_lintegral_of_forall_rademacher μ (by fun_prop) hSm
+    ENNReal.ofReal_ne_top (ae_of_all _ fun x ↦ ?_)
+    (ae_of_all _ fun p ↦ iSup_ofReal_sum_sub_sq_le p.1 p.2) (ae_of_all _ fun p ↦ ?_)
+  · exact iSup_le fun j ↦ (ofReal_sq_sum_le_lintegral μ (hL · j) (h0 · j) x).trans
+      (lintegral_mono fun w ↦ le_iSup (fun j ↦ ENNReal.ofReal ((∑ i, (x - w) i j) ^ 2)) j)
+  · simpa only [Pi.smul_apply, smul_eq_mul] using lintegral_iSup_sq_sum_rademacher_le (p.1 - p.2)
 
 /-- **The strong and the weak variance**: `Σ² ≤ V ≤ n Σ²` and `V ≤ d Σ²`, where
 `Σ² = 𝔼 max_j ∑ i, g j i` and `V = ∑ i, 𝔼 max_j g j i`, for `n` indices `i` and `d` indices `j`. -/

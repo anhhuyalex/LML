@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionUpperTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -113,6 +114,7 @@ theorem hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral {μ : K → Mea
   · simp only [mul_pow _ |_|, sq_abs, ← Finset.mul_sum]
     exact (mul_le_mul_of_nonneg_left (hs a) (sq_nonneg _)).trans hv
 
+omit [NeZero η] in
 /-- The free energy with the entries `x k` for `k ∈ A` and `y k` for `k ∉ A` is integrable for
 independent `x` and `y` with finite first absolute moments. -/
 theorem integrable_log_integral_exp_add_sum_piecewise_mul {μ ν : K → Measure ℝ}
@@ -126,19 +128,16 @@ theorem integrable_log_integral_exp_add_sum_piecewise_mul {μ ν : K → Measure
   have hpm : Measurable fun z : (K → ℝ) × (K → ℝ) => A.piecewise z.1 z.2 :=
     Measurable.of_eval fun k => by
       by_cases hk : k ∈ A <;> simp only [Set.piecewise, hk, ite_true, ite_false] <;> fun_prop
-  refine Integrable.mono' (g := fun z => |Real.log (η.real univ)| +
-    (W + ∑ k, (|z.1 k| * C + |z.2 k| * C))) ((integrable_const _).add ((integrable_const _).add
-      (integrable_finsetSum _ fun k _ => ?_)))
-    ((measurable_log_integral_exp_add_sum_mul hw hφ).comp hpm).aestronglyMeasurable
-    (ae_of_all _ fun z => ?_)
+  refine integrable_log_integral_exp_of_ae_abs_le (by fun_prop)
+    (B := fun z => W + ∑ k, (|z.1 k| * C + |z.2 k| * C)) ((integrable_const _).add
+      (integrable_finsetSum _ fun k _ => ?_)) (ae_of_all _ fun z => ae_of_all _ fun a => ?_)
   · have i1 : Integrable (fun x : K → ℝ => |x k| * C) (Measure.pi μ) :=
       (integrable_comp_eval (E := ℝ) (μ := μ) (f := fun y : ℝ => |y|) (hμ k)).mul_const C
     have i2 : Integrable (fun x : K → ℝ => |x k| * C) (Measure.pi ν) :=
       (integrable_comp_eval (E := ℝ) (μ := ν) (f := fun y : ℝ => |y|) (hν k)).mul_const C
     exact (i1.comp_fst _).add (i2.comp_snd _)
-  · obtain ⟨a⟩ : Nonempty α := η.nonempty_of_neZero
-    refine (abs_log_integral_exp_add_sum_mul_le hw hW hφ hC _).trans (add_le_add_right
-      (add_le_add_right (Finset.sum_le_sum fun k _ => ?_) _) _)
+  · refine (abs_add_sum_mul_le (w a) _ (φ · a) (hW a) (hC · a)).trans
+      (add_le_add_right (Finset.sum_le_sum fun k _ => ?_) _)
     have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC k a)
     have h1 := mul_nonneg (abs_nonneg (z.1 k)) hC0
     have h2 := mul_nonneg (abs_nonneg (z.2 k)) hC0

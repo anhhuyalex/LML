@@ -202,14 +202,14 @@ theorem mul_integral_sq_mul_log_le_sum_integral_sq {α : ℝ} (hα : 0 ≤ α)
 
 /-- **An improved Poincaré inequality** (van Handel, Problem 8.12(d)): if every factor of a product
 satisfies the logarithmic Sobolev inequality with constant `α`, then
-`α Var f log (Var f / ∑ i, ‖δ i f‖₁²) ≤ ∑ i, ‖δ i f‖₂²`. -/
+`α Var f log (Var f / b) ≤ ∑ i, ‖δ i f‖₂²` for every `b ≥ ∑ i, ‖δ i f‖₁²`. -/
 theorem mul_variance_mul_log_le_sum_integral_sq {α : ℝ} (hα : 0 ≤ α)
     (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
-    (f : (∀ i, T i) → ℝ) :
-    α * (Var[f; Measure.pi π] * log (Var[f; Measure.pi π] /
-        ∑ i, (∫ x, |f x - ∫ t, f (update x i t) ∂π i| ∂Measure.pi π) ^ 2)) ≤
+    (f : (∀ i, T i) → ℝ) {b : ℝ}
+    (hb : ∑ i, (∫ x, |f x - ∫ t, f (update x i t) ∂π i| ∂Measure.pi π) ^ 2 ≤ b) :
+    α * (Var[f; Measure.pi π] * log (Var[f; Measure.pi π] / b)) ≤
       ∑ i, ∫ x, (f x - ∫ t, f (update x i t) ∂π i) ^ 2 ∂Measure.pi π := by
-  have h := mul_integral_sq_mul_log_le_sum_integral_sq π hα h f (s := univ) le_rfl
+  have h := mul_integral_sq_mul_log_le_sum_integral_sq π hα h f (s := univ) hb
   simpa only [piecewise_univ, ← variance_eq_integral Measurable.of_discrete.aemeasurable] using h
 
 end ProbabilityTheory

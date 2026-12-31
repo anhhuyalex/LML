@@ -21,6 +21,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogInte
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
@@ -45,6 +46,9 @@ gives to the configuration `s` of a finite set. The free energy is
 * `MeasureTheory.integral_log_sum_exp_mem_Icc`: if the mean and the exponential moment of
   `g a s (x a)` do not depend on `s`, then the mean free energy lies between the values that
   correspond to these two numbers.
+* `MeasureTheory.integrable_and_integral_integral_log_sum_exp_retained_le`: a lower bound for the
+  mean free energy. The terms of a finite set are kept, and all others are replaced by smaller
+  bounded terms.
 * `MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le`: the mean of a Gibbs average
   of a function of `x a`, for weights that do not depend on `x a`.
 * `MeasureTheory.integrable_and_integral_abs_log_sum_exp_sub_le`: the replacement of the energy
@@ -290,6 +294,51 @@ theorem memLp_two_log_sum_exp_add_sum_of_abs_le (hg : ∀ a s, Measurable (g a s
   memLp_two_log_sum_exp fun s => (memLp_const _).add (memLp_finsetSum univ fun a _ =>
     .of_bound ((hg a s).comp (measurable_pi_apply a)).aestronglyMeasurable C
       (ae_of_all _ fun _ => hC a s _))
+
+/-- **Keeping the energy terms of a finite set.** Let `g ≤ f` and `g ≤ K`. Keep the terms `f a` for
+`a ∈ A`, and add the terms `g a` for all `a`, at an independent copy `y` of the points. Then the
+mean free energy is at most the one for all terms `f a`, plus `K` for every element of `A`. The mean
+over `y` is an integrable function of `x`. -/
+theorem integrable_and_integral_integral_log_sum_exp_retained_le (A : Finset ι)
+    {f : ∀ a, S → X a → ℝ} (hf : ∀ a s, Integrable (f a s) (μ a))
+    (hg : ∀ a s, Integrable (g a s) (μ a)) (hgf : ∀ a s t, g a s t ≤ f a s t) {K : ℝ}
+    (hK : ∀ a s t, g a s t ≤ K) (h : S → ℝ) :
+    Integrable (fun x => ∫ y, Real.log (∑ s, Real.exp (h s +
+      (∑ a ∈ A, f a s (x a) + ∑ a, g a s (y a)))) ∂Measure.pi μ) (Measure.pi μ) ∧
+    ∫ x, ∫ y, Real.log (∑ s, Real.exp (h s + (∑ a ∈ A, f a s (x a) + ∑ a, g a s (y a))))
+        ∂Measure.pi μ ∂Measure.pi μ ≤
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, f a s (x a))) ∂Measure.pi μ + A.card * K := by
+  classical
+  have hE {u : ∀ a, S → X a → ℝ} (hu : ∀ a s, Integrable (u a s) (μ a)) (T : Finset ι) (s : S) :
+      Integrable (fun x : ∀ a, X a => ∑ a ∈ T, u a s (x a)) (Measure.pi μ) :=
+    integrable_finsetSum _ fun a _ =>
+      (measurePreserving_eval μ a).integrable_comp_of_integrable (hu a s)
+  have hF : Integrable (fun x => Real.log (∑ s, Real.exp (h s + ∑ a, f a s (x a))))
+      (Measure.pi μ) := integrable_log_sum_exp fun s => (integrable_const _).add (hE hf _ s)
+  have hL : Integrable (fun p : (∀ a, X a) × (∀ a, X a) => Real.log (∑ s, Real.exp (h s +
+      (∑ a ∈ A, f a s (p.2 a) + ∑ a, g a s (p.1 a))))) ((Measure.pi μ).prod (Measure.pi μ)) :=
+    integrable_log_sum_exp fun s => (integrable_const _).add
+      (((hE hf A s).comp_snd _).add ((hE hg univ s).comp_fst _))
+  have hmp := TauCeti.measurePreserving_piecewise μ (A : Set ι)
+  refine ⟨hL.integral_prod_right, ?_⟩
+  rw [← integral_prod_symm _ hL,
+    ← hmp.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]
+  refine integral_log_sum_exp_le_add_of_injective (E := fun (p : (∀ a, X a) × (∀ a, X a)) s =>
+      h s + (∑ a ∈ A, f a s (p.2 a) + ∑ a, g a s (p.1 a)))
+    (H := fun p s => h s + ∑ a, f a s ((A : Set ι).piecewise p.2 p.1 a))
+    (fun s => (integrable_const _).add (((hE hf A s).comp_snd _).add ((hE hg univ s).comp_fst _)))
+    (fun s => (integrable_const _).add (hmp.integrable_comp_of_integrable (hE hf univ s)))
+    Function.injective_id fun p s => ?_
+  have h1 : ∑ a ∈ A, f a s ((A : Set ι).piecewise p.2 p.1 a) = ∑ a ∈ A, f a s (p.2 a) :=
+    sum_congr rfl fun a ha => by rw [Set.piecewise_eq_of_mem _ _ _ (mem_coe.2 ha)]
+  have h2 : ∑ a ∈ Aᶜ, g a s (p.1 a) ≤ ∑ a ∈ Aᶜ, f a s ((A : Set ι).piecewise p.2 p.1 a) :=
+    sum_le_sum fun a ha => by
+      rw [Set.piecewise_eq_of_notMem _ _ _ (mt mem_coe.1 (mem_compl.1 ha))]
+      exact hgf a s _
+  have h3 : ∑ a ∈ A, g a s (p.1 a) ≤ A.card * K :=
+    (sum_le_card_nsmul _ _ K fun a _ => hK a s _).trans_eq (nsmul_eq_mul _ _)
+  rw [id_eq, ← sum_add_sum_compl A fun a => f a s _, ← sum_add_sum_compl A fun a => g a s _]
+  linarith
 
 /-- **The mean free energy of independent energy terms lies between the mean and the exponential
 moment of the terms.** If `𝔼 g a s (x a) = m a` and `𝔼 exp (g a s (x a)) = K a` for all `s`, then

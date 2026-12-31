@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Probability.Moments.Convex
@@ -224,14 +225,11 @@ theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [Mea
         (𝓝 (randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α)) := by
   have hlin : ∀ᵐ θ ∂ν, ∀ y, |cgf id (μ θ) (β * y)| ≤
       |Real.log ((μ θ).real Set.univ)| + |β| * B * |y| := hb.mono fun θ hθ y => by
-    have h := abs_log_integral_exp_sub_log_measureReal_le (μ := μ θ) (f := fun h => β * y * h)
-      (C := |β| * B * |y|) (by fun_prop) (hθ.mono fun h hh => by
+    simpa only [cgf, mgf, id_eq] using abs_log_integral_exp_le_abs_log_add (μ := μ θ)
+      (f := fun h => β * y * h) (C := |β| * B * |y|) (by fun_prop) (hθ.mono fun h hh => by
         rw [abs_mul, abs_mul, mul_right_comm]
         exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hh (abs_nonneg β))
           (abs_nonneg y))
-    simp only [cgf, mgf, id_eq]
-    linarith only [h, abs_sub_abs_le_abs_sub (Real.log (∫ h, Real.exp (β * y * h) ∂μ θ))
-      (Real.log ((μ θ).real Set.univ))]
   have h := tendsto_isingPatternFreeEnergy_of_exp_moment ht he hκ h1 h2 hμ hm.abs hlin
     (hb.mono fun θ hθ => .of_forall fun y =>
       (activation_of_ae_abs_le hθ β).2.1.continuousAt) hM

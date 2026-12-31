@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
@@ -37,6 +38,8 @@ the matrix of the patterns.
   patterns.
 * `SpinGlasses.exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le`: the error per spin of
   the truncation at the level `K` is `O(1 / K)`, uniformly in the additional energy.
+* `SpinGlasses.exists_forall_eventually_integral_log_sum_exp_half_mul_sq_le_min_add`: the same for
+  the means.
 * `SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq`,
   `SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq`: the free energy is integrable for every
   `b`, for independent entries with finite second moments and for Gaussian entries.
@@ -194,6 +197,38 @@ theorem exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le {M : ℕ �
   calc _ = b ^ 2 / (16 * K) * ((N : ℝ)⁻¹ * _) := mul_left_comm _ _ _
     _ ≤ b ^ 2 / (16 * K) * (R + 1) := mul_le_mul_of_nonneg_left hN.le (by positivity)
     _ = _ := by field_simp
+
+/-- **The mean free energy is at most the one of the truncated activation, plus** `C / K`. This is
+`exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le` for the means. The threshold for `N`
+does not depend on the additional energies `e σ`. -/
+theorem exists_forall_eventually_integral_log_sum_exp_half_mul_sq_le_min_add {M : ℕ → ℕ} {α : ℝ}
+    (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (b : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ K : ℝ, 0 < K → ∀ᶠ N : ℕ in atTop, ∀ e : (Fin N → ℤˣ) → ℝ,
+      (N : ℝ)⁻¹ * ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
+          ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)) ∂patternLaw[M N, N] ≤
+        (N : ℝ)⁻¹ * ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
+          ∑ a, min (b / 2 * patternField[N, σ, x a] ^ 2) K)) ∂patternLaw[M N, N] + C / K := by
+  obtain ⟨C, hC0, hC⟩ := exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le hα hM b
+  refine ⟨C, hC0, fun K hK => ?_⟩
+  filter_upwards [hC K hK, eventually_ne_atTop 0] with N h hN e
+  have hi {f : ℝ → ℝ} (hf : Integrable f (gaussianReal 0 1)) :
+      Integrable (fun x : Fin (M N) → Fin N → ℝ => (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ *
+        ∑ σ, Real.exp (e σ + ∑ a, f patternField[N, σ, x a]))) patternLaw[M N, N] := by
+    simp only [log_inv_two_pow_mul_sum_exp]
+    refine (integrable_log_sum_exp fun σ => (integrable_const _).add ((integrable_const _).add
+      (integrable_finsetSum _ fun a _ => ?_))).const_mul _
+    exact (measurePreserving_eval (fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
+      gaussianReal 0 1) a).integrable_comp_of_integrable
+        (g := fun y => f patternField[N, σ, y])
+        (integrable_comp_patternField hN hf σ)
+  have hsq : Integrable (fun y : ℝ => b / 2 * y ^ 2) (gaussianReal 0 1) :=
+    (TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _
+  have hmin : Integrable (fun y : ℝ => min (b / 2 * y ^ 2) K) (gaussianReal 0 1) :=
+    hsq.inf (integrable_const K)
+  have h2 := (le_abs_self _).trans (abs_integral_le_integral_abs.trans (h e).2)
+  rw [integral_sub (hi hsq) (hi hmin), integral_const_mul,
+    integral_const_mul] at h2
+  exact sub_le_iff_le_add'.1 h2
 
 /-- **The free energy of the Hopfield model is integrable** for every real `b`, if the entries of
 the patterns are independent with finite second moments. The laws of the entries may differ. -/

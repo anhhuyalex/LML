@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -358,14 +359,7 @@ theorem abs_separableLogZ_le {u : K → α → ℝ} (hu : ∀ k, Measurable (u k
       (measurable_const.prodMk measurable_id)
   have hb := abs_separableEnergy_le hub a ha ξ z
   rw [separableLogZ_def]
-  set L := Real.log (∫ x, Real.exp (∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^
-      2 / 2)) ∂ν)
-  have hlog : |L - Real.log (ν.real Set.univ)| ≤ _ :=
-    abs_log_integral_exp_sub_log_measureReal_le hm.aemeasurable (ae_of_all ν hb)
-  calc
-    |L| = |Real.log (ν.real Set.univ) + (L - Real.log (ν.real Set.univ))| := by ring_nf
-    _ ≤ _ := (abs_add_le _ _).trans (add_le_add_right hlog _)
-
+  exact abs_log_integral_exp_le_abs_log_add hm.aemeasurable (ae_of_all ν hb)
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
 theorem measurable_integral_separable_term {u : K → α → ℝ} (hu : ∀ k, Measurable (u k))

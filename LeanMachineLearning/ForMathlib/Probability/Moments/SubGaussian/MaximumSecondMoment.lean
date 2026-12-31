@@ -8,13 +8,18 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Probability.Moments.SubGaussian.Maximum
 
 /-!
-# The second moment of the maximum of sub-Gaussian variables
+# The first two moments of the maximum of sub-Gaussian variables
 
 `ProbabilityTheory.lintegral_iSup_sq_le_of_hasSubgaussianMGF`: for `d` sub-Gaussian variables `X j`
 with variance proxy `c`, `𝔼 max_j X j ^ 2 ≤ 2 c (1 + log (2 d))`. The variables need not be
-independent. The first moment is `TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF`.
+independent.
+
+`ProbabilityTheory.integral_norm_le_of_hasSubgaussianMGF`: `𝔼 max_j |X j| ≤ √(2 c log (2 d))`, with
+the maximum as the norm of `κ → ℝ`. This is `TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF`
+without the condition that there is at least one variable.
 -/
 
 public section
@@ -25,6 +30,20 @@ open scoped ENNReal NNReal
 namespace ProbabilityTheory
 
 variable {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ]
+
+/-- **The mean of the largest absolute value of sub-Gaussian variables**: for `d` variables with
+variance proxy `c`, which need not be independent, `𝔼 max_j |X j| ≤ √(2 c log (2 d))`. -/
+theorem integral_norm_le_of_hasSubgaussianMGF {P : Measure Ω} [IsProbabilityMeasure P]
+    {X : κ → Ω → ℝ} {c : ℝ≥0} (hX : ∀ j, HasSubgaussianMGF (X j) c P) :
+    ∫ ω, ‖fun j ↦ X j ω‖ ∂P ≤ √(2 * c * log (2 * Fintype.card κ)) := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · simp [Subsingleton.elim _ (0 : κ → ℝ)]
+  have hnorm (ω) : ‖fun j ↦ X j ω‖ = Finset.univ.sup' Finset.univ_nonempty fun j ↦ |X j ω| :=
+    le_antisymm ((pi_norm_le_iff_of_nonempty _).2 fun j ↦
+      Finset.le_sup' (fun j ↦ |X j ω|) (Finset.mem_univ j))
+      (Finset.sup'_le _ _ fun j _ ↦ norm_le_pi_norm (fun j ↦ X j ω) j)
+  simp only [hnorm]
+  exact TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF Finset.univ_nonempty fun j _ ↦ hX j
 
 /-- **The second moment of the maximum of sub-Gaussian variables**: for `d` variables with variance
 proxy `c`, which need not be independent, `𝔼 max_j X j ^ 2 ≤ 2 c (1 + log (2 d))`. -/

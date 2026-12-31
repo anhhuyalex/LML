@@ -147,20 +147,13 @@ theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) := by
-  choose Λ hΛ using fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ν)
-    (hf.add_const_mul hu hB q.1).measurable q.2 (M q.2)
-  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.isMonotonePath.exists_probabilityMeasure_integral_eq
-  have key : Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Λ₀) := by
-    refine ProbabilityMeasure.tendsto_of_dense_span hd ?_
-    rintro ψ (rfl | ⟨θ, hθ, h⟩)
-    · simp
-    have hKc := continuousOn_overlapFunction (hu.comp measurable_prodMk_left) (hB θ) (hK θ)
-    simp only [h, hΛ _ _ hKc, hΛ₀ _ hKc]
-    exact hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ
-  let Φ : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun r => φ r, continuousOn_iff_continuous_domRestrict.1 hφ⟩
-  have h := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 key
-    (BoundedContinuousFunction.mkOfCompact Φ)
-  exact ((hΛ₀ φ hφ) ▸ h).congr fun q => hΛ q φ hφ
+  refine tendsto_of_dense_span_of_exists_probabilityMeasure hd
+    (fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ν)
+      (hf.add_const_mul hu hB q.1).measurable q.2 (M q.2))
+    hp₀.isMonotonePath.exists_probabilityMeasure_integral_eq ?_ hφ
+  rintro ψ ⟨θ, hθ, h⟩
+  exact ⟨K θ, continuousOn_overlapFunction (hu.comp measurable_prodMk_left) (hB θ) (hK θ), h,
+    hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ⟩
 
 omit [MeasurableSingletonClass Θ] in
 /-- **If the law of the overlap converges to the law of a path, then this path is a minimizer.** Let
@@ -352,8 +345,7 @@ theorem exists_seq_forall_tendsto_integral_comp_overlap {F : ℝ → Θ → ℝ 
     exact (h _ hψ).mono_left h1
   obtain ⟨e, he, h2⟩ := Tendsto.exists_seq_tendsto_of_curry (F := Λ) key
   refine ⟨e, he, fun φ hφ => ?_⟩
-  let Φ : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun r => φ r, continuousOn_iff_continuous_domRestrict.1 hφ⟩
-  exact ((hΛ₀ φ hφ) ▸ ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h2
-    (BoundedContinuousFunction.mkOfCompact Φ)).congr fun N => hΛ _ N φ hφ
+  simpa only [hΛ _ _ φ hφ, hΛ₀ φ hφ] using
+    ProbabilityMeasure.tendsto_integral_of_continuousOn h2 hφ
 
 end SpinGlasses
