@@ -121,8 +121,8 @@ theorem abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le (hx : x ∈ Ioo (0 : �
     rw [abs_of_pos (mul_pos two_pos (gaussianHazard_mul_sub_pos ξ))]
     exact mul_le_of_le_one_right two_pos.le (gaussianHazard_mul_sub_lt_one ξ).le
   rw [hs, ht] at h
-  rw [hs', ht', h, abs_mul, abs_sub_comm (log y)]
-  exact mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
+  rw [hs', ht', h, abs_mul]
+  exact mul_le_mul h2 (abs_sub_comm _ _).le (abs_nonneg _) two_pos.le
 
 /-- The quotient `I (x) / x` is antitone on `(0, 1)`. -/
 theorem antitoneOn_gaussianIsoperimetricProfile_div :

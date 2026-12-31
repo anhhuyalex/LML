@@ -83,10 +83,9 @@ private lemma lintegral_sq_mul_le (hg : ∀ i, Measurable (g i)) (ha : ∀ i t, 
   calc ∫⁻ y, ⨆ t, ENNReal.ofReal ((a i t * g i y) ^ 2) ∂P i
       ≤ ∫⁻ y, (A i : ℝ≥0∞) ^ 2 * ‖g i y‖ₑ ^ 2 ∂P i := by
         refine lintegral_mono fun y => iSup_le fun t => ?_
-        rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs, ← mul_pow,
-          eNorm_mul]
-        gcongr
-        exact ha i t
+        rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs, ← mul_pow]
+        refine pow_le_pow_left ((eNorm_mul _ _).trans_le ?_) 2
+        exact mul_le_mul_left (ha i t) _
     _ = (A i * eLpNorm (g i) 2 (P i)) ^ 2 := by
         rw [lintegral_const_mul _ ((hg i).eNorm.pow_const 2), mul_pow,
           TauCeti.eLpNorm_two_sq_eq_lintegral (hg i).aestronglyMeasurable]
