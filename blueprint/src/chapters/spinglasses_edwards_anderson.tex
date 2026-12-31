@@ -694,7 +694,8 @@ The derivative of $\sum_kw_k(1-\nabla V_j(X_jy)\cdot e_k)^2$ in the direction $v
 \begin{theorem}[Responses and conditional covariances]\label{thm:ea:response-covariance}
   \lean{ProbabilityTheory.posSemidef_covariance_and_response,
         ProbabilityTheory.fderiv_fderiv_recursion_mem_Icc,
-        Matrix.PosSemidef.inv_smul_hadamard_self_sub}
+        Matrix.PosSemidef.inv_smul_hadamard_self_sub,
+        ContinuousLinearMap.dotProduct_mulVec_apply_apply}
   \leanok
   \uses{thm:ea:chain-hessian,lem:ea:linear-energy,def:ea:tilted-chain-mean,lem:ea:schur-and-split}
 \litsource{Marinari, Mourrat and Parisi, Section~3, there with a continuum of levels}
@@ -707,4 +708,20 @@ Then $0\preceq C$ and $\zeta_jC\preceq B\preceq C$. If moreover $0<\delta\le\zet
 \begin{proof}
   \leanok
 For $u=\sum_kw_ke_k$ the quadratic forms of $B$ and $C$ at $w$ are $\nabla^2V_j(x)(u,u)$ and $\langle v_\sigma(u)^2\rangle_j(x)-(\nabla V_j(x)\cdot u)^2$. At the level $n$ they are equal, and Theorem~\ref{thm:ea:chain-hessian} compares them at the lower levels. The last two inequalities follow from $C\preceq\delta^{-1}B$ and Lemma~\ref{lem:ea:schur-and-split}(c).
+\end{proof}
+
+\begin{theorem}[The squared responses over all levels]\label{thm:ea:squared-responses}
+  \lean{ProbabilityTheory.exists_posSemidef_sum_integral_sq_fderiv_fderiv_le,
+        Matrix.IsSymm.posSemidef_smul_one_sub_of_sum_le}
+  \leanok
+  \uses{thm:ea:response-budget,thm:ea:tilted-chain,thm:ea:chain-hessian,lem:ea:schur-and-split}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.2, there with an integral over a continuum of levels}
+Let $V_0,\dots,V_n$ be a recursion with Gaussian steps $L_iz$ and weights $\zeta_i\ge0$, where $V_n$ is convex. Let $e_k$ be finitely many vectors with $|\nabla V_n(x)\cdot e_k|\le1$ and $\nabla^2V_j(x)(e_k,e_k)\le1$ for all $x$ and $j$, and let every $L_i$ map an orthonormal family $(f_{i,k})_k$ to $(ce_k)_k$ with $c\ne0$. Put $B_{j,kl}=\nabla^2V_j(X_j)(e_k,e_l)$. Then there is a matrix $R\succeq0$ with diagonal entries of at most $2$ and
+\[
+ \sum_{j=0}^n\mathbb E[B_j\circ B_j]\preceq c^{-2}\,\mathrm{Id}+R.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Q_i$ be the average of $B_{i+1}$ over the step $i$. By Theorem~\ref{thm:ea:chain-hessian}, $0\preceq Q_i\preceq B_i$, so $B_i\circ B_i-Q_i\circ Q_i\succeq0$ by Lemma~\ref{lem:ea:schur-and-split}(c). Its diagonal is at most $2(B_{i,kk}-Q_{i,kk})$, and $\mathbb E Q_i=\mathbb E B_{i+1}$. Let $R=\sum_{i<n}\mathbb E[B_i\circ B_i-Q_i\circ Q_i]+\mathbb E[B_n\circ B_n]$. The sum of its diagonal bounds telescopes to $2\mathbb E B_{0,kk}-2\mathbb E B_{n,kk}+\mathbb E B_{n,kk}\le2$. The matrix $\sum_{i<n}\mathbb E[Q_i\circ Q_i]$ is symmetric with nonnegative entries, and by Theorem~\ref{thm:ea:response-budget} its row sums are at most $c^{-2}$. By the Schur test it is at most $c^{-2}\,\mathrm{Id}$.
 \end{proof}

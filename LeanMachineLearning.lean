@@ -534,6 +534,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ContinuousBilinearForm
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
@@ -566,6 +567,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetr
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SchurTest
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
@@ -1443,6 +1445,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.RealizedGainVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedChainCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedChainResponse
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedChainSquaredResponse
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedChainVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedQuadraticShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
