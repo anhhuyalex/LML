@@ -2262,6 +2262,173 @@ Not in the book; it shows that the constant $\sqrt2$ in Theorem~\ref{thm:boucher
 Let $\max(c,0)<d<\sqrt2$ and $d^2/2<\alpha<1$. A standard Gaussian variable exceeds $d\sqrt{\log N}\ge K+c\sqrt{\log N}$ with probability at least $N^{-\alpha}>2/N$ for large $N$. Apply the central limit theorem and the portmanteau theorem to an open half-line.
 \end{proof}
 
+\section{Empirical second moments (Section~13.8)}\label{sec:boucheron:empirical-metric}
+
+\begin{lemma}[Lipschitz functions of centered variables]\label{lem:boucheron:centered-contraction}
+  \lean{ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_of_abs_sub_le,
+    ProbabilityTheory.lintegral_iSup_enorm_sum_sub_integral_le_of_abs_sub_le,
+    ProbabilityTheory.lintegral_iSup_enorm_sum_sq_sub_integral_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.20, there for the squares of functions bounded by $1$}
+Let $Y_1,\dots,Y_n$ be independent, and let $(f_t)_{t\in T}$ be a countable family with an integrable envelope and $\mathbb Ef_{t,i}(Y_i)=0$. Suppose that $|h_{s,i}-h_{t,i}|\le K|f_{s,i}-f_{t,i}|$ and $|h_{t,i}|\le K|f_{t,i}|$. Then
+\[
+\mathbb E\sup_t\Big|\sum_i\big(h_{t,i}(Y_i)-\mathbb Eh_{t,i}(Y_i)\big)\Big|\le8K\,\mathbb E\sup_t\Big|\sum_if_{t,i}(Y_i)\Big| .
+\]
+For $|f_{t,i}|\le M$ and $h_{t,i}=f_{t,i}^2$ the factor is $16M$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Add the function $0$ to the family. Then the supremum of $|S_t|$ is at most the sum of the suprema of $S_t$ and of $-S_t$. For each of them, symmetrization costs a factor $2$, the contraction principle for random signs a factor $K$, and the removal of the signs a factor $2$, because the $f_{t,i}(Y_i)$ are centered.
+\end{proof}
+
+\begin{theorem}[Uniform approximation of second moments]\label{thm:boucheron:empirical-second-moments}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_sq_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.20, there for $M=1$; the constants differ as in Theorem~\ref{thm:boucheron:relative-deviations}}
+Let $f_t$, $t\in T$, be countably many functions with $\mathbb Ef_t(Y)=0$ and $|f_t(Y)|\le M$, and let $Y_1,\dots,Y_n$ be independent copies of $Y$. Suppose that
+\[
+\mathbb E\sup_{\mathbb Ef_t(Y)^2\le u^2}\Big|\frac1{\sqrt n}\sum_if_t(Y_i)\Big|\le\phi(u)\qquad\text{and}\qquad\frac{\phi(u)}u\le\frac{\phi(r)}r\qquad(u\ge r),
+\]
+and that for some $\delta\in(0,1]$
+\[
+128M\phi(r)+Mr\sqrt{2\log(1/\delta)}+\frac{4M^2\log(1/\delta)}{3\sqrt n}\le\sqrt n\,\varepsilon r^2 .
+\]
+Then with probability at least $1-\delta$ we have $\big|\frac1n\sum_if_t(Y_i)^2-\mathbb Ef_t(Y)^2\big|\le\varepsilon\,(r^2+\mathbb Ef_t(Y)^2)$ for all $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:relative-deviations, lem:boucheron:centered-contraction}
+Apply Theorem~\ref{thm:boucheron:relative-deviations} to $f_t^2-\mathbb Ef_t(Y)^2$, with $L_t=\mathbb Ef_t(Y)^2$, $\rho(u)=Mu$ and $\varphi=16M\phi$. The variance of $f_t(Y)^2$ is at most $M^2L_t$.
+\end{proof}
+
+\begin{corollary}[The relative error]\label{cor:boucheron:empirical-second-moments}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_sq_div_sub_one_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, the consequence stated after Theorem~13.20, there with another threshold; see Remark~\ref{rem:boucheron:empirical-second-moments}}
+Let $M=1$ and $\varepsilon,\delta\in(0,1]$. Let the bound with $\phi$ hold for $u\ge q$, let $\phi(u)/u$ be decreasing for $u\ge q$, and let $8\phi(q)\le\sqrt nq^2$. Then with probability at least $1-\delta$
+\[
+\Big|\frac{\frac1n\sum_if_t(Y_i)^2}{\mathbb Ef_t(Y)^2}-1\Big|\le2\varepsilon\qquad\text{for all $t$ with}\quad
+\mathbb Ef_t(Y)^2\ge\frac1{\varepsilon^2}\Big(16q+\frac52\sqrt{\frac{\log(1/\delta)}n}\Big)^2 .
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:empirical-second-moments}
+Let $r$ be the root of the threshold. Then $r\ge q$ and $\phi(r)\le r\phi(q)/q\le\sqrt n\,qr/8$, and $r$ satisfies the condition of Theorem~\ref{thm:boucheron:empirical-second-moments}.
+\end{proof}
+
+\begin{remark}[The threshold in the book]\label{rem:boucheron:empirical-second-moments}
+The book has the threshold $130q^2/\varepsilon^2+\frac4n\log(1/\delta)$ with $8\phi(q)=\sqrt nq^2$. The second term needs a factor $1/\varepsilon^2$, and the statement in the book is false: let $T=\{0,1\}$, $f_0=0$, and let $f_1(Y)$ be $\pm1$ with probability $p/2$ each and $0$ otherwise. Then $\phi(u)=u$ is admissible and $q=8/\sqrt n$. Fix $\delta=1/N$ and $p\in(0,1)$, and define $\varepsilon$ by $p=\frac{8320}{n\varepsilon^2}+\frac4n\log N$. As $n\to\infty$, the event of the book says that $\frac1{\sqrt n}\sum_i(f_1(Y_i)^2-p)$ is at most $2\varepsilon p\sqrt n\to2\sqrt{8320p}$, a number that does not depend on $N$. By Lemma~\ref{lem:boucheron:sum-tail-lower} the event fails with probability more than $2/N$ for large $N$ and $n$.
+\end{remark}
+
+\section{Risk bounds over a VC class (Sections~13.3 and~13.9)}\label{sec:boucheron:vc-risk}
+
+In this section $Y_1,\dots,Y_n$ are independent points with the law $\mu$, $\mu_n(A)$ is the frequency of a set $A$ in the sample, $\mathrm{vc}(C)$ is the VC dimension of a class $C$, and $\log^+=\max(\log,0)$.
+
+\begin{lemma}[Classes that depend on membership]\label{lem:boucheron:vc-image}
+  \lean{Set.vcDimSet_image_setOf_le}
+  \leanok
+\litsource{This lemma is not in the book, which uses it without mention in the proof of Theorem~13.21}
+Let $C$ be a class of subsets of $X$, let $\pi:Y\to X$, and for each $y\in Y$ let $\varphi_y$ be a truth function of one variable. Then the class of the sets $\{y:\varphi_y(\pi(y)\in A)\}$, $A\in C$, has at most the VC dimension of $C$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let the new class shatter a finite set $s$. For each $y\in s$ the function $\varphi_y$ is not constant, so it is the identity or the negation. If $\pi(y)=\pi(y')$ for different $y,y'\in s$, then the memberships of $y$ and $y'$ in the new sets determine each other, which contradicts the shattering. So $\pi$ is injective on $s$, and $C$ shatters $\pi(s)$.
+\end{proof}
+
+\begin{theorem}[Small sets of a VC class, with the variance factor]\label{thm:boucheron:vc-small-sets}
+  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.7, there with $q(\sigma)=\sqrt{V\log(4e^2/\sigma)}$ and the condition $\sigma\ge24q(\sigma)/\sqrt{5n}$}
+Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and $\mu(A)\le\sigma^2$ for all $A\in C$, where $\sigma>0$. Let $q(\sigma)=\sqrt{60(d+1)(\frac52+\log^+\frac1\sigma)}$. If $18q(\sigma)\le\sqrt n\,\sigma$, then
+\[
+\mathbb E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le\frac{72\,\sigma\,q(\sigma)}{\sqrt n} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vc-small-sets}
+Let $D$ be the left side. As in Theorem~\ref{thm:vanhandel:vc-small-sets}, the entropy integral ends at the radius $R=(\sup_A\mu_n(A))^{1/2}$, and $\mathbb ER^2\le\sigma^2+D$. The integral is at most a multiple of $R\sqrt{(d+1)(1+\log^+(1/R))}$. The mean of this quantity is at most a multiple of $q(\sigma)(\sigma+D/\sigma)$. The condition on $\sigma$ makes the factor of $D$ small, and the inequality can be solved for $D$.
+\end{proof}
+
+\begin{remark}
+The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the exponent $V$. The book cites this lemma without a proof. The bound here uses the covering numbers of Theorem~\ref{thm:vanhandel:vc-uniform-law}. This changes the constants, and $V$ becomes $d+1$.
+\end{remark}
+
+\begin{lemma}[Increments near a set]\label{lem:boucheron:vc-increments}
+  \lean{ProbabilityTheory.lintegral_iSup_enorm_sum_indicator_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.21, there without a factor $\sqrt n$; see Remark~\ref{rem:boucheron:vc-risk}}
+Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$, let $A_0\in C$ and $18q(\sigma)\le\sqrt n\,\sigma$. Then
+\[
+\mathbb E\sup_{A\in C,\ \mu(A\mathbin{\triangle}A_0)\le\sigma^2}\big|n(\mu_n-\mu)(A)-n(\mu_n-\mu)(A_0)\big|\le144\,\sqrt n\,\sigma\,q(\sigma) .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:vc-image, thm:boucheron:vc-small-sets}
+The increment is the difference of the deviations of $A\setminus A_0$ and $A_0\setminus A$. By Lemma~\ref{lem:boucheron:vc-image} both classes have VC dimension at most $d$, and their sets have probability at most $\sigma^2$.
+\end{proof}
+
+\begin{theorem}[The tail of the excess probability]\label{thm:boucheron:vc-excess-tail}
+  \lean{ProbabilityTheory.measureReal_pi_exists_vc_excess_lt_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.21, there for the sets of errors of classifiers and without explicit constants}
+Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and let $A_0\in C$. Let $0<h\le1\le\theta$, and suppose that
+\[
+\mu(A)-\mu(A_0)\ge\big(h\,\mu(A\mathbin{\triangle}A_0)\big)^\theta\qquad(A\in C).
+\]
+Let $\Lambda=1+\log^+\frac{nh^{2\theta}}{d+1}$ and $x\ge0$. With probability at least $1-e^{-x}$, all $A\in C$ with $\mu_n(A)\le\mu_n(A_0)$ satisfy
+\[
+\mu(A)-\mu(A_0)\le\Big(9\cdot10^8\,\frac{(d+1)\Lambda+x}{nh}\Big)^{\theta/(2\theta-1)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:relative-deviations, lem:boucheron:vc-increments}
+Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^8D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=30000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Theorem~\ref{thm:boucheron:relative-deviations} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=144\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le\frac12(r^2+L_A)$.
+\end{proof}
+
+\begin{theorem}[The mean of the excess probability]\label{thm:boucheron:vc-excess-mean}
+  \lean{ProbabilityTheory.lintegral_vc_excess_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there for the sets of errors of classifiers}
+In Theorem~\ref{thm:boucheron:vc-excess-tail} let $\hat A\in C$ depend on the sample with $\mu_n(\hat A)\le\mu_n(A_0)$ almost surely. Then
+\[
+\mathbb E\big[\mu(\hat A)-\mu(A_0)\big]\le18\cdot10^8\Big(\frac{(d+1)\Lambda}{nh}\Big)^{\theta/(2\theta-1)} .
+\]
+The set $\hat A$ need not be measurable as a function of the sample; the mean is then the lower integral.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:vc-excess-tail, lem:boucheron:mean-exponential-tail}
+The exponent is at most $1$ and $(d+1)\Lambda\ge1$, so the bound of Theorem~\ref{thm:boucheron:vc-excess-tail} is at most $K(1+x)$, where $2K$ is the right side. Now use Lemma~\ref{lem:boucheron:mean-exponential-tail}.
+\end{proof}
+
+\begin{corollary}[Risk bounds in classification]\label{cor:boucheron:vc-risk}
+  \lean{ProbabilityTheory.lintegral_excessRisk_classifier_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there with $V(1+\log(nh^{2\theta}/V))$ in place of $(d+1)\Lambda$; see Remark~\ref{rem:boucheron:vc-risk}}
+Let $(X_i,Y_i)$, $i\le n$, be independent copies of $(X,Y)$ with $Y\in\{0,1\}$. Let $T$ be a countable class of measurable classifiers $s$ such that the sets $\{s=1\}$ have VC dimension at most $d$, let $s_0\in T$, and let $\ell(s)=\mathbb P(Y\ne s(X))-\mathbb P(Y\ne s_0(X))$. Suppose that $\ell(s)\ge(h\,\mathbb P(s(X)\ne s_0(X)))^\theta$ for all $s\in T$, where $0<h\le1\le\theta$. If $\hat s\in T$ makes at most as many errors on the sample as $s_0$, for example if it minimizes the empirical risk, then
+\[
+\mathbb E\,\ell(\hat s)\le18\cdot10^8\left(\frac{(d+1)\big(1+\log^+\frac{nh^{2\theta}}{d+1}\big)}{nh}\right)^{\theta/(2\theta-1)} .
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:vc-excess-mean, lem:boucheron:vc-image}
+Apply Theorem~\ref{thm:boucheron:vc-excess-mean} to the sets of errors $\{(x,y):y\ne s(x)\}$. The symmetric difference of two of them is $\{s\ne s_0\}$. Their VC dimension is at most $d$ by Lemma~\ref{lem:boucheron:vc-image} with $\pi(x,y)=x$.
+\end{proof}
+
+\begin{remark}[Corrections to Theorem~13.21]\label{rem:boucheron:vc-risk}
+\begin{enumerate}
+\item The logarithm in the book can be negative, and the statement is then false. Let $X$ have one point, let $T$ consist of the two constant classifiers, so $V=1$, and let $\mathbb P(Y=1)=\frac{1+h}2$. Then $s^*=1$ is in $T$, and the condition holds with $\theta=1$, because $\ell(0)=h$. For $n=1$ and $h=e^{-1/2}$ we have $1+\log(nh^2/V)=0$, so the bound of the book is $0$. But $\hat s=Y_1$ minimizes the empirical risk, and $\mathbb E\,\ell(\hat s)=\frac{h(1-h)}2>0$.
+\item The point $s_0$ need not be the Bayes classifier. Only the condition on $\ell$ is used.
+\item For $\theta=1$ the condition says that $|2\eta(X)-1|\ge h$ on the sets $\{s\ne s^*\}$ in mean, and not that $|2\eta(X)-1|=h$. If $Y$ is a function of $X$, then $|2\eta(X)-1|=1$, and the condition holds for every $h\le1$.
+\item In the proof, the function $\phi$ bounds the supremum of the sums divided by $\sqrt n$. The function $\rho(r)=h^{-1/2}r^{1/\theta}$ is sub-linear because $\theta\ge1$; the book has $0\le\theta\le1$, for which $\rho(r)/r$ increases.
+\end{enumerate}
+\end{remark}
+
 \section{Model selection and the Lasso (Section~5.7)}\label{sec:boucheron:model-selection}
 
 An unknown point $s$ of a real inner product space $H$ is observed through a linear functional with Gaussian noise of size $\varepsilon>0$. The estimators below minimize a penalized least squares criterion.
@@ -3042,6 +3209,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.
 \item Theorem~13.19: the term $\rho(r)\sqrt{\log(1/\delta)}$ must be $\rho(r)\sqrt{2\log(1/\delta)}$. With the constant $1$ the theorem is false for sums of random signs. The last term of the condition must be $\frac{4\log(1/\delta)}{3\sqrt n}$, and for $r>1$ the assumption on the slices is used outside its range; see Remark~\ref{rem:boucheron:relative-deviations}.
+\item Theorem~13.20: the constants change as in Theorem~13.19. In the consequence after the theorem the term $\frac4n\log(1/\delta)$ of the threshold needs a factor of the order $1/\varepsilon^2$, and without it the statement is false; see Remark~\ref{rem:boucheron:empirical-second-moments}.
+\item Theorem~13.21: the factor $1+\log(nh^{2\theta}/V)$ must be replaced by $1+\log^+(nh^{2\theta}/V)$ or a similar positive number, because the statement is false for $nh^{2\theta}=V/e$. In the proof ``$0\le\theta\le1$'' must be ``$\theta\ge1$'', and the first display with $\phi$ needs the factor $1/\sqrt n$; see Remark~\ref{rem:boucheron:vc-risk}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

@@ -87,12 +87,13 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 12.12 (upper tail), 12.13 | done: `Moments/SubGammaQuantile.lean`, `Concentration/PearsonStatistic.lean` with half the constant of the book, from Bousquet's inequality for norms in any separable normed space (`Concentration/NormSumBousquet.lean`). Kept: `X` measurable and one sample space, as in Bousquet's inequality; the bound `n p_j ≥ b⁻²` in place of the minimum of the `p_j` |
 | 12.9–12.11 (Klein–Rio, Samson), lower tail of 12.12 | not done: the book has no proof |
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
-| 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
+| 13.5, 13.7 (small sets of a VC class) | done: 13.7 in `Moments/CombinatorialUniformLaw.lean`, with `d + 1` in place of `V` and other constants. 13.5 is the step for the radius in the same file; its general form with an arbitrary entropy function has no caller |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
 | 13.8 | done: mean and tail for sub-Gaussian coefficients in `RandomMatrix/SubGaussianSeries.lean`; variance and concentration in any unital C⋆-algebra in `Gaussian/CStarAlgebraSeries.lean`. Tau Ceti has the Laplace transform method in `RandomMatrix/Concentration/` |
 | 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
 | 13.18, 13.19 (peeling) | `Concentration/WeightedSupremum.lean`, for functions of i.i.d. points, with one event for both signs, probability `1 - δ` and corrected constants; the constant of the book is refuted by `SumTailLowerBound.lean`. Identical laws are kept: the variance bound of Bousquet's inequality in Tau Ceti has one law. The index set is countable, because the supremum must be measurable |
-| 13.20, 13.21 (empirical metric, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; **in progress** |
+| 13.20 (empirical metric) | `Concentration/EmpiricalSecondMoment.lean`, for functions bounded by any `M`; the function `0` need not be in the class. The contraction step is `Moments/CenteredContraction.lean`, for independent points with different laws and any Lipschitz functions |
+| 13.21 (risk bounds) | done, corrected: `Probability/VCExcessRisk.lean`, for any class of sets and any comparison set `A₀`; no measurability of the rule. The VC dimension of the sets of errors is `Combinatorics/VCDimImage.lean`. Kept: a countable class, because the suprema must be measurable; the number `9 · 10⁸`, because no caller needs a small constant |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |
