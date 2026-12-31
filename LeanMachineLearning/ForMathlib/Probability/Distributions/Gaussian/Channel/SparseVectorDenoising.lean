@@ -49,8 +49,8 @@ and the free entropy per unit scale is `Φ = c⁻¹ * 𝔼[log Z]`.
 * `ProbabilityTheory.measureReal_exists_ne_ge_le_sparseVector`: union bound for the argmax
   recovery algorithm.
 
-The decay estimate of Appendix 7.A and the replicated moment of Appendix 7.B are in
-`LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SparseVectorDenoisingAppendix`.
+The decay estimate of Appendix 7.A and the replicated moment of Appendix 7.B are in the
+file `SparseVectorDenoisingAppendix.lean` of the same folder.
 
 ## References
 

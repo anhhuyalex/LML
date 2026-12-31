@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Card
@@ -146,7 +147,7 @@ theorem exists_compl_density_zero_tendsto_of_le_of_cesaro {u : ℕ → ℝ} {c :
       filter_upwards [hc.eventually_lt_const (lt_add_of_pos_right c (half_pos (mul_pos hδ hε))),
         eventually_ne_atTop 0] with N hN hN0
       have hN0' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN0
-      rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hN0']
+      rw [inv_natCast_mul_sum_sub_const (card_range N) hN0']
       linarith
   refine ⟨J, hJ, Metric.tendsto_nhds.2 fun ε hε => ?_⟩
   filter_upwards [h ε hε, mem_inf_of_left (hu (ε / 2) (half_pos hε))] with n h1 h2

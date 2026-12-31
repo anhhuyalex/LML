@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
@@ -216,18 +217,6 @@ private theorem tendsto_integral_sum_sq_sub_min {A Q : Type*} [Fintype A] [Measu
     filter_upwards [hev] with k hk
     rw [sum_congr rfl fun a _ => min_eq_left (hk a), sub_self]
 
-/-- Three deviations in probability that control a fourth one. -/
-private theorem tendsto_measureReal_of_subset_union₃ {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
-    {P : ∀ n, Measure (Ω n)} [∀ n, IsFiniteMeasure (P n)] {s t u v : ∀ n, Set (Ω n)}
-    (h : ∀ n, s n ⊆ t n ∪ u n ∪ v n) (ht : Tendsto (fun n => (P n).real (t n)) atTop (𝓝 0))
-    (hu : Tendsto (fun n => (P n).real (u n)) atTop (𝓝 0))
-    (hv : Tendsto (fun n => (P n).real (v n)) atTop (𝓝 0)) :
-    Tendsto (fun n => (P n).real (s n)) atTop (𝓝 0) := by
-  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
-    (by simpa using (ht.add hu).add hv)
-  exact (measureReal_mono (h n)).trans ((measureReal_union_le _ _).trans
-    (add_le_add (measureReal_union_le _ _) le_rfl))
-
 /-- **Convergence of averages of pseudo-Lipschitz functions**: let the entries `t i : A → ℝ` carry
 labels `s i`. If the averages of every bounded function of `(t i, s i)` which is Lipschitz in
 `t i` converge in probability to its expectation under `(X, Y)`, and the average of `∑ a, t i a ^ 2`
@@ -284,8 +273,8 @@ theorem tendsto_measureReal_average_of_pseudoLipschitz {Ω : ℕ → Type*}
   have h2 := hbdd (fun p => W p.1) (hWm.comp measurable_fst) ⟨_, fun p => hWC p.1⟩
     ⟨_, fun _ => lipschitzWith_sum_min_sq T hT0⟩ (ε / (6 * K)) (by positivity)
   have h3 := hsq (ε / (6 * K)) (by positivity)
-  refine tendsto_measureReal_of_subset_union₃ (fun n ω hω => ?_) h1 h2 h3
-  by_contra hcon
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_union_zero h1 h2) h3) (.of_forall fun n ω hω => by_contra fun hcon => ?_)
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hcon hω
   obtain ⟨⟨c1, c2⟩, c3⟩ := hcon
   have hVi : Integrable (fun q => ∑ a, X q a ^ 2) ρ :=

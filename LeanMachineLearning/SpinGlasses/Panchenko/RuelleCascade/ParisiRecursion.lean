@@ -79,7 +79,7 @@ theorem aemeasurable_parisi_recursion {Y : (l : ℕ) → (Fin l → T) → ℝ�
   | self => exact hYr.aemeasurable
   | of_succ l hl ih =>
     have h := ih.comp_quasiMeasurePreserving
-      (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).quasiMeasurePreserving
+      (Measure.measurePreserving_finSnoc_castSucc fun i : Fin (l + 1) => τ i).quasiMeasurePreserving
     exact ((h.pow_const (ζ l)).lintegral_prod_right'.pow_const _).congr
       ((hY l hl).mono fun _ h => h.symm)
 
@@ -345,7 +345,7 @@ theorem parisiRecursionENNReal_pos_and_lt_top (hζ0 : ∀ p < r, 0 < ζ p) (hζ1
       obtain ⟨ih_pos, ih_fin⟩ := ih
       have hζl0 : 0 < ζ l := hζ0 l hl
       have hζl1 : ζ l ≤ 1 := hζ1 l hl
-      have hmp := measurePreserving_finSnoc (fun i : Fin (l + 1) => τ i)
+      have hmp := Measure.measurePreserving_finSnoc_castSucc (fun i : Fin (l + 1) => τ i)
       have hmeas_l1 : Measurable (Y (l + 1)) := hYmeas (l + 1) (by omega)
       have hmeas_prod : Measurable (fun p : (Fin l → T) × T => Y (l + 1) (Fin.snoc p.1 p.2)) :=
         hmeas_l1.comp hmp.measurable
@@ -412,7 +412,8 @@ theorem ae_integrable_exp_parisi_recursion (hζ0 : ∀ p < r, 0 < ζ p) {s : ℝ
       (h : Integrable (fun θ => Real.exp (s * X (l + 1) θ)) (μ (l + 1))) :
       Integrable (fun p : (Fin l → T) × T => Real.exp (s * X (l + 1) (Fin.snoc p.1 p.2)))
         ((Measure.pi fun i : Fin l => τ i).prod (τ l)) :=
-    (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).integrable_comp_of_integrable h
+    (Measure.measurePreserving_finSnoc_castSucc fun i : Fin (l + 1) =>
+      τ i).integrable_comp_of_integrable h
   have hint (l : ℕ) (hl : l < r)
       (h : Integrable (fun θ => Real.exp (s * X (l + 1) θ)) (μ (l + 1))) :
       ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
@@ -426,7 +427,8 @@ theorem ae_integrable_exp_parisi_recursion (hζ0 : ∀ p < r, 0 < ζ p) {s : ℝ
     | of_succ l hl ih =>
       have hm : AEMeasurable (X l) (Measure.pi fun i : Fin l => τ i) := by
         have h := ih.1.comp_quasiMeasurePreserving
-          (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).quasiMeasurePreserving
+          (Measure.measurePreserving_finSnoc_castSucc fun i : Fin (l + 1) =>
+            τ i).quasiMeasurePreserving
         have h' := (h.const_mul (ζ l)).exp.aestronglyMeasurable.integral_prod_right'
         exact ((Real.measurable_log.comp_aemeasurable h'.aemeasurable).const_mul _).congr
             ((hX l hl).mono fun _ h => h.symm)
@@ -500,8 +502,9 @@ theorem ae_prod_parisi_recursion {Y : (k : K) → (l : ℕ) → (Fin l → T k) 
   have hsec (k : K) : ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
       AEMeasurable (fun ξ => Y k (l + 1) (Fin.snoc θ ξ)) (τ l k) :=
     (((aemeasurable_parisi_recursion (hYr k) (hY k) hl).comp_quasiMeasurePreserving
-      (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i k).quasiMeasurePreserving
-        ).aestronglyMeasurable.prodMk_left).mono fun _ h => h.aemeasurable
+      (Measure.measurePreserving_finSnoc_castSucc fun i : Fin (l + 1) =>
+        τ i k).quasiMeasurePreserving).aestronglyMeasurable.prodMk_left).mono
+          fun _ h => h.aemeasurable
   filter_upwards [ae_all_iff.2 fun k => (hcoord k).quasiMeasurePreserving.ae (hY k l hl),
     ae_all_iff.2 fun k => (hcoord k).quasiMeasurePreserving.ae (hsec k)] with θ h1 h2
   have hsnoc (ξ : (k : K) → T k) (k : K) :

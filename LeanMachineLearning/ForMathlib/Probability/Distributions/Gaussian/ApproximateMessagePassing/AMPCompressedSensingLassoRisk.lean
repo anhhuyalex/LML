@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingLasso
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
@@ -214,15 +215,12 @@ theorem tendsto_measureReal_lasso_risk [∀ N, DecidableEq (κ N)] (hα : 0 < α
   have h2 := tendsto_measureReal_average_estimate (ι := ι) (κ := κ) hα hn hmn hμx hμw hw hlam0
     (t + 1) (φ := fun q => q.1 ^ 2) (by fun_prop) zero_le_one sq_fst_growth.1 sq_fst_growth.2
     (e := 1 / 2) one_half_pos
-  have hsum := (ht.add h1).add h2
-  rw [add_zero, add_zero] at hsum
   have hsize : ∀ᶠ N in atTop, 0 < Fintype.card (ι N) ∧
       α / 2 ≤ (Fintype.card (κ N) : ℝ) / Fintype.card (ι N) :=
     (hn.eventually_gt_atTop 0).and (hmn.eventually (eventually_ge_nhds (by linarith)))
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsum
-  filter_upwards [hsize] with N hN
-  refine (measureReal_mono fun p hp => ?_).trans ((measureReal_union_le _ _).trans
-    (add_le_add (measureReal_union_le _ _) le_rfl))
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_union_zero ht h1) h2) ?_
+  filter_upwards [hsize] with N hN p hp
   obtain ⟨xhat, hmin, hfar⟩ := hp
   by_contra hbad
   simp only [Set.mem_union, not_or, Set.mem_ofPred_eq, not_exists, not_and, not_le] at hbad

@@ -198,6 +198,23 @@ theorem exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le {M : ℕ �
     _ ≤ b ^ 2 / (16 * K) * (R + 1) := mul_le_mul_of_nonneg_left hN.le (by positivity)
     _ = _ := by field_simp
 
+/-- The square of the field of the pattern `y` in terms of the sum `∑ i, y i σ i`. -/
+theorem patternField_sq_eq (N : ℕ) (σ : Fin N → ℤˣ) (y : Fin N → ℝ) :
+    patternField[N, σ, y] ^ 2 = (N : ℝ)⁻¹ * (∑ i, y i * ((σ i : ℤ) : ℝ)) ^ 2 := by
+  simp only [dotProduct, mul_assoc, ← Finset.mul_sum, mul_pow, inv_pow,
+    Real.sq_sqrt N.cast_nonneg, mul_comm (y _)]
+
+/-- The energy of one configuration in the Hopfield model with Gaussian patterns, an additional
+energy `h` and a constant `c`, is integrable. -/
+theorem integrable_energy_add_sum_sq {b : ℝ} {N m : ℕ} (hN : N ≠ 0) {c : ℝ} (h : (Fin N → ℤˣ) → ℝ)
+    (σ : Fin N → ℤˣ) : Integrable (fun g : Fin m → Fin N → ℝ =>
+      c + (h σ + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) patternLaw[m, N] := by
+  refine (integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun a _ => ?_))
+  exact (measurePreserving_eval (fun _ : Fin m => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    a).integrable_comp_of_integrable (g := fun y => b / 2 * patternField[N, σ, y] ^ 2)
+      (integrable_comp_patternField hN
+        ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul (b / 2)) σ)
+
 /-- **The mean free energy is at most the one of the truncated activation, plus** `C / K`. This is
 `exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le` for the means. The threshold for `N`
 does not depend on the additional energies `e σ`. -/

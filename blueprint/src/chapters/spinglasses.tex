@@ -11579,20 +11579,20 @@ Let $\eta$ be a finite nonzero measure on a measurable space $S$.
 \begin{enumerate}
 \item Let $F_1,\dots,F_m$ be Hilbert spaces, $a_k:S\to F_k$ measurable with $\|a_k\|\le A_k$ almost everywhere, and $(x_k)$, $(y_k)$ as in Theorem~\ref{thm:sg:lindeberg}. Then
 \[
- \Big|\mathbb E\log\int e^{\sum_k\langle x_k,a_k(\sigma)\rangle}d\eta(\sigma)-\mathbb E\log\int e^{\sum_k\langle y_k,a_k(\sigma)\rangle}d\eta(\sigma)\Big|\le\sum_{k\le m}\frac{A_k^3}3\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
+ \Big|\mathbb E\log\int e^{\sum_k\langle x_k,a_k(\sigma)\rangle}d\eta(\sigma)-\mathbb E\log\int e^{\sum_k\langle y_k,a_k(\sigma)\rangle}d\eta(\sigma)\Big|\le\sum_{k\le m}\frac{A_k^3}6\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
 \]
-\item Let $F_k=\mathbb R$, $\mathbb Ex_k=0$, $\mathbb Ex_k^2=1$, and let $y_k$ be standard Gaussian. Then the right side can be replaced by $\sum_kA_k^3\,\mathbb E|x_k|^3$.
+\item Let $F_k=\mathbb R$, $\mathbb Ex_k=0$, $\mathbb Ex_k^2=1$, and let $y_k$ be standard Gaussian. Then the right side can be replaced by $\sum_k\frac{A_k^3}6(\mathbb E|x_k|^3+2)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) Fix all blocks except $u\in F_k$, and let $\nu$ be the Gibbs measure on $S$ for $u=0$. As a function of $u$ the log-partition function is a constant plus the logarithm of $\int e^{\langle u,a_k\rangle}d\nu$. Apply Lemma~\ref{lem:sg:cgf-expansion} to $Y=\langle u/\|u\|,a_k\rangle$, $|Y|\le A_k$, and the parameter $\|u\|$:
 \[
- \Big|\log\int e^{\langle u,a_k\rangle}d\nu-\int\langle u,a_k\rangle\,d\nu-\frac12\mathrm{Var}_\nu\langle u,a_k\rangle\Big|\le\frac{A_k^3}3\|u\|^3 .
+ \Big|\log\int e^{\langle u,a_k\rangle}d\nu-\int\langle u,a_k\rangle\,d\nu-\frac12\mathrm{Var}_\nu\langle u,a_k\rangle\Big|\le\frac{A_k^3}6\|u\|^3 .
 \]
-The second and third terms are a linear and a quadratic function of $u$. So Theorem~\ref{thm:sg:lindeberg}(1) applies with $C_k=A_k^3/3$. The log-partition function is Lipschitz in the $x_k$, hence integrable.
+The second and third terms are a linear and a quadratic function of $u$. So Theorem~\ref{thm:sg:lindeberg}(1) applies with $C_k=A_k^3/6$. The log-partition function is Lipschitz in the $x_k$, hence integrable.
 
-(2) For a standard Gaussian variable $\mathbb E|y_k|^3=2\sqrt{2/\pi}\le2$, and $\mathbb E|x_k|^3\ge(\mathbb Ex_k^2)^{3/2}=1$. So $\frac13(\mathbb E|x_k|^3+\mathbb E|y_k|^3)\le\mathbb E|x_k|^3$.
+(2) For a standard Gaussian variable $\mathbb E|y_k|^3=2\sqrt{2/\pi}\le2$.
 \end{proof}
 
 \begin{theorem}[Theorem 3.9: universality of the free energy]\label{thm:sg:disorder-universality}
@@ -11604,23 +11604,23 @@ The second and third terms are a linear and a quadratic function of $u$. So Theo
 \pansource{Theorem~3.9, (3.121)}
 Let the disorder variables be independent, with mean zero, variance one and third absolute moments at most $M$. They need not have the same law.
 \begin{enumerate}
-\item Let $H(\sigma)=\sum_kX_ka_k(\sigma)$ be a finite sum on a finite set $S$, with disorder variables $X_k$ and $|a_k|\le A_k$, and let $c\ge0$. If the $X_k$ are replaced by independent standard Gaussian variables, then $c\,\mathbb E\log\sum_\sigma e^{H(\sigma)}$ changes by at most $Mc\sum_kA_k^3$.
+\item Let $H(\sigma)=\sum_kX_ka_k(\sigma)$ be a finite sum on a finite set $S$, with disorder variables $X_k$ and $|a_k|\le A_k$, and let $c\ge0$. If the $X_k$ are replaced by independent standard Gaussian variables, then $c\,\mathbb E\log\sum_\sigma e^{H(\sigma)}$ changes by at most $\frac M2c\sum_kA_k^3$.
 \item For $\beta\in\mathbb R$, $N\ge1$ and the Hamiltonian $H_N(\sigma)=N^{-1/2}\sum_{i,j\le N}x_{ij}\sigma_i\sigma_j$ let $F_N$ and $F_N^g$ be the free energies $N^{-1}\mathbb E\log\sum_\sigma e^{\beta H_N(\sigma)}$ for the disorder $x_{ij}$ and for Gaussian disorder. Then
 \[
- |F_N-F_N^g|\le\frac{|\beta|^3M}{\sqrt N}.
+ |F_N-F_N^g|\le\frac{|\beta|^3M}{2\sqrt N}.
 \]
 \item For a finite set $J\subseteq\{1,2,\dots\}$ and the Hamiltonian
 \[
  H_N(\sigma)=\sum_{p\in J}\frac{\beta_p}{N^{(p-1)/2}}\sum_{i_1,\dots,i_p\le N}x_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}
 \]
-the free energy changes by at most $M\sum_{p\in J}|\beta_p|^3N^{-(p-1)/2}$ if the disorder is replaced by Gaussian disorder.
+the free energy changes by at most $\frac M2\sum_{p\in J}|\beta_p|^3N^{-(p-1)/2}$ if the disorder is replaced by Gaussian disorder.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure on $S$. (2) There are $N^2$ variables, and $A_{ij}=|\beta|N^{-1/2}$. With $c=N^{-1}$,
+(1) is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure on $S$, because $\mathbb E|X_k|^3\ge(\mathbb EX_k^2)^{3/2}=1$ gives $\frac16(\mathbb E|X_k|^3+2)\le\frac M2$. (2) There are $N^2$ variables, and $A_{ij}=|\beta|N^{-1/2}$. With $c=N^{-1}$,
 \[
- \frac MN\cdot N^2\cdot\frac{|\beta|^3}{N^{3/2}}=\frac{|\beta|^3M}{\sqrt N}.
+ \frac M{2N}\cdot N^2\cdot\frac{|\beta|^3}{N^{3/2}}=\frac{|\beta|^3M}{2\sqrt N}.
 \]
 (3) The order $p$ has $N^p$ variables with $A=|\beta_p|N^{-(p-1)/2}$, and $N^{-1}N^pN^{-3(p-1)/2}=N^{-(p-1)/2}$.
 \end{proof}
@@ -11645,14 +11645,14 @@ where $\xi(x)=\sum_{p\ge1}c_px^p$, $c_p\ge0$, $\sum_ppc_p<\infty$. Then $N^{-1}\
 \end{theorem}
 \begin{proof}
   \leanok
-(1) With Gaussian disorder the Hamiltonian is a centered Gaussian field with the covariance $N\xi(R)$, and Theorem~\ref{thm:sg:parisi-formula}(1) applies. The difference is at most $MN^{-1}\sum_kA_{N,k}^3\to0$ by Theorem~\ref{thm:sg:disorder-universality}(1). (2) The bounds in Theorem~\ref{thm:sg:disorder-universality} tend to zero. For random signs $\mathbb E|x|^3=1$.
+(1) With Gaussian disorder the Hamiltonian is a centered Gaussian field with the covariance $N\xi(R)$, and Theorem~\ref{thm:sg:parisi-formula}(1) applies. The difference is at most $\frac M2N^{-1}\sum_kA_{N,k}^3\to0$ by Theorem~\ref{thm:sg:disorder-universality}(1). (2) The bounds in Theorem~\ref{thm:sg:disorder-universality} tend to zero. For random signs $\mathbb E|x|^3=1$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~3.8]\label{rem:sg:disorder-universality-comparison}
 \pansource{Theorem~3.9, Lemma~3.7}
 \emph{What the book states.} For i.i.d.\ $x_{ij}$ with mean zero, variance one and a finite third moment, $|F_N(1)-F_N(0)|\le3\beta^3\,\mathbb E|x_{11}|^3/\sqrt N$. The mixed models are mentioned without a statement.
 
-\emph{What Lean proves.} The constant is $1$ instead of $3$. The variables need not have the same law. The result is also proved for all finite mixtures of $p$-spin interactions, and for Hamiltonians on any finite set that are linear in the disorder.
+\emph{What Lean proves.} The constant is $\frac12$ instead of $3$. The variables need not have the same law. The result is also proved for all finite mixtures of $p$-spin interactions, and for Hamiltonians on any finite set that are linear in the disorder.
 
 \emph{Sign of $\beta$ (line 3927).} The right side of (3.121) is negative for $\beta<0$. It must contain $|\beta|^3$, or $\beta\ge0$ must be assumed.
 
@@ -11729,6 +11729,7 @@ The same holds for functions on a normed space, with the second derivative as a 
         ProbabilityTheory.hasDerivAt_integral_tilted_mul_self,
         ProbabilityTheory.hasDerivAt_variance_tilted_mul,
         ProbabilityTheory.intervalIntegral_variance_tilted_mul_eq_sub,
+        ProbabilityTheory.abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc,
         ProbabilityTheory.abs_integral_sub_integral_pow_three_le_of_ae_abs_le,
         ProbabilityTheory.abs_variance_tilted_mul_sub_le,
         ProbabilityTheory.abs_cgf_sub_le}
@@ -11741,17 +11742,21 @@ Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the
 \[
  \frac d{dt}\langle X^n\rangle_t=\langle X^{n+1}\rangle_t-\langle X^n\rangle_t\langle X\rangle_t,\qquad\frac d{dt}\langle X\rangle_t=\mathrm{Var}_t(X),\qquad\frac d{dt}\mathrm{Var}_t(X)=\big\langle(X-\langle X\rangle_t)^3\big\rangle_t .
 \]
-\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
+\item If every point between $a$ and $b$ is in this interior, then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$. If $\mu$ is finite and nonzero and $|X|\le B$ almost everywhere, then this holds for all real $a,b$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le B^3|s-t|$.
 \item If $|X|\le B$ almost everywhere and $\mu$ is a probability measure, then for all $t\in\mathbb R$
 \[
- \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}3 .
+ \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}6 .
+\]
+\item If $\mu$ is a probability measure and $a\le X\le b$ almost everywhere, then the third central moment of $X$ satisfies
+\[
+ \big|\big\langle(X-\langle X\rangle_0)^3\big\rangle_0\big|\le\frac{(b-a)^3}{6\sqrt3} .
 \]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Differentiate the quotient $\int X^ne^{tX}d\mu/\int e^{tX}d\mu$ under the integral. (2) The first formula is the integral of the second identity in (1). For $m=\langle X\rangle_t$ one has $|X-m|\le2B$ and $\mathrm{Var}_t(X)\le B^2$, so $|\langle(X-m)^3\rangle_t|\le2B\cdot B^2$. (3) The function $\Lambda(t)=\log\int e^{tX}d\mu$ has the derivatives $\Lambda'(t)=\langle X\rangle_t$ and $\Lambda''(t)=\mathrm{Var}_t(X)$, and $\Lambda''$ is Lipschitz with
-the constant $2B^3$. Taylor's formula gives the remainder $\frac{2B^3}6|t|^3$.
+(1) Differentiate the quotient $\int X^ne^{tX}d\mu/\int e^{tX}d\mu$ under the integral. (2) The first formula is the integral of the second identity in (1). By (4) with $a=-B$ and $b=B$ one has $|\langle(X-\langle X\rangle_t)^3\rangle_t|\le\frac4{3\sqrt3}B^3\le B^3$. (3) The function $\Lambda(t)=\log\int e^{tX}d\mu$ has the derivatives $\Lambda'(t)=\langle X\rangle_t$ and $\Lambda''(t)=\mathrm{Var}_t(X)$, and $\Lambda''$ is Lipschitz with
+the constant $B^3$. Taylor's formula gives the remainder $\frac{B^3}6|t|^3$. (4) Let $Y=X-\langle X\rangle_0$, $p=b-\langle X\rangle_0$, $q=\langle X\rangle_0-a$ and $v=\langle Y^2\rangle_0\le pq$. The average of $(p-Y)(Y-s)^2\ge0$ gives $\langle Y^3\rangle_0\le ps^2+(p+2s)v$ for every $s$. If $p\le2q$, take $s=-p/2$; the bound is $p^3/4\le\frac2{27}(p+q)^3$. If $p\ge2q$, take $s=-q$; the bound is at most $pq(p-q)\le(p+q)^3/(6\sqrt3)$. Apply this also to $-X$.
 \end{proof}
 
 \section{Limits of the array of all spins (Panchenko Section~4.1)}\label{sec:sg:spin-array}

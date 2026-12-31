@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import TauCeti.Statistics.Learning.Rademacher.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 
 /-!
@@ -39,6 +40,9 @@ bounds the covering numbers under the empirical measure.
   sets of finite VC dimension.
 * `ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le`: a smaller
   bound for a class of sets of small probability.
+* `ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq`: the bound of
+  the order `σ √((d + 1) log (1 / σ) / n)` for sets of probability at most `σ²`, if `σ` is not too
+  small.
 * `ProbabilityTheory.empiricalRademacherComplexity_le_of_shatters` and
   `ProbabilityTheory.empiricalRademacherComplexity_indicator_le`: the same bounds for the
   empirical Rademacher complexity on any sample.
@@ -48,6 +52,8 @@ bounds the covering numbers under the empirical measure.
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 7.18.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 13.7.
 -/
 
 public section
@@ -390,13 +396,14 @@ theorem integral_iSup_abs_average_indicator_sub_le [Nonempty ι] (hC : C.Countab
     rw [inv_mul_eq_div, div_sqrt]
   linear_combination (-216 * √(d + 1)) * hs
 
-/-- The largest frequency of the sets of a VC class of probability at most `δ` is in expectation at
-most `δ + 216 √((d + 1) / n)`. -/
-private lemma integral_iSup_average_indicator_le [Nonempty ι] (hC : C.Countable)
-    (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ} (hvc : C.vcDimSet ≤ d) {δ : ℝ}
-    (hδ : ∀ A ∈ C, μ.real A ≤ δ) :
+/-- The largest frequency of the sets of a class with probabilities at most `δ` is in expectation at
+most `δ` plus the expected largest deviation. -/
+private lemma integral_iSup_average_indicator_le (hC : C.Countable)
+    (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {δ : ℝ} (hδ : ∀ A ∈ C, μ.real A ≤ δ) :
     ∫ z, (⨆ A : C, (∑ i : ι, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι)
-      ∂Measure.pi (fun _ : ι => μ) ≤ δ + 216 * √((d + 1) / Fintype.card ι) := by
+        ∂Measure.pi (fun _ : ι => μ) ≤
+      δ + ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
+        ∂Measure.pi (fun _ : ι => μ) := by
   have : Countable C := hC.to_subtype
   have : Nonempty C := hne.to_subtype
   have hfm (A : C) : Measurable (A.val.indicator (1 : X → ℝ)) :=
@@ -424,9 +431,6 @@ private lemma integral_iSup_average_indicator_le [Nonempty ι] (hC : C.Countable
         linarith
     _ = δ + ∫ z, (⨆ A : C, |q A z - μ.real A.val|) ∂Measure.pi (fun _ : ι => μ) := by
         rw [integral_add (integrable_const _) hD, integral_const, probReal_univ, one_smul]
-    _ ≤ _ := by
-        gcongr
-        exact integral_iSup_abs_average_indicator_sub_le μ hC hne hm hvc
 
 /-- The entropy integral up to the radius `√u` is at most `15 √(d + 1) u ^ (1 / 4)`. -/
 private lemma lintegral_sqrt_log_le_radius (d : ℕ) {u : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) :
@@ -495,7 +499,8 @@ theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le [Nonempty �
         fun z => sqrt_le_one.2 (h1 z))
   have hMean : ∫ z, M z ∂Measure.pi (fun _ : ι => μ) ≤
       δ + 216 * √((d + 1) / Fintype.card ι) :=
-    integral_iSup_average_indicator_le μ hC hne hm hvc hδ
+    (integral_iSup_average_indicator_le μ hC hne hm hδ).trans
+      (add_le_add_right (integral_iSup_abs_average_indicator_sub_le μ hC hne hm hvc) δ)
   have hroot : ∫ z, √√(M z) ∂Measure.pi (fun _ : ι => μ) ≤
       √√(δ + 216 * √((d + 1) / Fintype.card ι)) :=
     (hJ hMm.sqrt (fun _ => sqrt_nonneg _) fun z => sqrt_le_one.2 (hM1 z)).trans
@@ -517,6 +522,120 @@ theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le [Nonempty �
     rw [inv_mul_eq_div, div_sqrt]
   linear_combination
     (-270 * √(d + 1) * √√(δ + 216 * (√(d + 1) / √(Fintype.card ι)))) * hs
+
+/-- The mean of the root of the largest frequency, by Jensen's inequality. -/
+private lemma integral_sqrt_iSup_average_indicator_le (hC : C.Countable) (hne : C.Nonempty)
+    (hm : ∀ A ∈ C, MeasurableSet A) {δ : ℝ} (hδ : ∀ A ∈ C, μ.real A ≤ δ) :
+    Integrable (fun z : ι → X =>
+        √(⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι))
+          (Measure.pi fun _ : ι => μ) ∧
+      ∫ z, √(⨆ A : C, (∑ i : ι, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι)
+          ∂Measure.pi (fun _ : ι => μ) ≤
+        √(δ + ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
+          ∂Measure.pi (fun _ : ι => μ)) := by
+  have : Countable C := hC.to_subtype
+  have : Nonempty C := hne.to_subtype
+  have hfm (A : C) : Measurable (A.val.indicator (1 : X → ℝ)) :=
+    measurable_one.indicator (hm _ A.property)
+  let M (z : ι → X) : ℝ := ⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι
+  have hMm : Measurable M := Measurable.iSup fun A => by have := hfm A; fun_prop
+  have hM0 (z) : 0 ≤ M z := Real.iSup_nonneg fun A => div_nonneg (sum_nonneg fun i _ =>
+    Set.indicator_nonneg (fun _ _ => zero_le_one) _) (Nat.cast_nonneg _)
+  have hM1 (z) : M z ≤ 1 := ciSup_le fun A => sum_indicator_div_le_one A.val z
+  have hint {g : (ι → X) → ℝ} (hg : Measurable g) (h0 : ∀ z, 0 ≤ g z) (h1 : ∀ z, g z ≤ 1) :
+      Integrable g (Measure.pi fun _ : ι => μ) :=
+    .of_bound hg.aestronglyMeasurable 1 (ae_of_all _ fun z => by
+      rw [norm_eq_abs, abs_of_nonneg (h0 z)]
+      exact h1 z)
+  have hMi := hint hMm.sqrt (fun _ => sqrt_nonneg _) fun z => sqrt_le_one.2 (hM1 z)
+  exact ⟨hMi, (strictConcaveOn_sqrt.concaveOn.le_map_integral continuous_sqrt.continuousOn
+    isClosed_Ici (ae_of_all _ hM0) (hint hMm hM0 hM1) hMi).trans
+      (sqrt_le_sqrt (integral_iSup_average_indicator_le μ hC hne hm hδ))⟩
+
+/-- The entropy integral up to `u ≤ 1` is at most `(u + v) √(60 (d + 1) (5 / 2 + log⁺ v⁻¹))`, for
+every `v > 0`. -/
+private lemma lintegral_sqrt_log_le_add (d : ℕ) {u v : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) (hv : 0 < v) :
+    ∫⁻ ε in Set.Ioo (0 : ℝ) u, ENNReal.ofReal √(log 3 + 60 * d * log (4 / ε)) ≤
+      ENNReal.ofReal ((u + v) * √(60 * (d + 1) * (5 / 2 + log⁺ v⁻¹))) := by
+  obtain ⟨w, hw⟩ : ∃ w, w = max u (min v 1) := ⟨_, rfl⟩
+  have hw0 : 0 < w := hw ▸ lt_max_of_lt_right (lt_min hv one_pos)
+  have hw1 : w ≤ 1 := hw ▸ max_le hu1 (min_le_right _ _)
+  have hwuv : w ≤ u + v := hw ▸ max_le (by linarith) ((min_le_left _ _).trans (by linarith))
+  have hlog : log (4 / w) + 1 ≤ 5 / 2 + log⁺ v⁻¹ := by
+    have h1 : -log w ≤ log⁺ v⁻¹ := by
+      rcases le_total v 1 with h | h
+      · have h2 : v ≤ w := by simp [hw, h]
+        rw [← log_inv]
+        exact (log_le_log (inv_pos.2 hw0) (inv_anti₀ hv h2)).trans (le_max_right _ _)
+      · have h2 : w = 1 := hw1.antisymm (by simp [hw, h])
+        simpa [h2] using posLog_nonneg
+    have h4 : log 4 = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
+    rw [log_div four_ne_zero hw0.ne']
+    linarith [log_two_lt_d9]
+  have h3 : log 3 ≤ 2 := (log_le_sub_one_of_pos three_pos).trans_eq (by norm_num)
+  have hp : 0 ≤ log⁺ v⁻¹ := posLog_nonneg
+  refine (lintegral_mono_set ((Set.Ioo_subset_Ioo_right (hw ▸ le_max_left _ _)).trans
+    Set.Ioo_subset_Ioc_self)).trans ((lintegral_sqrt_add_mul_log_div_le
+      (log_nonneg (by norm_num)) (by positivity) hw0 (by linarith)).trans ?_)
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul hwuv (sqrt_le_sqrt ?_) (sqrt_nonneg _)
+    (by positivity))
+  have h5 := mul_le_mul_of_nonneg_left hlog (show (0 : ℝ) ≤ 60 * d by positivity)
+  linarith
+
+/-- **The small sets of a VC class, with the variance factor** (Boucheron, Lugosi and Massart,
+Theorem 13.7, with other constants). For a countable class of measurable sets of VC dimension at
+most `d` and probability at most `σ²`, let `q = √(60 (d + 1) (5 / 2 + log⁺ σ⁻¹))`. If
+`18 q ≤ √n σ`, then the expected largest deviation of the frequencies in a sample of size `n` from
+the probabilities is at most `72 σ q / √n`. -/
+theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq [Nonempty ι]
+    (hC : C.Countable) (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ}
+    (hvc : C.vcDimSet ≤ d) {σ : ℝ} (hσ : 0 < σ) (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2)
+    (hσn : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) :
+    ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
+        ∂Measure.pi (fun _ : ι => μ) ≤
+      72 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) / √(Fintype.card ι) := by
+  have : Countable C := hC.to_subtype
+  have : Nonempty C := hne.to_subtype
+  have hs0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+  set q := √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) with hq
+  have hq0 : 0 ≤ q := sqrt_nonneg _
+  set e := ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
+    ∂Measure.pi (fun _ : ι => μ) with he
+  have he0 : 0 ≤ e := integral_nonneg fun z => Real.iSup_nonneg fun A => abs_nonneg _
+  obtain ⟨hMi, hroot⟩ := integral_sqrt_iSup_average_indicator_le (ι := ι) μ hC hne hm h
+  replace hroot := hroot.trans (sqrt_le_iff.2 ⟨by positivity, show _ ≤ (σ + e / (2 * σ)) ^ 2 by
+    have h1 : (σ + e / (2 * σ)) ^ 2 = σ ^ 2 + e + (e / (2 * σ)) ^ 2 := by
+      field_simp
+      ring
+    rw [h1]
+    exact le_add_of_nonneg_right (sq_nonneg _)⟩)
+  have hi : Integrable (fun z : ι → X => (√(⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) /
+      Fintype.card ι) + σ) * q) (Measure.pi fun _ : ι => μ) :=
+    (hMi.add (integrable_const σ)).mul_const q
+  have key : e ≤ 18 * q / √(Fintype.card ι) * (2 * σ + e / (2 * σ)) := by
+    refine integral_iSup_abs_average_le_of_lintegral_le μ hC hm (by positivity)
+      ((lintegral_iSup_abs_sum_indicator_le μ hC hne hm hvc).trans ?_)
+    refine (mul_le_mul_right (lintegral_mono fun z => lintegral_sqrt_log_le_add d
+      (sqrt_nonneg _) (sqrt_le_one.2 (ciSup_le fun A : C => sum_indicator_div_le_one A.val z)) hσ)
+        _).trans ?_
+    rw [← hq, ← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun z => by positivity),
+      ← ENNReal.ofReal_mul (by positivity), integral_mul_const]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [integral_add hMi (integrable_const σ), integral_const, probReal_univ, one_smul]
+    have h2 : 18 * q / √(Fintype.card ι) * (2 * σ + e / (2 * σ)) * Fintype.card ι =
+        18 * √(Fintype.card ι) * ((2 * σ + e / (2 * σ)) * q) := by
+      nth_rw 2 [← mul_self_sqrt (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ Fintype.card ι)]
+      field_simp
+    rw [h2]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) hq0)
+      (by positivity)
+  have h3 : 18 * q / √(Fintype.card ι) * (e / (2 * σ)) ≤ e / 2 := by
+    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [mul_le_mul_of_nonneg_right hσn he0]
+  have h4 : 72 * σ * q / √(Fintype.card ι) = 2 * (18 * q / √(Fintype.card ι) * (2 * σ)) := by ring
+  rw [h4]
+  linarith
 
 end VCClass
 

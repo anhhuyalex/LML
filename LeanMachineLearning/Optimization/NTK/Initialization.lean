@@ -383,7 +383,7 @@ re-exported by this module.
     readout weights $a$.
 
 * **Gaussian Vector Algebra (Propositions 2.8-2.10)**:
-  * `NTK.real_inner_eq_dotProduct` : the real `EuclideanSpace` inner product is the `dotProduct`
+  * `EuclideanSpace.real_inner_eq_dotProduct` : the real inner product is the `dotProduct`
     of the underlying coordinate functions.
   * `ProbabilityTheory.map_mulVec_multivariateGaussian` : Proposition 2.8,
     `A g ~ 𝒩(A μ, A S Aᵀ)` for a linear image of a Gaussian vector.

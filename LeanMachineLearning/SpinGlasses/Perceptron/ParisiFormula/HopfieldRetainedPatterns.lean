@@ -109,12 +109,6 @@ private theorem exists_finset_sum_sq_le_sq_sum_mul_add {R δ : ℝ} (hδ : 0 < �
     simpa only [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, RCLike.inner_apply,
       conj_trivial, mul_comm] using h
 
-/-- The square of the field in terms of the sum `∑ i, y i σ i`. -/
-private theorem patternField_sq_eq (N : ℕ) (σ : Fin N → ℤˣ) (y : Fin N → ℝ) :
-    patternField[N, σ, y] ^ 2 = (N : ℝ)⁻¹ * (∑ i, y i * ((σ i : ℤ) : ℝ)) ^ 2 := by
-  simp only [dotProduct, mul_assoc, ← Finset.mul_sum, mul_pow, inv_pow,
-    Real.sq_sqrt N.cast_nonneg, mul_comm (y _)]
-
 /-- The overlaps of a configuration with linear combinations of the given patterns. -/
 private theorem inv_mul_sum_sum_mul_div_mul {N : ℕ} (x : ι → Fin N → ℝ) (σ : Fin N → ℤˣ) (y : ι → ℝ)
     (r : ℝ) : (N : ℝ)⁻¹ * ∑ i, (∑ a, y a * x a i) / r * ((σ i : ℤ) : ℝ) =
@@ -241,17 +235,13 @@ private theorem sum_half_mul_patternField_sq_le (hb : 0 ≤ b) {N k : ℕ} {R : 
     ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 ≤ N * (b / 2 * k * R ^ 2) := by
   refine (Finset.sum_le_card_nsmul _ _ (N * (b / 2 * R ^ 2)) fun a _ => ?_).trans_eq
     (by simp; ring)
-  have h2 : ∑ i, x a i ^ 2 ≤ N * R ^ 2 :=
-    (Finset.sum_le_card_nsmul _ _ (R ^ 2) fun i _ => sq_le_sq.2
-      ((hx a i).trans (le_abs_self R))).trans_eq (by simp)
-  have h3 := (Int.sq_sum_mul_units_cast_le (x a) σ).trans
-    (mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _))
-  rw [Fintype.card_fin] at h3
+  have h := sq_le_sq.2 ((Int.abs_sum_mul_units_cast_le_card_mul (hx a) σ).trans (le_abs_self _))
+  rw [Fintype.card_fin] at h
   rcases N.eq_zero_or_pos with rfl | hN
   · simp
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   rw [patternField_sq_eq]
-  have h4 := (inv_mul_le_iff₀ hN1).2 h3
+  have h4 := (inv_mul_le_iff₀ hN1).2 (h.trans_eq (by ring : (N * R) ^ 2 = N * (N * R ^ 2)))
   linarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ b / 2)]
 
 /-- The mean free energy per spin of the model with given patterns is nonnegative. -/
@@ -262,16 +252,6 @@ private theorem integral_log_sum_exp_add_sum_sq_nonneg (hb : 0 ≤ b) {N m k : �
       ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] := by
   refine mul_nonneg (by positivity) (integral_nonneg fun g => Real.log_nonneg ?_)
   exact Finset.one_le_inv_mul_sum_exp (by positivity) (by simp) fun σ _ => by positivity
-
-/-- The energy of one configuration, with Gaussian patterns and a base energy `h`, is integrable. -/
-private theorem integrable_energy_add_sum_sq {N m : ℕ} (hN : N ≠ 0) (h : (Fin N → ℤˣ) → ℝ)
-    (σ : Fin N → ℤˣ) : Integrable (fun g : Fin m → Fin N → ℝ =>
-      -Real.log (2 ^ N) + (h σ + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) patternLaw[m, N] := by
-  refine (integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun a _ => ?_))
-  exact (measurePreserving_eval (fun _ : Fin m => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    a).integrable_comp_of_integrable (g := fun y => b / 2 * patternField[N, σ, y] ^ 2)
-      (integrable_comp_patternField hN
-        ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul (b / 2)) σ)
 
 /-- `k` given patterns with entries in `[-R, R]` increase the mean free energy per spin by at most
 `b k R² / 2`. -/

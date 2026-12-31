@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SupNormSumErase
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBound
@@ -55,11 +56,6 @@ private theorem bddAbove_sum (hb : ∀ i, BddAbove (range (a i))) (s : Finset ι
   choose B hB using hb
   exact ⟨∑ i ∈ s, B i, forall_mem_range.2 fun t =>
     Finset.sum_le_sum fun i _ => hB i (mem_range_self t)⟩
-
-private theorem measurable_iSup_sum [Countable T] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-    {f : ∀ i, T → X i → ℝ} (hf : ∀ i t, Measurable (f i t)) (s : Finset ι) :
-    Measurable fun x : ∀ i, X i => ⨆ t, ∑ i ∈ s, f i t (x i) :=
-  .iSup fun t => Finset.measurable_fun_sum _ fun i _ => (hf i t).comp (measurable_pi_apply i)
 
 section Real
 
@@ -121,9 +117,9 @@ theorem eLpNorm_iSup_sum_le (hf : ∀ i t, Measurable (f i t)) (h0 : ∀ i t y, 
         ENNReal.ofReal (q / 2 / (1 - (1 - q⁻¹) ^ (q / 2))) *
           eLpNorm W (ENNReal.ofReal q) (Measure.pi P) := by
   classical
-  exact eLpNorm_le_of_sum_sq_le_mul (measurable_iSup_sum hf _)
+  exact eLpNorm_le_of_sum_sq_le_mul (measurable_iSup_sum_pi (fun t i => hf i t) _)
     (fun x => Real.iSup_nonneg fun t => Finset.sum_nonneg fun i _ => h0 i t _)
-    (fun i => measurable_iSup_sum hf (Finset.univ.erase i))
+    (fun i => measurable_iSup_sum_pi (fun t i => hf i t) (Finset.univ.erase i))
     (fun i x y => by simp only [Finset.sum_erase_apply_update _ (fun j => f j _)])
     (fun i x => iSup_sum_erase_le (fun i t => h0 i t (x i)) (fun i => hb i (x i)) i) hWm
     (hW.mono fun x hx => ofReal_sum_sq_iSup_sub_le (fun i t => h0 i t (x i))
@@ -145,9 +141,10 @@ theorem eLpNorm_posPart_iSup_sum_sub_integral_le (hf : ∀ i t, Measurable (f i 
         ENNReal.ofReal (q / 2 / (1 - (1 - q⁻¹) ^ (q / 2))) *
           eLpNorm W (ENNReal.ofReal q) (Measure.pi P) := by
   classical
-  exact eLpNorm_posPart_sub_integral_le_of_sum_sq_le_mul (measurable_iSup_sum hf _)
+  exact eLpNorm_posPart_sub_integral_le_of_sum_sq_le_mul
+    (measurable_iSup_sum_pi (fun t i => hf i t) _)
     (fun x => Real.iSup_nonneg fun t => Finset.sum_nonneg fun i _ => h0 i t _)
-    (fun i => measurable_iSup_sum hf (Finset.univ.erase i))
+    (fun i => measurable_iSup_sum_pi (fun t i => hf i t) (Finset.univ.erase i))
     (fun i x y => by simp only [Finset.sum_erase_apply_update _ (fun j => f j _)])
     (fun i x => iSup_sum_erase_le (fun i t => h0 i t (x i)) (fun i => hb i (x i)) i) hWm
     (hW.mono fun x hx => ofReal_sum_sq_iSup_sub_le (fun i t => h0 i t (x i))
@@ -171,7 +168,7 @@ theorem eLpNorm_posPart_integral_sub_iSup_sum_sq_le (hf : ∀ i t, Measurable (f
   · rw [ht, ENNReal.mul_top (ENNReal.ofReal_pos.2 hK).ne']
     exact le_top
   have h := eLpNorm_posPart_sub_integral_sq_le_const (P := P)
-    (Z := fun x => -⨆ t, ∑ i, f i t (x i)) (measurable_iSup_sum hf _).neg
+    (Z := fun x => -⨆ t, ∑ i, f i t (x i)) (measurable_iSup_sum_pi (fun t i => hf i t) _).neg
     (c := (∑ i, ∫⁻ y, g i y ^ 2 ∂P i).toReal) ENNReal.toReal_nonneg (.of_forall fun x => ?_) hn
   · rw [mul_div_right_comm, ENNReal.ofReal_mul hK.le, ENNReal.ofReal_toReal ht] at h
     simpa only [integral_neg, sub_neg_eq_add, neg_add_eq_sub] using h

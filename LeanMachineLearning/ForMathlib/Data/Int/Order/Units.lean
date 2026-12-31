@@ -28,6 +28,8 @@ coordinates.
 * `Int.units_cast_mul_mul_le`: `u * c * x ≤ c * |x|` for a sign `u` and `0 ≤ c`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
+* `Int.abs_sum_mul_units_cast_le_card_mul`, `Int.sq_sum_mul_units_cast_le`: bounds for a sum with
+  signs.
 * `Int.abs_prod_units_cast_sub_le_two_pow`, `Int.prod_units_cast_sub_sq_le_four_pow`: a product of
   `k` differences of signs is at most `2 ^ k`, and the product of their squares at most `4 ^ k`.
 -/
@@ -90,6 +92,14 @@ lemma abs_sum_units_cast_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing 
     |∑ i, ((ε i : ℤ) : R)| ≤ Fintype.card ι := by
   simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : R))
     (C := 1) fun i => abs_units_cast_le_one _
+
+/-- If `|vᵢ| ≤ C`, then a sum of the `vᵢ` with signs is at most `n C`, where `n` is the number of
+terms, in any ordered commutative ring. -/
+theorem abs_sum_mul_units_cast_le_card_mul {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {v : ι → R} {C : R} (hv : ∀ i, |v i| ≤ C) (u : ι → ℤˣ) :
+    |∑ i, v i * ((u i : ℤ) : R)| ≤ Fintype.card ι * C :=
+  Finset.abs_sum_le_card_mul_of_abs_le _ fun i => by
+    simpa only [abs_mul, abs_unit_intCast, mul_one] using hv i
 
 /-- **The Cauchy–Schwarz inequality for a sum with signs:** `(∑ vᵢ uᵢ)² ≤ n ∑ vᵢ²`, where `n` is the
 number of terms, in any ordered field. -/

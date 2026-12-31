@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.BoundedDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
@@ -23,7 +24,10 @@ is used, except that the means are finite. The tilted law at `x` is the law with
 ## Main declarations
 
 * `ProbabilityTheory.lipschitzWith_logMeanExp_comp_add`: the operator preserves Lipschitz constants.
-* `ProbabilityTheory.hasDerivAt_logMeanExp_comp_add`: the derivative is `⟨U'(x + Z)⟩_x`.
+* `ProbabilityTheory.hasFDerivAt_logMeanExp_comp_add`,
+  `ProbabilityTheory.hasFDerivAt_integral_tilted_comp_add`: the first and second derivatives for a
+  function `U` on a normed space.
+* `ProbabilityTheory.hasDerivAt_logMeanExp_comp_add`: on `ℝ`, the derivative is `⟨U'(x + Z)⟩_x`.
 * `ProbabilityTheory.hasDerivAt_integral_tilted_comp_add`: the second derivative is
   `⟨U'' + t U' ^ 2⟩_x - t ⟨U'⟩_x ^ 2`.
 * `ProbabilityTheory.deriv_deriv_logMeanExp_comp_add`: if `W` is the new function, then
@@ -51,24 +55,71 @@ theorem lipschitzWith_logMeanExp_comp_add [IsProbabilityMeasure μ] {E : Type*}
   .of_dist_le_mul fun x y => abs_logMeanExp_sub_le (h0 · x) (hi x) (h0 · y) (hi y)
     (ae_of_all _ fun ω => by simpa [Real.dist_eq] using hU.dist_le_mul (x + Z ω) (y + Z ω))
 
+section FrechetDerivatives
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {U : E → ℝ} {U' : E → E →L[ℝ] ℝ}
+  {D : ℝ} {Z : Ω → E} [MeasurableSpace E] [BorelSpace E]
+
+/-- **The Fréchet derivative in the starting point:** the derivative of
+`x ↦ logMeanExp (U (x + Z))` is the mean of `U' (x + Z)` under the measure tilted by `t U(x + Z)`.
+The noise `Z` is a random vector with any law. -/
+theorem hasFDerivAt_logMeanExp_comp_add [IsProbabilityMeasure μ]
+    (hU : ∀ x, HasFDerivAt U (U' x) x) (hUm : StronglyMeasurable U') (hD : ∀ x, ‖U' x‖ ≤ D)
+    (hZ : AEMeasurable Z μ) {x : E} (h0 : t = 0 → Integrable (fun ω => U (x + Z ω)) μ)
+    (hi : Integrable (fun ω => Real.exp (t * U (x + Z ω))) μ) :
+    HasFDerivAt (fun x => logMeanExp (fun ω => U (x + Z ω)) μ t)
+      (∫ ω, U' (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) x := by
+  have hUc : Continuous U := continuous_iff_continuousAt.2 fun x => (hU x).continuousAt
+  exact hasFDerivAt_logMeanExp_of_norm_le (W := fun x ω => U (x + Z ω))
+    (W' := fun x ω => U' (x + Z ω))
+    (ae_of_all _ fun ω x => (hasFDerivAt_comp_add_right (Z ω)).2 (hU _))
+    (ae_of_all _ fun ω x => hD _)
+    (fun x => (hUc.measurable.comp_aemeasurable (hZ.const_add x)).aestronglyMeasurable)
+    (hUm.aestronglyMeasurable.comp_aemeasurable (hZ.const_add x)) h0 hi
+
+/-- **The Fréchet derivative of a tilted mean in the starting point:** the mean of a bounded
+function `A` with a bounded derivative under the measure tilted by `t U(x + Z)` has the derivative
+`⟨A'⟩_x + t (⟨U' ⊗ A⟩_x - ⟨U'⟩_x ⊗ ⟨A⟩_x)`. For `A = U'` this is the second derivative of the
+log-mean-exponential: the mean of the second derivative plus `t` times the covariance of `U'`. -/
+theorem hasFDerivAt_integral_tilted_comp_add [SecondCountableTopology E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [IsProbabilityMeasure μ]
+    (hU : ∀ x, HasFDerivAt U (U' x) x) (hUm : StronglyMeasurable U')
+    (hD : ∀ x, ‖U' x‖ ≤ D) {A : E → F} {A' : E → E →L[ℝ] F} (hA : ∀ x, HasFDerivAt A (A' x) x)
+    (hAm : StronglyMeasurable A') {C C' : ℝ} (hC : ∀ x, ‖A x‖ ≤ C) (hC' : ∀ x, ‖A' x‖ ≤ C')
+    (hZ : AEMeasurable Z μ) {x : E} (hi : Integrable (fun ω => Real.exp (t * U (x + Z ω))) μ) :
+    HasFDerivAt (fun x => ∫ ω, A (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω))
+      ((∫ ω, A' (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) +
+        t • ((∫ ω, (U' (x + Z ω)).smulRight (A (x + Z ω)) ∂μ.tilted fun ω => t * U (x + Z ω)) -
+          (∫ ω, U' (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)).smulRight
+            (∫ ω, A (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)))) x := by
+  have hUc : Continuous U := continuous_iff_continuousAt.2 fun x => (hU x).continuousAt
+  have hAc : Continuous A := continuous_iff_continuousAt.2 fun x => (hA x).continuousAt
+  exact hasFDerivAt_integral_tilted_of_norm_le (W := fun x ω => U (x + Z ω))
+    (W' := fun x ω => U' (x + Z ω)) (G := fun x ω => A (x + Z ω)) (G' := fun x ω => A' (x + Z ω))
+    (ae_of_all _ fun ω x => (hasFDerivAt_comp_add_right (Z ω)).2 (hU _))
+    (ae_of_all _ fun ω x => hD _)
+    (fun x => (hUc.measurable.comp_aemeasurable (hZ.const_add x)).aestronglyMeasurable)
+    (hUm.aestronglyMeasurable.comp_aemeasurable (hZ.const_add x)) hi
+    (ae_of_all _ fun ω x => (hasFDerivAt_comp_add_right (Z ω)).2 (hA _))
+    (ae_of_all _ fun ω x => hC _) (ae_of_all _ fun ω x => hC' _)
+    (fun x => hAc.stronglyMeasurable.aestronglyMeasurable.comp_aemeasurable (hZ.const_add x))
+    (hAm.aestronglyMeasurable.comp_aemeasurable (hZ.const_add x))
+
+end FrechetDerivatives
+
 section Derivatives
 
 variable {U : ℝ → ℝ} {D : ℝ} {Z : Ω → ℝ}
 
-/-- Moving the starting point by at most `1` multiplies the density by at most `exp (|t| D)`. -/
-private theorem exp_mul_comp_add_le (hU : Differentiable ℝ U) (hD : ∀ x, |deriv U x| ≤ D) (t : ℝ)
-    {x y : ℝ} (hy : y ∈ Metric.ball x 1) (z : ℝ) :
-    Real.exp (t * U (y + z)) ≤ Real.exp (|t| * D) * Real.exp (t * U (x + z)) := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have h1 : |U (y + z) - U (x + z)| ≤ D := by
-    refine (norm_sub_le_mul_norm_sub_of_norm_deriv_le hU hD _ _).trans
-      (mul_le_of_le_one_right hD0 ?_)
-    rw [add_sub_add_right_eq_sub, ← dist_eq_norm]
-    exact (Metric.mem_ball.1 hy).le
-  rw [← Real.exp_add, Real.exp_le_exp]
-  have h2 : t * (U (y + z) - U (x + z)) ≤ |t| * D := (le_abs_self _).trans (by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left h1 (abs_nonneg t))
-  linarith
+private theorem stronglyMeasurable_toSpanSingleton_deriv (f : ℝ → ℝ) :
+    StronglyMeasurable fun x => ContinuousLinearMap.toSpanSingleton ℝ (deriv f x) :=
+  ((ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).continuous.measurable.comp
+    (measurable_deriv f)).stronglyMeasurable
+
+private theorem integral_toSpanSingleton (f : Ω → ℝ) (ν : Measure Ω) :
+    ∫ ω, ContinuousLinearMap.toSpanSingleton ℝ (f ω) ∂ν =
+      ContinuousLinearMap.toSpanSingleton ℝ (∫ ω, f ω ∂ν) :=
+  (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearIsometry.integral_comp_comm f
 
 /-- **The derivative in the starting point** (the first identity in (3.2) of the perceptron paper,
 for noise with any law): the derivative of `x ↦ logMeanExp (U (x + Z))` is the mean of `U' (x + Z)`
@@ -78,16 +129,12 @@ theorem hasDerivAt_logMeanExp_comp_add [IsProbabilityMeasure μ] (hU : Different
     (h0 : t = 0 → Integrable (fun ω => U (x + Z ω)) μ)
     (hi : Integrable (fun ω => Real.exp (t * U (x + Z ω))) μ) :
     HasDerivAt (fun x => logMeanExp (fun ω => U (x + Z ω)) μ t)
-      (∫ ω, deriv U (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) x :=
-  hasDerivAt_logMeanExp_of_dominated (X' := fun x ω => deriv U (x + Z ω))
-    (b := fun ω => D * (Real.exp (|t| * D) * Real.exp (t * U (x + Z ω))))
-    (Metric.ball_mem_nhds x one_pos)
-    (.of_forall fun y => (hU.continuous.measurable.comp_aemeasurable
-      (hZ.const_add y)).aestronglyMeasurable) h0 hi
-    ((hi.const_mul _).const_mul D)
-    (ae_of_all _ fun _ _ hy => mul_le_mul (hD _) (exp_mul_comp_add_le hU hD t hy _)
-      (Real.exp_pos _).le ((abs_nonneg _).trans (hD 0)))
-    (ae_of_all _ fun ω y _ => (hU _).hasDerivAt.comp_add_const y (Z ω))
+      (∫ ω, deriv U (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) x := by
+  have h := hasFDerivAt_logMeanExp_comp_add
+    (U' := fun x => ContinuousLinearMap.toSpanSingleton ℝ (deriv U x)) (fun x => (hU x).hasDerivAt)
+    (stronglyMeasurable_toSpanSingleton_deriv U)
+    (fun x => (ContinuousLinearMap.norm_toSpanSingleton _).trans_le (hD x)) hZ h0 hi
+  exact h.hasDerivAt.congr_deriv (by simp [integral_toSpanSingleton])
 
 /-- The derivative of a log-mean-exponential over noise inherits the bound of `U'`. -/
 theorem abs_deriv_logMeanExp_comp_add_le [IsProbabilityMeasure μ] (hU : Differentiable ℝ U)
@@ -111,31 +158,17 @@ theorem hasDerivAt_integral_tilted_comp_add [IsProbabilityMeasure μ] (hU : Diff
         t * ((∫ ω, deriv U (x + Z ω) * A (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) -
           (∫ ω, deriv U (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω)) *
             ∫ ω, A (x + Z ω) ∂μ.tilted fun ω => t * U (x + Z ω))) x := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hm : ∀ {f : ℝ → ℝ}, Measurable f → ∀ y, AEStronglyMeasurable (fun ω => f (y + Z ω)) μ :=
-    fun hf y => (hf.comp_aemeasurable (hZ.const_add y)).aestronglyMeasurable
-  have he : ∀ y, AEStronglyMeasurable (fun ω => Real.exp (t * U (y + Z ω))) μ := fun y =>
-    Real.continuous_exp.comp_aestronglyMeasurable ((hm hU.continuous.measurable y).const_mul t)
-  have h := hasDerivAt_integral_tilted_moving_smul (e := fun y ω => t * U (y + Z ω))
-    (e' := fun y ω => t * deriv U (y + Z ω)) (F := fun y ω => A (y + Z ω))
-    (F' := fun y ω => deriv A (y + Z ω)) (C := C)
-    (b := fun ω => |t| * D * (Real.exp (|t| * D) * Real.exp (t * U (x + Z ω))))
-    (b₂ := fun ω => C' * (Real.exp (|t| * D) * Real.exp (t * U (x + Z ω))))
-    (Metric.ball_mem_nhds x one_pos) (.of_forall he) hi
-    ((hi.const_mul _).const_mul _)
-    (ae_of_all _ fun ω y hy => by
-      rw [abs_mul, abs_mul, Real.abs_exp]
-      exact mul_le_mul (mul_le_mul_of_nonneg_left (hD _) (abs_nonneg t))
-        (exp_mul_comp_add_le hU hD t hy _) (Real.exp_pos _).le (by positivity))
-    (ae_of_all _ fun ω y _ => ((hU _).hasDerivAt.comp_add_const y (Z ω)).const_mul t)
-    (.of_forall fun y => hm hA.continuous.measurable y)
-    (ae_of_all _ fun ω y _ => hC _) ((hi.const_mul _).const_mul _)
-    (ae_of_all _ fun ω y hy => mul_le_mul (hC' _) (exp_mul_comp_add_le hU hD t hy _)
-      (Real.exp_pos _).le ((abs_nonneg _).trans (hC' 0)))
-    (ae_of_all _ fun ω y _ => (hA _).hasDerivAt.comp_add_const y (Z ω))
-  refine h.congr_deriv ?_
-  simp only [smul_eq_mul, mul_assoc, integral_const_mul]
-  ring
+  have hd {f : ℝ → ℝ} (hf : Differentiable ℝ f) (x : ℝ) :
+      HasFDerivAt f (ContinuousLinearMap.toSpanSingleton ℝ (deriv f x)) x := (hf x).hasDerivAt
+  have hn {c a : ℝ} (h : |a| ≤ c) : ‖ContinuousLinearMap.toSpanSingleton ℝ a‖ ≤ c :=
+    (ContinuousLinearMap.norm_toSpanSingleton a).trans_le h
+  have hs (a b : ℝ) : (ContinuousLinearMap.toSpanSingleton ℝ a).smulRight b =
+      ContinuousLinearMap.toSpanSingleton ℝ (a * b) := by ext; simp
+  have h := hasFDerivAt_integral_tilted_comp_add (hd hU)
+    (stronglyMeasurable_toSpanSingleton_deriv U) (fun x => hn (hD x)) (hd hA)
+    (stronglyMeasurable_toSpanSingleton_deriv A) hC (fun x => hn (hC' x)) hZ hi
+  simp only [hs, integral_toSpanSingleton] at h
+  exact h.hasDerivAt.congr_deriv (by simp)
 
 /-- **The operator `U ↦ U'' + t U' ^ 2` commutes with the step:** if `W` is the log-mean-exponential
 of `U` over noise, then `W'' + t W' ^ 2 = ⟨U'' + t U' ^ 2⟩_x`. -/

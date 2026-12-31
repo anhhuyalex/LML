@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.BoundedVariation
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
@@ -34,20 +35,6 @@ public section
 
 open Filter MeasureTheory Set
 open scoped NNReal Topology
-
-/-- A locally Lipschitz function on the line is differentiable almost everywhere. -/
-theorem LocallyLipschitz.ae_differentiableAt_real {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {F : ℝ → V} (hF : LocallyLipschitz F) :
-    ∀ᵐ x, DifferentiableAt ℝ F x := by
-  refine LocallyBoundedVariationOn.ae_differentiableAt fun a b _ _ => ?_
-  obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-    (isCompact_Icc (a := a) (b := b))
-  rw [univ_inter]
-  rcases le_or_gt a b with h | h
-  · simpa only [inter_self] using
-      hK.locallyBoundedVariationOn a b (left_mem_Icc.2 h) (right_mem_Icc.2 h)
-  · rw [Icc_eq_empty h.not_ge]
-    simp [BoundedVariationOn]
 
 /-- The derivative of an integrable locally Lipschitz function with integrable derivative
 integrates to zero: the function has limits at `± ∞`, which integrability forces to vanish. -/
@@ -103,8 +90,9 @@ theorem LocallyLipschitz.integral_id_mul_gaussianReal {f : ℝ → ℝ} (hf : Lo
       (hpC.locallyLipschitz.prodMk hf) :)
   have hae : deriv (fun x => p x * f x) =ᵐ[volume]
       fun x => p x * deriv f x - p x * (x * f x) / v := by
-    filter_upwards [hf.ae_differentiableAt_real] with x hx
-    rw [((hpd x).fun_mul hx.hasDerivAt).deriv]
+    filter_upwards [(hf.locallyLipschitzOn (s := univ)).ae_differentiableAt_of_mem isOpen_univ]
+      with x hx
+    rw [((hpd x).fun_mul (hx (mem_univ x)).hasDerivAt).deriv]
     ring
   have hi2 := (hdens.1 hxf).div_const (v : ℝ)
   have h := integral_deriv_eq_zero_of_locallyLipschitz hF (hdens.1 hfint)

@@ -44,6 +44,7 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   translation;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
+* `ProbabilityTheory.integral_mul_variance_sqrt_le`: `𝔼 X · Var √X ≤ Var X` for `X ≥ 0`;
 * `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the mean square
   deviation from two moment errors;
 * `ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq`: with no moment error the variable is
@@ -375,6 +376,32 @@ theorem variance_le_integral_sub_const_sq {Ω : Type*} [MeasurableSpace Ω]
     (G : ℝ) : variance X μ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := by
   calc variance X μ = variance (fun ω => X ω - G) μ := (variance_sub_const hX G).symm
     _ ≤ ∫ ω, (X ω - G) ^ 2 ∂μ := variance_le_expectation_sq (hX.sub aestronglyMeasurable_const)
+
+/-- **The variance of the square root** of a nonnegative variable is at most the variance divided by
+the mean. The bound is stated without a division, so it also holds if the mean is `0`. -/
+theorem integral_mul_variance_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (h0 : 0 ≤ᵐ[μ] X) :
+    (∫ ω, X ω ∂μ) * variance (fun ω ↦ √(X ω)) μ ≤ variance X μ := by
+  have hm : 0 ≤ ∫ ω, X ω ∂μ := integral_nonneg_of_ae h0
+  set m := ∫ ω, X ω ∂μ with hmdef
+  have hs : AEStronglyMeasurable (fun ω ↦ √(X ω)) μ :=
+    Real.continuous_sqrt.comp_aestronglyMeasurable hX.aestronglyMeasurable
+  rw [variance_eq_integral hX.aemeasurable, ← hmdef]
+  refine (mul_le_mul_of_nonneg_left (variance_le_integral_sub_const_sq hs √m) hm).trans ?_
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (ae_of_all _ fun ω ↦ by positivity)
+    (hX.sub (memLp_const m)).integrable_sq (h0.mono fun ω hω ↦ ?_)
+  -- `X - m = (√X - √m) (√X + √m)`, and the square of the second factor is at least `m`.
+  have hfac : X ω - m = (√(X ω) - √m) * (√(X ω) + √m) := by
+    linear_combination -Real.sq_sqrt hω + Real.sq_sqrt hm
+  have hle : m ≤ (√(X ω) + √m) ^ 2 := by
+    calc m = √m ^ 2 := (Real.sq_sqrt hm).symm
+      _ ≤ (√(X ω) + √m) ^ 2 := by
+        gcongr
+        exact le_add_of_nonneg_left (Real.sqrt_nonneg _)
+  simp only [hfac, mul_pow]
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left hle (sq_nonneg _)
 
 /-- The mean-square distance to the mean is bounded by the mean-square distance to any constant
 (only a.e. strong measurability is needed). -/

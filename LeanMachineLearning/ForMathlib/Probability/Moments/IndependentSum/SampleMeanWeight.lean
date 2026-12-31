@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -143,10 +144,8 @@ private lemma integral_norm_mean_sub_pow_le [InnerProductSpace ℝ F] [CompleteS
   have h := (integral_norm_average_pow_le hk hind h0
     (fun i => by exact_mod_cast hg.comp_measurePreserving (hp i)) hM).2
   have hU : ∀ y : Fin n → Ω, (n : ℝ)⁻¹ • ∑ i, f (y i) - a
-      = (n : ℝ)⁻¹ • ∑ i, (f (y i) - a) := fun y => by
-    have : (n : ℝ) ≠ 0 := by positivity
-    rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, smul_sub,
-      ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ this]
+      = (n : ℝ)⁻¹ • ∑ i, (f (y i) - a) := fun y =>
+    (inv_natCast_smul_sum_sub_const (card_fin n) (by positivity) _ _).symm
   simp only [hU]
   rw [Fintype.card_fin] at h
   exact h

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.LocallyLipschitz
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
+import TauCeti.Analysis.Calculus.Rademacher
 
 /-!
 # The left derivative of a Gaussian kernel at correlation `1`
@@ -90,8 +91,8 @@ theorem integral_hermite_succ_mul_gaussianReal {f : ℝ → ℝ} (hf : LocallyLi
   have hd : deriv (fun z => aeval z (hermite n) * f z) =ᵐ[gaussianReal 0 1]
       fun z => aeval z (derivative (hermite n)) * f z + aeval z (hermite n) * deriv f z := by
     filter_upwards [(gaussianReal_absolutelyContinuous 0 one_ne_zero).ae_le
-      hf.ae_differentiableAt_real] with z hz
-    exact (((hermite n).hasDerivAt_aeval z).mul hz.hasDerivAt).deriv
+      ((hf.locallyLipschitzOn (s := Set.univ)).ae_differentiableAt_of_mem isOpen_univ)] with z hz
+    exact (((hermite n).hasDerivAt_aeval z).mul (hz (Set.mem_univ z)).hasDerivAt).deriv
   have hQ : ContDiff ℝ 1 fun z : ℝ => aeval z (hermite n) := (hermite n).contDiff_aeval 1
   have hF : LocallyLipschitz fun z => aeval z (hermite n) * f z :=
     ((contDiff_mul : ContDiff ℝ 1 fun q : ℝ × ℝ => q.1 * q.2).locallyLipschitz.comp

@@ -174,7 +174,7 @@ theorem tendsto_measureReal_ampField_denoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) 
   have hf (j : ℕ) (x : ℝ) : HasDerivAt (ampBayesDenoiser μ lam j) (f' j x) x :=
     hasDerivAt_ampBayesDenoiser hμ j x
   have hL (j : ℕ) (x : ℝ) : |f' j x| ≤ √lam * R ^ 2 := abs_deriv_ampBayesDenoiser_le hμ j x
-  have hM (j : ℕ) : LipschitzWith (Real.toNNReal (lam * (2 * R ^ 3))) (f' j) := by
+  have hM (j : ℕ) : LipschitzWith (Real.toNNReal (lam * R ^ 3)) (f' j) := by
     refine LipschitzWith.of_dist_le_mul fun x y => ?_
     rw [Real.coe_toNNReal _ (by positivity), Real.dist_eq, Real.dist_eq]
     rcases eq_or_ne j 0 with rfl | hj
@@ -185,13 +185,13 @@ theorem tendsto_measureReal_ampField_denoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) 
     refine (mul_le_mul_of_nonneg_left (abs_variance_denoiser_sub_le hμ _ (√lam * y) (√lam * x))
       (Real.sqrt_nonneg _)).trans_eq ?_
     rw [← mul_sub √lam, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-    linear_combination 2 * R ^ 3 * |x - y| * Real.mul_self_sqrt hlam
+    linear_combination R ^ 3 * |x - y| * Real.mul_self_sqrt hlam
   have hfm (j : ℕ) : Measurable fun p : ℝ × ℝ => ampBayesDenoiser μ lam j p.1 :=
     (lipschitzWith_ampBayesDenoiser hμ j).continuous.measurable.comp measurable_fst
   have hp : IsAmpParameters lam (fun _ => lam) (fun j (_ : ℝ) => ampBayesDenoiser μ lam j)
       (fun j _ => f' j) (fun _ j _ => ampBayesDenoiser μ lam j) (fun _ j _ => f' j)
       (fun _ => ⟨R, hR⟩) (fun _ => ⟨√lam * R ^ 2, by positivity⟩)
-      (fun _ => Real.toNNReal (lam * (2 * R ^ 3))) :=
+      (fun _ => Real.toNNReal (lam * R ^ 3)) :=
     .const hfm (fun j _ x => abs_denoiser_le hμ _ _) (fun j _ => hf j) (fun j _ => hL j)
       fun j _ => hM j
   have hcard (n : ℕ) : Fintype.card {_i : Fin n // () = ()} = n :=

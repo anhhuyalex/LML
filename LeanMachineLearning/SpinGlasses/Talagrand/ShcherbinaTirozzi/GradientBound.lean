@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
@@ -109,8 +110,7 @@ theorem abs_sum_deriv_field_mul_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
   have hinner : ∀ σ : ℝ^N, ∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k =
       ⟪(WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M),
         WithLp.toLp 2 y⟫ := fun σ => by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
-    exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+    rw [EuclideanSpace.real_inner_eq_sum]
   have hy : ‖(WithLp.toLp 2 y : ℝ^M)‖ = Real.sqrt (∑ k, y k ^ 2) := by
     rw [EuclideanSpace.norm_eq]
     simp only [Real.norm_eq_abs, sq_abs]

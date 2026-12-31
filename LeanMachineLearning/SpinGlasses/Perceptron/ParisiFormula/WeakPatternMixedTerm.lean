@@ -31,7 +31,7 @@ with a probability measure `ρ` is the model with `β N` patterns with random ty
 ## Main results
 
 * `SpinGlasses.abs_randomPerceptronParisiValue_add_smul_measure_sub_le`: the variational value, with
-  the error `B³ / 3 |ε| ν'(Θ)`.
+  the error `B³ / 6 |ε| ν'(Θ)`.
 * `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_add_smul_measure`: the limit of the free
   energy for `N → ∞` and then `ε → 0`.
 -/
@@ -54,7 +54,7 @@ private theorem abs_integral_monotonePathRecursion_const_mul_sub_le [IsFiniteMea
     |∫ θ, monotonePathRecursion (fun x => ε * u θ x) 1 p ∂ν -
       (ε * (∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν) +
         ε ^ 2 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν) -
-          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 3 * |ε| ^ 3 * ν.real univ := by
+          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 6 * |ε| ^ 3 * ν.real univ := by
   have h := abs_integral_monotonePathRecursion_add_const_mul_sub_le (ν := ν) (f := fun _ => 0)
     (.of_abs_le (B := 0) measurable_const (by simp)) (fun _ => .inl rfl) hu hB hK hp ε
   have h0 : monotonePathRecursion (0 : ℝ → ℝ) 1 p = 0 := monotonePathRecursion_zero hp
@@ -110,7 +110,7 @@ private theorem abs_integral_stepPathRecursion_add_smul_measure_sub_le [IsFinite
         (∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν +
           1 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν') -
             ∫ θ, (∫ s in (0 : ℝ)..1, K θ (stepPath k ζ q s)) ∂ν')))| ≤
-      B ^ 3 / 3 * |ε| * ν'.real univ := by
+      B ^ 3 / 6 * |ε| * ν'.real univ := by
   have hε2 : 0 < ε ^ 2 := by positivity
   have hm : Measurable (uncurry fun θ x => f θ x + ε * u θ x) := hf.measurable.add (hu.const_mul ε)
   have hu' : IsIntegrableActivation ν' fun θ x => ε * u θ x :=
@@ -143,7 +143,7 @@ private theorem abs_integral_stepPathRecursion_add_smul_measure_sub_le [IsFinite
 /-- **The variational value for many weak patterns.** Let `ν` and `ν'` be finite measures on the
 types. The patterns of density `ν` have the activation functions `f θ`, and the patterns of density
 `ε⁻² ν'` have the weak activation functions `ε u θ` with `|u| ≤ B`. Up to an error of at most
-`B³ / 3 |ε| ν'(Θ)`, the variational value is the sum of the constant `ε⁻¹ ∫ 𝔼 u θ (G) dν'` and of
+`B³ / 6 |ε| ν'(Θ)`, the variational value is the sum of the constant `ε⁻¹ ∫ 𝔼 u θ (G) dν'` and of
 the value of the functional
 `q ↦ ∫ V_{f θ}(q) dν + 1/2 (∫ 𝔼 u θ (G)² dν' - ∫ ∫ K θ (q(s)) ds dν') + S(q)`.
 The new term is the one of a Gaussian energy with the covariance `N ∫ K θ (R) dν'`. -/
@@ -160,7 +160,7 @@ theorem abs_randomPerceptronParisiValue_add_smul_measure_sub_le [IsFiniteMeasure
         isingParisiValue fun k ζ q => ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν +
           1 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν') -
             ∫ θ, (∫ s in (0 : ℝ)..1, K θ (stepPath k ζ q s)) ∂ν'))| ≤
-      B ^ 3 / 3 * |ε| * ν'.real univ := by
+      B ^ 3 / 6 * |ε| * ν'.real univ := by
   have hF := isIntegrableActivation_add_smul_measure hf hu hB hν hν' ε
   refine abs_isingParisiValue_sub_add_le (hF.mul_integral_le_mul_integral_stepPathRecursion
     zero_le_one) fun k ζ q hq hq1 => ?_
@@ -203,7 +203,7 @@ theorem tendsto_integral_isingPatternFreeEnergy_add_smul_measure [IsFiniteMeasur
     rw [← hρ ε hε, randomPerceptronParisiValue_smul_measure, one_mul,
       ENNReal.toReal_ofReal (hβ ε hε).le]
     exact (hF.tendsto_integral_isingPatternFreeEnergy (hM ε hε)).sub_const _
-  · have h0 : Tendsto (fun ε : ℝ => B ^ 3 / 3 * |ε| * ν'.real univ) (𝓝[≠] 0) (𝓝 0) :=
+  · have h0 : Tendsto (fun ε : ℝ => B ^ 3 / 6 * |ε| * ν'.real univ) (𝓝[≠] 0) (𝓝 0) :=
       tendsto_nhdsWithin_of_tendsto_nhds
         (Continuous.tendsto' (by fun_prop) _ _ (by simp))
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)

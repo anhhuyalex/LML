@@ -123,7 +123,7 @@ theorem abs_integral_integral_tilted_weak_patternField_sub_le {f u K : ℝ → �
     |∫ y, ∫ σ, u patternField[N, σ, y] ∂(G.tilted fun σ => f patternField[N, σ, y] +
         ε * u patternField[N, σ, y]) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) -
       ((∫ y, u y ∂gaussianReal 0 1) + ε * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
-        ∫ σ, ∫ σ', K overlap[N, σ, σ'] ∂G ∂G))| ≤ B ^ 3 * ε ^ 2 := by
+        ∫ σ, ∫ σ', K overlap[N, σ, σ'] ∂G ∂G))| ≤ B ^ 3 / 2 * ε ^ 2 := by
   have hg0 (σ : Fin N → ℤˣ) :
       ∫ x, patternField[N, σ, x] ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = 0 := by
     rw [integral_comp_patternField hN (F := fun y => y) (by fun_prop), integral_id_gaussianReal]
@@ -249,7 +249,7 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
           ∂typedPatternLaw[ν, N] -
       ((∫ θ, s θ * ∫ y, u θ y ∂gaussianReal 0 1 ∂ν) +
         ε * ((∫ θ, s θ * ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν) -
-          ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν ∂G ∂G))| ≤ B ^ 3 * ε ^ 2 := by
+          ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν ∂G ∂G))| ≤ B ^ 3 / 2 * ε ^ 2 := by
   have hb (θ : Θ) (y : Fin N → ℝ) : ‖∫ σ, s θ * u θ patternField[N, σ, y] ∂(G.tilted fun σ =>
       f θ patternField[N, σ, y] + ε * u θ patternField[N, σ, y])‖ ≤ B := by
     have := isProbabilityMeasure_tilted (μ := G) (f := fun σ : Fin N → ℤˣ =>
@@ -313,7 +313,7 @@ theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
           ∫ x, ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
-            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 * ε ^ 2 := by
+            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 / 2 * ε ^ 2 := by
   have hh := measurable_typedEnergy (f := fun θ x => f θ x + ε * u θ x)
     (hf.add (hu.const_mul ε)) (N := N)
   have hv := measurable_typedEnergy (f := fun θ x => s θ * u θ x)
@@ -402,8 +402,8 @@ theorem hasDerivAt_integral_isingPatternFreeEnergy_add_mul (hN : N ≠ 0) {v : �
     (measurable_typedEnergy hv) (fun _ _ => hB _ _) M).const_add _
 
 /-- **The derivative of the mean free energy in the strength of the weak patterns.** The derivative
-at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε²` by the mean of a
-function of the overlap of two replicas for `M` patterns. -/
+at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε² / 2` by the mean of
+a function of the overlap of two replicas for `M` patterns. -/
 theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
     (hfm : Measurable (uncurry f)) (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
     (hfu : ∀ᵐ θ ∂ν, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
@@ -419,7 +419,7 @@ theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
           ∫ x, ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
-            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 * ε ^ 2 :=
+            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 / 2 * ε ^ 2 :=
   ⟨_, hasDerivAt_integral_isingPatternFreeEnergy_add_mul hN (f := fun θ x => f θ x + ε * u θ x)
     (v := fun θ x => s θ * u θ x) (B := B) (hfm.add (hu.const_mul ε))
     (hf.add ((Integrable.of_bound hu.aestronglyMeasurable B

@@ -110,13 +110,8 @@ theorem one_sub_le_cdf_integral_iSup_pi [Nonempty ι] [NullSingletonClass ν] {s
     filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : ι ↦ ν) fun _ ↦ hsν] with x hx
     obtain ⟨i, h⟩ := exists_eq_ciSup_of_finite (f := x)
     exact h ▸ hx i
-  have hsum : Integrable (fun x : ι → ℝ ↦ ∑ i, |x i|) (Measure.pi fun _ ↦ ν) :=
-    integrable_finsetSum _ fun i _ ↦
-      (integrable_comp_eval (μ := fun _ : ι ↦ ν) (i := i) (f := id) hi).abs
   have hsup : Integrable (fun x : ι → ℝ ↦ ⨆ i, x i) (Measure.pi fun _ ↦ ν) :=
-    integrable_iSup_of_abs_le (fun i ↦ (measurable_pi_apply i).aemeasurable) hsum
-      (ae_of_all _ fun x i ↦ Finset.single_le_sum (f := fun i ↦ |x i|)
-        (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
+    integrable_iSup_of_finite fun _ ↦ integrable_comp_eval (μ := fun _ : ι ↦ ν) (f := id) hi
   refine hF.le_map_integral (Measure.continuous_cdf_of_noAtoms ν).continuousOn hs hx hsup
     (.of_bound ((monotone_cdf ν).measurable.comp_aemeasurable
       hsup.aemeasurable).aestronglyMeasurable 1 (ae_of_all _ fun x ↦ ?_))

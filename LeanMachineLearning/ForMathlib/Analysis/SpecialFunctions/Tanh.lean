@@ -143,6 +143,14 @@ theorem abs_deriv_tanh_sq_le (x : ℝ) : |2 * Real.tanh x * (1 - Real.tanh x ^ 2
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_nonneg hpos]
   nlinarith
 
+/-- The smooth truncations `tanh (s a) / s` of `a` converge to `a` as `s ↓ 0`. -/
+theorem tendsto_inv_mul_tanh_mul (a : ℝ) :
+    Filter.Tendsto (fun s : ℝ => s⁻¹ * Real.tanh (s * a)) (nhdsWithin 0 (Set.Ioi 0)) (nhds a) := by
+  have h : HasDerivAt (fun s : ℝ => Real.tanh (s * a)) a 0 := by
+    simpa [Function.comp_def] using (Real.hasDerivAt_tanh_one_sub_sq (0 * a)).comp (0 : ℝ)
+      ((hasDerivAt_id (0 : ℝ)).mul_const a)
+  simpa using h.tendsto_slope_zero_right
+
 /-- `|tanh x| ≤ |x|`. -/
 theorem abs_tanh_le_abs (x : ℝ) : |Real.tanh x| ≤ |x| := by
   simpa using abs_tanh_sub_tanh_le x 0

@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.DoublingInequality
+import Mathlib.Probability.Moments.MGFAnalytic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
@@ -21,6 +23,12 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSure
 Herbst's iteration converts a variance bound for exponentials of bounded truncations into a
 centered exponential moment bound. The argument applies to a real random variable on any
 probability space.
+
+## References
+
+* M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Springer (2011), Section 3.4.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Equation (3.6), where integrability is assumed.
 -/
 
 @[expose] public section
@@ -29,69 +37,6 @@ open MeasureTheory ProbabilityTheory Filter
 open scoped Topology ENNReal
 
 namespace ProbabilityTheory
-
-private theorem le_exp_of_le_exp_mul_sq_half {M : ℝ → ℝ} {D C lam : ℝ}
-    (hD : 0 ≤ D) (hM₀ : ∀ t, 0 ≤ M t)
-    (hsmall : ∀ t, |t| * C ≤ 1 → M t ≤ Real.exp (t ^ 2 * C ^ 2))
-    (hhalf : ∀ t, |t| ≤ |lam| → M t ≤ Real.exp (t ^ 2 * D) * M (t / 2) ^ 2) :
-    M lam ≤ Real.exp (lam ^ 2 * (2 * D)) := by
-  -- The error in the exponent is halved at each step.
-  have hfinite (n : ℕ) (t : ℝ) (ht : |t| ≤ |lam|) (hs : |t| * C ≤ (2 : ℝ) ^ n) :
-      M t ≤ Real.exp (t ^ 2 * (2 * D + C ^ 2 / 2 ^ n)) := by
-    induction n generalizing t with
-    | zero =>
-      refine (hsmall t (by simpa using hs)).trans (Real.exp_le_exp.mpr ?_)
-      simp only [pow_zero, div_one]
-      gcongr
-      linarith
-    | succ n ih =>
-      have ht' : |t / 2| ≤ |lam| := by
-        rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-        linarith [abs_nonneg t]
-      have hs' : |t / 2| * C ≤ (2 : ℝ) ^ n := by
-        rw [pow_succ] at hs
-        rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2), div_mul_eq_mul_div]
-        exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr hs
-      calc
-        M t ≤ Real.exp (t ^ 2 * D) * M (t / 2) ^ 2 := hhalf t ht
-        _ ≤ Real.exp (t ^ 2 * D) * Real.exp ((t / 2) ^ 2 * (2 * D + C ^ 2 / 2 ^ n)) ^ 2 := by
-          gcongr
-          · exact hM₀ _
-          · exact ih _ ht' hs'
-        _ = _ := by
-          rw [← Real.exp_natCast_mul, ← Real.exp_add, pow_succ (2 : ℝ) n]
-          push_cast
-          congr 1
-          rw [div_mul_eq_div_div]
-          ring
-  have hgrow : Tendsto (fun n : ℕ => (2 : ℝ) ^ n) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
-  have hdec : Tendsto (fun n : ℕ => C ^ 2 / (2 : ℝ) ^ n) atTop (𝓝 0) := by
-    simpa only [Function.comp_apply, div_eq_mul_inv, mul_zero] using
-      (tendsto_inv_atTop_zero.comp hgrow).const_mul (C ^ 2)
-  have hlim : Tendsto (fun n : ℕ => Real.exp (lam ^ 2 * (2 * D + C ^ 2 / 2 ^ n))) atTop
-      (𝓝 (Real.exp (lam ^ 2 * (2 * D)))) := by
-    have h := (hdec.const_add (2 * D)).const_mul (lam ^ 2)
-    have he : Tendsto (fun n : ℕ => Real.exp (lam ^ 2 * (2 * D + C ^ 2 / 2 ^ n))) atTop
-        (𝓝 (Real.exp (lam ^ 2 * (2 * D + 0)))) := Real.continuous_exp.continuousAt.tendsto.comp h
-    simpa only [add_zero] using he
-  apply ge_of_tendsto hlim
-  filter_upwards [(tendsto_atTop.mp hgrow) (|lam| * C)] with n hn using hfinite n _ le_rfl hn
-
-/-- For a centered variable with `|X| ≤ C` the exponential moment is at most `exp (t² C²)`. This is
-Hoeffding's lemma with a worse constant. -/
-private theorem integral_exp_mul_le_exp_sq_mul_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (hmean : ∫ x, X x ∂μ = 0) {C : ℝ}
-    (hC : ∀ᵐ x ∂μ, |X x| ≤ C) (t : ℝ) :
-    ∫ x, Real.exp (t * X x) ∂μ ≤ Real.exp (t ^ 2 * C ^ 2) := by
-  refine ((hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero hX
-    (hC.mono fun x hx => abs_le.1 hx) hmean).mgf_le t).trans (Real.exp_le_exp.2 ?_)
-  have h : ((((‖C - -C‖₊ / 2) ^ 2 : NNReal) : ℝ)) = C ^ 2 := by
-    push_cast
-    rw [Real.norm_eq_abs, div_pow, sq_abs]
-    ring
-  rw [h]
-  linarith only [mul_nonneg (sq_nonneg t) (sq_nonneg C)]
 
 /-- **One step of Herbst's iteration.** A bound for the variance of `exp (t X / 2)` bounds the
 exponential moment at `t` by the square of the one at `t / 2`. -/
@@ -129,39 +74,28 @@ private theorem integral_exp_mul_le_of_variance_exp_mul_le_of_integral_eq_zero
     (hC : ∀ᵐ x ∂μ, |X x| ≤ C) (hV₀ : 0 ≤ V)
     (hV : ∀ c : ℝ, c ^ 2 * V < 1 → Var[fun x => Real.exp (c * X x); μ] ≤
       V * c ^ 2 * ∫ x, Real.exp (2 * c * X x) ∂μ) (hlam : lam ^ 2 * V < 4) :
-    (∫ x, Real.exp (lam * X x) ∂μ) ≤ Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
-  let M : ℝ → ℝ := fun t => ∫ x, Real.exp (t * X x) ∂μ
-  let q := lam ^ 2 * V / 4
-  set D := V / (4 * (1 - q)) with hDdef
-  have hq : q < 1 := by dsimp [q]; linarith
-  have hD : 0 ≤ D := div_nonneg hV₀ (by linarith)
+    (∫ x, Real.exp (lam * X x) ∂μ) ≤ ((1 - lam ^ 2 * V / 4) ^ 2)⁻¹ := by
   have hExp (t : ℝ) : Integrable (fun x => Real.exp (t * X x)) μ :=
     integrable_exp_of_ae_le (hX.const_mul t) (C := |t| * C) (hC.mono fun x hx =>
       (le_abs_self _).trans (by rw [abs_mul]; gcongr))
-  have hHalf (t : ℝ) (ht : |t| ≤ |lam|) : M t ≤ Real.exp (t ^ 2 * D) * M (t / 2) ^ 2 := by
-    have hq' : t ^ 2 * V / 4 ≤ q := by
-      dsimp [q]
-      have hs := sq_le_sq.mpr ht
-      gcongr
-    refine (integral_exp_mul_le_inv_mul_sq_of_variance_le hX (hExp t) (hq'.trans_lt hq) ?_).trans
-      (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-    · simpa only [mul_div_cancel₀ t (two_ne_zero' ℝ)] using
-        hV (t / 2) (by linarith only [hq', hq])
-    · refine (Real.inv_one_sub_le_exp_div (by positivity) hq' hq).trans_eq (congrArg Real.exp ?_)
-      rw [hDdef]
-      simp only [← div_div]
-      ring
-  have h := le_exp_of_le_exp_mul_sq_half hD
-    (fun _ => integral_nonneg fun _ => (Real.exp_pos _).le)
-    (fun t _ => integral_exp_mul_le_exp_sq_mul_sq hX hmean hC t) hHalf
-  have hEq : lam ^ 2 * (2 * D) = lam ^ 2 * V / (2 - lam ^ 2 * V / 2) := by
-    have hh : 2 - lam ^ 2 * V / 2 = 2 * (1 - q) := by dsimp [q]; ring
-    rw [hh]
-    rw [hDdef]
-    simp only [← div_div]
-    ring
-  rwa [hEq] at h
-
+  have hset : integrableExpSet X μ = Set.univ := Set.eq_univ_of_forall hExp
+  -- The exponential moment is `1 + o(t)`, since the mean vanishes.
+  have hsmall : (fun t => mgf X μ t - 1) =o[𝓝 0] fun t => t := by
+    have h := hasDerivAt_iff_isLittleO_nhds_zero.1
+      (hasDerivAt_mgf (X := X) (μ := μ) (t := 0) (by rw [hset, interior_univ]; trivial))
+    simpa [hmean] using h
+  have hle (t : ℝ) (ht : t ∈ Set.uIcc 0 lam) : t ^ 2 * V < 4 := by
+    have h1 : |t| ≤ |lam| := by simpa using Set.abs_sub_left_of_mem_uIcc ht
+    exact (mul_le_mul_of_nonneg_right (sq_le_sq.2 h1) hV₀).trans_lt hlam
+  have h := Real.le_inv_sq_of_one_sub_mul_le_sq_half (g := mgf X μ) (a := V / 4) (x := lam)
+    (by positivity) (by linarith) (fun _ _ => mgf_nonneg) (fun t ht => ?_)
+    (hsmall.mono nhdsWithin_le_nhds)
+  · rwa [show V / 4 * lam ^ 2 = lam ^ 2 * V / 4 by ring] at h
+  · have ht4 := hle t ht
+    have hone := integral_exp_mul_le_inv_mul_sq_of_variance_le hX (hExp t) (V := V) (by linarith)
+      (by simpa only [mul_div_cancel₀ t (two_ne_zero' ℝ)] using hV (t / 2) (by linarith))
+    rwa [← div_eq_inv_mul, le_div_iff₀' (by linarith),
+      show t ^ 2 * V / 4 = V / 4 * t ^ 2 by ring] at hone
 
 private theorem integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bounded
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
@@ -169,8 +103,7 @@ private theorem integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bo
     (hC : ∀ᵐ x ∂μ, |X x| ≤ C) (hV₀ : 0 ≤ V)
     (hV : ∀ c : ℝ, c ^ 2 * V < 1 → Var[fun x => Real.exp (c * X x); μ] ≤
       V * c ^ 2 * ∫ x, Real.exp (2 * c * X x) ∂μ) (hlam : lam ^ 2 * V < 4) :
-    (∫ x, Real.exp (lam * (X x - ∫ y, X y ∂μ)) ∂μ) ≤
-      Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
+    (∫ x, Real.exp (lam * (X x - ∫ y, X y ∂μ)) ∂μ) ≤ ((1 - lam ^ 2 * V / 4) ^ 2)⁻¹ := by
   let m := ∫ x, X x ∂μ
   let Y : Ω → ℝ := fun x => X x - m
   have hY : AEMeasurable Y μ := hX.sub_const _
@@ -260,11 +193,11 @@ theorem integrable_and_integral_exp_le_of_ae_tendsto {Ω ι : Type*} [Measurable
   refine ⟨hX, ?_⟩
   rwa [← ENNReal.ofReal_le_ofReal_iff hB0, ofReal_integral_eq_lintegral_ofReal hX (h0 X)]
 
-/-- **Herbst iteration from an exponential variance bound** (Talagrand, Vol. I, Section 3.4).
-A variance bound with coefficient `V * c ^ 2` for the exponentials of the two-sided integer
-truncations of `X` implies integrability and a centered exponential moment bound whenever
+/-- **Exponential moments from an exponential variance bound.** A variance bound with coefficient
+`V * c ^ 2` for the exponentials of the two-sided integer truncations of `X` implies integrability,
+and the centered exponential moment at `lam` is at most `(1 - lam ^ 2 * V / 4)⁻²` whenever
 `lam ^ 2 * V < 4`. -/
-theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le
+theorem integrable_and_integral_exp_mul_sub_integral_le_inv_of_variance_exp_truncation_le
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
     (hX : AEMeasurable X μ) {V : ℝ}
     (hV : ∀ (n : ℕ) (c : ℝ), c ^ 2 * V < 1 →
@@ -272,11 +205,10 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
         V * c ^ 2 * ∫ x, Real.exp (2 * c * max (-(n : ℝ)) (min n (X x))) ∂μ)
     {lam : ℝ} (hlam : lam ^ 2 * V < 4) :
     Integrable X μ ∧ Integrable (fun x => Real.exp (lam * (X x - ∫ y, X y ∂μ))) μ ∧
-      (∫ x, Real.exp (lam * (X x - ∫ y, X y ∂μ)) ∂μ) ≤
-        Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
+      (∫ x, Real.exp (lam * (X x - ∫ y, X y ∂μ)) ∂μ) ≤ ((1 - lam ^ 2 * V / 4) ^ 2)⁻¹ := by
   let T (n : ℕ) (x : Ω) := max (-(n : ℝ)) (min n (X x))
   let m (g : Ω → ℝ) := ∫ x, g x ∂μ
-  let B (t : ℝ) := Real.exp (t ^ 2 * V / (2 - t ^ 2 * V / 2))
+  let B (t : ℝ) := ((1 - t ^ 2 * V / 4) ^ 2)⁻¹
   have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
@@ -315,6 +247,34 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
       (fun n => ae_of_all _ (hTx n)) (ae_of_all _ hTlim)
   exact ⟨hXint, integrable_and_integral_exp_le_of_ae_tendsto (fun n => hTexp n lam (m (T n)))
     (ae_of_all _ fun x => ((hTlim x).sub hmlim).const_mul lam) fun n => hcenter n lam hlam⟩
+
+/-- **Herbst iteration from an exponential variance bound** (Talagrand, Vol. I, Section 3.4), with
+the bound in exponential form. -/
+theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncation_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {V : ℝ}
+    (hV : ∀ (n : ℕ) (c : ℝ), c ^ 2 * V < 1 →
+      Var[fun x => Real.exp (c * max (-(n : ℝ)) (min n (X x))); μ] ≤
+        V * c ^ 2 * ∫ x, Real.exp (2 * c * max (-(n : ℝ)) (min n (X x))) ∂μ)
+    {lam : ℝ} (hlam : lam ^ 2 * V < 4) :
+    Integrable X μ ∧ Integrable (fun x => Real.exp (lam * (X x - ∫ y, X y ∂μ))) μ ∧
+      (∫ x, Real.exp (lam * (X x - ∫ y, X y ∂μ)) ∂μ) ≤
+        Real.exp (lam ^ 2 * V / (2 - lam ^ 2 * V / 2)) := by
+  have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
+  obtain ⟨h1, h2, h3⟩ :=
+    integrable_and_integral_exp_mul_sub_integral_le_inv_of_variance_exp_truncation_le hX hV hlam
+  have hq : lam ^ 2 * V / 4 < 1 := by linarith
+  refine ⟨h1, h2, h3.trans ?_⟩
+  rw [← inv_pow]
+  refine (pow_le_pow_left₀ (inv_nonneg.2 (sub_nonneg.2 hq.le))
+    (Real.inv_one_sub_le_exp_div (by positivity) le_rfl hq) 2).trans_eq ?_
+  rw [← Real.exp_natCast_mul]
+  congr 1
+  have h4 : 1 - lam ^ 2 * V / 4 ≠ 0 := (sub_pos.2 hq).ne'
+  rw [show 2 - lam ^ 2 * V / 2 = 2 * (1 - lam ^ 2 * V / 4) by ring]
+  push_cast
+  field_simp
+  ring
 
 /-- On any probability space, Herbst's truncation hypothesis gives a subexponential
 moment bound for the centered variable. -/
