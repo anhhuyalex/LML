@@ -205,3 +205,4 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `PowerSeries.card_le_of_linearIndependent_hasseDeriv_map` | `ForMathlib/RingTheory/PowerSeries/HasseDerivReduction.lean` | A criterion modulo `p` for non D-finiteness; belongs next to `RingTheory/PowerSeries/DFinite`. |
 | `PowerSeries.linearIndependent_map_of_free` | `ForMathlib/RingTheory/PowerSeries/LinearIndependent.lean` | Generalizes `PowerSeries.exists_equation_of_equation_map` from derivatives to any family and from fields to free extensions. |
 | `Ising.exists_torus_free_energy` | `ForMathlib/Probability/LatticeFieldTheory/IsingEvenSubgraphCluster.lean` | The high temperature series of the free energy per site exists with integer coefficients, in every dimension. |
+| `Matrix.det_halfEdge_eq_sum_prod` | `ForMathlib/Combinatorics/EvenSubgraphDeterminant.lean` | The weighted even subgraph polynomial of a finite multigraph is a determinant in characteristic two. |

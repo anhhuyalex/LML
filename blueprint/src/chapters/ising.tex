@@ -4211,7 +4211,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[The even subgraph polynomial modulo two, Li--Li--Qi--Sun Proposition 4.2]
   \label{thm:even_subgraph_determinant}
-  \lean{Matrix.det_halfEdge_eq_sum_even, Matrix.pow_mul_sum_even_eq_det_vertex,
+  \lean{Matrix.det_halfEdge_eq_sum_even, Matrix.det_halfEdge_eq_sum_prod, Matrix.pow_mul_sum_even_eq_det_vertex,
     Matrix.det_eq_sum_matchings, Equiv.Perm.sum_matchings_prod_add,
     Equiv.Perm.natCast_card_matchings_fibers, Equiv.Perm.prod_eq_prod_filter_lt_sq,
     Matrix.sub_eq_add_of_charTwo}
@@ -4222,7 +4222,11 @@ $\sigma \in \{-1, 1\}^\iota$.
   \[ D(z)^2 = \det\bigl([k = \sigma h] + z ([\iota h = \iota k] + [h = k])\bigr)_{h, k \in H}, \]
   \[ (1 + z^2)^{|V|} D(z)^2 = (1 + z^2)^{e} \det\bigl((1 + z^2) + z A + z^2 \Delta\bigr), \]
   where $A_{vw} = \#\{h : \iota h = v, \iota \sigma h = w\}$ and $\Delta$ is the degree matrix. The source
-  treats finite simple graphs and goes through Pfaffians.
+  treats finite simple graphs and goes through Pfaffians. More generally, for weights $w$ on the half-edges,
+  \[ \det\bigl([k = \sigma h] + z\, w_h w_k ([\iota h = \iota k] + [h = k])\bigr)
+    = \sum_A z^{|A|} \prod_{h \in A} w_h^2 , \]
+  the sum over the even subgraphs $A$; taking $w_h = x_e$ on one half of the edge $e$ and $1$ on the other gives
+  arbitrary weights on the edges, as for anisotropic couplings.
 \end{theorem}
 \begin{proof}\leanok
   In characteristic two the determinant of a symmetric matrix with zero diagonal is the sum over the perfect
