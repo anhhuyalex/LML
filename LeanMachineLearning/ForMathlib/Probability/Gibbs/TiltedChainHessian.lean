@@ -129,11 +129,11 @@ theorem fderiv_fderiv_recursion_eq (i : Fin n) (x u v : E) : fderiv ℝ (fderiv 
 
 include hA hexp hV hn in
 /-- Bounded continuous functions are integrable for the tilted law of a step. -/
-private theorem integrable_tilted_step {f : E → ℝ} (hf : Continuous f) {C : ℝ}
+private theorem integrable_tilted_step {f : E → ℝ} (hf : Measurable f) {C : ℝ}
     (hC : ∀ x, ‖f x‖ ≤ C) (i : Fin n) (x : E) : Integrable (fun z => f (x + A i z))
       ((ν i).tilted fun z => ζ i * V (i + 1) (x + A i z)) := by
   have := isProbabilityMeasure_tilted (integrable_exp_mul_recursion hA hexp hV hn i x)
-  exact .of_bound (hf.measurable.comp ((hA i).const_add x)).aestronglyMeasurable C
+  exact .of_bound (hf.comp ((hA i).const_add x)).aestronglyMeasurable C
     (ae_of_all _ fun _ => hC _)
 
 include hA hexp hV hn in
@@ -159,7 +159,8 @@ private theorem step_facts (i : Fin n) (x u : E) :
       (by fun_prop) (C := (D * ‖u‖) ^ 2) (fun y => by
         rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hb y) 2) i x
   have e := fderiv_recursion_apply hA hexp hV hn i x u
-  refine ⟨i2, integrable_tilted_step hA hexp hV hn (h.continuous_fderiv_fderiv_apply u u)
+  have hm := (h.continuous_fderiv_fderiv_apply u u).measurable
+  refine ⟨i2, integrable_tilted_step hA hexp hV hn hm
     (h.norm_fderiv_fderiv_apply_le · u u) i x, e, ?_⟩
   rw [e]
   exact sq_integral_le_integral_sq i2
@@ -181,12 +182,12 @@ theorem fderiv_fderiv_recursion_nonneg (hζ : ∀ i < n, 0 ≤ ζ i)
 
 /-! ### Comparison with the conditional covariance -/
 
-variable {S : ℕ → E → ℝ} {u : E} {C : ℝ} (hSc : ∀ j ≤ n, Continuous (S j))
+variable {S : ℕ → E → ℝ} {u : E} {C : ℝ} (hSm : ∀ j ≤ n, Measurable (S j))
   (hSC : ∀ j ≤ n, ∀ x, |S j x| ≤ C)
   (hS : ∀ (i : Fin n) x, S i x =
     ∫ z, S (i + 1) (x + A i z) ∂(ν i).tilted fun z => ζ i * V (i + 1) (x + A i z))
 
-include hA hexp hV hn hSc hSC hS
+include hA hexp hV hn hSm hSC hS
 
 /-- **The response is at least the weight times the conditional variance.** Let `S j` be the
 conditional second moments, that is, functions with the recursion of the conditional means, and
@@ -202,7 +203,7 @@ theorem mul_sub_sq_le_fderiv_fderiv_recursion (hζ : ∀ i < n, ζ i ≤ ζ (i +
   | self => exact ⟨hSn x, hle x⟩
   | of_succ j hj ih =>
     obtain ⟨h1, h2, h3, h4⟩ := step_facts hA hexp hV hn ⟨j, hj⟩ x u
-    have i1 := integrable_tilted_step hA hexp hV hn (hSc (j + 1) hj) (hSC (j + 1) hj) ⟨j, hj⟩ x
+    have i1 := integrable_tilted_step hA hexp hV hn (hSm (j + 1) hj) (hSC (j + 1) hj) ⟨j, hj⟩ x
     have h5 := integral_mono h1 i1 fun z => (ih _).1
     rw [← hS ⟨j, hj⟩] at h5
     refine ⟨h4.trans h5, ?_⟩
@@ -226,7 +227,7 @@ theorem fderiv_fderiv_recursion_le_sub_sq (hζ : ∀ i < n, ζ i ≤ 1)
   | self => exact hle x
   | of_succ j hj ih =>
     obtain ⟨h1, h2, h3, h4⟩ := step_facts hA hexp hV hn ⟨j, hj⟩ x u
-    have i1 := integrable_tilted_step hA hexp hV hn (hSc (j + 1) hj) (hSC (j + 1) hj) ⟨j, hj⟩ x
+    have i1 := integrable_tilted_step hA hexp hV hn (hSm (j + 1) hj) (hSC (j + 1) hj) ⟨j, hj⟩ x
     have h6 := integral_mono h2 (i1.sub h1) fun z => ih _
     simp only [Pi.sub_apply] at h6
     rw [integral_sub i1 h1, ← hS ⟨j, hj⟩] at h6

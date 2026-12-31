@@ -94,7 +94,7 @@ private theorem bounded_and_uniformContinuous_sum_hessian_comp {s : Finset κ} {
 
 /-- The bound for the variance is integrable for every finite measure. -/
 private theorem integrable_sum_hessian [MeasurableSpace Y] [BorelSpace Y]
-    [SecondCountableTopology Y] {G : Measure Y} [IsFiniteMeasure G] {s : Finset κ} {U : κ → E → ℝ}
+    {G : Measure Y} [IsFiniteMeasure G] {s : Finset κ} {U : κ → E → ℝ}
     (hU : ∀ j ∈ s, ∃ D D₂ K, HasLipschitzHessian D D₂ K (U j)) (X : κ → Y →L[ℝ] E) {u : κ → Y → E}
     (hu : ∀ j ∈ s, ∃ B Λ : ℝ≥0, LipschitzWith Λ (u j) ∧ ∀ y, ‖u j y‖ ≤ B) (a : κ → ℝ) :
     Integrable (fun y => ∑ j ∈ s,

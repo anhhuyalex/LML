@@ -450,6 +450,24 @@ No source is needed for this elementary statement. The class of Definition~\ref{
 This is the chain rule, together with $\|\nabla^2U(x+Lz)(L\cdot,L\cdot)\|\le\|L\|^2\|\nabla^2U(x+Lz)\|$. A bounded bilinear map of two bounded Lipschitz functions is Lipschitz.
 \end{proof}
 
+\begin{lemma}[Partition functions with linear energies]\label{lem:ea:linear-energy}
+  \lean{ProbabilityTheory.exists_hasLipschitzHessian_log_integral_exp_clm,
+        ProbabilityTheory.fderiv_log_integral_exp_clm,
+        ProbabilityTheory.fderiv_fderiv_log_integral_exp_clm,
+        ProbabilityTheory.integrable_exp_clm_apply}
+  \leanok
+  \uses{def:ea:lipschitz-hessian,lem:ea:one-step-hessian}
+No source is needed for this elementary statement. Let $\rho$ be a probability measure and let $v_\sigma$ be bounded linear forms on a normed space, with a common bound. Then $V(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ is in the class of Definition~\ref{def:ea:lipschitz-hessian}. With $\langle\cdot\rangle_x$ for the mean over the density proportional to $e^{v_\sigma(x)}$,
+\[
+ \nabla V(x)\cdot u=\langle v_\sigma(u)\rangle_x,\qquad
+ \nabla^2V(x)(u,w)=\langle v_\sigma(u)v_\sigma(w)\rangle_x-\langle v_\sigma(u)\rangle_x\langle v_\sigma(w)\rangle_x .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Lemma~\ref{lem:ea:one-step-hessian} for linear functions, whose second derivatives are zero.
+\end{proof}
+
 \begin{theorem}[Level averages form a martingale]\label{thm:ea:level-averages}
   \lean{ProbabilityTheory.integral_mul_levelAverage_eq,
         ProbabilityTheory.integral_mul_comp_tiltedChainPosition_succ,
@@ -474,20 +492,38 @@ where $G$ is any bounded function of the first $i$ steps. Hence the mean varianc
 The first identity is the Markov property of Theorem~\ref{thm:ea:tilted-chain}, applied $j-i$ times. The second one follows from it with $G=f_i(X_i)$. The variance of step $i$ is the mean of $(f_{i+1}(X_{i+1})-f_i(X_i))^2$ over this step.
 \end{proof}
 
+\begin{definition}[Conditional means along a tilted chain]\label{def:ea:tilted-chain-mean}
+  \lean{ProbabilityTheory.tiltedChainMean,
+        ProbabilityTheory.tiltedChainMean_self,
+        ProbabilityTheory.tiltedChainMean_apply,
+        ProbabilityTheory.eq_tiltedChainMean,
+        ProbabilityTheory.measurable_tiltedChainMean,
+        ProbabilityTheory.abs_tiltedChainMean_le,
+        ProbabilityTheory.tiltedChainMean_sum,
+        ProbabilityTheory.tiltedChainMean_mono,
+        ProbabilityTheory.integral_mul_comp_tiltedChainPosition_eq_tiltedChainMean}
+  \leanok
+  \uses{thm:ea:tilted-chain,thm:ea:level-averages}
+\litsource{Marinari, Mourrat and Parisi, Section~2, there for a continuum of levels}
+For a bounded measurable function $f$, let $\langle f\rangle_n=f$, and let $\langle f\rangle_j(x)$ be the mean of $\langle f\rangle_{j+1}(x+A_j(z))$ for the tilted law of the step $j$. This function is linear and monotone in $f$, and $\langle f\rangle_j(X_j)$ is the conditional mean of $f(X_n)$ given the first $j$ steps.
+\end{definition}
+
 \begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
-  \lean{ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,
+  \lean{ProbabilityTheory.sq_integral_fderiv_tilted_stdGaussian_le,
+        ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,
         ProbabilityTheory.integrable_exp_mul_norm_tilted_of_lipschitzWith,
         LipschitzWith.memLp_of_integrable_exp_mul_norm}
   \leanok
   \uses{def:ea:lipschitz-hessian}
-No source was found for this form; for $W=0$ it is the known lower bound for the variance of a function of a Gaussian vector. Let $\gamma$ be the standard Gaussian measure, let $W$ be in the class of Definition~\ref{def:ea:lipschitz-hessian} with $\nabla^2W\ge0$, and let $\tau$ have the density proportional to $e^W$ with respect to $\gamma$. For every differentiable Lipschitz function $g$,
+No source was found for this form; for $W=0$ it is the known lower bound for the variance of a function of a Gaussian vector. Let $\gamma$ be the standard Gaussian measure, let $W$ be in the class of Definition~\ref{def:ea:lipschitz-hessian}, and let $\tau$ have the density proportional to $e^W$ with respect to $\gamma$. For every differentiable Lipschitz function $g$ and every direction $v$,
 \[
- \Big|\int\nabla g\,d\tau\Big|^2\le\operatorname{Var}_\tau(g).
+ \Big(\int\partial_vg\,d\tau\Big)^2\le\Big(|v|^2-\int\partial_v^2W\,d\tau\Big)\operatorname{Var}_\tau(g).
 \]
+If $\nabla^2W\ge0$, then $\big|\int\nabla g\,d\tau\big|^2\le\operatorname{Var}_\tau(g)$.
 \end{theorem}
 \begin{proof}
   \leanok
-The density of $\tau$ with respect to Lebesgue measure is proportional to $e^{-H}$ with $H=|x|^2/2-W$, and $\nabla^2H\le\mathrm{Id}$. By integration by parts, $\int\partial_vg\,d\tau$ is the covariance of $g$ and $\partial_vH$, and the variance of $\partial_vH$ is $\int\partial_v^2H\,d\tau\le|v|^2$. The claim is the Cauchy--Schwarz inequality.
+The density of $\tau$ with respect to Lebesgue measure is proportional to $e^{-H}$ with $H=|x|^2/2-W$. By integration by parts, $\int\partial_vg\,d\tau$ is the covariance of $g$ and $\partial_vH$, and the variance of $\partial_vH$ is $\int\partial_v^2H\,d\tau=|v|^2-\int\partial_v^2W\,d\tau$. The first claim is the Cauchy--Schwarz inequality, and the second one follows by taking the supremum over $|v|\le1$.
 \end{proof}
 
 \begin{theorem}[Response budget]\label{thm:ea:response-budget}
