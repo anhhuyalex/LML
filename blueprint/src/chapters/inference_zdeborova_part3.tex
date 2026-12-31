@@ -1485,11 +1485,40 @@ $\frac12\mathbb E[\langle Q\rangle\mid\omega]$ is the derivative in $t$ of the c
 most $V$, so Theorem~\ref{thm:inference-zk:convex-derivative-variance} applies.
 \end{proof}
 
+\begin{definition}[Generalized linear model]\label{def:inference-zk:glm}
+  \lean{ProbabilityTheory.glmLikelihood,
+        ProbabilityTheory.glmFreeEntropy,
+        ProbabilityTheory.glmRSFreeEntropy}
+  \leanok
+  \uses{thm:inference-zk:output-free-entropy}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, equations (20), (29) and (41)}
+The signal $X\in\mathbb R^n$ has i.i.d.\ coordinates with law $\mu$, and the design $\Phi\in\mathbb R^{m\times n}$ has i.i.d.\ standard Gaussian entries. The channel is
+given by densities $f(\cdot,s)$, $s\in\mathbb R$, relative to a measure $\nu$ on a measurable space. The density of the observations given the design is
+\[Z_\Phi(y)=\int\prod_{k=1}^mf\Big(y_k,\frac{(\Phi x)_k}{\sqrt n}\Big)\,d\mu^{\otimes n}(x),\]
+and the free entropy is $F_{m,n}=\mathbb E_\Phi\int Z_\Phi\log Z_\Phi\,d\nu^{\otimes m}$. With $\rho=\int x^2\,d\mu$, the free entropy $\psi$ of the scalar Gaussian channel with
+the prior $\mu$, and the free entropy $\Psi$ of the output channel for a Gaussian input of variance $\rho$, the replica-symmetric free entropy is
+\[f_{\mathrm{RS}}(\alpha)=\sup_{r\ge0}\ \inf_{0\le q\le\rho}\Big(\alpha\Psi(q)+\psi(r)-\frac{rq}2\Big).\]
+\end{definition}
+
+\begin{lemma}[The supremum is over a bounded interval]\label{lem:inference-zk:glm-bounded-supremum}
+  \lean{iSup_Ici_iInf_eq_iSup_Icc,
+        ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc}
+  \leanok
+  \uses{def:inference-zk:glm}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, where $r$ is restricted to $[0,r_{\max}]$}
+Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $r\ge R$ the infimum over $q$ is attained at $q=\rho$, since $\alpha\Psi(\rho)-\alpha\Psi(q)\le\frac r2(\rho-q)$. Its value $\alpha\Psi(\rho)+\psi(r)-\frac{r\rho}2$ is nonincreasing in $r$, since $\psi$ is $\frac\rho2$-Lipschitz.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
+  \uses{def:inference-zk:glm, thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
         thm:inference-zk:output-free-entropy, thm:inference-zk:random-feature-overlap}
 \emph{Open.} The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized, and no Lean statement of it exists here. The general
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized. In the notation of
+Definition~\ref{def:inference-zk:glm} it says that $\frac1nF_{m,n}\to f_{\mathrm{RS}}(\alpha)$ if $n\to\infty$ and $m/n\to\alpha$. The general
 statements above prepare the proof: the restricted set $D_s$, the monotonicity in the known variance for one observation, the convexity of the output free entropy,
 and the concentration with a random design. These steps are missing.
 \begin{enumerate}

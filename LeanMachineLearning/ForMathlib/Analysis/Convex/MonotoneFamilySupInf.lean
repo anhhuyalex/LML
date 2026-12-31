@@ -28,6 +28,7 @@ adaptive slopes.
 * `exists_forall_le_add_of_monotone_family`: a slope `r k` of the grid with
   `F ≤ A y - r k * y + b k + η + β` for all `y`.
 * `abs_iSup_iInf_sub_iSup_iInf_le`: sup-inf values are `1`-Lipschitz in the uniform distance.
+* `iSup_Ici_iInf_eq_iSup_Icc`: large slopes do not contribute to the supremum.
 -/
 
 @[expose] public section
@@ -76,3 +77,36 @@ theorem abs_iSup_iInf_sub_iSup_iInf_le {α β : Type*} [Nonempty α] [Nonempty �
     {ε : ℝ} (h : ∀ a b, |Φ a b - Ψ a b| ≤ ε) :
     |(⨆ a, ⨅ b, Φ a b) - ⨆ a, ⨅ b, Ψ a b| ≤ ε :=
   abs_iSup_sub_iSup_le fun a => abs_iInf_sub_iInf_le (h a)
+
+/-- **Large slopes do not contribute to a sup-inf value.** Let `x` range over `[0, X]`. If
+`A X - A x ≤ c R (X - x)` for all `x`, then for `r ≥ R` the infimum of `A x + B r - c r x` is
+attained at `x = X`. If also `B` increases on `[R, ∞)` with slope at most `c X`, then this infimum
+is at most the one for `r = R`, so the supremum over `r ≥ 0` is the one over `[0, R]`. -/
+theorem iSup_Ici_iInf_eq_iSup_Icc {A B : ℝ → ℝ} {X R c : ℝ} (hc : 0 ≤ c) (hX : 0 ≤ X)
+    (hR : 0 ≤ R) (hA : ∀ x ∈ Icc 0 X, A X - A x ≤ c * R * (X - x))
+    (hB : ∀ r ≥ R, B r - B R ≤ c * X * (r - R)) (hb : BddAbove (B '' Icc 0 R)) :
+    ⨆ r : Ici (0 : ℝ), ⨅ x : Icc 0 X, (A x + B r - c * r * x) =
+      ⨆ r : Icc 0 R, ⨅ x : Icc 0 X, (A x + B r - c * r * x) := by
+  have : Nonempty (Icc 0 X) := ⟨⟨X, hX, le_rfl⟩⟩
+  have : Nonempty (Icc 0 R) := ⟨⟨R, hR, le_rfl⟩⟩
+  have hbelow {r : ℝ} (hr : 0 ≤ r) :
+      BddBelow (range fun x : Icc 0 X => A x + B r - c * r * x) := by
+    refine ⟨A X - c * R * X + B r - c * r * X, forall_mem_range.2 fun x => ?_⟩
+    linarith [hA x x.property, mul_nonneg (mul_nonneg hc hR) x.property.1,
+      mul_le_mul_of_nonneg_left x.property.2 (mul_nonneg hc hr)]
+  have hend {r : ℝ} (hr : 0 ≤ r) :
+      ⨅ x : Icc 0 X, (A x + B r - c * r * x) ≤ A X + B r - c * r * X :=
+    ciInf_le (hbelow hr) ⟨X, hX, le_rfl⟩
+  have hbdd : BddAbove (range fun r : Icc 0 R => ⨅ x : Icc 0 X, (A x + B r - c * r * x)) := by
+    obtain ⟨M, hM⟩ := hb
+    refine ⟨A X + M, forall_mem_range.2 fun r => (hend r.property.1).trans ?_⟩
+    linarith [hM (mem_image_of_mem B r.property), mul_nonneg (mul_nonneg hc r.property.1) hX]
+  have hle {r : ℝ} (hr : 0 ≤ r) : ⨅ x : Icc 0 X, (A x + B r - c * r * x) ≤
+      ⨆ r : Icc 0 R, ⨅ x : Icc 0 X, (A x + B r - c * r * x) := by
+    rcases le_total r R with h | h
+    · exact le_ciSup hbdd ⟨r, hr, h⟩
+    · refine le_trans ((hend hr).trans (le_ciInf fun x => ?_)) (le_ciSup hbdd ⟨R, hR, le_rfl⟩)
+      linarith [hA x x.property, hB r h]
+  exact le_antisymm (ciSup_le fun r => hle r.property) (ciSup_le fun r =>
+    le_ciSup (f := fun r : Ici (0 : ℝ) => ⨅ x : Icc 0 X, (A x + B r - c * r * x))
+      ⟨_, forall_mem_range.2 fun r => hle r.property⟩ ⟨r, r.property.1⟩)

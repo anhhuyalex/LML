@@ -2249,3 +2249,20 @@ Notation: F\_N is the mean free energy per spin for the energy b/2 Σ\_a (N^{-1/
 - [ ] *Generality of EA5a:* `sum_variance_integral_update_le` for functions with values in a Hilbert space (Σ 𝔼‖𝔼[f | x\_i] − 𝔼 f‖² ≤ 𝔼‖f − 𝔼 f‖²); no caller now. The lower bound for log-partition functions needs real coefficients, because the proof uses the order of |u| and |v|.
 - [ ] The lower bound for the fluctuations also applies to the SK model (z = N, t = β/√N), but its constant is exponentially small in √N there, so it says nothing new. A better bound for weak couplings needs the tail of Σ |g\_j| replaced by the ratio of the two parts of the partition function itself.
 - [ ] `BoxPressure.lean` (coordinator) proves the degree and edge bounds for a cube privately; `SimpleGraph.degree_comap_le` and `two_mul_card_edgeFinset_le_card_mul` (`DegreeBound.lean`) are the general forms.
+
+## L. The replica formula for generalized linear models (roadmap steps 4–8, started 31 December)
+
+Source: Barbier, Krzakala, Macris, Miolane and Zdeborová, arXiv:1708.03395, Theorem 1 and Section 4 of the supplement.
+
+**The statement (step 4, done 31 December).** `ForMathlib/Probability/Distributions/Gaussian/Channel/GeneralizedLinearModel.lean` defines the model for any output channel: `f y s` is the density of an observation relative to a measure ν. So additive Gaussian noise and channels with finitely many outputs are both covered. The free entropy is the mean over the design of ∫ Z log Z, where Z is the density of the observations given the design. The formula is written as sup over r ≥ 0 of the inf over q in [0, ρ]. In this order both are finite; in the order sup over q, inf over r of the source, the infimum at q = ρ can be −∞, and Lean would replace it by 0. The target is: `glmFreeEntropy / n → glmRSFreeEntropy α` if m / n → α, for a prior with bounded support.
+
+**The proof.**
+
+- [ ] **L.1. The derivative along the path (roadmap step 5).** Integrate the hidden Gaussian variables W of the source out first: with g_τ(y, v) = E f(y, v + √τ W) the function g satisfies the heat equation ∂_τ g = g''/2. For fixed observations y the partition function is then a function of one finite Gaussian vector (the design, the known variables V, and the side observations), each scaled by a function of the time. `hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal` (Price's theorem with a parameter) gives the derivative. The two replicas appear directly, without the Nishimori identity that the source uses.
+- [ ] **L.2. The extra term tends to zero.** It is the covariance of log Z with (|X|²/n − ρ) times the sum over k of f''/f, divided by n. It needs L.3 and ∫ (f'')²/f dν bounded in the input.
+- [ ] **L.3. Var log Z = O(n) (roadmap step 6).** Gaussian Poincaré in the design and V, Efron–Stein in the signal and the observations.
+- [ ] **L.4. Concentration of the overlap for a general channel.** `intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le` assumes observations with additive Gaussian noise. To cover a general channel, generalize it to a side channel whose prior depends on the disorder: the prior is then the posterior given the other observations.
+- [ ] **L.5. The end points and the limit (roadmap step 7).** At time 1 the model factorizes; at time 0 it is the GLM up to O(s). Then `tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation` and `glmRSFreeEntropy_eq_iSup_Icc`.
+- [ ] **L.6. The optimal errors (roadmap step 8)**, first for the spiked Wishart model.
+
+**Kept, and why.** The entries of the signal are real and the design is Gaussian with unit variance: the interpolation needs a Gaussian design, and a universality step for other designs comes after the limit.
