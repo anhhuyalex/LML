@@ -359,7 +359,7 @@ theorem measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le (hfm : ∀ t, Me
   refine le_trans (measureReal_mono fun x hx => ?_) ((measureReal_union_le _ _).trans
     (add_le_add hZ hU))
   by_contra hc
-  rw [mem_union, not_or, mem_ofPred_eq, mem_ofPred_eq, not_le, not_le] at hc
+  simp only [mem_union, mem_ofPred_eq, not_or, not_le] at hc
   rw [mem_ofPred_eq] at hx
   have h1 := (abs_le.1 (hSZ x)).2
   have h3 := mul_le_mul_of_nonneg_left hmean (by positivity : 0 ≤ 1 + θ)
@@ -572,8 +572,8 @@ theorem measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le_max (hfm : ∀ t
     (two_pos.trans_le hn) hl2 hη0 hη1 hηδ hκ1 hκδ hκη ht'
   have hmain := measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le (ι := ι) hfm hFm h0 hfF hb
     hi h2 (ρ := 2 * b * log n) (by positivity) (by
-      rw [hn', mul_div_cancel_left₀ _ (by positivity), exp_neg, exp_log hn0,
-        mul_inv_cancel₀ hn0.ne']) (v := v') (by rwa [hn']) hε (q := 1 - η)
+      rw [hn', mul_div_cancel_left₀ _ (by positivity), exp_neg, exp_log hn0]
+      exact (mul_inv_cancel₀ hn0.ne').le) (v := v') (by rwa [hn']) hε (q := 1 - η)
     (by linarith only [hη1]) (by linarith only [hη0]) (t := (1 - 2 * η) * t)
     (mul_nonneg (by linarith only [hη1]) ht.le) (η * t)
   refine (measureReal_mono fun x hx => ?_).trans (hmain.trans ((max_exp_add_exp_le (γ := δ / 2)
