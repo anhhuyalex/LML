@@ -1526,6 +1526,26 @@ and its second derivatives in $y$ at $\tau(t)$ be bounded by $Ce^{c\sum_l|y_l|}$
 Apply Price's theorem with a parameter to $F=Z\log Z$, with $\partial F=(\log Z+1)\partial Z$. Since $|\log Z|\le\max(Z,1/Z)$, the growth conditions hold for $F$ with the rate $3c$.
 \end{proof}
 
+\begin{definition}[Bounded logarithmic derivatives]\label{def:inference-zk:log-bounded-derivs}
+  \lean{HasLogBoundedDerivs}
+  \leanok
+No source found for this definition.
+A function $h>0$ on a normed space has \emph{logarithmically bounded derivatives} with constant $C$ if it is $C^2$ and $\|Dh\|\le Ch$, $\|D^2h\|\le Ch$ at every point.
+\end{definition}
+
+\begin{lemma}[Stability of bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-stability}
+  \lean{HasLogBoundedDerivs.mul, HasLogBoundedDerivs.exists_prod, HasLogBoundedDerivs.comp_clm,
+        hasLogBoundedDerivs_of_deriv, hasLogBoundedDerivs_exp_clm}
+  \leanok
+  \uses{def:inference-zk:log-bounded-derivs}
+No source found for this elementary statement.
+If $f$ and $g$ have logarithmically bounded derivatives with constants $C$ and $D$, then $fg$ has them with constant $C+D+2CD$, and $f\circ L$ has them with constant $C(\|L\|+\|L\|^2)$ for every continuous linear map $L$. The exponential of a continuous linear form has them. In particular the likelihood $\prod_k f_k(L_ku)\,e^{L_0u}$ of independent observations of linear statistics has them if every $f_k$ has.
+\end{lemma}
+\begin{proof}
+  \leanok
+The product rule and the chain rule.
+\end{proof}
+
 \begin{lemma}[Mixtures of a function with bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-mixture}
   \lean{apply_le_mul_exp_of_norm_fderiv_le,
         MeasureTheory.integrable_comp_clm_mul_exp,
@@ -1533,6 +1553,7 @@ Apply Price's theorem with a parameter to $F=Z\log Z$, with $\partial F=(\log Z+
         MeasureTheory.contDiff_two_integral_comp_clm,
         MeasureTheory.exists_forall_mixture_le_exp_norm}
   \leanok
+  \uses{def:inference-zk:log-bounded-derivs}
 \litsource{Standard}
 Let $h>0$ be a $C^2$ function on a normed space $F$ with $\|Dh\|\le Ch$ and $\|D^2h\|\le Ch$. Then $h(v)\le h(u)e^{C\|v-u\|}$. Let $\ell_\xi:E\to F$ be random continuous linear maps with $\mathbb E\,e^{c\|\ell_\xi\|}<\infty$ for every $c$.
 Then $Z(p)=\mathbb E\,h(\ell_\xi p)$ is $C^2$ on $E$, and its first and second derivatives are $\mathbb E\,Dh(\ell_\xi p)[\ell_\xi v]$ and $\mathbb E\,D^2h(\ell_\xi p)[\ell_\xi w,\ell_\xi v]$.

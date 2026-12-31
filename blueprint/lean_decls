@@ -18285,3 +18285,9 @@ MeasureTheory.contDiff_two_integral_comp_clm
 MeasureTheory.integral_pos_comp_clm
 MeasureTheory.exists_forall_mixture_le_exp_norm
 ProbabilityTheory.hasDerivAt_integral_mul_log_mixture
+HasLogBoundedDerivs
+HasLogBoundedDerivs.mul
+HasLogBoundedDerivs.exists_prod
+HasLogBoundedDerivs.comp_clm
+hasLogBoundedDerivs_of_deriv
+hasLogBoundedDerivs_exp_clm

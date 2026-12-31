@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenL
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiffParametric
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -17,7 +18,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 # Mixtures of a function with bounded logarithmic derivatives
 
 Let `h > 0` be a `C²` function on a normed space `F` whose first and second derivatives are at most
-`C * h`, for example a product of densities or the exponential of a linear function. Let `ℓ ξ` be
+`C * h` (`HasLogBoundedDerivs h C`), for example a product of densities or the exponential of a
+linear function. Let `ℓ ξ` be
 random continuous linear maps from `E` to `F`, whose norms have all exponential moments. Then the
 mixture `Z p = ∫ h (ℓ ξ p) dP(ξ)` is `C²`, and it may be differentiated twice under the integral
 sign.
@@ -110,34 +112,17 @@ private theorem fderiv_comp_clm (hh : ContDiff ℝ 2 h) (L : E →L[ℝ] F) (p :
   exact (((ContinuousLinearMap.compL ℝ E F ℝ).flip L).hasFDerivAt.comp p h2).fderiv
 
 /-- The bounds of the first and second derivatives of `h ∘ L`. -/
-private theorem norm_fderiv_comp_clm_le (hh : ContDiff ℝ 2 h) (hpos : ∀ u, 0 < h u)
-    (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u) (hC2 : ∀ u, ‖fderiv ℝ (fderiv ℝ h) u‖ ≤ C * h u)
-    (L : E →L[ℝ] F) (p : E) :
+private theorem norm_fderiv_comp_clm_le (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) (p : E) :
     ‖fderiv ℝ (fun p => h (L p)) p‖ ≤ C * (h (L p) * exp (2 * ‖L‖)) ∧
       ‖fderiv ℝ (fderiv ℝ fun p => h (L p)) p‖ ≤ C * (h (L p) * exp (2 * ‖L‖)) := by
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
-  constructor
-  · rw [(fderiv_comp_clm hh L p).1, ← mul_assoc]
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (hC _)
-      (by linarith [add_one_le_exp (2 * ‖L‖), norm_nonneg L]) (norm_nonneg _)
-      (mul_nonneg hC0 (hpos _).le))
-  · have h0 : 0 ≤ C * (h (L p) * exp (2 * ‖L‖)) :=
-      mul_nonneg hC0 (mul_nonneg (hpos _).le (exp_pos _).le)
-    rw [(fderiv_comp_clm hh L p).2]
-    refine ContinuousLinearMap.opNorm_le_bound _ h0 fun w => ?_
-    calc ‖(fderiv ℝ (fderiv ℝ h) (L p) (L w)).comp L‖
-        ≤ (C * h (L p) * (‖L‖ * ‖w‖)) * ‖L‖ :=
-          (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-            ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hC2 _) (L.le_opNorm w)
-              (norm_nonneg _) (mul_nonneg hC0 (hpos _).le))) (norm_nonneg _))
-      _ = C * h (L p) * ‖L‖ ^ 2 * ‖w‖ := by ring
-      _ ≤ C * h (L p) * exp (2 * ‖L‖) * ‖w‖ := by
-          have h2 : ‖L‖ ^ 2 ≤ exp (2 * ‖L‖) := by
-            rw [two_mul, exp_add, ← sq]
-            exact pow_le_pow_left₀ (norm_nonneg _) (by linarith [add_one_le_exp ‖L‖]) 2
-          gcongr
-          exact mul_nonneg hC0 (hpos _).le
-      _ = C * (h (L p) * exp (2 * ‖L‖)) * ‖w‖ := by ring
+  have hL : ‖L‖ + ‖L‖ ^ 2 ≤ exp (2 * ‖L‖) := by
+    linarith [quadratic_le_exp_of_nonneg (mul_nonneg zero_le_two (norm_nonneg L)), norm_nonneg L,
+      sq_nonneg ‖L‖]
+  have hle : C * (‖L‖ + ‖L‖ ^ 2) * h (L p) ≤ C * (h (L p) * exp (2 * ‖L‖)) := by
+    rw [mul_assoc, mul_comm (h (L p))]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hL (hh.pos _).le) hh.nonneg
+  exact ⟨((hh.comp_clm L).norm_fderiv_le p).trans hle,
+    ((hh.comp_clm L).norm_fderiv_fderiv_le p).trans hle⟩
 
 /-- The first and second derivatives of the integrand of a mixture are measurable. -/
 private theorem aestronglyMeasurable_fderiv_comp_clm (hh : ContDiff ℝ 2 h)
@@ -167,17 +152,17 @@ private theorem integral_apply_of_norm_le {G : Type*} [NormedAddCommGroup G] [No
 /-- **Regularity of a mixture.** Let `h > 0` be `C²` with first and second derivatives of norm at
 most `C * h`, and let the norm of the random linear map `ℓ ξ` have all exponential moments. Then
 `p ↦ ∫ h (ℓ ξ p) dP(ξ)` is `C²`, with derivatives under the integral sign. -/
-theorem contDiff_two_integral_comp_clm (hh : ContDiff ℝ 2 h) (hpos : ∀ u, 0 < h u)
-    (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u) (hC2 : ∀ u, ‖fderiv ℝ (fderiv ℝ h) u‖ ≤ C * h u)
+theorem contDiff_two_integral_comp_clm (H : HasLogBoundedDerivs h C)
     (hℓ : AEStronglyMeasurable ℓ P) (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P) :
     ContDiff ℝ 2 (fun p => ∫ ξ, h (ℓ ξ p) ∂P) ∧
       (∀ p v, fderiv ℝ (fun p => ∫ ξ, h (ℓ ξ p) ∂P) p v =
         ∫ ξ, fderiv ℝ h (ℓ ξ p) (ℓ ξ v) ∂P) ∧
       ∀ p v w, fderiv ℝ (fun p => fderiv ℝ (fun p => ∫ ξ, h (ℓ ξ p) ∂P) p v) p w =
         ∫ ξ, fderiv ℝ (fderiv ℝ h) (ℓ ξ p) (ℓ ξ w) (ℓ ξ v) ∂P := by
-  have hd := hh.differentiable two_ne_zero
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
-  have hb (L : E →L[ℝ] F) (p : E) := norm_fderiv_comp_clm_le hh hpos hC hC2 L p
+  have hC0 := H.nonneg
+  have hd := H.differentiable
+  have ⟨hh, hpos, hC, hC2⟩ := H
+  have hb (L : E →L[ℝ] F) (p : E) := norm_fderiv_comp_clm_le H L p
   have hdom (p₀ : E) : ∃ s ∈ 𝓝 p₀, ∃ b : X → ℝ, Integrable b P ∧ ∀ ξ, ∀ p ∈ s,
       C * (h (ℓ ξ p) * exp (2 * ‖ℓ ξ‖)) ≤ b ξ := by
     refine ⟨Metric.ball p₀ 1, Metric.ball_mem_nhds _ one_pos, _,
@@ -295,8 +280,7 @@ most `a * ‖y‖`. For `τ` near a given point the mixture and its inverse are 
 up to the norms of the directions, its first and second derivatives in `y`. -/
 theorem exists_forall_mixture_le_exp_norm {T G : Type*} [NormedAddCommGroup T] [NormedSpace ℝ T]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [NeZero P] {ℓ : X → T × G →L[ℝ] F} {a : ℝ}
-    (hh : ContDiff ℝ 2 h) (hpos : ∀ u, 0 < h u) (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u)
-    (hC2 : ∀ u, ‖fderiv ℝ (fderiv ℝ h) u‖ ≤ C * h u) (hℓ : AEStronglyMeasurable ℓ P)
+    (H : HasLogBoundedDerivs h C) (hℓ : AEStronglyMeasurable ℓ P)
     (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P)
     (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) (τ₀ : T) (R : ℝ) :
     ∃ K, ∀ᶠ τ in 𝓝 τ₀, ∀ y,
@@ -308,9 +292,10 @@ theorem exists_forall_mixture_le_exp_norm {T G : Type*} [NormedAddCommGroup T] [
         K * exp (C * a * ‖y‖)) ∧
       ∀ v w, |fderiv ℝ (fun p => fderiv ℝ (fun p => ∫ ξ, h (ℓ ξ p) ∂P) p (0, v)) (τ, y) (0, w)| ≤
         K * exp (C * a * ‖y‖) * (‖v‖ * ‖w‖) := by
-  have hd := hh.differentiable two_ne_zero
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
-  obtain ⟨hZ, hZ1, hZ2⟩ := contDiff_two_integral_comp_clm hh hpos hC hC2 hℓ he
+  have hC0 := H.nonneg
+  have hd := H.differentiable
+  have ⟨hh, hpos, hC, hC2⟩ := H
+  obtain ⟨hZ, hZ1, hZ2⟩ := contDiff_two_integral_comp_clm H hℓ he
   have hi (p : T × G) : Integrable (fun ξ => h (ℓ ξ p)) P := by
     simpa using integrable_comp_clm_mul_exp hd hpos hC hℓ he p 0
   set B := h 0 * ∫ ξ, exp ((C * (‖τ₀‖ + 1) + 1) * ‖ℓ ξ‖) ∂P

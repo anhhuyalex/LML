@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogBoundedMixture
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPrice
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPriceEntropy
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -46,13 +46,12 @@ variable {ι κ T F X : Type*} [Fintype ι] [Fintype κ] [NormedAddCommGroup T] 
 local notation "γⁿ" => Measure.pi fun _ : ι => gaussianReal 0 1
 
 /-- **The derivative of the mean of `Z log Z` for a mixture `Z`, along a Gaussian path.** The first
-two derivatives of `h > 0` are at most `C * h`, the norm of the random linear map `ℓ ξ` has all
-exponential moments, and its restriction to the coordinates of the Gaussian vector is bounded by
-`a`. -/
+two derivatives of `h > 0` are at most `C * h` (`hh`), the norm of the random linear map `ℓ ξ` has
+all exponential moments, and its restriction to the coordinates of the Gaussian vector is bounded
+by `a`. -/
 theorem hasDerivAt_integral_mul_log_mixture [DecidableEq κ] {h : F → ℝ} {C a : ℝ}
     {ℓ : X → T × (κ → ℝ) →L[ℝ] F} {Z : T × (κ → ℝ) → ℝ} (hZ : ∀ p, Z p = ∫ ξ, h (ℓ ξ p) ∂P)
-    (hh : ContDiff ℝ 2 h) (hpos : ∀ u, 0 < h u) (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u)
-    (hC2 : ∀ u, ‖fderiv ℝ (fderiv ℝ h) u‖ ≤ C * h u) (hℓ : AEStronglyMeasurable ℓ P)
+    (hh : HasLogBoundedDerivs h C) (hℓ : AEStronglyMeasurable ℓ P)
     (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P) (ha0 : 0 ≤ a)
     (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ τ' : ℝ → T} {t : ℝ}
     (hτ : ∀ᶠ s in 𝓝 t, HasDerivAt τ (τ' s) s) (hτ' : ContinuousAt τ' t) {A A' : ℝ → Matrix κ ι ℝ}
@@ -67,16 +66,15 @@ theorem hasDerivAt_integral_mul_log_mixture [DecidableEq κ] {h : F → ℝ} {C 
               (A t *ᵥ g) (Pi.single k 1)) ∂γⁿ) +
         ∫ g, (log (Z (τ t, A t *ᵥ g)) + 1) * fderiv ℝ Z (τ t, A t *ᵥ g) (τ' t, 0) ∂γⁿ) t := by
   obtain rfl : Z = fun p => ∫ ξ, h (ℓ ξ p) ∂P := funext hZ
-  have hd := hh.differentiable two_ne_zero
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
-  obtain ⟨hZC, -, -⟩ := contDiff_two_integral_comp_clm hh hpos hC hC2 hℓ he
-  have hZp (p : T × (κ → ℝ)) : 0 < ∫ ξ, h (ℓ ξ p) ∂P := integral_pos_comp_clm hd hpos hC hℓ he p
-  obtain ⟨K, hK⟩ := exists_forall_mixture_le_exp_norm hh hpos hC hC2 hℓ he ha (τ t) (‖τ' t‖ + 1)
+  obtain ⟨hZC, -, -⟩ := contDiff_two_integral_comp_clm hh hℓ he
+  have hZp (p : T × (κ → ℝ)) : 0 < ∫ ξ, h (ℓ ξ p) ∂P :=
+    integral_pos_comp_clm hh.differentiable hh.pos hh.norm_fderiv_le hℓ he p
+  obtain ⟨K, hK⟩ := exists_forall_mixture_le_exp_norm hh hℓ he ha (τ t) (‖τ' t‖ + 1)
   have hexp (y : κ → ℝ) : exp (C * a * ‖y‖) ≤ exp (C * a * ∑ l, |y l|) :=
     exp_le_exp.2 (mul_le_mul_of_nonneg_left ((pi_norm_le_iff_of_nonneg
       (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun l =>
         Finset.single_le_sum (f := fun l => |y l|) (fun _ _ => abs_nonneg _) (Finset.mem_univ l))
-      (mul_nonneg hC0 ha0))
+      (mul_nonneg hh.nonneg ha0))
   have hK0 : 0 ≤ K := nonneg_of_mul_nonneg_left
     ((hZp (τ t, 0)).le.trans (hK.self_of_nhds 0).1) (exp_pos _)
   have hle {b : ℝ} {y : κ → ℝ} (hb : b ≤ K * exp (C * a * ‖y‖)) :
