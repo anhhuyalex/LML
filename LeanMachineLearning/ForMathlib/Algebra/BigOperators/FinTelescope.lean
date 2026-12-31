@@ -23,6 +23,7 @@ public section
 theorem Fin.sum_ite_lt_succ_sub_castSucc {M : Type*} [AddCommGroup M] {r : ℕ} (f : Fin (r + 1) → M)
     (k : Fin (r + 1)) :
     ∑ i : Fin r, (if i.val < k.val then f i.succ - f i.castSucc else 0) = f k - f 0 := by
-  simpa only [Finset.sum_filter, Fin.lt_def, Fin.val_castSucc] using Fin.sum_filter_castSucc_lt_succ_sub_castSucc f k
+  simpa only [Finset.sum_filter, Fin.lt_def, Fin.val_castSucc] using
+    Fin.sum_filter_castSucc_lt_succ_sub_castSucc f k
 
 end
