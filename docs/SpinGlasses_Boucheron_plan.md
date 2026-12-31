@@ -40,7 +40,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
-| 13.15–13.17 for random signs, 13.12, 13.26 | open; 13.12 and 13.17 are steps of the proof of the book, which the Gaussian case does not need |
+| 13.15 for random signs | **done** (2026-12-31): `RandomProjection/{ImageLengthIncrements,MatrixDeviation}.lean`, for independent isotropic sub-Gaussian rows in any inner product space, from the matrix deviation inequality (Vershynin, Section 9.1). One application of chaining replaces 13.12, 13.16 and 13.17 |
+| 13.12, 13.16 and 13.17 as stated, 13.26 | not formalized: steps of the proof of the book that the new proof does not need. 13.26 is the sub-gamma bound for the increments of the square, weaker than the sub-Gaussian bound for the increments of the length |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
 | 5.20 (Szarek) | Tau Ceti: `rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one` (`RademacherSum/Sharp.lean`), in every real seminormed space |
@@ -264,6 +265,18 @@ Kept separate, with the reason:
 - The private lemmas `integral_exp_mul_sq_le` in `LogSobolevMoments.lean` and
   `QuadraticExponentialMoment.lean` are not copies of Tau Ceti's theorem: one is Hölder's inequality,
   the other uses the convexity of the cumulant function.
+
+### Section 13.6: random projections (2026-12-31)
+
+- `hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le` (`SubGaussian/GaussianTail.lean`) is the
+  general step from a Gaussian tail to chaining, with any mean.
+- `isotropic_rows_of_iIndepFun_entries` is shared by the Johnson-Lindenstrauss lemma for finite sets
+  and by the version for arbitrary sets.
+- Kept: `GaussianSetEmbedding.lean`. For Gaussian entries the bound by the Gaussian width is stronger
+  and has better constants. The width for sub-Gaussian rows would need generic chaining over the set
+  (the majorizing measure theorem in `Gaussian/MajorizingMeasure.lean`); there is no caller.
+- Kept: the constant is linear in the variance proxy `c`, as in Vershynin's `K ^ 2`. The sharp
+  dependence `K √(log K)` is a separate paper and has no caller.
 
 ### Section 6.10: Poisson and Bernoulli variables (2026-12-30)
 

@@ -1579,7 +1579,7 @@ For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
 $\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
 \end{proof}
 
-\section{Gaussian projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
+\section{Random projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
 
 Let $G$ be a $d\times D$ matrix with independent standard Gaussian entries and let $W=d^{-1/2}G$. The Johnson--Lindenstrauss lemma says that $W$ almost preserves the distances of the points of a finite set $A\subset\mathbb R^D$ if $d$ is large compared with $\log|A|$. This section has a version for arbitrary sets. As in the book, $W$ is an $\varepsilon$-isometry on $A$ if $\big|\|W(a-a')\|^2-\|a-a'\|^2\big|\le\varepsilon\|a-a'\|^2$ for all $a,a'\in A$.
 
@@ -1646,7 +1646,92 @@ The increments $\langle u-v,g\rangle$ are sub-Gaussian with the variance proxy $
 \begin{remark}[Comparison with the book]\label{rem:boucheron:klartag-mendelson}
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.15, Lemmas~13.12 and~13.16, Proposition~13.17 and Exercise~13.26}
 For a set $T$ of unit vectors $N(T,x)=1$ for $x\ge1$, so the integral in Lemma~\ref{lem:boucheron:width-entropy} runs over $(0,1)$, as in the definition of $\gamma(T)$ in the book, and $w\le9\gamma(T)$. The condition of Theorem~\ref{thm:boucheron:klartag-mendelson} therefore holds if
-$d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. That case is not formalized here.
+$d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. This case is contained in Theorem~\ref{thm:boucheron:klartag-mendelson-subgaussian}.
+\end{remark}
+
+The remaining statements of this section are for rows that need not be Gaussian. Let $X_1,\dots,X_d$ be independent random vectors in a real inner product space $E$, possibly of infinite dimension. Suppose that for every unit vector $u$ the variables $\langle X_i,u\rangle$ are sub-Gaussian with the variance proxy $c$ and have second moment $1$. Then $c\ge1$ unless $E=0$ or $d=0$. Rows with independent entries that have second moment $1$ and the variance proxy $c$ are an example. For standard Gaussian entries and for random signs $c=1$. Let
+\[
+N(x)=\Big(\sum_{i=1}^d\langle X_i,x\rangle^2\Big)^{1/2}.
+\]
+
+\begin{lemma}[Gaussian tails give sub-Gaussian variables]\label{lem:boucheron:gaussian-tail-subgaussian}
+  \lean{ProbabilityTheory.integrable_sq_and_integral_sq_le_of_measureReal_abs_ge_le, ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le}
+  \leanok
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Proposition~2.5.2 and Lemma~2.6.8, without the constants. For centered variables see also Boucheron--Lugosi--Massart, Theorem~2.1}
+Let $b>0$ and $\mathbb P(|Y|\ge t)\le Ce^{-bt^2}$ for all $t>0$. Then $\mathbb EY^2\le\frac2b\log(1+C)$, and $Y-\mathbb EY$ is sub-Gaussian with the variance proxy $\frac1b\big(2+16\log(1+C)\big)$. The mean of $Y$ need not be $0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integration of the tail gives $\mathbb Ee^{bY^2/2}\le1+C$. The first bound follows from Jensen's inequality. In particular $\frac b2(\mathbb EY)^2\le\log(1+C)$. Since $(Y-\mathbb EY)^2\le2Y^2+2(\mathbb EY)^2$, this gives $\mathbb E\exp\big(\frac b4(Y-\mathbb EY)^2\big)\le(1+C)^2$. A centered variable with a quadratic exponential moment is sub-Gaussian.
+\end{proof}
+
+\begin{theorem}[Increments of the length of a random image]\label{thm:boucheron:image-length-increments}
+  \lean{ProbabilityTheory.one_le_of_isotropic, ProbabilityTheory.measureReal_le_abs_sqrt_sum_inner_sq_sub_sqrt_le, ProbabilityTheory.measureReal_mul_norm_sub_le_abs_sqrt_sub_sqrt_le, ProbabilityTheory.hasSubgaussianMGF_sqrt_sum_inner_sq_sub, ProbabilityTheory.measureReal_mul_lt_abs_sqrt_sub_mul_norm_le, ProbabilityTheory.abs_integral_sqrt_sum_inner_sq_sub_le}
+  \leanok
+  \uses{lem:boucheron:gaussian-tail-subgaussian}
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Theorem~9.1.3, without the constants. It replaces Lemmas~13.12 and~13.16 of Boucheron--Lugosi--Massart}
+Let $t>0$. For unit vectors $u\ne v$,
+\[
+\mathbb P\big(|N(u)-\sqrt d|\ge t\big)\le2e^{-t^2/(36c^2)},\qquad
+\mathbb P\big(|N(u)-N(v)|\ge t\|u-v\|\big)\le6e^{-t^2/(540c^2)}.
+\]
+If $c>0$, then for all $x,y\in E$ the variable $N(x)-N(y)$, minus its mean, is sub-Gaussian with the variance proxy $(171\,c\,\|x-y\|)^2$, and $\big|\mathbb EN(x)-\sqrt d\,\|x\|\big|\le12c\|x\|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Bernstein's inequality for the centered squares $\langle X_i,u\rangle^2-1$ bounds the tail of $N(u)^2-d$. If $|N(u)-\sqrt d|\ge t$, then $|N(u)^2-d|\ge\max(t\sqrt d,t^2)$. This proves the first bound.
+
+For the second bound let $p=\frac{u-v}{\|u-v\|}$ and $q=\frac{u+v}2$. If $t^2\ge2d$, use $|N(u)-N(v)|\le N(u-v)=\|u-v\|N(p)$ and Bernstein's inequality for $N(p)^2-d$. Let $t^2\le2d$. Then
+\[
+\big(N(u)-N(v)\big)\big(N(u)+N(v)\big)=2\|u-v\|\sum_{i=1}^d\langle X_i,p\rangle\langle X_i,q\rangle .
+\]
+Outside an event of probability at most $2e^{-d/(144c^2)}\le2e^{-t^2/(288c^2)}$ the factor $N(u)+N(v)$ is at least $\frac{\sqrt d}2$. The vectors $p$ and $q$ are orthogonal, so $\|p+q\|=\|p-q\|$, and by polarization the last sum is $\frac14$ of the difference of two sums of centered squares. Bernstein's inequality for both of them gives the bound.
+
+By Lemma~\ref{lem:boucheron:gaussian-tail-subgaussian} the centered variables $N(v)$ and $N(u)-N(v)$ are sub-Gaussian with the variance proxies $(35c)^2$ and $(136\,c\,\|u-v\|)^2$. For general vectors let $x=\|x\|u$ and $y=\|y\|v$ with $\|x\|\le\|y\|$. Then
+\[
+N(x)-N(y)=\|x\|\big(N(u)-N(v)\big)-\big(\|y\|-\|x\|\big)N(v),
+\]
+and both $\|x\|\|u-v\|$ and $\|y\|-\|x\|$ are at most $\|x-y\|$.
+\end{proof}
+
+\begin{theorem}[Matrix deviation inequality]\label{thm:boucheron:matrix-deviation}
+  \lean{ProbabilityTheory.measureReal_exists_lt_abs_sqrt_sum_inner_sq_sub_le}
+  \leanok
+  \uses{thm:boucheron:image-length-increments}
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Theorem~9.1.1 and Exercise~9.1.8, there with the Gaussian width in place of the entropy integral and without the constants}
+Let $T\subset E$ be any set, let $\|x\|\le R$ for all $x\in T$, and let $I\ge\int_0^\infty\sqrt{\log N(T,r)}\,dr$, where $N(T,r)$ is the covering number for balls with arbitrary centres. For $t\ge1$, with probability at least $1-4e^{-t^2}$,
+\[
+\big|N(x)-\sqrt d\,\|x\|\big|\le10260\,c\,(I+tR)\qquad\text{for all }x\in T.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The set $T$ is totally bounded, since its entropy integral is finite, and $N$ is continuous. So $T$ may be replaced by a countable dense subset. Fix a point $x_0$ of it. The chaining tail inequality for the process $N(x)-\mathbb EN(x)$ and for its negative bounds $|N(x)-\mathbb EN(x)-N(x_0)+\mathbb EN(x_0)|$ for all $x$. Theorem~\ref{thm:boucheron:image-length-increments} for the single vector $x_0$ and for the two means completes the proof.
+\end{proof}
+
+\begin{theorem}[Klartag--Mendelson, sub-Gaussian rows]\label{thm:boucheron:klartag-mendelson-subgaussian}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le_of_lintegral, ProbabilityTheory.isotropic_rows_of_iIndepFun_entries, ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le_of_lintegral}
+  \leanok
+  \uses{thm:boucheron:matrix-deviation}
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.15 (Klartag and Mendelson, 2005), there for independent entries that are standard Gaussian or random signs, and without the constant}
+Let $d\ge1$, let $A\subset E$ be any set, and let $I$ be at least the entropy integral of the set $T$ of the normalized differences of its points. Let $\varepsilon\le1$ and $\delta>0$. If
+\[
+\varepsilon\sqrt d\ge30780\,c\,\Big(I+\sqrt{\log\tfrac4\delta}\Big),
+\]
+then with probability at least $1-\delta$
+\[
+\Big|\frac1d\sum_{i=1}^d\langle X_i,a-a'\rangle^2-\|a-a'\|^2\Big|\le\varepsilon\|a-a'\|^2\qquad\text{for all }a,a'\in A.
+\]
+In particular, this holds for a $d\times D$ matrix with independent entries that have second moment $1$ and the variance proxy $c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+We may assume $\delta\le1$. Apply Theorem~\ref{thm:boucheron:matrix-deviation} to $T$ with $R=1$ and $t=\sqrt{\log(4/\delta)}\ge1$. With probability at least $1-\delta$ all $u\in T$ satisfy $|N(u)-\sqrt d|\le\frac\varepsilon3\sqrt d$, and then $|N(u)^2/d-1|\le\varepsilon$.
+\end{proof}
+
+\begin{remark}[The proof in the book]\label{rem:boucheron:matrix-deviation-proof}
+\litsource{Boucheron--Lugosi--Massart, Lemmas~13.12 and~13.16, Proposition~13.17}
+The book applies chaining to $\|W(\alpha)\|^2$ above the scale where the entropy is $d$, and to $\|W(\alpha)\|$ below it. The increments of the square are sub-gamma only. The increments of $\|W(\alpha)\|$ itself are sub-Gaussian at all scales, by Theorem~\ref{thm:boucheron:image-length-increments}, so one application of chaining is enough and the splitting is not needed. The concentration of $\sup_\alpha\|W(\alpha)\|$ around its mean, which the book takes from Theorem~5.10, is not needed either. Therefore the entries need not be Gaussian variables or random signs.
 \end{remark}
 
 \section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}

@@ -2101,6 +2101,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Alm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AzumaPredictable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.GaussianTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingSharp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
@@ -2226,6 +2227,8 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Symmetrize
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WignerTraceNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WishartLogDet
+public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.ImageLengthIncrements
+public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.MatrixDeviation
 public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.SubGaussianRows
 public import LeanMachineLearning.ForMathlib.Probability.RegressionLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Reliability

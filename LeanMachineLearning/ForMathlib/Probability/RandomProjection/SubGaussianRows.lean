@@ -158,6 +158,34 @@ theorem one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le [Fintype ι]
         exact_mod_cast Nat.choose_le_pow_div 2 (Fintype.card ι)
     _ = δ := by field_simp
 
+/-- The inner product in a Euclidean space as a dot product. -/
+theorem inner_toLp_eq_dotProduct {n : Type*} [Fintype n] (v : n → ℝ) (x : EuclideanSpace ℝ n) :
+    ⟪(WithLp.toLp 2 v : EuclideanSpace ℝ n), x⟫ = v ⬝ᵥ x := by
+  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+
+omit [Fintype κ] in
+/-- **The rows of a matrix with independent sub-Gaussian entries** of second moment `1` are
+independent and isotropic, and their linear forms are sub-Gaussian with the parameter of the
+entries. -/
+theorem isotropic_rows_of_iIndepFun_entries {n : Type*} [Fintype n] {A : Ω → Matrix κ n ℝ}
+    (hA : iIndepFun (fun ij : κ × n ↦ fun ω ↦ A ω ij.1 ij.2) μ)
+    (hsub : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) c μ)
+    (hvar : ∀ i j, ∫ ω, A ω i j ^ 2 ∂μ = 1) :
+    iIndepFun (fun i ω ↦ (WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ n)) μ ∧
+      (∀ i (x : EuclideanSpace ℝ n), ‖x‖ = 1 →
+        HasSubgaussianMGF (fun ω ↦ ⟪(WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ n), x⟫) c μ) ∧
+      ∀ i (x : EuclideanSpace ℝ n), ‖x‖ = 1 →
+        ∫ ω, ⟪(WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ n), x⟫ ^ 2 ∂μ = 1 := by
+  have := hA.isProbabilityMeasure
+  have hrows : iIndepFun (fun i ω ↦ A ω i) μ := by
+    simpa only [Matrix.row_def] using hA.matrix_row fun i j ↦ (hsub i j).aemeasurable
+  simp only [inner_toLp_eq_dotProduct]
+  refine ⟨hrows.comp (fun _ ↦ WithLp.toLp 2) fun _ ↦ by fun_prop,
+    fun i x hx ↦ hA.hasSubgaussianMGF_matrix_dotProduct i (hsub i) hx, fun i x hx ↦ ?_⟩
+  rw [hA.integral_matrix_dotProduct_sq i (fun j ↦ (hsub i j).memLp 2)
+    (fun j ↦ (hsub i j).integral_eq_zero)]
+  simp only [hvar, mul_one, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow]
+
 /-- **The Johnson–Lindenstrauss lemma for a matrix with independent sub-Gaussian entries**
 (Boucheron, Lugosi and Massart, Theorem 2.13). The entries of the matrix `A` have second moment `1`
 and are sub-Gaussian with parameter `c`; they need not have the same law. -/
@@ -169,22 +197,8 @@ theorem one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le {n : Type*} [
     (hd : 72 * c ^ 2 / ε ^ 2 * Real.log (Fintype.card ι / √δ) ≤ Fintype.card κ) :
     1 - δ ≤ μ.real {ω | ∀ j k, |(Fintype.card κ : ℝ)⁻¹ * ∑ i, (A ω i ⬝ᵥ (y j - y k)) ^ 2 -
       ‖y j - y k‖ ^ 2| ≤ ε * ‖y j - y k‖ ^ 2} := by
-  have := hA.isProbabilityMeasure
-  have hrows : iIndepFun (fun i ω ↦ A ω i) μ := by
-    simpa only [Matrix.row_def] using hA.matrix_row fun i j ↦ (hsub i j).aemeasurable
-  have hin (i : κ) (ω : Ω) (x : EuclideanSpace ℝ n) :
-      ⟪(WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ n), x⟫ = A ω i ⬝ᵥ x := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
-  have key := one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le
-    (X := fun i ω ↦ (WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ n)) (c := c) (μ := μ)
-    (hrows.comp (fun _ ↦ WithLp.toLp 2) fun _ ↦ by fun_prop) hc
-    (fun i x hx ↦ by
-      simpa only [hin] using hA.hasSubgaussianMGF_matrix_dotProduct i (hsub i) hx)
-    (fun i x hx ↦ by
-      simp only [hin]
-      rw [hA.integral_matrix_dotProduct_sq i (fun j ↦ (hsub i j).memLp 2)
-        (fun j ↦ (hsub i j).integral_eq_zero)]
-      simp only [hvar, mul_one, ← EuclideanSpace.real_norm_sq_eq, hx, one_pow]) y hε hε1 hδ hd
-  simpa only [hin, WithLp.ofLp_sub] using key
+  obtain ⟨h1, h2, h3⟩ := isotropic_rows_of_iIndepFun_entries hA hsub hvar
+  simpa only [inner_toLp_eq_dotProduct, WithLp.ofLp_sub] using
+    one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le h1 hc h2 h3 y hε hε1 hδ hd
 
 end ProbabilityTheory
