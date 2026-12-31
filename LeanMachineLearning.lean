@@ -1444,6 +1444,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WassersteinCommute
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WidthConvexHull
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LaplacePoincare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.LaplaceSubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LogProductGaussianLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPasturRidge
@@ -2095,6 +2096,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialCriterion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialLpNorm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialMatrixImage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum

@@ -3351,6 +3351,47 @@ The sum of the mean squared decreases is at most $\sum_iX_i^2+\sum_i\mathbb EX_i
 in an inner product space: \texttt{integral\_norm\_sum\_smul\_pow\_le\_doubleFactorial\_mul}.
 \end{proof}
 
+\begin{theorem}[Moments of sub-exponential sums]\label{thm:boucheron:sub-exponential-moments}
+  \lean{ProbabilityTheory.HasSubexponentialMGF.eLpNorm_le, ProbabilityTheory.HasSubgaussianMGF.eLpNorm_le,
+        ProbabilityTheory.HasSubexponentialMGF.eLpNorm_sum_mul_le_of_iIndepFun,
+        ProbabilityTheory.HasSubexponentialMGF.eLpNorm_sum_mul_le_sum_add_sqrt_of_iIndepFun}
+  \leanok
+\litsource{(3) generalizes Boucheron--Lugosi--Massart, Exercise~15.7; (1) and (2) are steps of our proof}
+Let $V\in\mathbb R$ and $b\ge0$. Let $X$ satisfy $\mathbb Ee^{\lambda X}\le e^{V\lambda^2/2}$ for all $\lambda$ with $b|\lambda|\le1$, and let $p\ge2$ be real.
+\begin{enumerate}
+\item $\|X\|_p\le\sqrt{pV}+pb$, where $\sqrt x=0$ for $x<0$. In particular $\|X\|_p\le\sqrt{pc}$ if $X$ is sub-Gaussian with the variance proxy $c$.
+\item Let $Y_1,\dots,Y_n$ be independent variables with the property of $X$, and let $|s_i|\le M$ for all $i$. Then $\|\sum_is_iY_i\|_p\le\sqrt{pV\sum_is_i^2}+pMb$.
+\item Let $J$ be a set of indices with $|s_i|\le\sum_{j\in J}|s_j|$ for all $i$. Then
+\[
+ \Bigl\|\sum_is_iY_i\Bigr\|_p\le(\sqrt{pV}+pb)\sum_{i\in J}|s_i|+\sqrt{pV\sum_{i\notin J}s_i^2} .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $a>0$ with $a\ge b$ and $V\le pa^2$. From $u\le e^{u-1}$ with $u=\frac{|X|}{pa}$ we get $|X|^p\le(pa)^pe^{-p}e^{|X|/a}$. Also $\mathbb Ee^{|X|/a}\le2e^{V/(2a^2)}\le2e^{p/2}\le e^p$, since $e^{p/2}\ge2$. So $\|X\|_p\le pa$. Let $a$ decrease to $b+\sqrt{V/p}$.
+
+(2) The sum satisfies the assumption of (1) with $V\sum_is_i^2$ and $Mb$ in place of $V$ and $b$.
+
+(3) Take $M=\sum_{i\in J}|s_i|$ in (2), and use $\sqrt{x+y}\le\sqrt x+\sqrt y$ and $\sum_{i\in J}s_i^2\le(\sum_{i\in J}|s_i|)^2$.
+\end{proof}
+
+\begin{corollary}[Sums of Laplace variables]\label{cor:boucheron:laplace-moments}
+  \lean{ProbabilityTheory.hasSubexponentialMGF_id_laplaceMeasure, ProbabilityTheory.eLpNorm_sum_mul_le_of_hasLaw_laplaceMeasure}
+  \leanok
+  \uses{thm:boucheron:sub-exponential-moments}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.7, there for $c=1$ and integers $p$}
+Let $Y_1,\dots,Y_n$ be independent and symmetric with $\mathbb P(|Y_i|>x)=e^{-x/c}$ for $x\ge0$, where $c>0$. Let $J$ be as in (3) of Theorem~\ref{thm:boucheron:sub-exponential-moments}. For real $p\ge2$,
+\[
+ \Bigl\|\sum_is_iY_i\Bigr\|_p\le4c\Bigl(p\sum_{i\in J}|s_i|+\sqrt{p\sum_{i\notin J}s_i^2}\Bigr) .
+\]
+In the book $s_1\ge\dots\ge s_n\ge0$ and $J=\{1,\dots,\min(p,n)\}$. But any $J$ that contains the index of the largest weight is enough.
+\end{corollary}
+\begin{proof}
+  \leanok
+We have $\mathbb Ee^{\lambda Y_i}=(1-c^2\lambda^2)^{-1}$ for $c|\lambda|<1$. If $2c|\lambda|\le1$, then $x=c^2\lambda^2\le\frac14$ and $(1-x)^{-1}\le1+\frac43x\le e^{4x/3}$. So the assumption holds with $V=\frac83c^2$ and $b=2c$. For $p\ge2$ we have $\sqrt{pV}\le2cp$ and $\sqrt V\le4c$, and (3) gives the bound.
+\end{proof}
+
 \begin{theorem}[Inequalities of Rosenthal and Marcinkiewicz]\label{thm:boucheron:rosenthal}
   \lean{ProbabilityTheory.eLpNorm_posPart_sum_le, ProbabilityTheory.eLpNorm_sum_le_eLpNorm_sum_sq}
   \leanok

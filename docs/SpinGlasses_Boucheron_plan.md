@@ -102,7 +102,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |
 | 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
 | Exercise 15.9 | done: `Moments/SubGammaRelativeTail.lean` for any sub-gamma variable with the variance factor `v + a m`, and the corollary for the supremum in `Concentration/Bousquet.lean` |
-| Exercises 15.6–15.8, 15.10 | not done |
+| Exercise 15.7 | done: `Moments/SubExponentialLpNorm.lean` for any sub-exponential variables and any real `p ≥ 2`, and `Distributions/LaplaceSubExponential.lean` with the constant 4. The weights need no order, because the sum over the large weights is only used as a bound for the maximum |
+| Exercises 15.6, 15.8, 15.10 | not done |
 
 ## Order of work
 
