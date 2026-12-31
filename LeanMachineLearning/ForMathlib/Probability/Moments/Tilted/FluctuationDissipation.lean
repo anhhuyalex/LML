@@ -190,36 +190,108 @@ theorem intervalIntegral_variance_tilted_mul_le [IsFiniteMeasure μ] [NeZero μ]
   (intervalIntegral_variance_tilted_mul_le_sub hX (hb.mono fun _ hω => abs_le.1 hω)).trans_eq
     (by ring)
 
+/-- The optimization in the bound of the third central moment: if `v ≤ a b` and
+`T ≤ a s² + (a + 2 s) v` for all `s`, then the choices `s = -a / 2` and `s = -b` give `T ≤ (a + b)³ / (6 √3)`. -/
+private theorem thirdMoment_le {a b v T : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hv : v ≤ a * b)
+    (h : ∀ s, T ≤ a * s ^ 2 + (a + 2 * s) * v) : T ≤ (a + b) ^ 3 / (6 * √3) := by
+  have h3 : √(3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have ht : 0 < √(3 : ℝ) := by positivity
+  rw [le_div_iff₀ (by positivity)]
+  generalize √(3 : ℝ) = t at h3 ht
+  rcases le_total a (2 * b) with hab | hab
+  · have h1 : T ≤ a ^ 3 / 4 := (h (-a / 2)).trans_eq (by ring)
+    have h2 : (3 * a) ^ 3 ≤ (2 * (a + b)) ^ 3 := pow_le_pow_left₀ (by positivity) (by linarith) 3
+    have h4 : t ≤ 2 := by nlinarith
+    have h5 : a ^ 3 * t ≤ a ^ 3 * 2 := mul_le_mul_of_nonneg_left h4 (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_right h1 ht.le]
+  · have h1 : T ≤ a * b * (a - b) := (h (-b)).trans
+      (by nlinarith [mul_le_mul_of_nonneg_left hv (sub_nonneg.2 hab)])
+    have h2 : 0 ≤ (a + b - t * (a - b)) ^ 2 * (2 * (a + b) + t * (a - b)) := by
+      have : 0 ≤ a - b := by linarith
+      positivity
+    have h4 : (a + b - t * (a - b)) ^ 2 * (2 * (a + b) + t * (a - b)) =
+        2 * (a + b) ^ 3 - 3 * t * (a - b) * (a + b) ^ 2 + t ^ 2 * t * (a - b) ^ 3 := by ring
+    rw [h4, h3] at h2
+    nlinarith [mul_le_mul_of_nonneg_right h1 ht.le]
+
 section Bounded
 variable {C : ℝ}
 
-/-- The third central moment of a variable bounded by `C` is at most `2 C³`. -/
+/-- **The third central moment of a bounded variable.** If `X` has values in `[A, B]`, then the
+absolute value of its third central moment is at most `(B - A)³ / (6 √3)`. The constant is the best
+one: there is equality for a variable with the two values `A` and `B` and with the mean `m` such that
+`2 √3 |m - (A + B) / 2| = B - A`. -/
+theorem abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc {ρ : Measure Ω}
+    [IsProbabilityMeasure ρ] {A B : ℝ} (hX : AEMeasurable X ρ)
+    (hb : ∀ᵐ a ∂ρ, X a ∈ Set.Icc A B) :
+    |∫ a, (X a - ∫ b, X b ∂ρ) ^ 3 ∂ρ| ≤ (B - A) ^ 3 / (6 * √3) := by
+  set m := ∫ b, X b ∂ρ with hm
+  have hi : Integrable X ρ := .of_bound hX.aestronglyMeasurable (max |A| |B|)
+    (hb.mono fun a ha => abs_le_max_abs_abs ha.1 ha.2)
+  have hL (k : ℕ) : Integrable (fun a => (X a - m) ^ k) ρ := by
+    refine .of_bound (by fun_prop) ((max |A| |B| + |m|) ^ k) (hb.mono fun a ha => ?_)
+    rw [Real.norm_eq_abs, abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans
+      (add_le_add_left (abs_le_max_abs_abs ha.1 ha.2) _)) k
+  have h1 : ∫ a, (X a - m) ∂ρ = 0 := by
+    rw [integral_sub hi (integrable_const m)]
+    simp [hm]
+  have hv : ∫ a, (X a - m) ^ 2 ∂ρ ≤ (B - m) * (m - A) :=
+    (variance_eq_integral hX).symm.trans_le (variance_le_sub_mul_sub hb hX)
+  -- the cubic `(p + q x) (x - s) ^ 2` is nonnegative on the interval, for `q = 1` and `q = -1`
+  have key (p q s : ℝ) (h : ∀ᵐ a ∂ρ, 0 ≤ p + q * (X a - m)) :
+      0 ≤ p * s ^ 2 + (p - 2 * q * s) * (∫ a, (X a - m) ^ 2 ∂ρ) +
+        q * ∫ a, (X a - m) ^ 3 ∂ρ := by
+    have i1 : Integrable (fun a => X a - m) ρ := by simpa using hL 1
+    have e : ∫ a, (p + q * (X a - m)) * (X a - m - s) ^ 2 ∂ρ = p * s ^ 2 +
+        (p - 2 * q * s) * (∫ a, (X a - m) ^ 2 ∂ρ) + q * ∫ a, (X a - m) ^ 3 ∂ρ := by
+      calc _ = ∫ a, (p * s ^ 2 + (q * s ^ 2 - 2 * p * s) * (X a - m) +
+            (p - 2 * q * s) * (X a - m) ^ 2 + q * (X a - m) ^ 3) ∂ρ :=
+            integral_congr_ae (.of_forall fun a => by ring)
+        _ = _ := by
+            rw [integral_add (((integrable_const _).fun_add (i1.const_mul _)).fun_add
+                ((hL 2).const_mul _)) ((hL 3).const_mul _),
+              integral_add ((integrable_const _).fun_add (i1.const_mul _)) ((hL 2).const_mul _),
+              integral_add (integrable_const _) (i1.const_mul _)]
+            simp only [integral_const_mul, h1, integral_const, probReal_univ, one_smul, mul_zero,
+              add_zero]
+    exact e ▸ integral_nonneg_of_ae (h.mono fun a ha => mul_nonneg ha (sq_nonneg _))
+  have hmem : m ∈ Set.Icc A B := by
+    have hl := integral_mono_ae (integrable_const A) hi (hb.mono fun a ha => ha.1)
+    have hu := integral_mono_ae hi (integrable_const B) (hb.mono fun a ha => ha.2)
+    simp only [integral_const, probReal_univ, one_smul] at hl hu
+    exact ⟨hl, hu⟩
+  have hup (s : ℝ) := key (B - m) (-1) s (hb.mono fun a ha => by linarith [ha.2])
+  have hlo (s : ℝ) := key (m - A) 1 s (hb.mono fun a ha => by linarith [ha.1])
+  rw [abs_le]
+  constructor
+  · have := thirdMoment_le (sub_nonneg.2 hmem.1) (sub_nonneg.2 hmem.2) (hv.trans_eq (mul_comm _ _))
+      (T := -∫ a, (X a - m) ^ 3 ∂ρ) fun s => by linarith [hlo (-s)]
+    rw [show m - A + (B - m) = B - A by ring] at this
+    linarith
+  · have := thirdMoment_le (sub_nonneg.2 hmem.2) (sub_nonneg.2 hmem.1) hv
+      (T := ∫ a, (X a - m) ^ 3 ∂ρ) fun s => by linarith [hup s]
+    rwa [show B - m + (m - A) = B - A by ring] at this
+
+/-- The third central moment of a variable bounded by `C` is at most `C³`. The best constant is
+`4 / (3 √3)`, by `abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc`. -/
 theorem abs_integral_sub_integral_pow_three_le_of_ae_abs_le {ρ : Measure Ω}
     [IsProbabilityMeasure ρ] (hX : AEMeasurable X ρ) (hb : ∀ᵐ a ∂ρ, |X a| ≤ C) :
-    |∫ a, (X a - ∫ b, X b ∂ρ) ^ 3 ∂ρ| ≤ 2 * C ^ 3 := by
-  have hm : |∫ b, X b ∂ρ| ≤ C := by
-    simpa using norm_integral_le_of_norm_le_const (f := X) (μ := ρ) (C := C) hb
-  have hv := variance_le_sq_of_bounded (hb.mono fun a ha => abs_le.1 ha) hX
-  have hi : Integrable (fun a => (X a - ∫ b, X b ∂ρ) ^ 2) ρ :=
-    (((memLp_top_of_bound hX.aestronglyMeasurable C hb).mono_exponent
-      le_top).sub (memLp_const _)).integrable_sq
-  calc _ ≤ ∫ a, 2 * C * (X a - ∫ b, X b ∂ρ) ^ 2 ∂ρ := by
-        refine norm_integral_le_of_norm_le (f := fun a => (X a - ∫ b, X b ∂ρ) ^ 3)
-          (hi.const_mul (2 * C)) (hb.mono fun a ha => ?_)
-        rw [Real.norm_eq_abs, abs_pow, pow_succ', sq_abs]
-        exact mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (by linarith)) (sq_nonneg _)
-    _ = 2 * C * Var[X; ρ] := by rw [integral_const_mul, variance_eq_integral hX]
-    _ ≤ 2 * C * ((C - -C) / 2) ^ 2 := by
-        have := (abs_nonneg _).trans hm
-        gcongr
-    _ = _ := by ring
+    |∫ a, (X a - ∫ b, X b ∂ρ) ^ 3 ∂ρ| ≤ C ^ 3 := by
+  obtain ⟨a, ha⟩ := hb.exists
+  have hC : 0 ≤ C ^ 3 := pow_nonneg ((abs_nonneg _).trans ha) 3
+  refine (abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc hX
+    (hb.mono fun a ha => abs_le.1 ha)).trans ?_
+  have h3 : 4 / 3 ≤ √(3 : ℝ) := Real.le_sqrt_of_sq_le (by norm_num)
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith
 
-/-- The tilted variance of a variable bounded by `C` is a `2 C³`-Lipschitz function of the
+/-- The tilted variance of a variable bounded by `C` is a `C³`-Lipschitz function of the
 parameter. -/
 theorem abs_variance_tilted_mul_sub_le [IsFiniteMeasure μ] [NeZero μ] (hX : AEMeasurable X μ)
     (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (s t : ℝ) :
     |Var[X; μ.tilted (fun a => s * X a)] - Var[X; μ.tilted (fun a => t * X a)]| ≤
-      2 * C ^ 3 * |s - t| := by
+      C ^ 3 * |s - t| := by
   have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
     simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
   refine convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
@@ -230,10 +302,10 @@ theorem abs_variance_tilted_mul_sub_le [IsFiniteMeasure μ] [NeZero μ] (hX : AE
   exact abs_integral_sub_integral_pow_three_le_of_ae_abs_le (hX.mono_ac hac) (hac.ae_le hb)
 
 /-- **The second-order expansion of the cumulant generating function** of a variable bounded by
-`C`: the remainder is at most `C³ |t|³ / 3`. -/
+`C`: the remainder is at most `C³ |t|³ / 6`. -/
 theorem abs_cgf_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
     (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
-    |cgf X μ t - (t * (∫ a, X a ∂μ) + t ^ 2 / 2 * Var[X; μ])| ≤ C ^ 3 / 3 * |t| ^ 3 := by
+    |cgf X μ t - (t * (∫ a, X a ∂μ) + t ^ 2 / 2 * Var[X; μ])| ≤ C ^ 3 / 6 * |t| ^ 3 := by
   have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
     simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
   have h0 : μ.tilted (fun a => 0 * X a) = μ := by simp
@@ -247,11 +319,11 @@ theorem abs_cgf_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
   exact this.trans_eq (by ring)
 
 /-- **The first-order expansion of the tilted mean** of a variable bounded by `C`: the remainder is
-at most `C³ t²`. -/
+at most `C³ t² / 2`. -/
 theorem abs_integral_tilted_mul_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
     (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
     |(∫ a, X a ∂μ.tilted (fun a => t * X a)) - ((∫ a, X a ∂μ) + t * Var[X; μ])| ≤
-      C ^ 3 * t ^ 2 := by
+      C ^ 3 / 2 * t ^ 2 := by
   have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
     simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
   have h0 : μ.tilted (fun a => 0 * X a) = μ := by simp

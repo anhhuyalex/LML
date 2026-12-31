@@ -7869,12 +7869,12 @@ Expand the square and use $\mathbb E\,e^{c\cdot\xi}=e^{|c|^2/2}$.
 \zksource{Chapter 9, equations (9.31), (9.33) and (9.38)}
 For a prior carried by $[-R,R]$, the denoiser $\eta(A,B)$, the mean of the prior tilted by $x\mapsto Bx-Ax^2/2$,
 satisfies $|\eta|\le R$, $\partial_B\eta=\langle x^2\rangle-\langle x\rangle^2\in[0,R^2]$, and
-$|\eta(A,B+\delta)-\eta(A,B)-\delta\,\partial_B\eta(A,B)|\le R^3\delta^2$.
+$|\eta(A,B+\delta)-\eta(A,B)-\delta\,\partial_B\eta(A,B)|\le\frac12R^3\delta^2$.
 \end{theorem}
 \begin{proof}
 \leanok
 $\eta(A,\cdot)$ is the tilted mean of the measure tilted by $-Ax^2/2$, whose derivative is the tilted variance; the
-variance is $2R^3$-Lipschitz.
+variance is $R^3$-Lipschitz.
 \end{proof}
 
 \begin{lemma}[Iterates of a monotone map]\label{lem:inference-zk:monotone-iterates}

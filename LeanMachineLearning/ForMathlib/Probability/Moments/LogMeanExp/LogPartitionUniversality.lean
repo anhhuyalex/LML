@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
@@ -120,13 +119,13 @@ theorem integrable_log_integral_exp_sum_inner (ha : ∀ k, AEStronglyMeasurable 
 
 /-- **The second-order expansion of the log-partition function in one block.** The linear part is
 the inner product with the Gibbs average of `a k`. The quadratic part is one half of the covariance
-of `a k` under the Gibbs measure. The remainder is at most `A k ^ 3 ‖y‖³ / 3`. -/
+of `a k` under the Gibbs measure. The remainder is at most `A k ^ 3 ‖y‖³ / 6`. -/
 theorem exists_abs_log_integral_exp_sum_inner_update_sub_le [DecidableEq ι] [NeZero η]
     [∀ k, CompleteSpace (F k)]
     (ha : ∀ k, AEStronglyMeasurable (a k) η) (hA : ∀ k, ∀ᵐ σ ∂η, ‖a k σ‖ ≤ A k) (k : ι)
     (x : ∀ k, F k) : ∃ (c : ℝ) (ℓ : F k →L[ℝ] ℝ) (B : F k →L[ℝ] F k →L[ℝ] ℝ), ∀ y,
       ‖Real.log (∫ σ, Real.exp (∑ i, ⟪update x k y i, a i σ⟫) ∂η) - (c + ℓ y + B y y)‖ ≤
-        A k ^ 3 / 3 * ‖y‖ ^ 3 := by
+        A k ^ 3 / 6 * ‖y‖ ^ 3 := by
   let e : α → ℝ := fun σ => ∑ i ∈ Finset.univ.erase k, ⟪x i, a i σ⟫
   have he : ∀ y σ, ∑ i, ⟪update x k y i, a i σ⟫ = e σ + ⟪y, a k σ⟫ := fun y σ =>
     (Finset.sum_apply_update (Finset.mem_univ k) (fun i z => ⟪z, a i σ⟫) x y).trans (add_comm _ _)
@@ -170,7 +169,7 @@ theorem abs_integral_log_integral_exp_sum_inner_sub_le_of_moments_eq [NeZero η]
     (h2 : ∀ k, ∀ B : F k →L[ℝ] F k →L[ℝ] ℝ, ∫ x, B x x ∂μ k = ∫ x, B x x ∂ν k) :
     |(∫ x, Real.log (∫ σ, Real.exp (∑ k, ⟪x k, a k σ⟫) ∂η) ∂Measure.pi μ) -
       ∫ x, Real.log (∫ σ, Real.exp (∑ k, ⟪x k, a k σ⟫) ∂η) ∂Measure.pi ν| ≤
-      ∑ k, A k ^ 3 / 3 * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
+      ∑ k, A k ^ 3 / 6 * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
   classical
   refine norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le hμ hν h1 h2 (fun s => ?_)
     (exists_abs_log_integral_exp_sum_inner_update_sub_le ha hA)
@@ -208,7 +207,7 @@ theorem abs_integral_log_integral_exp_sum_inner_sub_le_of_iIndepFun [NeZero η]
       ∫ ω, B (X k ω) (X k ω) ∂P = ∫ ω, B (Y k ω) (Y k ω) ∂P') :
     |(∫ ω, Real.log (∫ σ, Real.exp (∑ k, ⟪X k ω, a k σ⟫) ∂η) ∂P) -
       ∫ ω, Real.log (∫ σ, Real.exp (∑ k, ⟪Y k ω, a k σ⟫) ∂η) ∂P'| ≤
-      ∑ k, A k ^ 3 / 3 * ((∫ ω, ‖X k ω‖ ^ 3 ∂P) + ∫ ω, ‖Y k ω‖ ^ 3 ∂P') := by
+      ∑ k, A k ^ 3 / 6 * ((∫ ω, ‖X k ω‖ ^ 3 ∂P) + ∫ ω, ‖Y k ω‖ ^ 3 ∂P') := by
   have := hX.isProbabilityMeasure
   have := hY.isProbabilityMeasure
   have := fun k => (Measure.isProbabilityMeasure_map_iff (hXm k)).2 inferInstance
@@ -239,7 +238,8 @@ theorem abs_integral_log_integral_exp_sum_mul_sub_gaussian_le [NeZero η]
     (h1 : ∀ k, ∫ ω, X k ω ∂P = 0) (h2 : ∀ k, ∫ ω, X k ω ^ 2 ∂P = 1) :
     |(∫ ω, Real.log (∫ σ, Real.exp (∑ k, X k ω * a k σ) ∂η) ∂P) -
       ∫ g, Real.log (∫ σ, Real.exp (∑ k, g k * a k σ) ∂η)
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤ ∑ k, A k ^ 3 * ∫ ω, |X k ω| ^ 3 ∂P := by
+        ∂(Measure.pi fun _ : ι => gaussianReal 0 1)| ≤
+      ∑ k, A k ^ 3 / 6 * ((∫ ω, |X k ω| ^ 3 ∂P) + 2) := by
   have := hX.isProbabilityMeasure
   have := fun k => (Measure.isProbabilityMeasure_map_iff (hXm k)).2 inferInstance
   have m3 : Measurable fun x : ℝ => |x| ^ 3 := by fun_prop
@@ -264,8 +264,6 @@ theorem abs_integral_log_integral_exp_sum_mul_sub_gaussian_le [NeZero η]
   have hA0 : 0 ≤ A k := by
     obtain ⟨σ, hσ⟩ := (hA k).exists
     exact (abs_nonneg _).trans hσ
-  have hM := one_le_integral_abs_pow_of_integral_sq_eq_one (by norm_num) (hX3 k) (h2 k)
-  have := pow_nonneg hA0 3
-  nlinarith
+  gcongr
 
 end ProbabilityTheory

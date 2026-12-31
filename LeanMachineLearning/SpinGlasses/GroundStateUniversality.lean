@@ -79,7 +79,7 @@ private lemma log_rpow_mul_rpow_le {n : ℕ} (hn : (0 : ℝ) < n) {ρ : ℝ} (h�
 couplings `X k`, for the pairs `k = (i, j)` with `i < j`, be independent with mean zero, variance
 one and third absolute moment at most `ρ`. Then the expected minimum over the configurations of
 `n ^ (-3/2) ∑_{i < j} X i j σ i σ j` differs from its value for standard Gaussian couplings by at
-most `2 ρ ^ (1/3) n ^ (-1/6)`. -/
+most `3 / 2 ρ ^ (1/3) n ^ (-1/6)`. -/
 theorem abs_integral_min_sk_sub_gaussian_le {n : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : {p : Fin n × Fin n // p.1 < p.2} → Ω → ℝ} (hX : iIndepFun X P)
     (hXm : ∀ k, AEMeasurable (X k) P) (hX3 : ∀ k, Integrable (fun ω => |X k ω| ^ 3) P)
@@ -91,7 +91,7 @@ theorem abs_integral_min_sk_sub_gaussian_le {n : ℕ} {Ω : Type*} [MeasurableSp
           (n : ℝ) ^ (-3 / 2 : ℝ) * ∑ k : {p : Fin n × Fin n // p.1 < p.2},
             g k * (σ k.val.1 * σ k.val.2 : ℤ)).min
             ∂(Measure.pi fun _ : {p : Fin n × Fin n // p.1 < p.2} => gaussianReal 0 1)| ≤
-      2 * (ρ ^ (1 / 3 : ℝ) * (n : ℝ) ^ (-1 / 6 : ℝ)) := by
+      3 / 2 * (ρ ^ (1 / 3 : ℝ) * (n : ℝ) ^ (-1 / 6 : ℝ)) := by
   let a : {p : Fin n × Fin n // p.1 < p.2} → (Fin n → ℤˣ) → ℝ := fun k σ =>
     -((n : ℝ) ^ (-3 / 2 : ℝ) * (σ k.val.1 * σ k.val.2 : ℤ))
   have hn0 : (0 : ℝ) ≤ n := n.cast_nonneg
@@ -113,7 +113,7 @@ theorem abs_integral_min_sk_sub_gaussian_le {n : ℕ} {Ω : Type*} [MeasurableSp
   simp only [hmin, integral_neg]
   rw [neg_sub_neg, abs_sub_comm]
   refine (abs_integral_max_sum_mul_sub_gaussian_le_rpow ha hX hXm hX3 h1 h2).trans ?_
-  refine mul_le_mul_of_nonneg_left ?_ zero_le_two
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
   rcases isEmpty_or_nonempty {p : Fin n × Fin n // p.1 < p.2} with he | ⟨⟨k⟩⟩
   · simpa using mul_nonneg (rpow_one_third_nonneg ρ) (Real.rpow_nonneg hn0 _)
   · have hn : (0 : ℝ) < n := by exact_mod_cast (Fin.pos k.val.1)

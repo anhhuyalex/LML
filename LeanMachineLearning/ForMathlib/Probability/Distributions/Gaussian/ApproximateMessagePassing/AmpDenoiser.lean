@@ -133,27 +133,27 @@ theorem lipschitzWith_denoiser_right (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A : ℝ)
       exact this.2
 
 /-- **The Onsager expansion** (Eq. (9.38)): a small change `δ` of the field changes the denoiser by
-`∂_B η · δ`, up to the error `R³ δ²`. -/
+`∂_B η · δ`, up to the error `R³ δ² / 2`. -/
 theorem abs_denoiser_add_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B δ : ℝ) :
     |η[μ, A, (B + δ)] - η[μ, A, B] -
-        δ * variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ R ^ 3 * δ ^ 2 := by
+        δ * variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ R ^ 3 / 2 * δ ^ 2 := by
   have hνp := isProbabilityMeasure_tilted_denoiser hμ A 0
   have hνb : ∀ᵐ x ∂μ.tilted fun x => 0 * x - A * x ^ 2 / 2, |x| ≤ R :=
     hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le
   have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs
     (f := fun B => η[μ, A, B])
     (f' := fun B => variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)) (x₀ := B)
-    (x := B + δ) (L := 2 * R ^ 3)
+    (x := B + δ) (L := R ^ 3)
     (fun t _ => (hasDerivAt_denoiser_right hμ A t).hasDerivWithinAt) (fun t _ => by
       rw [Real.norm_eq_abs, tilted_linear_sub_sq_eq hμ A t, tilted_linear_sub_sq_eq hμ A B]
       exact abs_variance_tilted_mul_sub_le aestronglyMeasurable_id.aemeasurable hνb t B)
   simp only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, sq_abs] at h
   exact h.trans_eq (by ring)
 
-/-- The derivative of the denoiser, its posterior variance, is `2 R³`-Lipschitz in the field. -/
+/-- The derivative of the denoiser, its posterior variance, is `R³`-Lipschitz in the field. -/
 theorem abs_variance_denoiser_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B B' : ℝ) :
     |variance id (μ.tilted fun x => B' * x - A * x ^ 2 / 2) -
-      variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ 2 * R ^ 3 * |B' - B| := by
+      variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)| ≤ R ^ 3 * |B' - B| := by
   rcases eq_or_ne B' B with rfl | h
   · simp
   have h1 := abs_denoiser_add_sub_le hμ A B (B' - B)

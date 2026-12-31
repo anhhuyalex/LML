@@ -10512,13 +10512,13 @@ The characteristic function of a Gaussian pair is a function of these five numbe
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $\mu$ be a probability measure, and let $Y_s$ be random variables with $|Y_s|\le B$, where $s$ has a law $\rho$. Let $v=\int\operatorname{Var}_\mu(Y_s)\,\rho(ds)$ and $m=\int\mathbb E_\mu Y_s\,\rho(ds)$. For all real $t$
 \[
- \Big|\int\log\mathbb E_\mu e^{tY_s}\,\rho(ds)-tm-\frac{t^2}2v\Big|\le\frac{B^3}3|t|^3,\qquad
- \Big|\int\frac{\mathbb E_\mu Y_se^{tY_s}}{\mathbb E_\mu e^{tY_s}}\,\rho(ds)-m-tv\Big|\le B^3t^2 .
+ \Big|\int\log\mathbb E_\mu e^{tY_s}\,\rho(ds)-tm-\frac{t^2}2v\Big|\le\frac{B^3}6|t|^3,\qquad
+ \Big|\int\frac{\mathbb E_\mu Y_se^{tY_s}}{\mathbb E_\mu e^{tY_s}}\,\rho(ds)-m-tv\Big|\le\frac{B^3}2t^2 .
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumulant of the tilted law, which is bounded by $2B^3$. Use Taylor's formula, and integrate over $s$.
+The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumulant of the tilted law, which is bounded by $B^3$. Use Taylor's formula, and integrate over $s$.
 \end{proof}
 
 \begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
@@ -10561,7 +10561,7 @@ For the last statement use the limit for $t\downarrow t_0$ with $\kappa$, and fo
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $u$ be measurable with $|u|\le B$, and let $K$ be its function \eqref{eq:pp:weak-kernel}. For every monotone path $p$ with values in $[0,1]$ and every real $\varepsilon$
 \[
- \Big|\mathcal V_{\varepsilon u,1}(p)-\varepsilon\,\mathbb Eu(G)-\frac{\varepsilon^2}2\Big(\mathbb E[u(G)^2]-\int_0^1K(p(r))\,dr\Big)\Big|\le\frac{B^3}3|\varepsilon|^3 .
+ \Big|\mathcal V_{\varepsilon u,1}(p)-\varepsilon\,\mathbb Eu(G)-\frac{\varepsilon^2}2\Big(\mathbb E[u(G)^2]-\int_0^1K(p(r))\,dr\Big)\Big|\le\frac{B^3}6|\varepsilon|^3 .
 \]
 Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and for $\varepsilon\to0$
 \[
@@ -10592,14 +10592,14 @@ Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the in
  P_0=\inf_q\Big(\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\frac12\Big(\xi(1)-\int_0^1\xi(q(r))\,dr\Big)+S(q)\Big).
 \]
 \begin{enumerate}
-\item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}3|\varepsilon|\,\nu'(\Theta)$.
+\item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}6|\varepsilon|\,\nu'(\Theta)$.
 \item Let $F_{N,\varepsilon}$ be the mean free energy per spin for independent patterns with random types, where the number of patterns divided by $N$ converges to $\nu(\Theta)+\varepsilon^{-2}\nu'(\Theta)>0$. Then $\lim_\varepsilon\lim_N(F_{N,\varepsilon}-m/\varepsilon)=P_0$.
 \end{enumerate}
 The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}3|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
+(1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}6|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
 \end{proof}
 
 \begin{theorem}[Exactly one minimizer for many weak patterns]\label{thm:pp:weak-patterns-minimizer}
@@ -10641,7 +10641,7 @@ The condition on $\xi$ is not true for every bounded $u$. For the sign function 
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $N\ge1$, and let $s$ be a measurable function of the type with $|s_\theta|\le1$. The function $t\mapsto\mathbb E F_{N,M+1}(f+\varepsilon u+t\,su)$ is convex. Its derivative at $t=0$ is $(M+1)D$ with
 \[
- \Big|D-\int s_\theta\,\mathbb Eu_\theta(G)\,\nu(d\theta)-\varepsilon\Big(\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon\Big)\Big|\le B^3\varepsilon^2,
+ \Big|D-\int s_\theta\,\mathbb Eu_\theta(G)\,\nu(d\theta)-\varepsilon\Big(\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon\Big)\Big|\le\frac{B^3}2\varepsilon^2,
 \]
 where the Gibbs measure has $M$ patterns.
 \end{lemma}

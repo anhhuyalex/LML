@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
@@ -24,7 +25,7 @@ such disorder, for example for random signs.
 
 The general theorems are about Hamiltonians `H(σ) = ∑ₖ X k a k(σ)` with `|a k| ≤ A k`. If the `X k`
 are replaced by standard Gaussian variables, then the free energy `N⁻¹ 𝔼 log ∑_σ exp H(σ)` changes
-by at most `M N⁻¹ ∑ₖ A k ^ 3`, where `M` is a bound on the third moments.
+by at most `M / 2 N⁻¹ ∑ₖ A k ^ 3`, where `M` is a bound on the third moments.
 
 ## Main declarations
 
@@ -58,7 +59,7 @@ open scoped IsingPerturbation
 /-- **Comparison of a general disorder with the Gaussian disorder.** Let `H(σ) = ∑ₖ X k a k(σ)` with
 `|a k| ≤ A k`. The variables `X k` are independent, with mean zero, variance one and third absolute
 moments at most `M`. If they are replaced by independent standard Gaussian variables, then
-`c 𝔼 log ∑_σ exp H(σ)` changes by at most `M c ∑ₖ A k ^ 3`. In the applications, `c = N⁻¹`. -/
+`c 𝔼 log ∑_σ exp H(σ)` changes by at most `M / 2 c ∑ₖ A k ^ 3`. In the applications, `c = N⁻¹`. -/
 theorem abs_inv_mul_integral_log_sum_exp_sub_gaussian_le {S K : Type*} [Fintype S] [Nonempty S]
     [Fintype K] {a : K → S → ℝ} {A : K → ℝ} (hA : ∀ k σ, |a k σ| ≤ A k) {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {X : K → Ω → ℝ} (hX : iIndepFun X P)
@@ -67,7 +68,8 @@ theorem abs_inv_mul_integral_log_sum_exp_sub_gaussian_le {S K : Type*} [Fintype 
     (hM : ∀ k, ∫ ω, |X k ω| ^ 3 ∂P ≤ M) {c : ℝ} (hc : 0 ≤ c) :
     |c * (∫ ω, Real.log (∑ σ, Real.exp (∑ k, X k ω * a k σ)) ∂P) -
       c * ∫ g, Real.log (∑ σ, Real.exp (∑ k, g k * a k σ))
-        ∂(Measure.pi fun _ : K => gaussianReal 0 1)| ≤ M * (c * ∑ k, A k ^ 3) := by
+        ∂(Measure.pi fun _ : K => gaussianReal 0 1)| ≤ M / 2 * (c * ∑ k, A k ^ 3) := by
+  have := hX.isProbabilityMeasure
   let _ : MeasurableSpace S := ⊤
   have h := abs_integral_log_integral_exp_sum_mul_sub_gaussian_le (η := (Measure.count : Measure S))
     (a := a) (A := A) (fun k => measurable_from_top.aemeasurable) (fun k => ae_of_all _ (hA k)) hX
@@ -78,7 +80,12 @@ theorem abs_inv_mul_integral_log_sum_exp_sub_gaussian_le {S K : Type*} [Fintype 
   simp only [Finset.mul_sum]
   refine Finset.sum_le_sum fun k _ => ?_
   have hA0 : 0 ≤ A k := (abs_nonneg _).trans (hA k (Classical.arbitrary S))
-  nlinarith [mul_le_mul_of_nonneg_left (hM k) (mul_nonneg hc (pow_nonneg hA0 3))]
+  have h3 := one_le_integral_abs_pow_of_integral_sq_eq_one (by norm_num) (hX3 k) (h2 k)
+  calc _ ≤ c * (A k ^ 3 / 6 * (M + 2 * M)) := by
+        have := hM k
+        gcongr
+        linarith
+    _ = _ := by ring
 
 /-- **The Parisi formula for a general disorder.** Let `H_N(σ) = ∑ₖ X k a k(σ)`, where the
 coefficients are such that a Gaussian disorder has the covariance `N ξ(R)` with
@@ -105,7 +112,7 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_iIndepFun {c : ℕ
     (fun N _ σ => integral_dotProduct_pi_gaussianReal _)
     (fun N hN σ τ => (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _).trans (hcov N hN σ τ))
   refine hG.congr_dist (squeeze_zero (fun _ => dist_nonneg) (fun N => ?_)
-    (by simpa using hlim.const_mul M))
+    (by simpa using hlim.const_mul (M / 2)))
   rw [dist_comm, Real.dist_eq]
   have := abs_inv_mul_integral_log_sum_exp_sub_gaussian_le (hA N) (hX N) (hXm N) (hX3 N) (h1 N)
     (h2 N) (hM N) (c := (N : ℝ)⁻¹) (by positivity)
@@ -152,7 +159,7 @@ private theorem inv_mul_sum_mixedPSpin_coeff_pow_three (hs : ∀ p ∈ s, 1 ≤ 
 
 /-- **Universality for finite mixtures of `p`-spin interactions.** Replace the disorder of the
 Hamiltonian `∑_{p ∈ s} β p N^{-(p - 1) / 2} ∑ x_{i₁ … i_p} σ_{i₁} ⋯ σ_{i_p}` by a Gaussian disorder.
-Then the free energy changes by at most `M ∑_{p ∈ s} |β p|³ N^{-(p - 1) / 2}`. The term with `p = 1`
+Then the free energy changes by at most `M / 2 ∑_{p ∈ s} |β p|³ N^{-(p - 1) / 2}`. The term with `p = 1`
 does not tend to zero: the free energy depends on the law of a random external field. -/
 theorem mixedPSpin_abs_free_energy_sub_gaussian_le (hs : ∀ p ∈ s, 1 ≤ p) (hN : 0 < N)
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : (Σ p : s, Fin p → Fin N) → Ω → ℝ}
@@ -165,7 +172,7 @@ theorem mixedPSpin_abs_free_energy_sub_gaussian_le (hs : ∀ p ∈ s, 1 ≤ p) (
     |(N : ℝ)⁻¹ * (∫ ω, Real.log (∑ σ, Real.exp (H (fun k => X k ω) σ)) ∂P) -
       (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (H g σ))
         ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤
-      M * ∑ p ∈ s, |β p| ^ 3 * (√N)⁻¹ ^ (p - 1) := by
+      M / 2 * ∑ p ∈ s, |β p| ^ 3 * (√N)⁻¹ ^ (p - 1) := by
   simp only [mixedPSpin_eq_sum_sigma hH]
   exact (abs_inv_mul_integral_log_sum_exp_sub_gaussian_le abs_mixedPSpin_coeff_le hX hXm hX3 h1 h2
     hM (by positivity)).trans_eq (by rw [inv_mul_sum_mixedPSpin_coeff_pow_three hs hN])
@@ -252,7 +259,7 @@ private theorem inv_mul_sum_sk_coeff_pow_three (N : ℕ) (β : ℝ) :
 
 /-- **Universality in the disorder** (Carmona–Hu). In the Sherrington–Kirkpatrick model, replace the
 independent variables `x_{ij}` with mean zero, variance one and third absolute moments at most `M`
-by standard Gaussian variables. Then the free energy changes by at most `|β|³ M / √N`. -/
+by standard Gaussian variables. Then the free energy changes by at most `|β|³ M / (2 √N)`. -/
 theorem sk_abs_free_energy_sub_gaussian_le (β : ℝ) {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Fin N × Fin N → Ω → ℝ} (hX : iIndepFun X P)
     (hXm : ∀ k, AEMeasurable (X k) P) (hX3 : ∀ k, Integrable (fun ω => |X k ω| ^ 3) P)
@@ -261,7 +268,7 @@ theorem sk_abs_free_energy_sub_gaussian_le (β : ℝ) {Ω : Type*} [MeasurableSp
     (hH : ∀ x σ, H x σ = (√N)⁻¹ * ∑ i, ∑ j, x (i, j) * ((σ i : ℤ) : ℝ) * ((σ j : ℤ) : ℝ)) :
     |(N : ℝ)⁻¹ * (∫ ω, Real.log (∑ σ, Real.exp (β * H (fun k => X k ω) σ)) ∂P) -
       (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (β * H g σ))
-        ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤ |β| ^ 3 * M / √N := by
+        ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤ |β| ^ 3 * M / (2 * √N) := by
   simp only [mul_sk_eq_sum_prod β hH]
   refine (abs_inv_mul_integral_log_sum_exp_sub_gaussian_le (abs_sk_coeff_le β) hX hXm hX3 h1 h2 hM
     (inv_nonneg.2 N.cast_nonneg)).trans_eq ?_

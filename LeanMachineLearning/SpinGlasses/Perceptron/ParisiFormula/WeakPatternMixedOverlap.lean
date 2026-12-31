@@ -244,7 +244,7 @@ private theorem exists_hasDerivAt_and_abs_mul_sub_le [IsFiniteMeasure ν] [IsFin
           ∫ x, ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν'
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
-            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ρ, N])))| ≤ B ^ 3 * (b * ε ^ 4) := by
+            ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ρ, N])))| ≤ B ^ 3 / 2 * (b * ε ^ 4) := by
   have hF : Integrable (uncurry f) (ρ.prod (gaussianReal 0 1)) := by
     simpa only [mul_zero, add_zero] using (isIntegrableActivation_add_of_smul_eq hf
       (u := fun _ _ => 0) (B := 0) measurable_const (by simp) (ae_of_all _ fun _ => rfl) hν'
