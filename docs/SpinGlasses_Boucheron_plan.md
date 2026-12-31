@@ -77,7 +77,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercises of Chapter 10 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
-| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
+| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-31) |
 | 13.9, 13.10, Exercise 13.25 (Nemirovski for other norms) | done: `RandomMatrix/IndependentSumSecondMoment.lean`, `Moments/IndependentSum/FiniteDimensionalNorm.lean`, with `d` in place of `578 d` by John's theorem (`Analysis/Normed/Module/JohnFunctionals.lean`). `Independence/SignAveraging.lean` has the step shared with 11.2. Kept: Hermitian matrices over `ℂ`, because Tau Ceti's trace exponential bounds are for them. Open: 13.23, 13.24 |
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
@@ -265,6 +265,15 @@ Kept separate, with the reason:
 - The private lemmas `integral_exp_mul_sq_le` in `LogSobolevMoments.lean` and
   `QuadraticExponentialMoment.lean` are not copies of Tau Ceti's theorem: one is Hölder's inequality,
   the other uses the convexity of the cumulant function.
+
+### Section 11.2: the largest of many averages (2026-12-31)
+
+- `tendsto_integral_iSup_average` holds for any function of any random variable and any `θ ≥ 0` in the
+  interior of the domain of the cumulant generating function. No nondegeneracy is needed.
+- Kept: a finite second moment. It bounds the negative part of the maximum. A finite first moment
+  is enough by uniform integrability of averages; there is no caller.
+- Kept: the bounds for a general speed as separate statements for one exponent, because the limit
+  statement for them needs an awkward condition on the rate function.
 
 ### Section 13.6: random projections (2026-12-31)
 

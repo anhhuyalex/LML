@@ -1136,6 +1136,56 @@ For $V=\sum_{i\le n}\mathbb E\max_{j\le d}X_{i,j}^2$ and $\Sigma^2=\mathbb E\max
 For fixed $i$, $\max_jX_{i,j}^2\le\max_j\sum_iX_{i,j}^2$, which gives the factor $n$. A maximum over $j$ is at most the sum over $j$, which gives the factor $d$.
 \end{proof}
 
+\begin{theorem}[The largest of exponentially many averages]\label{thm:boucheron:iid-maximum}
+  \lean{ProbabilityTheory.eventually_integral_iSup_pi_lt, ProbabilityTheory.eventually_lt_integral_iSup_pi, ProbabilityTheory.tendsto_integral_iSup_average}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart. The proof uses the Chernoff bound and the lower bound of Cram\'er's theorem, see Dembo and Zeitouni, \emph{Large Deviations Techniques and Applications}, Theorems~2.2.3 and~2.3.6}
+Let $Y$ be a random variable with $\mathbb EY^2<\infty$, let $\Lambda(t)=\log\mathbb Ee^{tY}$, and let $\theta\ge0$ be in the interior of the set where $\Lambda$ is finite. Let $\bar Y_1,\dots,\bar Y_d$ be independent, each of them the average of $n$ independent copies of $Y$. If $n\to\infty$ and
+\[
+\frac{\log d}n\to\theta\Lambda'(\theta)-\Lambda(\theta),\qquad\text{then}\qquad \mathbb E\max_{j\le d}\bar Y_j\to\Lambda'(\theta).
+\]
+The two bounds hold more generally for independent variables with one law $\nu_n$, at any speed $a_n\to\infty$ for which $a_n^{-1}\log\int e^{a_ntx}\,\nu_n(dx)$ converges.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Upper bound.} For $t>0$, $\mathbb E\max_j\bar Y_j\le\frac1t\big(\frac{\log d}n+\Lambda(t)\big)$. For $\theta>0$ take $t=\theta$. The limit of the bound is $\Lambda'(\theta)$. For $\theta=0$ let $t\to0$ after $n\to\infty$.
+
+\emph{Lower bound.} If $\theta=0$ or $Y$ is constant, then $\Lambda'(\theta)=\mathbb EY\le\mathbb E\max_j\bar Y_j$. Otherwise the derivative of $t\Lambda'(t)-\Lambda(t)$ is $t\Lambda''(t)>0$ at $\theta$. So for $t<\theta$ near $\theta$ the rate at the point $x=\Lambda'(t)$ is less than the limit $\alpha$ of $\frac{\log d}n$. Let $c<x$. By the lower bound for large deviations, the expected number of $j$ with $\bar Y_j>c$ tends to infinity, so the probability that there is no such $j$ tends to $0$. For every $\eta>0$,
+\[
+\max_j\bar Y_j\ge c-\eta(c-\bar Y_1)^2-\frac1{4\eta}\mathbf 1\{\bar Y_j\le c\text{ for all }j\}.
+\]
+Take expectations, then let $n\to\infty$ and $\eta\to0$.
+\end{proof}
+
+\begin{theorem}[Strong and weak variance of Gaussian vectors]\label{thm:boucheron:strong-weak-gaussian}
+  \lean{ProbabilityTheory.cgf_sq_gaussianReal, ProbabilityTheory.integral_iSup_sum_sq_gaussian_le, ProbabilityTheory.tendsto_integral_iSup_sum_sq_gaussian_div, ProbabilityTheory.tendsto_strong_div_weak_variance_gaussian_of_tendsto_zero, ProbabilityTheory.tendsto_strong_div_weak_variance_gaussian, ProbabilityTheory.tendsto_strong_div_weak_variance_gaussian_of_tendsto_atTop}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~11.2, the three asymptotic regimes, with a correction in Case~2. The limits of $\Sigma^2/n$ and in Case~2 are not in the book}
+Let $X_{i,j}$, $i\le n$, $j\le d$, be independent standard Gaussian variables, and let $V$ and $\Sigma^2$ be as in Lemma~\ref{lem:boucheron:strong-weak}. Let $r\ge1$ and $\alpha=\frac12(r-1-\log r)$. If $n\to\infty$ and $\frac{\log d}n\to\alpha$, then $\frac{\Sigma^2}n\to r$. Consequently:
+\begin{enumerate}
+\item If $n,d\to\infty$ and $\frac{\log d}n\to0$, then $\frac V{\Sigma^2}\sim2\log d$.
+\item If $n\to\infty$ and $\frac{\log d}n\to\alpha>0$, then $\frac V{n\Sigma^2}\to\frac{2\alpha}r$.
+\item If $\frac{\log d}n\to\infty$, then $\frac V{n\Sigma^2}\to1$. Here $n$ may stay bounded.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:iid-maximum, lem:boucheron:gaussian-maximum, lem:boucheron:strong-weak}
+The square of a standard Gaussian variable has $\Lambda(t)=-\frac12\log(1-2t)$ for $t<\frac12$. With $\theta=\frac12(1-\frac1r)$ we get $\Lambda'(\theta)=r$ and $\theta\Lambda'(\theta)-\Lambda(\theta)=\alpha$. Theorem~\ref{thm:boucheron:iid-maximum} gives the limit of $\Sigma^2/n$. We have $V=n\,\mathbb E\max_jY_j^2$ with independent standard Gaussian variables $Y_j$, and $\mathbb E\max_jY_j^2\sim2\log d$. This gives (1) and (2). In (3), the upper bound is $V\le n\Sigma^2$. For the lower bound use $\Sigma^2\le\frac1t(\log d+n\Lambda(t))$ and let $t\to\frac12$.
+\end{proof}
+
+\begin{remark}[Case~2 in the book]\label{rem:boucheron:strong-weak-gaussian}
+  \lean{ProbabilityTheory.exists_tendsto_strong_div_weak_variance_gaussian_lt}
+  \leanok
+  \uses{thm:boucheron:strong-weak-gaussian}
+\litsource{Boucheron--Lugosi--Massart, Section~11.2, Case~2}
+The book states for $\frac{\log d}n\to\alpha>0$ that
+\[
+\liminf\frac V{n\Sigma^2}\ge\frac{2\alpha}{1+\sqrt{2\alpha}+2\alpha}.
+\]
+This is false for $0<\alpha\le\frac12$. The limit is $\frac{2\alpha}r$ with $r-1-\log r=2\alpha$. Let $s=\sqrt{2\alpha}\le1$. Then $e^s<1+s+s^2$, so $r'=1+s+s^2$ satisfies $r'-1-\log r'<s^2=2\alpha$. Since $x-1-\log x$ is increasing for $x\ge1$, we get $r>1+\sqrt{2\alpha}+2\alpha$. For example, for $\alpha=\frac12$ the limit is about $0.318$ and the bound in the book is $\frac13$. The inequality before the three cases in the book gives $2\sqrt\alpha$ in place of $\sqrt{2\alpha}$, and with this change the statement is correct.
+\end{remark}
+
 \begin{lemma}[Desymmetrization]\label{lem:boucheron:desymmetrization}
   \lean{ProbabilityTheory.integral_iSup_sum_labelSign_mul_le}
   \leanok
@@ -3382,6 +3432,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
+\item Section~11.2, Case~2 of the asymptotic regimes: $\sqrt{2\alpha}$ must be $2\sqrt\alpha$. The statement of the book is false for $0<\alpha\le\frac12$; see Remark~\ref{rem:boucheron:strong-weak-gaussian}.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
