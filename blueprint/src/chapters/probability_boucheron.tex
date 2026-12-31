@@ -2320,6 +2320,84 @@ We may assume $\delta\le1$. Apply Theorem~\ref{thm:boucheron:matrix-deviation} t
 The book applies chaining to $\|W(\alpha)\|^2$ above the scale where the entropy is $d$, and to $\|W(\alpha)\|$ below it. The increments of the square are sub-gamma only. The increments of $\|W(\alpha)\|$ itself are sub-Gaussian at all scales, by Theorem~\ref{thm:boucheron:image-length-increments}, so one application of chaining is enough and the splitting is not needed. The concentration of $\sup_\alpha\|W(\alpha)\|$ around its mean, which the book takes from Theorem~5.10, is not needed either. Therefore the entries need not be Gaussian variables or random signs.
 \end{remark}
 
+The next statements are about sparse vectors. A vector is $s$-sparse if at most $s$ of its coordinates are different from $0$. The restricted isometry constant $\delta_s(B)$ of a matrix $B$ is the largest value of $\big|\|Bx\|^2-1\big|$ over all $s$-sparse unit vectors $x$.
+
+\begin{lemma}[Squares of sub-Gaussian variables with the largest variance]\label{lem:boucheron:sharp-square}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.integral_pow_four_le_of_integral_sq_eq, ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sq_sub, ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sub_sq_of_integral_sq_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~2.4, for Gaussian variables; used for random signs in the proof of Lemma~13.13}
+Let $X$ be sub-Gaussian with the parameter $v$. Then $X^2-v$ is sub-gamma with the variance factor $2v^2$ and the scale $2v$. If also $\mathbb EX^2=v$, then $\mathbb EX^4\le3v^2$, and $v-X^2$ is sub-gamma with the same parameters.
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first statement, $\mathbb Ee^{tX^2}\le(1-2vt)^{-1/2}$ for $0\le2vt<1$, as for a Gaussian variable, and $e^{-u}(1-2u)^{-1/2}\le e^{u^2/(1-2u)}$ for $0\le 2u<1$. For the fourth moment, compare $1+\frac{\lambda^2}2\mathbb EX^2+\frac{\lambda^4}{24}\mathbb EX^4\le\mathbb E\cosh(\lambda X)\le e^{v\lambda^2/2}$ as $\lambda\to0$. The terms of order $\lambda^2$ are equal by the condition on the variance, so the terms of order $\lambda^4$ give the claim. Finally $v-X^2$ is centered, is at most $v$ and has a second moment of at most $2v^2$, so Bernstein's inequality applies to it.
+\end{proof}
+
+\begin{lemma}[The maximum of the absolute values of sub-gamma variables]\label{lem:boucheron:subgamma-abs-max}
+  \lean{TauCeti.HasSubgammaMGF.integral_sup'_abs_le, TauCeti.HasSubgammaMGF.integrable}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~2.6, there for the maximum without absolute values}
+Let $Y_1,\dots,Y_n$ be random variables such that $Y_j$ and $-Y_j$ are sub-gamma with the variance factor $v$ and the scale $c$ for each $j$. They may be dependent. Then they are integrable and $\mathbb E\max_j|Y_j|\le\sqrt{2v\log(2n)}+c\log(2n)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply the bound for the maximum to the $2n$ variables $Y_j$ and $-Y_j$.
+\end{proof}
+
+\begin{theorem}[The mean of the restricted isometry constant]\label{thm:boucheron:rip-mean}
+  \lean{ProbabilityTheory.integral_restrictedIsometryConstant_le, ProbabilityTheory.integral_restrictedIsometryConstant_le_of_isotropic_rows, Matrix.continuous_restrictedIsometryConstant}
+  \leanok
+  \uses{lem:boucheron:sharp-square, lem:boucheron:subgamma-abs-max}
+\litsource{A version of Boucheron--Lugosi--Massart, Lemma~13.13, for each sparsity and each number of rows; the general form is not in the book}
+Let $B$ be a random matrix with $D$ columns and let $s\le D$. Suppose that $\|Bx\|^2-1$ and $1-\|Bx\|^2$ are sub-gamma with the variance factor $v$ and the scale $b$ for each $s$-sparse unit vector $x$. Then for $0<\eta<\frac12$
+\[
+\mathbb E\,\delta_s(B)\le\frac1{1-2\eta}\Big(\sqrt{2vL}+bL\Big),\qquad L=\log\Big(2\Big(\frac{eD}s\Big)^s\Big(1+\frac2\eta\Big)^s\Big).
+\]
+In particular, let $X$ be a $d\times D$ matrix with $d\ge1$ independent rows such that $\langle X_i,x\rangle$ is sub-Gaussian with the parameter $1$ and has second moment $1$ for each row $X_i$ and each unit vector $x$. Then $\mathbb E\,\delta_s(d^{-1/2}X)\le4\sqrt{L/d}+4L/d$ with $L=\log\big(2(9eD/s)^s\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For each set $S$ of $s$ coordinates choose an $\eta$-net of at most $(1+2/\eta)^s$ points in the unit sphere of the vectors supported in $S$. There are $\binom Ds\le(eD/s)^s$ sets $S$. If a symmetric matrix $M$ satisfies $|\langle x,Mx\rangle|\le t$ on an $\eta$-net of the sphere, then $\|M\|\le t/(1-2\eta)$. With $M=B_S^{\mathsf T}B_S-I$ this bounds $\delta_s(B)$ by $(1-2\eta)^{-1}$ times the maximum of $\big|\|Bx\|^2-1\big|$ over all points of the nets. Lemma~\ref{lem:boucheron:subgamma-abs-max} bounds the mean of this maximum.
+
+For the second part, $\|Xx\|^2/d-1$ is the average of the $d$ independent variables $\langle X_i,x\rangle^2-1$. By Lemma~\ref{lem:boucheron:sharp-square} it is sub-gamma on both sides with the variance factor and the scale $2/d$. Take $\eta=\frac14$.
+\end{proof}
+
+\begin{theorem}[Random projections of sparse vectors]\label{thm:boucheron:sparse-projection}
+  \lean{ProbabilityTheory.integral_restrictedIsometryConstant_two_mul_le}
+  \leanok
+  \uses{thm:boucheron:rip-mean}
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.13, there for independent entries that are standard Gaussian or random signs, and with the constant $16$}
+Let $X$ be a $d\times D$ matrix as in the second part of Theorem~\ref{thm:boucheron:rip-mean}, let $W=d^{-1/2}X$ and $1\le k\le D$. If $0<\varepsilon\le\frac12$ satisfies $d\varepsilon^2=2k\log\frac{2eD}{k\varepsilon}$, then $\mathbb E\,\delta_{2k}(W)\le7\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s=\min(2k,D)$, so that $\delta_{2k}=\delta_s$, and let $L$ be as in Theorem~\ref{thm:boucheron:rip-mean}. The function $x\mapsto x\log(9eD/x)$ is nondecreasing on $(0,9D]$, so $L\le\log2+2k\log\frac{9eD}{2k}$. Since $\log\frac98\le\frac18$ and $\log\frac{4eD}k\ge1+2\log2$, this is at most $\frac54\cdot2k\log\frac{4eD}k\le\frac54d\varepsilon^2$. The bound of Theorem~\ref{thm:boucheron:rip-mean} is therefore at most $4\cdot\frac98\varepsilon+5\varepsilon^2\le7\varepsilon$.
+\end{proof}
+
+\begin{remark}[Comparison with Lemma~13.13]\label{rem:boucheron:sparse-projection}
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.13 and its proof}
+Let $T$ be the set of the normalized differences of $k$-sparse vectors in $\mathbb R^D$. The book bounds the means of $V=\sup_{\alpha\in T}(\|W\alpha\|^2-1)$ and $V'=\sup_{\alpha\in T}(1-\|W\alpha\|^2)$ by $16\varepsilon$. The points of $T$ are $2k$-sparse unit vectors, so $\max(V,V')\le\delta_{2k}(W)$, and Theorem~\ref{thm:boucheron:sparse-projection} gives $\mathbb E\max(V,V')\le7\varepsilon$.
+
+The proof in the book does not give the constant $16$. It arrives at
+$\mathbb EV\le\frac{(1+\varepsilon)(2\varepsilon+\varepsilon^2)+\varepsilon(2+\varepsilon)}{1-\varepsilon-\varepsilon^2}$, which is $25\varepsilon$ for $\varepsilon=\frac12$. There is also a factor $2$ missing in the term $\varepsilon^2$ of the first bracket: the scale of the sub-gamma variables is $2/d$, so Corollary~2.6 gives $2\varepsilon+2\varepsilon^2$. The statement of the lemma is correct.
+\end{remark}
+
+\begin{theorem}[The convex hull of a net]\label{thm:boucheron:net-convex-hull}
+  \lean{closedBall_subset_closure_convexHull_of_forall_exists_lt, Metric.IsCover.closedBall_subset_closure_convexHull, StrongDual.apply_sq_add_apply_sq_mul_norm_sq_le, Metric.IsCover.closedBall_subset_closure_convexHull_of_subset_sphere, Metric.IsCover.sphere_subset_two_smul_convexHull, Seminorm.apply_le_div_mul_norm_of_isCover_sphere_of_subset_sphere}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.43 (Mendelson, Pajor and Tomczak-Jaegermann, 2008), there for the unit sphere of $\mathbb R^k$ and the factor $2$}
+Let $N$ be a $\delta$-net of the unit sphere of a real normed space $E\ne0$. The closed convex hull of $N$ contains the ball of radius $1-\delta$ around $0$. If $E$ is an inner product space, complete or not, and the points of $N$ are unit vectors, then the closed convex hull contains the ball of radius $1-\frac{\delta^2}2$. In particular, if $N$ is also finite and $\delta\le1$, then the unit sphere is contained in $2\operatorname{conv}(N)$. For a continuous seminorm $p$ on $E$ with $p\le a$ on $N$ and $\delta<\sqrt2$, it follows that $p(x)\le\frac a{1-\delta^2/2}\|x\|$ for all $x\in E$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the separation theorem, it is enough that each continuous linear functional $f$ takes values on $N$ above every number smaller than $r\|f\|$, where $r$ is the radius. Choose a unit vector $y$ such that $f(y)$ is close to $\|f\|$, and a point $a\in N$ with $\|y-a\|\le\delta$. In a normed space $f(a)\ge f(y)-\delta\|f\|$. In an inner product space $c=\langle y,a\rangle\ge1-\frac{\delta^2}2$, and $z=a-cy$ is orthogonal to $y$ with $\|z\|\le\delta$. By Bessel's inequality $f(z)^2\le(\|f\|^2-f(y)^2)\|z\|^2$, so $f(a)=cf(y)+f(z)$ is close to at least $(1-\frac{\delta^2}2)\|f\|$.
+\end{proof}
+
+\begin{remark}[The exercise]\label{rem:boucheron:net-convex-hull}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.43}
+Let $A$ be the set of the unit vectors in $\mathbb R^D$ whose coordinates with an index larger than $k$ are $0$, and let $A_\varepsilon\subset A$ be an $\varepsilon$-net of $A$ with $0<\varepsilon<1$. With the seminorm $p(x)=\|W(x)\|$, Theorem~\ref{thm:boucheron:net-convex-hull} gives $\sup_{\alpha\in A}\|W(\alpha)\|\le2\sup_{\alpha\in A_\varepsilon}\|W(\alpha)\|$ for every matrix $W$, and so the inequality of the exercise for the means. The contraction principle, which the exercise suggests, is not needed. The other proof of Lemma~13.13 that the exercise asks for is not formalized.
+\end{remark}
+
 \section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}
 
 Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin{\triangle} u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader, and it describes a proof of Theorem~7.6 in Exercises~7.11--7.13. There are two results here. The first one is a direct induction for weighted counts. It gives the inequality for the sizes of balls, with linear interpolation between them. The second one is Theorem~7.6 for families of every size, at the end of the section.
@@ -4055,6 +4133,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
+\item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.
 \item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.
