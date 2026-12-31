@@ -505,6 +505,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.PropagationOfCha
 public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.TimeDependent
 public import LeanMachineLearning.ForMathlib.Dynamics.SphereConsensus
 public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
+public import LeanMachineLearning.ForMathlib.FieldTheory.DifferentialJets
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncBaseChange
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncSimpleRoot
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
@@ -2293,6 +2294,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Tri
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.CurryLog
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialJets
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence

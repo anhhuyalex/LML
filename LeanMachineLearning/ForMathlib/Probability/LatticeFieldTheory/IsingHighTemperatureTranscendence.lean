@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncBaseChange
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncSimpleRoot
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingBulkPole
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialJets
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import TauCeti.RingTheory.Derivation.Localization
 
@@ -22,6 +23,7 @@ Take one coupling along the first direction of `ℤ ^ 3` and another one along t
 ## Main results
 
 * `Ising.exists_differentiallyTranscendental_high_temperature`
+* `Ising.exists_differentiallyTranscendental_exp_high_temperature`: the same for the exponential.
 
 ## References
 
@@ -314,5 +316,76 @@ theorem exists_differentiallyTranscendental_high_temperature :
     rwa [hinj (hg.trans (hT j).symm)] at hgr
   exact ⟨ν, T, hmerge, hTm, exists_derivation_algebraicIndependent T hreg fun N hN ζ hζ ↦
     exists_pole_fourBox hC hν1 hN (hTm _ _ fun _ ↦ by omega) hζ⟩
+
+open PowerSeries in
+/-- Independence of the mixed derivatives, written with iterates of `X d/dX` and of the
+coefficientwise derivation. -/
+private lemma algebraicIndependent_iterate_of_forall_fin {R A : Type*} [CommRing R] [Field A]
+    [Algebra R A] (D : Derivation R A A) (f : ℕ → A)
+    (h : ∀ a b : ℕ, AlgebraicIndependent (Polynomial A) fun i : Fin a × Fin b ↦
+      PowerSeries.mk fun n ↦ (n : A) ^ (i.1 : ℕ) * (⇑D)^[(i.2 : ℕ)] (f n)) :
+    AlgebraicIndependent (Polynomial A) fun γ : ℕ × ℕ ↦
+      (fun g ↦ PowerSeries.X * derivative g)^[γ.1]
+        (D.mapCoeffsPowerSeries^[γ.2] (PowerSeries.mk f)) := by
+  have hD (b : ℕ) : D.mapCoeffsPowerSeries^[b] (PowerSeries.mk f) =
+      PowerSeries.mk fun n ↦ (⇑D)^[b] (f n) := by
+    induction b with
+    | zero => rfl
+    | succ b ih =>
+      ext n
+      simp [Function.iterate_succ_apply', ih]
+  have hθ (a : ℕ) (g : ℕ → A) : (fun g ↦ PowerSeries.X * derivative g)^[a] (PowerSeries.mk g) =
+      PowerSeries.mk fun n ↦ (n : A) ^ a * g n := by
+    induction a with
+    | zero => simp
+    | succ a ih =>
+      rw [Function.iterate_succ_apply', ih]
+      ext (_ | n)
+      · simp
+      · rw [coeff_succ_X_mul, coeff_derivative, coeff_mk, coeff_mk, pow_succ]
+        push_cast
+        ring
+  refine algebraicIndependent_iff.2 fun p hp ↦ ?_
+  obtain ⟨s, q, rfl⟩ := MvPolynomial.exists_finset_rename p
+  set g : s → Fin (s.sup Prod.fst + 1) × Fin (s.sup Prod.snd + 1) := fun γ ↦
+    (⟨γ.val.1, Nat.lt_succ_of_le (le_sup (f := Prod.fst) γ.property)⟩,
+      ⟨γ.val.2, Nat.lt_succ_of_le (le_sup (f := Prod.snd) γ.property)⟩)
+  have hg : Function.Injective g := fun γ δ hγδ ↦ by
+    simp only [g, Prod.mk.injEq, Fin.mk.injEq] at hγδ
+    exact Subtype.ext (Prod.ext hγδ.1 hγδ.2)
+  have hs := (h _ _).comp g hg
+  rw [MvPolynomial.aeval_rename] at hp
+  have hq : q = 0 := by
+    refine algebraicIndependent_iff.1 hs q ?_
+    convert hp using 3
+    funext γ
+    simp [g, hD, hθ]
+  rw [hq, map_zero]
+
+open PowerSeries in
+/-- **The exponential of the high temperature series is differentially transcendental.** For the
+series `F = ∑ n, T n * u ^ n` of `exists_differentiallyTranscendental_high_temperature`, the mixed
+derivatives in `p` and `u ∂_u` of `exp (F - T 0)` are algebraically independent over `ℂ(p)[u]`,
+and so are those of `F`. -/
+theorem exists_differentiallyTranscendental_exp_high_temperature :
+    ∃ (μ : (Fin 2 → ℕ) → MvPowerSeries (Fin 2) ℚ) (T : ℕ → RatFunc ℚ),
+      (∀ m : Fin 2 → ℕ, ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin 2) ℚ,
+        v 0 = 1 ∧ 𝕌[ℚ, m].mulVec v = μ m • v) ∧
+      (∀ (j : ℕ) (m : Fin 2 → ℕ), (∀ i, 2 * j < m i) →
+        (T j : ℚ⸨X⸩) = (𝒮[μ, j, m] : PowerSeries ℚ)) ∧
+      ∃ D : Derivation ℂ (RatFunc ℂ) (RatFunc ℂ),
+        (∀ p : Polynomial ℂ, D (algebraMap _ _ p) = algebraMap _ _ p.derivative) ∧
+        (AlgebraicIndependent (Polynomial (RatFunc ℂ)) fun γ : ℕ × ℕ ↦
+          (fun g ↦ PowerSeries.X * derivative g)^[γ.1]
+            (D.mapCoeffsPowerSeries^[γ.2] (PowerSeries.mk fun n ↦ ι (T n)))) ∧
+        AlgebraicIndependent (Polynomial (RatFunc ℂ)) fun γ : ℕ × ℕ ↦
+          (fun g ↦ PowerSeries.X * derivative g)^[γ.1] (D.mapCoeffsPowerSeries^[γ.2]
+            ((exp (RatFunc ℂ)).subst
+              (PowerSeries.mk (fun n ↦ ι (T n)) - PowerSeries.C (ι (T 0))))) := by
+  obtain ⟨μ, T, hμ, hT, D, hD, h⟩ := exists_differentiallyTranscendental_high_temperature
+  have hF := algebraicIndependent_iterate_of_forall_fin D (fun n ↦ ι (T n)) h
+  refine ⟨μ, T, hμ, hT, D, hD, hF, ?_⟩
+  have := algebraicIndependent_jets_exp D hF
+  rwa [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_mk] at this
 
 end Ising

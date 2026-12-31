@@ -633,7 +633,10 @@ To do:
   `0 < β₀`: the condition `|sinh (2 β₀ K₀) * sinh (2 β₀ K₁)| = 1` is enough. Checked numerically on
   26 December for mixed signs and for negative `β₀`.
 
-## A sharper Peierls bound in the plane (planned, 2026-12-26)
+## A sharper Peierls bound in the plane (superseded, 2026-12-30)
+
+`Ising.isingCriticalBeta_two_eq` gives the exact value `β_c(2) = ½ log (1 + √2)`, which implies both bounds below.
+The two steps are kept only as a route that does not use self-duality.
 
 **Target.** `0 < β_c(2) ≤ 0.88`: targets 5.2 and 5.3 of Tau Ceti's roadmap GibbsMeasuresAndTheIsingModel, after
 Friedli and Velenik, (3.40) and Exercise 3.21. LML has `β_c(d) ≤ ½ log (512 d²)` for every `d ≥ 2`
@@ -1297,7 +1300,9 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
   `mk_mem_span_prod`, `hammingNorm_subtype_add_subtype`.
 - [x] Apply the criterion to the Ising series.
-- [ ] The transfer to the pressure and the two exponentials (Lemma 2.3, growth of a dependent jet field).
+- [x] The transfer to the pressure and the two exponentials (2026-12-30, `RingTheory/PowerSeries/DifferentialJets.lean`,
+  `FieldTheory/DifferentialJets.lean`). Done for every differential extension; concrete for `exp (F - T 0)`.
+  Not constructed: a differential field containing the pressure `P` itself (it needs `log (1 - p²)` adjoined).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
   several commuting derivations (several transverse variables). Characteristic zero is needed
   (`MvPolynomial.exists_pderiv_ne_zero`).

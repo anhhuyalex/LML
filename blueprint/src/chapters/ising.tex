@@ -4161,6 +4161,54 @@ $\sigma \in \{-1, 1\}^\iota$.
   primitive root of unity of order $2 N + 2$. Apply the criterion from new poles.
 \end{proof}
 
+\begin{lemma}[Independence of jets passes to a differential extension, Li--Li--Qi--Sun Lemma 2.3 after Ritt]
+  \label{lem:differential_jets_transfer}
+  \lean{IntermediateField.algebraicIndependent_jets_of_mem_adjoin,
+    IntermediateField.card_le_of_isAlgebraic_adjoin,
+    IntermediateField.algebraicIndependent_of_forall_transcendental,
+    IntermediateField.derivation_mem_of_mem_adjoin, IntermediateField.derivation_mem_of_isAlgebraic}
+  \leanok
+  Let $L/K$ be fields of characteristic zero, let $\Delta_1, \dots, \Delta_d$, $d \ge 1$, be derivations of $L$
+  which preserve $K$, and let $J, H : \mathbb{N}^d \to L$ be jets: $\Delta_i J_\gamma = J_{\gamma + e_i}$ and the
+  same for $H$. Suppose that the $H_\gamma$ are algebraically independent over $K$ and that there is $k$ with
+  $H_{e_i} \in K(J_\delta : |\delta| \le k)$ for every $i$. Then the $J_\gamma$ are algebraically independent
+  over $K$.
+\end{lemma}
+\begin{proof}\leanok
+  A relation between the $J_\gamma$ has a leading index $\alpha$ for the degree lexicographic order, and
+  differentiating it shows that every $J_\gamma$ is algebraic over the jets of degree at most $N$ whose index is
+  not above $\alpha$. So the field of jets of degree at most $N + k$ has transcendence degree
+  $O\bigl((N + k)^{d-1}\bigr)$. It contains every $H_\gamma$ with $0 < |\gamma| \le N$, and their number grows
+  like $N^d$.
+\end{proof}
+
+\begin{theorem}[Transfer to differential extensions, after Li--Li--Qi--Sun Theorem 2.1 and Lemma 2.3]
+  \label{thm:ising_series_extensions}
+  \lean{IntermediateField.algebraicIndependent_iterate_of_apply_mem_adjoin,
+    PowerSeries.algebraicIndependent_jets_of_differential_extension,
+    PowerSeries.algebraicIndependent_jets_of_relations, PowerSeries.algebraicIndependent_jets_exp,
+    PowerSeries.mapCoeffsPowerSeries_exp_subst, Derivation.exists_commute_extension,
+    Derivation.algebraMap_mem_range_of_isFractionRing, Derivation.exists_int_coe_eq,
+    PowerSeries.exists_coe_eq_mapCoeffsPowerSeries,
+    Ising.exists_differentiallyTranscendental_exp_high_temperature}
+  \leanok
+  \uses{lem:differential_jets_transfer, thm:ising_high_temperature_transcendence}
+  Let $A$ be a differential field of characteristic zero, $\theta = u \partial_u$ and $D$ the derivation of
+  $A$ applied to every coefficient of $A[[u]]$. Let the jets $\theta^a D^b f$ of $f \in A[[u]]$ be algebraically
+  independent over $A[u]$, and let $y$ be an element of a differential field containing $A[[u]]$, with commuting
+  derivations extending $\theta$ and $D$. If for $E \in \{\theta, D\}$ either $Ey - Ef$ or $Ey / y - Ef$ lies in
+  $A(u)$, and $y \neq 0$, then the jets of $y$ are algebraically independent over $A[u]$. In particular so are
+  those of $\exp(f - f(0))$. Consequently the exponential of $F - T_0$, $F = \sum_n T_n u^n$ the series of
+  Theorem~\ref{thm:ising_high_temperature_transcendence}, is differentially transcendental in the same sense.
+  The pressure $P$ of the source differs from $F$ by terms whose derivatives lie in $\mathbb{C}(p)(u)$, so the
+  general statement applies to $P$ and to $\exp P$ in any differential field containing them.
+\end{theorem}
+\begin{proof}\leanok
+  The hypotheses say that $Ef$ lies in the field generated over $A(u)$ by $y$, $\theta y$ and $D y$, so
+  Lemma~\ref{lem:differential_jets_transfer} applies with $k = 1$. For the exponential, both
+  $D \exp g$ and $(\exp g) D g$ solve $h' = g' h$ with $h(0) = 0$ when $g(0) = 0$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
