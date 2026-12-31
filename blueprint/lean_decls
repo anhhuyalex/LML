@@ -198,7 +198,7 @@ NTK.vecMulVec_frobenius_norm
 NTK.abs_dotProduct_le_vecMulVec_frobenius_norm
 NTK.norm_row_castSucc_le
 NTK.mulVec_frobenius_norm_le
-NTK.real_inner_eq_dotProduct
+EuclideanSpace.real_inner_eq_dotProduct
 NTK.matrixCLM
 NTK.matrixCLM_apply
 NTK.matrixCLM_sub

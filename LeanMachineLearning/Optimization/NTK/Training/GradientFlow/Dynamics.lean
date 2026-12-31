@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.Optimization.NTK.Initialization
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
@@ -142,7 +143,7 @@ theorem hasDerivAt_trainingOutputs_coord_sum
     HasDerivAt (fun s => (WithLp.toLp 2 (fun α => f (X α) (θ_traj s))) α)
       (∑ j : Fin P, tangentFeature f (X α) (θ_traj t) j * θ' t j) t := by
   have h := hasDerivAt_trainingOutputs_coord f X θ_traj θ' t α hdiff hθ
-  rw [real_inner_eq_dotProduct] at h
+  rw [EuclideanSpace.real_inner_eq_dotProduct] at h
   exact h
 
 /-- Helper: a curve into `EuclideanSpace ℝ (Fin m)` has a derivative iff each of its coordinate

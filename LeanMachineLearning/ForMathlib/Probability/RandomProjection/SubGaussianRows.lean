@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -158,11 +159,6 @@ theorem one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le [Fintype ι]
         exact_mod_cast Nat.choose_le_pow_div 2 (Fintype.card ι)
     _ = δ := by field_simp
 
-/-- The inner product in a Euclidean space as a dot product. -/
-theorem inner_toLp_eq_dotProduct {n : Type*} [Fintype n] (v : n → ℝ) (x : EuclideanSpace ℝ n) :
-    ⟪(WithLp.toLp 2 v : EuclideanSpace ℝ n), x⟫ = v ⬝ᵥ x := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
-
 omit [Fintype κ] in
 /-- **The rows of a matrix with independent sub-Gaussian entries** of second moment `1` are
 independent and isotropic, and their linear forms are sub-Gaussian with the parameter of the
@@ -179,7 +175,7 @@ theorem isotropic_rows_of_iIndepFun_entries {n : Type*} [Fintype n] {A : Ω → 
   have := hA.isProbabilityMeasure
   have hrows : iIndepFun (fun i ω ↦ A ω i) μ := by
     simpa only [Matrix.row_def] using hA.matrix_row fun i j ↦ (hsub i j).aemeasurable
-  simp only [inner_toLp_eq_dotProduct]
+  simp only [EuclideanSpace.real_inner_eq_dotProduct]
   refine ⟨hrows.comp (fun _ ↦ WithLp.toLp 2) fun _ ↦ by fun_prop,
     fun i x hx ↦ hA.hasSubgaussianMGF_matrix_dotProduct i (hsub i) hx, fun i x hx ↦ ?_⟩
   rw [hA.integral_matrix_dotProduct_sq i (fun j ↦ (hsub i j).memLp 2)
@@ -198,7 +194,7 @@ theorem one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le {n : Type*} [
     1 - δ ≤ μ.real {ω | ∀ j k, |(Fintype.card κ : ℝ)⁻¹ * ∑ i, (A ω i ⬝ᵥ (y j - y k)) ^ 2 -
       ‖y j - y k‖ ^ 2| ≤ ε * ‖y j - y k‖ ^ 2} := by
   obtain ⟨h1, h2, h3⟩ := isotropic_rows_of_iIndepFun_entries hA hsub hvar
-  simpa only [inner_toLp_eq_dotProduct, WithLp.ofLp_sub] using
+  simpa only [EuclideanSpace.real_inner_eq_dotProduct, WithLp.ofLp_sub] using
     one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le h1 hc h2 h3 y hε hε1 hδ hd
 
 end ProbabilityTheory

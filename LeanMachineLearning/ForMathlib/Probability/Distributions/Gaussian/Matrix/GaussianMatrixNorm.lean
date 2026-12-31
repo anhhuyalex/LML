@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
@@ -118,7 +119,7 @@ theorem hasSubgaussianMGF_inner_toEuclideanLin_gaussian {x : EuclideanSpace ℝ 
   refine (hasSubgaussianMGF_bilinear_gaussian (dotProduct_ofLp_self_le_one y hy)
     (dotProduct_ofLp_self_le_one x hx)).congr (.of_forall fun g => ?_)
   beta_reduce
-  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+  rw [EuclideanSpace.real_inner_eq_dotProduct]
   rfl
 
 /-- **Union bound over two nets:** the operator norm of a standard Gaussian matrix exceeds `t`

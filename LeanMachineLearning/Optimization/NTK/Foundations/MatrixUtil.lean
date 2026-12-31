@@ -173,13 +173,6 @@ lemma inv_natCast_mul_dotProduct_self_nonneg {ι : Type*} [Fintype ι] (n : ℕ)
     0 ≤ (n : ℝ)⁻¹ * (x ⬝ᵥ x) :=
   mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg n)) (dotProduct_self_star_nonneg x)
 
-/-- The real inner product on `EuclideanSpace ℝ ι` is the dot product of the underlying functions.
-Not a simp lemma: it would rewrite every real inner product on `EuclideanSpace`. -/
-lemma real_inner_eq_dotProduct {ι : Type*} [Fintype ι] (u v : EuclideanSpace ℝ ι) :
-    ⟪u, v⟫ = u.ofLp ⬝ᵥ v.ofLp := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-  simp
-
 /-! ### Matrices as continuous linear maps between Euclidean spaces -/
 
 /-- The matrix `M` as a continuous linear map between Euclidean spaces (`v ↦ M v`): an abbreviation

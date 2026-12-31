@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Analysis.MeanInequalities
@@ -304,15 +305,6 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
   exact h1.unique (hasSum_integral_mul_gaussianReal_correlated (hL hF (√(S a a)))
     (hL hG (√(S b b))) (by rw [Real.sq_sqrt (by linarith)]; ring))
 
-private lemma abs_sqrt_sub_sqrt_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 < t) :
-    |√s - √t| ≤ (√t)⁻¹ * |s - t| := by
-  have ht' := Real.sqrt_pos.2 ht
-  have e : s - t = (√s - √t) * (√s + √t) := by
-    linear_combination (-1 : ℝ) * Real.sq_sqrt hs + Real.sq_sqrt ht.le
-  rw [inv_mul_eq_div, le_div_iff₀ ht', e, abs_mul,
-    abs_of_pos (add_pos_of_nonneg_of_pos (Real.sqrt_nonneg s) ht')]
-  exact mul_le_mul_of_nonneg_left (by linarith [Real.sqrt_nonneg s]) (abs_nonneg _)
-
 /-- A change of covariance controls the change of the correlation, weighted by the product of
 the standard deviations. -/
 private lemma abs_div_sub_div_mul_le {x y x' y' s s' M : ℝ} (hx : 0 < x) (hy : 0 < y)
@@ -378,8 +370,12 @@ private lemma exists_abs_integral_comp_mul_comp_near {κ : Type*} [Fintype κ] [
   have haM : |a'| ≤ M := by
     rw [abs_of_pos ha'0]
     exact Real.sqrt_le_sqrt (by linarith)
-  have hxa : |x - a'| ≤ a'⁻¹ * |S a a - T a a| := abs_sqrt_sub_sqrt_le hSa.le ha
-  have hyb : |y - b'| ≤ b'⁻¹ * |S b b - T b b| := abs_sqrt_sub_sqrt_le hSb.le hb
+  have hxa : |x - a'| ≤ a'⁻¹ * |S a a - T a a| := by
+    rw [inv_mul_eq_div]
+    exact Real.abs_sqrt_sub_sqrt_le_div _ ha
+  have hyb : |y - b'| ≤ b'⁻¹ * |S b b - T b b| := by
+    rw [inv_mul_eq_div]
+    exact Real.abs_sqrt_sub_sqrt_le_div _ hb
   -- change the correlation first, then the standard deviations
   have hcorr := abs_integral_scaled_correlation_sub_le hF hG x y hρ hρ'
   have hscale := hC x y a' b' ρ' hyM haM hρ'

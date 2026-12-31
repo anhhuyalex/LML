@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Quantile
+import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Layercake
@@ -108,9 +109,8 @@ theorem integrable_of_gaussian_tails [IsFiniteMeasure μ] (hX : AEMeasurable X �
     (hc : 0 < c) (hl : ∀ t, 0 < t → μ.real {ω | X ω ≤ m - t} ≤ C * exp (-t ^ 2 / (2 * c)))
     (hu : ∀ t, 0 < t → μ.real {ω | m + t ≤ X ω} ≤ C * exp (-t ^ 2 / (2 * c))) :
     Integrable X μ := by
-  obtain ⟨hi, -⟩ := integral_exp_mul_sq_le_of_measureReal_abs_ge_le (hX.sub_const m)
-    (c := 1 / (4 * c)) (b := 1 / (2 * c)) (C := 2 * C) (by positivity) (by gcongr; norm_num)
-    fun t ht ↦ by
+  obtain ⟨hi, -⟩ := ProbabilityTheory.integral_pow_le_of_measureReal_abs_ge_le (hX.sub_const m)
+    (A := 2 * C) (s := 2 * c) (by positivity) (fun t ht ↦ by
       calc μ.real {ω | t ≤ |X ω - m|}
           ≤ μ.real ({ω | X ω ≤ m - t} ∪ {ω | m + t ≤ X ω}) := measureReal_mono fun ω hω ↦ by
             simp only [mem_ofPred_eq] at hω
@@ -119,15 +119,11 @@ theorem integrable_of_gaussian_tails [IsFiniteMeasure μ] (hX : AEMeasurable X �
             · exact Or.inl (by simp only [mem_ofPred_eq]; linarith)
         _ ≤ C * exp (-t ^ 2 / (2 * c)) + C * exp (-t ^ 2 / (2 * c)) :=
             (measureReal_union_le _ _).trans (add_le_add (hl t ht) (hu t ht))
-        _ = 2 * C * exp (-(1 / (2 * c) * t ^ 2)) := by ring_nf
-  have h1 : Integrable (fun ω ↦ X ω - m) μ :=
-    ((integrable_const 1).add (hi.const_mul (4 * c))).mono' (by fun_prop) (ae_of_all _ fun ω ↦ by
-      have h2 := add_one_le_exp (1 / (4 * c) * (X ω - m) ^ 2)
-      have h3 : 4 * c * (1 / (4 * c) * (X ω - m) ^ 2) = (X ω - m) ^ 2 := by field
-      have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ 4 * c)
-      simp only [Pi.add_apply, norm_eq_abs]
-      nlinarith [sq_abs (X ω - m), sq_nonneg (|X ω - m| - 1)])
-  simpa only [Pi.add_def, sub_add_cancel] using h1.add (integrable_const m)
+        _ = 2 * C * exp (-(t ^ 2 / (2 * c))) := by ring_nf) le_rfl
+  have h1 : MemLp (fun ω ↦ X ω - m) 2 μ :=
+    (memLp_two_iff_integrable_sq (hX.sub_const m).aestronglyMeasurable).2 hi
+  simpa only [Pi.add_def, sub_add_cancel] using
+    (h1.integrable one_le_two).add (integrable_const m)
 
 /-- **From a median to the mean.** If `X` has the tail bounds `C exp (-t² / (2 c))` on both sides of
 a number `m`, then `X` is at least `E X + t` with probability at most

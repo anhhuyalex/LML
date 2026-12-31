@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 import LeanMachineLearning.ForMathlib.Probability.RandomProjection.ImageLengthIncrements
 import LeanMachineLearning.ForMathlib.Probability.RandomProjection.SubGaussianRows
@@ -285,7 +286,7 @@ theorem one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le_of_lintegral 
     1 - δ ≤ μ.real {ω | ∀ a ∈ A, ∀ b ∈ A, |(Fintype.card κ : ℝ)⁻¹ * ∑ i, (M ω i ⬝ᵥ (a - b)) ^ 2 -
       ‖a - b‖ ^ 2| ≤ ε * ‖a - b‖ ^ 2} := by
   obtain ⟨h1, h2, h3⟩ := isotropic_rows_of_iIndepFun_entries hM hsub hvar
-  simpa only [inner_toLp_eq_dotProduct, WithLp.ofLp_sub] using
+  simpa only [EuclideanSpace.real_inner_eq_dotProduct, WithLp.ofLp_sub] using
     one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le_of_lintegral h1 h2 h3 A hI hε hδ hd
 
 end ProbabilityTheory
