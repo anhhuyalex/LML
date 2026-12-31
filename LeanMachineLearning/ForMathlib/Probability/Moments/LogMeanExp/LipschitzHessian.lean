@@ -268,6 +268,55 @@ theorem comp_add_clm (hU : HasLipschitzHessian D D₂ K U) (x : E) (L : F →L[�
     push_cast
     ring
 
+/-- The second derivative of a function that is invariant under a linear map `R` is invariant. -/
+theorem fderiv_fderiv_map_of_invariant (hU : HasLipschitzHessian D D₂ K U)
+    (R : E →L[ℝ] E) (hR : ∀ x, U (R x) = U x) (x u w : E) :
+    fderiv ℝ (fderiv ℝ U) (R x) (R u) (R w) = fderiv ℝ (fderiv ℝ U) x u w := by
+  have h := hU.fderiv_fderiv_comp_add_clm 0 R x
+  simp only [zero_add, hR] at h
+  simp [h]
+
+section Residuals
+
+variable (hU : HasLipschitzHessian D D₂ K U) {κ : Type*} (s : Finset κ) (e : κ → E) (c w : κ → ℝ)
+  (L : F →L[ℝ] E)
+
+include hU
+
+/-- **The derivative of a weighted sum of squared residuals** `c k - U'(L y)(e k)`: the second
+derivative of `U` is applied to `-2` times the vector `∑ k ∈ s, w k (c k - U'(L y)(e k)) e k`. -/
+theorem hasFDerivAt_sum_sq_sub_fderiv (y : F) :
+    HasFDerivAt (fun y => ∑ k ∈ s, w k * (c k - fderiv ℝ U (L y) (e k)) ^ 2)
+      ((fderiv ℝ (fderiv ℝ U) (L y)
+        ((-2 : ℝ) • ∑ k ∈ s, (w k * (c k - fderiv ℝ U (L y) (e k))) • e k)).comp L) y := by
+  have h (k : κ) : HasFDerivAt (fun y => w k * (c k - fderiv ℝ U (L y) (e k)) ^ 2)
+      ((-2 * (w k * (c k - fderiv ℝ U (L y) (e k)))) •
+        (fderiv ℝ (fderiv ℝ U) (L y) (e k)).comp L) y := by
+    have h1 := hU.hasFDerivAt_fderiv_apply_comp_add_clm 0 (e k) L y
+    simp only [zero_add] at h1
+    refine (((h1.const_sub (c k)).pow 2).const_mul (w k)).congr_fderiv ?_
+    ext v
+    simp
+    ring
+  refine (HasFDerivAt.fun_sum fun k _ => h k).congr_fderiv ?_
+  ext v
+  simp [Finset.mul_sum, mul_assoc]
+
+/-- The vector `∑ k ∈ s, w k (c k - U'(L y)(e k)) e k` is a bounded Lipschitz function of `y`. -/
+theorem exists_lipschitzWith_sum_sub_fderiv_smul : ∃ B Λ : ℝ≥0,
+    LipschitzWith Λ (fun y => ∑ k ∈ s, (w k * (c k - fderiv ℝ U (L y) (e k))) • e k) ∧
+      ∀ y, ‖∑ k ∈ s, (w k * (c k - fderiv ℝ U (L y) (e k))) • e k‖ ≤ B := by
+  refine exists_lipschitzWith_sum_smul_const s (fun k _ => ?_) e
+  refine ⟨‖w k‖₊ * (‖c k‖₊ + D * ‖e k‖₊), _, (lipschitzWith_smul (w k)).comp
+    ((LipschitzWith.const (c k)).sub ((hU.lipschitzWith_fderiv_apply (e k)).comp L.lipschitzWith)),
+    fun y => ?_⟩
+  rw [norm_mul]
+  push_cast
+  refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
+  exact add_le_add le_rfl (ContinuousLinearMap.le_of_opNorm_le _ (hU.norm_fderiv_le _) _)
+
+end Residuals
+
 end HasLipschitzHessian
 
 private theorem aestronglyMeasurable_smulRight {Ω F : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

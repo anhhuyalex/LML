@@ -196,7 +196,8 @@ private theorem variance_log_sum_exp_le_of_centered [Nonempty α] {Ω : Type*} [
     (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
     Var[fun ω => Real.log (∑ a, Real.exp (g a ω + h a)); P] ≤ v := by
   have hP := hg.isProbabilityMeasure
-  obtain ⟨u, hu⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp (posSemidef_covariance_matrix hg)
+  obtain ⟨u, hu⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp
+    (posSemidef_covariance fun a => (hg.eval a).memLp_two)
   have hcov : ∀ a b, ∫ ω, g a ω * g b ω ∂P = ⟪u a, u b⟫ := fun a b => by
     have h1 := congrFun (congrFun hu a) b
     simp only [Matrix.of_apply, Matrix.gram_apply] at h1
