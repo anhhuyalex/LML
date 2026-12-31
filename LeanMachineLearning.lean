@@ -49,6 +49,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 public import LeanMachineLearning.ForMathlib.Algebra.NormalFormGenerator
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.BlockOscillation
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SchurTest
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
@@ -1440,6 +1441,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.LogLipschitzDensity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.OverlapMatrixInequality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.RealizedGainVariance
@@ -1647,6 +1649,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcent
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableExponentialConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.OverlapCovariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.OverlapCovarianceBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
@@ -1974,6 +1977,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDominatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBessel
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral

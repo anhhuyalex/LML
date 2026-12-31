@@ -28,6 +28,8 @@ sites, the covariance of the overlaps `χ σ¹ * χ σ²` and `ψ σ¹ * ψ σ²
   conditional covariance `⟨χ ψ⟩ - ⟨χ⟩ * ⟨ψ⟩` and by the realized gains `2 * ⟨χ⟩ - ⟨χ⟩ ^ 2`.
 * `ProbabilityTheory.integral_mul_residual_mul_residual_eq`: in means with a weight, the product of
   the residuals `1 - ⟨χ⟩` and `1 - ⟨ψ⟩` can be replaced by the conditional covariance.
+* `ProbabilityTheory.levelMean_character_symmetry`: the mean of a character at a level is multiplied
+  by the value of the character under a symmetry.
 
 ## References
 
@@ -71,7 +73,7 @@ include hV hVn hΘ hR hv hvm hvi hA hVm hi hR0
 include hχ in
 /-- The mean of a character at the level `j` is measurable, bounded by `1` and a function of the
 first `j` steps, and it is multiplied by the value of the character under a symmetry. -/
-private theorem levelMean_character_facts {j : ℕ} (hj : j ≤ n) :
+theorem levelMean_character_symmetry {j : ℕ} (hj : j ≤ n) :
     Measurable ⟪χ⟫[j] ∧ (∀ y, |⟪χ⟫[j] y| ≤ 1) ∧ DependsOn ⟪χ⟫[j] {k | k.val < j} ∧
       ∀ τ y, ⟪χ⟫[j] (fun i => Θ τ i (y i)) = (χ τ : ℤ) * ⟪χ⟫[j] y := by
   have hm := measurable_integral_tilted_uncurry (ρ := ρ) hvm hχ
@@ -96,9 +98,12 @@ theorem integral_sq_levelMean_mul_sub_eq {j : ℕ} (hj : j ≤ n) :
   have hχψ : Measurable fun σ => (((χ * ψ) σ : ℤ) : ℝ) := by
     simp only [mul_apply, Units.val_mul, Int.cast_mul]
     exact hχ.mul hψ
-  obtain ⟨m1, b1, d1, s1⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
-  obtain ⟨m2, b2, d2, s2⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
-  obtain ⟨m3, b3, -, -⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
+  obtain ⟨m1, b1, d1, s1⟩ :=
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
+  obtain ⟨m2, b2, d2, s2⟩ :=
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
+  obtain ⟨m3, b3, -, -⟩ :=
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
   have key {φ : 𝒢 →* ℤˣ} (hφ : Measurable fun σ => ((φ σ : ℤ) : ℝ)) (a b : ℕ)
       (h : ∀ τ, ((χ τ : ℤ) : ℝ) ^ a * ((ψ τ : ℤ) : ℝ) ^ b = (φ τ : ℤ)) :
       ∫ y, ⟪χ⟫[j] y ^ a * ⟪ψ⟫[j] y ^ b ∂𝐆 = ∫ y, ⟪χ⟫[j] y ^ a * ⟪ψ⟫[j] y ^ b * ⟪φ⟫[j] y ∂𝐆 := by
@@ -139,10 +144,11 @@ theorem integral_mul_residual_mul_residual_eq {j : ℕ} (hj : j ≤ n) {B : (∀
     simp only [mul_apply, Units.val_mul, Int.cast_mul]
     exact hχ.mul hψ
   obtain ⟨m1, b1, d1, s1⟩ :=
-    levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
   obtain ⟨m2, b2, d2, s2⟩ :=
-    levelMean_character_facts hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
-  obtain ⟨m3, b3, -, -⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
+  obtain ⟨m3, b3, -, -⟩ :=
+    levelMean_character_symmetry hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
   have sq1 (φ : 𝒢 →* ℤˣ) (τ : 𝒢) : ((φ τ : ℤ) : ℝ) * (φ τ : ℤ) = 1 := by
     rcases Int.units_eq_one_or (φ τ) with h | h <;> simp [h]
   have bd {g : (∀ i, T i) → ℝ} (hg : ∀ y, |g y| ≤ 1) (y : ∀ i, T i) : |B y * g y| ≤ C := by

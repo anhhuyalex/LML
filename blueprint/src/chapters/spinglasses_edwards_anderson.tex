@@ -725,3 +725,64 @@ Let $V_0,\dots,V_n$ be a recursion with Gaussian steps $L_iz$ and weights $\zeta
   \leanok
 Let $Q_i$ be the average of $B_{i+1}$ over the step $i$. By Theorem~\ref{thm:ea:chain-hessian}, $0\preceq Q_i\preceq B_i$, so $B_i\circ B_i-Q_i\circ Q_i\succeq0$ by Lemma~\ref{lem:ea:schur-and-split}(c). Its diagonal is at most $2(B_{i,kk}-Q_{i,kk})$, and $\mathbb E Q_i=\mathbb E B_{i+1}$. Let $R=\sum_{i<n}\mathbb E[B_i\circ B_i-Q_i\circ Q_i]+\mathbb E[B_n\circ B_n]$. The sum of its diagonal bounds telescopes to $2\mathbb E B_{0,kk}-2\mathbb E B_{n,kk}+\mathbb E B_{n,kk}\le2$. The matrix $\sum_{i<n}\mathbb E[Q_i\circ Q_i]$ is symmetric with nonnegative entries, and by Theorem~\ref{thm:ea:response-budget} its row sums are at most $c^{-2}$. By the Schur test it is at most $c^{-2}\,\mathrm{Id}$.
 \end{proof}
+
+\begin{theorem}[Covariances from block sums]\label{thm:ea:covariance-blocks}
+  \lean{ProbabilityTheory.posSemidef_sum_covariance_of_blocks,
+        Fintype.sum_eq_sum_fiber_add_sum_erase}
+  \leanok
+  \uses{lem:ea:schur-and-split}
+\litsource{Marinari, Mourrat and Parisi, Equation~(3.24), there with an integral over a continuum of levels}
+Let $X_i$, $i\in I$, be finitely many square integrable random vectors with values in $\mathbb R^d$, and divide $I$ into blocks. Let one block be $I_0$, let the other blocks $I_1,\dots,I_m$ have $q\ge1$ elements each, and let $M_i$ be symmetric matrices with $\operatorname{Cov}(\sum_{i\in I_k}X_i)\preceq\sum_{i\in I_k}M_i$ for $k\ge1$. Then
+\[
+ \sum_{i\in I}\operatorname{Cov}(X_i)\preceq\frac1q\sum_{i\notin I_0}M_i+\sum_{i\in I_0}\operatorname{Cov}(X_i)+\frac1{2q}\sum_{k\ge1}\sum_{i,j\in I_k}\operatorname{Cov}(X_i-X_j).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Test the inequality against a vector $w$ and apply Lemma~\ref{lem:ea:schur-and-split}(b) to the random variables $w\cdot X_i$ in the blocks $I_1,\dots,I_m$.
+\end{proof}
+
+\begin{theorem}[The matrix inequality from its probabilistic inputs]\label{thm:ea:abstract-matrix-inequality}
+  \lean{ProbabilityTheory.exists_posSemidef_sum_overlap_covariance_le,
+        sum_abs_sub_le_of_blocks, Fin.card_filter_val_div_eq}
+  \leanok
+  \uses{thm:ea:covariance-blocks,thm:ea:response-covariance,lem:ea:schur-and-split}
+\litsource{Marinari, Mourrat and Parisi, proof of Proposition~3.1, there with a continuum of levels}
+Let $n=Kq$ with $K,q\ge1$. At each level $j\le n$ let $m_{j,k}$ be random variables with values in $[-1,1]$, and let $B_j$ and $C_j$ be square integrable random symmetric matrices with $0\preceq C_j$, $(j/n)C_j\preceq B_j$ and $C_{j,kk}\le1$. Put $\ell_{j,k}=2m_{j,k}-m_{j,k}^2$, and assume the following.
+\begin{enumerate}
+\item $W_{j,kl}=\mathbb E[C_{j,kl}^2]+\operatorname{Cov}(\ell_{j,k},\ell_{j,l})-2\,\mathbb E[m_{j,k}m_{j,l}C_{j,kl}]$.
+\item For every set $S$ of levels in $\{1,\dots,n\}$ and all numbers $w_k$, the variance of $\sum_{j\in S}\sum_kw_k(1-m_{j,k})^2$ is at most $4n\sum_{j\in S}\sum_{k,l}w_kw_l\,\mathbb E[B_{j,kl}C_{j,kl}]$.
+\item $\mathbb E[(m_{j,k}-m_{i,k})^2]=\mathbb E[m_{j,k}^2]-\mathbb E[m_{i,k}^2]$ for $i\le j$.
+\item $\sum_{j=0}^n\mathbb E[B_j\circ B_j]\preceq r\,\mathrm{Id}+R$ with $R\succeq0$ and $R_{kk}\le2$.
+\end{enumerate}
+Then there is a matrix $S\succeq0$ with $S_{kk}\le13q+10K^2$ and $\sum_{j=1}^nW_j\preceq5K^2r\,\mathrm{Id}+S$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The matrix $\mathbb E[m_{j,k}m_{j,l}C_{j,kl}]_{kl}$ is positive semidefinite, so $W_j\preceq\mathbb E[C_j\circ C_j]+\operatorname{Cov}(\ell_j)$. Divide the levels $1,\dots,n$ into $K$ blocks of $q$ consecutive levels, and apply Theorem~\ref{thm:ea:covariance-blocks} to $\ell_j$ with the lowest block as $I_0$ and $M_j=4n\,\mathbb E[B_j\circ C_j]$. Above the lowest block $j/n\ge1/K$, so $\mathbb E[C_j\circ C_j]\preceq K^2\,\mathbb E[B_j\circ B_j]$ and $q^{-1}M_j=4K\,\mathbb E[B_j\circ C_j]\preceq4K^2\,\mathbb E[B_j\circ B_j]$ by Theorem~\ref{thm:ea:response-covariance}. The sum of these terms is at most $5K^2(r\,\mathrm{Id}+R)$. The other terms form the rest of $S$. In the lowest block the diagonal entries of $\mathbb E[C_j\circ C_j]$ are at most $1$ and those of $\operatorname{Cov}(\ell_j)$ at most $4$, because $\ell_{j,k}\in[-3,1]$. Moreover $|\ell_{i,k}-\ell_{j,k}|\le4|m_{i,k}-m_{j,k}|$, so $\operatorname{Var}(\ell_{i,k}-\ell_{j,k})\le16|p_i-p_j|$ with $p_j=\mathbb E[m_{j,k}^2]$. This function is nondecreasing in $j$ with values in $[0,1]$, so its oscillations over the blocks have a sum of at most $1$, and the differences contribute at most $\frac1{2q}\cdot16q^2=8q$.
+\end{proof}
+
+\begin{theorem}[The matrix inequality for the fluctuations of the overlaps]\label{thm:ea:matrix-inequality}
+  \lean{ProbabilityTheory.exists_posSemidef_sum_overlap_covariance_le_of_symmetry,
+        ProbabilityTheory.fderiv_fderiv_level_comp_symmetry,
+        ProbabilityTheory.levelMean_character_symmetry}
+  \leanok
+  \uses{thm:ea:abstract-matrix-inequality,thm:ea:squared-responses,thm:ea:response-covariance,thm:ea:level-average-variance,lem:ea:realized-gain,thm:ea:chain-symmetry,thm:ea:level-averages}
+\litsource{Marinari, Mourrat and Parisi, Proposition~3.1, there with a continuum of levels}
+Consider the setting of Theorem~\ref{thm:ea:level-average-variance} with finitely many characters $\chi_k$, with $n=Kq$ levels and $\zeta_j=j/n$. Let every step map $L_i$ send an orthonormal family $(f_{i,k})_k$ to $(ce_k)_k$ with $c\ne0$. For the law of the chain put
+\[
+ V_{j,kl}=\mathbb E\langle\chi_k\chi_l\rangle_j^2-\mathbb E\langle\chi_k\rangle_j^2\;\mathbb E\langle\chi_l\rangle_j^2 .
+\]
+Then there is a matrix $S\succeq0$ with diagonal entries of at most $13q+10K^2$ and
+\[
+ \sum_{j=1}^nV_j\preceq\frac{5K^2}{c^2}\,\mathrm{Id}+S .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:ea:abstract-matrix-inequality} to the law given that the sampled configuration is $1$, with $m_{j,k}=\langle\chi_k\rangle_j$ and the matrices $B_j$ and $C_j$ of Theorem~\ref{thm:ea:level-average-variance}. The inputs are Lemma~\ref{lem:ea:realized-gain}, Theorem~\ref{thm:ea:level-average-variance}, the martingale property and Theorem~\ref{thm:ea:squared-responses} with $r=c^{-2}$. The functions $\langle\chi_k\rangle_j^2$, $\langle\chi_k\chi_l\rangle_j^2$, $(\langle\chi_k\rangle_j-\langle\chi_k\rangle_i)^2$ and $B_{j,kl}^2$ are invariant under the symmetries, so their means are the same for this law and for the law of the chain by Theorem~\ref{thm:ea:sampled-symmetry}.
+\end{proof}
+
+\begin{remark}\label{rem:ea:matrix-inequality-continuum}
+Let $\delta=1/K$, and let the field have the variance $c^2=2\kappa/n$ at each level. Divided by $n$, the inequality of Theorem~\ref{thm:ea:matrix-inequality} says that the average of the matrices $V_j$ over the levels is at most $\frac5{2\kappa\delta^2}\,\mathrm{Id}$ plus a positive semidefinite matrix with diagonal entries of at most $13\delta+\frac{10}{\delta^2n}$. The paper has the same constants with a continuum of levels, where the last term is absent.
+\end{remark}
