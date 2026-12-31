@@ -21,12 +21,13 @@ is the form in which the concentration of the overlap is used.
 
 * `MeasureTheory.sum_sq_integral_mul_eq_integral_prod`: the identity for general families.
 * `ProbabilityTheory.glmEntropyDeriv_eq_integral_prod`: the derivative with two replicas.
+* `ProbabilityTheory.glmEntropyDeriv_interpolation_eq`: the case of the adaptive interpolation.
 
 ## References
 
 * J. Barbier, F. Krzakala, N. Macris, L. Miolane and L. Zdeborová, *Optimal errors and phase
   transitions in high-dimensional generalized linear models*, PNAS (2019), arXiv:1708.03395,
-  Appendix A.
+  Appendix A.5, equation (170).
 -/
 
 public section
@@ -86,6 +87,17 @@ variable {κ ι : Type*} [Fintype ι] [Fintype κ] {μ : Measure ℝ} [IsProbabi
 local notation "𝒫" => Measure.prod (Measure.pi fun _ : ι => μ)
   (Measure.pi fun _ : κ => gaussianReal 0 1)
 
+/-- The directional derivatives of the likelihood are integrable. -/
+private theorem integrable_fderiv_glmStatistic [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+    (H : HasLogBoundedDerivs h C) (hm : 0 ≤ m) (hM : 0 ≤ M)
+    (hh : ∀ u, h u ∈ Icc (m * exp u.2) (M * exp u.2)) (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))
+    (k : κ) : Integrable (fun ξ => fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)) 𝒫 := by
+  have hD : Continuous fun u => fderiv ℝ h u (Pi.single k 1, 0) :=
+    (H.contDiff.continuous_fderiv two_ne_zero).clm_apply continuous_const
+  exact ((integrable_comp_glmStatistic hB H.contDiff.continuous hm hM hh p).const_mul C).mono'
+    (hD.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable
+    (.of_forall fun ξ => H.abs_fderiv_apply_le _ (by simp [Prod.norm_def, Pi.norm_single]))
+
 /-- **The derivative of the free entropy with two replicas.** Let the coordinates of the signal be
 bounded, let the likelihood `h` lie between two multiples of the exponential of the side channel,
 and let its first two derivatives be at most `C * h`. Then the sums of squares in the derivative of
@@ -104,15 +116,8 @@ theorem glmEntropyDeriv_eq_integral_prod [DecidableEq κ] (hB : ∀ᵐ x ∂μ, 
       (log (glmPartition μ h p) + 1) * ∫ ξ, (α * ∑ i, ξ.1 i ^ 2 + γ + θ) *
         ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
           (Pi.single k 1, 0) ∂𝒫 := by
-  have hs : Continuous fun ξ : (ι → ℝ) × (κ → ℝ) => glmStatistic ξ.1 ξ.2 p :=
-    continuous_clm_apply.1 continuous_glmStatistic p
   have hi := integrable_comp_glmStatistic hB H.contDiff.continuous hm hM hh p
-  have hD (k : κ) : Continuous fun u => fderiv ℝ h u (Pi.single k 1, 0) :=
-    (H.contDiff.continuous_fderiv two_ne_zero).clm_apply continuous_const
-  have hg (k : κ) : Integrable
-      (fun ξ => fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)) 𝒫 :=
-    (hi.const_mul C).mono' ((hD k).comp hs).aestronglyMeasurable (.of_forall fun ξ =>
-      H.abs_fderiv_apply_le _ (by simp [Prod.norm_def, Pi.norm_single]))
+  have hg := integrable_fderiv_glmStatistic hB H hm hM hh p
   have hx (i : ι) : ∀ᵐ ξ ∂𝒫, ‖ξ.1 i‖ ≤ B :=
     (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
   have hxm (i : ι) : AEStronglyMeasurable (fun ξ : (ι → ℝ) × (κ → ℝ) => ξ.1 i) 𝒫 := by fun_prop
@@ -123,5 +128,87 @@ theorem glmEntropyDeriv_eq_integral_prod [DecidableEq κ] (hB : ∀ᵐ x ∂μ, 
       ξ.1 i * h (glmStatistic ξ.1 ξ.2 p)) 𝒫 := hi.bdd_mul (hxm i) (hx i)
   have key := sum_sq_integral_mul_eq_integral_prod h1 hg h2 α γ δ
   rw [glmEntropyDeriv_def, key]
+
+/-- The difference between the overlap of two bounded signals and a number is bounded. -/
+private theorem ae_abs_overlap_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (q : ℝ) :
+    ∀ᵐ v ∂Measure.prod 𝒫 𝒫, ‖(Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1.1 i * v.2.1 i - q‖ ≤
+      |(Fintype.card ι : ℝ)⁻¹| * ∑ _i : ι, B * B + |q| := by
+  have hx : ∀ᵐ ξ ∂𝒫, ∀ i, |ξ.1 i| ≤ B := ae_forall_abs_eval_fst_le hB
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hx,
+    Measure.quasiMeasurePreserving_snd.ae hx] with v h1 h2
+  refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
+  rw [Real.norm_eq_abs, abs_mul]
+  gcongr
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul (h1 i) (h2 i) (abs_nonneg _) ((abs_nonneg _).trans (h1 i))
+
+/-- Completion of the product of `S / n - q` and `G - n * r * L` under an integral. -/
+private theorem integral_overlap_mul_add_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {S G L : Ω → ℝ} {n q r : ℝ} (hn : n ≠ 0)
+    (hF : Integrable (fun v => (n⁻¹ * S v - q) * (G v - n * r * L v)) P) (hL : Integrable L P) :
+    ∫ v, (-(2 * n)⁻¹ * S v + q / 2) * G v + r / 2 * S v * L v ∂P =
+      -(∫ v, (n⁻¹ * S v - q) * (G v - n * r * L v) ∂P) / 2 + n * r * q / 2 * ∫ v, L v ∂P := by
+  rw [show ∀ a : ℝ, -a / 2 = -2⁻¹ * a from fun a => by ring]
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hF.const_mul _) (hL.const_mul _)]
+  refine integral_congr_ae (.of_forall fun v => ?_)
+  beta_reduce
+  field_simp
+  ring
+
+/-- **The derivative of the free entropy along the adaptive interpolation.** This is the case in
+which the entries of the matrix have the variance `(1 - t) / n`, the known field has the variance
+`∫₀ᵗ q`, the hidden field `ρ t - ∫₀ᵗ q`, and the side channel has the strength `∫₀ᵗ r`. The first
+term contains the difference between the overlap of two replicas and `q`. The last term contains the
+difference between `ρ` and the mean square of the signal. -/
+theorem glmEntropyDeriv_interpolation_eq [DecidableEq κ] [Nonempty ι] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+    (H : HasLogBoundedDerivs h C) (hm : 0 ≤ m) (hM : 0 ≤ M)
+    (hh : ∀ u, h u ∈ Icc (m * exp u.2) (M * exp u.2)) (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))
+    (q r ρ : ℝ) :
+    glmEntropyDeriv μ h (-(2 * (Fintype.card ι : ℝ))⁻¹) (q / 2) (r / 2) ((ρ - q) / 2) p =
+      -((∫ v, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1.1 i * v.2.1 i - q) *
+          (∑ k, fderiv ℝ h (glmStatistic v.1.1 v.1.2 p) (Pi.single k 1, 0) *
+            fderiv ℝ h (glmStatistic v.2.1 v.2.2 p) (Pi.single k 1, 0) -
+              Fintype.card ι * r * (h (glmStatistic v.1.1 v.1.2 p) *
+                h (glmStatistic v.2.1 v.2.2 p))) ∂Measure.prod 𝒫 𝒫) / glmPartition μ h p) / 2 +
+        Fintype.card ι * r * q / 2 * glmPartition μ h p +
+      (log (glmPartition μ h p) + 1) / 2 *
+        ∫ ξ, (ρ - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ξ.1 i ^ 2) *
+          ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
+            (Pi.single k 1, 0) ∂𝒫 := by
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := by positivity
+  have hi := integrable_comp_glmStatistic hB H.contDiff.continuous hm hM hh p
+  have hg := integrable_fderiv_glmStatistic hB H hm hM hh p
+  set n : ℝ := (Fintype.card ι : ℝ)
+  set G : ((ι → ℝ) × (κ → ℝ)) × ((ι → ℝ) × (κ → ℝ)) → ℝ := fun v =>
+    ∑ k, fderiv ℝ h (glmStatistic v.1.1 v.1.2 p) (Pi.single k 1, 0) *
+      fderiv ℝ h (glmStatistic v.2.1 v.2.2 p) (Pi.single k 1, 0) with hG
+  set L : ((ι → ℝ) × (κ → ℝ)) × ((ι → ℝ) × (κ → ℝ)) → ℝ := fun v =>
+    h (glmStatistic v.1.1 v.1.2 p) * h (glmStatistic v.2.1 v.2.2 p) with hL
+  have iG : Integrable G (Measure.prod 𝒫 𝒫) :=
+    integrable_finsetSum _ fun k _ => (hg k).mul_prod (hg k)
+  have iL : Integrable L (Measure.prod 𝒫 𝒫) := hi.mul_prod hi
+  have iF : Integrable (fun v => (n⁻¹ * ∑ i, v.1.1 i * v.2.1 i - q) * (G v - n * r * L v))
+      (Measure.prod 𝒫 𝒫) := (iG.sub (iL.const_mul (n * r))).bdd_mul (by fun_prop)
+      (ae_abs_overlap_sub_le hB q)
+  have hZ : ∫ v, L v ∂Measure.prod 𝒫 𝒫 = glmPartition μ h p ^ 2 := by
+    rw [hL, integral_prod_mul (fun ξ : (ι → ℝ) × (κ → ℝ) => h (glmStatistic ξ.1 ξ.2 p))
+      fun ξ : (ι → ℝ) × (κ → ℝ) => h (glmStatistic ξ.1 ξ.2 p), glmPartition_def, sq]
+  rw [glmEntropyDeriv_eq_integral_prod hB H hm hM hh p]
+  have e2 : ∫ ξ, (-(2 * n)⁻¹ * ∑ i, ξ.1 i ^ 2 + q / 2 + (ρ - q) / 2) *
+        ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
+          (Pi.single k 1, 0) ∂𝒫 =
+      2⁻¹ * ∫ ξ, (ρ - n⁻¹ * ∑ i, ξ.1 i ^ 2) *
+        ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
+          (Pi.single k 1, 0) ∂𝒫 := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun ξ => ?_)
+    beta_reduce
+    rw [mul_inv]
+    ring
+  rw [integral_overlap_mul_add_eq hn iF iL, hZ, e2]
+  rw [add_div, mul_div_assoc, sq, mul_self_div_self]
+  ring
 
 end ProbabilityTheory

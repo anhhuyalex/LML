@@ -1680,6 +1680,22 @@ where $(x,w)$ and $(x',w')$ are two independent copies of the hidden variables, 
 The square of a mean is a mean over two independent copies. Exchange the finite sums with the integral.
 \end{proof}
 
+\begin{lemma}[The derivative of the adaptive interpolation]\label{lem:inference-zk:glm-derivative-adaptive}
+  \lean{ProbabilityTheory.glmEntropyDeriv_interpolation_eq}
+  \leanok
+  \uses{lem:inference-zk:glm-derivative-replicas}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, equations (170) and (171), before the integral over the observations}
+Let $n\ge1$ be the number of coordinates and let $\varphi^2=(1-t)/n$, $(c^2)'=q$, $(d^2)'=r$ and $(\sigma^2)'=\rho-q$. Put $R=\frac1nx\cdot x'$. The integrand of the derivative in Theorem~\ref{thm:inference-zk:glm-derivative} is
+\begin{align*}
+&-\frac1{2Z}\,\mathbb E\Bigl[(R-q)\Bigl(\sum_k\partial_kh\,\partial_kh'-n\,r\,h\,h'\Bigr)\Bigr]+\frac{n\,r\,q}2\,Z\\
+&\quad+\frac{\log Z+1}2\,\mathbb E\Bigl[\Bigl(\rho-\frac1n|x|^2\Bigr)\sum_k\partial_k^2h\Bigr].
+\end{align*}
+\end{lemma}
+\begin{proof}
+  \leanok
+Insert $\varphi'\varphi=-\frac1{2n}$, $c'c=\frac q2$, $d'd=\frac r2$ and $\sigma'\sigma=\frac{\rho-q}2$ into Lemma~\ref{lem:inference-zk:glm-derivative-replicas}. The mean of $h\,h'$ is $Z^2$. In the second-order term $-\frac1{2n}|x|^2+\frac q2+\frac{\rho-q}2=\frac12(\rho-\frac1n|x|^2)$.
+\end{proof}
+
 \begin{theorem}[The derivative along the interpolation, with random observations]\label{thm:inference-zk:glm-derivative-observations}
   \lean{ProbabilityTheory.glmProductLikelihood,
         ProbabilityTheory.fderiv_glmProductLikelihood_side,
