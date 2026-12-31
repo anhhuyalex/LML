@@ -1719,6 +1719,33 @@ Let the prior be bounded. Then the free entropy $\int d\nu^{\otimes K}(y)\,\math
 If $f_1,f_2$ satisfy the bounds with $C_1,C_2$, then the product satisfies them with a constant $C$ such that $1+2C=(1+2C_1)(1+2C_2)$. Together with $1+\sum_ka_k\le\prod_k(1+a_k)$ for $a_k\ge0$, this bounds the function of Lemma~\ref{lem:inference-zk:glm-derivative-bound} for all observations by a constant times the product of the functions for one observation, which is integrable. The factor $e^{2S}$ has a Gaussian mean that is bounded near $t$. So dominated convergence applies.
 \end{proof}
 
+\begin{lemma}[Scores of product densities]\label{lem:inference-zk:product-scores}
+  \lean{MeasureTheory.integral_deriv_eq_zero_of_integral_eq_const,
+        MeasureTheory.integral_sum_div_mul_prod_eq_zero,
+        MeasureTheory.integral_sq_sum_div_mul_prod_eq}
+  \leanok
+\litsource{Standard; for first derivatives this is the additivity of the Fisher information}
+Let $f_k>0$ be probability densities relative to $\sigma$-finite measures $\nu_k$, and let $g_k$ be functions with $\int g_k\,d\nu_k=0$ and $\int g_k^2/f_k\,d\nu_k<\infty$. Under the density $\prod_kf_k$ the sum $\sum_kg_k/f_k$ has the mean $0$ and the second moment $\sum_k\int g_k^2/f_k\,d\nu_k$. The condition $\int g_k=0$ holds if $g_k$ is the derivative of a family of densities in a parameter and the derivatives have an integrable bound.
+\end{lemma}
+\begin{proof}
+  \leanok
+The terms $g_k/f_k$ are independent, centred and square integrable, so their variances add up. The last claim is differentiation of a constant under the integral.
+\end{proof}
+
+\begin{lemma}[The second-order scores of the channel]\label{lem:inference-zk:glm-second-score}
+  \lean{ProbabilityTheory.fderiv_fderiv_glmProductLikelihood_single,
+        ProbabilityTheory.integral_sum_score_mul_prod_eq_zero,
+        ProbabilityTheory.integral_sq_sum_score_mul_prod_le}
+  \leanok
+  \uses{lem:inference-zk:product-scores,def:inference-zk:log-bounded-derivs,thm:inference-zk:glm-derivative-observations}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, in the proof that $A_n\to0$; the constant is ours}
+For $h(u,u_0)=e^{u_0}\prod_kf(y_k,u_k)$ one has $\partial_k^2h=\frac{f''(y_k,u_k)}{f(y_k,u_k)}\,h$. Let $f\le M$ and $|f'|,|f''|\le C\,f$, let $\int f(y,s)\,d\nu(y)=1$ for all $s$, and let $J=\int(1+C)^2M\,d\nu<\infty$. For fixed inputs $s_1,\dots,s_K$ and independent observations $y_k$ of the densities $f(\cdot,s_k)$, the sum $\sum_kf''(y_k,s_k)/f(y_k,s_k)$ has the mean $0$ and a second moment of at most $K\,J$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivatives of $f$ in $s$ are at most $(1+C)^2M$, so $\int f''\,d\nu=0$. Moreover $(f'')^2/f\le C^2f\le(1+C)^2M$. Apply Lemma~\ref{lem:inference-zk:product-scores}.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok

@@ -192,6 +192,19 @@ theorem abs_fderiv_fderiv_apply_le (hh : HasLogBoundedDerivs h C) (u : F) {e e' 
     (((fderiv ℝ (fderiv ℝ h) u).le_of_opNorm_le_of_le (hh.norm_fderiv_fderiv_le u) he).trans_eq
       (mul_one _)) he').trans_eq (mul_one _)
 
+/-- On `ℝ` the first derivative is at most `C * h`. -/
+theorem abs_deriv_le {h : ℝ → ℝ} (hh : HasLogBoundedDerivs h C) (x : ℝ) :
+    |deriv h x| ≤ C * h x := by
+  simpa [← norm_deriv_eq_norm_fderiv] using hh.norm_fderiv_le x
+
+/-- On `ℝ` the second derivative is at most `C * h`. -/
+theorem abs_deriv_deriv_le {h : ℝ → ℝ} (hh : HasLogBoundedDerivs h C) (x : ℝ) :
+    |deriv (deriv h) x| ≤ C * h x := by
+  have h1 : deriv (deriv h) x = fderiv ℝ (fderiv ℝ h) x 1 1 := by
+    simpa using ((hh.differentiable_fderiv x).hasDerivAt.clm_apply
+      (hasDerivAt_const x (1 : ℝ))).deriv
+  exact h1 ▸ hh.abs_fderiv_fderiv_apply_le x (by simp) (by simp)
+
 end HasLogBoundedDerivs
 
 /-- **The exponential of a function with bounded first and second derivatives** has logarithmically
