@@ -1671,8 +1671,52 @@ Lemma~\ref{lem:zv:chainRegroup} gives
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
 Propositions 12.3.1 and 12.3.2 are replica computations. Rigorous parts are
 Theorem~\ref{thm:zv:unstructuredCurves}, Theorem~\ref{thm:zv:lowRankLayers} and
-Theorem~\ref{thm:zv:structuredAnisotropic}; the ridge case $\lambda>0$ of Proposition 12.3.1 is not
-formalized in general.
+Theorem~\ref{thm:zv:structuredAnisotropic}. For a positive ridge, depth $L=0$ with an isotropic random
+target is Theorem~\ref{thm:hdr:anisotropic-ridge}, and Theorem~\ref{thm:zv:randomFeatureRidge} below
+treats every depth conditionally on the features. The explicit curve (12.18) of Proposition 12.3.1,
+in terms of the spectra of the layer covariances, is not formalized for $L\ge1$.
+
+\begin{lemma}[From deterministic to random environments]
+\label{lem:zv:uniformSequence}
+\lean{MeasureTheory.tendsto_lintegral_of_forall_seq}
+\leanok
+\litsource{Elementary; in no source in this form.}
+Let $0\le f_k\le C<\infty$ be functions on probability spaces $(\Omega_k,\mu_k)$ and
+$\mu_k(G_k^c)\to0$. If $f_k(x_k)\to0$ for every sequence with $x_k\in G_k$ eventually, then the
+(lower) integrals $\int f_k\,d\mu_k$ tend to $0$. Neither $f_k$ nor $G_k$ need be measurable.
+\end{lemma}
+\begin{proof}
+\leanok
+Choose $x_k\in G_k$ with $f_k(x_k)\ge\sup_{G_k}f_k-1/k$. Then $\sup_{G_k}f_k\to0$, and
+$\int f_k\,d\mu_k\le C\mu_k(G_k^c)+\sup_{G_k}f_k$.
+\end{proof}
+
+\begin{theorem}[Ridge regression on random linear features at a positive ridge]
+\label{thm:zv:randomFeatureRidge}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_randomFeatures,
+  LinearRegression.DoubleDescent.tendsto_lintegral_ridge_variance_randomFeatures}
+\leanok
+\uses{lem:zv:uniformSequence, thm:zv:gaussianSampleStatistics}
+\litsource{Zavatone-Veth thesis, Proposition 12.3.1 (a replica computation). This conditional form is
+not in the thesis. Deterministic equivalents for fixed features after Bach (2024), Propositions 1
+and 3.}
+Let the features be $z_i=Mg_i\in\mathbb R^d$, $i\le n$, where $g_i\sim\mathcal N(0,I_k)$ are
+independent and $M$ is a random matrix independent of them, with any law: for instance the
+transposed product of the weights of a deep linear random-feature network of any depth and any
+weight structure. Let $\lambda>0$, $d/n\to\alpha>0$, $k/d^2\to0$, $S=MM^\top$,
+$\hat S=\frac1n\sum_iz_iz_i^\top$, $R=(\hat S+\lambda)^{-1}$, let $\nu$ solve
+$\nu-\lambda=\nu\operatorname{tr}(SG)/n$ with $G=(S+\nu)^{-1}$, and let
+$\Upsilon=\operatorname{tr}(SGSG)/n$. If $\mathbb P(\|S\|\le s,\ \|A\|\le a)\to1$, where the signal
+covariance $A$ may depend on $M$, then in probability
+\[\lambda^2\frac{\operatorname{tr}(ARSR)}{d}-\frac{\nu^2\operatorname{tr}(AGSG)/d}{1-\Upsilon}\to0,
+\qquad\frac{\operatorname{tr}(SR\hat SR)}{n}-\frac{\Upsilon}{1-\Upsilon}\to0.\]
+The second limit needs only $\mathbb P(\|S\|\le s)\to1$.
+\end{theorem}
+\begin{proof}
+\leanok
+For a deterministic sequence of features this is Theorem~\ref{thm:zv:gaussianSampleStatistics}; apply
+Lemma~\ref{lem:zv:uniformSequence} to the conditional probability of a deviation given $M$.
+\end{proof}
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -2163,7 +2207,8 @@ $\|B+B^\top\|_F^2/2$, and $\|\cdot\|_F^2\le k\|\cdot\|^2$.
 \label{thm:zv:gaussianSampleStatistics}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_resolvent,
   LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_cov_resolvent_sq,
-  LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_bias}
+  LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_bias,
+  LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_variance}
 \leanok
 \uses{lem:zv:linearImageQuadForm}
 \litsource{A consequence of the deterministic equivalents for general samples; in this form in no

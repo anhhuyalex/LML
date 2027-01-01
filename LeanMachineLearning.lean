@@ -897,6 +897,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Tilte
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformSequence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
@@ -2638,6 +2639,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Lo
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.LowRankRidgeless
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.LowRankStructuredData
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.MinimumNormRisk
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatureRidge
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck

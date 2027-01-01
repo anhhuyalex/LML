@@ -1542,3 +1542,21 @@ design. Next: limit of `yᵀ(XXᵀ)⁻¹y/p` for Gaussian designs with a linear 
 
 Done (`TeacherEvidenceScale`): `s → q + η²α/(α-1)` for Gaussian data and the in-probability form of
 Proposition 13.1.1. Next: Proposition 12.3.1.
+
+## Proposition 12.3.1: finite ridge (2027-01-01)
+
+Done. `L = 0` with an isotropic random target is `LinearRegression.tendsto_integral_abs_ridge_bias_sub`
+and `..._variance_sub`. Every depth, conditionally on the features:
+`tendsto_lintegral_ridge_{bias,variance}_randomFeatures` (features `M g`, `M` random and independent of
+the samples; no assumption on its law beyond `‖M Mᵀ‖ ≤ s` with high probability).
+General helper: `MeasureTheory.tendsto_lintegral_of_forall_seq`.
+`tendsto_measure_gaussianSamples_ridge_bias` now takes a bounded signal covariance `A` (was `1`).
+
+Open, in order:
+1. A teacher in input space: `y = x·w + ξ` with features `M x`. Split `w` into its projection on the
+   row space of `M` and the orthogonal part, which acts as extra noise. Needs the independence of the
+   two parts of the Gaussian input.
+2. Limits of `tr (S (S + ν)⁻¹) / n` and `tr (S G S G) / n` for product-Wishart `S`, which give the
+   explicit curve. The first follows from `existsUnique_productEquation` and the resolvent trace limit
+   of `GaussianProduct` for unstructured weights; the second is its derivative in `ν`.
+3. Structured layer covariances.

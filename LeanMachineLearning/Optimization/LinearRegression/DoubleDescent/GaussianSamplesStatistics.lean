@@ -19,7 +19,7 @@ Let the samples be `M_k g`, with `g` standard Gaussian and `M_k` rectangular, so
 covariance is `S = M Mᵀ`. Suppose `‖S‖ ≤ s` and the number of Gaussian coordinates is `o(d²)`.
 Then the
 hypotheses of the deterministic equivalents for the ridge resolvent hold. This file records the
-convergence in probability of the three statistics which the low rank ridgeless risk needs.
+convergence in probability of the resolvent traces and of the bias and variance of ridge regression.
 
 These statements are consequences of the general deterministic equivalents; they are in no source in
 this form.
@@ -29,6 +29,7 @@ this form.
 * `LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_resolvent`
 * `LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_cov_resolvent_sq`
 * `LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_bias`
+* `LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_variance`
 -/
 
 public section
@@ -168,9 +169,40 @@ theorem tendsto_measure_gaussianSamples_trace_cov_resolvent_sq
   simpa only [sub_zero] using tendsto_measure_le_abs_sub_of_tendsto_integral_sq (b := 0)
     (a := 0) hD (by simpa only [Pi.zero_apply, sub_zero] using h) tendsto_const_nhds hε
 
-/-- **The normalised trace of `R S R`** of Gaussian samples with covariance `S = M Mᵀ` converges in
-probability to its deterministic equivalent. -/
-theorem tendsto_measure_gaussianSamples_ridge_bias
+/-- **The bias of ridge regression** on Gaussian samples with covariance `S = M Mᵀ`: for bounded
+signal covariances `A`, the normalised trace of `A R S R` converges in probability to its
+deterministic equivalent. -/
+theorem tendsto_measure_gaussianSamples_ridge_bias {A : ∀ k, Matrix (d k) (d k) ℝ} {a : ℝ}
+    (ha : ∀ k, ‖A k‖ ≤ a) (hs : ∀ k, ‖S[k]‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
+    (hνeq : ∀ k, ν k - lam = ν k * (S[k] * 𝐓[k]).trace / Fintype.card (ι k))
+    (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α))
+    (he : Tendsto (fun k => (Fintype.card (e k) : ℝ) / (Fintype.card (d k) : ℝ) ^ 2) atTop (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => π[k] {z | ε ≤
+      |lam ^ 2 * ((A k * 𝐑[k, z] * S[k] * 𝐑[k, z]).trace / Fintype.card (d k)) -
+        ν k ^ 2 * ((A k * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (d k)) /
+          (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k))|}) atTop (𝓝 0) := by
+  have hmom := moments_gaussianSamples hs
+  have (k : ℕ) : IsProbabilityMeasure ρ[k] := (hmom k).1
+  set v : ℕ → ℝ := fun k => 2 * Fintype.card (e k) * s ^ 2 with hv
+  have hvd : Tendsto (fun k => v k / (Fintype.card (d k) : ℝ) ^ 2) atTop (𝓝 0) :=
+    tendsto_variance_const_div s he
+  have h := LinearRegression.tendsto_integral_abs_ridge_bias_sub (ρ := fun k _ => ρ[k])
+    (S := fun k => S[k]) (A := A) (v := v) (ν := ν) (fun k _ => (hmom k).2.1)
+    (fun k _ => (hmom k).2.2.1) (fun k _ => (hmom k).2.2.2) hs hlam ha hν
+    (fun k => by rw [mul_sub, mul_one, ← mul_div_assoc]; linarith [hνeq k]) hα hn hratio hvd
+  have h' := ENNReal.tendsto_ofReal (tendsto_measureReal_le_abs_of_tendsto_integral_abs
+    (.of_forall fun k => integrable_comp_resolvent (ρ := fun _ : ι k => ρ[k]) hlam
+      (Φ := fun G => lam ^ 2 * ((A k * G * S[k] * G).trace / Fintype.card (d k)) -
+        ν k ^ 2 * ((A k * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (d k)) /
+          (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k))) (by fun_prop)) h hε)
+  rw [ENNReal.ofReal_zero] at h'
+  exact h'.congr fun k => ofReal_measureReal
+
+/-- **The variance of ridge regression** on Gaussian samples with covariance `S = M Mᵀ`: the
+normalised trace of `S R Ŝ R` converges in probability to `Υ / (1 - Υ)`. -/
+theorem tendsto_measure_gaussianSamples_ridge_variance
     (hs : ∀ k, ‖S[k]‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
     (hνeq : ∀ k, ν k - lam = ν k * (S[k] * 𝐓[k]).trace / Fintype.card (ι k))
     (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
@@ -178,25 +210,33 @@ theorem tendsto_measure_gaussianSamples_ridge_bias
     (he : Tendsto (fun k => (Fintype.card (e k) : ℝ) / (Fintype.card (d k) : ℝ) ^ 2) atTop (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun k => π[k] {z | ε ≤
-      |lam ^ 2 * ((𝐑[k, z] * S[k] * 𝐑[k, z]).trace / Fintype.card (d k)) -
-        ν k ^ 2 * ((𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (d k)) /
+      |(S[k] * 𝐑[k, z] * 𝐒[k, z] * 𝐑[k, z]).trace / Fintype.card (ι k) -
+        (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k) /
           (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k))|}) atTop (𝓝 0) := by
   have hmom := moments_gaussianSamples hs
   have (k : ℕ) : IsProbabilityMeasure ρ[k] := (hmom k).1
   set v : ℕ → ℝ := fun k => 2 * Fintype.card (e k) * s ^ 2 with hv
   have hvd : Tendsto (fun k => v k / (Fintype.card (d k) : ℝ) ^ 2) atTop (𝓝 0) :=
     tendsto_variance_const_div s he
-  have h1le (k : ℕ) : ‖(1 : Matrix (d k) (d k) ℝ)‖ ≤ 1 := norm_one.le
-  have h := LinearRegression.tendsto_integral_abs_ridge_bias_sub (ρ := fun k _ => ρ[k])
-    (S := fun k => S[k]) (A := fun _ => 1) (v := v) (ν := ν) (fun k _ => (hmom k).2.1)
-    (fun k _ => (hmom k).2.2.1) (fun k _ => (hmom k).2.2.2) hs hlam h1le hν
-    (fun k => by rw [mul_sub, mul_one, ← mul_div_assoc]; linarith [hνeq k]) hα hn hratio hvd
-  simp only [Matrix.one_mul] at h
-  have h' := ENNReal.tendsto_ofReal (tendsto_measureReal_le_abs_of_tendsto_integral_abs
-    (.of_forall fun k => integrable_comp_resolvent (ρ := fun _ : ι k => ρ[k]) hlam
-      (Φ := fun G => lam ^ 2 * ((G * S[k] * G).trace / Fintype.card (d k)) -
-        ν k ^ 2 * ((𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (d k)) /
-          (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k))) (by fun_prop)) h hε)
+  have h := LinearRegression.tendsto_integral_abs_ridge_variance_sub (ρ := fun k _ => ρ[k])
+    (S := fun k => S[k]) (v := v) (ν := ν) (fun k _ => (hmom k).2.1)
+    (fun k _ => (hmom k).2.2.1) (fun k _ => (hmom k).2.2.2) hs hlam hν
+    (fun k => by rw [mul_sub, mul_one, ← mul_div_assoc]; linarith [hνeq k]) hα hn hratio hvd 1
+  simp only [one_pow, one_mul] at h
+  have hint (k : ℕ) : Integrable (fun z : ι k → d k → ℝ =>
+      (S[k] * 𝐑[k, z] * 𝐒[k, z] * 𝐑[k, z]).trace / Fintype.card (ι k) -
+        (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k) /
+          (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k))) π[k] := by
+    refine (integrable_comp_resolvent (ρ := fun _ : ι k => ρ[k]) hlam
+      (Φ := fun G => (S[k] * G * (1 - lam • G)).trace / Fintype.card (ι k) -
+        (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k) /
+          (1 - (S[k] * 𝐓[k] * S[k] * 𝐓[k]).trace / Fintype.card (ι k)))
+      (by fun_prop)).congr (.of_forall fun z => ?_)
+    have e := sampleCovariance_mul_resolvent z hlam
+    simp only [Matrix.mul_assoc] at e ⊢
+    rw [e]
+  have h' := ENNReal.tendsto_ofReal
+    (tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall hint) h hε)
   rw [ENNReal.ofReal_zero] at h'
   exact h'.congr fun k => ofReal_measureReal
 

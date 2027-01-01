@@ -387,7 +387,7 @@ private theorem eventually_sizes {p n : ℕ → ℕ} {α : ℝ} (hα : 0 < α) (
   simp [← h] at hr
 
 /-- `S_hat G = 1 - λ G` for the sample covariance `S_hat` and its resolvent `G`. -/
-private theorem sampleCovariance_mul_resolvent (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
+theorem sampleCovariance_mul_resolvent (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
     𝐒[z] * 𝐆[z, l] = 1 - l • 𝐆[z, l] := by
   have hu : (𝐒[z] + l • 1) * 𝐆[z, l] = 1 := mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
     (((posSemidef_smul_sum_vecMulVec (by positivity) z).posDef_add_smul_one hl).isUnit))
