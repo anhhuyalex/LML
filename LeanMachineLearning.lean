@@ -312,6 +312,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
+public import LeanMachineLearning.ForMathlib.Analysis.RiemannSumAntitone
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CarreDuChampChainRule

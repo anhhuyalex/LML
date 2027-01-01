@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import LeanMachineLearning.ForMathlib.Analysis.RiemannSumAntitone
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 
 /-!
@@ -26,6 +27,9 @@ The spectrum is `ζ u ^ (-p)` for `u` uniform on `(0, 1]`, the limit of the eige
   `κ / α ^ p → ζ ((π / p) / sin (π / p)) ^ p` as `α → ∞`.
 * `MeasureTheory.tendsto_powerLaw_ridgeParameter_div_one_sub_inv`: `κ / (1 - 1 / α) → ζ (p + 1)`
   as `α → 1`.
+* `MeasureTheory.existsUnique_powerLaw_ridgeParameter_finite`,
+  `MeasureTheory.tendsto_powerLaw_ridgeParameter_finite`: the ridge parameters of the finite spectra
+  `ζ (n / j) ^ p`, `j ≤ n`, exist and converge to that of the limit spectrum.
 -/
 
 public section
@@ -267,5 +271,98 @@ theorem tendsto_powerLaw_ridgeParameter_div_one_sub_inv {p ζ : ℝ} (hp : 0 ≤
     have h4 := (div_le_iff₀ hp1).1 h2.1
     rw [div_le_iff₀ (by positivity)] at h4
     linarith
+
+/-- **The ridge parameter of the finite power law spectrum** `ζ (n / j) ^ p`, `1 ≤ j ≤ n`, exists
+and is unique for `α > 1`. -/
+theorem existsUnique_powerLaw_ridgeParameter_finite {p ζ α : ℝ} (hζ : 0 < ζ) (hα : 1 < α) {n : ℕ}
+    (hn : n ≠ 0) :
+    ∃! κ : ℝ, 0 < κ ∧ (∑ j ∈ Finset.range n,
+      ζ * ((n : ℝ) / (j + 1)) ^ p / (ζ * ((n : ℝ) / (j + 1)) ^ p + κ)) / n = α⁻¹ := by
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  set ξ : Fin n → ℝ := fun j => ζ * ((n : ℝ) / (j + 1)) ^ p with hξ
+  have hpos (j : Fin n) : 0 < ξ j := mul_pos hζ (rpow_pos_of_pos (by positivity) _)
+  have hsupp : ENNReal.ofReal (n / α) < Measure.count (Function.support ξ) := by
+    rw [Function.support_eq_univ fun j => (hpos j).ne', Measure.count_univ,
+      ENat.card_eq_coe_fintype_card, Fintype.card_fin, ENat.toENNReal_coe,
+      ← ENNReal.ofReal_natCast]
+    exact (ENNReal.ofReal_lt_ofReal_iff hn0).2 (div_lt_self hn0 hα)
+  have h := existsUnique_integral_div_add_add_div_eq (μ := Measure.count) (ξ := ξ) (n := n / α)
+    (lam := 0) (ae_of_all _ fun j => (hpos j).le) Integrable.of_finite
+    (div_pos hn0 (one_pos.trans hα)) le_rfl (.inr hsupp)
+  refine (existsUnique_congr fun κ => and_congr_right' ?_).1 h
+  rw [zero_div, add_zero, integral_fintype Integrable.of_finite,
+    Finset.sum_range fun j : ℕ => ζ * ((n : ℝ) / (j + 1)) ^ p /
+      (ζ * ((n : ℝ) / (j + 1)) ^ p + κ), div_eq_iff hn0.ne', inv_mul_eq_div]
+  simp [hξ, Measure.real]
+
+/-- The finite degrees of freedom are within `1 / n` below those of the limit spectrum. -/
+private lemma integral_sub_sum_powerLaw_mem_Icc {p ζ κ : ℝ} (hp : 0 ≤ p) (hζ : 0 < ζ)
+    (hκ : 0 < κ) {n : ℕ} (hn : n ≠ 0) :
+    F[p, κ / ζ] - (∑ j ∈ Finset.range n,
+      ζ * ((n : ℝ) / (j + 1)) ^ p / (ζ * ((n : ℝ) / (j + 1)) ^ p + κ)) / n ∈
+        Icc (0 : ℝ) (1 / n) := by
+  set c := κ / ζ with hcdef
+  have hc : 0 < c := div_pos hκ hζ
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
+  have hanti : AntitoneOn (fun u : ℝ => (1 + c * u ^ p)⁻¹) (Icc 0 1) := fun x hx y hy hxy => by
+    have := mul_nonneg hc.le (rpow_nonneg hx.1 p)
+    exact inv_anti₀ (by positivity) (by gcongr; exact hx.1)
+  have e (j : ℕ) : ζ * ((n : ℝ) / (j + 1)) ^ p / (ζ * ((n : ℝ) / (j + 1)) ^ p + κ) =
+      (1 + c * (((j : ℝ) + 1) / n) ^ p)⁻¹ := by
+    have hq : 0 < (((j : ℝ) + 1) / n) ^ p := rpow_pos_of_pos (by positivity) _
+    rw [← inv_div ((j : ℝ) + 1), inv_rpow (by positivity), hcdef]
+    field_simp
+  have h := hanti.sum_div_mem_Icc_integral hn
+  rw [intervalIntegral.integral_of_le zero_le_one] at h
+  simp only [e]
+  have h1 : (1 + c * (0 : ℝ) ^ p)⁻¹ - (1 + c * (1 : ℝ) ^ p)⁻¹ ≤ 1 :=
+    (sub_le_self _ (by rw [one_rpow]; positivity)).trans
+      (inv_le_one_of_one_le₀ (le_add_of_nonneg_right
+        (mul_nonneg hc.le (rpow_nonneg le_rfl p))))
+  exact ⟨sub_nonneg.2 h.2,
+    (sub_le_comm.1 h.1).trans (div_le_div_of_nonneg_right h1 hn0.le)⟩
+
+/-- **Finite size power law spectra.** The ridge parameters of the spectra `ζ (n / j) ^ p`, `j ≤ n`,
+converge to that of the limit spectrum `ζ u ^ (-p)`. -/
+theorem tendsto_powerLaw_ridgeParameter_finite {p ζ α κ : ℝ} (hp : 0 ≤ p) (hζ : 0 < ζ)
+    (hα : 1 < α) {κn : ℕ → ℝ}
+    (hκn : ∀ᶠ n : ℕ in atTop, 0 < κn n ∧ (∑ j ∈ Finset.range n,
+      ζ * ((n : ℝ) / (j + 1)) ^ p / (ζ * ((n : ℝ) / (j + 1)) ^ p + κn n)) / n = α⁻¹)
+    (hκ : 0 < κ)
+    (hκeq : ∫ u in Ioc (0 : ℝ) 1, ζ * u ^ (-p) / (ζ * u ^ (-p) + κ) = α⁻¹) :
+    Tendsto κn atTop (𝓝 κ) := by
+  have hF : Tendsto (fun n => F[p, κn n / ζ]) atTop (𝓝 α⁻¹) := by
+    have hd : Tendsto (fun n => F[p, κn n / ζ] - α⁻¹) atTop (𝓝 0) := by
+      refine squeeze_zero' ?_ ?_ tendsto_one_div_atTop_nhds_zero_nat
+      all_goals
+        filter_upwards [hκn, eventually_ne_atTop 0] with n hn hn0
+        have h := integral_sub_sum_powerLaw_mem_Icc hp hζ hn.1 hn0
+        rw [hn.2] at h
+      exacts [h.1, h.2]
+    simpa using hd.add_const α⁻¹
+  -- `F` is antitone and takes the value `1 / α` only at `κ / ζ`
+  have hanti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : F[p, b / ζ] ≤ F[p, a / ζ] := by
+    refine setIntegral_mono_on (integrableOn_inv_one_add_mul_rpow hp
+      (div_nonneg (ha.le.trans hab) hζ.le))
+      (integrableOn_inv_one_add_mul_rpow hp (div_nonneg ha.le hζ.le)) measurableSet_Ioc
+      fun u hu => ?_
+    have := mul_nonneg (div_nonneg ha.le hζ.le) (rpow_nonneg hu.1.le p)
+    exact inv_anti₀ (by positivity) (by gcongr; exact rpow_nonneg hu.1.le p)
+  have hκF : F[p, κ / ζ] = α⁻¹ := integral_powerLaw_div (p := p) hζ ▸ hκeq
+  have huniq {b : ℝ} (hb : 0 < b) (h : F[p, b / ζ] = α⁻¹) : b = κ :=
+    (existsUnique_powerLaw_ridgeParameter (p := p) hζ hα).unique
+      ⟨hb, integral_powerLaw_div hζ ▸ h⟩ ⟨hκ, hκeq⟩
+  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
+  · rcases le_or_gt b 0 with h0 | h0
+    · filter_upwards [hκn] with n hn using h0.trans_lt hn.1
+    have h1 : α⁻¹ < F[p, b / ζ] :=
+      (hκF ▸ hanti h0 hb.le).lt_of_ne fun h => hb.ne (huniq h0 h.symm)
+    filter_upwards [hκn, hF.eventually_lt_const h1] with n hn h
+    exact lt_of_not_ge fun hle => h.not_ge (hanti hn.1 hle)
+  · have h0 : 0 < b := hκ.trans hb
+    have h1 : F[p, b / ζ] < α⁻¹ :=
+      (hκF ▸ hanti hκ hb.le).lt_of_ne fun h => hb.ne' (huniq h0 h)
+    filter_upwards [hκn, hF.eventually_const_lt h1] with n hn h
+    exact lt_of_not_ge fun hle => h.not_ge (hanti h0 hle)
 
 end MeasureTheory
