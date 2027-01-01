@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
@@ -233,7 +234,7 @@ theorem tendsto_integral_log_spikeWignerZ (h4 : Integrable (fun x => x ^ 4) μ)
   have hb : ∀ᵐ x ∂μ.map (fun x => max (-L) (min L x)), |x| ≤ L :=
     (ae_map_iff hg.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))).2
       (ae_of_all _ fun x => abs_max_neg_min_left_le hL0 x)
-  have hI := integrable_sq_of_ae_abs_le hb
+  have hI := TauCeti.integrable_pow_of_ae_abs_le hb 2
   have hKL : ∫ x, x ^ 2 ∂μ.map (fun x => max (-L) (min L x)) ≤ K := by
     rw [integral_map hg.aemeasurable (by fun_prop)]
     exact (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) h2

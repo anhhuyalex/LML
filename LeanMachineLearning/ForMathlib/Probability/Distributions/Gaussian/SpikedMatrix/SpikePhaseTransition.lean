@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeReplicaPotential
@@ -73,8 +74,8 @@ theorem tendsto_integral_log_spikeWignerZ_of_ae_abs_le {lam : ℝ} (hlam : 0 ≤
         ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
         ∂Measure.pi (fun _ : Fin (N + 1) => μ)) / ((N + 1 : ℕ) : ℝ))
       atTop (𝓝 (sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)))) := by
-  obtain ⟨m₀, hm₀, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ)
-    (sq_nonneg R) hlam
+  obtain ⟨m₀, hm₀, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy
+    (TauCeti.integrable_pow_of_ae_abs_le hμ 2) (sq_nonneg R) hlam
   set S : ℝ := spikeRSFreeEntropy μ lam m₀
   have hS_eq : sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) = S :=
     IsGreatest.csSup_eq ⟨⟨m₀, hm₀, rfl⟩, fun _ ⟨m, hm, he⟩ => he ▸ hmax hm⟩
@@ -324,7 +325,8 @@ theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
 /-- Continuity of `s ↦ scalarChannelOverlap ℛ s` on `[0, ∞)`. -/
 theorem continuousOn_scalarChannelOverlap_rademacher :
     ContinuousOn (scalarChannelOverlap ℛ) (Ici 0) :=
-  continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
+  continuousOn_scalarChannelOverlap
+    (TauCeti.integrable_pow_of_ae_abs_le ae_abs_le_one_rademacherMeasure 2)
 
 /-- For `c > 0` the mean of `(1 - tanh² (√c (√c x + ω)))²` is below one. -/
 theorem integral_one_sub_tanh_sq_sq_lt_one (q : Measure ℝ) [IsProbabilityMeasure q] {c : ℝ}
@@ -475,7 +477,7 @@ theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < l
   have hlam0 : 0 < lam := by linarith
   obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
   exact pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 1)
-    (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure) hlam0 hpos
+    (TauCeti.integrable_pow_of_ae_abs_le ae_abs_le_one_rademacherMeasure 2) hlam0 hpos
     (fun c hc => h c ⟨hc.1, hc.2.le⟩) ⟨hpos.le, hlt.le⟩ hm.1 hmax
 
 /-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists

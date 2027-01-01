@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
@@ -62,13 +63,6 @@ namespace ProbabilityTheory
 
 variable {μ : Measure ℝ} {lam : ℝ}
 
-/-- A bounded random variable has a second moment. -/
-theorem integrable_sq_of_ae_abs_le [IsFiniteMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) :
-    Integrable (fun x => x ^ 2) μ :=
-  .of_bound (by fun_prop) (R ^ 2) (hμ.mono fun x hx => by
-    rw [Real.norm_eq_abs, abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
-
 /-- A finite measure on the line with a fourth moment has a second moment. -/
 theorem integrable_sq_of_integrable_pow_four [IsFiniteMeasure μ]
     (h4 : Integrable (fun x => x ^ 4) μ) : Integrable (fun x => x ^ 2) μ :=
@@ -79,8 +73,8 @@ theorem integrable_sq_of_integrable_pow_four [IsFiniteMeasure μ]
 /-- The second moment of a probability law on `[-R, R]` is at most `R²`. -/
 theorem integral_sq_le_sq_of_ae_abs_le [IsProbabilityMeasure μ] {R : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) : ∫ x, x ^ 2 ∂μ ≤ R ^ 2 :=
-  (integral_mono_ae (integrable_sq_of_ae_abs_le hμ) (integrable_const (R ^ 2)) (hμ.mono fun x hx =>
-    sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2)).trans_eq (by simp)
+  (integral_mono_ae (TauCeti.integrable_pow_of_ae_abs_le hμ 2) (integrable_const (R ^ 2))
+    (hμ.mono fun x hx => sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2)).trans_eq (by simp)
 
 /-! ### A scalar channel is a separable channel with one feature -/
 

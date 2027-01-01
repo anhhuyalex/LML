@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
@@ -167,7 +168,7 @@ theorem exists_countable_forall_tendsto_sq_overlap_rademacher :
         (fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2)
         (fun p x => ((∑ i, p.1 i * x i) / (N + 1 : ℕ)) ^ 2)) atTop (𝓝 (m₀ ^ 2)) := by
   have h1 := TauCeti.Probability.ae_abs_le_one_rademacherMeasure
-  have h2 := integrable_sq_of_ae_abs_le h1
+  have h2 := TauCeti.integrable_pow_of_ae_abs_le h1 2
   have h4 : Integrable (fun x : ℝ => x ^ 4) TauCeti.Probability.rademacherMeasure :=
     .of_bound (by fun_prop) 1 (h1.mono fun x hx => by
       rw [norm_pow, Real.norm_eq_abs]
