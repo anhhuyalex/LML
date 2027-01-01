@@ -1592,7 +1592,9 @@ To-do (2) above is done: `GaussianFeatureRidgeless.lean` (limits as `λ ↓ 0` o
 both biases, all three regimes of (12.25)) and the model-independent
 `tendsto_of_tendsto_prod_one_sub_mul` (`ForMathlib/Topology/Order/ProductPoleLimit.lean`, any finite
 family of factors over an ordered field). Searched Octo and Tau Ceti, no counterpart. Not covered:
-ties between the sample ratio and another pole; the limit taken jointly with the dimensions.
+the limit taken jointly with the dimensions. Ties are now covered (`tendsto_ridgeless_of_eq`,
+`tendsto_ridgeless_teacherBias_of_eq_one`): the variance diverges; at `α = 1` the teacher bias tends
+to `k / (k + 2)` with `k` the number of layers of the input width.
 Kept concrete: the three factor types `1`, `α`, `c ℓ`, because `σ` treats `α` differently.
 
 ## Teacher on the latent variables; bottlenecks done (2027-01-01)

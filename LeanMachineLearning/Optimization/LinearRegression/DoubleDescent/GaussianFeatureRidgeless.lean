@@ -25,6 +25,9 @@ decides the regime.
 * `LinearRegression.DoubleDescent.exists_ridgeRoot_gaussianFeatures`: the root exists.
 * `LinearRegression.DoubleDescent.tendsto_ridgeless_of_lt`: `α < A`, attained by `1` or a `c ℓ`.
 * `LinearRegression.DoubleDescent.tendsto_ridgeless_of_forall_lt`: `α` is the largest.
+* `LinearRegression.DoubleDescent.tendsto_ridgeless_of_eq`: `α` ties with another largest pole.
+* `LinearRegression.DoubleDescent.tendsto_ridgeless_teacherBias_of_eq_one`: the teacher bias when
+  the tie is at `α = 1`.
 
 ## References
 
@@ -284,6 +287,145 @@ theorem tendsto_ridgeless_of_forall_lt (hc : ∀ ℓ < L, 0 ≤ c ℓ) (hα : 1 
       ring
     rw [hval, hS]
     field_simp
+    ring
+
+/-- At a tie between the sample ratio and another pole, `1 - α σ` decreases to zero. -/
+private lemma tendsto_inv_one_sub_mul_secondTrace (hc : ∀ ℓ < L, 0 ≤ c ℓ) (h1α : 1 ≤ α)
+    (hcα : ∀ ℓ < L, c ℓ ≤ α) (hσ : Tendsto (fun lam => σ[c, L, m lam]) (𝓝[>] 0) (𝓝 α⁻¹))
+    (hm : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ α * m lam < 1) :
+    (∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam - σ[c, L, m lam] ∧
+        α * (m lam - σ[c, L, m lam]) ≤ 1 - α * σ[c, L, m lam]) ∧
+      Tendsto (fun lam => (1 - α * σ[c, L, m lam])⁻¹) (𝓝[>] 0) atTop := by
+  have hα0 : 0 < α := one_pos.trans_le h1α
+  have hw : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam - σ[c, L, m lam] ∧
+      α * (m lam - σ[c, L, m lam]) ≤ 1 - α * σ[c, L, m lam] := by
+    filter_upwards [hm] with lam h
+    have h1 : 0 < 1 - m lam := by
+      linarith [mul_le_mul_of_nonneg_right h1α h.1.le, h.2]
+    refine ⟨?_, by linarith [h.2]⟩
+    rw [sub_sub_cancel]
+    refine inv_pos.2 (add_pos_of_pos_of_nonneg (add_pos (inv_pos.2 h.1) (inv_pos.2 h1))
+      (Finset.sum_nonneg fun ℓ hℓ => ?_))
+    have hℓ' := Finset.mem_range.1 hℓ
+    exact div_nonneg (hc ℓ hℓ') (by
+      linarith [mul_le_mul_of_nonneg_right (hcα ℓ hℓ') h.1.le, h.2])
+  refine ⟨hw, tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)⟩
+  · simpa [hα0.ne'] using (hσ.const_mul α).const_sub 1
+  · exact hw.mono fun lam h => (mul_pos hα0 h.1).trans_le h.2
+
+/-- **The ridgeless limit at a tie** between the sample ratio and another pole: `α ≥ 1` is the
+largest of `1`, `α` and the `c ℓ`, and is also attained by `1` or some `c ℓ`. As `λ ↓ 0` the
+variance diverges and the bias for a signal in feature space tends to `0`. If `α > 1` the bias for a
+teacher on the inputs diverges too. The thesis excludes ties; this is not taken from a source. -/
+theorem tendsto_ridgeless_of_eq (hc : ∀ ℓ < L, 0 ≤ c ℓ) (h1α : 1 ≤ α) (hcα : ∀ ℓ < L, c ℓ ≤ α)
+    (hpole : α = 1 ∨ ∃ ℓ < L, c ℓ = α)
+    (hm : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ α * m lam < 1 ∧
+      lam * m lam = (1 - α * m lam) * (1 - m lam) *
+        ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam)) :
+    Tendsto (fun lam => α * σ[c, L, m lam] / (1 - α * σ[c, L, m lam])) (𝓝[>] 0) atTop ∧
+      Tendsto (fun lam => lam / (1 - α * m lam) * (m lam - σ[c, L, m lam]) /
+        (1 - α * σ[c, L, m lam])) (𝓝[>] 0) (𝓝 0) ∧
+      (1 < α → Tendsto (fun lam => (1 - 2 * m lam + σ[c, L, m lam]) /
+        (1 - α * σ[c, L, m lam])) (𝓝[>] 0) atTop) := by
+  have hα0 : 0 < α := one_pos.trans_le h1α
+  have hmα := tendsto_ridgeRoot hc hα0.le h1α le_rfl hcα hm
+  have hm' : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ α * m lam < 1 :=
+    hm.mono fun _ h => ⟨h.1, h.2.1⟩
+  have hσ := tendsto_secondTrace_of_pole hc h1α hcα hpole hmα hm'
+  obtain ⟨hw, htop⟩ := tendsto_inv_one_sub_mul_secondTrace hc h1α hcα hσ hm'
+  refine ⟨?_, ?_, fun hα => ?_⟩
+  · have h := (hσ.const_mul α).pos_mul_atTop (by simp [hα0.ne']) htop
+    simpa only [div_eq_mul_inv] using h
+  · have hzero : (1 - α⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * α⁻¹) = 0 := by
+      rcases hpole with rfl | ⟨j, hj, hjα⟩
+      · simp
+      · refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (Finset.mem_range.2 hj) ?_)
+        rw [hjα, mul_inv_cancel₀ hα0.ne', sub_self]
+    have hν : Tendsto (fun lam => (1 - m lam) * (∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam)) / m lam)
+        (𝓝[>] 0) (𝓝 0) := by
+      have h := ((hmα.const_sub 1).mul (tendsto_finsetProd (Finset.range L) fun ℓ _ =>
+        (hmα.const_mul (c ℓ)).const_sub 1)).div hmα (inv_ne_zero hα0.ne')
+      rwa [hzero, zero_div] at h
+    have hbdd : IsBoundedUnder (· ≤ ·) (𝓝[>] (0 : ℝ)) (norm ∘ fun lam =>
+        (m lam - σ[c, L, m lam]) / (1 - α * σ[c, L, m lam])) := by
+      refine isBoundedUnder_of_eventually_le (a := α⁻¹) (hw.mono fun lam h => ?_)
+      have hd := (mul_pos hα0 h.1).trans_le h.2
+      rw [Function.comp_apply, Real.norm_of_nonneg (div_nonneg h.1.le hd.le), div_le_iff₀ hd,
+        inv_mul_eq_div, le_div_iff₀' hα0]
+      exact h.2
+    refine (hν.zero_mul_isBoundedUnder_le hbdd).congr' (hm.mono fun lam h => ?_)
+    have h1 : 1 - α * m lam ≠ 0 := (sub_pos.2 h.2.1).ne'
+    have h2 : (1 - m lam) * (∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam)) / m lam =
+        lam / (1 - α * m lam) := by
+      rw [div_eq_div_iff h.1.ne' h1]
+      linear_combination -h.2.2
+    rw [h2]
+    exact (mul_div_assoc _ _ _).symm
+  · have hnum : Tendsto (fun lam => 1 - 2 * m lam + σ[c, L, m lam]) (𝓝[>] 0) (𝓝 (1 - α⁻¹)) := by
+      convert (tendsto_const_nhds.sub (hmα.const_mul 2)).add hσ using 2
+      ring
+    have h := hnum.pos_mul_atTop (sub_pos.2 (inv_lt_one_of_one_lt₀ hα)) htop
+    simpa only [div_eq_mul_inv] using h
+
+/-- The limit of `(1 - m) / (m - σ)` when `m ↑ 1`: one more than the number of `c ℓ = 1`. -/
+private lemma tendsto_one_sub_mul_trace_sum
+    (hmA : Tendsto m (𝓝[>] 0) (𝓝 1)) (hm : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ m lam < 1) :
+    Tendsto (fun lam => (1 - m lam) * ((m lam)⁻¹ + (1 - m lam)⁻¹ +
+        ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m lam))) (𝓝[>] 0)
+      (𝓝 (1 + ((Finset.range L).filter fun ℓ => c ℓ = 1).card)) := by
+  have hsum : Tendsto (fun lam => ∑ ℓ ∈ Finset.range L,
+      (1 - m lam) * (c ℓ / (1 - c ℓ * m lam))) (𝓝[>] 0)
+      (𝓝 (∑ ℓ ∈ Finset.range L, if c ℓ = 1 then 1 else 0)) := by
+    refine tendsto_finsetSum _ fun ℓ hℓ => ?_
+    split_ifs with h
+    · refine tendsto_const_nhds.congr' (hm.mono fun lam h' => ?_)
+      dsimp only
+      rw [h, one_mul, mul_one_div_cancel (sub_pos.2 h'.2).ne']
+    · have hd : 1 - c ℓ * 1 ≠ 0 := by
+        rw [mul_one]
+        exact sub_ne_zero.2 (Ne.symm h)
+      have h' := (hmA.const_sub 1).mul
+        ((tendsto_const_nhds (x := c ℓ)).div ((hmA.const_mul (c ℓ)).const_sub 1) hd)
+      rwa [sub_self, zero_mul] at h'
+  have h1 := ((hmA.const_sub 1).mul (hmA.inv₀ one_ne_zero)).add_const 1
+  rw [sub_self, zero_mul, zero_add] at h1
+  rw [Finset.sum_boole] at hsum
+  refine (h1.add hsum).congr' (hm.mono fun lam h => ?_)
+  dsimp only
+  rw [mul_add, mul_add, mul_inv_cancel₀ (sub_pos.2 h.2).ne', Finset.mul_sum]
+
+/-- **The teacher bias at the triple tie** `α = 1`, with `c ℓ ≤ 1`: it tends to `k / (k + 2)`, where
+`k` is the number of layers with `c ℓ = 1`. The thesis excludes ties; this is not taken from a
+source. -/
+theorem tendsto_ridgeless_teacherBias_of_eq_one (hc : ∀ ℓ < L, 0 ≤ c ℓ) (hc1 : ∀ ℓ < L, c ℓ ≤ 1)
+    (hm : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ m lam < 1 ∧
+      lam * m lam = (1 - m lam) * (1 - m lam) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m lam)) :
+    Tendsto (fun lam => (1 - 2 * m lam + σ[c, L, m lam]) / (1 - σ[c, L, m lam])) (𝓝[>] 0)
+      (𝓝 (((Finset.range L).filter fun ℓ => c ℓ = 1).card /
+        (((Finset.range L).filter fun ℓ => c ℓ = 1).card + 2))) := by
+  set k : ℝ := (((Finset.range L).filter fun ℓ => c ℓ = 1).card : ℝ) with hk
+  have hk0 : 0 ≤ k := hk ▸ Nat.cast_nonneg _
+  have hmA : Tendsto m (𝓝[>] 0) (𝓝 1) := by
+    have h := tendsto_ridgeRoot (α := 1) (A := 1) hc zero_le_one le_rfl le_rfl hc1
+      (hm.mono fun lam h => ⟨h.1, by rw [one_mul]; exact h.2.1, by rw [one_mul]; exact h.2.2⟩)
+    rwa [inv_one] at h
+  have hm' : ∀ᶠ lam in 𝓝[>] (0 : ℝ), 0 < m lam ∧ m lam < 1 := hm.mono fun _ h => ⟨h.1, h.2.1⟩
+  have hk1 : 1 + k ≠ 0 := by positivity
+  have hr := (tendsto_one_sub_mul_trace_sum hmA hm').inv₀ hk1
+  have hlim : (1 - (1 + k)⁻¹) / (1 + (1 + k)⁻¹) = k / (k + 2) := by
+    have : k + 2 ≠ 0 := by positivity
+    have : 1 + k + 1 ≠ 0 := by positivity
+    field_simp
+    ring
+  rw [← hlim]
+  refine ((hr.const_sub 1).div (hr.const_add 1) (by positivity)).congr' (hm'.mono fun lam h => ?_)
+  have h1 : 1 - m lam ≠ 0 := (sub_pos.2 h.2).ne'
+  simp only [Pi.div_apply, mul_inv]
+  rw [← mul_div_mul_left _ _ h1]
+  congr 1
+  · rw [mul_sub, mul_one, mul_inv_cancel_left₀ h1]
+    ring
+  · rw [mul_add, mul_one, mul_inv_cancel_left₀ h1]
     ring
 
 end LinearRegression.DoubleDescent
