@@ -14,6 +14,7 @@ import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTan
 import Mathlib.Order.Monotone.Extension
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # The first-order condition for the Parisi measure
@@ -270,7 +271,8 @@ theorem tendsto_parisiFunctionalOfLaw_sub_div (μ ν : Measure (Icc (0 : ℝ) 1)
           ∫ x, parisiPotential f Cz Cy μ x ∂μ) / 2)) := by
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) :
       IsProbabilityMeasure (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • ν) :=
-    isProbabilityMeasure_mixture (Ioo_subset_Icc_self he)
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      he.1.le he.2.le _ _
   have hcz := measurable_variance hzm
   have hμ := (isMonotonePath_quantile μ).comp_monotoneOn hzm hz0
   have h := hμ.tendsto_monotonePathRecursion_sub_div
@@ -310,7 +312,8 @@ theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
       parisiFunctionalOfLaw f Cz Cy μ) / e| ≤ M + D ^ 2 * Cz 1 := by
   set μe := ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ'
   have he' := Ioo_subset_Icc_self he
-  have : IsProbabilityMeasure μe := isProbabilityMeasure_mixture he'
+  have : IsProbabilityMeasure μe := 
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul he'.1 he'.2 _ _
   have hi (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :=
     integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ₁ μ₂
   have hb (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :

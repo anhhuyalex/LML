@@ -86,6 +86,16 @@ theorem abs_max_min_sub_max_min_le (c₁ c₂ x y : α) :
   refine (abs_max_sub_max_le_abs _ _ _).trans ?_
   simpa using abs_min_sub_min_le_max x c₁ y c₁
 
+/-- The map `x ↦ max (min x c₁) c₂` is monotone and `1`-Lipschitz, so it does not increase the
+positive part of a difference. -/
+theorem max_max_min_sub_max_min_zero_le (c₁ c₂ x y : α) :
+    max (max (min x c₁) c₂ - max (min y c₁) c₂) 0 ≤ max (x - y) 0 := by
+  refine max_le ?_ (le_max_right _ _)
+  rcases le_total x y with h | h
+  · exact (sub_nonpos.2 (max_le_max_right c₂ (min_le_min_right c₁ h))).trans (le_max_right _ _)
+  · refine ((le_abs_self _).trans (abs_max_min_sub_max_min_le c₁ c₂ x y)).trans ?_
+    exact (abs_of_nonneg (sub_nonneg.2 h)).trans_le (le_max_left _ _)
+
 /-- **The error of truncation at a high level.** Truncating `a` at the level `k > 0` changes it by
 at most `a² / k`. -/
 theorem abs_min_sub_le_sq_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]

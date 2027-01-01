@@ -108,16 +108,9 @@ private theorem integral_log_sum_exp_multivariateGaussian_smul_one {ι : Type*} 
   have h0 (i : ι) : ∫ g, |x| * √c * g i ∂(Measure.pi fun _ : ι => gaussianReal 0 1) = 0 := by
     rw [integral_const_mul, integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
       (f := fun y => y) (by fun_prop), integral_id_gaussianReal, mul_zero]
-  have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
-    (X := fun i (g : ι → ℝ) => |x| * √c * g i)
-    (Y := fun i (ω : EuclideanSpace ℝ ι) => ω i)
-    (hasGaussianLaw_const_mul (|x| * √c)).1
-    (hasGaussianLaw_ofLp_multivariateGaussian ((x ^ 2 * c) • (1 : Matrix ι ι ℝ))) h0
-    (fun i => TauCeti.Probability.integral_eval_multivariateGaussian 0 _ i) (fun i j => ?_) 0
-  · simp only [Pi.zero_apply, add_zero] at h
-    exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
-  rw [integral_mul_eval_multivariateGaussian hS, integral_const_mul_eval_mul_const_mul_eval hc,
-    sq_abs, Matrix.smul_apply, smul_eq_mul, sub_self, abs_zero]
+  refine integral_log_sum_exp_multivariateGaussian_eq hS (X := fun i (g : ι → ℝ) => |x| * √c * g i)
+    (hasGaussianLaw_const_mul (|x| * √c)).1 h0 fun i j => ?_
+  rw [integral_const_mul_eval_mul_const_mul_eval hc, sq_abs, Matrix.smul_apply, smul_eq_mul]
 
 /-- A participation ratio is at most `card ι`, hence integrable. -/
 private theorem integrable_sum_sq_gibbs {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]

@@ -23,6 +23,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # Mixed `p`-spin models with a field: instability of the replica-symmetric value
@@ -169,7 +170,8 @@ theorem exists_integral_parisiFunctionalOfLaw_log_cosh_lt (hν : Integrable (fun
   obtain ⟨e, he, he0, he1⟩ := (hv.and (Ioo_mem_nhdsGT zero_lt_one)).exists
   have : IsProbabilityMeasure (ENNReal.ofReal (1 - e) • Measure.dirac (⟨q, hqm⟩ : Icc (0 : ℝ) 1) +
       ENNReal.ofReal e • Measure.dirac v) :=
-    isProbabilityMeasure_mixture ⟨he0.le, he1.le⟩
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      he0.le he1.le _ _
   exact ⟨⟨_, this⟩, he.trans_eq
     (integral_parisiFunctionalOfLaw_log_cosh_dirac hν hzm hz0 hCy ⟨q, hqm⟩)⟩
 

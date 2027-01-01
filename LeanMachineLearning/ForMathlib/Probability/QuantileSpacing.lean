@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverag
 import LeanMachineLearning.ForMathlib.Probability.MartingaleLogSobolev
 import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
+import LeanMachineLearning.ForMathlib.Probability.QuantileLevels
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
@@ -179,26 +180,15 @@ private theorem le_variance_max_min {f : (∀ i, T i) → ℝ} {a b q : ℝ} (ha
     (hq0 : 0 ≤ q) (hq : q ≤ 1 / 2) (ha : (Measure.pi π).real {x | a < f x} ≤ q)
     (hb : q / 2 ≤ (Measure.pi π).real {x | b ≤ f x}) :
     q * (b - a) ^ 2 / 4 ≤ Var[fun x ↦ max (min (f x) b) a; Measure.pi π] := by
-  set g : (∀ i, T i) → ℝ := fun x ↦ max (min (f x) b) a with hg
-  have h1 := measureReal_mul_measureReal_mul_sq_sub_le (μ := Measure.pi π) (X := g) .of_discrete hab
-  have hga : {x | g x ≤ a} = {x | a < f x}ᶜ := by
-    ext x
-    simp [hg, hab.not_ge]
-  have hgb : {x | b ≤ g x} = {x | b ≤ f x} := by
-    ext x
-    simp [hg, hab.not_ge]
-  have hsum : (Measure.pi π).real {x | a < f x}ᶜ + (Measure.pi π).real {x | b ≤ f x} ≤ 1 := by
-    rw [probReal_compl_eq_one_sub .of_discrete]
-    linarith [measureReal_mono (μ := Measure.pi π)
-      (show {x | b ≤ f x} ⊆ {x | a < f x} from fun x hx ↦ hab.trans_le hx)]
-  have hc : 1 / 2 ≤ (Measure.pi π).real {x | a < f x}ᶜ := by
-    rw [probReal_compl_eq_one_sub .of_discrete]
+  have hc : 1 / 2 ≤ (Measure.pi π).real {x | f x ≤ a} := by
+    have h : {x | f x ≤ a} = {x | a < f x}ᶜ := by
+      ext x
+      simp
+    rw [h, probReal_compl_eq_one_sub .of_discrete]
     linarith
-  rw [hga, hgb] at h1
   calc q * (b - a) ^ 2 / 4 = 1 / 2 * (q / 2) * (b - a) ^ 2 := by ring
     _ ≤ _ := by gcongr
-    _ ≤ _ := h1
-    _ ≤ _ := mul_le_of_le_one_left (variance_nonneg _ _) hsum
+    _ ≤ _ := measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min .of_discrete hab
 
 /-- **Two upper levels of a function of independent variables are close** (Boucheron, Lugosi and
 Massart, derivation of Theorem 9.8, there for independent signs). Let every factor satisfy the
@@ -225,17 +215,12 @@ theorem mul_sq_sub_mul_log_inv_le {α : ℝ} (hα : α ≤ 1 / 2)
       hL).trans (by positivity)
   -- the function `f` cut off at the levels `a` and `b`
   set g : (∀ i, T i) → ℝ := fun x ↦ max (min (f x) b) a
-  have hdrop (x y) : max (g x - g y) 0 ≤ max (f x - f y) 0 := by
-    refine max_le ?_ (le_max_right _ _)
-    rcases le_total (f x) (f y) with hxy | hxy
-    · exact (sub_nonpos.2 (max_le_max_right a (min_le_min_right b hxy))).trans (le_max_right _ _)
-    · refine ((le_abs_self _).trans (abs_max_min_sub_max_min_le b a (f x) (f y))).trans ?_
-      exact (abs_of_nonneg (sub_nonneg.2 hxy)).trans_le (le_max_left _ _)
   have hgS : ∀ x ∉ {x | a < f x}, ∀ i t, g x ≤ g (update x i t) := fun x hx i t ↦
     (max_le ((min_le_left _ _).trans (not_lt.1 hx)) le_rfl).trans (le_max_right _ _)
   have hgv : ∀ x ∈ {x | a < f x}, ∑ i, ∫ t, max (g x - g (update x i t)) 0 ^ 2 ∂π i ≤ v :=
     fun x hx ↦ (sum_le_sum fun i _ ↦ integral_mono Integrable.of_finite Integrable.of_finite
-      fun t ↦ pow_le_pow_left₀ (le_max_right _ _) (hdrop _ _) 2).trans (hv x hx)
+      fun t ↦ pow_le_pow_left₀ (le_max_right _ _)
+        (max_max_min_sub_max_min_zero_le b a _ _) 2).trans (hv x hx)
   have hP : 0 < (Measure.pi π).real {x | a < f x} :=
     hbP.trans_le (measureReal_mono fun x hx ↦ hab.trans_le hx)
   have hV := le_variance_max_min π hab hq0.le hq ha hb
@@ -257,30 +242,17 @@ theorem quantile_sub_quantile_le_sqrt {α : ℝ} (hα0 : 0 < α) (hα : α ≤ 1
     ((Measure.pi π).map f).quantile (1 - q / 2) - ((Measure.pi π).map f).quantile (1 - q) ≤
       √(8 * v / (α * log q⁻¹)) := by
   have hf : Measurable f := .of_discrete
-  have : IsProbabilityMeasure ((Measure.pi π).map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
   set a := ((Measure.pi π).map f).quantile (1 - q)
   set b := ((Measure.pi π).map f).quantile (1 - q / 2)
   rcases le_or_gt b a with hba | hab
   · exact (sub_nonpos.2 hba).trans (Real.sqrt_nonneg _)
   have hL : 0 < log q⁻¹ := Real.log_pos ((one_lt_inv₀ hq0).2 (by linarith))
   refine Real.le_sqrt_of_sq_le ((le_div_iff₀ (by positivity)).2 ?_)
-  have ha : (Measure.pi π).real {x | a < f x} ≤ q := by
-    have h1 := ((Measure.pi π).map f).le_cdf_quantile (t := 1 - q) (by linarith)
-    rw [cdf_eq_real, map_measureReal_apply hf measurableSet_Iic] at h1
-    have h2 : {x | a < f x} = (f ⁻¹' Set.Iic a)ᶜ := by
-      ext x
-      simp
-    rw [h2, probReal_compl_eq_one_sub .of_discrete]
-    linarith
-  have hb : q / 2 ≤ (Measure.pi π).real {x | b ≤ f x} := by
-    have h1 := ((Measure.pi π).map f).measureReal_Iio_quantile_le (t := 1 - q / 2) (by linarith)
-    rw [map_measureReal_apply hf measurableSet_Iio] at h1
-    have h2 : {x | b ≤ f x} = (f ⁻¹' Set.Iio b)ᶜ := by
-      ext x
-      simp
-    rw [h2, probReal_compl_eq_one_sub .of_discrete]
-    linarith
+  have ha : (Measure.pi π).real {x | a < f x} ≤ q :=
+    (measureReal_quantile_map_lt_le hf.aemeasurable (by linarith)).trans_eq (sub_sub_cancel _ _)
+  have hb : q / 2 ≤ (Measure.pi π).real {x | b ≤ f x} :=
+    (sub_sub_cancel _ _).symm.trans_le
+      (one_sub_le_measureReal_quantile_map_le hf.aemeasurable (by linarith))
   linarith [mul_sq_sub_mul_log_inv_le π hα h hab hv hq0 hq ha hb]
 
 omit [∀ i, MeasurableSpace (T i)] [∀ i, MeasurableSingletonClass (T i)] [∀ i, Finite (T i)] in
@@ -303,9 +275,7 @@ theorem quantile_sub_quantile_two_pow_le_sqrt (π : ι → Measure Bool)
       (π i).twoPointConstant_mul_entropy_sq_le_variance g
   have hdrop (x) (i) : ∫ t, max (f x - f (update x i t)) 0 ^ 2 ∂π i =
       max (f x - f (update x i (!x i))) 0 ^ 2 / 2 := by
-    have hx := update_eq_self i x
-    rw [integral_fintype Integrable.of_finite, Fintype.sum_bool, hπ, hπ']
-    cases hxi : x i <;> rw [hxi] at hx <;> simp [hx] <;> ring
+    simp [integral_update_bool_eq_half_add (hπ i) (fun y ↦ max (f x - f y) 0 ^ 2)]
   have hk0 : (0 : ℝ) < k := mod_cast Nat.pos_of_ne_zero hk
   have hq : ((2 : ℝ) ^ k)⁻¹ ≤ 1 / 2 := by
     rw [one_div]

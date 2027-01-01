@@ -19,7 +19,9 @@ Mathlib's `eLpNorm_add_le` does not apply directly.
 * `le_sq_sum_sqrt_of_forall_pos`: the optimisation over the weights `w` of a bound `∑ i, A i / w i`;
 * `le_sq_sqrt_add_sqrt_of_forall_pos`: the optimisation over `θ`, the case of two terms;
 * `le_sqrt_of_forall_pos_le_half_mul_add_inv`: the same for `x ≤ (θ A + θ⁻¹) / 2`, the
-  Cauchy–Schwarz bound `E|f| ≤ (E f²)^{1/2}` of a probability measure.
+  Cauchy–Schwarz bound `E|f| ≤ (E f²)^{1/2}` of a probability measure;
+* `sq_div_le_one_add_sub_sqrt`: the second-order term of `√(1 + 2 u)`, from the bound
+  `√(1 + 2 u) ≤ 1 + u`.
 -/
 
 @[expose] public section
@@ -90,3 +92,14 @@ theorem le_sqrt_of_forall_pos_le_half_mul_add_inv {x A : ℝ} (hA : 0 ≤ A)
       nlinarith [this]
     rw [e1, inv_inv] at this
     linarith
+
+/-- The function `1 + u - √(1 + 2 u)`, whose inverse is `t ↦ t + √(2 t)`, is at least
+`u² / (2 (1 + u))` (Boucheron, Lugosi and Massart, *Concentration Inequalities*, Oxford University
+Press (2013), Exercise 2.8). -/
+theorem sq_div_le_one_add_sub_sqrt {u : ℝ} (hu : -(1 / 2) ≤ u) :
+    u ^ 2 / (2 * (1 + u)) ≤ 1 + u - √(1 + 2 * u) := by
+  have h1 : 0 < 1 + u := by linarith
+  have h2 : 0 ≤ 1 + 2 * u := by linarith
+  have h3 : √(1 + 2 * u) ≤ 1 + u := Real.sqrt_le_iff.2 ⟨h1.le, by linarith [sq_nonneg u]⟩
+  rw [div_le_iff₀ (by positivity)]
+  linarith [mul_nonneg (sub_nonneg.2 h3) (sub_nonneg.2 h3), Real.mul_self_sqrt h2]

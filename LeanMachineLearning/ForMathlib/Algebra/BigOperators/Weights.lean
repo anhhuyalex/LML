@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Tactic.Ring
 public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -29,6 +30,7 @@ identities in the weakest ring class their proofs need.
 ## Main declarations
 
 * `Weights.sq_sum_mul_le_sum_mul_sq`: Jensen, `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²`.
+* `Weights.inv_card_le_sum_sq`: the sum of the squares of `n` weights is at least `1 / n`.
 * `Weights.sum_mul_pos`: an average of positive numbers is positive.
 * `Weights.sq_sum_mul_eq`: `(∑ₐ wₐ fₐ)² = ∑ₐ ∑ᵦ wₐ wᵦ fₐ fᵦ`.
 * `Weights.sum_sum_mul_centered`: two replicas of a centred function average to zero.
@@ -53,6 +55,17 @@ variable {α : Type*} [Fintype α]
 section LinearOrderedCommRing
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- The sum of the squares of `n` numbers with the sum `1` is at least `1 / n`. -/
+theorem inv_card_le_sum_sq {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {w : α → K} (hw1 : ∑ a, w a = 1) : (Fintype.card α : K)⁻¹ ≤ ∑ a, w a ^ 2 := by
+  have h := sq_sum_le_card_mul_sum_sq (s := univ) (f := w)
+  rw [hw1, one_pow, card_univ] at h
+  have hN : (0 : K) < Fintype.card α := by
+    refine lt_of_le_of_ne (Nat.cast_nonneg _) fun h0 => ?_
+    rw [← h0, zero_mul] at h
+    exact h.not_gt zero_lt_one
+  exact (inv_le_iff_one_le_mul₀' hN).2 h
 
 /-- A weighted average of positive numbers is positive: if `w ≥ 0` and `∑ w = 1` on a finite set
 `t`, and `f > 0` on `t`, then `∑_{a ∈ t} wₐ fₐ > 0`. -/

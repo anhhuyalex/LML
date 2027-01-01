@@ -15,6 +15,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 
@@ -39,6 +41,8 @@ of the overlap.
   `δ`.
 * `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance`: if the covariances differ by at
   most `δ`, the free energies differ by at most `δ`.
+* `ProbabilityTheory.integral_log_sum_exp_multivariateGaussian_eq`: the free energy is determined by
+  the covariance.
 * `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance_of_bias`: the same for two biases
   that differ by at most `ε`, with the bound `δ + ε`.
 * `ProbabilityTheory.abs_integral_log_sum_exp_replicas_sub_le_of_covariance_of_bias`: the same for
@@ -199,6 +203,20 @@ theorem abs_integral_log_sum_exp_sub_le_of_covariance
   have h2 := integral_log_sum_exp_sub_le_half_of_covariance (δ := 2 * δ) hY hX hY0 hX0
     (fun a b => by linarith [abs_le.1 (hδ a a), abs_le.1 (hδ a b)]) h
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **The free energy of a centered Gaussian field is determined by the covariance:** it is the free
+energy of the coordinates of the Gaussian vector with the same covariance matrix. -/
+theorem integral_log_sum_exp_multivariateGaussian_eq [DecidableEq α] {M : Matrix α α ℝ}
+    (hM : M.PosSemidef) (hX : HasGaussianLaw (fun ω a => X a ω) P₁)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hXM : ∀ a b, ∫ ω, X a ω * X b ω ∂P₁ = M a b) :
+    ∫ ω, Real.log (∑ a, Real.exp (ω a)) ∂multivariateGaussian 0 M =
+      ∫ ω, Real.log (∑ a, Real.exp (X a ω)) ∂P₁ := by
+  have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
+    (Y := fun a (ω : EuclideanSpace ℝ α) => ω a) hX (hasGaussianLaw_ofLp_multivariateGaussian M)
+    hX0 (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun a b => by
+      rw [hXM, integral_mul_eval_multivariateGaussian hM, sub_self, abs_zero]) fun _ => 0
+  simp only [add_zero] at h
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
 
 /-- **The free energy of a Gaussian field is Lipschitz in the covariance and in the bias.** If the
 covariances of `X` and `Y` differ by at most `δ` and the biases `h` and `h'` by at most `ε`, then

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
 import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
 
@@ -28,11 +29,16 @@ The theorem holds for all families and all `p ∈ [0, 1]`, with constants indepe
 * `ProbabilityTheory.exists_setBernoulli_real_symmDiff_lt`: approximation up to an error `δ` by a
   family that depends on at most `exp (2 A / δ) + 1` points.
 
+* `ProbabilityTheory.exists_integral_indicator_sub_sq_mul_max_log_le`: approximation in mean square
+  by a real function of the points with an influence of at least `ε`.
+
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Problem 8.13.
 * E. Friedgut, *Boolean functions with low average sensitivity depend on few coordinates*,
   Combinatorica 18 (1998), 27–35.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 9.7.
 -/
 
 public section
@@ -95,6 +101,89 @@ theorem exists_setBernoulli_real_symmDiff_mul_log_le (u : Finset ι) (S : Set (S
   linear_combination 2 * mul_le_mul_of_nonneg_right hpα
     (sum_nonneg fun i (_ : i ∈ u) =>
       measureReal_nonneg (μ := setBer((u : Set ι), p)) (s := pivotalSet S i))
+
+/-- The mean square distance between the indicator of a family `S` and a function of the points of
+`J`, as an integral over the cube. -/
+private theorem integral_indicator_sub_inter_sq_eq {u : Finset ι} (p : I) (S : Set (Set ι))
+    [DecidableEq u] (J : Finset u) [∀ (s : Set ι) (j : u), Decidable ((j : ι) ∈ s)]
+    {π : u → Measure Bool} {f : (u → Bool) → ℝ}
+    (hf : ∀ q, f q = S.indicator 1 (Subtype.val '' {j | q j = true}))
+    (hπ : π = fun _ => Ber(true, false, p)) :
+    ∫ s, (S.indicator 1 s - ∫ y, f (Jᶜ.piecewise y fun j : u => decide ((j : ι) ∈
+      s ∩ (J.map (Function.Embedding.subtype _) : Finset ι))) ∂Measure.pi π) ^ 2
+        ∂setBer((u : Set ι), p) =
+      ∫ q, (f q - ∫ y, f (Jᶜ.piecewise y q) ∂Measure.pi π) ^ 2 ∂Measure.pi π := by
+  rw [integral_setBernoulli, hπ]
+  refine integral_congr_ae (.of_forall fun q => ?_)
+  have h (s : Set ι) (hs : s = Subtype.val '' {j | q j = true} ∩
+      (J.map (Function.Embedding.subtype _) : Finset ι)) (y : u → Bool) :
+      Jᶜ.piecewise y (fun j : u => decide ((j : ι) ∈ s)) = Jᶜ.piecewise y q := by
+    funext j
+    by_cases hj : j ∈ J <;> simp [hj, hs]
+  simp only [h _ rfl, hf q]
+
+/-- **Approximation by a real function of few points** (Boucheron, Lugosi and Massart, Theorem 9.7,
+for `p = 1 / 2`): let `A` be the sum of the influences of a family `S` and let `ε > 0`. There are a
+set `J` of at most `A / ε` points and a function `g` such that the mean square distance between the
+indicator of `S` and `g (s ∩ J)` is at most `A / max 1 (log (1 / (8 (p (1 - p))² ε)))`. For
+`p = 1 / 2` the logarithm is `log (2 / ε)`. -/
+theorem exists_integral_indicator_sub_sq_mul_max_log_le (u : Finset ι) (S : Set (Set ι)) (p : I)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ J ⊆ u, #J * ε ≤ ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ∧
+      ∃ g : Set ι → ℝ,
+        (∫ s, (S.indicator 1 s - g (s ∩ J)) ^ 2 ∂setBer((u : Set ι), p)) *
+          max 1 (Real.log (1 / (8 * (p * (1 - p)) ^ 2 * ε))) ≤
+            ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) := by
+  classical
+  set π : u → Measure Bool := fun _ => Ber(true, false, p)
+  set A : Set (u → Bool) := {q | Subtype.val '' {j | q j = true} ∈ S} with hA
+  set w : ι → ℝ := fun i => setBer((u : Set ι), p).real (pivotalSet S i) with hw
+  have hsum0 : 0 ≤ ∑ i ∈ u, w i := sum_nonneg fun i _ => measureReal_nonneg
+  set J : Finset u := {i | ε ≤ w i} with hJ
+  set f : (u → Bool) → ℝ := A.indicator fun _ => 1 with hf
+  refine ⟨J.map (Function.Embedding.subtype _), fun i hi => ?_, ?_,
+    fun s => ∫ y, f (Jᶜ.piecewise y fun j : u => decide ((j : ι) ∈ s)) ∂Measure.pi π, ?_⟩
+  · obtain ⟨j, -, rfl⟩ := Finset.mem_map.1 hi
+    exact j.property
+  · rw [card_map, ← nsmul_eq_mul, ← sum_coe_sort u w]
+    exact (card_nsmul_le_sum _ _ _ fun i hi => (mem_filter.1 hi).2).trans
+      (sum_le_univ_sum_of_nonneg fun i => measureReal_nonneg)
+  -- the distance as an integral over the cube
+  suffices h : (∫ q, (f q - ∫ y, f (Jᶜ.piecewise y q) ∂Measure.pi π) ^ 2 ∂Measure.pi π) *
+      max 1 (Real.log (1 / (8 * (p * (1 - p)) ^ 2 * ε))) ≤ ∑ i ∈ u, w i by
+    exact le_of_eq_of_le (congrArg (· * _) (integral_indicator_sub_inter_sq_eq p S J
+      (fun _ => rfl) rfl)) h
+  have hv : ∑ i, ∫ q, Var[fun t => f (Function.update q i t); π i] ∂Measure.pi π =
+      p * (1 - p) * ∑ i ∈ u, w i := by
+    simp only [π, hf, hA, integral_variance_indicator_update]
+    rw [← mul_sum, sum_coe_sort u w]
+  have hV0 : 0 ≤ ∫ q, (f q - ∫ y, f (Jᶜ.piecewise y q) ∂Measure.pi π) ^ 2 ∂Measure.pi π :=
+    integral_nonneg fun q => sq_nonneg _
+  have hP : ∫ q, (f q - ∫ y, f (Jᶜ.piecewise y q) ∂Measure.pi π) ^ 2 ∂Measure.pi π ≤
+      p * (1 - p) * ∑ i ∈ u, w i := by
+    refine (integral_sub_integral_piecewise_sq_le_sum π Jᶜ f).trans (hv.symm ▸ ?_)
+    simp only [integral_sub_coordAverage_sq]
+    exact sum_le_univ_sum_of_nonneg fun i => integral_nonneg fun q => variance_nonneg _ _
+  have hp0 : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg p.property.1 (sub_nonneg.2 p.property.2)
+  have hp1 : (p : ℝ) * (1 - p) ≤ 1 := by nlinarith [sq_nonneg ((p : ℝ) - 1 / 2)]
+  rw [mul_max_of_nonneg _ _ hV0, mul_one]
+  refine max_le (hP.trans (mul_le_of_le_one_left hsum0 hp1)) ?_
+  rcases hp0.eq_or_lt with h0 | h0
+  · rw [← h0, zero_mul] at hP
+    rw [le_antisymm hP hV0, zero_mul]
+    exact hsum0
+  obtain ⟨α, hα, hpα, hLS⟩ := exists_mul_entropy_sq_bernoulli_le_variance p
+  have h := mul_integral_indicator_sub_sq_mul_log_inv_le π (α := 2 * (p * (1 - p)))
+    (by positivity) (fun i g => (mul_le_mul_of_nonneg_right hpα
+      ((π i).entropy_nonneg (.of_forall fun x => sq_nonneg (g x)) .of_finite .of_finite)).trans
+        (hLS g)) A (s := Jᶜ) (ε := p * (1 - p) * ε) (by positivity) hv.le fun i hi => ?_
+  · have h8 : 4 * (2 * ((p : ℝ) * (1 - p))) * (p * (1 - p) * ε) = 8 * (p * (1 - p)) ^ 2 * ε := by
+      ring
+    rw [h8, mul_assoc, mul_assoc] at h
+    exact le_of_mul_le_mul_left (le_of_mul_le_mul_left h two_pos) h0
+  · have hi' : w i < ε := by simpa [hJ] using hi
+    simp only [π, hA, integral_variance_indicator_update]
+    exact mul_le_mul_of_nonneg_left hi'.le h0.le
 
 /-- **Families with a small total influence depend on few points** (van Handel,
 Problem 8.13(e)): if the sum of the influences is at most `a`, then for every `δ > 0` there are a

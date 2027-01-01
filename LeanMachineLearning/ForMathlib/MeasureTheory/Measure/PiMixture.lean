@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # Product integrals along a mixture of two laws
@@ -49,17 +50,13 @@ theorem isProbabilityMeasure_piecewise {ι : Type*} [DecidableEq ι] {X : ι →
 variable {X : Type*} [MeasurableSpace X] {Q Q' : Measure X} [IsProbabilityMeasure Q]
   [IsProbabilityMeasure Q'] {ε : ℝ}
 
-/-- A mixture of two probability measures is a probability measure. -/
-theorem isProbabilityMeasure_mixture (hε : ε ∈ Icc (0 : ℝ) 1) :
-    IsProbabilityMeasure (ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') := by
-  refine ⟨?_⟩
-  simp [← ENNReal.ofReal_add (sub_nonneg.2 hε.2) hε.1]
-
-/-- A convex combination of two probability measures is a probability measure. This is
-`isProbabilityMeasure_mixture` with two coefficients. -/
+/-- A convex combination of two probability measures with real coefficients is a probability
+measure. For the coefficients `1 - ε` and `ε` see
+`TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul`. -/
 theorem isProbabilityMeasure_ofReal_smul_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) : IsProbabilityMeasure (ENNReal.ofReal a • Q + ENNReal.ofReal b • Q') :=
-  eq_sub_of_add_eq hab ▸ isProbabilityMeasure_mixture ⟨hb, by linarith⟩
+  TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul
+    (by rw [← ENNReal.ofReal_add ha hb, hab, ENNReal.ofReal_one]) Q Q'
 
 omit [IsProbabilityMeasure Q] [IsProbabilityMeasure Q'] in
 /-- The integral against a mixture of two measures. -/
@@ -105,7 +102,7 @@ theorem integral_pi_update_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1)
       ε * ∫ y, ((∫ x, G (k.insertNth x y) ∂Q') - ∫ x, G (k.insertNth x y) ∂Q)
         ∂Measure.pi fun j => μ (k.succAbove j) := by
   have : IsProbabilityMeasure (ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') :=
-    isProbabilityMeasure_mixture hε
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul hε.1 hε.2 _ _
   have hjoint : Measurable fun p : (Fin n → X) × X => G (k.insertNth p.2 p.1) :=
     hG.comp ((MeasurableEquiv.piFinSuccAbove (fun _ => X) k).symm.measurable.comp
       measurable_swap)
@@ -138,7 +135,8 @@ theorem abs_integral_pi_piecewise_sub_le {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1
           (fun _ => ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') fun _ => Q)) -
         ∫ y, G y ∂Measure.pi fun _ => Q| ≤ ε * C * #S := by
   set R := ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q' with hR
-  have : IsProbabilityMeasure R := isProbabilityMeasure_mixture hε
+  have : IsProbabilityMeasure R :=
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul hε.1 hε.2 _ _
   induction S using Finset.induction_on with
   | empty => simp
   | insert k S hk ih =>
@@ -178,7 +176,8 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
               (fun _ => ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') (fun _ => Q)
               (k.succAbove j)) := by
   set R := ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q' with hR
-  have : IsProbabilityMeasure R := isProbabilityMeasure_mixture hε
+  have : IsProbabilityMeasure R :=
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul hε.1 hε.2 _ _
   set S : ℕ → Finset (Fin (n + 1)) := fun m => univ.filter fun j => (j : ℕ) < m with hS
   set I : ℕ → ℝ := fun m => ∫ y, G y ∂Measure.pi ((S m).piecewise (fun _ => R) fun _ => Q)
     with hI

@@ -11,6 +11,7 @@ import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctio
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureOptimality
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # The first-order condition for a random terminal function
@@ -137,7 +138,8 @@ theorem tendsto_integral_parisiFunctionalOfLaw_sub_div (μ μ' : Measure (Icc (0
     (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 hCy
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) :
       IsProbabilityMeasure (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ') :=
-    isProbabilityMeasure_mixture ⟨he.1.le, he.2.le⟩
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      he.1.le he.2.le _ _
   have hP (μ' : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ'] :=
     (integrable_parisiPotential_prod (ν := ν) hm hf hD hf' hD₂ hzm hz0 hCy μ μ').integral_prod_left
   have h := tendsto_integral_filter_of_dominated_convergence (μ := ν) (l := 𝓝[>] (0 : ℝ))
