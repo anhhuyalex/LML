@@ -579,50 +579,6 @@ private lemma latentEvent_le {e ι : Type*} [Fintype e] [DecidableEq e] [Fintype
   convert hfar using 4
   rw [add_div, sub_div, div_self hn, mul_div_assoc]
 
-/-- The empirical covariance `p⁻¹ ∑ i, x i (x i)ᵀ` of standard Gaussian vectors is bounded with
-probability tending to one when the number of samples is proportional to the dimension. -/
-private lemma exists_tendsto_measure_norm_sampleCov {e ι : ℕ → Type*} [∀ k, Fintype (e k)]
-    [∀ k, DecidableEq (e k)] [∀ k, Fintype (ι k)] [∀ k, Nonempty (ι k)]
-    {α : ℝ} (hα : 0 < α) (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (e k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α)) :
-    ∃ K : ℝ, 0 ≤ K ∧ Tendsto (fun k => (Measure.pi fun _ : ι k => Measure.pi fun _ : e k =>
-        gaussianReal 0 1) {x | K < ‖(Fintype.card (ι k) : ℝ)⁻¹ • ∑ i, vecMulVec (x i) (x i)‖})
-      atTop (𝓝 0) ∧ Tendsto (fun k => Fintype.card (e k)) atTop atTop := by
-  have he : Tendsto (fun k => (Fintype.card (e k) : ℝ)) atTop atTop := by
-    refine (hratio.pos_mul_atTop hα (tendsto_natCast_atTop_atTop.comp hn)).congr fun k => ?_
-    exact div_mul_cancel₀ _ (Nat.cast_pos.2 Fintype.card_pos).ne'
-  obtain ⟨L, hL, h⟩ := exists_measureReal_l2_opNorm_gaussian_gt_le_exp (2 / α)
-  refine ⟨L ^ 2 * (α + 1), by positivity, ?_, tendsto_natCast_atTop_iff.1 he⟩
-  have hbnd : Tendsto (fun k => ENNReal.ofReal (L * Real.exp (-(Fintype.card (e k) : ℝ))))
-      atTop (𝓝 0) := by
-    have := ((Real.tendsto_exp_neg_atTop_nhds_zero.comp he).const_mul L)
-    simpa using ENNReal.tendsto_ofReal this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbnd
-    (.of_forall fun _ => zero_le) ?_
-  filter_upwards [hratio.eventually_lt_const (lt_add_one α),
-    hratio.eventually_const_lt (half_lt_self hα)] with k hlt hgt
-  have hp : (0 : ℝ) < Fintype.card (ι k) := Nat.cast_pos.2 Fintype.card_pos
-  have hcard : (Fintype.card (ι k) : ℝ) ≤ 2 / α * Fintype.card (e k) := by
-    rw [lt_div_iff₀ hp] at hgt
-    rw [div_mul_eq_mul_div, le_div_iff₀ hα]
-    linarith
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun x hx => ?_).trans (h (e k) (ι k) hcard))
-  by_contra hcon
-  rw [Set.mem_ofPred_eq, not_lt] at hcon
-  rw [Set.mem_ofPred_eq] at hx
-  refine (not_lt.2 ?_) hx
-  have hsum : ∑ i, vecMulVec (x i) (x i) = (Matrix.of x)ᵀ * Matrix.of x := by
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, vecMulVec_apply]
-  have hn2 : ‖(Matrix.of x)ᵀ * Matrix.of x‖ = ‖Matrix.of x‖ * ‖Matrix.of x‖ := by
-    have h := l2_opNorm_conjTranspose_mul_self (Matrix.of x)
-    rwa [conjTranspose_eq_transpose_of_trivial] at h
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hp.le), hsum, hn2, ← sq, inv_mul_eq_div]
-  refine (div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hcon 2) hp.le).trans ?_
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_div_assoc]
-  exact mul_le_mul_of_nonneg_left hlt.le (sq_nonneg L)
-
 set_option hygiene false in
 local notation "γ[" k "]" => Measure.pi fun _ : ι k => Measure.pi fun _ : e k => gaussianReal 0 1
 set_option hygiene false in
@@ -727,7 +683,10 @@ theorem tendsto_lintegral_ridge_latentTeacher (hG : ∀ k ω, (G k ω).PosSemide
     (hratio : Tendsto (fun k => (Fintype.card (e k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α))
     {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun k => ∫⁻ ω, γ[k] 𝐁[k, G k ω, ε] ∂μ k) atTop (𝓝 0) := by
-  obtain ⟨K, hK, hsamples, he⟩ := exists_tendsto_measure_norm_sampleCov (e := e) hα hn hratio
+  have heR := (tendsto_natCast_atTop_atTop.comp hn).num hα hratio
+  have he := tendsto_natCast_atTop_iff.1 heR
+  obtain ⟨K, hK, hsamples⟩ :=
+    exists_tendsto_measure_l2_opNorm_sampleSecondMoment_gt (ι := ι) hα heR hratio
   set s' := max s 0 + 1 with hs'
   have hs0 : 0 ≤ s' := add_nonneg (le_max_right _ _) zero_le_one
   obtain ⟨C1, hC1, herr⟩ := exists_abs_latentError_sub_le.{u} hlam hs0 hK
@@ -755,9 +714,7 @@ theorem tendsto_lintegral_ridge_latentTeacher (hG : ∀ k ω, (G k ω).PosSemide
         have hGs : ‖G k ω‖ ≤ s := by_contra fun h => hω (subset_toMeasurable _ _ h)
         refine le_trans (measure_mono fun x hx => ?_) ((measure_union_le _ _).trans
           (add_le_add le_rfl le_self_add))
-        by_cases hxK : K < ‖Σ̂[k, x]‖
-        · exact Or.inr hxK
-        refine Or.inl ?_
+        refine (em (K < ‖Σ̂[k, x]‖)).elim Or.inr fun hxK => Or.inl ?_
         obtain ⟨t, ⟨ht, hroot⟩, hfar⟩ := hx
         have hp : (0 : ℝ) < Fintype.card (ι k) := Nat.cast_pos.2 Fintype.card_pos
         have hpd : (G k ω + η • (1 : Matrix (e k) (e k) ℝ)).PosSemidef :=

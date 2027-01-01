@@ -1603,8 +1603,11 @@ matrix, singular or not, by perturbing `G` to `G + η`. The input-teacher curve 
 `tendsto_lintegral_of_good` and the smallest-eigenvalue argument are deleted, and
 `norm_inputTeacher_le` is now used with `b = η`.
 
-Still to do from this pass: (a) `exists_tendsto_measure_norm_sampleCov` is general and could move to
-`ForMathlib` next to `GaussianMatrixNorm`; (b) the perturbation lemmas for `G (G + t)⁻¹`
+Done (a): the sample-covariance bound is now
+`ProbabilityTheory.exists_tendsto_measure_l2_opNorm_sampleSecondMoment_gt` in `GaussianMatrixNorm`,
+over any filter and without nonemptiness of the sample type. Tau Ceti's
+`norm_sampleCovariance_sub_le` is the finite-size sub-Gaussian statement; ours is not derived from it.
+Still to do from this pass: (b) the perturbation lemmas for `G (G + t)⁻¹`
 (`norm_resolvent_sub_le`, `abs_ridgeRoot_sub_le`) are model-independent and could move to
 `ForMathlib/LinearAlgebra/Matrix`; no second caller yet.
 
