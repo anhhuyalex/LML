@@ -56,6 +56,16 @@ local notation "𝔭" K =>
     log (cosh (2 * (b * K 0)) * cosh (2 * (b * K 1)) - sinh (2 * (b * K 1)) * cos θ -
       sinh (2 * (b * K 0)) * cos φ)) / (8 * π ^ 2))
 
+/-- Equal nearest-neighbour couplings are constant on the bonds of the lattice. -/
+theorem nearestNeighbourCoupling_const_of_adj {d : ℕ} (β : ℝ) {a b : Site d}
+    (h : (latticeGraph d).Adj a b) :
+    nearestNeighbourCoupling (fun _ : Fin d ↦ β) s(a, b) = β := by
+  obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 h
+  · exact nearestNeighbourCoupling_add_single _ _ _
+  · rw [Sym2.eq_swap]
+    have h := nearestNeighbourCoupling_add_single (fun _ : Fin d ↦ β) (a - Pi.single i 1) i
+    rwa [sub_add_cancel] at h
+
 /-- The energy of the nearest-neighbour model is the Ising energy of the induced graph. -/
 private lemma isingEnergy_nearestNeighbourCoupling (K : Fin 2 → ℝ) (b : ℝ) (Δ : Finset (Site 2))
     (σ : Δ → ℤˣ) :
@@ -193,12 +203,8 @@ theorem tendsto_sub_integral_spin_mul_spin_square {β : ℝ} (hβ : 0 < β)
           ∂Measure.count.tilted (((latticeGraph 2).comap
             (Subtype.val : Λ[n] → Site 2)).isingEnergy (fun _ ↦ 0) fun _ ↦ β) < ε := by
   have hadj {a b : Site 2} (h : (latticeGraph 2).Adj a b) :
-      nearestNeighbourCoupling (fun _ : Fin 2 ↦ β) s(a, b) = β := by
-    obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 h
-    · exact nearestNeighbourCoupling_add_single _ _ _
-    · rw [Sym2.eq_swap]
-      have h := nearestNeighbourCoupling_add_single (fun _ : Fin 2 ↦ β) (a - Pi.single i 1) i
-      rwa [sub_add_cancel] at h
+      nearestNeighbourCoupling (fun _ : Fin 2 ↦ β) s(a, b) = β :=
+    nearestNeighbourCoupling_const_of_adj β h
   have hE (Δ : Finset (Site 2)) (h : Δ → ℝ) :
       𝔾[Δ].isingEnergy h (fun f ↦ nearestNeighbourCoupling (fun _ : Fin 2 ↦ β)
         (f.map Subtype.val)) = 𝔾[Δ].isingEnergy h fun _ ↦ β := by

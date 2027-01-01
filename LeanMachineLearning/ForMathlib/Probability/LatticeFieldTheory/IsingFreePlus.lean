@@ -151,6 +151,30 @@ theorem integral_spin_mul_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f
     (mem_subtype.2 b.property) b.property]
     rfl
 
+/-- **Plus magnetizations decrease with the volume.** -/
+theorem integral_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {S Δ : Finset (Site d)}
+    (hS : S ⊆ Δ) (a : S) :
+    ∫ σ, s[σ, ⟨a, hS a.property⟩] ∂Measure.count.tilted H⁺[Δ, J, β] ≤
+      ∫ σ, s[σ, a] ∂Measure.count.tilted H⁺[S, J, β] := by
+  classical
+  set S' := S.subtype (· ∈ Δ) with hS'
+  have hmap : S'.map (Embedding.subtype _) = S := subtype_map_of_mem fun x hx ↦ hS hx
+  have hdep : DependsOn (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩) S' :=
+    fun σ τ h ↦ h _ (mem_subtype.2 a.property)
+  have h := 𝔾[Δ].integral_tilted_isingEnergy_le_plus (h := fun v ↦ β * ∂J[Δ, J, v.val])
+    (J := 𝕁[Δ, J, β]) (fun v ↦ mul_nonneg hβ (sum_nonneg fun _ _ ↦ hJ _))
+    (fun _ _ ↦ mul_nonneg hβ (hJ _)) S' hdep
+  simp only [Pi.evalMonoidHom_apply] at h
+  refine h.trans_eq (𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap S' (latticeGraph d)
+    (Embedding.subtype _) (fun _ _ _ _ ↦ Iff.rfl) hmap
+    (h' := fun w ↦ β * ∂J[S, J, w]) (J' := fun f ↦ β * J f) (fun v _ ↦ ?_)
+    (fun _ _ ↦ rfl) _ (fun σ ↦ s[σ, a]) fun x y hxy ↦ ?_)
+  · rw [Embedding.subtype_apply, sum_sdiff_subtype hS v fun w ↦ J s(v.val, w), mul_add]
+    simp only [Finset.mul_sum]
+    rfl
+  · rw [← hxy ⟨a, hS a.property⟩ (mem_subtype.2 a.property) a.property]
+    rfl
+
 /-- The plus correlation minus the free correlation of two sites of `Δ`, and `0` for other
 sites. -/
 private noncomputable def gap (J : Sym2 (Site d) → ℝ) (β : ℝ) (Δ : Finset (Site d))
@@ -214,6 +238,42 @@ private lemma integral_spin_mul_spin_translate (u : Site d)
     fun σ τ hστ ↦ by
       rw [← hστ x (mem_univ _) (mem_map_of_mem (addRightEmbedding u) x.property),
         ← hστ y (mem_univ _) (mem_map_of_mem (addRightEmbedding u) y.property)]
+      rfl
+  simpa only [coe_univ, Set.indicator_univ, Finset.sym2_univ] using key
+
+/-- **Translating the volume translates the plus magnetizations**, for translation invariant
+couplings. -/
+theorem integral_spin_plus_translate (u : Site d)
+    (hJu : ∀ f : Sym2 (Site d), J (f.map (· + u)) = J f) {Δ : Finset (Site d)} (x : Δ) :
+    ∫ σ, s[σ, x] ∂Measure.count.tilted H⁺[Δ, J, β] =
+      ∫ σ, s[σ, ⟨x.val + u, mem_map_of_mem (addRightEmbedding u) x.property⟩]
+        ∂Measure.count.tilted H⁺[Δ.map (addRightEmbedding u), J, β] := by
+  classical
+  have key := 𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap univ (latticeGraph d)
+    ((Embedding.subtype _).trans (addRightEmbedding u))
+    (fun v _ w _ ↦ by simp [latticeGraph_adj])
+    (T := Δ.map (addRightEmbedding u)) (by rw [← Finset.map_map, univ_eq_attach, attach_map_val])
+    (h := fun v ↦ β * ∂J[Δ, J, v.val]) (J := 𝕁[Δ, J, β])
+    (h' := fun v ↦ β * ∂J[Δ.map (addRightEmbedding u), J, v]) (J' := fun f ↦ β * J f)
+    (fun v _ ↦ by
+      have hN : (latticeGraph d).neighborFinset (v.val + u) =
+          ((latticeGraph d).neighborFinset v.val).map (addRightEmbedding u) := by
+        ext w
+        simp only [SimpleGraph.mem_neighborFinset, Finset.mem_map, addRightEmbedding_apply]
+        refine ⟨fun hw ↦ ⟨w - u, ?_, sub_add_cancel _ _⟩, fun ⟨a, ha, haw⟩ ↦ ?_⟩
+        · simpa [latticeGraph_adj, sub_sub_eq_add_sub] using hw
+        · simpa [← haw, latticeGraph_adj] using ha
+      change β * ∂J[Δ.map (addRightEmbedding u), J, v.val + u] = β * ∂J[Δ, J, v.val]
+      rw [hN, ← Finset.map_sdiff, sum_map]
+      exact congrArg (β * ·) (sum_congr rfl fun w _ ↦ hJu s(v.val, w)))
+    (fun f _ ↦ by
+      refine congrArg (β * ·) (Eq.trans ?_ (hJu (f.map Subtype.val)))
+      rw [Sym2.map_map]
+      rfl)
+    (fun σ ↦ s[σ, x])
+    (fun σ ↦ s[σ, ⟨x.val + u, mem_map_of_mem (addRightEmbedding u) x.property⟩])
+    fun σ τ hστ ↦ by
+      rw [← hστ x (mem_univ _) (mem_map_of_mem (addRightEmbedding u) x.property)]
       rfl
   simpa only [coe_univ, Set.indicator_univ, Finset.sym2_univ] using key
 

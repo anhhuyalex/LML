@@ -21,8 +21,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 /-!
 # Yang's spontaneous magnetization of the square lattice
 
-Above the critical inverse temperature the square of the magnetization of the plus state is
-`(1 - sinh⁻⁴ 2β) ^ (1 / 4)`.
+Below the critical temperature the square of the plus magnetization is
+`(1 - (sinh 2K₀ sinh 2K₁)⁻²) ^ (1 / 4)`, for the couplings `K₀` and `K₁` of the two directions.
 
 The row correlations of the cylinders of the transfer matrix tend to Toeplitz determinants, and
 these tend to Yang's value by the strong Szegő theorem. Griffiths' inequalities place the cylinder
@@ -33,6 +33,9 @@ agree, and the plus correlation of two spins is at least the square of the magne
 
 ## Main results
 
+* `TauCeti.tendsto_sq_squareBoxMagnetization`: for couplings `K₀, K₁ > 0` with
+  `sinh 2K₀ sinh 2K₁ > 1`, the squared plus magnetization of large boxes tends to
+  `(1 - (sinh 2K₀ sinh 2K₁)⁻²) ^ (1 / 4)`.
 * `TauCeti.sq_integral_spin_isPlusState_eq`: `⟨σ₀⟩₊² = (1 - sinh⁻⁴ 2β) ^ (1 / 4)`.
 * `TauCeti.rpow_le_sq_integral_spin_isPlusState`: the lower bound alone.
 * `SimpleGraph.integral_spin_mul_spin_le_mul_plus_box`: the finite-volume bound for two separated
@@ -59,22 +62,31 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 /- The spin at `v`. -/
 local notation "s[" x ", " v "]" => (((x v : ℤˣ) : ℤ) : ℝ)
 
-/- The couplings `β` inside `S` and the fields `β` for each neighbor outside `S`: the model on `S`
+/- The couplings `J` inside `S` and the fields for the neighbors outside `S`: the model on `S`
 with plus boundary condition. -/
-local notation "J[" S ", " β "]" =>
-  (Set.indicator (SetLike.coe (Finset.sym2 S)) fun _ ↦ (β : ℝ))
-local notation "h[" S ", " β "]" =>
-  (Set.indicator (SetLike.coe S) fun i ↦ ∑ _k ∈ neighborFinset G i with _k ∉ S, (β : ℝ))
+local notation "J[" S ", " J "]" => (Set.indicator (SetLike.coe (Finset.sym2 S)) J)
+local notation "h[" S ", " J "]" =>
+  (Set.indicator (SetLike.coe S) fun i ↦ ∑ k ∈ neighborFinset G i with k ∉ S, J s(i, k))
+
+/- The plus magnetization at `x` of the volume `Δ` of the lattice with couplings `J'`. -/
+local notation "m⁺[" Δ ", " J' ", " x "]" =>
+  (∫ σ, (((σ x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+    (SimpleGraph.isingEnergy (SimpleGraph.comap (Subtype.val : Δ → TauCeti.Site d)
+        (TauCeti.latticeGraph d))
+      (fun v ↦ ∑ w ∈ SimpleGraph.neighborFinset (TauCeti.latticeGraph d) v.val \ Δ,
+        J' s(v.val, w)) fun f ↦ J' (f.map Subtype.val)))
 
 /-- **A part of a graph that looks like a box of the lattice** carries the plus state of that box:
-the plus model on `S` has the magnetizations of the lattice box `e(S)` with plus boundary
-condition. -/
-private lemma integral_spin_plus_eq_lattice_box (S : Finset V) (β : ℝ) (e : V ↪ TauCeti.Site d)
+the plus model on `S` has the magnetizations of the lattice volume `e(S)` with plus boundary
+condition, for couplings that correspond under `e`. -/
+private lemma integral_spin_plus_eq_lattice_box (S : Finset V) {J : Sym2 V → ℝ}
+    {J' : Sym2 (TauCeti.Site d) → ℝ} (e : V ↪ TauCeti.Site d)
     (he : ∀ v ∈ S, (G.neighborFinset v).map e =
-      (TauCeti.latticeGraph d).neighborFinset (e v)) {a : V} (ha : a ∈ S) :
-    ∫ x, s[x, a] ∂Measure.count.tilted (G.isingEnergy h[S, β] J[S, β]) =
-      ∫ σ, TauCeti.spin σ (e a)
-        ∂(TauCeti.isingPotential d β 0).gibbsDistribution (S.map e) ⊥ := by
+      (TauCeti.latticeGraph d).neighborFinset (e v))
+    (hJ : ∀ v ∈ S, ∀ w, G.Adj v w → J' s(e v, e w) = J s(v, w))
+    {a : V} (ha : a ∈ S) :
+    ∫ x, s[x, a] ∂Measure.count.tilted (G.isingEnergy h[S, J] J[S, J]) =
+      m⁺[S.map e, J', ⟨e a, mem_map_of_mem e ha⟩] := by
   have hbdry (v : V) (hv : v ∈ S) :
       (TauCeti.latticeGraph d).neighborFinset (e v) \ S.map e =
         ((G.neighborFinset v).filter (· ∉ S)).map e := by
@@ -83,45 +95,53 @@ private lemma integral_spin_plus_eq_lattice_box (S : Finset V) (β : ℝ) (e : V
   have hadj : ∀ v ∈ S, ∀ w ∈ S,
       ((TauCeti.latticeGraph d).Adj (e v) (e w) ↔ G.Adj v w) := fun v hv w _ ↦ by
     rw [← mem_neighborFinset, ← he v hv, mem_map' e, mem_neighborFinset]
-  rw [TauCeti.integral_gibbsDistribution_isingPotential_bot]
+  -- The couplings of `G` away from its edges do not enter; take them from the lattice.
+  have hE : G.isingEnergy h[S, J] J[S, J] =
+      G.isingEnergy h[S, J] J[S, fun f ↦ J' (f.map e)] := by
+    funext x
+    simp only [isingEnergy_apply]
+    refine congrArg _ (sum_congr rfl fun f hf ↦ congrArg (· * _) ?_)
+    induction f using Sym2.ind with
+    | _ v w =>
+      simp only [Set.indicator_apply]
+      refine ite_congr rfl (fun h ↦ ?_) fun _ ↦ rfl
+      have hv : v ∈ S := (Finset.mk_mem_sym2_iff.1 h).1
+      exact (hJ v hv w (mem_edgeFinset.1 hf)).symm
+  rw [hE]
   refine G.integral_tilted_isingEnergy_indicator_eq_comap S (TauCeti.latticeGraph d) e hadj
-    (T := S.map e) rfl (J := fun _ ↦ β)
-    (h' := fun w ↦ 0 + β * ((TauCeti.latticeGraph d).neighborFinset w \ S.map e).card)
-    (J' := fun _ ↦ β) (fun v hv ↦ ?_) (fun _ _ ↦ rfl) _ _ fun x y hxy ↦ ?_
-  · rw [hbdry v hv, card_map, sum_const, nsmul_eq_mul, mul_comm, zero_add]
-  · have hspin : TauCeti.spin (Function.updateFinset ⊥ (S.map e) fun v ↦ decide (y v = -1))
-        (e a) = (((y ⟨e a, mem_map_of_mem e ha⟩ : ℤˣ) : ℤ) : ℝ) := by
-      have h : Function.updateFinset (⊥ : TauCeti.Site d → Bool) (S.map e)
-          (fun v ↦ decide (y v = -1)) (e a) = decide (y ⟨e a, mem_map_of_mem e ha⟩ = -1) := by
-        rw [Function.updateFinset_def]
-        exact dite_eq_left (mem_map_of_mem e ha)
-      rcases Int.units_eq_one_or (y ⟨e a, mem_map_of_mem e ha⟩) with h' | h' <;> simp [h, h']
-    rw [hspin, hxy a ha (mem_map_of_mem e ha)]
+    (T := S.map e) rfl (J := fun f ↦ J' (f.map e))
+    (h' := fun w ↦ ∑ z ∈ (TauCeti.latticeGraph d).neighborFinset w \ S.map e, J' s(w, z))
+    (J' := J') (fun v hv ↦ ?_) (fun _ _ ↦ rfl) _ _ fun x y hxy ↦ ?_
+  · rw [hbdry v hv, sum_map]
+    exact sum_congr rfl fun w hw ↦
+      hJ v hv w ((mem_neighborFinset _ _ _).1 (mem_filter.1 hw).1)
+  · rw [hxy a ha (mem_map_of_mem e ha)]
 
 omit [DecidableEq V] in
 /-- **The correlation of two separated boxes.** In a ferromagnetic Ising model without field, let
-`A` and `B` be disjoint sets of sites without edges between them, each of which looks like a box of
-the lattice `ℤ^d`. Then the correlation of `a ∈ A` and `b ∈ B` is at most the product of the
-magnetizations of these boxes with plus boundary condition. -/
-theorem integral_spin_mul_spin_le_mul_plus_box {β : ℝ} (hβ : 0 ≤ β) {A B : Finset V}
+`A` and `B` be disjoint sets of sites without edges between them, each of which looks like a volume
+of the lattice `ℤ^d`, with corresponding couplings. Then the correlation of `a ∈ A` and `b ∈ B` is
+at most the product of the magnetizations of these volumes with plus boundary condition. -/
+theorem integral_spin_mul_spin_le_mul_plus_box {J : Sym2 V → ℝ} {J' : Sym2 (TauCeti.Site d) → ℝ}
+    (hJ : ∀ f, 0 ≤ J f) {A B : Finset V}
     (hAB : Disjoint A B) (hadj : ∀ v ∈ A, ∀ w ∈ B, ¬G.Adj v w)
     (eA eB : V ↪ TauCeti.Site d)
     (heA : ∀ v ∈ A, (G.neighborFinset v).map eA =
       (TauCeti.latticeGraph d).neighborFinset (eA v))
     (heB : ∀ v ∈ B, (G.neighborFinset v).map eB =
       (TauCeti.latticeGraph d).neighborFinset (eB v))
+    (hJA : ∀ v ∈ A, ∀ w, G.Adj v w → J' s(eA v, eA w) = J s(v, w))
+    (hJB : ∀ v ∈ B, ∀ w, G.Adj v w → J' s(eB v, eB w) = J s(v, w))
     {a b : V} (ha : a ∈ A) (hb : b ∈ B) :
-    ∫ x, s[x, a] * s[x, b] ∂Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β) ≤
-      (∫ σ, TauCeti.spin σ (eA a)
-          ∂(TauCeti.isingPotential d β 0).gibbsDistribution (A.map eA) ⊥) *
-        ∫ σ, TauCeti.spin σ (eB b)
-          ∂(TauCeti.isingPotential d β 0).gibbsDistribution (B.map eB) ⊥ := by
+    ∫ x, s[x, a] * s[x, b] ∂Measure.count.tilted (G.isingEnergy 0 J) ≤
+      m⁺[A.map eA, J', ⟨eA a, mem_map_of_mem eA ha⟩] *
+        m⁺[B.map eB, J', ⟨eB b, mem_map_of_mem eB hb⟩] := by
   classical
-  rw [← G.integral_spin_plus_eq_lattice_box A β eA heA ha,
-    ← G.integral_spin_plus_eq_lattice_box B β eB heB hb]
+  rw [← G.integral_spin_plus_eq_lattice_box A eA heA hJA ha,
+    ← G.integral_spin_plus_eq_lattice_box B eB heB hJB hb]
   simpa only [Pi.zero_apply, zero_add] using
-    G.integral_spin_mul_spin_le_mul_plus (h := 0) (J := fun _ ↦ β) (fun _ ↦ le_rfl)
-      (fun _ _ ↦ hβ) hAB hadj ha hb
+    G.integral_spin_mul_spin_le_mul_plus (h := 0) (J := J) (fun _ ↦ le_rfl)
+      (fun f _ ↦ hJ f) hAB hadj ha hb
 
 end SimpleGraph
 
@@ -132,9 +152,34 @@ local notation "𝔎[" β "]" =>
   (_root_.Matrix.of fun σ τ ↦
     Real.exp (∑ i, β * (((σ i : ℤˣ) : ℤ) : ℝ) * (((τ i : ℤˣ) : ℤ) : ℝ)))
 
+/- The coupling of the cylinder: `K 0` along a row and `K 1` between rows. -/
+set_option quotPrecheck false in
+local notation "ℭ[" K "]" =>
+  (Sym2.lift ⟨fun p q ↦ if Prod.fst p = Prod.fst q then K 0 else K 1,
+    fun _ _ ↦ ite_congr (propext eq_comm) (fun _ ↦ rfl) fun _ ↦ rfl⟩)
+
 /- The box of radius `r` around the origin of the plane. -/
 local notation "Λ[" r "]" =>
   (Fintype.piFinset fun _ : Fin 2 ↦ Finset.Icc (-(r : ℤ)) (r : ℤ))
+
+/- Yang's value. -/
+local notation "yang[" K "]" =>
+  ((1 - ((Real.sinh (2 * K 0) * Real.sinh (2 * K 1)) ^ 2)⁻¹) ^ (1 / 4 : ℝ))
+
+namespace TauCeti
+
+/-- The magnetization at the origin of the box of radius `r` of the square lattice with plus
+boundary condition, for the couplings `K 0` and `K 1`. -/
+noncomputable def squareBoxMagnetization (K : Fin 2 → ℝ) (r : ℕ) : ℝ :=
+  ∫ σ, (((σ ⟨0, Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)⟩ : ℤˣ) : ℤ) : ℝ)
+    ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+      (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+        LatticeFieldTheory.nearestNeighbourCoupling K s(v.val, w))
+      fun f ↦ LatticeFieldTheory.nearestNeighbourCoupling K (f.map Subtype.val))
+
+end TauCeti
+
+local notation "m[" K ", " r "]" => TauCeti.squareBoxMagnetization K r
 
 namespace Ising
 
@@ -148,11 +193,11 @@ local notation "𝔟[" n ", " L "]" =>
       s((Fin.castSucc (Prod.fst p), Prod.snd p), (Fin.succ (Prod.fst p), Prod.snd p))))
 
 /-- The energy of a sum over the bonds of a cylinder of width at least three. -/
-private lemma isingEnergy_fromEdgeSet_cylinder {n L : ℕ} (hL : 3 ≤ L) (β : ℝ)
+private lemma isingEnergy_fromEdgeSet_cylinder {n L : ℕ} (hL : 3 ≤ L) (K : Fin 2 → ℝ)
     (x : Fin (n + 1) × Fin L → ℤˣ) [Fintype (fromEdgeSet (Set.range 𝔟[n, L])).edgeSet] :
-    (fromEdgeSet (Set.range 𝔟[n, L])).isingEnergy 0 (fun _ ↦ β) x =
-      (∑ t : Fin (n + 1), ∑ j, β * (x (t, j) : ℝ) * (x (t, finRotate L j) : ℝ)) +
-        ∑ t : Fin n, ∑ j, β * (x (t.castSucc, j) : ℝ) * (x (t.succ, j) : ℝ) := by
+    (fromEdgeSet (Set.range 𝔟[n, L])).isingEnergy 0 ℭ[K] x =
+      (∑ t : Fin (n + 1), ∑ j, K 0 * (x (t, j) : ℝ) * (x (t, finRotate L j) : ℝ)) +
+        ∑ t : Fin n, ∑ j, K 1 * (x (t.castSucc, j) : ℝ) * (x (t.succ, j) : ℝ) := by
   have hrot (j : Fin L) : finRotate L j ≠ j ∧ finRotate L (finRotate L j) ≠ j := by
     obtain ⟨k, rfl⟩ : ∃ k, L = k + 1 := ⟨L - 1, by omega⟩
     constructor <;> intro h <;> have := congrArg Fin.val h <;>
@@ -191,7 +236,8 @@ private lemma isingEnergy_fromEdgeSet_cylinder {n L : ℕ} (hL : 3 ≤ L) (β : 
     exact hloop i
   rw [isingEnergy_apply, hE, sum_image hinj.injOn, Fintype.sum_sum_type]
   simp only [Fintype.sum_prod_type, Pi.zero_apply, zero_mul, sum_const_zero, zero_add,
-    Sum.elim_inl, Sum.elim_inr, Sym2.map_mk, Sym2.mul_mk, mul_assoc]
+    Sum.elim_inl, Sum.elim_inr, Sym2.map_mk, Sym2.mul_mk, Sym2.lift_mk, ite_true,
+    (Fin.castSucc_lt_succ).ne, ite_false, mul_assoc]
 
 /-- The position of a site of the cylinder in the plane, with the site `(t₀, j₀)` at the origin. -/
 private def cylinderSite (n L t₀ j₀ : ℕ) : Fin (n + 1) × Fin L ↪ Site 2 where
@@ -288,30 +334,72 @@ private lemma map_neighborFinset_cylinderSite {n L : ℕ} (t₀ j₀ : ℕ) (v :
     ext k; fin_cases k <;> simp [cylinderSite_apply, Nat.cast_sub ht]
     ring
 
+/-- On the bonds of the cylinder that are bonds of the plane, the coupling of the plane is that of
+the cylinder. -/
+private lemma nearestNeighbourCoupling_cylinderSite (K : Fin 2 → ℝ) {n L : ℕ} (t₀ j₀ : ℕ)
+    {v w : Fin (n + 1) × Fin L} (h : (latticeGraph 2).Adj (cylinderSite n L t₀ j₀ v)
+      (cylinderSite n L t₀ j₀ w)) :
+    nearestNeighbourCoupling K s(cylinderSite n L t₀ j₀ v, cylinderSite n L t₀ j₀ w) =
+      ℭ[K] s(v, w) := by
+  have hstep (x : Site 2) (i : Fin 2) :
+      nearestNeighbourCoupling K s(x, x - Pi.single i 1) = K i := by
+    rw [Sym2.eq_swap]
+    have h := nearestNeighbourCoupling_add_single K (x - Pi.single i 1) i
+    rwa [sub_add_cancel] at h
+  rw [Sym2.lift_mk]
+  change _ = ite (v.1 = w.1) (K 0) (K 1)
+  obtain ⟨i, hi⟩ := latticeGraph_adj_iff_exists.1 h
+  have hrow : v.1 = w.1 ↔ i = 0 := by
+    have h1 : ((w.1 : ℕ) : ℤ) - t₀ = ((v.1 : ℕ) : ℤ) - t₀ ↔ i = 0 := by
+      rcases hi with hi | hi <;> have := congrFun hi 1 <;>
+        simp only [cylinderSite_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+          Pi.add_apply, Pi.sub_apply, Pi.single_apply] at this <;>
+        fin_cases i <;> simp_all
+    rw [← h1, Fin.ext_iff]
+    omega
+  have hK : ite (v.1 = w.1) (K 0) (K 1) = K i := by
+    fin_cases i
+    · exact ite_eq_left (hrow.2 rfl)
+    · exact ite_eq_right fun h ↦ by simpa using hrow.1 h
+  rw [hK]
+  rcases hi with hi | hi <;> rw [hi]
+  · exact nearestNeighbourCoupling_add_single K _ i
+  · exact hstep _ i
+
+/-- A bond from a site of a set that looks like a box is a bond of the plane. -/
+private lemma adj_of_mem_box {n L t₀ j₀ : ℕ} {S : Finset (Fin (n + 1) × Fin L)}
+    [DecidableRel (fromEdgeSet (Set.range 𝔟[n, L])).Adj]
+    (hS : ∀ v ∈ S, ((fromEdgeSet (Set.range 𝔟[n, L])).neighborFinset v).map
+      (cylinderSite n L t₀ j₀) = (latticeGraph 2).neighborFinset (cylinderSite n L t₀ j₀ v))
+    {v w : Fin (n + 1) × Fin L} (hv : v ∈ S) (hvw : (fromEdgeSet (Set.range 𝔟[n, L])).Adj v w) :
+    (latticeGraph 2).Adj (cylinderSite n L t₀ j₀ v) (cylinderSite n L t₀ j₀ w) := by
+  rw [← mem_neighborFinset, ← hS v hv]
+  exact Finset.mem_map_of_mem _ ((mem_neighborFinset _ _ _).2 hvw)
+
 /-- **The middle row of a finite cylinder** of `2 M + 1` rows: the correlation of two of its spins
 is an average against the square of the `M`-th power of the transfer matrix. -/
-private lemma integral_cylinder_eq_sum {L M : ℕ} (hL : 3 ≤ L) (β : ℝ) (j k : Fin L)
+private lemma integral_cylinder_eq_sum {L M : ℕ} (hL : 3 ≤ L) (K : Fin 2 → ℝ) (j k : Fin L)
     [Fintype (fromEdgeSet (Set.range 𝔟[2 * M, L])).edgeSet] :
     let A : Matrix (Fin L → ℤˣ) (Fin L → ℤˣ) ℝ :=
-      .of fun σ τ ↦ √(𝔴[β] σ) * 𝔎[β] σ τ * √(𝔴[β] τ)
-    let v := A ^ M *ᵥ fun σ ↦ √(𝔴[β] σ)
+      .of fun σ τ ↦ √(𝔴[K 0] σ) * 𝔎[K 1] σ τ * √(𝔴[K 0] τ)
+    let v := A ^ M *ᵥ fun σ ↦ √(𝔴[K 0] σ)
     ∫ x, (((x (⟨M, by omega⟩, j) : ℤˣ) : ℤ) : ℝ) * (((x (⟨M, by omega⟩, k) : ℤˣ) : ℤ) : ℝ)
         ∂Measure.count.tilted
-          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 fun _ ↦ β) =
+          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 ℭ[K]) =
       (∑ σ, (((σ j : ℤˣ) : ℤ) : ℝ) * (((σ k : ℤˣ) : ℤ) : ℝ) * v σ ^ 2) / ∑ σ, v σ ^ 2 := by
   intro A v
-  set E := (fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 fun _ ↦ β with hE
-  have hK : (𝔎[β] : Matrix (Fin L → ℤˣ) _ ℝ).IsSymm := by
+  set E := (fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 ℭ[K] with hE
+  have hK : (𝔎[K 1] : Matrix (Fin L → ℤˣ) _ ℝ).IsSymm := by
     refine Matrix.IsSymm.ext fun σ τ ↦ ?_
     simp only [Matrix.of_apply]
     exact congrArg _ (sum_congr rfl fun i _ ↦ by ring)
   have hsum (g : (Fin L → ℤˣ) → ℝ) :
       ∑ x, Real.exp (E x) * g (Function.curry x ⟨M, by omega⟩) =
         ∑ σ, g σ * v σ ^ 2 := by
-    set w : (Fin L → ℤˣ) → ℝ := 𝔴[β] with hw
-    set K : Matrix (Fin L → ℤˣ) (Fin L → ℤˣ) ℝ := 𝔎[β] with hKdef
+    set w : (Fin L → ℤˣ) → ℝ := 𝔴[K 0] with hw
+    set T : Matrix (Fin L → ℤˣ) (Fin L → ℤˣ) ℝ := 𝔎[K 1] with hTdef
     have h := Matrix.sum_prod_mul_apply_eq_sum_pow_mulVec (α := Fin L → ℤˣ) (n := 2 * M) w
-      (fun _ ↦ (Real.exp_pos _).le) K hK g ⟨M, by omega⟩
+      (fun _ ↦ (Real.exp_pos _).le) T hK g ⟨M, by omega⟩
     have hM : 2 * M - M = M := by omega
     simp only [hM] at h
     have hv : ∑ σ, g σ * v σ ^ 2 = ∑ σ, g σ * v σ * v σ :=
@@ -359,16 +447,59 @@ private lemma cylinder_box {M L r j₀ : ℕ} (hM : r + 1 ≤ M) (hj : r + 1 ≤
     have h := (hmem v).1 hv
     exact map_neighborFinset_cylinderSite M j₀ v (by omega) (by omega) (by omega) (by omega)
 
+private lemma boxMagnetization_of_mem (K : Fin 2 → ℝ) (r : ℕ) (h : (0 : Site 2) ∈ Λ[r]) :
+    m[K, r] = ∫ σ, (((σ ⟨0, h⟩ : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+        (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+          nearestNeighbourCoupling K s(v.val, w))
+        fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) := by
+  rfl
+
+/-- A part of the cylinder that looks like the box of radius `r` of the plane has the box
+magnetization at its centre. -/
+private lemma integral_spin_map_eq_squareBoxMagnetization (K : Fin 2 → ℝ) {V : Type*} {r : ℕ}
+    (e : V ↪ Site 2) (T : Finset V) (hT : T.map e = Λ[r]) (a : V) (ha : a ∈ T) (hea : e a = 0) :
+    ∫ σ, (((σ ⟨e a, mem_map_of_mem e ha⟩ : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (((latticeGraph 2).comap (Subtype.val : T.map e → Site 2)).isingEnergy
+          (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ T.map e,
+            nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) = m[K, r] := by
+  have key (U : Finset (Site 2)) (hU : U = Λ[r]) (x : U) (hx : x.val = 0) :
+      ∫ σ, (((σ x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (((latticeGraph 2).comap (Subtype.val : U → Site 2)).isingEnergy
+          (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ U,
+            nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) = m[K, r] := by
+    subst hU
+    have hz : (0 : Site 2) ∈ Λ[r] :=
+      Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
+    rw [show x = ⟨0, hz⟩ from Subtype.ext hx, boxMagnetization_of_mem]
+  exact key _ hT _ hea
+
+/-- Two boxes of the cylinder whose columns are separated are not adjacent. -/
+private lemma not_adj_of_separated_columns {n L : ℕ} (t₀ j₀ : ℕ) {v w : Fin (n + 1) × Fin L}
+    (hv : ((fromEdgeSet (Set.range 𝔟[n, L])).Adj v w →
+      (latticeGraph 2).Adj (cylinderSite n L t₀ j₀ v) (cylinderSite n L t₀ j₀ w)))
+    (hsep : (v.2 : ℕ) + 2 ≤ (w.2 : ℕ)) : ¬(fromEdgeSet (Set.range 𝔟[n, L])).Adj v w := by
+  intro h
+  have hmem := hv h
+  rw [latticeGraph_adj, Fin.sum_univ_two] at hmem
+  simp only [cylinderSite_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one] at hmem
+  rcases abs_cases ((((v.2 : ℕ) : ℤ) - j₀) - (((w.2 : ℕ) : ℤ) - j₀)) with h₃ | h₃ <;>
+    rcases abs_cases ((((v.1 : ℕ) : ℤ) - t₀) - (((w.1 : ℕ) : ℤ) - t₀)) with h₄ | h₄ <;> omega
+
 /-- **The row correlations of a finite cylinder are at most the square of the plus magnetization of
 a box.** -/
-private lemma integral_cylinder_le {β : ℝ} (hβ : 0 ≤ β) {M L r N : ℕ} (hM : r + 1 ≤ M)
+private lemma integral_cylinder_le {K : Fin 2 → ℝ} (hK : ∀ i, 0 ≤ K i) {M L r N : ℕ}
+    (hM : r + 1 ≤ M)
     (hN : 2 * r + 2 ≤ N) (hL : N + 2 * r + 3 ≤ L)
     [Fintype (fromEdgeSet (Set.range 𝔟[2 * M, L])).edgeSet] :
     ∫ x, (((x (⟨M, by omega⟩, ⟨r + 1, by omega⟩) : ℤˣ) : ℤ) : ℝ) *
           (((x (⟨M, by omega⟩, ⟨r + 1 + N, by omega⟩) : ℤˣ) : ℤ) : ℝ)
         ∂Measure.count.tilted
-          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 fun _ ↦ β) ≤
-      (∫ σ, spin σ 0 ∂(isingPotential 2 β 0).gibbsDistribution Λ[r] ⊥) ^ 2 := by
+          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 ℭ[K]) ≤
+      m[K, r] ^ 2 := by
   classical
   obtain ⟨hA, hNA⟩ := cylinder_box (L := L) (j₀ := r + 1) hM le_rfl (by omega)
   obtain ⟨hB, hNB⟩ := cylinder_box (L := L) (j₀ := r + 1 + N) hM (by omega) (by omega)
@@ -385,43 +516,50 @@ private lemma integral_cylinder_le {β : ℝ} (hβ : 0 ≤ β) {M L r N : ℕ} (
     omega
   have hdisj : Disjoint A B :=
     Finset.disjoint_left.2 fun v hv hv' ↦ by have := hsep v hv v hv'; omega
-  have hadj : ∀ v ∈ A, ∀ w ∈ B, ¬(fromEdgeSet (Set.range 𝔟[2 * M, L])).Adj v w := fun v hv w hw
-    h ↦ by
-    have hmem : eA w ∈ (latticeGraph 2).neighborFinset (eA v) := by
-      rw [← hNA v hv]
-      exact Finset.mem_map_of_mem eA (by simpa using h)
-    rw [mem_neighborFinset, latticeGraph_adj, Fin.sum_univ_two] at hmem
-    have h₂ := hsep v hv w hw
-    simp only [heA, cylinderSite_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one] at hmem
-    rcases abs_cases ((((v.2 : ℕ) : ℤ) - (r + 1 : ℕ)) - (((w.2 : ℕ) : ℤ) - (r + 1 : ℕ))) with
-      h₃ | h₃ <;>
-      rcases abs_cases ((((v.1 : ℕ) : ℤ) - M) - (((w.1 : ℕ) : ℤ) - M)) with h₄ | h₄ <;> omega
+  have hadj : ∀ v ∈ A, ∀ w ∈ B, ¬(fromEdgeSet (Set.range 𝔟[2 * M, L])).Adj v w :=
+    fun v hv w hw ↦ not_adj_of_separated_columns M (r + 1) (adj_of_mem_box hNA hv)
+      (hsep v hv w hw)
   have h0 {j₀ : ℕ} (hj : j₀ < L) :
       cylinderSite (2 * M) L M j₀ (⟨M, by omega⟩, ⟨j₀, hj⟩) = 0 := by
     ext i
     fin_cases i <;> simp [cylinderSite_apply]
   have hz : (0 : Site 2) ∈ Λ[r] :=
     Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
-  have h := (fromEdgeSet (Set.range 𝔟[2 * M, L])).integral_spin_mul_spin_le_mul_plus_box hβ
-    hdisj hadj eA eB hNA hNB
-    (a := (⟨M, by omega⟩, ⟨r + 1, by omega⟩))
-    (b := (⟨M, by omega⟩, ⟨r + 1 + N, by omega⟩))
-    (mem_filter.2 ⟨mem_univ _, (h0 _).symm ▸ hz⟩) (mem_filter.2 ⟨mem_univ _, (h0 _).symm ▸ hz⟩)
-  rw [hA, hB, heA, heB, h0, h0, ← sq] at h
+  have hC (f : Sym2 (Fin (2 * M + 1) × Fin L)) : 0 ≤ ℭ[K] f := by
+    induction f using Sym2.ind with
+    | _ p q =>
+      rw [Sym2.lift_mk]
+      dsimp only
+      split_ifs
+      exacts [hK 0, hK 1]
+  have haA : (⟨M, by omega⟩, ⟨r + 1, by omega⟩) ∈ A :=
+    mem_filter.2 ⟨mem_univ _, (h0 (j₀ := r + 1) (by omega)).symm ▸ hz⟩
+  have hbB : (⟨M, by omega⟩, ⟨r + 1 + N, by omega⟩) ∈ B :=
+    mem_filter.2 ⟨mem_univ _, (h0 (j₀ := r + 1 + N) (by omega)).symm ▸ hz⟩
+  have h := (fromEdgeSet (Set.range 𝔟[2 * M, L])).integral_spin_mul_spin_le_mul_plus_box
+    (J' := nearestNeighbourCoupling K) hC hdisj hadj eA eB hNA hNB
+    (fun v hv w hvw ↦ nearestNeighbourCoupling_cylinderSite K M (r + 1)
+      (adj_of_mem_box hNA hv hvw))
+    (fun v hv w hvw ↦ nearestNeighbourCoupling_cylinderSite K M (r + 1 + N)
+      (adj_of_mem_box hNB hv hvw))
+    haA hbB
+  rw [integral_spin_map_eq_squareBoxMagnetization K eA A hA _ haA (h0 (by omega)),
+    integral_spin_map_eq_squareBoxMagnetization K eB B hB _ hbB (h0 (by omega)), ← sq] at h
   convert h
 
 /-- **The row correlations of a finite cylinder are at least the free correlations of a box.** -/
-private lemma le_integral_cylinder {β : ℝ} (hβ : 0 ≤ β) {M L r N : ℕ} (hM : r + 1 ≤ M)
+private lemma le_integral_cylinder {K : Fin 2 → ℝ} (hK : ∀ i, 0 ≤ K i) {M L r N : ℕ}
+    (hM : r + 1 ≤ M)
     (hN : N ≤ r) (hL : 2 * r + 3 ≤ L) [Fintype (fromEdgeSet (Set.range 𝔟[2 * M, L])).edgeSet]
     (h0 : (0 : Site 2) ∈ Λ[r]) (hy : ![(N : ℤ), 0] ∈ Λ[r]) :
     ∫ σ, (((σ ⟨0, h0⟩ : ℤˣ) : ℤ) : ℝ) * (((σ ⟨![(N : ℤ), 0], hy⟩ : ℤˣ) : ℤ) : ℝ)
         ∂Measure.count.tilted (((latticeGraph 2).comap
-          (Subtype.val : Λ[r] → Site 2)).isingEnergy (fun _ ↦ 0) fun _ ↦ β) ≤
+          (Subtype.val : Λ[r] → Site 2)).isingEnergy (fun _ ↦ 0)
+            fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) ≤
       ∫ x, (((x (⟨M, by omega⟩, ⟨r + 1, by omega⟩) : ℤˣ) : ℤ) : ℝ) *
           (((x (⟨M, by omega⟩, ⟨r + 1 + N, by omega⟩) : ℤˣ) : ℤ) : ℝ)
         ∂Measure.count.tilted
-          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 fun _ ↦ β) := by
+          ((fromEdgeSet (Set.range 𝔟[2 * M, L])).isingEnergy 0 ℭ[K]) := by
   classical
   obtain ⟨hS, hnbr⟩ := cylinder_box (L := L) (j₀ := r + 1) hM le_rfl (by omega)
   set e := cylinderSite (2 * M) L M (r + 1) with he
@@ -437,18 +575,33 @@ private lemma le_integral_cylinder {β : ℝ} (hβ : 0 ≤ β) {M L r N : ℕ} (
     fin_cases i <;> simp [he, hb, cylinderSite_apply]
   have haS : a ∈ S := mem_filter.2 ⟨mem_univ _, hea ▸ h0⟩
   have hbS : b ∈ S := mem_filter.2 ⟨mem_univ _, heb ▸ hy⟩
+  -- Replace the couplings of the cylinder by those of the plane on the box.
+  set C : Sym2 (Fin (2 * M + 1) × Fin L) → ℝ := fun f ↦ nearestNeighbourCoupling K (f.map e)
+  have hC0 (f) : 0 ≤ C f := nearestNeighbourCoupling_nonneg K hK _
+  have hC (f : Sym2 (Fin (2 * M + 1) × Fin L)) (hf : f ∈ G.edgeSet) : 0 ≤ ℭ[K] f := by
+    induction f using Sym2.ind with
+    | _ p q =>
+      rw [Sym2.lift_mk]
+      dsimp only
+      split_ifs
+      exacts [hK 0, hK 1]
   have hcomp := G.abs_integral_tilted_isingEnergy_le (G' := G) (h := 0) (h' := Set.indicator S 0)
-    (J := fun _ ↦ β) (J' := Set.indicator (SetLike.coe S.sym2) fun _ ↦ β) le_rfl
-    (fun v ↦ by simp) (fun _ _ ↦ hβ)
-    (fun f _ ↦ by
-      rw [abs_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ hβ) f)]
-      exact Set.indicator_le_self' (fun _ _ ↦ hβ) f)
+    (J := ℭ[K]) (J' := Set.indicator (SetLike.coe S.sym2) C) le_rfl
+    (fun v ↦ by simp) hC
+    (fun f hf ↦ by
+      rw [abs_of_nonneg (Set.indicator_nonneg (fun _ _ ↦ hC0 _) f)]
+      refine Set.indicator_apply_le' (fun h ↦ le_of_eq ?_) fun _ ↦ hC f hf
+      induction f using Sym2.ind with
+      | _ v w =>
+        have hv : v ∈ S := (Finset.mk_mem_sym2_iff.1 h).1
+        exact nearestNeighbourCoupling_cylinderSite K M (r + 1)
+          (adj_of_mem_box hnbr hv ((SimpleGraph.mem_edgeSet _).1 hf)))
     (Pi.evalMonoidHom (fun _ ↦ ℤˣ) a * Pi.evalMonoidHom (fun _ ↦ ℤˣ) b)
   simp only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul] at hcomp
   refine le_trans (le_of_eq ?_) ((le_abs_self _).trans (hcomp.trans_eq (by congr!)))
   refine (G.integral_tilted_isingEnergy_indicator_eq_comap S (latticeGraph 2) e
-    (fun v hv w _ ↦ ?_) hS (h := 0) (J := fun _ ↦ β) (h' := fun _ ↦ 0) (J' := fun _ ↦ β)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) _ _ fun x y hxy ↦ ?_).symm
+    (fun v hv w _ ↦ ?_) hS (h := 0) (J := C) (h' := fun _ ↦ 0)
+    (J' := nearestNeighbourCoupling K) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) _ _ fun x y hxy ↦ ?_).symm
   · rw [← mem_neighborFinset, ← hnbr v hv, Finset.mem_map' e, mem_neighborFinset]
   · rw [← hxy a haS (hea ▸ h0), ← hxy b hbS (heb ▸ hy)]
     simp only [hea, heb]
@@ -458,19 +611,19 @@ local notation "cyl[" β ", " M ", " q ", " j ", " k "]" =>
   (∫ x : Fin (2 * M + 1) × Fin (q + 1 + (q + 1)) → ℤˣ,
     (((x (⟨M, by omega⟩, j) : ℤˣ) : ℤ) : ℝ) * (((x (⟨M, by omega⟩, k) : ℤˣ) : ℤ) : ℝ)
     ∂Measure.count.tilted (SimpleGraph.isingEnergy
-      (fromEdgeSet (Set.range 𝔟[2 * M, q + 1 + (q + 1)])) 0 fun _ ↦ β))
+      (fromEdgeSet (Set.range 𝔟[2 * M, q + 1 + (q + 1)])) 0 ℭ[β]))
 
 /-- **The row correlations of wide cylinders.** Below the critical temperature there are numbers
 `D N` tending to Yang's value such that every closed set containing the correlations of two spins at
 distance `N` in the middle of all large cylinders contains `D N`. -/
-private lemma exists_row_limit {β : ℝ} (hβ0 : 0 < β) (hs : 1 < Real.sinh (2 * β)) :
-    ∃ D : ℕ → ℝ, Tendsto D atTop (𝓝 ((1 - (Real.sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ))) ∧
+private lemma exists_row_limit {K : Fin 2 → ℝ} (hK : ∀ i, 0 < K i)
+    (hs : 1 < Real.sinh (2 * K 0) * Real.sinh (2 * K 1)) :
+    ∃ D : ℕ → ℝ, Tendsto D atTop (𝓝 (yang[K])) ∧
       ∀ (r N : ℕ) (S : Set ℝ), IsClosed S → (∀ M q : ℕ, ∀ _ : r + 1 ≤ M,
-        ∀ _ : N + 2 * r + 3 ≤ q + 1 + (q + 1), cyl[β, M, q, ⟨r + 1, by omega⟩,
+        ∀ _ : N + 2 * r + 3 ≤ q + 1 + (q + 1), cyl[K, M, q, ⟨r + 1, by omega⟩,
           ⟨r + 1 + N, by omega⟩] ∈ S) → D N ∈ S := by
-  have hyang := tendsto_det_mcCoyWu_symbol hβ0 hβ0 (one_lt_mul_of_lt_of_le hs hs.le)
-  rw [show (Real.sinh (2 * β) * Real.sinh (2 * β)) ^ 2 = Real.sinh (2 * β) ^ 4 by ring] at hyang
-  obtain ⟨u, hu, hA, hlim⟩ := tendsto_row_correlation hβ0 hβ0
+  have hyang := tendsto_det_mcCoyWu_symbol (hK 0) (hK 1) hs
+  obtain ⟨u, hu, hA, hlim⟩ := tendsto_row_correlation (hK 0) (hK 1)
   refine ⟨_, hyang, fun r N S hS hcyl ↦ ?_⟩
   set i : (q : ℕ) → Fin (N + 1) → Fin (q + 1 + (q + 1)) := fun q k ↦
     if h : r + 1 + (k : ℕ) < q + 1 + (q + 1) then ⟨_, h⟩ else 0 with hi
@@ -489,26 +642,26 @@ private lemma exists_row_limit {β : ℝ} (hβ0 : 0 < β) (hs : 1 < Real.sinh (2
   rw [h0, hN']
   obtain ⟨ρ, hρ⟩ := hA q
   classical
-  have hw (σ : Fin (q + 1 + (q + 1)) → ℤˣ) : 0 < √(𝔴[β] σ) :=
+  have hw (σ : Fin (q + 1 + (q + 1)) → ℤˣ) : 0 < √(𝔴[K 0] σ) :=
     Real.sqrt_pos.2 (Real.exp_pos _)
   have hpos (σ τ : Fin (q + 1 + (q + 1)) → ℤˣ) :
       0 < (Matrix.of fun σ τ : Fin (q + 1 + (q + 1)) → ℤˣ ↦
-        √(𝔴[β] σ) * 𝔎[β] σ τ * √(𝔴[β] τ)) σ τ :=
+        √(𝔴[K 0] σ) * 𝔎[K 1] σ τ * √(𝔴[K 0] τ)) σ τ :=
     mul_pos (mul_pos (hw σ) (Real.exp_pos _)) (hw τ)
   have hsymm : (Matrix.of fun σ τ : Fin (q + 1 + (q + 1)) → ℤˣ ↦
-      √(𝔴[β] σ) * 𝔎[β] σ τ * √(𝔴[β] τ))ᵀ =
-      .of fun σ τ ↦ √(𝔴[β] σ) * 𝔎[β] σ τ * √(𝔴[β] τ) := by
+      √(𝔴[K 0] σ) * 𝔎[K 1] σ τ * √(𝔴[K 0] τ))ᵀ =
+      .of fun σ τ ↦ √(𝔴[K 0] σ) * 𝔎[K 1] σ τ * √(𝔴[K 0] τ) := by
     ext σ τ
     simp only [Matrix.transpose_apply, Matrix.of_apply]
-    rw [show (∑ i, β * (((τ i : ℤˣ) : ℤ) : ℝ) * (((σ i : ℤˣ) : ℤ) : ℝ)) =
-      ∑ i, β * (((σ i : ℤˣ) : ℤ) : ℝ) * (((τ i : ℤˣ) : ℤ) : ℝ) from
+    rw [show (∑ i, K 1 * (((τ i : ℤˣ) : ℤ) : ℝ) * (((σ i : ℤˣ) : ℤ) : ℝ)) =
+      ∑ i, K 1 * (((σ i : ℤˣ) : ℤ) : ℝ) * (((τ i : ℤˣ) : ℤ) : ℝ) from
       sum_congr rfl fun i _ ↦ by ring]
     ring
   refine hS.mem_of_tendsto (Matrix.tendsto_sum_mul_sq_pow_mulVec_div hpos hsymm (hu q) hρ hw
     fun σ ↦ (((σ ⟨r + 1, by omega⟩ : ℤˣ) : ℤ) : ℝ) *
       (((σ ⟨r + 1 + N, by omega⟩ : ℤˣ) : ℤ) : ℝ)) ?_
   filter_upwards [eventually_ge_atTop (r + 1)] with M hM
-  rw [← integral_cylinder_eq_sum (L := q + 1 + (q + 1)) (M := M) (by omega) β
+  rw [← integral_cylinder_eq_sum (L := q + 1 + (q + 1)) (M := M) (by omega) K
     ⟨r + 1, by omega⟩ ⟨r + 1 + N, by omega⟩]
   exact hcyl M q hM (by omega)
 
@@ -516,7 +669,7 @@ end Ising
 
 namespace TauCeti
 
-open Ising SimpleGraph
+open Ising SimpleGraph TauCeti.LatticeFieldTheory
 
 /-- The plus magnetizations of the boxes around the origin tend to that of the plus state. -/
 private lemma tendsto_integral_spin_box {d : ℕ} {β h : ℝ} {μ : Measure (IsingConfig d)}
@@ -536,50 +689,140 @@ lemma one_lt_sinh_two_mul {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β) :
   rw [← h]
   exact Real.sinh_lt_sinh.2 (by linarith)
 
-/-- **Yang's value bounds the spontaneous magnetization from below.** For the Ising model on `ℤ²`
-without field, above the critical inverse temperature `log (1 + √2) / 2`, the plus state has
-`(1 - sinh⁻⁴ 2β) ^ (1 / 4) ≤ ⟨σ₀⟩²`. -/
-theorem rpow_le_sq_integral_spin_isPlusState {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β)
-    {μ : Measure (IsingConfig 2)} (hμ : IsPlusState 2 β 0 μ) :
-    (1 - (Real.sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ) ≤ (∫ ω, spin ω.val 0 ∂μ) ^ 2 := by
-  have hβ0 : 0 < β := by
-    refine lt_trans (div_pos (Real.log_pos ?_) two_pos) hβ
-    linarith [Real.sqrt_pos.2 (two_pos (α := ℝ))]
-  obtain ⟨D, hD, hmem⟩ := exists_row_limit hβ0 (one_lt_sinh_two_mul hβ)
-  refine ge_of_tendsto ((tendsto_integral_spin_box hμ).pow 2) (.of_forall fun r ↦ le_of_tendsto
-    hD ?_)
-  filter_upwards [eventually_ge_atTop (2 * r + 2)] with N hN
-  exact hmem r N _ isClosed_Iic fun M q hM hq ↦ integral_cylinder_le hβ0.le hM hN hq
+private lemma squareBoxMagnetization_eq (K : Fin 2 → ℝ) (r : ℕ) (h : (0 : Site 2) ∈ Λ[r]) :
+    squareBoxMagnetization K r = ∫ σ, (((σ ⟨0, h⟩ : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+        (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+          nearestNeighbourCoupling K s(v.val, w))
+        fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) := by
+  rfl
 
-/-- The plus magnetization of the square lattice is nonnegative and at most the correlation bound:
-in every box containing `0` and `y`, the plus correlation is at least its square. -/
-private lemma sq_integral_spin_le_plus_correlation {β : ℝ} (hβ : 0 ≤ β)
-    {μ : Measure (IsingConfig 2)} (hμ : IsPlusState 2 β 0 μ) (Δ : Finset (Site 2)) (x y : Δ) :
-    (∫ ω, spin ω.val 0 ∂μ) ^ 2 ≤
-      ∫ σ, (((σ x : ℤˣ) : ℤ) : ℝ) * (((σ y : ℤˣ) : ℤ) : ℝ)
-        ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Δ → Site 2)).isingEnergy
-          (fun v ↦ β * #((latticeGraph 2).neighborFinset v.val \ Δ)) fun _ ↦ β) := by
-  classical
-  have h0 : 0 ≤ ∫ ω, spin ω.val 0 ∂μ := by
-    refine ge_of_tendsto (tendsto_integral_spin_box hμ) (.of_forall fun r ↦ ?_)
-    have hz : (0 : Site 2) ∈ Λ[r] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
-    have h := integral_spin_isingKernel_plus (β := β) (h := 0) hz
-    rw [integral_isingKernel, plusConfig_val] at h
-    rw [h]
-    exact integral_tilted_isingEnergy_nonneg _
-      (fun _ ↦ by simpa using mul_nonneg hβ (Nat.cast_nonneg _)) (fun _ _ ↦ hβ)
-      (Pi.evalMonoidHom (fun _ : Λ[r] ↦ ℤˣ) ⟨0, hz⟩)
-  have hz (z : Δ) : ∫ ω, spin ω.val 0 ∂μ ≤ ∫ σ, (((σ z : ℤˣ) : ℤ) : ℝ)
-      ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Δ → Site 2)).isingEnergy
-        (fun v ↦ β * #((latticeGraph 2).neighborFinset v.val \ Δ)) fun _ ↦ β) := by
-    refine (hμ.integral_spin_le_integral_gibbsDistribution hβ Δ z.val).trans_eq ?_
-    have h := integral_spin_isingKernel_plus (β := β) (h := 0) z.property
-    rw [integral_isingKernel, plusConfig_val] at h
-    simpa only [zero_add] using h
+/-- The plus magnetization at a site of a box is nonnegative, and does not increase when the box
+grows. -/
+private lemma integral_spin_box_plus_nonneg_and_anti {K : Fin 2 → ℝ} (hK : ∀ i, 0 ≤ K i)
+    {S Δ : Finset (Site 2)} (hS : S ⊆ Δ) (a : S) :
+    let m := fun (U : Finset (Site 2)) (x : U) ↦ ∫ σ, (((σ x : ℤˣ) : ℤ) : ℝ)
+      ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : U → Site 2)).isingEnergy
+        (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ U,
+          nearestNeighbourCoupling K s(v.val, w))
+        fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val))
+    0 ≤ m Δ ⟨a, hS a.property⟩ ∧ m Δ ⟨a, hS a.property⟩ ≤ m S a := by
+  intro m
+  have hJ := nearestNeighbourCoupling_nonneg K hK
+  refine ⟨?_, ?_⟩
+  · exact integral_tilted_isingEnergy_nonneg _ (fun _ ↦ sum_nonneg fun _ _ ↦ hJ _)
+      (fun _ _ ↦ hJ _) (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩)
+  · have h := integral_spin_plus_anti (d := 2) (β := 1) (J := nearestNeighbourCoupling K)
+      zero_le_one hJ hS a
+    simpa only [one_mul] using h
+
+/-- In a box containing `0` and `y`, the plus correlation is at least the square of the plus
+magnetization of any box that contains this box and its translate to `y`. -/
+private lemma sq_squareBoxMagnetization_le_correlation {K : Fin 2 → ℝ} (hK : ∀ i, 0 ≤ K i)
+    {r s N : ℕ} (hs : r + N ≤ s) (h0 : (0 : Site 2) ∈ Λ[r]) (hy : ![(N : ℤ), 0] ∈ Λ[r]) :
+    squareBoxMagnetization K s ^ 2 ≤
+      ∫ σ, (((σ ⟨0, h0⟩ : ℤˣ) : ℤ) : ℝ) * (((σ ⟨![(N : ℤ), 0], hy⟩ : ℤˣ) : ℤ) : ℝ)
+        ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+          (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+            nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) := by
+  have hJ := nearestNeighbourCoupling_nonneg K hK
+  have h0s : (0 : Site 2) ∈ Λ[s] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
+  have hsub : Λ[r] ⊆ Λ[s] := Fintype.piFinset_subset _ _ fun _ ↦
+    Finset.Icc_subset_Icc (by omega) (by omega)
+  have hms : squareBoxMagnetization K s ≤ squareBoxMagnetization K r := by
+    rw [squareBoxMagnetization_eq K s h0s, squareBoxMagnetization_eq K r h0]
+    exact (integral_spin_box_plus_nonneg_and_anti hK hsub ⟨0, h0⟩).2
+  have hms0 : 0 ≤ squareBoxMagnetization K s := by
+    rw [squareBoxMagnetization_eq K s h0s]
+    exact (integral_spin_box_plus_nonneg_and_anti hK hsub ⟨0, h0⟩).1
+  have hmr : squareBoxMagnetization K s ≤ ∫ σ, (((σ ⟨![(N : ℤ), 0], hy⟩ : ℤˣ) : ℤ) : ℝ)
+      ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+        (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+          nearestNeighbourCoupling K s(v.val, w))
+        fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) := by
+    -- The box of radius `s` translated to `y` contains the box of radius `r`.
+    set U := (Λ[s] : Finset (Site 2)).map (addRightEmbedding ![(N : ℤ), 0]) with hU
+    have hrU : Λ[r] ⊆ U := fun z hz ↦ by
+      refine Finset.mem_map.2 ⟨z - ![(N : ℤ), 0], Fintype.mem_piFinset.2 fun i ↦
+        Finset.mem_Icc.2 ?_, sub_add_cancel _ _⟩
+      have := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 hz i)
+      fin_cases i <;> simp at this ⊢ <;> omega
+    have h := (integral_spin_box_plus_nonneg_and_anti hK hrU ⟨_, hy⟩).2
+    refine le_trans (le_of_eq ?_) h
+    have ht := integral_spin_plus_translate (d := 2) (β := 1) (J := nearestNeighbourCoupling K)
+      ![(N : ℤ), 0] (nearestNeighbourCoupling_map_add_right K _) ⟨0, h0s⟩
+    simp only [one_mul, zero_add] at ht
+    rw [squareBoxMagnetization_eq K s h0s, ht]
   rw [sq]
-  exact (mul_le_mul (hz x) (hz y) h0 (h0.trans (hz x))).trans
-    (integral_spin_mul_integral_spin_le _ (fun _ ↦ mul_nonneg hβ (Nat.cast_nonneg _))
-      (fun _ _ ↦ hβ) x y)
+  refine (mul_le_mul (hms.trans_eq (squareBoxMagnetization_eq K r h0)) hmr hms0
+    (hms0.trans (hms.trans_eq (squareBoxMagnetization_eq K r h0)))).trans ?_
+  exact integral_spin_mul_integral_spin_le _ (fun _ ↦ sum_nonneg fun _ _ ↦ hJ _)
+    (fun _ _ ↦ hJ _) _ _
+
+/-- **Yang's spontaneous magnetization of the square lattice, for unequal couplings.** For
+`K₀, K₁ > 0` with `sinh 2K₀ sinh 2K₁ > 1`, the square of the magnetization at the origin of large
+boxes with plus boundary condition tends to `(1 - (sinh 2K₀ sinh 2K₁)⁻²) ^ (1 / 4)` (Yang 1952;
+C. H. Chang, Phys. Rev. 88 (1952), 1422, for unequal couplings). -/
+theorem tendsto_sq_squareBoxMagnetization {K : Fin 2 → ℝ} (hK : ∀ i, 0 < K i)
+    (hs : 1 < Real.sinh (2 * K 0) * Real.sinh (2 * K 1)) :
+    Tendsto (fun r ↦ squareBoxMagnetization K r ^ 2) atTop (𝓝 (yang[K])) := by
+  have hK0 (i) : 0 ≤ K i := (hK i).le
+  obtain ⟨D, hD, hmem⟩ := exists_row_limit hK hs
+  have hlow (r : ℕ) : yang[K] ≤ squareBoxMagnetization K r ^ 2 := by
+    refine le_of_tendsto hD ?_
+    filter_upwards [eventually_ge_atTop (2 * r + 2)] with N hN
+    exact hmem r N _ isClosed_Iic fun M q hM hq ↦ integral_cylinder_le hK0 hM hN hq
+  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun r ↦ ha.trans_le (hlow r), fun a ha ↦ ?_⟩
+  obtain ⟨N, hN⟩ := (hD.eventually_lt_const (show yang[K] < (yang[K] + a) / 2 by linarith)).exists
+  obtain ⟨r, hgap, hr⟩ := ((tendsto_sub_integral_spin_mul_spin_square_anisotropic K hK hs.ne'
+    0 ![(N : ℤ), 0] ((a - yang[K]) / 2) (by linarith)).and (eventually_ge_atTop N)).exists
+  have h0 : (0 : Site 2) ∈ Λ[r] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
+  have hy : ![(N : ℤ), 0] ∈ Λ[r] := Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 (by
+    fin_cases i <;> simp; omega)
+  filter_upwards [eventually_ge_atTop (r + N)] with s hs'
+  have hplus := sq_squareBoxMagnetization_le_correlation hK0 hs' h0 hy
+  have hfree := hmem r N _ (isClosed_Ici
+      (a := squareBoxMagnetization K s ^ 2 - (a - yang[K]) / 2))
+    fun M q hM hq ↦ le_trans (by linarith [hgap h0 hy])
+      (le_integral_cylinder (L := q + 1 + (q + 1)) hK0 hM hr (by omega) h0 hy)
+  linarith [Set.mem_Ici.1 hfree]
+
+/-- The plus magnetizations of the boxes with equal couplings are those of the plus state. -/
+private lemma tendsto_squareBoxMagnetization_const {β : ℝ} {μ : Measure (IsingConfig 2)}
+    (hμ : IsPlusState 2 β 0 μ) :
+    Tendsto (squareBoxMagnetization fun _ ↦ β) atTop (𝓝 (∫ ω, spin ω.val 0 ∂μ)) := by
+  refine (tendsto_integral_spin_box hμ).congr fun r ↦ ?_
+  have hz : (0 : Site 2) ∈ Λ[r] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
+  have h := integral_spin_isingKernel_plus (β := β) (h := 0) hz
+  rw [integral_isingKernel, plusConfig_val] at h
+  rw [h, squareBoxMagnetization_eq _ r hz]
+  have hJ : (fun f : Sym2 Λ[r] ↦ nearestNeighbourCoupling (fun _ : Fin 2 ↦ β)
+      (f.map Subtype.val)) = fun f ↦ if f ∈ ((latticeGraph 2).comap
+        (Subtype.val : Λ[r] → Site 2)).edgeSet then β else
+          nearestNeighbourCoupling (fun _ : Fin 2 ↦ β) (f.map Subtype.val) := by
+    funext f
+    split_ifs with hf
+    · induction f using Sym2.ind with
+      | _ v w => exact nearestNeighbourCoupling_const_of_adj β hf
+    · rfl
+  have hF : (fun v : Λ[r] ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+      nearestNeighbourCoupling (fun _ : Fin 2 ↦ β) s(v.val, w)) =
+        fun v : Λ[r] ↦ 0 + β * #((latticeGraph 2).neighborFinset v.val \ Λ[r]) := by
+    funext v
+    rw [sum_congr rfl fun w hw ↦ nearestNeighbourCoupling_const_of_adj β
+      ((mem_neighborFinset _ _ _).1 (mem_sdiff.1 hw).1), sum_const, nsmul_eq_mul, zero_add,
+      mul_comm]
+  have hE : ((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+      (fun v ↦ 0 + β * #((latticeGraph 2).neighborFinset v.val \ Λ[r]))
+      (fun f ↦ nearestNeighbourCoupling (fun _ : Fin 2 ↦ β) (f.map Subtype.val)) =
+        ((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+          (fun v ↦ 0 + β * #((latticeGraph 2).neighborFinset v.val \ Λ[r])) fun _ ↦ β := by
+    funext σ
+    rw [hJ]
+    simp only [isingEnergy_apply]
+    exact congrArg _ (sum_congr rfl fun f hf ↦ by rw [ite_eq_left (mem_edgeFinset.1 hf)])
+  rw [hF, hE]
 
 /-- **Yang's spontaneous magnetization of the square lattice.** For the Ising model on `ℤ²` without
 field, above the critical inverse temperature `log (1 + √2) / 2`, the plus state has
@@ -587,22 +830,20 @@ field, above the critical inverse temperature `log (1 + √2) / 2`, the plus sta
 theorem sq_integral_spin_isPlusState_eq {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β)
     {μ : Measure (IsingConfig 2)} (hμ : IsPlusState 2 β 0 μ) :
     (∫ ω, spin ω.val 0 ∂μ) ^ 2 = (1 - (Real.sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ) := by
-  refine le_antisymm ?_ (rpow_le_sq_integral_spin_isPlusState hβ hμ)
   have hβ0 : 0 < β := by
     refine lt_trans (div_pos (Real.log_pos ?_) two_pos) hβ
     linarith [Real.sqrt_pos.2 (two_pos (α := ℝ))]
   have hs := one_lt_sinh_two_mul hβ
-  obtain ⟨D, hD, hmem⟩ := exists_row_limit hβ0 hs
-  refine ge_of_tendsto hD (.of_forall fun N ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_)
-  obtain ⟨r, hgap, hr⟩ := ((tendsto_sub_integral_spin_mul_spin_square hβ0 hs 0 ![(N : ℤ), 0]
-    ε hε).and (eventually_ge_atTop N)).exists
-  have h0 : (0 : Site 2) ∈ Λ[r] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
-  have hy : ![(N : ℤ), 0] ∈ Λ[r] := Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 (by
-    fin_cases i <;> simp; omega)
-  have hplus := sq_integral_spin_le_plus_correlation hβ0.le hμ Λ[r] ⟨0, h0⟩ ⟨_, hy⟩
-  have hfree := hmem r N _ (isClosed_Ici (a := (∫ ω, spin ω.val 0 ∂μ) ^ 2 - ε))
-    fun M q hM hq ↦ le_trans (by linarith [hgap h0 hy])
-      (le_integral_cylinder (L := q + 1 + (q + 1)) hβ0.le hM hr (by omega) h0 hy)
-  linarith [Set.mem_Ici.1 hfree]
+  have h := tendsto_sq_squareBoxMagnetization (K := fun _ ↦ β) (fun _ ↦ hβ0)
+    (one_lt_mul_of_lt_of_le hs hs.le)
+  rw [show (Real.sinh (2 * β) * Real.sinh (2 * β)) ^ 2 = Real.sinh (2 * β) ^ 4 by ring] at h
+  exact tendsto_nhds_unique ((tendsto_squareBoxMagnetization_const hμ).pow 2) h
+
+/-- **Yang's value bounds the spontaneous magnetization from below**, above the critical inverse
+temperature. -/
+theorem rpow_le_sq_integral_spin_isPlusState {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β)
+    {μ : Measure (IsingConfig 2)} (hμ : IsPlusState 2 β 0 μ) :
+    (1 - (Real.sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ) ≤ (∫ ω, spin ω.val 0 ∂μ) ^ 2 :=
+  (sq_integral_spin_isPlusState_eq hβ hμ).ge
 
 end TauCeti
