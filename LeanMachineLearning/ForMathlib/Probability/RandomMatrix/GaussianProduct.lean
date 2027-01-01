@@ -604,19 +604,14 @@ theorem tendsto_integral_abs_trace_resolvent_sub_gaussianProduct (n : ℕ → �
     (H := fun _ => 1) (h := 1) (fun k => ?_) (g := fun ν => (1 + ν)⁻¹) (fun ν hν => ?_)
     hlam hm0 hcm ?_
   · simpa only [Matrix.mul_one] using h
-  · rcases isEmpty_or_nonempty (Fin (n k 0)) with h0 | h0
-    · rw [Subsingleton.elim (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) 0, norm_zero]
-      exact zero_le_one
-    · exact norm_one.le
+  · exact l2_opNorm_one_le
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [hn0.eventually_gt_atTop 0] with k hk
     have h1 : (1 : ℝ) + ν ≠ 0 := by positivity
-    have hinv : ((1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) + ν • 1)⁻¹ = (1 + ν)⁻¹ • 1 := by
-      refine inv_eq_right_inv ?_
-      rw [Matrix.mul_smul, Matrix.mul_one, show (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) +
-        ν • 1 = (1 + ν) • 1 by rw [add_smul, one_smul], smul_smul, inv_mul_cancel₀ h1, one_smul]
     have hk' : (n k 0 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-    simp [hinv, trace_smul, hk']
+    rw [transpose_one, Matrix.one_mul (M := (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)),
+      trace_one_mul_inv_one_add_smul_one h1, Fintype.card_fin]
+    field_simp
   · refine eq_inv_of_mul_eq_one_left ?_
     rw [mul_add, mul_one, mul_div_assoc', mul_comm m lam, heq, mul_div_cancel_right₀ _ hP.ne',
       add_sub_cancel]

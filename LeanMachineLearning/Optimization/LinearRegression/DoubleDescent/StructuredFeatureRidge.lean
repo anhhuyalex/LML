@@ -10,7 +10,6 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.La
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTransformDeriv
 import LeanMachineLearning.ForMathlib.Topology.Order.ProductRidge
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 /-!
 # The learning curve of deep linear Gaussian features on structured data
@@ -52,44 +51,6 @@ local notation "𝐏[" c ", " L ", " x "]" => (∏ ℓ ∈ Finset.range L, (1 - 
 /-- The second trace of the limit, as a function of the first trace `x` and `q = -ρ g' ρ`. -/
 local notation "σ[" c ", " L ", " x ", " q "]" =>
   (x - q / (1 + q * ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * x)))
-
-/-- The effective ridge of the features as a function of the ridge `ρ` of the population:
-`ρ ↦ ρ ∏ ℓ (1 - c ℓ g ρ)` has a local inverse at `ρ`, with the stated derivative. -/
-private lemma exists_populationRidge_inverse {L : ℕ} {c : ℕ → ℝ} {g : ℝ → ℝ} {g' ρ : ℝ}
-    (hc : ∀ ℓ < L, 0 ≤ c ℓ) (hρ : 0 < ρ) (hcm : ∀ ℓ < L, c ℓ * g ρ < 1) (hg' : g' ≤ 0)
-    (hg : HasStrictDerivAt g g' ρ) :
-    ∃ r : ℝ → ℝ, r (ρ * 𝐏[c, L, g ρ]) = ρ ∧
-      HasStrictDerivAt r (𝐏[c, L, g ρ] *
-        (1 + -ρ * g' * ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * g ρ)))⁻¹ (ρ * 𝐏[c, L, g ρ]) ∧
-      ∀ᶠ t in 𝓝 (ρ * 𝐏[c, L, g ρ]), r t * 𝐏[c, L, g (r t)] = t := by
-  have h2 : ∀ ℓ ∈ Finset.range L, 1 - c ℓ * g ρ ≠ 0 := fun ℓ hℓ =>
-    (sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))).ne'
-  set S := ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * g ρ) with hS
-  have hd : HasStrictDerivAt (fun x => x * 𝐏[c, L, g x])
-      (𝐏[c, L, g ρ] * (1 + -ρ * g' * S)) ρ := by
-    have h := (hasStrictDerivAt_id ρ).fun_mul (HasStrictDerivAt.fun_finsetProd
-      (u := Finset.range L) (f := fun ℓ x => 1 - c ℓ * g x) (x := ρ)
-      fun ℓ _ => (hg.const_mul (c ℓ)).const_sub 1)
-    refine h.congr_deriv ?_
-    have hsum : ∑ ℓ ∈ Finset.range L,
-        (∏ j ∈ (Finset.range L).erase ℓ, (1 - c j * g ρ)) • -(c ℓ * g') =
-        -(g' * 𝐏[c, L, g ρ] * S) := by
-      rw [hS, Finset.mul_sum, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun ℓ hℓ => ?_
-      have e : (1 - c ℓ * g ρ) * (c ℓ / (1 - c ℓ * g ρ)) = c ℓ := mul_div_cancel₀ _ (h2 ℓ hℓ)
-      rw [← Finset.mul_prod_erase _ _ hℓ, smul_eq_mul]
-      linear_combination (g' * ∏ j ∈ (Finset.range L).erase ℓ, (1 - c j * g ρ)) * e
-    rw [hsum, id_eq]
-    ring
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun ℓ hℓ => div_nonneg (hc ℓ (Finset.mem_range.1 hℓ))
-    (sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))).le
-  have hne : 𝐏[c, L, g ρ] * (1 + -ρ * g' * S) ≠ 0 := by
-    refine mul_ne_zero (Finset.prod_ne_zero_iff.2 h2) (ne_of_gt ?_)
-    exact add_pos_of_pos_of_nonneg one_pos
-      (mul_nonneg (mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 hρ.le) hg') hS0)
-  exact ⟨hd.localInverse (fun x => x * 𝐏[c, L, g x]) _ ρ hne,
-    (hd.hasStrictFDerivAt_equiv hne).localInverse_apply_image, hd.to_localInverse hne,
-    (hd.hasStrictFDerivAt_equiv hne).eventually_right_inverse⟩
 
 /-- Convergence of the first trace in probability, from convergence in mean. -/
 private lemma tendsto_measureReal_trace_structured {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
@@ -230,8 +191,9 @@ private lemma tendsto_lintegral_ridge_structuredFeatures_of_pos {n : ℕ → ℕ
   obtain ⟨g', hg'0, hd⟩ := exists_hasDerivAt_of_tendsto_trace_mul_inv hS
     (norm_population_le hH) hg' hρ
   obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_structured hc hn0 hratio hH
-  obtain ⟨r, hrν, hr, hinv⟩ :=
-    exists_populationRidge_inverse (fun ℓ h => (hc ℓ h).le) hρ hcm hg'0 hd
+  obtain ⟨r, hrν, hr, hinv⟩ := exists_inverse_mul_prod_one_sub (s := Finset.range L)
+    (fun ℓ h => (hc ℓ (Finset.mem_range.1 h)).le) hρ
+    (fun ℓ h => hcm ℓ (Finset.mem_range.1 h)) hg'0 hd
   have hP : 0 < 𝐏[c, L, g ρ] :=
     Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))
   set ν := ρ * 𝐏[c, L, g ρ] with hνdef

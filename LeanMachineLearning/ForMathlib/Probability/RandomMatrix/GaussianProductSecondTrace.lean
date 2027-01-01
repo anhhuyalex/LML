@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
 import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SecondTraceOfFirst
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
-import Mathlib.Analysis.Calculus.LogDeriv
+import LeanMachineLearning.ForMathlib.Topology.Order.ProductRidge
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # The second resolvent trace of a product of Gaussian matrices at a fixed ridge
@@ -48,38 +48,6 @@ local notation "Γ[" n ", " L "]" => Measure.pi fun ℓ : Fin L =>
 local notation "𝐊[" n ", " L ", " X "]" =>
   ((matrixProduct n L X)ᵀ * matrixProduct n L X)
 
-/-- The ridge at which the product equation is solved by `x`. -/
-local notation "Φ[" c ", " L ", " x "]" => ((1 - x) * (∏ ℓ ∈ Finset.range L, (1 - c ℓ * x)) / x)
-
-/-- The derivative of the product equation solved for the ridge. -/
-private lemma hasStrictDerivAt_productRidge {L : ℕ} {c : ℕ → ℝ} {m : ℝ} (hm : 0 < m) (hm1 : m < 1)
-    (hcm : ∀ ℓ < L, c ℓ * m < 1) :
-    HasStrictDerivAt (fun x => Φ[c, L, x])
-      (-(Φ[c, L, m] * (m⁻¹ + (1 - m)⁻¹ + ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m)))) m := by
-  have h1 : 1 - m ≠ 0 := (sub_pos.2 hm1).ne'
-  have h2 : ∀ ℓ ∈ Finset.range L, 1 - c ℓ * m ≠ 0 := fun ℓ hℓ =>
-    (sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))).ne'
-  have hprod : ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) ≠ 0 := Finset.prod_ne_zero_iff.2 h2
-  have hsmooth : ContDiffAt ℝ 1 (fun x => Φ[c, L, x]) m :=
-    ((contDiffAt_const.sub contDiffAt_id).mul (contDiffAt_prod fun ℓ _ =>
-      contDiffAt_const.sub (contDiffAt_const.mul contDiffAt_id))).div contDiffAt_id hm.ne'
-  have hlin (a : ℝ) : HasDerivAt (fun x => 1 - a * x) (-a) m := by
-    simpa using ((hasDerivAt_id m).const_mul a).const_sub 1
-  have hd := ((hlin 1).fun_mul (HasDerivAt.fun_finsetProd (u := Finset.range L)
-    (f := fun ℓ x => 1 - c ℓ * x) (x := m) fun ℓ _ => hlin (c ℓ))).fun_div (hasDerivAt_id m) hm.ne'
-  simp only [one_mul, id_eq] at hd
-  refine (hsmooth.hasStrictDerivAt hd one_ne_zero).congr_deriv ?_
-  have hsum : ∑ ℓ ∈ Finset.range L, (∏ j ∈ (Finset.range L).erase ℓ, (1 - c j * m)) • -c ℓ =
-      -((∏ ℓ ∈ Finset.range L, (1 - c ℓ * m)) *
-        ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m)) := by
-    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun ℓ hℓ => ?_
-    rw [← Finset.mul_prod_erase _ _ hℓ, smul_eq_mul, mul_right_comm,
-      mul_div_cancel₀ _ (h2 ℓ hℓ), mul_neg, mul_comm]
-  rw [hsum]
-  field_simp
-  ring_nf
-
 /-- The limit of the first trace as a function of the ridge: a local inverse of the product
 equation, differentiable at `λ`. -/
 theorem exists_resolventLimit_productEquation {L : ℕ} {c : ℕ → ℝ} {m lam : ℝ}
@@ -90,38 +58,56 @@ theorem exists_resolventLimit_productEquation {L : ℕ} {c : ℕ → ℝ} {m lam
         ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m))))⁻¹ lam ∧
       ∀ᶠ t in 𝓝 lam, 0 < t ∧ 0 ≤ g t ∧ (∀ ℓ < L, c ℓ * g t < 1) ∧
         t * g t = (1 - g t) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * g t) := by
-  have hΦm : Φ[c, L, m] = lam := by rw [← heq, mul_div_cancel_right₀ _ hm.ne']
-  set D := m⁻¹ + (1 - m)⁻¹ + ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m) with hDdef
-  have hd := hasStrictDerivAt_productRidge hm hm1 hcm
-  rw [hΦm] at hd
-  have hD : 0 < lam * D := by
-    refine mul_pos hlam (add_pos_of_pos_of_nonneg (add_pos (inv_pos.2 hm)
-      (inv_pos.2 (sub_pos.2 hm1))) (Finset.sum_nonneg fun ℓ hℓ => ?_))
-    exact div_nonneg (hc ℓ (Finset.mem_range.1 hℓ))
-      (sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))).le
-  have hne : -(lam * D) ≠ 0 := neg_ne_zero.2 hD.ne'
-  set g := hd.localInverse (fun x => Φ[c, L, x]) _ m hne with hg
-  have hgm : g lam = m := by
-    rw [← hΦm]
-    exact (hd.hasStrictFDerivAt_equiv hne).localInverse_apply_image
-  have hderiv : HasStrictDerivAt g (-(lam * D))⁻¹ lam := by
-    have h := hd.to_localInverse hne
-    rwa [hΦm] at h
-  refine ⟨g, hgm, hderiv.hasDerivAt, ?_⟩
-  have hcont : Tendsto g (𝓝 lam) (𝓝 m) := hgm ▸ hderiv.hasDerivAt.continuousAt
-  have hinv : ∀ᶠ t in 𝓝 lam, Φ[c, L, g t] = t := by
-    rw [← hΦm]
-    exact (hd.hasStrictFDerivAt_equiv hne).eventually_right_inverse
-  have hc1 : ∀ᶠ x in 𝓝 m, ∀ ℓ < L, c ℓ * x < 1 := by
+  set ρ := (1 - m) / m with hρdef
+  have hρ : 0 < ρ := div_pos (sub_pos.2 hm1) hm
+  have hg1 : (1 + ρ)⁻¹ = m := by
+    rw [hρdef]
+    have := hm.ne'
+    field_simp
+    ring
+  have hd : HasStrictDerivAt (fun x : ℝ => (1 + x)⁻¹) (-m ^ 2) ρ := by
+    have h := HasStrictDerivAt.comp ρ (hasStrictDerivAt_inv (x := 1 + ρ) (add_pos one_pos hρ).ne')
+      ((hasStrictDerivAt_id ρ).const_add 1)
+    refine h.congr_deriv ?_
+    rw [mul_one, ← inv_pow, hg1]
+  obtain ⟨r, hrlam, hr, hinv⟩ := exists_inverse_mul_prod_one_sub (s := Finset.range L) (a := c)
+    (g := fun x : ℝ => (1 + x)⁻¹) (fun ℓ h => hc ℓ (Finset.mem_range.1 h)) hρ
+    (fun ℓ h => by rw [hg1]; exact hcm ℓ (Finset.mem_range.1 h)) (neg_nonpos.2 (sq_nonneg m)) hd
+  have hlamρ : ρ * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) = lam := by
+    rw [hρdef, div_mul_eq_mul_div, ← heq, mul_div_cancel_right₀ _ hm.ne']
+  rw [hg1, hlamρ] at hrlam hr hinv
+  have hgm : (1 + r lam)⁻¹ = m := by rw [hrlam, hg1]
+  have hderiv : HasDerivAt (fun t => (1 + r t)⁻¹) (-(lam * (m⁻¹ + (1 - m)⁻¹ +
+      ∑ ℓ ∈ Finset.range L, c ℓ / (1 - c ℓ * m))))⁻¹ lam := by
+    refine (HasDerivAt.comp lam (h₂ := fun x : ℝ => (1 + x)⁻¹) (by rw [hrlam]; exact hd.hasDerivAt)
+      hr.hasDerivAt).congr_deriv ?_
+    have e : m⁻¹ + (1 - m)⁻¹ = (m * (1 - m))⁻¹ := by
+      have := (sub_pos.2 hm1).ne'
+      field_simp
+      ring
+    have hq : -ρ * -m ^ 2 = m * (1 - m) := by
+      rw [hρdef]
+      field_simp
+    have := (sub_pos.2 hm1).ne'
+    rw [hq, e, ← hlamρ, hρdef]
+    field_simp
+  refine ⟨fun t => (1 + r t)⁻¹, hgm, hderiv, ?_⟩
+  have hcont : Tendsto r (𝓝 lam) (𝓝 ρ) := hrlam ▸ hr.hasDerivAt.continuousAt
+  have hc1 : ∀ᶠ t in 𝓝 lam, ∀ ℓ < L, c ℓ * (1 + r t)⁻¹ < 1 := by
     have h := (Finset.range L).eventually_all.2 fun ℓ hℓ =>
-      ((continuous_const_mul (c ℓ)).tendsto m).eventually_lt_const (u := 1)
-        (hcm ℓ (Finset.mem_range.1 hℓ))
+      (hderiv.continuousAt.tendsto.const_mul (c ℓ)).eventually_lt_const (u := 1)
+        (by rw [hgm]; exact hcm ℓ (Finset.mem_range.1 hℓ))
     exact h.mono fun x hx ℓ hℓ => hx ℓ (Finset.mem_range.2 hℓ)
-  filter_upwards [hinv, eventually_gt_nhds hlam, hcont.eventually (eventually_gt_nhds hm),
-    hcont.eventually hc1] with t ht ht0 hg0 hgc
-  refine ⟨ht0, hg0.le, hgc, ?_⟩
-  rw [div_eq_iff hg0.ne'] at ht
-  exact ht.symm
+  filter_upwards [hinv, eventually_gt_nhds hlam, hcont.eventually (eventually_gt_nhds hρ), hc1]
+    with t ht ht0 hr0 hgc
+  have h1 : 0 < 1 + r t := add_pos one_pos hr0
+  refine ⟨ht0, (inv_pos.2 h1).le, hgc, ?_⟩
+  have e : r t * (1 + r t)⁻¹ = 1 - (1 + r t)⁻¹ := by
+    field_simp
+    ring
+  refine (congrArg (· * (1 + r t)⁻¹) ht.symm).trans ?_
+  rw [← e]
+  ring
 
 /-- **The second resolvent trace of a Gaussian product** at a fixed ridge `λ > 0`: if `m` solves
 the product equation at `λ`, then `tr ((K (K + λ)⁻¹) ^ 2) / n₀` tends in probability to

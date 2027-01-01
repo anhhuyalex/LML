@@ -1658,9 +1658,26 @@ Still open and generalisable:
 To do:
 - General teacher on the data (thesis 12.3.1): needs the weighted equivalent `tr (F A F)` for
   deterministic `A`.
-- `GaussianFeatureRidge.tendsto_lintegral_ridge_bias_inputTeacher` is the case `H = 1` of the
-  structured curve; derive it as a corollary (`g ρ = 1/(1+ρ)`) and delete its separate proof.
-- `exists_resolventLimit_productEquation` and `exists_populationRidge_inverse` invert the same map;
-  the first is the case `g = 1/(1+ρ)` of the second. Unify.
-- `existsUnique_productEquation` / `existsUnique_populationEquation` may follow from
-  `existsUnique_mul_prod_one_sub_eq`.
+- Done: the input-teacher theorem is now the case `H = 1` of the structured curve; the two
+  inversions of the ridge map are one lemma, `exists_inverse_mul_prod_one_sub`; `‖1‖ ≤ 1` and
+  `tr (1 (1 + ν)⁻¹)` are shared lemmas.
+- Kept: `existsUnique_populationEquation` is not derived from `existsUnique_mul_prod_one_sub_eq`.
+  It takes `g` as a function of `λ / ∏` with monotonicity of `ν g ν` and `m ≥ 0`, without
+  continuity, so neither hypothesis set contains the other.
+- The bias and variance theorems for a teacher on the features in `GaussianFeatureRidge.lean` still
+  use their own spectral statistic; they are instances of `tendsto_measureReal_ridgeRoot_statistic`
+  already, but could share the choice of `g` and `σ` with the structured curve.
+
+## General teacher on the latent variables (route checked on paper, not formalised)
+
+Teacher second moment `C ⪰ 0`, bounded. The ridge error is `λ² tr(P C Pᵀ) / n`, with
+`P = (G Σ̂ + λ)⁻¹`.
+
+* With `G` replaced by `G + η`, apply
+  `ProbabilityTheory.tendsto_integral_abs_trace_two_resolvents_sub` to samples of second moment
+  `G`, with `A = G^{-1/2} C G^{-1/2}` and `B = G`.
+* The equivalent is `ν² tr(C (G + ν)⁻²) / n / (1 − tr F² / p)` with `F = G (G + ν)⁻¹`. At `C = 1`
+  it agrees with the proved formula.
+* Then let `η ↓ 0` with Lipschitz bounds.
+* Missing for Gaussian products: the limit of `tr(C (K + ν)⁻²) / n` for a deterministic `C`.
+  It is not in the library when `L ≥ 1`.

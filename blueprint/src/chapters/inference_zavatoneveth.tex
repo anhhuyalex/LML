@@ -672,7 +672,9 @@ Theorem~\ref{thm:zv:stieltjesHalfLine}, and such transforms are holomorphic.
 
 \begin{theorem}[The ridge equation of the proportional regime has one solution]
 \label{thm:zv:ridgeEquation}
-\lean{existsUnique_mul_prod_one_sub_eq}
+\lean{existsUnique_mul_prod_one_sub_eq,
+exists_inverse_mul_prod_one_sub,
+Matrix.trace_one_mul_inv_one_add_smul_one}
 \leanok
 \litsource{No source; an intermediate value argument}
 Let $g$ be continuous and antitone with $0\le g(x)\le B/x$ on $x>0$, and $a_i\ge0$ finitely many. For
@@ -682,7 +684,8 @@ $x\prod_i(1-a_ig(x))=\lambda$.
 \begin{proof}
 \leanok
 The left side increases where all factors are positive. It is below $\lambda$ at $\lambda/2$ or where
-the factor with the largest $a_i$ vanishes, and above $\lambda$ for large $x$.
+the factor with the largest $a_i$ vanishes, and above $\lambda$ for large $x$. Where $g$ is strictly
+differentiable with $g'\le0$, the inverse function theorem gives a differentiable local inverse.
 \end{proof}
 
 \begin{theorem}[Ridge learning curve of deep linear Gaussian features on structured data]

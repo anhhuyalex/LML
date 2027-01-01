@@ -6,11 +6,16 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -25,6 +30,7 @@ normalised resolvent trace and `a i` the aspect ratios.
 ## Main results
 
 * `existsUnique_mul_prod_one_sub_eq`
+* `exists_inverse_mul_prod_one_sub`
 
 ## References
 
@@ -34,6 +40,7 @@ normalised resolvent trace and `a i` the aspect ratios.
 public section
 
 open Set
+open scoped Topology
 
 variable {ι : Type*} {s : Finset ι} {a : ι → ℝ} {g : ℝ → ℝ} {B lam : ℝ}
 
@@ -134,3 +141,38 @@ theorem existsUnique_mul_prod_one_sub_eq (ha : ∀ i ∈ s, 0 ≤ a i)
   · exact absurd (mul_prod_one_sub_lt ha hanti hy0 h hy) (by rw [hyl, hxl]; exact lt_irrefl _)
   · exact h
   · exact absurd (mul_prod_one_sub_lt ha hanti hx0 h hpos) (by rw [hyl, hxl]; exact lt_irrefl _)
+
+/-- **Local inverse of the ridge map** `x ↦ x ∏ i ∈ s, (1 - a i * g x)` at a point where all factors
+are positive and `g` is strictly differentiable with `g' ≤ 0`. -/
+theorem exists_inverse_mul_prod_one_sub {g' ρ : ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (hρ : 0 < ρ)
+    (hpos : ∀ i ∈ s, a i * g ρ < 1) (hg' : g' ≤ 0) (hg : HasStrictDerivAt g g' ρ) :
+    ∃ r : ℝ → ℝ, r (ρ * ∏ i ∈ s, (1 - a i * g ρ)) = ρ ∧
+      HasStrictDerivAt r ((∏ i ∈ s, (1 - a i * g ρ)) *
+          (1 + -ρ * g' * ∑ i ∈ s, a i / (1 - a i * g ρ)))⁻¹ (ρ * ∏ i ∈ s, (1 - a i * g ρ)) ∧
+      ∀ᶠ t in 𝓝 (ρ * ∏ i ∈ s, (1 - a i * g ρ)),
+        r t * ∏ i ∈ s, (1 - a i * g (r t)) = t := by
+  classical
+  have h2 : ∀ i ∈ s, 1 - a i * g ρ ≠ 0 := fun i hi => (sub_pos.2 (hpos i hi)).ne'
+  set P := ∏ i ∈ s, (1 - a i * g ρ) with hP
+  set S := ∑ i ∈ s, a i / (1 - a i * g ρ) with hS
+  have hd : HasStrictDerivAt (fun x => x * ∏ i ∈ s, (1 - a i * g x))
+      (P * (1 + -ρ * g' * S)) ρ := by
+    have h := (hasStrictDerivAt_id ρ).fun_mul (HasStrictDerivAt.fun_finsetProd (u := s)
+      (f := fun i x => 1 - a i * g x) (x := ρ) fun i _ => (hg.const_mul (a i)).const_sub 1)
+    refine h.congr_deriv ?_
+    have hsum : ∑ i ∈ s, (∏ j ∈ s.erase i, (1 - a j * g ρ)) • -(a i * g') = -(g' * P * S) := by
+      rw [hS, Finset.mul_sum, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      have e : (1 - a i * g ρ) * (a i / (1 - a i * g ρ)) = a i := mul_div_cancel₀ _ (h2 i hi)
+      rw [hP, ← Finset.mul_prod_erase _ _ hi, smul_eq_mul]
+      linear_combination (g' * ∏ j ∈ s.erase i, (1 - a j * g ρ)) * e
+    rw [hsum, id_eq, ← hP]
+    ring
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i hi =>
+    div_nonneg (ha i hi) (sub_pos.2 (hpos i hi)).le
+  have hne : P * (1 + -ρ * g' * S) ≠ 0 :=
+    mul_ne_zero (Finset.prod_ne_zero_iff.2 h2) (ne_of_gt (add_pos_of_pos_of_nonneg one_pos
+      (mul_nonneg (mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 hρ.le) hg') hS0)))
+  exact ⟨hd.localInverse (fun x => x * ∏ i ∈ s, (1 - a i * g x)) _ ρ hne,
+    (hd.hasStrictFDerivAt_equiv hne).localInverse_apply_image, hd.to_localInverse hne,
+    (hd.hasStrictFDerivAt_equiv hne).eventually_right_inverse⟩

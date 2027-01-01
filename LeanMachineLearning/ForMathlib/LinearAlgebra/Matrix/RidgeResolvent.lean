@@ -14,6 +14,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
+public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
@@ -242,6 +243,15 @@ theorem inv_one_add_smul_transpose_mul_self {n p : Type*} [Fintype n] [Decidable
   rw [e, h', Matrix.mul_sub, Matrix.sub_mul]
   rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
   abel
+
+/-- The trace of the identity times its resolvent, `tr (1 (1 + ν)⁻¹) = dim / (1 + ν)`. -/
+theorem trace_one_mul_inv_one_add_smul_one {ν : ℝ} (hν : 1 + ν ≠ 0) :
+    ((1 : Matrix d d ℝ) * (1 + ν • 1)⁻¹).trace = Fintype.card d / (1 + ν) := by
+  have hinv : ((1 : Matrix d d ℝ) + ν • 1)⁻¹ = (1 + ν)⁻¹ • 1 := by
+    refine inv_eq_right_inv ?_
+    rw [Matrix.mul_smul, Matrix.mul_one, show (1 : Matrix d d ℝ) + ν • 1 = (1 + ν) • 1 by
+      rw [add_smul, one_smul], smul_smul, inv_mul_cancel₀ hν, one_smul]
+  rw [Matrix.one_mul, hinv, trace_smul, trace_one, smul_eq_mul, inv_mul_eq_div]
 
 namespace PosSemidef
 
@@ -870,15 +880,10 @@ theorem norm_mul_inv_add_smul_one_sub_le {G H : Matrix d d ℝ} (hG : G.PosSemid
   have htR : t * ‖R‖ ≤ 1 := by
     have h := (hG.smul_inv_add_smul_one_facts ht0).2.2
     rwa [norm_smul, Real.norm_of_nonneg ht0.le] at h
-  have hone : ‖(1 : Matrix d d ℝ)‖ ≤ 1 := by
-    rcases isEmpty_or_nonempty d with h | h
-    · rw [Subsingleton.elim (1 : Matrix d d ℝ) 0, norm_zero]
-      exact zero_le_one
-    · exact norm_one.le
   have hX : ‖G - H + (t - u) • (1 : Matrix d d ℝ)‖ ≤ ‖G - H‖ + |t - u| := by
     refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
     rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_of_le_one_right (abs_nonneg _) hone
+    exact mul_le_of_le_one_right (abs_nonneg _) l2_opNorm_one_le
   have h2 : t * ‖Q - R‖ ≤ lam⁻¹ * (‖G - H‖ + |t - u|) := by
     rw [hQR]
     calc t * ‖Q * (G - H + (t - u) • 1) * R‖
