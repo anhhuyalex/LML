@@ -128,8 +128,8 @@ private theorem continuous_fderiv_glmStatistic (H : HasLogBoundedDerivs h C)
       Continuous (fun ξ : (ι → ℝ) × (κ → ℝ) => fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) e) ∧
       Continuous (fun ξ : (ι → ℝ) × (κ → ℝ) =>
         fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) e e) := by
-  have hs : Continuous fun ξ : (ι → ℝ) × (κ → ℝ) => glmStatistic ξ.1 ξ.2 p :=
-    continuous_clm_apply.1 continuous_glmStatistic p
+  have hs : Continuous fun ξ : (ι → ℝ) × (κ → ℝ) => glmStatistic ξ.1 ξ.2 p := by
+    fun_prop
   have h1 : ContDiff ℝ 1 (fderiv ℝ h) := H.contDiff.fderiv_right le_rfl
   exact ⟨H.contDiff.continuous.comp hs, (h1.continuous.comp hs).clm_apply continuous_const,
     (((h1.continuous_fderiv one_ne_zero).comp hs).clm_apply continuous_const).clm_apply

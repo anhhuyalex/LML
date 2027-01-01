@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
@@ -295,12 +296,10 @@ private theorem exists_measurable_abs_le_ae_eq {κ : Type*} [Countable κ] {v : 
     (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B) :
     ∃ u : κ → X → ℝ, (∀ j, Measurable (u j)) ∧ (∀ j x, |u j x| ≤ B) ∧
       ∀ᵐ x ∂μ, ∀ j, u j x = v j x := by
-  refine ⟨fun j x => max (-B) (min (v j x) B),
-    fun j => measurable_const.max ((hv j).min measurable_const), fun j x => abs_le.2
-      ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩,
-    ae_all_iff.2 fun j => (hvb j).mono fun x hx => ?_⟩
-  beta_reduce
-  rw [min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+  exact ⟨fun j x => max (-B) (min B (v j x)),
+    fun j => measurable_const.max (measurable_const.min (hv j)),
+    fun j x => abs_max_neg_min_left_le hB (v j x),
+    ae_all_iff.2 fun j => (hvb j).mono fun x hx => TauCeti.max_neg_min_eq_self_of_abs_le hx⟩
 
 /-- **Overlap concentration for an inference problem given by its likelihood.** The data `ω` and the
 hidden variable `x` have the density `exp (E ω x)` with respect to `ρ ⊗ μ`, and for every feature

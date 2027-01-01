@@ -157,8 +157,7 @@ theorem wassersteinEDist_map_quadForm_pi_gaussianReal_le {C : Matrix ι ι ℝ} 
       integral_map hP.aemeasurable hq.aestronglyMeasurable]
     simp only [hf, q]
   have hV : Var[f; stdGaussian (EuclideanSpace ℝ ι)] = F ^ 2 / 2 := by
-    rw [hF, ← variance_quadForm_pi_gaussianReal, ← hP.map_eq, variance_map hq.aemeasurable
-      hP.aemeasurable]
+    rw [hF, ← variance_quadForm_pi_gaussianReal, ← hP.variance_fun_comp hq.aemeasurable]
     exact congrArg (Var[·; _]) (funext hf)
   have hop : ‖T + ContinuousLinearMap.adjoint T‖ = open scoped Norms.L2Operator in ‖C + Cᵀ‖ :=
     congrArg _ hT

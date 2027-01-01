@@ -30,6 +30,8 @@ entropy along the interpolation is given by
 * `ProbabilityTheory.glmStatistic`
 * `ProbabilityTheory.glmParam`, `ProbabilityTheory.glmPartition`: the Gaussian parameters and the
   partition function of the interpolating model.
+* `Continuous.glmStatistic_apply`, `Measurable.glmStatistic_apply`, `Continuous.glmParam`,
+  `Measurable.glmParam`: joint continuity and measurability, for `fun_prop`.
 * `ProbabilityTheory.glmEntropyDeriv`: the integrand of the derivative of the free entropy.
 * `ProbabilityTheory.norm_glmStatistic_le`
 * `ProbabilityTheory.integrable_exp_mul_norm_glmStatistic`
@@ -80,6 +82,24 @@ theorem continuous_glmStatistic :
     Continuous fun ξ : (ι → ℝ) × (κ → ℝ) => glmStatistic ξ.1 ξ.2 := by
   refine continuous_clm_apply.2 fun p => ?_
   simp only [glmStatistic_apply]
+  fun_prop
+
+/-- The statistics depend continuously on the hidden variables and the parameters jointly. -/
+@[fun_prop]
+theorem _root_.Continuous.glmStatistic_apply {X : Type*} [TopologicalSpace X] {x : X → ι → ℝ}
+    {w : X → κ → ℝ} {p : X → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)} (hx : Continuous x)
+    (hw : Continuous w) (hp : Continuous p) :
+    Continuous fun z => glmStatistic (x z) (w z) (p z) := by
+  simp only [ProbabilityTheory.glmStatistic_apply]
+  fun_prop
+
+/-- The statistics are measurable in the hidden variables and the parameters jointly. -/
+@[fun_prop]
+theorem _root_.Measurable.glmStatistic_apply {X : Type*} [MeasurableSpace X] {x : X → ι → ℝ}
+    {w : X → κ → ℝ} {p : X → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)} (hx : Measurable x)
+    (hw : Measurable w) (hp : Measurable p) :
+    Measurable fun z => glmStatistic (x z) (w z) (p z) := by
+  simp only [ProbabilityTheory.glmStatistic_apply]
   fun_prop
 
 /-- A linear combination of coordinates of a vector is at most its norm times the sum of the
@@ -226,6 +246,28 @@ def glmParam (φ c d σ : ℝ) (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : (ℝ × 
 omit [Fintype κ] [Fintype ι] in
 theorem glmParam_def (φ c d σ : ℝ) (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : glmParam φ c d σ g =
     ((σ, d ^ 2), fun j => Sum.elim (fun _ => φ) (Sum.elim (fun _ => c) fun _ => d) j * g j) := rfl
+
+omit [Fintype κ] [Fintype ι] in
+/-- The parameters are continuous in the standard deviations and the Gaussian variables. -/
+@[fun_prop]
+theorem _root_.Continuous.glmParam {X : Type*} [TopologicalSpace X] {φ c d σ : X → ℝ}
+    {g : X → (κ × ι) ⊕ κ ⊕ ι → ℝ} (hφ : Continuous φ) (hc : Continuous c) (hd : Continuous d)
+    (hσ : Continuous σ) (hg : Continuous g) :
+    Continuous fun z => glmParam (φ z) (c z) (d z) (σ z) (g z) := by
+  simp only [glmParam_def]
+  refine .prodMk (by fun_prop) (continuous_pi fun j => ?_)
+  rcases j with j | j | j <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+
+omit [Fintype κ] [Fintype ι] in
+/-- The parameters are measurable in the standard deviations and the Gaussian variables. -/
+@[fun_prop]
+theorem _root_.Measurable.glmParam {X : Type*} [MeasurableSpace X] {φ c d σ : X → ℝ}
+    {g : X → (κ × ι) ⊕ κ ⊕ ι → ℝ} (hφ : Measurable φ) (hc : Measurable c) (hd : Measurable d)
+    (hσ : Measurable σ) (hg : Measurable g) :
+    Measurable fun z => glmParam (φ z) (c z) (d z) (σ z) (g z) := by
+  simp only [glmParam_def]
+  refine .prodMk (by fun_prop) (.of_eval fun j => ?_)
+  rcases j with j | j | j <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
 
 /-- The partition function of the interpolating model with the parameters `p`: the mean of the
 likelihood `h` of the statistics over the hidden variables. The coordinates of the signal are

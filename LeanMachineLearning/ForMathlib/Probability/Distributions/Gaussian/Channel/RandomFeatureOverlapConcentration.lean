@@ -196,7 +196,8 @@ theorem convexOn_separableFreeEntropy_sumElim_sqrt (hw : ∀ k, Measurable (w k)
   rw [quenchedPosterior_sideOverlap_eq_sum hw hv hwb hvb,
     quenchedPosterior_sideOverlap_eq_sum hw hv hwb hvb]
   refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun j _ =>
-    integral_sq_separableMean_mono hu ?_ (hv j) (hvb j)) zero_le_two
+    integral_sq_separableMean_mono hu ?_ (hv j)
+      (.of_bound (hv j).aestronglyMeasurable B (.of_forall (hvb j)))) zero_le_two
   rintro (k | i)
   · simp [abs_of_nonneg (hb k)]
   · simpa [abs_of_nonneg (Real.sqrt_nonneg x)] using Real.sqrt_le_sqrt hxy

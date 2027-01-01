@@ -122,10 +122,8 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_rademacherMeasure :
       aestronglyMeasurable_id
     rw [hev.map_eq, integral_id_rademacherMeasure] at h
     exact h.symm
-  have hvar : Var[fun ω => ω 0; P] = 1 := by
-    have h := variance_map (μ := P) (X := id) aemeasurable_id hev.measurable.aemeasurable
-    rw [hev.map_eq, variance_id_rademacherMeasure] at h
-    exact h.symm
+  have hvar : Var[fun ω => ω 0; P] = 1 :=
+    (hev.variance_fun_comp aemeasurable_id).trans variance_id_rademacherMeasure
   have hY : HasLaw (id : ℝ → ℝ) (gaussianReal 0 Var[fun ω => ω 0; P].toNNReal)
       (gaussianReal 0 1) := by
     rw [hvar]

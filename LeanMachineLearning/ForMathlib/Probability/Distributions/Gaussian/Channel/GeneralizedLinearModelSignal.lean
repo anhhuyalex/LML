@@ -200,8 +200,8 @@ theorem exists_measure_glmPartition_update_eq (hB : ∀ᵐ x ∂μ, |x| ≤ B) (
           (Finset.prod_le_prod₀ (fun _ _ => (hm _).le) fun _ _ => (hf _ _).1) (exp_pos _).le,
         mul_le_mul_of_nonneg_right (Finset.prod_le_prod₀
           (fun _ _ => (hm _).le.trans (hf _ _).1) fun _ _ => (hf _ _).2) (exp_pos _).le⟩) p
-  have hw : Measurable fun ξ : (ι → ℝ) × (κ → ℝ) => h (glmStatistic ξ.1 ξ.2 p) :=
-    (hhc.comp (continuous_clm_apply.1 continuous_glmStatistic p)).measurable
+  have hw : Measurable fun ξ : (ι → ℝ) × (κ → ℝ) => h (glmStatistic ξ.1 ξ.2 p) := by
+    fun_prop
   refine ⟨Measure.withDensity 𝒫 fun ξ => ENNReal.ofReal (h (glmStatistic ξ.1 ξ.2 p)),
     isFiniteMeasure_withDensity_ofReal hi.2, ⟨fun h0 => ?_⟩,
     withDensity_absolutelyContinuous _ _, fun t => ?_⟩

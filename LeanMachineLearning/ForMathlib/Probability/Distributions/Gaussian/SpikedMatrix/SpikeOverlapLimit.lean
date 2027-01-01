@@ -70,51 +70,23 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
     (huniq : ∀ m ∈ Icc 0 (R ^ 2), IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m →
       m = m₀) :
     HasDerivAt (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) (m₀ ^ 2 / 4) lam := by
-  have hsq := integrable_sq_of_ae_abs_le hμ
-  set F := fun h t : ℝ => spikeRSFreeEntropy μ (exp h) t with hF
-  set F' := fun h t : ℝ => exp h * (t * scalarChannelOverlap μ (exp h * t) / 2 - t ^ 2 / 4)
-    with hF'
-  have hmaps : MapsTo (fun p : ℝ × ℝ => exp p.1 * p.2) (univ ×ˢ Icc 0 (R ^ 2)) (Ici 0) :=
-    fun p hp => mul_nonneg (exp_pos _).le hp.2.1
-  have hc : Continuous fun p : ℝ × ℝ => exp p.1 * p.2 := by fun_prop
-  have hFc : UpperSemicontinuousOn (F (log lam)) (Icc 0 (R ^ 2)) := by
-    simp only [hF, spikeRSFreeEntropy_def]
-    exact (((continuousOn_scalarChannelFreeEntropy hsq).comp (by fun_prop)
-      fun t (ht : t ∈ Icc (0 : ℝ) (R ^ 2)) => mul_nonneg (exp_pos _).le ht.1).sub
-        (by fun_prop)).upperSemicontinuousOn
-  have hF'c : ContinuousOn (Function.uncurry F') (univ ×ˢ Icc 0 (R ^ 2)) := by
-    have hq := (continuousOn_scalarChannelOverlap hsq).comp hc.continuousOn hmaps
-    exact (continuous_exp.comp continuous_fst).continuousOn.mul
-      (((continuous_snd.continuousOn.mul hq).div_const 2).sub (by fun_prop))
-  have hd (h : ℝ) (t : ℝ) (ht : t ∈ Icc 0 (R ^ 2)) :
-      HasDerivAt (fun h => F h t) (F' h t) h := by
-    rcases ht.1.eq_or_lt with rfl | ht0
-    · simp only [hF, hF', spikeRSFreeEntropy_def, mul_zero]
-      simpa using hasDerivAt_const h (scalarChannelFreeEntropy μ 0)
-    have h1 := (hasDerivAt_scalarChannelFreeEntropy hsq (mul_pos (exp_pos h) ht0)).comp h
-      ((hasDerivAt_exp h).mul_const t)
-    have h2 := ((hasDerivAt_exp h).mul_const (t ^ 2)).div_const 4
-    simp only [hF, spikeRSFreeEntropy_def]
-    refine (h1.sub h2).congr_deriv ?_
-    rw [hF']
-    ring
-  have hexp : exp (log lam) = lam := exp_log hlam
-  have hFlam : F (log lam) = spikeRSFreeEntropy μ lam := by simp only [hF, hexp]
-  have h := hasDerivAt_sSup_image (F := F) (F' := F') (h₀ := log lam) isCompact_Icc
-    hFc (fun t ht => hF'c (log lam, t) ⟨trivial, ht⟩) hd hm₀ (hFlam ▸ hmax)
-    fun t ht htm => by rw [huniq t ht (hFlam ▸ htm)]
-  have hq : scalarChannelOverlap μ (lam * m₀) = m₀ := by
-    have h1 := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm₀ hmax
-    rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm₀.1)] at h1
-    linarith
-  have heq : (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) =ᶠ[𝓝 lam]
-      (fun h => sSup (F h '' Icc 0 (R ^ 2))) ∘ log := by
-    filter_upwards [Ioi_mem_nhds hlam] with l hl
-    simp only [Function.comp_apply, hF, exp_log (mem_Ioi.1 hl)]
-  refine ((h.comp lam (hasDerivAt_log hlam.ne')).congr_of_eventuallyEq heq).congr_deriv ?_
-  simp only [hF', hexp, hq]
-  field_simp
-  ring
+  have h2 := integrable_sq_of_ae_abs_le hμ
+  have h := hasDerivAt_sSup_image (F := spikeRSFreeEntropy μ) (h₀ := lam) isCompact_Icc
+    (F' := fun l t => t * scalarChannelOverlap μ (l * t) / 2 - t ^ 2 / 4)
+    (continuousOn_spikeRSFreeEntropy hμ hlam.le).upperSemicontinuousOn (fun t ht => ?_) ?_ hm₀ hmax
+    fun t ht htm => by rw [huniq t ht htm]
+  · exact h.congr_deriv (by rw [scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm₀ hmax]; ring)
+  · have hc : ContinuousOn (fun p : ℝ × ℝ => p.2 * scalarChannelOverlap μ (p.1 * p.2) / 2 -
+        p.2 ^ 2 / 4) (Ici 0 ×ˢ Icc 0 (R ^ 2)) := by
+      have h3 := (continuousOn_scalarChannelOverlap h2).comp
+        (by fun_prop : ContinuousOn (fun p : ℝ × ℝ => p.1 * p.2) (Ici 0 ×ˢ Icc 0 (R ^ 2)))
+        fun p hp => mul_nonneg hp.1 hp.2.1
+      exact ((continuousOn_snd.mul h3).div_const 2).sub (by fun_prop)
+    exact (hc (lam, t) ⟨hlam.le, ht⟩).mono_of_mem_nhdsWithin <| by
+      rw [nhdsWithin_prod_eq, nhdsWithin_univ]
+      exact prod_mem_prod (Ici_mem_nhds hlam) self_mem_nhdsWithin
+  · filter_upwards [Ioi_mem_nhds hlam] with l hl t ht
+    exact hasDerivAt_spikeRSFreeEntropy_left h2 hl ht.1
 
 section Variational
 
@@ -125,18 +97,10 @@ include hμ
 ratio is `m² / 4`. -/
 private theorem hasDerivAt_spikeRSFreeEntropy_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
     (hm : m ∈ Icc 0 (R ^ 2)) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
-    HasDerivAt (fun l => spikeRSFreeEntropy μ l m) (m ^ 2 / 4) lam := by
-  simp only [spikeRSFreeEntropy_def]
-  rcases hm.1.eq_or_lt with rfl | hm0
-  · simpa using hasDerivAt_const lam (scalarChannelFreeEntropy μ 0)
-  have hq := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm hmax
-  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1), sub_sub_cancel] at hq
-  have h1 := (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ (mul_pos hlam hm0)).comp lam
-    ((hasDerivAt_id' lam).mul_const m)
-  have h2 := ((hasDerivAt_id' lam).mul_const (m ^ 2)).div_const 4
-  refine (h1.sub h2).congr_deriv ?_
-  rw [← hq]
-  ring
+    HasDerivAt (fun l => spikeRSFreeEntropy μ l m) (m ^ 2 / 4) lam :=
+  (hasDerivAt_spikeRSFreeEntropy_left (integrable_sq_of_ae_abs_le hμ) hlam hm.1).congr_deriv (by
+    rw [scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
+    ring)
 
 /-- Near a positive signal-to-noise ratio the replica-symmetric free entropy is bounded above. -/
 private theorem eventually_bddAbove_spikeRSFreeEntropy {lam : ℝ} (hlam : 0 < lam) :
@@ -396,8 +360,9 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {R lam m₀ : ℝ} (hR 
   have h := tendsto_mul_sum_integral_sq_separableMean (l := atTop)
     (ν := fun N => Measure.pi fun _ : Fin (N + 1) => μ)
     (u := fun N (p : SymPairs (Fin (N + 1))) x => (x p.val.1 : ℝ) * x p.val.2)
-    (B := fun _ => R * R) (c := fun N _ => √(1 / (N + 1 : ℕ))) (r := fun N => ((N + 1 : ℕ) : ℝ)⁻¹)
-    (fun N => measurable_pairFeature) (fun N => .of_forall fun x p => abs_pairFeature_le p x)
+    (c := fun N _ => √(1 / (N + 1 : ℕ))) (r := fun N => ((N + 1 : ℕ) : ℝ)⁻¹)
+    (fun N => measurable_pairFeature) (fun N p => .of_bound
+      (measurable_pairFeature p).aestronglyMeasurable (R * R) (.of_forall (abs_pairFeature_le p)))
     (fun _ _ => sqrt_nonneg _) (fun _ => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
     (fun y hy => ?_) hdiff
   · rw [hdiff.hasDerivAt.eq_of_isMaxOn_sSup_image (eventually_bddAbove_spikeRSFreeEntropy hμ hlam)

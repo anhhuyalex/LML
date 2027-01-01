@@ -41,6 +41,8 @@ scalar channel rather than through the bounded-prior matrix limit theorem. Numer
   `Φ_den(λ m) - λ m² / 4` on `[0, R²]` is attained.
 * `ProbabilityTheory.tendsto_integral_log_spikeWignerZ`:
   `(1 / (N + 1)) 𝔼 log Z_B(Fin (N + 1)) → sup_{m ∈ [0, R²]} [Φ_den(λ m) - λ m² / 4]`.
+* `ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn`: every maximizer is a fixed point of
+  state evolution.
 * `ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn`: at every maximizer `m ∈ [0, R²]`
   (for `λ > 0`), `m = 𝔼[X²] - MMSE(λ m)`.
 * `ProbabilityTheory.gaussianPrior_scalarChannelOverlap`,
@@ -171,6 +173,19 @@ theorem hasDerivAt_spikeRSFreeEntropy (h2 : Integrable (fun x => x ^ 2) μ) {lam
   have h2 := ((hasDerivAt_pow 2 m).const_mul lam).div_const 4
   exact (h1.sub h2).congr_deriv (by ring)
 
+omit hμ in
+/-- Derivative of `spikeRSFreeEntropy μ · m` in the signal-to-noise ratio, for `m ≥ 0`. -/
+theorem hasDerivAt_spikeRSFreeEntropy_left (h2 : Integrable (fun x => x ^ 2) μ) {lam m : ℝ}
+    (hlam : 0 < lam) (hm : 0 ≤ m) :
+    HasDerivAt (fun l => spikeRSFreeEntropy μ l m)
+      (m * scalarChannelOverlap μ (lam * m) / 2 - m ^ 2 / 4) lam := by
+  simp only [spikeRSFreeEntropy_def]
+  rcases hm.eq_or_lt with rfl | hm0
+  · simpa using hasDerivAt_const lam (scalarChannelFreeEntropy μ 0)
+  have h1 := (hasDerivAt_scalarChannelFreeEntropy h2 (mul_pos hlam hm0)).comp lam
+    ((hasDerivAt_id' lam).mul_const m)
+  exact (h1.sub (((hasDerivAt_id' lam).mul_const (m ^ 2)).div_const 4)).congr_deriv (by ring)
+
 /-- **The overlap `q(lam) = 𝔼 [⟨x⟩²]` lies in `[0, R²]`.** -/
 theorem scalarChannelOverlap_mem_Icc {lam : ℝ} (hlam : 0 ≤ lam) :
     scalarChannelOverlap μ lam ∈ Icc 0 (R ^ 2) := by
@@ -235,15 +250,13 @@ private theorem le_scalarChannelOverlap_of_isMaxOn_right {lam : ℝ} (hlam : 0 <
     (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos).hasDerivWithinAt
   exact sub_nonneg.1 (nonneg_of_mul_nonneg_right h (half_pos hlam))
 
-/-- **Self-consistent equation (8.2) at every maximizer `m ∈ [0, R²]` (for `lam > 0`).**
-At any maximizer `m` of `Φ_den(lam * m) - lam * m² / 4` on `[0, R²]`,
-`m = 𝔼[X²] - MMSE(lam * m)`. -/
-theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
+/-- **Every maximizer is a fixed point of state evolution** (for `lam > 0`): at a maximizer `m` of
+`Φ_den(lam * m) - lam * m² / 4` on `[0, R²]` the overlap of the scalar channel satisfies
+`q(lam * m) = m`. -/
+theorem scalarChannelOverlap_eq_self_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
     (hm : m ∈ Icc 0 (R ^ 2))
     (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
-    m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
-  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1)]
-  suffices h : scalarChannelOverlap μ (lam * m) = m by linarith
+    scalarChannelOverlap μ (lam * m) = m := by
   by_cases hm0 : m = 0
   · subst hm0
     have hq_nn : 0 ≤ scalarChannelOverlap μ 0 := by
@@ -263,6 +276,16 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
         (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos)
       have hlp : lam / 2 ≠ 0 := by positivity
       linarith [(mul_eq_zero.1 hz).resolve_left hlp]
+
+/-- **Self-consistent equation (8.2) at every maximizer `m ∈ [0, R²]` (for `lam > 0`).**
+At any maximizer `m` of `Φ_den(lam * m) - lam * m² / 4` on `[0, R²]`,
+`m = 𝔼[X²] - MMSE(lam * m)`. -/
+theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
+    (hm : m ∈ Icc 0 (R ^ 2))
+    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
+    m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
+  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1), sub_sub_cancel,
+    scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
 
 /-- **The self-consistent equation (8.2) at every maximizer over all `m ≥ 0`**, not only over
 `[0, R²]`. -/

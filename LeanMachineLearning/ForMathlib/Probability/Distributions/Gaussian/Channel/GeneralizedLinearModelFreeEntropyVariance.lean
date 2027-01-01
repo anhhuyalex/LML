@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBlocks
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
@@ -146,18 +148,17 @@ theorem memLp_and_variance_glmSignalLaw_le [DecidableEq ι] (hB : ∀ᵐ x ∂μ
     MemLp H 2 (glmSignalLaw ι μ d) ∧ Var[H; glmSignalLaw ι μ d] ≤
       Fintype.card ι * (a ^ 2 + (a * |d| + b) ^ 2 * Var[id; μ]) := by
   obtain ⟨x₀, hx₀⟩ := hB.exists
-  have hB0 : -B ≤ B := by linarith [(abs_nonneg x₀).trans hx₀]
+  have hB0 : 0 ≤ B := (abs_nonneg x₀).trans hx₀
   -- the coordinates of the signal, cut off at `B`
-  obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, ∀ x, g x = projIcc (-B) B hB0 x := ⟨_, fun _ => rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, ∀ x, g x = max (-B) (min B x) := ⟨_, fun _ => rfl⟩
   have hgm : Measurable g := by
     rw [funext hg]
-    exact (continuous_subtypeVal.comp continuous_projIcc).measurable
-  have hgB (x : ℝ) : |g x| ≤ B := by
-    rw [hg]
-    exact abs_le.2 (projIcc (-B) B hB0 x).property
+    fun_prop
+  have hgB (x : ℝ) : |g x| ≤ B := hg x ▸ abs_max_neg_min_left_le hB0 x
   have hgl (x y : ℝ) : |g x - g y| ≤ |x - y| := by
-    simpa [hg, Subtype.dist_eq, Real.dist_eq] using (LipschitzWith.projIcc hB0).dist_le_mul x y
-  have hgi {x : ℝ} (hx : |x| ≤ B) : g x = x := by rw [hg, projIcc_of_mem hB0 (abs_le.1 hx)]
+    simpa only [hg, max_comm (-B), min_comm B] using abs_max_min_sub_max_min_le B (-B) x y
+  have hgi {x : ℝ} (hx : |x| ≤ B) : g x = x :=
+    (hg x).trans (TauCeti.max_neg_min_eq_self_of_abs_le hx)
   have key := memLp_and_variance_comp_add_mul_le (ι := ι) (μ := μ) (.of_bound (by fun_prop) B hB)
     hgm hgB hgl hH hb0 d ha hb
   have hT := measurePreserving_glmSignalLaw (ι := ι) (μ := μ) d
@@ -170,8 +171,7 @@ theorem memLp_and_variance_glmSignalLaw_le [DecidableEq ι] (hB : ∀ᵐ x ∂μ
       =ᵐ[(Measure.pi fun _ : ι => gaussianReal 0 1).prod (Measure.pi fun _ : ι => μ)]
       H ∘ fun p => (fun i => p.1 i + d * p.2 i, p.2) :=
     hx.mono fun p hp => by simp only [hgi (hp _), comp_apply]
-  rw [← hT.map_eq, memLp_map_measure_iff hH.aestronglyMeasurable hT.measurable.aemeasurable,
-    variance_map hH.aemeasurable hT.measurable.aemeasurable]
+  rw [← hT.memLp_comp_iff hH.aestronglyMeasurable, ← hT.variance_fun_comp hH.aemeasurable]
   exact ⟨(memLp_congr_ae hae).1 key.1, (variance_congr hae).symm.trans_le key.2⟩
 
 variable {κ Y : Type*} [Fintype κ] [MeasurableSpace Y] {ν : Measure Y} [SigmaFinite ν]
@@ -365,8 +365,7 @@ theorem memLp_and_variance_log_glmPartition_le (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   clear hk hL
   have hF : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       L (z.1.1, z.2) := hLm.comp (by fun_prop)
-  rw [← hT.map_eq, memLp_map_measure_iff hF.aestronglyMeasurable hT.measurable.aemeasurable,
-    variance_map hF.aemeasurable hT.measurable.aemeasurable]
+  rw [← hT.memLp_comp_iff hF.aestronglyMeasurable, ← hT.variance_fun_comp hF.aemeasurable]
   exact key
 
 end ProbabilityTheory

@@ -92,13 +92,11 @@ theorem iIndepFun.variance_comp_sum_le (h : iIndepFun X P) (hX : ∀ i, MemLp (X
     (fun i x c ↦ by simp only [update_idem]) hb fun i ↦ ae_of_all _ fun x ↦ by
       simpa using abs_comp_sum_sub_le hF (x := x) (y := update x i (m i)) (i := i)
         fun j hj ↦ (update_of_ne hj _ _).symm
-  rw [← hlaw.map_eq, variance_map hFm.aemeasurable hlaw.aemeasurable] at key
-  refine key.trans_eq ?_
+  refine (hlaw.variance_comp hFm.aemeasurable).trans_le (key.trans_eq ?_)
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_map hlaw.aemeasurable ((hbm i).pow_const 2).aestronglyMeasurable,
-    ← integral_const_mul]
-  simp only [mul_pow]
+  rw [← hlaw.integral_comp ((hbm i).pow_const 2).aestronglyMeasurable, ← integral_const_mul]
+  simp only [Function.comp_apply, mul_pow]
 
 /-- **Concentration of a Lipschitz function of a sum of independent bounded vectors.** If `X i` is
 almost surely in the closed ball of radius `C i` about `m i`, in any normed group, then `F(∑ X i)`

@@ -67,16 +67,8 @@ theorem measurable_glmOverlapVariance (κ ι : Type*) [Fintype κ] [Fintype ι]
       (w : (ℝ × ℝ × ℝ × ℝ) × ((κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) (ξ : (ι → ℝ) × (κ → ℝ)) =>
         glmProductLikelihood f w.2.1 (glmStatistic ξ.1 ξ.2
           (glmParam w.1.1 w.1.2.1 w.1.2.2.1 w.1.2.2.2 w.2.2))) := by
-    refine (measurable_glmProductLikelihood hf.measurable_density).comp
-      (f := fun w : ((ℝ × ℝ × ℝ × ℝ) × ((κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) ×
-        ((ι → ℝ) × (κ → ℝ)) => (w.1.2.1, glmStatistic w.2.1 w.2.2
-          (glmParam w.1.1.1 w.1.1.2.1 w.1.1.2.2.1 w.1.1.2.2.2 w.1.2.2))) ?_
-    simp only [glmStatistic_apply, glmParam_def]
-    refine .prodMk (by fun_prop) (.prodMk (.of_eval fun k => ?_) ?_)
-    · simp only [Sum.elim_inl, Sum.elim_inr]
-      fun_prop
-    · simp only [Sum.elim_inr]
-      fun_prop
+    have h := measurable_glmProductLikelihood (κ := κ) hf.measurable_density
+    fun_prop
   have hT := measurable_twoSampleDensity (μ := Measure.prod (Measure.pi fun _ : ι => μ)
     (Measure.pi fun _ : κ => gaussianReal 0 1)) hL
   have hS : Measurable fun w : (ℝ × ℝ × ℝ × ℝ) ×

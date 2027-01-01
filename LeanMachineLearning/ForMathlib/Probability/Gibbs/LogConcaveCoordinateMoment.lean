@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTilte
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
@@ -81,18 +82,6 @@ theorem concaveOn_log_integral_exp_prod_right {E F : Type*} [MeasurableSpace E] 
     fun x _ => ?_
   · exact (ENNReal.ofReal_pos.2 (integral_exp_pos (hi x))).ne'
   · simp only [ENNReal.toReal_ofReal (integral_exp_pos (hi x)).le]
-
-/-- A tilted measure under a measure-preserving map, which need not be invertible: the image of the
-tilt by `f ∘ T` is the tilt by `f` of the image. -/
-theorem MeasurePreserving.map_tilted_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} {T : α → β} (hT : MeasurePreserving T μ ν) {f : β → ℝ}
-    (hf : Measurable f) : (μ.tilted fun a => f (T a)).map T = ν.tilted f := by
-  ext s hs
-  have hZ : ∫ a, Real.exp (f (T a)) ∂μ = ∫ b, Real.exp (f b) ∂ν := by
-    rw [← hT.map_eq, integral_map hT.measurable.aemeasurable hf.exp.aestronglyMeasurable]
-  rw [Measure.map_apply hT.measurable hs, tilted_apply' _ _ (hT.measurable hs),
-    tilted_apply' _ _ hs, hZ]
-  exact hT.setLIntegral_comp_preimage hs (hf.exp.div_const _).ennreal_ofReal
 
 /-- **The mean of one coordinate under a log-concave Gibbs measure.** The energy of the pair
 `(x, ρ)` is `∑ k, u k (a k ρ + c k x) + V ρ - κ x² + d x`, with concave functions `u k ≤ 0` that
@@ -399,7 +388,8 @@ theorem exists_integral_abs_apply_pow_three_tilted_pi_le {v : ℝ≥0} (hv : v �
     fun s y => (HasDerivAt.fun_sum fun p _ => (hd p _).comp s
       (hasDerivAt_dotProduct_update (a p) y i s)).congr_deriv
         (Finset.sum_congr rfl fun p _ => mul_comm _ _)
-  have hmap := hT.map_tilted_comp hE
+  have hmap := map_tilted_comp_of_aemeasurable hT.aemeasurable hE.aemeasurable
+  rw [hT.map_eq] at hmap
   rw [← hmap]
   have e : (fun q : ℝ × (I → ℝ) => |Function.update q.2 i q.1 i| ^ 3) = fun q => |q.1| ^ 3 := by
     simp

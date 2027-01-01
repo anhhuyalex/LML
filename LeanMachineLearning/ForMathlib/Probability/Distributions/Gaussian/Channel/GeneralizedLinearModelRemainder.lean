@@ -175,9 +175,7 @@ theorem integrable_and_integral_mul_exp_glmStatistic_snd {F : (ι → ℝ) × (�
   have hm : AEStronglyMeasurable
       (fun δ => F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2)
       (Measure.prod γ 𝒫) := by
-    refine hF.aestronglyMeasurable.comp_snd.mul (Continuous.aestronglyMeasurable ?_)
-    simp only [glmStatistic_apply, glmParam_def]
-    fun_prop
+    exact hF.aestronglyMeasurable.comp_snd.mul (Continuous.aestronglyMeasurable (by fun_prop))
   have hi : Integrable
       (fun δ => F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2)
       (Measure.prod γ 𝒫) := by
@@ -236,7 +234,6 @@ theorem sq_integral_mul_integral_fderiv_fderiv_glm_le [DecidableEq κ]
         Var[fun z => L z.1.1 z.2; glmJointLaw ν f μ φ c d σ] := by
   have hc : Continuous fun δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ)) =>
       glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1) := by
-    simp only [glmStatistic_apply, glmParam_def]
     fun_prop
   have he := integrable_and_integral_mul_exp_glmStatistic_snd (κ := κ) (ι := ι) (μ := μ)
     (integrable_const 1) φ c d σ
