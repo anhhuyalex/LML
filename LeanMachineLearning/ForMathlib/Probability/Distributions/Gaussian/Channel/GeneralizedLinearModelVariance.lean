@@ -45,20 +45,28 @@ variable {κ ι Y : Type*} [Fintype κ] [Fintype ι] [MeasurableSpace Y] {f : Y 
 local notation "𝒫" => Measure.prod (Measure.pi fun _ : ι => μ)
   (Measure.pi fun _ : κ => gaussianReal 0 1)
 
+omit [MeasurableSpace Y] in
+/-- The likelihood as the exponential of a sum over the blocks. -/
+theorem glmProductLikelihood_blocks_eq (hf : ∀ y s, 0 < f y s) (φ c d σ : ℝ) (z : ι → ℝ)
+    (b : κ → ((ι → ℝ) × ℝ) × (ℝ × Y)) (ξ : (ι → ℝ) × (κ → ℝ)) :
+    glmProductLikelihood f (fun k => (b k).2.2) (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ
+        (Sum.elim (fun p : κ × ι => (b p.1).1.1 p.2) (Sum.elim (fun k => (b k).1.2) z)))) =
+      exp ((∑ i, d * z i * ξ.1 i - d ^ 2 * (∑ i, ξ.1 i ^ 2) / 2) +
+        ∑ k, log (f (b k).2.2 (∑ i, φ * (b k).1.1 i * ξ.1 i + c * (b k).1.2 + σ * ξ.2 k))) := by
+  rw [exp_add, exp_sum, mul_comm]
+  simp only [glmProductLikelihood_def, glmStatistic_apply, exp_log (hf _ _),
+    glmParam_def, Sum.elim_inl, Sum.elim_inr]
+
 omit [MeasurableSpace Y] [IsProbabilityMeasure μ] in
 /-- The partition function as the integral of the exponential of a sum over the blocks. -/
-private theorem glmPartition_blocks_eq (hf : ∀ y s, 0 < f y s) (φ c d σ : ℝ) (z : ι → ℝ)
+theorem glmPartition_blocks_eq (hf : ∀ y s, 0 < f y s) (φ c d σ : ℝ) (z : ι → ℝ)
     (b : κ → ((ι → ℝ) × ℝ) × (ℝ × Y)) :
     glmPartition μ (glmProductLikelihood f fun k => (b k).2.2) (glmParam φ c d σ
         (Sum.elim (fun p : κ × ι => (b p.1).1.1 p.2) (Sum.elim (fun k => (b k).1.2) z))) =
       ∫ ξ, exp ((∑ i, d * z i * ξ.1 i - d ^ 2 * (∑ i, ξ.1 i ^ 2) / 2) +
         ∑ k, log (f (b k).2.2 (∑ i, φ * (b k).1.1 i * ξ.1 i + c * (b k).1.2 + σ * ξ.2 k))) ∂𝒫 := by
   rw [glmPartition_def]
-  refine integral_congr_ae (.of_forall fun ξ => ?_)
-  beta_reduce
-  rw [exp_add, exp_sum, mul_comm]
-  simp only [glmProductLikelihood_def, glmStatistic_apply, exp_log (hf _ _),
-    glmParam_def, Sum.elim_inl, Sum.elim_inr]
+  exact integral_congr_ae (.of_forall (glmProductLikelihood_blocks_eq hf φ c d σ z b))
 
 variable {Q : κ → Measure (((ι → ℝ) × ℝ) × (ℝ × Y))} [∀ k, IsProbabilityMeasure (Q k)]
 

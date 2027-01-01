@@ -46,8 +46,11 @@ private theorem gaussianPDFReal_sqrt_eq {t c : ℝ} (ht : 1 < t)
   have hl := log_pos ht
   rw [gaussianPDFReal]
   simp only [sub_zero, NNReal.coe_one, mul_one, sq_sqrt h]
-  have h : -(2 * log t - log (log t) - c) / 2 = log (log t) / 2 + c / 2 - log t := by ring
-  rw [h, exp_sub, exp_add, exp_half_log hl, exp_log (by linarith)]
+  have h : exp (-(2 * log t - log (log t) - c) / 2) = √(log t) * exp (c / 2) / t := by
+    have h1 : -(2 * log t - log (log t) - c) / 2 = log (log t) / 2 + c / 2 - log t := by ring
+    rw [h1, exp_sub, exp_add, exp_half_log hl]
+    rw [exp_log (by linarith)]
+  rw [h]
   field_simp
 
 /-- **The Gaussian quantile from above** (Boucheron, Lugosi and Massart, Exercise 11.7): for every
@@ -67,8 +70,8 @@ theorem quantile_gaussianReal_one_sub_inv_le {t : ℝ} (ht : 1 < t) :
   have hx0 : √(log t / 2) < x := sqrt_lt_sqrt (by positivity) hr
   have hs : 0 < √(log t / 2) := sqrt_pos.2 (by positivity)
   have hpdf : gaussianPDFReal 0 1 x = √(log t / 2) * t⁻¹ := by
-    rw [hx, gaussianPDFReal_sqrt_eq ht (by linarith), exp_half_log pi_pos,
-      sqrt_mul zero_le_two, sqrt_div hl.le]
+    rw [hx, gaussianPDFReal_sqrt_eq ht (by linarith), exp_half_log pi_pos]
+    rw [sqrt_mul zero_le_two, sqrt_div hl.le]
     field_simp
   rw [Measure.quantile_le_iff _ (sub_pos.2 (inv_lt_one_of_one_lt₀ ht))
     (sub_lt_self _ (inv_pos.2 ht0)), sub_le_comm, ← millsRatio_mul_gaussianPDFReal]

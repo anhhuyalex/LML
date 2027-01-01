@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import Mathlib.Probability.Moments.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Tactic.Linarith
@@ -102,13 +103,11 @@ most the energy bound. -/
 theorem abs_log_integral_exp_sub_log_measureReal_le [IsFiniteMeasure μ] [NeZero μ]
     (hf : AEMeasurable f μ) (hbound : ∀ᵐ a ∂μ, |f a| ≤ C) :
     |Real.log (∫ a, Real.exp (f a) ∂μ) - Real.log (μ.real univ)| ≤ C := by
-  obtain ⟨hl, hu⟩ := integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal hf hbound
-  have hμ : 0 < μ.real univ := measureReal_univ_pos
-  have hZ := (mul_pos (Real.exp_pos _) hμ).trans_le hl
-  have hl' := Real.log_le_log (mul_pos (Real.exp_pos _) hμ) hl
-  have hu' := Real.log_le_log hZ hu
-  rw [Real.log_mul (Real.exp_pos _).ne' hμ.ne', Real.log_exp] at hl' hu'
-  exact abs_le.mpr ⟨le_sub_iff_add_le.mpr hl', sub_le_iff_le_add.mpr hu'⟩
+  have h := log_integral_sub_log_measureReal_univ_mem_Icc (Real.measurable_exp.comp_aemeasurable hf)
+    (Real.exp_pos (-C)) (hbound.mono fun a ha =>
+      ⟨Real.exp_le_exp.2 (abs_le.1 ha).1, Real.exp_le_exp.2 (abs_le.1 ha).2⟩)
+  rw [Real.log_exp, Real.log_exp] at h
+  exact abs_le.2 h
 
 /-- On a probability space, the partition integral of an energy bounded by `C` lies in
 `[exp (-C), exp C]`. -/

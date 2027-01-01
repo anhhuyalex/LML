@@ -28,6 +28,8 @@ this way: first the signal and the noise of the side channel, then the blocks.
 * `ProbabilityTheory.isProbabilityMeasure_glmBlock`: the law of one block for a fixed signal.
 * `ProbabilityTheory.measurePreserving_glmBlocks`: a signal with the law `glmSignalLaw` and
   independent blocks given the signal have the joint law `glmJointLaw`.
+* `ProbabilityTheory.memLp_two_and_integral_sq_glmBlock_le`: second moments of functions of the
+  observed value.
 * `ProbabilityTheory.memLp_and_variance_log_glmPartition_signal_le`: the variance of the
   log-partition function over the observations, for a fixed signal and side channel.
 -/
@@ -68,7 +70,7 @@ local notation "q[" f "," φ "," c "," σ "," x "]" =>
   (f (Prod.snd (Prod.snd t)) (∑ i, φ * Prod.fst (Prod.fst t) i * x i + c * Prod.snd (Prod.fst t) +
     σ * Prod.fst (Prod.snd t)))
 
-private theorem measurable_blockDensity (hfm : Measurable (Function.uncurry f)) (φ c σ : ℝ) :
+theorem measurable_blockDensity (hfm : Measurable (Function.uncurry f)) (φ c σ : ℝ) :
     Measurable (Function.uncurry fun (r : (ι → ℝ) × (ι → ℝ)) (t : ((ι → ℝ) × ℝ) × (ℝ × Y)) =>
       q[f,φ,c,σ,r.2] t) := by
   have h : Measurable fun p : ((ι → ℝ) × (ι → ℝ)) × (((ι → ℝ) × ℝ) × (ℝ × Y)) =>
@@ -145,6 +147,29 @@ private theorem lintegral_glmBlock_le (hfm : Measurable (Function.uncurry f))
     ← hp.lintegral_comp (f := fun y => ENNReal.ofReal (M y) * g y) (hM.ennreal_ofReal.mul hg)]
   exact lintegral_mono fun t => mul_le_mul_left (ENNReal.ofReal_le_ofReal (hfM _ _)) _
 
+/-- **A function `g` of the observed value is square integrable under the law of one block** if
+`M * g ^ 2` is integrable, where `M` is an upper bound of the density of the channel. The mean of
+`g ^ 2` is at most `∫ M * g ^ 2`, for every signal. -/
+theorem memLp_two_and_integral_sq_glmBlock_le (hfm : Measurable (Function.uncurry f))
+    (hM0 : ∀ y, 0 ≤ M y) (hfM : ∀ y s, f y s ≤ M y) (hMm : Measurable M) {g : Y → ℝ}
+    (hg : Measurable g) (hi : Integrable (fun y => M y * g y ^ 2) ν) (φ c σ : ℝ) (x : ι → ℝ) :
+    MemLp (fun t : ((ι → ℝ) × ℝ) × (ℝ × Y) => g t.2.2) 2
+      (β[ι,ν].withDensity q[f,φ,c,σ,x]) ∧
+    ∫ t, g t.2.2 ^ 2 ∂β[ι,ν].withDensity q[f,φ,c,σ,x] ≤ ∫ y, M y * g y ^ 2 ∂ν := by
+  have hle := lintegral_glmBlock_le (ν := ν) hfm hfM hMm (hg.pow_const 2).ennreal_ofReal φ c σ x
+  simp only [← ENNReal.ofReal_mul (hM0 _)] at hle
+  rw [← ofReal_integral_eq_lintegral_ofReal hi
+    (.of_forall fun y => mul_nonneg (hM0 y) (sq_nonneg _))] at hle
+  have hQi : Integrable (fun t : ((ι → ℝ) × ℝ) × (ℝ × Y) => g t.2.2 ^ 2)
+      (β[ι,ν].withDensity q[f,φ,c,σ,x]) :=
+    (lintegral_ofReal_ne_top_iff_integrable
+      ((hg.pow_const 2).comp measurable_snd.snd).aestronglyMeasurable
+      (.of_forall fun _ => sq_nonneg _)).1 (hle.trans_lt ENNReal.ofReal_lt_top).ne
+  refine ⟨(memLp_two_iff_integrable_sq (hg.comp measurable_snd.snd).aestronglyMeasurable).2 hQi, ?_⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal hQi (.of_forall fun _ => sq_nonneg _)] at hle
+  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun y =>
+    mul_nonneg (hM0 y) (sq_nonneg _))).1 hle
+
 /-- **The variance of the log-partition function over the observations, for a fixed signal `x` and a
 fixed side channel `z`.** The density of the channel is between `m` and `M`. The log-partition
 function is square integrable, and its variance is at most the number of observations times
@@ -165,25 +190,11 @@ theorem memLp_and_variance_log_glmPartition_signal_le (hB : ∀ᵐ x ∂μ, |x| 
         Fintype.card κ * ∫ y, M y * (|log (m y)| + |log (M y)|) ^ 2 ∂ν := by
   have hM0 (y : Y) : 0 ≤ M y := (hm y).le.trans ((hf y 0).1.trans (hf y 0).2)
   have hp := isProbabilityMeasure_glmBlock hfm (fun y s => (hm y).le.trans (hf y s).1) h1 φ c σ x
-  have hl : Measurable fun y => |log (m y)| + |log (M y)| := by fun_prop
-  have hg := hl.pow_const 2
-  have hle := lintegral_glmBlock_le (ν := ν) hfm (fun y s => (hf y s).2) hMm hg.ennreal_ofReal φ c σ
-    x
-  simp only [← ENNReal.ofReal_mul (hM0 _)] at hle
-  rw [← ofReal_integral_eq_lintegral_ofReal hi
-    (.of_forall fun y => mul_nonneg (hM0 y) (sq_nonneg _))] at hle
-  have hQi : Integrable (fun t : ((ι → ℝ) × ℝ) × (ℝ × Y) =>
-      (|log (m t.2.2)| + |log (M t.2.2)|) ^ 2) (β[ι,ν].withDensity q[f,φ,c,σ,x]) :=
-    (lintegral_ofReal_ne_top_iff_integrable (hg.comp measurable_snd.snd).aestronglyMeasurable
-      (.of_forall fun _ => sq_nonneg _)).1 (hle.trans_lt ENNReal.ofReal_lt_top).ne
-  have hQ (_ : κ) := (memLp_two_iff_integrable_sq
-    (hl.comp measurable_snd.snd).aestronglyMeasurable).2 hQi
-  refine ⟨memLp_two_log_glmPartition_blocks hB hfm hm hf hQ φ c d σ z,
-    (variance_log_glmPartition_blocks_le hB hfm hm hf hQ φ c d σ z).trans ?_⟩
+  have hQ := memLp_two_and_integral_sq_glmBlock_le (ι := ι) hfm hM0 (fun y s => (hf y s).2) hMm
+    (by fun_prop : Measurable fun y => |log (m y)| + |log (M y)|) hi φ c σ x
+  refine ⟨memLp_two_log_glmPartition_blocks hB hfm hm hf (fun _ => hQ.1) φ c d σ z,
+    (variance_log_glmPartition_blocks_le hB hfm hm hf (fun _ => hQ.1) φ c d σ z).trans ?_⟩
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  rw [← ofReal_integral_eq_lintegral_ofReal hQi (.of_forall fun _ => sq_nonneg _)] at hle
-  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun y =>
-    mul_nonneg (hM0 y) (sq_nonneg _))).1 hle
+  exact mul_le_mul_of_nonneg_left hQ.2 (Nat.cast_nonneg _)
 
 end ProbabilityTheory

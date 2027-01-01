@@ -24,7 +24,8 @@ it. So it holds for the likelihood of independent observations of linear statist
 
 * `HasLogBoundedDerivs`
 * `HasLogBoundedDerivs.mul`, `HasLogBoundedDerivs.prod`
-* `HasLogBoundedDerivs.comp_clm`
+* `HasLogBoundedDerivs.comp_clm`, `HasLogBoundedDerivs.comp_clm_of_le`,
+  `HasLogBoundedDerivs.comp_add_const`
 * `HasLogBoundedDerivs.abs_fderiv_apply_le`, `HasLogBoundedDerivs.abs_fderiv_fderiv_apply_le`: the
   bounds for the derivatives in given directions.
 * `hasLogBoundedDerivs_exp`: the exponential of a function with bounded derivatives, with the cases
@@ -146,9 +147,10 @@ theorem prod {f : ι → F → ℝ} {C : ι → ℝ} (s : Finset ι)
       (ih fun j hj => hf j (Finset.mem_cons_of_mem hj)) using 1
     ring
 
-/-- Composition with a continuous linear map. -/
-theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
-    HasLogBoundedDerivs (fun x => h (L x)) (C * (‖L‖ + ‖L‖ ^ 2)) := by
+/-- Composition with a continuous linear map `L`. The constant changes by any factor `K` which is at
+least `‖L‖` and `‖L‖ ^ 2`. In particular it does not change if `‖L‖ ≤ 1`. -/
+theorem comp_clm_of_le (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) {K : ℝ} (hK : ‖L‖ ≤ K)
+    (hK2 : ‖L‖ ^ 2 ≤ K) : HasLogBoundedDerivs (fun x => h (L x)) (C * K) := by
   have hC := hh.nonneg
   have h1 : fderiv ℝ (fun x => h (L x)) =
       fun x => (ContinuousLinearMap.compL ℝ E F ℝ).flip L (fderiv ℝ h (L x)) := by
@@ -161,7 +163,7 @@ theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
           (ContinuousLinearMap.opNorm_comp_le _ _).trans
             (mul_le_mul_of_nonneg_right (hh.norm_fderiv_le _) (norm_nonneg L))
       _ = C * ‖L‖ * h (L x) := by ring
-      _ ≤ _ := by gcongr; exact le_add_of_nonneg_right (by positivity)
+      _ ≤ _ := by gcongr
   · have h2 : fderiv ℝ (fun x => (ContinuousLinearMap.compL ℝ E F ℝ).flip L (fderiv ℝ h (L x))) x =
         ((ContinuousLinearMap.compL ℝ E F ℝ).flip L).comp
           ((fderiv ℝ (fderiv ℝ h) (L x)).comp L) :=
@@ -178,7 +180,27 @@ theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
           gcongr
           exact hh.norm_fderiv_fderiv_le _
       _ = C * ‖L‖ ^ 2 * h (L x) := by ring
-      _ ≤ _ := by gcongr; exact le_add_of_nonneg_left (norm_nonneg L)
+      _ ≤ _ := by gcongr
+
+/-- Composition with a continuous linear map, with an explicit constant. -/
+theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
+    HasLogBoundedDerivs (fun x => h (L x)) (C * (‖L‖ + ‖L‖ ^ 2)) :=
+  hh.comp_clm_of_le L (le_add_of_nonneg_right (by positivity))
+    (le_add_of_nonneg_left (norm_nonneg L))
+
+/-- A translation of the argument does not change the constant. -/
+theorem comp_add_const (hh : HasLogBoundedDerivs h C) (r : F) :
+    HasLogBoundedDerivs (fun u => h (u + r)) C where
+  contDiff := hh.contDiff.comp (contDiff_id.add contDiff_const)
+  pos u := hh.pos _
+  norm_fderiv_le u := by
+    rw [fderiv_comp_add_right]
+    exact hh.norm_fderiv_le _
+  norm_fderiv_fderiv_le u := by
+    have h1 : fderiv ℝ (fun u => h (u + r)) = fun u => fderiv ℝ h (u + r) :=
+      funext fun _ => fderiv_comp_add_right r
+    rw [h1, fderiv_comp_add_right]
+    exact hh.norm_fderiv_fderiv_le _
 
 /-- The first derivative in a direction of norm at most one is at most `C * h`. -/
 theorem abs_fderiv_apply_le (hh : HasLogBoundedDerivs h C) (u : F) {e : F} (he : ‖e‖ ≤ 1) :
