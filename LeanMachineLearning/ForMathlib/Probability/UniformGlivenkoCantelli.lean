@@ -114,7 +114,7 @@ theorem vcDimSet_ne_top_tfae (hC : C.Countable) (hne : C.Nonempty)
           ∂Measure.pi (fun _ => μ) ≤ c].TFAE := by
   tfae_have 1 → 2 := fun h => by
     obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 h
-    refine ⟨216 * √(d + 1), fun n hn μ hμ => ?_⟩
+    refine ⟨42 * √(d + 1), fun n hn μ hμ => ?_⟩
     have : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 hn
     have h := integral_iSup_abs_average_indicator_sub_le (ι := Fin n) μ hC hne hm hd.ge
     rwa [Fintype.card_fin, sqrt_div (by positivity), ← mul_div_assoc] at h

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import TauCeti.Probability.Moments.SubGaussian.LinearForms
 public import TauCeti.Statistics.Learning.Risk.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
@@ -64,12 +65,8 @@ private lemma lintegral_signLaw [DecidableEq ι] (F : (ι → Bool) → ℝ≥0�
 /-- The expectation of a function of a uniform sign vector is its average over the sign vectors. -/
 theorem integral_pi_uniformOn_bool [DecidableEq ι] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (F : (ι → Bool) → E) :
-    ∫ σ, F σ ∂signLaw = ((2 : ℝ) ^ Fintype.card ι)⁻¹ • ∑ σ, F σ := by
-  have h (σ : ι → Bool) : (signLaw).real {σ} = ((2 : ℝ) ^ Fintype.card ι)⁻¹ := by
-    simp only [measureReal_def, Measure.pi_singleton, uniformOn_bool_singleton, Finset.prod_const,
-      Finset.card_univ, ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, inv_pow]
-  rw [integral_fintype .of_finite, Finset.smul_sum]
-  simp only [h]
+    ∫ σ, F σ ∂signLaw = ((2 : ℝ) ^ Fintype.card ι)⁻¹ • ∑ σ, F σ :=
+  (integral_pi_uniformOn_univ F).trans (by simp)
 
 /-- **A vector of independent uniform signs** is a sub-Gaussian vector with variance proxy `1`. -/
 theorem isSubgaussianVector_labelSign : IsSubgaussianVector

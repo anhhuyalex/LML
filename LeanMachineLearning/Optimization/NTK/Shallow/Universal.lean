@@ -7,10 +7,14 @@ module
 
 import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
 import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
+import LeanMachineLearning.ForMathlib.Analysis.PositiveDefinite.DotProductKernel
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinSeries
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.Option
 public import LeanMachineLearning.Optimization.NTK.Basic
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
 import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
 import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -34,11 +38,14 @@ The argument proceeds in three steps:
 2. **RKHS predictor class** `ℋ` (Definition 4.8): finite linear combinations
    `h(x) = ∑ⱼ αⱼ k(x, xⱼ)` of kernel evaluations at points `xⱼ ∈ 𝒳`.
 
-3. **Universality** (Theorem 4.1): `ℋ` is dense in `C(𝒳, ℝ)` in the sup-norm.
-   The proof reduces to a known positive-coefficient criterion for dot-product kernels
-   (Steinwart and Christmann 2008, Corollary 4.57): the Maclaurin series of
-   `f(z) = (z + 1/2)/2 − (z + 1/2)·arccos(z + 1/2)/(2π)` has all-positive coefficients,
-   which suffices for universality on the bounded domain `U`.
+3. **Universality** (Theorem 4.1): `ℋ` is dense in `C(𝒳, ℝ)` in the sup-norm. The kernel is the
+   series `t / 4 + (2π)⁻¹ ∑ₖ cₖ t ^ (2k + 2)` in `t = xᵀx'`, where the `cₖ > 0` are the coefficients
+   of the arcsine. Since the last coordinate is constant on `𝒳`, a general criterion for
+   dot-product kernels applies
+   (`TauCeti.isUniversalKernel_of_hasSum_mul_inner_pow_of_inner_eq_one`).
+
+Without a constant coordinate the statement is false: the kernel is not universal on the whole
+sphere in dimension at least two, in contrast to Remark 4.15 of the notes.
 
 Functions in `ℋ` are in turn approximated by finite-width networks near the random initialization
 (the discussion after Theorem 4.1).
@@ -46,7 +53,10 @@ Functions in `ℋ` are in turn approximated by finite-width networks near the ra
 ## Main definitions
 
 * `NTK.RKHSClass` : `ℋ` — the NTK RKHS predictor class.
+* `NTK.isUniversalKernel_reluNTK` : the ReLU NTK is universal on a compact set of unit vectors on
+  which some linear function is constant.
 * `NTK.isUniversal` : Theorem 4.1 — `ℋ` is a universal approximator over `𝒳`.
+* `NTK.not_isUniversalKernel_reluNTK_sphere` : the ReLU NTK is not universal on the sphere.
 * `NTK.rkhs_approx_by_network` : networks of large width within a fixed distance of the
   initialization approximate a function of `ℋ`, with high probability.
 
@@ -161,11 +171,11 @@ lemma RKHSClass_add (d : ℕ) {h₁ h₂ : (Fin d → ℝ) → ℝ}
   · ext x
     simp [Fin.sum_univ_add, Fin.append]
 
-/-! ### Universality criterion for dot-product kernels -/
+/-! ### The Maclaurin coefficients of the reduced kernel -/
 
 /-- All Maclaurin coefficients of `f_tilde(z) = (z + 1/2)/2 − (z + 1/2)·arccos(z + 1/2)/(2π)` are
-positive (Telgarsky 2021, proof of Theorem 4.1). By the criterion of Steinwart and Christmann 2008,
-Corollary 4.57, the reduced kernel `k_tilde(u, u') = f_tilde(u·u')` is then universal. -/
+positive (Telgarsky 2021, proof of Theorem 4.1). The notes deduce from this that the reduced kernel
+`k_tilde(u, u') = f_tilde(u·u')` is universal; the proof of `isUniversal` below does not use it. -/
 lemma reducedKernelCoeff_pos (n : ℕ) : 0 < iteratedDeriv n (fun z : ℝ =>
     (z + 1 / 2) / 2 - (z + 1 / 2) * Real.arccos (z + 1 / 2) / (2 * π)) 0 / n.factorial := by
   refine div_pos ?_ (Nat.cast_pos.2 n.factorial_pos)
@@ -191,18 +201,65 @@ lemma reducedKernelCoeff_pos (n : ℕ) : 0 < iteratedDeriv n (fun z : ℝ =>
 
 /-! ### Universal approximation theorem (Theorem 4.1) -/
 
+/-- **The series of the ReLU NTK.** For unit vectors `x` and `y` with `t = x ⬝ᵥ y`, the limiting
+ReLU NTK is `t / 4 + (2π)⁻¹ ∑ₖ cₖ t ^ (2k + 2)`, where `cₖ = C(2k, k) / (4ᵏ (2k + 1)) > 0` are the
+Maclaurin coefficients of the arcsine. The index `none` stands for the linear term. -/
+theorem hasSum_reluNTK {x y : Fin d → ℝ} (hx : x ⬝ᵥ x = 1) (hy : y ⬝ᵥ y = 1) :
+    HasSum (fun i : Option ℕ => (i.elim (1 / 4) fun k =>
+        (2 * π)⁻¹ * ((k.centralBinom : ℝ) / (4 ^ k * (2 * k + 1)))) *
+      (x ⬝ᵥ y) ^ (i.elim 1 fun k => 2 * k + 2)) (shallowLimitingNTK threshold x y) := by
+  have habs : |x ⬝ᵥ y| ≤ 1 := by
+    rw [dotProduct_eq_inner_toLp]
+    refine (abs_real_inner_le_norm _ _).trans_eq ?_
+    have h (z : Fin d → ℝ) (hz : z ⬝ᵥ z = 1) : ‖WithLp.toLp 2 z‖ = 1 := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, norm_sq_eq_dotProduct, one_pow]
+      exact hz
+    rw [h x hx, h y hy, one_mul]
+  have h := (Real.hasSum_arcsin habs).mul_left ((2 * π)⁻¹ * (x ⬝ᵥ y))
+  have hval : shallowLimitingNTK threshold x y =
+      1 / 4 * (x ⬝ᵥ y) ^ 1 + (2 * π)⁻¹ * (x ⬝ᵥ y) * Real.arcsin (x ⬝ᵥ y) := by
+    rw [reluNTK_closedForm x y hx hy, Real.arccos]
+    field_simp
+    ring
+  rw [hval]
+  refine HasSum.option (h.congr_fun fun k => ?_)
+  rw [Option.elim_some, Option.elim_some]
+  ring
+
+/-- **The ReLU NTK with a bias is universal.** On a compact set `S` of unit vectors on which some
+linear function is constantly `1`, the finite combinations of the functions `k(p, ·)` with `p ∈ S`
+are uniformly dense in the continuous functions, for the limiting ReLU NTK `k`. -/
+theorem isUniversalKernel_reluNTK {S : Set (Fin d → ℝ)} (hS : IsCompact S)
+    (hunit : ∀ x ∈ S, x ⬝ᵥ x = 1) {u : Fin d → ℝ} (hu : ∀ x ∈ S, u ⬝ᵥ x = 1) :
+    TauCeti.IsUniversalKernel fun x y : S => shallowLimitingNTK threshold (x : Fin d → ℝ) y := by
+  have := isCompact_iff_compactSpace.1 hS
+  refine TauCeti.isUniversalKernel_of_hasSum_mul_inner_pow_of_inner_eq_one
+    (φ := fun x : S => WithLp.toLp 2 (x : Fin d → ℝ)) (u := WithLp.toLp 2 u)
+    (a := fun i : Option ℕ => i.elim (1 / 4) fun k =>
+      (2 * π)⁻¹ * ((k.centralBinom : ℝ) / (4 ^ k * (2 * k + 1))))
+    (e := fun i => i.elim 1 fun k => 2 * k + 2) (by fun_prop)
+    ((WithLp.toLp_injective 2).comp Subtype.val_injective) ?_ ?_ ?_ fun n => ⟨some n, ?_, ?_⟩
+  · rintro (_ | k)
+    · norm_num
+    · simp only [Option.elim_some]
+      positivity
+  · intro x y
+    simpa only [← dotProduct_eq_inner_toLp, dotProduct_comm] using
+      hasSum_reluNTK (hunit x x.property) (hunit y y.property)
+  · intro x
+    rw [← dotProduct_eq_inner_toLp, dotProduct_comm]
+    exact hu x x.property
+  · have := n.centralBinom_pos
+    simp only [Option.elim_some]
+    positivity
+  · simp only [Option.elim_some]
+    omega
+
 /-- **Theorem 4.1** (Telgarsky 2021, universal approximation via the NTK RKHS).
 For `σ = σ_ReLU`, the class `ℋ` is a *universal approximator* over the NTK domain `𝒳`:
 for every continuous `g : 𝒳 → ℝ` and `ε > 0`, there exists `h ∈ ℋ` with
-  `sup_{x ∈ 𝒳} |g(x) − h(x)| ≤ ε`.
-
-**Proof sketch:**
-- Identify `𝒳` with the ball `U = {u ∈ ℝᵈ⁻¹ : ‖u‖² ≤ 1/2}` via dropping the bias coord.
-- The ReLU NTK on `𝒳` becomes the dot-product kernel `k_tilde(u,u') = f_tilde(u·u')` on `U`.
-- By `reducedKernelCoeff_pos`, all Maclaurin coefficients of `f_tilde` are positive.
-- By Steinwart-Christmann 2008, Corollary 4.57, `k_tilde` is a universal kernel on the
-  compact set `U`, meaning kernel evaluations are dense in `C(U, ℝ)`.
-- Transfer back to `𝒳` via the bijection. -/
+`|g(x) − h(x)| ≤ ε` for every `x ∈ 𝒳`. The last coordinate of the points of `𝒳` is constant, so this
+is a case of `isUniversalKernel_reluNTK`. -/
 theorem isUniversal (d : ℕ) (hd : 0 < d) :
     ∀ g : (Fin d → ℝ) → ℝ,
       ContinuousOn g {x | x ⬝ᵥ x = 1 ∧
@@ -212,7 +269,97 @@ theorem isUniversal (d : ℕ) (hd : 0 < d) :
           ∀ x ∈ {x | x ⬝ᵥ x = 1 ∧
             (∃ hd : 0 < d, x ⟨d - 1, Nat.sub_lt hd Nat.one_pos⟩ = 1 / Real.sqrt 2)},
             |g x - h x| ≤ ε := by
-  sorry
+  intro g hg ε hε
+  have hcomp := isCompact_ntkDomain d hd
+  have := isCompact_iff_compactSpace.1 hcomp
+  have huniv := isUniversalKernel_reluNTK hcomp (fun x hx => hx.1)
+    (u := Pi.single ⟨d - 1, Nat.sub_lt hd Nat.one_pos⟩ (Real.sqrt 2)) fun x hx => by
+      rw [single_dotProduct, hx.2.choose_spec, mul_one_div, div_self (by positivity)]
+  obtain ⟨f, hgf, hf⟩ := Metric.dense_iff.1 ((TauCeti.isUniversalKernel_def _).1 huniv)
+    ⟨_, hg.domRestrict⟩ ε hε
+  obtain ⟨h, hh, hfh⟩ : ∃ h ∈ RKHSClass d, ∀ x, f x = h (x : Fin d → ℝ) := by
+    clear hgf
+    induction hf using Submodule.span_induction with
+    | mem f hf =>
+      obtain ⟨p, hp⟩ := hf
+      refine ⟨_, ⟨1, fun _ => 1, fun _ => p, fun _ => p.property, rfl⟩, fun x => ?_⟩
+      rw [hp]
+      simp [shallowLimitingNTK_symm threshold (p : Fin d → ℝ)]
+    | zero => exact ⟨_, zero_mem_RKHSClass d, fun x => rfl⟩
+    | add f₁ f₂ _ _ h₁ h₂ =>
+      obtain ⟨h₁, hm₁, he₁⟩ := h₁
+      obtain ⟨h₂, hm₂, he₂⟩ := h₂
+      exact ⟨_, RKHSClass_add d hm₁ hm₂, fun x => by rw [add_apply, he₁, he₂]⟩
+    | smul c f _ h =>
+      obtain ⟨h, hm, he⟩ := h
+      exact ⟨_, RKHSClass_smul d c hm, fun x => by
+        rw [smul_apply, he, smul_eq_mul]⟩
+  refine ⟨h, hh, fun x hx => ?_⟩
+  rw [← hfh ⟨x, hx⟩, abs_sub_comm]
+  exact (ContinuousMap.dist_apply_le_dist (f := f) (g := ⟨_, hg.domRestrict⟩) ⟨x, hx⟩).trans
+    (Metric.mem_ball.1 hgf).le
+
+/-- The odd part of a section of the ReLU NTK is linear: `k(p, x) - k(p, -x) = (p ⬝ᵥ x) / 2` for
+unit vectors `p` and `x`. -/
+lemma reluNTK_sub_reluNTK_neg {p x : Fin d → ℝ} (hp : p ⬝ᵥ p = 1) (hx : x ⬝ᵥ x = 1) :
+    shallowLimitingNTK threshold p x - shallowLimitingNTK threshold p (-x) = p ⬝ᵥ x / 2 := by
+  rw [reluNTK_closedForm p x hp hx, reluNTK_closedForm p (-x) hp (by simpa using hx),
+    dotProduct_neg, Real.arccos_neg]
+  field_simp
+  ring
+
+/-- **Without a bias the ReLU NTK is not universal on the sphere** of `ℝᵈ` for `d ≥ 2`. Every
+combination `f` of sections has a linear odd part. So it satisfies the relation
+`o(v) + o(v') = o(v + v')` for `o(x) = f(x) - f(-x)` and unit vectors `v`, `v'` at the angle
+`2π/3`, and this relation fails for the cube of a coordinate. -/
+theorem not_isUniversalKernel_reluNTK_sphere (hd : 2 ≤ d) :
+    ¬ TauCeti.IsUniversalKernel fun x y : {x : Fin d → ℝ | x ⬝ᵥ x = 1} =>
+      shallowLimitingNTK threshold (x : Fin d → ℝ) y := by
+  intro huniv
+  let i : Fin d := ⟨0, by omega⟩
+  let j : Fin d := ⟨1, by omega⟩
+  have hij : i ≠ j := by simp [i, j]
+  let w (s t : ℝ) : Fin d → ℝ := s • Pi.single i 1 + t • Pi.single j 1
+  have hmem {s t : ℝ} (h : s ^ 2 + t ^ 2 = 1) : w s t ∈ {x : Fin d → ℝ | x ⬝ᵥ x = 1} := by
+    have hw : w s t ⬝ᵥ w s t = s ^ 2 + t ^ 2 := by
+      simp [w, hij, hij.symm]
+      ring
+    exact hw.trans h
+  let S := {x : Fin d → ℝ | x ⬝ᵥ x = 1}
+  let neg (x : S) : S := ⟨-(x : Fin d → ℝ), (neg_dotProduct_neg _ _).trans x.property⟩
+  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  let v : S := ⟨w (1 / 2) (√3 / 2), hmem (by linear_combination h3 / 4)⟩
+  let v' : S := ⟨w (1 / 2) (-(√3 / 2)), hmem (by linear_combination h3 / 4)⟩
+  let z : S := ⟨w 1 0, hmem (by norm_num)⟩
+  have hz (p : Fin d → ℝ) : p ⬝ᵥ (v : Fin d → ℝ) + p ⬝ᵥ (v' : Fin d → ℝ) =
+      p ⬝ᵥ (z : Fin d → ℝ) := by
+    simp only [v, v', z, w, ← dotProduct_add]
+    congr 1
+    module
+  -- The relation holds for all sections, hence for all continuous functions.
+  have hrel (f : C(S, ℝ)) : f v - f (neg v) + (f v' - f (neg v')) = f z - f (neg z) := by
+    have hclosed : IsClosed {f : C(S, ℝ) |
+        f v - f (neg v) + (f v' - f (neg v')) = f z - f (neg z)} :=
+      isClosed_eq (by fun_prop) (by fun_prop)
+    refine closure_minimal (fun f hf => ?_) hclosed ((TauCeti.isUniversalKernel_def _).1 huniv f)
+    induction hf using Submodule.span_induction with
+    | mem f hf =>
+      obtain ⟨p, hp⟩ := hf
+      simp only [mem_ofPred_eq, hp]
+      have h (x : S) := reluNTK_sub_reluNTK_neg p.property x.property
+      have := hz p
+      rw [h v, h v', h z]
+      linarith
+    | zero => simp
+    | add f₁ f₂ _ _ h₁ h₂ =>
+      simp only [mem_ofPred_eq, add_apply] at h₁ h₂ ⊢
+      linear_combination h₁ + h₂
+    | smul c f _ h =>
+      simp only [mem_ofPred_eq, smul_apply, smul_eq_mul] at h ⊢
+      linear_combination c * h
+  have h := hrel ⟨fun x => (x : Fin d → ℝ) i ^ 3,
+    ((continuous_apply i).comp continuous_subtypeVal).pow 3⟩
+  norm_num [v, v', z, neg, w, hij, hij.symm] at h
 
 /-! ### Connection to overparameterized networks -/
 

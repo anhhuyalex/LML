@@ -63,6 +63,32 @@ theorem integral_prod_sq_sub_eq_two_mul_variance
   rw [h, variance_eq_sub hg]
   simp only [Pi.pow_apply]
 
+/-- **The variance with one-sided differences**: the variance is the mean of the squared positive
+part of the difference of two independent copies. -/
+theorem integral_integral_sq_max_sub_eq_variance {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {G : Ω → ℝ} (hG : MemLp G 2 μ) :
+    ∫ x, ∫ y, max (G x - G y) 0 ^ 2 ∂μ ∂μ = Var[G; μ] := by
+  have h1 : MemLp (fun z : Ω × Ω ↦ G z.1 - G z.2) 2 (μ.prod μ) :=
+    (hG.comp_measurePreserving measurePreserving_fst).sub
+      (hG.comp_measurePreserving measurePreserving_snd)
+  have h2 : Integrable (fun z : Ω × Ω ↦ max (G z.1 - G z.2) 0 ^ 2) (μ.prod μ) := by
+    have h := (h1.sup (MemLp.zero (ε := ℝ))).integrable_sq
+    exact h
+  have h3 := integral_prod_swap (μ := μ) (ν := μ) fun z : Ω × Ω ↦ max (G z.1 - G z.2) 0 ^ 2
+  have h4 := integral_prod_sq_sub_eq_two_mul_variance hG
+  have h5 := integral_add h2 h2.swap
+  have h6 (z : Ω × Ω) : (G z.1 - G z.2) ^ 2 = max (G z.1 - G z.2) 0 ^ 2 +
+      max (G z.2 - G z.1) 0 ^ 2 := by
+    rcases le_total (G z.1) (G z.2) with h | h
+    · rw [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+      ring
+    · rw [max_eq_left (sub_nonneg.2 h), max_eq_right (sub_nonpos.2 h)]
+      ring
+  simp only [h6] at h4
+  rw [← integral_prod _ h2]
+  simp only [Function.comp_def, Prod.fst_swap, Prod.snd_swap] at h5 h3
+  linarith
+
 /-- Twice the extended variance equals the integral of the squared difference of independent
 copies. This includes the case of a random variable with infinite second moment. -/
 theorem lintegral_prod_sq_sub_eq_two_mul_evariance

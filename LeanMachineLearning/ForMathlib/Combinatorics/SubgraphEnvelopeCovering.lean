@@ -127,10 +127,10 @@ private lemma lintegral_enorm_sub_rpow_le (hq : 1 ≤ q) {f g : X → ℝ}
 private lemma exists_finset_lintegral_le {F : Set (X → ℝ)} {d : ℕ} (hq : 1 ≤ q)
     (hd : ((fun f : X → ℝ ↦ {p : X × ℝ | p.2 < f p.1}) '' F).vcDimSet ≤ d)
     (hm : ∀ f ∈ F, AEMeasurable f μ) (he : AEMeasurable e μ)
-    (hbound : ∀ f ∈ F, ∀ᵐ x ∂μ, |f x| ≤ e x) {ε δ : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2) (hδ : 0 < δ)
+    (hbound : ∀ f ∈ F, ∀ᵐ x ∂μ, |f x| ≤ e x) {ε : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2)
     (h0 : ∫⁻ x, ‖e x‖ₑ ^ q ∂μ ≠ 0) (htop : ∫⁻ x, ‖e x‖ₑ ^ q ∂μ ≠ ∞) :
     ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧
-      log #G ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / (ε / 2) ^ (q / 2)) ∧
+      log #G ≤ 2 * d * log (2 * exp 1 / (ε / 2) ^ (q / 2)) ∧
       ∀ f ∈ F, ∃ g ∈ G,
         ∫⁻ x, ‖f x - g x‖ₑ ^ q ∂μ ≤ ENNReal.ofReal ε ^ q * ∫⁻ x, ‖e x‖ₑ ^ q ∂μ := by
   classical
@@ -153,7 +153,7 @@ private lemma exists_finset_lintegral_le {F : Set (X → ℝ)} {d : ℕ} (hq : 1
   obtain ⟨G, hG, hcard, hcov⟩ := Set.exists_finset_cover_of_vcDimSet_le (μ := ν) (C := A '' F)
     (by rintro _ ⟨f, hf, rfl⟩; exact (hmA f hf).mono_ac hνM) hd
     (ε := (ε / 2) ^ (q / 2)) (by positivity)
-    ((rpow_le_one (by positivity) (by linarith) (by positivity)).trans one_le_two) hδ
+    ((rpow_le_one (by positivity) (by linarith) (by positivity)).trans one_le_two)
   choose! s hsF hs using fun C (hC : C ∈ A '' F) ↦ hC
   refine ⟨G.image s, ?_, ?_, fun f hf ↦ ?_⟩
   · rw [coe_image]
@@ -184,23 +184,23 @@ private lemma exists_finset_lintegral_le {F : Set (X → ℝ)} {d : ℕ} (hq : 1
 /-- **Covering numbers of a class with a finite pseudodimension and an envelope** (van der Vaart and
 Wellner, Theorem 2.6.7; Boucheron, Lugosi and Massart, Exercise 13.13, for `p = 2`). Let the
 subgraphs of the functions `f ∈ F` have VC dimension at most `d`, and let `|f| ≤ e` almost
-everywhere for each `f ∈ F`. For `1 ≤ p < ∞`, `0 < ε ≤ 2` and `δ > 0`, at most
-`(2 √(1 + 2 / δ) (2 / ε) ^ (p / 2)) ^ ((2 + δ) d)` functions of the class form an `ε ‖e‖_p`-net of
-the class in `L^p(μ)`. -/
+everywhere for each `f ∈ F`. For `1 ≤ p < ∞` and `0 < ε ≤ 2`, at most
+`(2 e (2 / ε) ^ (p / 2)) ^ (2 d)` functions of the class form an `ε ‖e‖_p`-net of the class in
+`L^p(μ)`. -/
 theorem exists_finset_eLpNorm_sub_le_of_vcDimSet_subgraph_le {F : Set (X → ℝ)} {d : ℕ}
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     (hd : ((fun f : X → ℝ ↦ {p : X × ℝ | p.2 < f p.1}) '' F).vcDimSet ≤ d)
     (hm : ∀ f ∈ F, AEMeasurable f μ) (he : AEMeasurable e μ)
-    (hbound : ∀ f ∈ F, ∀ᵐ x ∂μ, |f x| ≤ e x) {ε δ : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2) (hδ : 0 < δ) :
+    (hbound : ∀ f ∈ F, ∀ᵐ x ∂μ, |f x| ≤ e x) {ε : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2) :
     ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧
-      log #G ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / (ε / 2) ^ (p.toReal / 2)) ∧
+      log #G ≤ 2 * d * log (2 * exp 1 / (ε / 2) ^ (p.toReal / 2)) ∧
       ∀ f ∈ F, ∃ g ∈ G, eLpNorm (f - g) p μ ≤ ENNReal.ofReal ε * eLpNorm e p μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hq : 1 ≤ p.toReal := by
     simpa using ENNReal.toReal_mono hp_top hp
   have hq0 : 0 < p.toReal := by positivity
   by_cases h : ∫⁻ x, ‖e x‖ₑ ^ p.toReal ∂μ ≠ 0 ∧ ∫⁻ x, ‖e x‖ₑ ^ p.toReal ∂μ ≠ ∞
-  · obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_lintegral_le hq hd hm he hbound hε hε2 hδ h.1 h.2
+  · obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_lintegral_le hq hd hm he hbound hε hε2 h.1 h.2
     refine ⟨G, hG, hcard, fun f hf ↦ (hcov f hf).imp fun g hg ↦ ⟨hg.1, ?_⟩⟩
     have h1 := ENNReal.rpow_le_rpow hg.2 (one_div_nonneg.2 hq0.le)
     rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
@@ -209,8 +209,8 @@ theorem exists_finset_eLpNorm_sub_le_of_vcDimSet_subgraph_le {F : Set (X → ℝ
       eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top
         ((hm f hf).sub (hm g (hG hg.1))).aestronglyMeasurable]
   -- If the norm of the envelope is zero or infinite, then one function is a net.
-  have hlog : 0 ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / (ε / 2) ^ (p.toReal / 2)) := by
-    have h1 := one_le_sqrt.2 (le_add_of_nonneg_right (a := (1 : ℝ)) (by positivity : 0 ≤ 2 / δ))
+  have hlog : 0 ≤ 2 * d * log (2 * exp 1 / (ε / 2) ^ (p.toReal / 2)) := by
+    have h1 := one_le_exp (zero_le_one (α := ℝ))
     have h2 : (ε / 2) ^ (p.toReal / 2) ≤ 1 := rpow_le_one (by positivity) (by linarith)
       (by positivity)
     exact mul_nonneg (by positivity) (log_nonneg ((one_le_div (by positivity)).2 (by linarith)))

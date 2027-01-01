@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.Data.Nat.TwoPowTwoPow
 import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
@@ -97,11 +98,7 @@ private lemma card_le_of_prod_lt {N : ℕ} (hN : 1 < N) (E : Finset (Σ k : ℕ,
   set v : (Σ k : ℕ, Fin k → ℕ) → ℝ := fun e => ∏ m, (16 * ((e.2 m : ℝ) + 1) ^ 2)⁻¹ with hv
   have hz : Summable (fun k : ℕ => (16 * ((k : ℝ) + 1) ^ 2)⁻¹) ∧
       ∑' k : ℕ, (16 * ((k : ℝ) + 1) ^ 2)⁻¹ ≤ 1 / 8 := by
-    have h1 := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-    simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, Nat.cast_add, Nat.cast_one,
-      one_div] at h1
-    norm_num at h1
-    have h2 := h1.mul_left (16 : ℝ)⁻¹
+    have h2 := hasSum_inv_add_one_sq.mul_left (16 : ℝ)⁻¹
     simp only [← mul_inv] at h2
     refine ⟨h2.summable, h2.tsum_eq.trans_le ?_⟩
     nlinarith [Real.pi_lt_d2, Real.pi_pos]

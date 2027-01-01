@@ -195,12 +195,6 @@ private lemma div_sub_inv_eq (a : ℝ) (ha : a ≠ 0) :
     (a - a⁻¹) / (a + a⁻¹) = (a * a - 1) / (a * a + 1) := by
   field_simp [ha]
 
--- Doubling the argument of the real exponential: `exp (2 * x) = exp x * exp x`.
--- This notation conversion is used in `tanh_eq_exp_two_mul` to turn the
--- double-angle exponential into a square of `exp x`.
-private lemma exp_two_mul (x : ℝ) : Real.exp (2 * x) = Real.exp x * Real.exp x := by
-  rw [two_mul, Real.exp_add]
-
 /-- The second exact exponential formula for `tanh` displayed in Chapter 2.
 
 Informal proof: start from Mathlib's `Real.tanh_eq`, multiply numerator and denominator by
@@ -208,8 +202,8 @@ Informal proof: start from Mathlib's `Real.tanh_eq`, multiply numerator and deno
 <https://en.wikipedia.org/wiki/Hyperbolic_functions#Exponential_definitions>. -/
 theorem tanh_eq_exp_two_mul (x : ℝ) :
     Real.tanh x = (Real.exp (2 * x) - 1) / (Real.exp (2 * x) + 1) := by
-  rw [Real.tanh_eq, Real.exp_neg, exp_two_mul,
-    div_sub_inv_eq (Real.exp x) (Real.exp_ne_zero x)]
+  rw [two_mul, Real.exp_add, Real.tanh_eq, Real.exp_neg]
+  exact div_sub_inv_eq (Real.exp x) (Real.exp_ne_zero x)
 
 /-- The Real.sigmoid/tanh identity in the source.
 

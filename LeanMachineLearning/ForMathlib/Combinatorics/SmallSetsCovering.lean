@@ -18,8 +18,8 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 The class of the sets with at most `d` elements in an infinite space has VC dimension `d`. For
 every `0 < δ ≤ 1` and every `ε > 0` there is a uniform measure on finitely many points for which
 each `ε`-net of this class in `L²(μ)` has at least `(√δ / (4 ε)) ^ ((2 - δ) d)` elements. So the
-exponent `2 + δ` in the upper bound `Set.exists_finset_cover_of_vcDimSet_le` cannot be
-replaced by a number smaller than `2`.
+exponent `2 d` in the upper bound `Set.exists_finset_cover_of_vcDimSet_le` cannot be
+replaced by `c d` with `c < 2`.
 
 The measure is uniform on a rectangle with `d` columns of `n ≈ δ / (2 ε²)` points. The sets which
 contain one point of each column are the words of length `d` over an alphabet of `n` letters, and

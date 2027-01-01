@@ -4933,13 +4933,15 @@ bridge on $[0,1]$. The finite-dimensional laws of $G_n$ converge to those of $B\
 (\texttt{TauCeti.tendstoInDistribution\_sqrt\_mul\_empiricalCdf\_sub\_cdf}). Below, $\mathbf E$ is the outer expectation when the variable is not known to be measurable.
 
 \begin{theorem}[Uniform law with the radius of the class]\label{thm:vanhandel:uniform-law-radius}
-  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius}
+  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_entropy_radius,
+    ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius}
   \leanok
 \litsource{van Handel, Problem~7.11(b), there for the increments of $G_n$}
 In the setting of Theorem~\ref{thm:vanhandel:uniform-law-dimension} let $R=\sup_t\bigl(\frac1n\sum_{i\le n}f_t(X_i)^2\bigr)^{1/2}\le1$. Then
 \[
 \mathbf E\sup_t\Bigl|\sum_{i\le n}(f_t(X_i)-\mu f_t)\Bigr|\le18\sqrt n\;\mathbf E\int_0^R\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
 \]
+More generally, $60\,d(\varepsilon)\log(4/\varepsilon)$ may be replaced by any function $H(\varepsilon)$ such that, for every sample and $0<\varepsilon<1$, at most $e^{H(\varepsilon)}$ of the functions form an $\varepsilon$-net in $L^2$ of the empirical measure.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4953,13 +4955,13 @@ In the proof of Theorem~\ref{thm:vanhandel:uniform-law-dimension} all vectors $v
 \litsource{van Handel, Problem~7.11(c), there for intervals}
 In the setting of Theorem~\ref{thm:vanhandel:vc-uniform-law} let $\mu(A)\le\delta$ for all $A\in C$. Then
 \[
-\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le270\sqrt{\frac{d+1}n}\Bigl(\delta+216\sqrt{\frac{d+1}n}\Bigr)^{1/4}.
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le42\sqrt{\frac{d+1}n}\Bigl(\delta+42\sqrt{\frac{d+1}n}\Bigr)^{1/4}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:uniform-law-radius, thm:vanhandel:vc-uniform-law}
-For indicators $R^2=\sup_A\mu_n(A)$. The entropy integral up to $R$ is at most $15\sqrt{(d+1)R}$. By Jensen's inequality $\mathbf E\sqrt R\le(\mathbf E R^2)^{1/4}$, and
+For indicators $R^2=\sup_A\mu_n(A)$. Take $H(\varepsilon)=2d\log(2e/\varepsilon)$ as in Theorem~\ref{thm:vanhandel:vc-uniform-law}. The entropy integral up to $R$ is at most $\frac73\sqrt{(d+1)R}$. By Jensen's inequality $\mathbf E\sqrt R\le(\mathbf E R^2)^{1/4}$, and
 $\mathbf ER^2\le\delta+\mathbf E\sup_A|\mu_n(A)-\mu(A)|$, which is bounded by Theorem~\ref{thm:vanhandel:vc-uniform-law}.
 \end{proof}
 
@@ -4982,7 +4984,7 @@ As for boxes (Theorem~\ref{thm:vanhandel:vc-boxes}): a set of $C$ which contains
 For every law $\mu$ on $\mathbb R$, $\delta>0$ and $n\ge1$ there is an integrable random variable $D$ with
 $|G_n(x)-G_n(x')|\le D$ whenever $|F(x)-F(x')|<\delta$, and
 \[
-\mathbf ED\le270\sqrt3\,\bigl(\delta+216\sqrt{3/n}\bigr)^{1/4}.
+\mathbf ED\le42\sqrt3\,\bigl(\delta+42\sqrt{3/n}\bigr)^{1/4}.
 \]
 \end{theorem}
 \begin{proof}
@@ -5618,7 +5620,7 @@ Let $g=f-f(m)$. It is enough to bound $\int g^2\,d\mu$, separately above and bel
 If $\int_{x>m}g^2\,d\mu$ is finite, divide by its square root. In general apply the argument on bounded parts of $I$ first.
 \end{proof}
 
-\begin{theorem}[Exponential laws, without a weight]\label{thm:vanhandel:exponential-poincare}
+\begin{theorem}[Exponential laws, without a weight]\label{thm:vanhandel:exponential-law-poincare}
   \lean{ProbabilityTheory.evariance_le_lintegral_deriv_sq_expMeasure, ProbabilityTheory.evariance_le_lintegral_deriv_sq_laplaceMeasure,
     MeasureTheory.integral_Ioi_mul_deriv_mul_add_of_abs_le, ProbabilityTheory.integral_mul_generator_expMeasure,
     ProbabilityTheory.integral_mul_generator_laplaceMeasure}
@@ -8976,22 +8978,21 @@ Sauer--Shelah lemma the class has at most $\sum_{k\le d}\binom rk\le(er/d)^d$ tr
 \begin{theorem}[Covering numbers of VC classes]\label{thm:vanhandel:vc-covering}
   \lean{Set.exists_finset_cover_of_vcDimSet_le, Set.log_card_le_of_vcDimSet_le_of_separated}
   \leanok
-\litsource{van Handel, Theorem~7.16 (Dudley) and Problem~7.6(c)}
-Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure,
-$0<\varepsilon\le2$ and $\delta>0$. There is a finite $G\subseteq C$ with
+\litsource{van Handel, Theorem~7.16 (Dudley) and Problem~7.6(c), there with the exponent $(2+\delta)d$; for the exponent $2d$ Haussler (1995)}
+Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure and
+$0<\varepsilon\le2$. There is a finite $G\subseteq C$ with
 \[
-|G|\le\Bigl(\frac{2\sqrt{1+2/\delta}}\varepsilon\Bigr)^{(2+\delta)d}
+|G|\le\Bigl(\frac{2e}\varepsilon\Bigr)^{2d}
 \]
 such that every $s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$. For $\varepsilon\le1$ the same bound holds for the number of sets of $C$
 whose pairwise distances $\mu(s\triangle t)$ are at least $\varepsilon^2$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:vc-distinct-traces}
-Let $G\subseteq C$ be finite with pairwise distances at least $\varepsilon^2$ and $L=\log|G|$. Take $r$ just above
-$\max(d,2L/\varepsilon^2)$ in Theorem~\ref{thm:vanhandel:vc-distinct-traces}. Then $L\le d\log(er/d)$, and since
-$\log u\le\eta u+\log(1/\eta)-1$ for every $\eta>0$, a suitable $\eta$ moves the term with $L$ to the left side with a factor $\delta/(2+\delta)$. This
-bounds $L$. A set $G$ of the largest size is a net; for $\varepsilon>1$ one set suffices.
+  \uses{thm:boucheron:haussler}
+The second statement is Theorem~\ref{thm:boucheron:haussler} with $\rho=\varepsilon^2$, since $e(d+1)\le(2e)^d$ for $d\ge1$. For $d=0$ the class has at most one set.
+A set $G$ of the largest size is a net; for $\varepsilon>1$ one set suffices. The notes use the sample of Theorem~\ref{thm:vanhandel:vc-distinct-traces}: the sets of $G$ have distinct
+traces on it, and the Sauer--Shelah lemma gives the exponent $(2+\delta)d$ for every $\delta>0$.
 \end{proof}
 
 \begin{theorem}[The exponent is optimal]\label{thm:vanhandel:vc-covering-lower}
@@ -9168,32 +9169,32 @@ complexity satisfies
 \int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
 \]
 For the indicators of any non-empty class of sets of VC dimension at most $d$,
-$\widehat{\mathfrak R}_x\le108\sqrt{(d+1)/n}$. No measurability or countability is assumed.
+$\widehat{\mathfrak R}_x\le21\sqrt{(d+1)/n}$. No measurability or countability is assumed.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:rademacher-dudley, thm:vanhandel:covering-combinatorial}
 The vectors $(f(x_i))_i$ of a countable subclass are dense in those of $\mathcal F$, so both suprema over the
 signs are unchanged. Then argue on the sample as in the proof of
-Theorem~\ref{thm:vanhandel:uniform-law-dimension}, with every set measurable.
+Theorem~\ref{thm:vanhandel:uniform-law-dimension}, or for sets of Theorem~\ref{thm:vanhandel:vc-uniform-law}, with every set measurable.
 \end{proof}
 
 \begin{theorem}[Uniform law of large numbers for VC classes]\label{thm:vanhandel:vc-uniform-law}
-  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le}
+  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le,
+    ProbabilityTheory.exists_finset_sum_sq_indicator_sub_le}
   \leanok
 \litsource{van Handel, Corollary~7.18}
 Let $C$ be a countable non-empty class of measurable sets of VC dimension at most $d$, $\mu_n$ the empirical
 measure of $n\ge1$ independent points of law $\mu$. Then
 \[
-\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le216\sqrt{\frac{d+1}n}.
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le42\sqrt{\frac{d+1}n}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:uniform-law-dimension, thm:vanhandel:vc-covering}
-A set shattered by the indicators at a positive scale is shattered by $C$, so $d(\varepsilon)=d$ in
-Theorem~\ref{thm:vanhandel:uniform-law-dimension}. Finally $\sqrt a\le(a/c+c)/2$ with $c=12\sqrt{d+1}$ and
-$\int_0^1\log(4/\varepsilon)\,d\varepsilon=\log4+1$ bound the integral by $c$.
+  \uses{thm:vanhandel:uniform-law-radius, thm:vanhandel:vc-covering}
+The traces of $C$ on a sample have VC dimension at most $d$. So by Theorem~\ref{thm:vanhandel:vc-covering} for the empirical measure, at most $e^{H(\varepsilon)}$ of the indicators form an $\varepsilon$-net, with $H(\varepsilon)=2d\log(2e/\varepsilon)$. Apply Theorem~\ref{thm:vanhandel:uniform-law-radius}, where $R\le1$. By the Cauchy--Schwarz inequality and
+$\int_0^1\log(2e/\varepsilon)\,d\varepsilon=\log2+2$ the entropy integral is at most $(\log3+2d(\log2+2))^{1/2}\le\frac73\sqrt{d+1}$.
 \end{proof}
 
 \begin{theorem}[The dimension cannot be $\mathrm{vc}(C)$ alone]\label{thm:vanhandel:vc-zero}
@@ -9357,13 +9358,13 @@ positive ones among the numbers $f(x)-h(x)$ have a positive minimum $2\varepsilo
   \leanok
 \litsource{van Handel, Problem~7.12(a), there for $p=2$, and~(b)}
 Let $\mathcal F$ be a class of measurable functions with $|f|\le1$ and pseudodimension at most $d$, $\mu$ a probability measure, $p\ge1$ and $0<\varepsilon\le2$. There is a finite
-$G\subseteq\mathcal F$ with $|G|\le(2\sqrt2(2/\varepsilon)^{p/2})^{4d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu\le\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
+$G\subseteq\mathcal F$ with $|G|\le(2e(2/\varepsilon)^{p/2})^{2d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu\le\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
 On an infinite linear order the functions of total variation at most $V>0$ have infinite pseudodimension, although their combinatorial dimension at every scale is finite.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:pseudodimension, thm:boucheron:vc-subgraph, thm:vanhandel:shatter-linear, thm:vanhandel:shatter-bv}
-The first statement is Theorem~\ref{thm:boucheron:vc-subgraph} with the envelope $1$ and $\delta=2$: the bound for
+The first statement is Theorem~\ref{thm:boucheron:vc-subgraph} with the envelope $1$: the bound for
 VC classes is applied to the subgraphs under the product of $\mu$ and the uniform law, as in the notes. By Theorem~\ref{thm:vanhandel:pseudodimension} the others follow
 from the values of the combinatorial dimension in Theorems~\ref{thm:vanhandel:shatter-linear} and~\ref{thm:vanhandel:shatter-bv}.
 \end{proof}
