@@ -1826,6 +1826,28 @@ whenever the right-hand side is finite. The map from the blocks to the usual coo
 The partition function is the integral over the hidden variables of an exponential, and the block $k$ enters only through the term $\log f(y_k,u_k)$. This term is at most $|\log m(y_k)|+|\log M(y_k)|$ in absolute value. Apply Lemma~\ref{lem:inference-zk:independent-terms-variance}.
 \end{proof}
 
+\begin{theorem}[The joint law as a mixture over the signal]\label{thm:inference-zk:glm-blocks}
+  \lean{ProbabilityTheory.compProd_pi_withDensity_eq,
+        ProbabilityTheory.glmSignalLaw,
+        ProbabilityTheory.glmSignalLaw_def,
+        ProbabilityTheory.measurable_glmProductLikelihood_glmStatistic,
+        ProbabilityTheory.isProbabilityMeasure_glmBlock,
+        ProbabilityTheory.measurePreserving_glmBlocks,
+        ProbabilityTheory.memLp_and_variance_log_glmPartition_signal_le}
+  \leanok
+  \uses{lem:inference-zk:glm-block-variance,thm:inference-zk:glm-remainder}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, for the interpolating model. No source found for this form of its joint law}
+Draw the signal $x$ and the noise $z$ of the side channel from their joint law, with the density $\exp(d\,z\cdot x-d^2|x|^2/2)$ with respect to the standard Gaussian law and the prior. Given $(z,x)$, draw $K$ independent blocks with the same law: the row of the matrix and the two noises are standard Gaussian, and the observed value has the density $f(\cdot,s)$ at the input $s$ of the channel. This gives the joint law of the interpolating model. For a fixed signal and a fixed side channel,
+\[
+  \operatorname{Var}(\log Z)\le K\int\bigl(|\log m(y)|+|\log M(y)|\bigr)^2M(y)\,d\nu(y)
+\]
+if $0<m(y)\le f(y,s)\le M(y)$ and the integral is finite. The bound does not depend on the signal.
+\end{theorem}
+\begin{proof}
+  \leanok
+If a parameter has the density $a$ and conditionally independent observations have the densities $q_k(r,\cdot)$, then the joint density is $a(r)\prod_kq_k(r,x_k)$. The regrouping of the coordinates preserves the product measures and maps this density to the likelihood of the model. For the variance, apply Lemma~\ref{lem:inference-zk:glm-block-variance} to the law of the blocks, and bound the density of the observed value by $M$.
+\end{proof}
+
 \begin{lemma}[The law of total variance for a kernel]\label{lem:inference-zk:total-variance-kernel}
   \lean{ProbabilityTheory.ae_memLp_two_and_memLp_two_integral_compProd,
         ProbabilityTheory.memLp_two_compProd_of_ae_variance_le,

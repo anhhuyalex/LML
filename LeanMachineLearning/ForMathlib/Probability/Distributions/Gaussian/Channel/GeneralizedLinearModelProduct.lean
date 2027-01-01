@@ -82,6 +82,18 @@ theorem measurable_glmProductLikelihood (hf : Measurable (Function.uncurry f)) :
     exact hf.comp h2
   exact (Finset.measurable_prod _ fun k _ => h1 k).mul measurable_snd.snd.exp
 
+/-- The density of the joint law of the interpolating model is measurable in the Gaussian
+parameters, the hidden variables and the observations. -/
+theorem measurable_glmProductLikelihood_glmStatistic [Fintype ι]
+    (hf : Measurable (Function.uncurry f)) (φ c d σ : ℝ) :
+    Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      glmProductLikelihood f z.2 (glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
+  have h : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      (z.2, glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
+    simp only [glmStatistic_apply, glmParam_def]
+    fun_prop
+  exact (measurable_glmProductLikelihood hf).comp h
+
 omit [MeasurableSpace Y] in
 /-- The likelihood of all observations is between the products of the bounds. -/
 theorem glmProductLikelihood_mem_Icc (hm : ∀ y, 0 < m y) (hf : ∀ y s, f y s ∈ Icc (m y) (M y))

@@ -266,10 +266,6 @@ density. -/
 theorem isProbabilityMeasure_glmJointLaw (hfm : Measurable (Function.uncurry f))
     (hf : ∀ y s, 0 ≤ f y s) (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (φ c d σ : ℝ) :
     IsProbabilityMeasure (glmJointLaw (κ := κ) (ι := ι) ν f μ φ c d σ) := by
-  have hc : Continuous fun δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ)) =>
-      glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1) := by
-    simp only [glmStatistic_apply, glmParam_def]
-    fun_prop
   have he := integrable_and_integral_mul_exp_glmStatistic_snd (κ := κ) (ι := ι) (μ := μ)
     (integrable_const 1) φ c d σ
   simp only [one_mul, integral_const, probReal_univ, smul_eq_mul, mul_one] at he
@@ -280,11 +276,8 @@ theorem isProbabilityMeasure_glmJointLaw (hfm : Measurable (Function.uncurry f))
       simp [h1]
     rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (h2.trans_ne one_ne_zero))
       (.of_forall fun y => Finset.prod_nonneg fun k _ => hf _ _), h2, ENNReal.ofReal_one]
-  have hm : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
-      ENNReal.ofReal (glmProductLikelihood f z.2
-        (glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1))) :=
-    ((measurable_glmProductLikelihood hfm).comp
-      (measurable_snd.prodMk (hc.measurable.comp measurable_fst))).ennreal_ofReal
+  have hm := (measurable_glmProductLikelihood_glmStatistic (κ := κ) (ι := ι) hfm φ c d
+    σ).ennreal_ofReal
   refine ⟨?_⟩
   rw [glmJointLaw_def, withDensity_apply _ .univ, setLIntegral_univ,
     lintegral_prod _ hm.aemeasurable]
