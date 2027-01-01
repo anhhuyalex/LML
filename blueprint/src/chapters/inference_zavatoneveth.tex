@@ -2390,6 +2390,30 @@ $a\prod_\ell\kappa_\ell/\alpha_\ell=P-P\sum_\ell r_\ell/\alpha_\ell+O(w^{-2})$, 
 Theorem~\ref{thm:zv:largeLoadRate} gives $(1-\mu_\ell)/\mu_\ell=r_\ell/\alpha_\ell+O(w^{-2})$.
 \end{proof}
 
+\begin{theorem}[The variance equation has solutions at large width]
+\label{thm:zv:bnnLargeWidthExistence}
+\lean{eventually_exists_selfConsistentVariance_of_bounded,
+StrictMonoOn.exists_continuous_rightInverse_Icc}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale}
+\litsource{Not in the thesis; in none of our sources}
+Let the spectra be bounded, $0\le\sigma_\ell\le B_\ell$, with $m_\ell>0$, $a>0$, and let
+$c\ne P=a\prod_\ell m_\ell$. As all $\alpha_\ell\to\infty$, there are eventually $q$ with
+$\lvert q-P\rvert\le\lvert P-c\rvert/2$ and roots $\nu_\ell$, $\lvert\nu_\ell\rvert\ge2B_\ell$, of
+the system of Lemma~\ref{lem:zv:bnnLargeWeightScale}. The roots are negative when $q<c$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Put $s=1/\nu$. Each equation reads $\varphi_\ell(s)=\mathbb E\frac{s\sigma_\ell}{1+s\sigma_\ell}
+=(1-c/q)/\alpha_\ell$. On $\lvert s\rvert\le1/(2B_\ell)$ the function $\varphi_\ell$ is continuous
+and strictly increasing with $\varphi_\ell(0)=0$, so it has a continuous inverse $S_\ell$, and
+$\varphi_\ell(s)=sH_\ell(s)$ with $H_\ell(s)=\mathbb E\frac{\sigma_\ell}{1+s\sigma_\ell}$. It
+remains to solve $q=a\prod_\ell H_\ell\big(S_\ell((1-c/q)/\alpha_\ell)\big)$. The right side tends
+to $P$ for each $q$ near $P$, so it maps a small segment around $P$ across itself and has a fixed
+point there. As $q\ne c$ on the segment, $s_\ell\ne0$.
+\end{proof}
+
 \begin{remark}[Reading and gaps of Corollary 13.1.1]
 \label{rem:zv:errorBnnWidth}
 With $a=\kappa_0/\alpha_0$ and $c=\kappa_0\psi(\kappa_0)+\eta^2$ the last display is
@@ -2400,8 +2424,8 @@ $\kappa_0\psi(\kappa_0)+\eta^2>\frac{\kappa_0}{\alpha_0}\prod_\ell\mathbb E\tild
 $A=c/q-1>0$ for large width and $\nu_\ell<0$ in (13.2). A negative root need not exist when
 $\tilde\sigma_\ell$ is unbounded, while the thesis only assumes finite moments. A fix is to assume
 bounded spectra, as above, or $c<P$; we have not proved the case $c<P$ with unbounded spectra.
-The theorem takes the roots $\nu_\ell$ and the solution $q$ as given; their existence at large
-width is not proved here.
+That the roots $\nu_\ell$ and the solution $q$ exist at large width is
+Theorem~\ref{thm:zv:bnnLargeWidthExistence}.
 \emph{Minor typos:} the coefficients in (13.93) and (13.97) should be
 $\mathbb E\tilde\sigma^2/\mathbb E[\tilde\sigma]^2$, as in (13.99).
 \end{remark}

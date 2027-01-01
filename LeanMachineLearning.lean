@@ -2517,6 +2517,7 @@ public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.ForMathlib.Topology.SequentialLimitsOnCompact
+public import LeanMachineLearning.ForMathlib.Topology.StrictMonoInverse
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
 public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact

@@ -1246,8 +1246,12 @@ Done in `RidgeSelfConsistentExpansion.lean` for bounded spectra, roots of either
 `Asymptotics.isBigO_finset_prod_sub_one_add` was generalized from `a i * u` to any `h i = O(b)`
 and its two callers updated. Kept: bounded spectra (needed for negative roots; for positive roots
 a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsistent`, not done);
-`c < P` with unbounded spectra. The existence of the roots at large width for bounded spectra and
-`c > P` is not proved (hypothesis of the theorem).
+`c < P` with unbounded spectra. (Done, 2027-01-01: existence of `q` and the roots at large width for
+bounded spectra and every `c ≠ P`, `eventually_exists_selfConsistentVariance_of_bounded`. At `c = P`
+the roots are infinite, so that case is excluded. It uses
+`StrictMonoOn.exists_continuous_rightInverse_Icc` (`ForMathlib/Topology/StrictMonoInverse.lean`), a
+candidate for Tau Ceti. To do: `continuousOn_of_integral_div_add_eq` treats the positive roots
+separately and could be derived from the inverse in `s = 1/ν`.)
 
 ## Section 13.2.2, small prior scale
 

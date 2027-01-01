@@ -206,3 +206,5 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `PowerSeries.linearIndependent_map_of_free` | `ForMathlib/RingTheory/PowerSeries/LinearIndependent.lean` | Generalizes `PowerSeries.exists_equation_of_equation_map` from derivatives to any family and from fields to free extensions. |
 | `Ising.exists_torus_free_energy` | `ForMathlib/Probability/LatticeFieldTheory/IsingEvenSubgraphCluster.lean` | The high temperature series of the free energy per site exists with integer coefficients, in every dimension. |
 | `Matrix.det_halfEdge_eq_sum_prod` | `ForMathlib/Combinatorics/EvenSubgraphDeterminant.lean` | The weighted even subgraph polynomial of a finite multigraph is a determinant in characteristic two. |
+| `StrictMonoOn.exists_continuous_rightInverse_Icc` | `ForMathlib/Topology/StrictMonoInverse.lean` | A continuous strictly increasing function on a segment has a globally continuous right inverse; order topology only. |
+| `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef` | `ForMathlib/LinearAlgebra/Matrix/PosSemidef.lean` | `Gᵢᵢ G - gᵢ gᵢᴴ ≥ 0` over `RCLike`, the matrix form of Cauchy–Schwarz for a column. |
