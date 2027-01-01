@@ -61,10 +61,12 @@ private lemma abs_sum_indicator_Iic_div_sqrt_eq [IsProbabilityMeasure P] (x : ι
   have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   have h1 : ∑ i, ((Iic t).indicator 1 (x i) - P.real (Iic t)) =
       Fintype.card ι * (empiricalCdf x t - cdf P t) := by
-    rw [empiricalCdf_eq_finiteMean, finiteMean_eq_inv_smul_sum, cdf_eq_real, smul_eq_mul, mul_sub,
-      mul_inv_cancel_left₀ hn.ne', Finset.sum_sub_distrib]
-    simp
-  rw [h1, ← cdf_eq_real, abs_mul, abs_of_pos hn, sqrt_mul hn.le]
+    have h2 : empiricalCdf x t = (Fintype.card ι : ℝ)⁻¹ * ∑ i, (Iic t).indicator 1 (x i) := by
+      rw [empiricalCdf_eq_finiteMean, finiteMean_eq_inv_smul_sum, smul_eq_mul]
+    rw [h2, cdf_eq_real, mul_sub, mul_inv_cancel_left₀ hn.ne']
+    simp [Finset.sum_sub_distrib]
+  rw [h1, ← cdf_eq_real, sqrt_mul hn.le]
+  rw [abs_mul, abs_of_pos hn]
   nth_rw 1 [← mul_self_sqrt hn.le]
   rw [mul_assoc, mul_div_mul_left _ _ (sqrt_pos.2 hn).ne']
 
