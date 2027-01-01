@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimComposition
+import LeanMachineLearning.ForMathlib.Data.EReal.ToReal
 import LeanMachineLearning.ForMathlib.Probability.Concentration.VapnikChervonenkis
 
 /-!
@@ -126,15 +127,6 @@ end TauCeti
 
 namespace ProbabilityTheory
 
-/-- An extended real number which is at most the nonnegative real number `b` has a real part of at
-most `b`. -/
-private theorem toReal_le_of_le_coe {a : EReal} {b : ℝ} (hb : 0 ≤ b) (h : a ≤ b) :
-    a.toReal ≤ b := by
-  induction a with
-  | bot => simpa using hb
-  | coe a => exact EReal.coe_le_coe_iff.1 h
-  | top => exact absurd h (EReal.coe_lt_top b).not_ge
-
 variable {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z] {n : ℕ}
 
 /-- **The VC theorem.** Let `C` be a countable class of measurable sets in `X` of VC dimension at
@@ -169,7 +161,7 @@ theorem measureReal_not_forall_symmDiff_le_of_vcDimSet_le {C : Set (Set X)} (hC 
     rw [TauCeti.empiricalRademacherComplexity_indicator_symmDiff fun A : C ↦ g ⁻¹' A.val]
     have h' := TauCeti.empiricalRademacherComplexity_indicator_le_of_vcDimSet_le hd fun i ↦ g (z i)
     rw [← TauCeti.empiricalRademacherComplexity_comp_right] at h'
-    exact toReal_le_of_le_coe (Real.sqrt_nonneg _) h'
+    exact EReal.toReal_le_of_le_coe (Real.sqrt_nonneg _) h'
   have hA' := hgap ⟨A, hA⟩
   simp only [integral_indicator_one (hm ⟨A, hA⟩), Finset.sum_sub_distrib, mul_sub] at hA'
   linarith

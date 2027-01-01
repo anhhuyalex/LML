@@ -541,6 +541,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimImage
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimPolygons
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimTraces
+public import LeanMachineLearning.ForMathlib.Data.EReal.ToReal
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
@@ -2385,6 +2386,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import LeanMachineLearning.ForMathlib.Probability.Moments.JointMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LinearPredictorGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzProcess
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzVariance

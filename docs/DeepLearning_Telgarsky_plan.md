@@ -22,7 +22,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 10 | Lemma 10.1, Theorems 10.1, 10.2 | done | `ImplicitBias/LinearSeparable.lean`, better bounds for all positive times; `EqualExamples.lean`: sharpness and counterexamples to the printed bounds |
 | 10 | Lemma 10.2, Theorem 10.3 | done | `ImplicitBias/{HomogeneousFlow,HomogeneousNetwork}.lean`; no chain rule assumed, applied to deep ReLU networks |
 | 12 | Theorems 12.1–12.3, Corollary 12.1 | done (links) | `generalization_networks.tex`, `rem:gen:links` |
-| 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | done | links in `generalization_networks.tex`; new in `RademacherGeneralization.lean`: separable spaces of parameters, margin bound (13.4) |
+| 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | done | links in `generalization_networks.tex`; new in `RademacherGeneralization.lean`: separable spaces of parameters, margin bound (13.4). Example 13.2: `LinearPredictorGeneralization.lean`, any Lipschitz loss, separable inner product spaces |
 | 14 | Lemma 14.1 | done | `RademacherComplexityOperations.lean`; also the closed convex hull |
 | 14 | Theorem 14.1 (l. 3706) | done | `Depth/RademacherLayerPeeling.lean`; stronger bound without `2^L`; the printed bound is false for `d = 1` |
 | 14 | Lemma 14.2, Theorem 14.2 (l. 3802), Remark 14.6 | done | same file; margin bound for networks in `Depth/NetworkMarginBound.lean` |

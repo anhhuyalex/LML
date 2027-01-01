@@ -80,6 +80,29 @@ countable subclasses are enough for networks. Theorem~\ref{thm:gen:separable} is
 that the bad event is measurable: in Lean the event has a small outer measure.
 \end{remark}
 
+\begin{theorem}[Linear predictors with a Lipschitz loss]\label{thm:gen:linear-loss}
+  \uses{thm:gen:separable, thm:gen:linear-finite, thm:vanhandel:rademacher-contraction}
+  \lean{ProbabilityTheory.measureReal_not_forall_integral_comp_inner_le,
+    ProbabilityTheory.measureReal_not_forall_integral_log_one_add_exp_inner_le, Real.lipschitzWith_log_one_add_exp}
+  \leanok
+\litsource{Telgarsky, Example~13.2 and Corollary~13.1, with $\log(1/\delta)$ in place of $\log(2/\delta)$}
+Let $v,v_1,\dots,v_n$ be independent with the same law in a separable real inner product space, where $\|v\|\le r$ almost surely.
+Let $B\ge0$. Let $\ell$ be $L$-Lipschitz with values in $[a,b]$ on the interval $[-Br,Br]$, $a<b$. With probability at least $1-\delta$, for
+every $w$ with $\|w\|\le B$,
+\[
+  \mathbf E\,\ell(\langle w,v\rangle)\le\frac1n\sum_{i=1}^n\ell(\langle w,v_i\rangle)+\frac{2LB}n\Bigl(\sum_{i=1}^n\|v_i\|^2\Bigr)^{1/2}
+  +3(b-a)\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+The second term on the right is at most $2LBr/\sqrt n$. In logistic regression $v=-yx$ for an input $x$ with the label $y=\pm1$, and $\ell(u)=\log(1+e^u)$. Then $L=1$ and $[a,b]=[0,\log2+Br]$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Replace $\ell$ by a function which is constant on both sides of $[-Br,Br]$. This changes nothing for $\|w\|\le B$ and $\|v\|\le r$. Then apply
+Theorem~\ref{thm:gen:separable}, the contraction inequality and the bound of Theorem~\ref{thm:gen:linear-finite} for linear functions. The function $\log(1+e^u)$ is
+$1$-Lipschitz, because $1+e^u\le e^{|u-v|}(1+e^v)$. For $|u|\le Br$ it is at most $\log2+Br$.
+\end{proof}
+
 \begin{theorem}[The margin bound]\label{thm:gen:margin}
   \uses{thm:gen:separable, thm:vanhandel:rademacher-contraction}
   \lean{ProbabilityTheory.measureReal_not_forall_marginError_le_le,
