@@ -63,7 +63,8 @@ private lemma hasPoissonUpperMGF_card_filter (hind : iIndepFun W μ)
     (fun u ↦ (hW u).aemeasurable) (fun u ↦ .of_discrete) ?_
   have h (u : ι → Bool) : μ.real (W u ⁻¹' {w | P u w}) = #{w | P u w} / 2 ^ Fintype.card ι := by
     rw [measureReal_def, ← Measure.map_apply_of_aemeasurable (hW u).aemeasurable .of_discrete,
-      (hW u).map_eq, uniformOn_univ, ← coe_filter_univ, Measure.count_apply_finset]
+      (hW u).map_eq]
+    rw [uniformOn_univ, ← coe_filter_univ, Measure.count_apply_finset]
     simp
   rw [sum_congr rfl fun u _ ↦ h u, ← sum_div, ← Nat.cast_sum, hP]
   simp
@@ -105,8 +106,10 @@ private lemma integral_sup'_le [Nonempty ι] [IsProbabilityMeasure μ]
   have h1 := log_le_sub_one_of_pos (one_pos.trans_le hn)
   have h2 := exp_one_lt_d9
   have h3 := log_two_lt_d9
-  rw [div_one, card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_bool, Nat.cast_mul,
-    log_mul (by positivity) (by positivity), Nat.cast_pow, log_pow, Nat.cast_ofNat]
+  rw [div_one, card_univ, Fintype.card_prod]
+  rw [Fintype.card_fun, Fintype.card_bool, Nat.cast_mul]
+  rw [log_mul (by positivity) (by positivity), Nat.cast_pow, log_pow]
+  rw [Nat.cast_ofNat]
   nlinarith
 
 /-- **The expected maximal congestion of randomized routing is at most `5 n`** in dimension `n`. A

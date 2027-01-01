@@ -197,7 +197,8 @@ theorem sum_card_crosses (i : ι) (x : ι → Bool) :
       · simpa [hj.ne] using h j hj.le
     · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun w _ h ↦ hu fun j hj ↦ ?_)
       exact h.2.2 j ((mem_filter_univ _).1 hj)
-  rw [sum_congr rfl fun u _ ↦ h u, ← sum_filter, sum_const, smul_eq_mul,
-    card_filter_forall_mem_eq_pow, Fintype.card_bool, ← card_compl, ← pow_add, card_compl_add_card]
+  rw [sum_congr rfl fun u _ ↦ h u, ← sum_filter, sum_const]
+  rw [smul_eq_mul, card_filter_forall_mem_eq_pow, Fintype.card_bool]
+  rw [← card_compl, ← pow_add, card_compl_add_card]
 
 end HypercubeRouting
