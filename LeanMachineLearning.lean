@@ -1657,6 +1657,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.E
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.FisherInformation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.HypergeometricLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ImmigrationDeath
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.KacProcessVCClass
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ModifiedLogSobolev

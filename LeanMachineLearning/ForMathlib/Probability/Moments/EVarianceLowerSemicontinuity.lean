@@ -142,7 +142,7 @@ theorem _root_.MeasureTheory.TendstoInDistribution.evariance_le_liminf {ι Ω' :
     Measure.coe_toProbabilityMeasure,
     lintegral_prod_map_sq_sub h.aemeasurable_limit,
     fun i => lintegral_prod_map_sq_sub (h.forall_aemeasurable i)] at h1
-  rw [    ENNReal.liminf_const_mul_of_ne_top ENNReal.ofNat_ne_top] at h1
+  rw [ENNReal.liminf_const_mul_of_ne_top ENNReal.ofNat_ne_top] at h1
   exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h1
 
 /-- Extended variance is lower semicontinuous under almost everywhere convergence. -/
@@ -184,6 +184,20 @@ theorem memLp_two_and_variance_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace
   exact ⟨(evariance_lt_top_iff_memLp (aestronglyMeasurable_of_tendsto_ae atTop
     (fun n => (hx' n).1.aestronglyMeasurable) hlim')).1 (hev.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal hV hev⟩
+
+/-- **Variance bounds pass to an almost everywhere limit, with the limit of the bounds.** If
+`X i → Y` almost everywhere along a countably generated filter, eventually `X i ∈ L²` with
+`Var (X i) ≤ b i`, and `b i → c`, then `Y ∈ L²` and `Var Y ≤ c`. -/
+theorem memLp_two_and_variance_le_of_ae_tendsto_of_tendsto {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {X : ι → Ω → ℝ} {Y : Ω → ℝ} {b : ι → ℝ} {c : ℝ}
+    (hX : ∀ᶠ i in l, MemLp (X i) 2 μ ∧ Var[X i; μ] ≤ b i)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun i => X i ω) l (𝓝 (Y ω))) (hb : Tendsto b l (𝓝 c)) :
+    MemLp Y 2 μ ∧ Var[Y; μ] ≤ c := by
+  have h (ε : ℝ) (hε : 0 < ε) : MemLp Y 2 μ ∧ Var[Y; μ] ≤ c + ε :=
+    memLp_two_and_variance_le_of_ae_tendsto ((hX.and (hb.eventually_le_const
+      (lt_add_of_pos_right c hε))).mono fun _ hi => ⟨hi.1.1, hi.1.2.trans hi.2⟩) hlim
+  exact ⟨(h 1 one_pos).1, le_of_forall_pos_le_add fun ε hε => (h ε hε).2⟩
 
 /-- A double-integral bound gives a bound on the extended variance of a density. Let
 `μ = ν.withDensity (c⁻¹ Q)` be a probability measure. If

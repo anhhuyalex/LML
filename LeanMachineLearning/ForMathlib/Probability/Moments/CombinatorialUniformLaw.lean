@@ -44,6 +44,8 @@ bounds the covering numbers under the empirical measure.
 * `ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq`: the bound of
   the order `σ √((d + 1) log (1 / σ) / n)` for sets of probability at most `σ²`, if `σ` is not too
   small.
+* `ProbabilityTheory.integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq`: a bound for the
+  counts that holds for all `σ > 0` and all sample sizes.
 * `ProbabilityTheory.empiricalRademacherComplexity_le_of_shatters` and
   `ProbabilityTheory.empiricalRademacherComplexity_indicator_le`: the same bounds for the
   empirical Rademacher complexity on any sample.
@@ -552,6 +554,64 @@ theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq [Nonempt
     zero_le_two)).trans (le_of_eq_of_le (by ring) h2)) hs0.le
   refine h3.trans_eq ?_
   linear_combination 36 * σ * q * mul_self_sqrt hn0.le
+
+/-- **The small sets of a VC class for every sample size**: for a countable class of measurable sets
+of VC dimension at most `d` and probability at most `σ²`, let `Q = 60 (d + 1) (5 / 2 + log⁺ σ⁻¹)`.
+The expected largest deviation of the number of points of a set, among `n` independent points, from
+its mean is at most `36 σ √(Q n) + 648 Q`. For a small sample the second summand is needed: with one
+point the deviation is almost `1` for arbitrarily small `σ`. -/
+theorem integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq (hC : C.Countable)
+    (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ} (hvc : C.vcDimSet ≤ d) {σ : ℝ}
+    (hσ : 0 < σ) (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2) :
+    ∫ z : ι → X, (⨆ A : C, |∑ i, (A.val.indicator 1 (z i) - μ.real A.val)|)
+        ∂Measure.pi (fun _ : ι => μ) ≤
+      36 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) * √(Fintype.card ι) +
+        648 * (60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) := by
+  have hL : 0 ≤ log⁺ σ⁻¹ := posLog_nonneg
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp only [univ_eq_empty, sum_empty, abs_zero, Real.iSup_const_zero, integral_zero]
+    positivity
+  have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hs0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.2 hn0
+  have hsum (z : ι → X) : ⨆ A : C, |∑ i, (A.val.indicator 1 (z i) - μ.real A.val)| =
+      Fintype.card ι *
+        ⨆ A : C, |(∑ i, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val| := by
+    rw [Real.mul_iSup_of_nonneg hn0.le]
+    refine iSup_congr fun A => ?_
+    rw [← abs_of_pos hn0, ← abs_mul, abs_of_pos hn0, mul_sub, mul_div_cancel₀ _ hn0.ne']
+    simp
+  simp only [hsum, integral_const_mul]
+  set Q := 60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹) with hQ
+  have hQ0 : 0 < Q := by positivity
+  have hq0 := sqrt_pos.2 hQ0
+  have hsq := mul_self_sqrt hn0.le
+  have hQsq := mul_self_sqrt hQ0.le
+  rcases le_total (18 * √Q) (√(Fintype.card ι) * σ) with hc | hc
+  · have h1 := integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq μ hC hne hm hvc hσ h
+      hc
+    rw [le_div_iff₀ hs0] at h1
+    have h2 := mul_le_mul_of_nonneg_right h1 hs0.le
+    rw [mul_assoc, hsq, mul_comm] at h2
+    exact h2.trans (le_add_of_nonneg_right (by positivity))
+  -- For a smaller sample, take the smallest radius that the condition allows.
+  · set τ := 18 * √Q / √(Fintype.card ι) with hτ
+    have hστ : σ ≤ τ := (le_div_iff₀' hs0).2 hc
+    have hτ0 := hσ.trans_le hστ
+    have hτQ : 60 * (d + 1) * (5 / 2 + log⁺ τ⁻¹) ≤ Q := by
+      have h3 : log⁺ τ⁻¹ ≤ log⁺ σ⁻¹ :=
+        posLog_le_posLog (by linarith [inv_nonneg.2 hτ0.le]) (by gcongr)
+      rw [hQ]
+      gcongr
+    have hτn : √(Fintype.card ι) * τ = 18 * √Q := mul_div_cancel₀ _ hs0.ne'
+    have h1 := integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq μ hC hne hm hvc hτ0
+      (fun A hA => (h A hA).trans (by gcongr)) (by rw [hτn]; gcongr)
+    have h4 := h1.trans (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (sqrt_le_sqrt hτQ) (by positivity)) hs0.le)
+    rw [le_div_iff₀ hs0] at h4
+    have h2 := mul_le_mul_of_nonneg_right h4 hs0.le
+    rw [mul_assoc, hsq, mul_comm] at h2
+    refine h2.trans ((le_of_eq ?_).trans (le_add_of_nonneg_left (by positivity)))
+    linear_combination 36 * √Q * hτn + 648 * hQsq
 
 end VCClass
 

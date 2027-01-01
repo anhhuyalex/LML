@@ -150,7 +150,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 13.28 | was in Tau Ceti for units; for Banach algebras: `Analysis/Matrix/GoldenThompson.lean` |
 | Exercise 13.29 | done: `Analysis/Matrix/GoldenThompson.lean` |
 | Exercise 13.34 | done for continuous sublinear functionals on separable Banach spaces and any number of terms with a finite mean: `Moments/SublinearRandomSum.lean`. Kept: i.i.d.; the monotonicity of the mean divided by the number of terms needs only exchangeability, but no caller |
-| Exercises 13.35, 13.36 | done, 13.35 without its third summand: `Poisson/{CompoundMecke,CompoundSupremumVariance}.lean`. Kept: finite index sets for the maximum (the version for sublinear functionals has none) |
+| Exercises 13.35, 13.36 | done, 13.35 without its third summand: `Poisson/{CompoundMecke,CompoundSupremumVariance}.lean`. The first bound also for countable index sets (`memLp_and_variance_iSup_sum_range_le`); kept: finite index sets in 13.36, which has no caller |
+| Exercise 13.37 | done, corrected: `Poisson/KacProcessVCClass.lean`, for every countable class and sample mean, with `d + 1` in place of `V`. The last summand of the book is false for every constant (`exists_lt_variance_iSup_sum_range_indicator_sub`). General tools: variance bounds under almost everywhere limits with converging bounds (`EVarianceLowerSemicontinuity.lean`), `P(X = a) (E X - a)² ≤ Var X` (`PaleyZygmund.lean`), means of suprema of random sums for uniformly bounded functions |
 | Exercise 13.41 | done: `Analysis/AntitoneDivSelf.lean`, `MeasureTheory/Integral/AntitoneDivSelf.lean`; continuity on `(0, ∞)` is proved, not assumed |
 | Exercise 13.42 | done with one more condition; without it the statement is false (erratum) |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
@@ -520,5 +521,7 @@ the blueprint only.
   `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.
 - **Exercise 13.31.** `EZ ≤ 2σ√(2 log d)` fails for `d = 1`; `Var Z ≤ σ²` is false (Lean example with
   `σ² = 16/5` and `Var Z = 207/64`), and `2σ²` holds; `σ²` is missing in the exponent of the tail.
+- **Exercise 13.37.** The summand `κ V σ² log (e / σ)` must be `κ V log (e / σ)`; Lean counterexample for
+  `n = 1`, `V = 1` and every `κ`.
 - **Exercise 15.10.** The condition `n ≥ 2` is missing. Counterexample for `n = 1`: a centered
   exponential variable (blueprint remark, not formalized).

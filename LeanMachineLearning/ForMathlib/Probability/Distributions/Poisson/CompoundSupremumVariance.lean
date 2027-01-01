@@ -13,11 +13,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMecke
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPoincare
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.SublinearRandomSum
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.CompoundPoisson.Moments
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.ConvolutionPower
 
 /-!
@@ -29,6 +32,8 @@ the same law (the supremum of the **Kac process**).
 * `ProbabilityTheory.variance_compoundPoissonMeasure_le_of_sublinear`,
   `ProbabilityTheory.variance_ciSup_compoundPoissonMeasure_le`: for centered jumps bounded by `b`,
   `Var Z ≤ r σ² + 2 b 𝔼 Z`. The first form is for a sublinear functional on a Banach space.
+* `ProbabilityTheory.memLp_and_variance_iSup_sum_range_le`: the same bound for the supremum of the
+  random sums of countably many functions.
 * `ProbabilityTheory.evariance_ciSup_compoundPoissonMeasure_le`: for all jumps,
   `Var Z ≤ 𝔼 max_t ∑_i x_i(t)² + r max_t 𝔼 x(t)²`.
 
@@ -232,6 +237,94 @@ theorem variance_ciSup_compoundPoissonMeasure_le {T : Type*} [Finite T] [Nonempt
   · intro v
     obtain ⟨t, ht⟩ := exists_eq_ciSup_of_finite (f := v)
     exact ⟨ContinuousLinearMap.proj t, ht, fun x ↦ le_ciSup (hbdd x) t, hσ t⟩
+
+section CountableIndex
+
+variable {X T : Type*} [MeasurableSpace X] {ν : Measure X} [IsProbabilityMeasure ν] {f : T → X → ℝ}
+  {b σ2 : ℝ}
+
+/-- A sum of a random number of terms is measurable. -/
+private theorem measurable_sum_range_comp {g : X → ℝ} (hg : Measurable g) :
+    Measurable fun p : ℕ × (ℕ → X) ↦ ∑ j ∈ range p.1, g (p.2 j) :=
+  measurable_from_prod_countable_right fun n ↦
+    show Measurable fun x : ℕ → X ↦ ∑ j ∈ range n, g (x j) by fun_prop
+
+/-- The sums of a random number of bounded terms are at most a multiple of the number. -/
+private theorem ae_abs_sum_range_le [Countable T] (hb : ∀ t, ∀ᵐ x ∂ν, |f t x| ≤ b)
+    (ρ : Measure ℕ) :
+    ∀ᵐ p ∂ρ.prod (Measure.infinitePi fun _ : ℕ ↦ ν),
+      ∀ t, |∑ j ∈ range p.1, f t (p.2 j)| ≤ b * p.1 := by
+  have h : ∀ᵐ x ∂Measure.infinitePi fun _ : ℕ ↦ ν, ∀ j t, |f t (x j)| ≤ b :=
+    ae_all_iff.2 fun j ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) j)
+      |>.quasiMeasurePreserving.ae (ae_all_iff.2 hb)
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae h] with p hp t
+  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun j _ ↦ hp j t).trans_eq ?_)
+  rw [sum_const, card_range, nsmul_eq_mul, mul_comm]
+
+/-- The variance of the supremum of a random sum, for a finite index set. -/
+private theorem variance_iSup_sum_range_le_of_finite [Finite T] [Nonempty T]
+    (hf : ∀ t, Measurable (f t)) (hb : ∀ t, ∀ᵐ x ∂ν, |f t x| ≤ b) (h0 : ∀ t, ∫ x, f t x ∂ν = 0)
+    (hσ : ∀ t, ∫ x, f t x ^ 2 ∂ν ≤ σ2) (r : ℝ≥0) :
+    Var[fun p : ℕ × (ℕ → X) ↦ ⨆ t, ∑ j ∈ range p.1, f t (p.2 j);
+      (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)] ≤
+      r * σ2 + 2 * b * ∫ p : ℕ × (ℕ → X), ⨆ t, ∑ j ∈ range p.1, f t (p.2 j)
+        ∂(poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν) := by
+  have hg : Measurable fun x t ↦ f t x := .of_eval hf
+  have := (Measure.isProbabilityMeasure_map_iff (μ := ν) hg.aemeasurable).2 inferInstance
+  have hX := hasLaw_sum_range_comp_compoundPoissonMeasure ν hg r
+  have hm : Measurable fun v : T → ℝ ↦ ⨆ t, v t := by fun_prop
+  have hev (t : T) : Measurable fun x : T → ℝ ↦ x t := measurable_pi_apply t
+  have h := variance_ciSup_compoundPoissonMeasure_le (ν := ν.map fun x t ↦ f t x) (b := b)
+    (σ2 := σ2) (fun t ↦ (ae_map_iff hg.aemeasurable (measurableSet_le (by fun_prop)
+      measurable_const)).2 (hb t))
+    (fun t ↦ by
+      rw [integral_map hg.aemeasurable (hev t).aestronglyMeasurable]
+      exact h0 t)
+    (fun t ↦ by
+      rw [integral_map hg.aemeasurable ((hev t).pow_const 2).aestronglyMeasurable]
+      exact hσ t) r
+  rw [← hX.variance_fun_comp hm.aemeasurable, ← hX.integral_comp hm.aestronglyMeasurable] at h
+  simpa only [Function.comp_def, Finset.sum_apply] using h
+
+/-- **Variance of the supremum of the Kac process** for a countable index set: let `N ~ Po(r)` and
+let `x j` be independent points of law `ν`. For functions `f t` with mean `0`, second moment at most
+`σ2` and `|f t| ≤ b`, the supremum `Z` of `∑ j < N, f t (x j)` is square integrable, and its
+variance is at most `r σ2 + 2 b 𝔼 Z`. -/
+theorem memLp_and_variance_iSup_sum_range_le [Countable T] [Nonempty T]
+    (hf : ∀ t, Measurable (f t)) (hb : ∀ t, ∀ᵐ x ∂ν, |f t x| ≤ b) (h0 : ∀ t, ∫ x, f t x ∂ν = 0)
+    (hσ : ∀ t, ∫ x, f t x ^ 2 ∂ν ≤ σ2) (r : ℝ≥0) :
+    MemLp (fun p : ℕ × (ℕ → X) ↦ ⨆ t, ∑ j ∈ range p.1, f t (p.2 j)) 2
+        ((poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)) ∧
+      Var[fun p : ℕ × (ℕ → X) ↦ ⨆ t, ∑ j ∈ range p.1, f t (p.2 j);
+        (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)] ≤
+      r * σ2 + 2 * b * ∫ p : ℕ × (ℕ → X), ⨆ t, ∑ j ∈ range p.1, f t (p.2 j)
+        ∂(poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν) := by
+  set P := (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)
+  obtain ⟨e, he⟩ := exists_surjective_nat T
+  let F (n : ℕ) (p : ℕ × (ℕ → X)) : ℝ := ∑ j ∈ range p.1, f (e n) (p.2 j)
+  have hFm (n : ℕ) : AEMeasurable (F n) P := (measurable_sum_range_comp (hf _)).aemeasurable
+  have hsup (p : ℕ × (ℕ → X)) : ⨆ t, ∑ j ∈ range p.1, f t (p.2 j) = ⨆ n, F n p :=
+    (he.iSup_comp fun t ↦ ∑ j ∈ range p.1, f t (p.2 j)).symm
+  simp only [hsup]
+  have hB : MemLp (fun p : ℕ × (ℕ → X) ↦ b * (p.1 : ℝ)) 2 P :=
+    ((memLp_natCast_poissonMeasure r).comp_fst _).const_mul b
+  have hle : ∀ᵐ p ∂P, ∀ n, |F n p| ≤ b * p.1 :=
+    (ae_abs_sum_range_le hb (poissonMeasure r)).mono fun p hp n ↦ hp (e n)
+  have hmean := tendsto_integral_iSup_fin_succ hFm ((hB.integrable one_le_two).mono'
+    (hFm 0).aestronglyMeasurable (hle.mono fun p hp ↦ hp 0)) (hB.integrable one_le_two)
+      (hle.mono fun p hp n ↦ (abs_le.1 (hp n)).2)
+  refine memLp_two_and_variance_le_of_ae_tendsto_of_tendsto (.of_forall fun k ↦ ⟨?_, ?_⟩)
+    (hle.mono fun p hp ↦ tendsto_iSup_fin_succ
+      ⟨_, Set.forall_mem_range.2 fun n ↦ (abs_le.1 (hp n)).2⟩)
+    ((hmean.const_mul (2 * b)).const_add (r * σ2))
+  · refine hB.mono' (AEMeasurable.iSup fun j : Fin (k + 1) ↦ hFm j).aestronglyMeasurable
+      (hle.mono fun p hp ↦ abs_le.2 ⟨(abs_le.1 (hp 0)).1.trans (le_ciSup
+        (f := fun j : Fin (k + 1) ↦ F j p) (Set.finite_range _).bddAbove 0), ?_⟩)
+    exact ciSup_le fun j ↦ (abs_le.1 (hp j)).2
+  · exact variance_iSup_sum_range_le_of_finite (T := Fin (k + 1)) (f := fun j ↦ f (e j))
+      (fun j ↦ hf _) (fun j ↦ hb _) (fun j ↦ h0 _) (fun j ↦ hσ _) r
+
+end CountableIndex
 
 variable {T : Type*} [Finite T]
 

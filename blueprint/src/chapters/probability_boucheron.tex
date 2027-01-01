@@ -6745,7 +6745,8 @@ The first claim is Jensen's inequality for the independent summand. For the seco
         ProbabilityTheory.variance_compoundPoissonMeasure_le_of_sublinear,
         ProbabilityTheory.variance_ciSup_compoundPoissonMeasure_le,
         ProbabilityTheory.sum_sq_max_ciSup_sub_erase_le,
-        ProbabilityTheory.evariance_ciSup_compoundPoissonMeasure_le}
+        ProbabilityTheory.evariance_ciSup_compoundPoissonMeasure_le,
+        ProbabilityTheory.memLp_and_variance_iSup_sum_range_le}
   \leanok
   \uses{thm:boucheron:poissonization}
 \litsource{Boucheron--Lugosi--Massart, Exercises~13.35 and~13.36; the book has a third summand in the first bound}
@@ -6754,13 +6755,46 @@ Let $T$ be finite, let $X_1,X_2,\dots$ be i.i.d.\ random vectors in $\mathbb R^T
 \item If $\mathbb EX_{1,s}=0$ and $|X_{1,s}|\le b$ for all $s$, then $\mathrm{Var}(Z)\le r\sigma^2+2b\,\mathbb EZ$.
 \item $\mathrm{Var}(Z)\le\mathbb E\max_s\sum_{i\le N}X_{i,s}^2+r\sigma^2$, without these two conditions.
 \end{enumerate}
-The first bound holds for every continuous sublinear functional $\Phi$ on a separable Banach space in place of the maximum, if $\Phi(\pm X_1)\le b$ and every point has a supporting functional $g\le\Phi$ with $\mathbb Eg(X_1)^2\le\sigma^2$. The book adds the summand $r\,\mathbb E\big[(\mathbb E[Z_{N+1}-Z_N\mid N])^2\big]$ to the first bound. It is not needed.
+The first bound holds for every continuous sublinear functional $\Phi$ on a separable Banach space in place of the maximum, if $\Phi(\pm X_1)\le b$ and every point has a supporting functional $g\le\Phi$ with $\mathbb Eg(X_1)^2\le\sigma^2$. It also holds for countable $T$, with the supremum in place of the maximum. The book adds the summand $r\,\mathbb E\big[(\mathbb E[Z_{N+1}-Z_N\mid N])^2\big]$ to the first bound. It is not needed.
 \end{theorem}
 \begin{proof}
   \leanok
-The Poincar\'e inequality for compound Poisson laws bounds the variance by $r\,\mathbb E(\Phi(S+Y)-\Phi(S))^2$, where $S$ is the sum and $Y$ an independent jump. Let $g$ support $\Phi$ at $S$ and $D=\Phi(S+Y)-\Phi(S)$. Then $D\ge g(Y)$, and $D^2\le g(Y)^2+2b(D-g(Y))$ because $D+g(Y)\le 2b$. The mean of $g(Y)$ is zero, so $\mathbb E[D^2\mid S]\le\sigma^2+2b\,\mathbb E[D\mid S]$. The Chen--Stein identity for $N$ and the monotonicity of $\mathbb E\Phi(S_k)/k$ give $r\,\mathbb ED\le\mathbb E\Phi(S)$.
+The Poincar\'e inequality for compound Poisson laws bounds the variance by $r\,\mathbb E(\Phi(S+Y)-\Phi(S))^2$, where $S$ is the sum and $Y$ an independent jump. Let $g$ support $\Phi$ at $S$ and $D=\Phi(S+Y)-\Phi(S)$. Then $D\ge g(Y)$, and $D^2\le g(Y)^2+2b(D-g(Y))$ because $D+g(Y)\le 2b$. The mean of $g(Y)$ is zero, so $\mathbb E[D^2\mid S]\le\sigma^2+2b\,\mathbb E[D\mid S]$. The Chen--Stein identity for $N$ and the monotonicity of $\mathbb E\Phi(S_k)/k$ give $r\,\mathbb ED\le\mathbb E\Phi(S)$. For countable $T$ take finite subsets that increase to $T$; the maxima converge, and a limit of variance bounds is a bound for the limit.
 
 For (2) split the squared difference in increases and decreases. By the Mecke formula, $r$ times the mean squared increase is the mean of $\sum_{i\le N}(Z-Z^{(i)})_+^2$, where $Z^{(i)}$ omits the jump $i$. If $s$ attains the maximum $Z$, then $(Z-Z^{(i)})_+\le|X_{i,s}|$. In the same way a decrease is at most $|Y_s|$ for an index $s$ that attains the maximum for $S$.
+\end{proof}
+
+\begin{theorem}[The Kac process over a VC class]\label{thm:boucheron:kac-vc-class}
+  \lean{ProbabilityTheory.integral_iSup_sum_range_le_integral,
+        ProbabilityTheory.memLp_and_variance_iSup_sum_range_indicator_sub_le,
+        ProbabilityTheory.integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq,
+        ProbabilityTheory.variance_iSup_sum_range_indicator_sub_le_of_vcDimSet_le}
+  \leanok
+  \uses{thm:boucheron:kac-variance, thm:boucheron:vc-small-sets}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.37, corrected}
+Let $\mathcal C$ be a countable class of measurable sets of VC dimension at most $d$ with $\mu(A)\le\sigma^2$ for all $A\in\mathcal C$, where $\sigma>0$. Let $X_1,X_2,\dots$ be independent with law $\mu$, let $N$ be an independent Poisson variable with mean $r$, and let $Z=\sup_{A\in\mathcal C}\sum_{i\le N}(\mathbf 1_A(X_i)-\mu(A))$. With $Q=60(d+1)\big(\frac52+\log^+\frac1\sigma\big)$,
+\[
+  \mathrm{Var}(Z)\le r\sigma^2+72\,\sigma\sqrt{Qr}+1296\,Q .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:boucheron:kac-variance} gives $\mathrm{Var}(Z)\le r\sigma^2+2\,\mathbb EZ$. For a fixed number $k$ of points, the expected supremum of the absolute values is at most $36\,\sigma\sqrt{Qk}+648\,Q$. If $\sigma\sqrt k\ge18\sqrt Q$, this is the bound of Theorem~\ref{thm:boucheron:vc-small-sets} for sets of small probability. Otherwise apply that bound with the larger radius $\tau=18\sqrt{Q/k}$ in place of $\sigma$. Now take the mean over $k=N$ and use $\mathbb E\sqrt N\le\sqrt r$.
+\end{proof}
+
+\begin{remark}[The last summand in Exercise 13.37]\label{rem:boucheron:kac-vc-class}
+  \lean{ProbabilityTheory.measureReal_eq_mul_sq_integral_sub_le_variance,
+        ProbabilityTheory.exists_lt_variance_iSup_sum_range_indicator_sub}
+  \leanok
+  \uses{thm:boucheron:kac-vc-class}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.37}
+The book states the bound $n\sigma^2+\kappa\sigma\sqrt{Vn\log\frac e\sigma}+\kappa V\sigma^2\log\frac e\sigma$ with a universal constant $\kappa$. It is false for every $\kappa$, already for $n=1$ and $V=1$, because it tends to $0$ with $\sigma$ and the variance does not. The last summand must be $\kappa V\log\frac e\sigma$.
+
+Let $\mu$ be uniform on $m$ points and let $\mathcal C$ contain the sets with at most one point. The VC dimension is $1$, and one can take $\sigma^2=\frac1m$. If $N=0$ then $Z=0$. If $N\ge1$ then $Z\ge1-\frac Nm$, by the set $\{X_1\}$. So $\mathbb EZ\ge1-e^{-1}-\frac1m$, and $\mathbb P(Z=0)\ge e^{-1}$.
+\end{remark}
+\begin{proof}
+  \leanok
+For every number $a$ and every square-integrable $Z$, Chebyshev's inequality gives $\mathbb P(Z=a)(\mathbb EZ-a)^2\le\mathrm{Var}(Z)$. With $a=0$ and $m\ge8$ this gives $\mathrm{Var}(Z)>\frac9{100}$. The bound of the book tends to $0$ for $m\to\infty$.
 \end{proof}
 
 \begin{theorem}[Sub-linear functions]\label{thm:boucheron:sublinear-functions}
@@ -7175,6 +7209,7 @@ See Tau~Ceti.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
 \item Exercises~13.15--13.17: the bounds need a condition of the form $\sqrt n\,\sigma\ge Kb\sqrt\psi$; otherwise a class of disjoint sets and $n=1$ give a counterexample. See Remark~\ref{rem:boucheron:localized-entropy-condition}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
+\item Exercise~13.37: the factor $\sigma^2$ in the last summand must be omitted; the variance does not tend to zero with $\sigma$; see Remark~\ref{rem:boucheron:kac-vc-class}.
 \item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.
 \item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
