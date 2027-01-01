@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.TwoPointMoment
+public import TauCeti.Analysis.Matrix.Eigenvalues.CourantFischer
+public import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 public import TauCeti.Analysis.Matrix.HoffmanWielandt
+public import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
 public import TauCeti.Analysis.MeanInequalities.LogSum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
@@ -65,6 +68,10 @@ Lugosi and Massart:
   random graph above the threshold (Exercise 3.12, without the explicit bound);
 * `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the inequality of Hoffman
   and Wielandt (Exercise 3.16);
+* `Matrix.IsHermitian.eigenvalues₀_eq_iSup_iInf`,
+  `Matrix.IsHermitian.interlaces_eigenvalues₀_submatrix` and
+  `Matrix.IsHermitian.abs_spectralMeasure_Iic_sub_le_rank_div_card`: the min-max formula, Cauchy's
+  interlacing theorem and the rank inequality (Exercises 6.2 and 6.3);
 * `TauCeti.sum_mul_log_div_le`: the log-sum inequality (Exercise 4.3);
 * `TauCeti.isLeast_measureReal_ne_of_isCoupling`: the total variation distance as a least
   probability of disagreement (Exercise 4.5);

@@ -1164,6 +1164,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovsk
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NemirovskiOptimality
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormSumBousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.OperatorNormIndependentColumns
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.PearsonStatistic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.PoincareContDiffOne
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
