@@ -162,9 +162,7 @@ private lemma tsum_links_le {x y ρ τ r q : ℕ → ℝ≥0} (hx : ∀ n, x n �
         ((17 / 6 : ℝ≥0) : ℝ≥0∞) * σ *
           ((NNReal.sqrt (2 ^ n) : ℝ≥0∞) * ((ρ (n + 1) : ℝ≥0∞) + ρ n)) +
         4 * c * (2 ^ n * ((τ (n + 1) : ℝ≥0∞) + τ n)) := by
-    have : a * x n +
-      NNReal.sqrt (2 * (4 * 2 ^ n)) * (σ * x n) +
-      4 * 2 ^ n * (c * y n) ≤
+    have : a * x n + NNReal.sqrt (2 * (4 * 2 ^ n)) * (σ * x n) + 4 * 2 ^ n * (c * y n) ≤
       a * (1 * (ρ (n + 1) + ρ n)) +
         17 / 6 * σ * (NNReal.sqrt (2 ^ n) * (ρ (n + 1) + ρ n)) +
         4 * c * (2 ^ n * (τ (n + 1) + τ n)) := by

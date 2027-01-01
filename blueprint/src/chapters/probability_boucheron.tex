@@ -1608,6 +1608,22 @@ Theorem~11.5 is the case $u_{t,i}=\alpha_iv_{t,i}$ with $\alpha_i\in[0,1]$ and $
 First inequality: change the coefficients for one sign at a time. This is Problem~7.4 of van Handel's notes, which this library proved before. Second inequality: add the vector $v=0$ with $u=0$ to the family. The supremum of the absolute values is at most the sum of the suprema of $\sum_i\sigma_iu_{t,i}$ and of $-\sum_i\sigma_iu_{t,i}$, which are nonnegative and have the same law. Use that $\Phi$ is convex, and apply the first inequality.
 \end{proof}
 
+\begin{theorem}[L\'evy's inequality for a chain of index sets]\label{thm:boucheron:levy-chain}
+  \lean{ProbabilityTheory.iIndepFun.measure_exists_mem_lt_norm_sum_le_of_isChain,
+        ProbabilityTheory.iIndepFun.eLpNorm_iSup_norm_sum_le_of_isChain}
+  \leanok
+\litsource{not in Boucheron--Lugosi--Massart; a common form of their Lemma~11.12 and of the bound for nested sets used in Exercise~13.18}
+Let $X_i$, $i\in u$, be independent symmetric random vectors in a normed space, and let $\mathcal C$ be a family of subsets of the finite set $u$ that is totally ordered by inclusion. For all real $t$ and all $p\in(0,\infty]$,
+\[
+\mathbb P\Big(\max_{B\in\mathcal C}\Big\|\sum_{i\in B}X_i\Big\|>t\Big)\le2\,\mathbb P\Big(\Big\|\sum_{i\in u}X_i\Big\|>t\Big),\qquad
+\Big\|\max_{B\in\mathcal C}\Big\|\sum_{i\in B}X_i\Big\|\Big\|_{L^p}\le2^{1/p}\Big\|\sum_{i\in u}X_i\Big\|_{L^p}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $B$ be the smallest set of $\mathcal C$ whose sum exceeds $t$ in norm. Change the signs of the vectors outside $B$. This keeps the joint law and the event that $B$ is the first such set, and the sums over $u$ before and after the change add up to $2\sum_{i\in B}X_i$. So one of them exceeds $t$ in norm. The second bound follows by integration over $t$.
+\end{proof}
+
 \begin{theorem}[L\'evy's maximal inequality]\label{thm:boucheron:levy}
   \lean{ProbabilityTheory.iIndepFun.measureReal_exists_lt_norm_partialSum_sub_le}
   \leanok
@@ -1619,8 +1635,8 @@ Let $X_1,\dots,X_n$ be independent symmetric random vectors in a normed space, a
 \end{theorem}
 \begin{proof}
   \leanok
-The case $j=0$ is in Tau Ceti: at the first time $k$ with $\|S_k\|>t$, reflect the later vectors, and note that $2S_k$ is the sum of $S_n$ and of its reflection. For $j>0$ apply this case to the sequence $X_{j+1},\dots,X_n,X_1,\dots,X_j$. Its first partial sums are the
-increments $S_k-S_j$, and its last one is $S_n$.
+  \uses{thm:boucheron:levy-chain}
+The index sets $\{j,\dots,k-1\}$, $j\le k\le n$, form a chain. Use Theorem~\ref{thm:boucheron:levy-chain}. The case $j=0$ is in Tau Ceti.
 \end{proof}
 
 \begin{theorem}[Hoffmann-J\o rgensen inequality]\label{thm:boucheron:hoffmann-jorgensen}
@@ -6359,6 +6375,79 @@ Let $G$ be an $m\times n$ matrix with independent standard Gaussian entries, and
 Compare the process $(u,v)\mapsto\langle u,Gv\rangle$ on a product of nets of the spheres with $\langle u,h\rangle+\langle v,g\rangle$ by the Sudakov--Fernique inequality.
 \end{proof}
 
+\begin{theorem}[Maxima of sums of bounded variables]\label{thm:boucheron:bounded-sum-maximum}
+  \lean{TauCeti.integral_sup'_abs_sum_le_of_abs_le, TauCeti.integral_sup'_abs_sum_mul_le_of_abs_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.2, corrected, with explicit constants}
+Let $Y_i=(Y_{i,s})_{s\in\mathcal T}$, $i\le n$, be random vectors with $|Y_{i,s}|\le b$ and $\mathbb EY_{i,s}=0$, such that $Y_{1,s},\dots,Y_{n,s}$ are independent for every $s$, and let $\sum_i\mathbb EY_{i,s}^2\le V$ for all $s$. Then
+\[
+\mathbb E\max_{s\in\mathcal T}\Big|\sum_iY_{i,s}\Big|\le\sqrt{2V\log(2|\mathcal T|)}+\frac b3\log(2|\mathcal T|).
+\]
+In particular this holds for $Y_{i,s}=\varepsilon_iX_{i,s}$ with random signs $\varepsilon_i$ and $|X_{i,s}|\le b$. Then the $X_{i,s}$ need not be centered, and $V$ is a bound for $\sum_i\mathbb EX_{i,s}^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Bernstein's inequality, $\pm\sum_iY_{i,s}$ are sub-gamma with the variance factor $V$ and the scale $b/3$. Use the maximal inequality for $2|\mathcal T|$ sub-gamma variables. The contraction principle of the hint is not needed.
+\end{proof}
+
+\begin{remark}[Exercise 13.2 for one index]\label{rem:boucheron:maximum-one-index}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.2}
+The exercise has $\log|\mathcal T|$ in place of $\log(2|\mathcal T|)$. For $|\mathcal T|=1$ its right side is zero, but for $n=1$ and a random sign $X_{1,s}$ the left side is $1$. For $|\mathcal T|\ge2$, $\log(2|\mathcal T|)\le2\log|\mathcal T|$, so the exercise is correct.
+\end{remark}
+
+\begin{theorem}[The uniform deviation over nested sets]\label{thm:boucheron:nested-sets}
+  \lean{ProbabilityTheory.integral_iSup_abs_sum_indicator_sub_le_of_isChain,
+        ProbabilityTheory.average_iSup_abs_sum_labelSign_le_of_isChain}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.18, there for the intervals $[0,s]$, $s\le\sigma^2$, uniform variables and the constant $4$}
+Let $(A_t)_{t\in T}$ be a countable family of measurable sets that is totally ordered by inclusion, let $A_t\subseteq U$ for all $t$, and let $X_1,\dots,X_n$ be independent with the laws $\mu_i$. Then
+\[
+\mathbb E\sup_{t\in T}\Big|\sum_i\big(\mathbf 1_{A_t}(X_i)-\mu_i(A_t)\big)\Big|\le2\sqrt{2\sum_i\mu_i(U)} .
+\]
+For uniform variables, $A_t=[0,t]$ and $U=[0,\sigma^2]$ the right side is $2\sqrt2\,\sigma\sqrt n$. There is no logarithmic factor, as there is in the bound for Vapnik--Chervonenkis classes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:levy-chain, thm:vanhandel:gc-signs}
+By symmetrization the left side is at most $2\,\mathbb E\sup_t|\sum_{i:X_i\in A_t}\varepsilon_i|$. For fixed points, the sets $\{i:X_i\in A_t\}$ form a chain of subsets of $\{i:X_i\in U\}$. By Theorem~\ref{thm:boucheron:levy-chain} with $p=2$, the mean over the signs is at most $(2|\{i:X_i\in U\}|)^{1/2}$. Use Jensen's inequality.
+\end{proof}
+
+\begin{theorem}[Bounded functions and their superlevel sets]\label{thm:boucheron:superlevel-hull}
+  \lean{exists_mem_absConvexHull_indicator_abs_sub_le,
+        exists_mem_convexHull_indicator_abs_sub_le,
+        Nat.abs_sub_card_filter_lt_mul_div_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.14; van der Vaart and Wellner (1996), Section~2.6}
+Let $f$ be a real function on a set $\mathcal X$, and let $\mathcal I$ be the set of the indicators of $\{f>t\}$, $t\in\mathbb R$.
+\begin{enumerate}
+\item If $a\le f\le b$, then $f=a+(b-a)g$, where $g$ is a uniform limit of convex combinations of elements of $\mathcal I$.
+\item If $|f|\le M$, then $f=3Mg$, where $g$ is a uniform limit of elements of the absolutely convex hull of $\mathcal I$.
+\end{enumerate}
+So a class of functions bounded by $M$ whose superlevel sets form a Vapnik--Chervonenkis class lies in $3M$ times the closed symmetric convex hull of the indicators of this class.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $y\in[0,1]$ the number of the integers $i\in\{1,\dots,m\}$ with $i<my$ is between $my-1$ and $my$. Apply this to $y=(f(x)-a)/(b-a)$ and divide by $m$. For~(2) take $a=-M$, $b=M$; the constant function $1$ is in $\mathcal I$, and $-M+2Mg=3M(\frac23g-\frac13)$.
+\end{proof}
+
+\begin{remark}[Exercises 13.3, 13.4, 13.8, 13.11 and 13.22]\label{rem:boucheron:chapter13-elsewhere}
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.3, 13.4, 13.8, 13.11 and~13.22}
+These exercises follow from results proved elsewhere.
+\begin{itemize}
+\item Exercise~13.3 (Gaussian integration by parts for any covariance) is \texttt{ProbabilityTheory.HasGaussianLaw.integral\_sub\_smul\_eq\_sum\_covariance\_smul\_integral\_fderiv} in Tau Ceti.
+\item Exercise~13.4 (a sequence for which chaining fails) is Theorem~\ref{thm:vanhandel:logarithmic-sequence}, with the weights $(1+\log i)^{-1/2}$ in place of $(\log\max(i,2))^{-1/2}$. The entropy integral is infinite, so Corollary~13.2 gives no bound. The mean of the supremum is at most $4$, also without independence.
+\item Exercise~13.8: the mean of the operator norm of a matrix of the Gaussian unitary ensemble is bounded in $n$; this is \texttt{ProbabilityTheory.iIndepFun.integral\_l2\_opNorm\_gaussianEnsemble\_le} in Tau Ceti, for independent sub-Gaussian entries.
+\item Exercise~13.11, corrected, is Theorem~\ref{thm:vanhandel:vc-covering}; see Remark~\ref{rem:boucheron:vc-entropy-suboptimal}.
+\item Exercise~13.22 is Theorem~\ref{thm:boucheron:covering-rip}(1) for the upper bound and Lemma~\ref{lem:vanhandel:covering-ball} for the lower bound. Both hold for every norm on a space of dimension $d$.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[The constant in Exercise 13.11]\label{rem:boucheron:vc-entropy-suboptimal}
+  \uses{thm:vanhandel:vc-covering}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.11}
+The exercise claims $H(\delta,\mathcal T)\le\frac\kappa{\kappa-1}V\log\frac{2\kappa}{V\delta^2}$ for $\kappa>1$. This is false. Let $Q$ be the uniform law on a set $\mathcal X$ of $V$ points, and let $\mathcal T$ consist of all subsets of $\mathcal X$. The sets $\emptyset$ and $\mathcal X$ have the distance $1$ in $L_2(Q)$, so $H(\delta,\mathcal T)\ge\log2$ for $\delta<1$. For $V\delta^2>2\kappa$, for example $V=100$, $\delta=\frac12$ and $\kappa=2$, the right side is negative. Theorem~\ref{thm:vanhandel:vc-covering}, with $2+\frac2{\kappa-1}$ in place of the exponent $2+\delta$ there, gives the corrected bound $H(\delta,\mathcal T)\le\frac\kappa{\kappa-1}V\log\frac{4\kappa}{\delta^2}$ for $0<\delta\le1$.
+\end{remark}
+
 \begin{theorem}[The density of one-inclusion graphs]\label{thm:boucheron:one-inclusion}
   \lean{Finset.card_covBy_eq_add,
         Finset.card_covBy_le_mul_card,
@@ -6930,7 +7019,9 @@ See Tau~Ceti.
 \item Exercise~12.13: the bound of $\mathbb EM^2$ holds only for the positive part of $M$, and the bound of $\log\mathbb Ee^{\lambda M}$ needs a larger constant in the quadratic term; see Remark~\ref{rem:boucheron:maximum-moments}.
 \item Exercise~12.14: the condition $0\le\lambda\le\tau_n/2$ compares a number with its reciprocal scale and must be replaced by $0\le\lambda<1/\tau_n$; the right-hand side is negative for $\lambda>1/\tau_n$. See Theorem~\ref{thm:boucheron:rare-sums}.
 \item Exercise~13.1: the radius $\delta$ is missing in the sums of the entropy numbers. For a set of two points all entropy numbers are zero; see Remark~\ref{rem:boucheron:entropy-numbers-radius}.
+\item Exercise~13.2: $\log|\mathcal T|$ must be $\log(2|\mathcal T|)$, because the bound is zero for one index; see Remark~\ref{rem:boucheron:maximum-one-index}.
 \item Exercise~13.6 is false for two variables, where the expected maximum is $1/\sqrt\pi$. It is true from three variables on; see Remark~\ref{rem:boucheron:two-gaussians}.
+\item Exercise~13.11: the factor $V$ in the denominator of the logarithm must be omitted; otherwise the bound can be negative; see Remark~\ref{rem:boucheron:vc-entropy-suboptimal}.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.

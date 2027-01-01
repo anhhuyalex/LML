@@ -265,6 +265,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVect
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
 public import LeanMachineLearning.ForMathlib.Analysis.LatticeSum
 public import LeanMachineLearning.ForMathlib.Analysis.LocallyConvex.AbsConvexHullSupremum
+public import LeanMachineLearning.ForMathlib.Analysis.LocallyConvex.SuperlevelIndicators
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.FrobeniusOperatorNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
@@ -2205,6 +2206,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSupremumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ChainMaximal
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.EfronSteinLindeberg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
@@ -2291,6 +2293,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MultilinearMonomials
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
+public import LeanMachineLearning.ForMathlib.Probability.Moments.NestedSetDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts

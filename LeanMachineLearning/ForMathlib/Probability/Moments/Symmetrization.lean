@@ -39,6 +39,8 @@ supremum.
 * `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le`: symmetrization.
 * `ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul`: symmetrization of the
   largest absolute deviation.
+* `ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul_average`: the same with the
+  average over the signs inside the integral.
 * `ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_two_mul`: the same for lower
   integrals and a class of functions bounded by `1`.
 
@@ -393,6 +395,43 @@ theorem integral_iSup_abs_sum_sub_integral_le_two_mul [DecidableEq ι] {f : T �
   simp only [integral_const_mul] at hsym
   rw [integral_congr_ae hL] at hsym
   simpa only [integral_congr_ae (hR _)] using hsym
+
+omit [Nonempty T] in
+/-- The largest absolute value of the signed sums of a class with integrable envelopes is
+integrable.
+-/
+theorem integrable_iSup_abs_sum_labelSign_mul {f : T → ι → Z → ℝ}
+    (hfm : ∀ t i, Measurable (f t i)) (hF : ∀ i, Integrable (F i) (μ i))
+    (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) (σ : ι → Bool) :
+    Integrable (fun z : ι → Z ↦ ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)|) (Measure.pi μ) :=
+  integrable_iSup_abs_sum (F := fun i z ↦ F i (z i))
+    (fun t i _ ↦ (((hfm t i).comp (measurable_pi_apply i)).const_mul _).aemeasurable)
+    (fun i _ ↦ integrable_comp_eval (hF i)) fun i _ ↦ (Measure.ae_pi_of_ae hf).mono fun z hz t ↦ by
+      simpa only [abs_mul, abs_labelSign, one_mul] using hz i t
+
+omit [Nonempty T] in
+/-- The average of the largest absolute value of the signed sums is an integrable function of the
+sample. -/
+theorem integrable_average_iSup_abs_sum_labelSign_mul [DecidableEq ι] {f : T → ι → Z → ℝ}
+    (hfm : ∀ t i, Measurable (f t i)) (hF : ∀ i, Integrable (F i) (μ i))
+    (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
+    Integrable (fun z : ι → Z ↦ ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+      ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)|) (Measure.pi μ) := by
+  exact (integrable_finsetSum _ fun σ _ ↦
+    integrable_iSup_abs_sum_labelSign_mul μ hfm hF hf σ).const_mul _
+
+/-- **Symmetrization of the largest absolute deviation**, with the average over the signs inside the
+integral: it is at most twice the mean of the average of `⨆ t, |∑ i, σ i f t i (z i)|`. -/
+theorem integral_iSup_abs_sum_sub_integral_le_two_mul_average [DecidableEq ι] {f : T → ι → Z → ℝ}
+    (hfm : ∀ t i, Measurable (f t i)) (hF : ∀ i, Integrable (F i) (μ i))
+    (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
+    ∫ z, ⨆ t, |∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)| ∂Measure.pi μ ≤
+      2 * ∫ z, ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)| ∂Measure.pi μ := by
+  refine (integral_iSup_abs_sum_sub_integral_le_two_mul μ hfm hF hf).trans_eq ?_
+  rw [integral_const_mul, integral_finsetSum _ fun σ _ ↦
+    integrable_iSup_abs_sum_labelSign_mul μ hfm hF hf σ, ← mul_sum]
+  ring
 
 /-- **Symmetrization of the largest absolute deviation** of a countable class of functions bounded
 by `1`. -/
