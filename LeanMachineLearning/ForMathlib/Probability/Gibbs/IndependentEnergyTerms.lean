@@ -8,7 +8,6 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
@@ -22,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyIntegral
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
@@ -252,30 +252,17 @@ theorem integral_sq_log_sum_exp_sub_le (hg : ∀ a s, Measurable (g a s))
   exact sq_log_sum_exp_add_sub_le (u a x) fun s => g a s (x a)
 
 /-- **The variance of the free energy of bounded independent energy terms.** If `|g a s t| ≤ C a`,
-then `Var[log ∑ s, exp (h s + ∑ a, g a s (x a))] ≤ ∑ a, C a ^ 2`. The comparison for the point `x a`
-is the free energy without the term `a`, which differs by at most `C a`
-(`variance_pi_le_sum_sq_of_abs_sub_le`). -/
+then `Var[log ∑ s, exp (h s + ∑ a, g a s (x a))] ≤ ∑ a, C a ^ 2`. This is the case of finitely many
+configurations and constant bounds in `variance_log_integral_exp_add_sum_le`. -/
 theorem variance_log_sum_exp_add_sum_le_sum_sq (hg : ∀ a s, Measurable (g a s)) {C : ι → ℝ}
     (hC : ∀ a s t, |g a s t| ≤ C a) (h : S → ℝ) :
     Var[fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))); Measure.pi μ] ≤
       ∑ a, C a ^ 2 := by
-  classical
-  have hlse : ∀ T : Finset ι, Measurable fun x : ∀ a, X a =>
-      Real.log (∑ s, Real.exp (h s + ∑ b ∈ T, g b s (x b))) := fun T =>
-    Real.measurable_log.comp (Finset.measurable_sum _ fun s _ => (measurable_const.add
-      (Finset.measurable_sum _ fun b _ => (hg b s).comp (measurable_pi_apply b))).exp)
-  refine variance_pi_le_sum_sq_of_abs_sub_le μ (by simpa using hlse univ)
-    (ψ := fun a x => Real.log (∑ s, Real.exp (h s + ∑ b ∈ univ.erase a, g b s (x b))))
-    (fun a => hlse _) (fun a x y => ?_) (c := C) (fun a x => ?_)
-  · congr 1
-    refine sum_congr rfl fun s _ => congrArg _ (congrArg _ (sum_congr rfl fun b hb => ?_))
-    rw [Function.update_of_ne (ne_of_mem_erase hb)]
-  · simpa only [← add_sum_erase _ _ (mem_univ a), add_zero, add_sub_cancel_left] using
-      abs_log_sum_exp_sub_le_of_forall (fun _ => 0)
-        (fun s => h s + ∑ b, g b s (x b)) (fun s => h s + ∑ b ∈ univ.erase a, g b s (x b))
-        fun s => by
-          rw [← add_sum_erase _ _ (mem_univ a)]
-          simpa [add_sub_cancel_left, ← add_assoc, add_comm, add_left_comm] using hC a s (x a)
+  let _ : MeasurableSpace S := ⊤
+  have h1 := variance_log_integral_exp_add_sum_le (η := Measure.count) (μ := μ) (g := g) (h := h)
+    (b := fun a _ => C a) (fun a => measurable_from_prod_countable_right (hg a)) hC
+    (fun _ => memLp_const _) (measurable_of_finite h) .of_finite
+  simpa [integral_count] using h1
 
 /-- `variance_log_sum_exp_add_sum_le_sum_sq` with a constant bound: if `|g a s t| ≤ C`, then
 `Var[log ∑ s, exp (h s + ∑ a, g a s (x a))] ≤ C² |ι|`. -/

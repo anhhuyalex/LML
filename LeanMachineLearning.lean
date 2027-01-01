@@ -1682,6 +1682,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentReplicaSymmetry

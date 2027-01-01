@@ -1791,6 +1791,22 @@ where the last variance is taken under the joint law. So the last term in the de
 The sum $\sum_k\partial_k^2h$ is $h$ times the sum of the second-order scores. For fixed $(g,\xi)$ this sum has the mean $0$ and a second moment of at most $K\,J$. The density of $(g,\xi)$ is $e^{u_0}$, whose mean over $g$ is $1$ for every $\xi$, so $x$ keeps its prior law and $\mathbb E(\rho-|x|^2/n)^2=\operatorname{Var}(x_1^2)/n$. Apply Lemma~\ref{lem:inference-zk:conditionally-centred} with $L=\log Z+1$, which has the same variance as $\log Z$.
 \end{proof}
 
+\begin{lemma}[The variance of a free energy with independent terms]\label{lem:inference-zk:independent-terms-variance}
+  \lean{MeasureTheory.memLp_two_log_integral_exp_add_sum,
+        MeasureTheory.variance_log_integral_exp_add_sum_le}
+  \leanok
+\litsource{Standard application of the Efron--Stein inequality; Boucheron, Lugosi and Massart, \emph{Concentration inequalities}, Section~3.1. No source found for this form}
+Let $x_1,\dots,x_K$ be independent, let $\eta\neq0$ be an s-finite measure on the configurations $s$, and let $\int e^{h}\,d\eta<\infty$. Let $|g_a(s,t)|\le b_a(t)$ for all $s$ and $t$, with $\mathbb E\,b_a(x_a)^2<\infty$. Then
+\[
+  \Phi=\log\int\exp\Bigl(h(s)+\sum_ag_a(s,x_a)\Bigr)\,d\eta(s)
+\]
+is square integrable, and $\operatorname{Var}(\Phi)\le\sum_a\mathbb E\,b_a(x_a)^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Without the term $a$ the free energy changes by at most $b_a(x_a)$, and it no longer depends on $x_a$. Apply the Efron--Stein inequality with this comparison.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok
