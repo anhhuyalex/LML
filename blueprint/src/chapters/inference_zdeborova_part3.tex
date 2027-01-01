@@ -1514,6 +1514,33 @@ observations. The map $(\omega,u)\mapsto(\omega,h(\omega,u))$ preserves the join
 posterior of $x$.
 \end{proof}
 
+\begin{definition}[The likelihood with a Gaussian side channel]\label{def:inference-zk:side-channel-energy}
+  \lean{ProbabilityTheory.sideChannelEnergy}
+  \leanok
+  \uses{thm:inference-zk:random-prior-overlap}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, for generalized linear models; the statement for a general likelihood is ours}
+Let the data $\omega$ and the hidden variable $x$ have the density $e^{E(\omega,x)}$ with respect to $\rho\otimes\mu$, where $\mu$ is a probability measure (the prior). Let $v_1,\dots,v_N$ be functions of $x$. The log-likelihood of the data $(\omega,y)$ with the side observation $y\in\mathbb R^N$ of strength $a$ is
+\[
+  E_a(\omega,y;x)=E(\omega,x)+\sum_{j\le N}\bigl(a\,y_jv_j(x)-\tfrac12a^2v_j(x)^2\bigr).
+\]
+\end{definition}
+
+\begin{theorem}[Overlap concentration for a likelihood]\label{thm:inference-zk:density-overlap}
+  \lean{ProbabilityTheory.intervalIntegral_integral_tilted_sq_overlap_sub_mean_le,
+        ProbabilityTheory.measurePreserving_sideChannel,
+        ProbabilityTheory.isProbabilityMeasure_withDensity_exp_of_sideChannel,
+        ProbabilityTheory.measurePreserving_add_signal_pi_gaussianReal,
+        MeasureTheory.Measure.withDensity_compProd_tilted}
+  \leanok
+  \uses{def:inference-zk:side-channel-energy,thm:inference-zk:random-prior-overlap}
+\litsource{Compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~E.2, for generalized linear models. No source found for this general form}
+Let $x$ take values in a standard Borel space, and let $|v_j|\le B$ almost everywhere. Under the density $e^{E_a}$ with respect to $\rho\otimes\gamma_N\otimes\mu$, where $\gamma_N$ is the standard Gaussian law, $y-a\,v(x)$ is standard Gaussian and independent of $(\omega,x)$. Let $0<\delta\le s/2$, and for all $t\in[0,2s+\delta]$ let the variance of $\log\int e^{E_{\sqrt t}}\,d\mu$ be at most $V$. Let $x'$ be a sample from the posterior, which is $\mu$ with a density proportional to $e^{E_{\sqrt t}}$, and let $Q=\sum_jv_j(x)v_j(x')$. Then $\int_s^{2s}\mathbb E(Q-\mathbb EQ)^2\,dt$ satisfies the bound of Theorem~\ref{thm:inference-zk:random-prior-overlap}, with $4V$ in place of $V$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The data $\omega$ have the density $Z_0(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, and given $\omega$ the variable $x$ has the law $\kappa(\omega,\cdot)$ with the density $e^{E(\omega,x)}/Z_0(\omega)$. Apply Theorem~\ref{thm:inference-zk:random-prior-overlap} to this kernel. The log-partition function for the prior $\kappa(\omega,\cdot)$ is $\log\int e^{E_{\sqrt t}}\,d\mu-\log Z_0(\omega)$, so its variance is at most $2V+2V$. Functions $v_j$ that are bounded almost everywhere are changed on a null set.
+\end{proof}
+
 \begin{definition}[Generalized linear model]\label{def:inference-zk:glm}
   \lean{ProbabilityTheory.glmLikelihood,
         ProbabilityTheory.glmFreeEntropy,
@@ -1984,6 +2011,18 @@ where $J=\int C\,M\,(|\log m|+|\log M|+C)\,d\nu$. If $K$ is of order $n$ and $\v
 Use the law of total variance for the signal and the side channel $(z,x)$. Given $(z,x)$, the variance is at most the first term by Theorem~\ref{thm:inference-zk:glm-blocks}. The conditional mean changes by at most $|d|B|z_i-t|$ if $z_i$ is replaced by $t$, because the energy $d\langle z,x\rangle$ changes by this amount. If $x_i$ is replaced by $t$, it changes by at most $K\varphi^2BJ|x_i-t|$ by Theorem~\ref{thm:inference-zk:glm-signal-change}. Lemma~\ref{lem:inference-zk:glm-signal-lipschitz} bounds its variance.
 \end{proof}
 
+\begin{theorem}[Overlap concentration in generalized linear models]\label{thm:inference-zk:glm-overlap}
+  \lean{ProbabilityTheory.intervalIntegral_integral_glm_sq_overlap_sub_mean_le}
+  \leanok
+  \uses{thm:inference-zk:density-overlap,def:inference-zk:glm-statistic,thm:inference-zk:glm-variance}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~E.2; the constants are ours}
+Consider the interpolating model with a side channel of strength $t$, a prior supported in $[-B,B]$ and a density with $0<f(y,s)\le M(y)$. For all $t\in[0,2s+\delta]$ let the variance of $\log Z$ be at most $V$, and let $0<\delta\le s/2$. Then the overlap $Q=\sum_ix_ix'_i$ of the signal and a sample from the posterior satisfies the bound of Theorem~\ref{thm:inference-zk:density-overlap} with $N=n$. If $V$ is of order $n$, then after division by $n^2$ the bound tends to zero as $n\to\infty$ and then $\delta\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The data are the design, the known noise and the observations, and the hidden variables are the signal and the hidden noise. The features are the coordinates of the signal. Apply Theorem~\ref{thm:inference-zk:density-overlap}.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok
@@ -1998,19 +2037,16 @@ The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
   \uses{def:inference-zk:glm, thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
-        thm:inference-zk:output-free-entropy, thm:inference-zk:random-feature-overlap}
+        thm:inference-zk:output-free-entropy, thm:inference-zk:glm-overlap, thm:inference-zk:glm-remainder}
 \emph{Open.} The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
 \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized. In the notation of
-Definition~\ref{def:inference-zk:glm} it says that $\frac1nF_{m,n}\to f_{\mathrm{RS}}(\alpha)$ if $n\to\infty$ and $m/n\to\alpha$. The general
-statements above prepare the proof: the restricted set $D_s$, the monotonicity in the known variance for one observation, the convexity of the output free entropy,
-and the concentration with a random design. These steps are missing.
+Definition~\ref{def:inference-zk:glm} it says that $\frac1nF_{m,n}\to f_{\mathrm{RS}}(\alpha)$ if $n\to\infty$ and $m/n\to\alpha$. The
+derivative of the free entropy along the path, the bound of its remainder, the bound $\operatorname{Var}\log Z=O(n)$ and the concentration of the overlap
+are proved above. These steps are missing.
 \begin{enumerate}
-\item The definition of the interpolating model, and the application of Lemma~\ref{lem:inference-zk:convolution-split} to its overlap. The model
-  has one Gaussian vector and many observations, so this is the lemma for a product of Gaussian laws.
-\item The derivative of the free entropy along the path (Proposition~3 of the source). It has an additional term, with $\|X\|^2/n-\rho$ and the
-  fluctuation of the free entropy, which has to tend to zero.
-\item The bound $\operatorname{Var}\log Z=O(n)$ for the Gaussian design (Appendix~E.1 of the source).
+\item The bound of the overlap term in the derivative by Theorem~\ref{thm:inference-zk:glm-overlap}, for an adapted path.
 \item The limits of the free entropy at $t=0$ and $t=1$.
+\item The conclusion with Theorem~\ref{thm:inference-zk:adaptive-interpolation}.
 \end{enumerate}
 \emph{Extra hypotheses.} With these steps the method gives the formula for a bounded prior, a Gaussian design and a bounded $\varphi$, as
 in Section~4 of the source. Its Theorem~1 assumes less. The relaxation (Appendix~C of the source) is open too. The formula here has the
