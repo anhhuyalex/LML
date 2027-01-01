@@ -59,8 +59,8 @@ private theorem integrable_and_abs_integral_sub_le [IsFiniteMeasure μ] {H : Ω 
       .of_bound (C := L * |b - b₀|) ((hm b).sub (hm b₀)) (hL.mono fun ω hω ↦ hω.norm_sub_le b b₀)
     exact (h.add hi).congr (.of_forall fun ω ↦ sub_add_cancel _ _)
   refine ⟨hint, LipschitzWith.of_dist_le_mul fun b c ↦ ?_⟩
-  rw [Real.dist_eq, Real.dist_eq, ← integral_sub (hint b) (hint c),
-    Real.coe_toNNReal _ (by positivity), mul_right_comm]
+  rw [Real.dist_eq, Real.dist_eq, ← integral_sub (hint b) (hint c)]
+  rw [Real.coe_toNNReal _ (by positivity), mul_right_comm]
   exact norm_integral_le_of_norm_le_const (hL.mono fun ω hω ↦ hω.norm_sub_le b c)
 
 /-- **The right derivative of an integral.** If the functions `H ω` are Lipschitz with a common

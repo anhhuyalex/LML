@@ -95,7 +95,8 @@ theorem integral_poissonScore [IsProbabilityMeasure P]
   rw [← integral_countable hm] at h3
   simp only [smul_eq_mul, Nat.cast_zero, Nat.cast_add, Nat.cast_one, mul_comm (P.real _),
     zero_mul, zero_add] at h3
-  rw [← h3, integral_add hs (integrable_const _), integral_const, probReal_univ, one_smul] at h2
+  rw [← h3, integral_add hs (integrable_const _), integral_const] at h2
+  simp only [probReal_univ, one_smul] at h2
   linarith
 
 section Convolution
@@ -115,7 +116,8 @@ private theorem integrable_and_integral_natCast_conv [IsProbabilityMeasure P]
   · rw [Measure.conv, integral_map (by fun_prop) .of_discrete]
     simp only [Nat.cast_add]
     rw [integral_add (hmP.comp_fst Q) (hmQ.comp_snd P), integral_fun_fst (fun k : ℕ ↦ (k : ℝ)),
-      integral_fun_snd (fun k : ℕ ↦ (k : ℝ)), probReal_univ, probReal_univ, one_smul, one_smul]
+      integral_fun_snd (fun k : ℕ ↦ (k : ℝ))]
+    simp only [probReal_univ, one_smul]
 
 private theorem conv_real_singleton_eq_sum_antidiagonal [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (n : ℕ) :
@@ -140,8 +142,8 @@ private theorem sum_antidiagonal_mul_poissonScore_add [IsProbabilityMeasure P]
     have h : (z.1 : ℝ) + z.2 = n + 1 := mod_cast Finset.mem_antidiagonal.1 hz
     rw [← h]
     ring
-  rw [h1, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ',
-    conv_real_singleton_eq_sum_antidiagonal, Finset.mul_sum]
+  rw [h1, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ']
+  rw [conv_real_singleton_eq_sum_antidiagonal, Finset.mul_sum]
   simp only [Nat.cast_zero, zero_mul, zero_add, Nat.cast_add, Nat.cast_one]
   rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -215,8 +217,8 @@ private theorem lintegral_add_sq_prod_le [IsProbabilityMeasure P] [IsProbability
   refine (congrArg ENNReal.ofReal ?_).le
   simp only [he]
   rw [integral_add (hfi.comp_fst Q) hi2,
-    integral_add ((hf1.mul_prod hg1).const_mul 2) (hgi.comp_snd P), integral_const_mul,
-    integral_prod_mul, hf hf1, integral_fun_fst (fun k ↦ f k ^ 2),
+    integral_add ((hf1.mul_prod hg1).const_mul 2) (hgi.comp_snd P), integral_const_mul]
+  rw [integral_prod_mul, hf hf1, integral_fun_fst (fun k ↦ f k ^ 2),
     integral_fun_snd (fun k ↦ g k ^ 2)]
   simp
 
@@ -230,8 +232,8 @@ theorem lintegral_poissonScore_sq_conv_le [IsProbabilityMeasure P] [IsProbabilit
         ∫⁻ k, ENNReal.ofReal (poissonScore Q k ^ 2) ∂Q := by
   refine le_trans ?_ (lintegral_add_sq_prod_le (integral_poissonScore hP hmP))
   have hprod (z : ℕ × ℕ) : (P.prod Q) {z} = ENNReal.ofReal (P.real {z.1} * Q.real {z.2}) := by
-    rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, ofReal_measureReal,
-      ← Measure.prod_prod, Set.singleton_prod_singleton]
+    rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, ofReal_measureReal]
+    rw [← Measure.prod_prod, Set.singleton_prod_singleton]
   rw [lintegral_countable', lintegral_countable',
     ← Equiv.tsum_eq (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)), tsum_sigma']
   refine tsum_le_tsum fun n ↦ ?_
@@ -285,7 +287,7 @@ theorem klDiv_poissonMeasure_le [IsProbabilityMeasure P]
       have h3 : P.map id = P.map fun _ ↦ 0 :=
         Measure.map_congr (h1.mono fun k hk ↦ by simpa using hk)
       simpa using h3
-    rw [← h0, Real.toNNReal_zero, poissonMeasure_zero, h2, klDiv_self]
+    simp only [← h0, Real.toNNReal_zero, poissonMeasure_zero, h2, klDiv_self]
     exact zero_le
   rcases eq_or_ne (∫⁻ k, ENNReal.ofReal (poissonScore P k ^ 2) ∂P) ∞ with hJ | hJ
   · rw [hJ, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top]
@@ -298,15 +300,15 @@ theorem klDiv_poissonMeasure_le [IsProbabilityMeasure P]
   have hfν (k : ℕ) : f k * ν.real {k} = P.real {k} := div_mul_cancel₀ _ (hνpos k).ne'
   have hPν : P = ν.withDensity fun k ↦ ENNReal.ofReal (f k) := by
     refine Measure.ext_of_singleton fun k ↦ ?_
-    rw [withDensity_apply_singleton .of_discrete, ← ofReal_measureReal (μ := ν),
-      ← ENNReal.ofReal_mul (hf0 k), hfν, ofReal_measureReal]
+    rw [withDensity_apply_singleton .of_discrete, ← ofReal_measureReal (μ := ν)]
+    rw [← ENNReal.ofReal_mul (hf0 k), hfν, ofReal_measureReal]
   have hlin : ∫⁻ k, ENNReal.ofReal ((f (k + 1) - f k) ^ 2 / f k) ∂ν =
       ENNReal.ofReal (m ^ 2)⁻¹ * ∫⁻ k, ENNReal.ofReal (poissonScore P k ^ 2) ∂P := by
     rw [lintegral_countable', lintegral_countable', ← ENNReal.tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
     rw [← ofReal_measureReal (μ := ν), ← ofReal_measureReal (μ := P),
-      ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) (hf0 k)),
-      sq_sub_div_mul_poissonMeasure_eq h0 hf0 hmdef hfν,
+      ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) (hf0 k))]
+    rw [sq_sub_div_mul_poissonMeasure_eq h0 hf0 hmdef hfν,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (sq_nonneg _)]
   have hq0 (k : ℕ) : 0 ≤ (f (k + 1) - f k) ^ 2 / f k := div_nonneg (sq_nonneg _) (hf0 k)
   have hi : Integrable (fun k ↦ (f (k + 1) - f k) ^ 2 / f k) ν :=
@@ -316,14 +318,14 @@ theorem klDiv_poissonMeasure_le [IsProbabilityMeasure P]
     div_eq_zero_iff.2 (.inl (hP k (by rw [← hfν, hk, zero_mul])))
   obtain ⟨hfi, hflog, hent⟩ := integrable_and_entropy_poissonMeasure_le_integral_sq_div hf0 hgap hi
   have hf1 : ∫ k, f k ∂ν = 1 := by
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) .of_discrete, ← setLIntegral_univ,
-      ← withDensity_apply _ .univ, ← hPν, measure_univ, ENNReal.toReal_one]
+    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) .of_discrete, ← setLIntegral_univ]
+    rw [← withDensity_apply _ .univ, ← hPν, measure_univ, ENNReal.toReal_one]
   have hkl := Measure.klDiv_withDensity_ofReal_eq_ofReal_entropy ν (ae_of_all _ hf0) hf1 hflog
   rw [← hPν] at hkl
   refine hkl.trans_le ((ENNReal.ofReal_le_ofReal hent).trans_eq ?_)
   rw [Real.coe_toNNReal _ hm0, ENNReal.ofReal_mul hm0,
-    ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hq0), hlin, ← mul_assoc,
-    ← ENNReal.ofReal_mul hm0, ENNReal.div_eq_inv_mul, ← ENNReal.ofReal_inv_of_pos h0]
+    ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hq0), hlin]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul hm0, ENNReal.div_eq_inv_mul, ← ENNReal.ofReal_inv_of_pos h0]
   congr 2
   field_simp
 
@@ -341,7 +343,7 @@ private theorem lintegral_poissonScore_sq_map_sum_le {Ω ι : Type*} {mΩ : Meas
   induction s using Finset.induction_on with
   | empty =>
     have h0 : μ.map (∑ i ∈ (∅ : Finset ι), X i) = Measure.dirac 0 := by
-      rw [Finset.sum_empty, Pi.zero_def, Measure.map_const, measure_univ, one_smul]
+      simp only [Finset.sum_empty, Pi.zero_def, Measure.map_const, measure_univ, one_smul]
     rw [h0]
     refine ⟨fun k _ ↦ by simp [measureReal_def], ?_⟩
     simp [poissonScore_def, measureReal_def]

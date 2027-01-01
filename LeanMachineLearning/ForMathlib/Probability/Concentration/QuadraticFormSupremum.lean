@@ -99,7 +99,8 @@ theorem sum_lintegral_sq_max_ciSup_sub_le (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 
       g t i ^ 2 * (x i - y) ^ 2 := by
     have h2 : h t (update x i y) ≤ ⨆ t, h t (update x i y) :=
       le_ciSup (Set.finite_range fun t ↦ h t (update x i y)).bddAbove t
-    rw [← mul_pow, sq_le_sq, abs_of_nonneg (le_max_right _ _), ← ht, mul_comm (g t i)]
+    rw [← mul_pow, sq_le_sq, abs_of_nonneg (le_max_right _ _)]
+    rw [← ht, mul_comm (g t i)]
     exact max_le (((sub_le_sub_left h2 _).trans (hg t i y)).trans (le_abs_self _)) (abs_nonneg _)
   have hi (i : ι) : ∫⁻ y, ENNReal.ofReal
       (max ((⨆ t, h t x) - ⨆ t, h t (update x i y)) 0 ^ 2) ∂P i ≤
@@ -288,8 +289,8 @@ private theorem integrable_and_cgf_ciSup_sum_sq_mulVec_pi_le (h1 : ∀ i, ∀ᵐ
     (fun r _ ↦ le_of_eq (by ring)) fun r hr ↦ ?_
   · refine key.trans_eq ?_
     have h2 : 1 - 4 * B * s ≠ 0 := by linarith
-    rw [add_zero, mul_comm 2, ← div_div, eq_div_iff h2, add_mul, mul_assoc _ (_ / 2),
-      div_right_comm, div_mul_cancel₀ _ h2]
+    rw [add_zero, mul_comm 2, ← div_div, eq_div_iff h2]
+    rw [add_mul, mul_assoc _ (_ / 2), div_right_comm, div_mul_cancel₀ _ h2]
     ring
   · refine (entropy_exp_pi_le_of_sum_lintegral_le (V := fun x ↦ 8 * B * W x)
       measurable_ciSup_sum_sq_mulVec hr.1.le (hWexp r hr.1.le)
@@ -323,8 +324,8 @@ theorem hasSubgammaMGF_ciSup_sum_sq_mulVec_pi (h1 : ∀ i, ∀ᵐ y ∂P i, |y| 
     push_cast [Real.coe_toNNReal _ hm]
     refine (add_le_add_right hle _).trans_eq ?_
     have h2 : 1 - 4 * B * s ≠ 0 := by linarith
-    rw [mul_comm 2, ← div_div, eq_div_iff two_ne_zero, eq_div_iff h2, mul_right_comm, add_mul,
-      div_mul_cancel₀ _ h2]
+    rw [mul_comm 2, ← div_div, eq_div_iff two_ne_zero, eq_div_iff h2]
+    rw [mul_right_comm, add_mul, div_mul_cancel₀ _ h2]
     ring
 
 omit [DecidableEq ι] in

@@ -49,8 +49,8 @@ namespace ProbabilityTheory
 /-- The mean of a function for a two-valued law, as an upper integral. -/
 private theorem lintegral_bernoulliMeasure_natural (a : ℕ) (p : I) (f : ℕ → ℝ≥0∞) :
     ∫⁻ k, f k ∂Ber(a, 0, p) = ENNReal.ofReal p * f a + ENNReal.ofReal (1 - p) * f 0 := by
-  rw [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-    lintegral_dirac, lintegral_dirac, ENNReal.ofReal_eq_coe_nnreal (unitInterval.nonneg p),
+  simp only [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac,
+    ENNReal.ofReal_eq_coe_nnreal (unitInterval.nonneg p),
     ENNReal.ofReal_eq_coe_nnreal (unitInterval.one_sub_nonneg p)]
   rfl
 
@@ -76,8 +76,8 @@ theorem lintegral_poissonScore_sq_bernoulliMeasure {p : I} (hp : p < 1) :
     bernoulliMeasure_real_apply_of_notMem_of_notMem p (measurableSet_singleton _)
       (by simp) (by simp)
   have hs0 : poissonScore Ber((1 : ℕ), 0, p) 0 = (p : ℝ) ^ 2 / (1 - p) := by
-    rw [poissonScore_def, (integral_natCast_bernoulliMeasure 1 p).2, zero_add,
-      bernoulliMeasure_real_apply_singleton_left p one_ne_zero,
+    rw [poissonScore_def, (integral_natCast_bernoulliMeasure 1 p).2, zero_add]
+    rw [bernoulliMeasure_real_apply_singleton_left p one_ne_zero,
       bernoulliMeasure_real_apply_singleton_right p one_ne_zero]
     push_cast
     field_simp
@@ -85,8 +85,8 @@ theorem lintegral_poissonScore_sq_bernoulliMeasure {p : I} (hp : p < 1) :
   have hs1 : poissonScore Ber((1 : ℕ), 0, p) 1 = -p := by
     rw [poissonScore_def, (integral_natCast_bernoulliMeasure 1 p).2, h2]
     simp
-  rw [lintegral_bernoulliMeasure_natural, hs0, hs1,
-    ← ENNReal.ofReal_mul (unitInterval.nonneg p), ← ENNReal.ofReal_mul h1.le,
+  rw [lintegral_bernoulliMeasure_natural, hs0, hs1]
+  rw [← ENNReal.ofReal_mul (unitInterval.nonneg p), ← ENNReal.ofReal_mul h1.le,
     ← ENNReal.ofReal_add (mul_nonneg (unitInterval.nonneg p) (sq_nonneg _))
       (mul_nonneg h1.le (sq_nonneg _))]
   congr 1
@@ -163,13 +163,14 @@ private theorem klDiv_bernoulliMeasure_two {p : I} (hp : (p : ℝ) = 1 / 10) :
     have e0 : (1 - 1 / 10 : ℝ) / exp (-(1 / 5)) = 9 / 10 * exp (1 / 5) := by
       rw [exp_neg, div_inv_eq_mul]
       norm_num
-    rw [integral_bernoulliMeasure, hllr, hllr, bernoulliMeasure_real_apply_singleton_left p
-      two_ne_zero, bernoulliMeasure_real_apply_singleton_right p two_ne_zero, hp, hν2, hν0', e2, e0,
-      log_mul (by norm_num) (exp_pos _).ne', log_mul (by norm_num) (exp_pos _).ne', log_exp]
-    simp only [smul_eq_mul]
+    rw [integral_bernoulliMeasure, hllr, hllr]
+    rw [bernoulliMeasure_real_apply_singleton_left p two_ne_zero,
+      bernoulliMeasure_real_apply_singleton_right p two_ne_zero]
+    simp only [hp, hν2, hν0', e2, e0, smul_eq_mul]
+    rw [log_mul (by norm_num) (exp_pos _).ne', log_mul (by norm_num) (exp_pos _).ne', log_exp]
     ring
-  rw [klDiv_of_ac_of_integrable hac (integrable_bernoulliMeasure _ _ _ _), hkl, probReal_univ,
-    probReal_univ, add_sub_cancel_right]
+  rw [klDiv_of_ac_of_integrable hac (integrable_bernoulliMeasure _ _ _ _), hkl]
+  simp only [probReal_univ, add_sub_cancel_right]
 
 /-- **The condition on the support is needed** in the bound of the relative entropy by the scaled
 Fisher information, which Exercise 6.13 of Boucheron, Lugosi and Massart states for all laws on `ℕ`.
@@ -203,9 +204,11 @@ theorem lintegral_poissonScore_sq_div_lt_klDiv_bernoulliMeasure_two {p : I}
     rw [log_pow] at h5
     push_cast at h5
     linarith
-  rw [hm, lintegral_bernoulliMeasure_natural, hs0, hs2, hp, ← add_mul, ← ENNReal.ofReal_add
-    (by norm_num) (by norm_num), ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_div_of_pos
-    (by norm_num), klDiv_bernoulliMeasure_two hp]
+  rw [hm, lintegral_bernoulliMeasure_natural]
+  simp only [hs0, hs2, hp]
+  rw [← add_mul, ← ENNReal.ofReal_add (by norm_num) (by norm_num),
+    ← ENNReal.ofReal_mul (by norm_num)]
+  rw [← ENNReal.ofReal_div_of_pos (by norm_num), klDiv_bernoulliMeasure_two hp]
   refine (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_
   linarith
 
