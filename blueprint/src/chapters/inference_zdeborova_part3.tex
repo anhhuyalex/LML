@@ -1807,6 +1807,25 @@ is square integrable, and $\operatorname{Var}(\Phi)\le\sum_a\mathbb E\,b_a(x_a)^
 Without the term $a$ the free energy changes by at most $b_a(x_a)$, and it no longer depends on $x_a$. Apply the Efron--Stein inequality with this comparison.
 \end{proof}
 
+\begin{lemma}[Variance over the observations for a fixed signal]\label{lem:inference-zk:glm-block-variance}
+  \lean{MeasureTheory.measurePreserving_sumElim_blocks,
+        Real.abs_log_le_of_mem_Icc,
+        ProbabilityTheory.memLp_two_log_glmPartition_blocks,
+        ProbabilityTheory.variance_log_glmPartition_blocks_le}
+  \leanok
+  \uses{lem:inference-zk:independent-terms-variance,thm:inference-zk:glm-derivative-observations}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~E.1, bounds the fluctuations of the free entropy by other steps. No source found for this grouping by observation}
+Let the density of the channel satisfy $0<m(y)\le f(y,s)\le M(y)$. Call the row $k$ of the matrix, the known and the hidden noise $k$ and the observation $y_k$ the block $k$. Fix the noise of the side channel. If the $K$ blocks are independent, with arbitrary laws, then $\log Z$ is square integrable, and
+\[
+  \operatorname{Var}(\log Z)\le\sum_{k\le K}\mathbb E\bigl(|\log m(y_k)|+|\log M(y_k)|\bigr)^2
+\]
+whenever the right-hand side is finite. The map from the blocks to the usual coordinates preserves the product measures.
+\end{lemma}
+\begin{proof}
+  \leanok
+The partition function is the integral over the hidden variables of an exponential, and the block $k$ enters only through the term $\log f(y_k,u_k)$. This term is at most $|\log m(y_k)|+|\log M(y_k)|$ in absolute value. Apply Lemma~\ref{lem:inference-zk:independent-terms-variance}.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok
