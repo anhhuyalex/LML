@@ -116,12 +116,13 @@ theorem exists_finset_sum_sq_indicator_sub_le [Nonempty ι] [Nonempty T] {A : T 
   · rwa [card_image_of_injOn fun B hB B' hB' h ↦ by rw [← ht B hB, h, ht B' hB']]
   obtain ⟨B, hB, hlt⟩ := hcov _ ⟨A s, Set.mem_range_self s, rfl⟩
   refine ⟨t B, mem_image_of_mem t hB, ?_⟩
-  rw [← ht B hB, measureReal_def, uniformOn_univ, Measure.count_apply_finite _ (Set.toFinite _),
-    ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
+  rw [← ht B hB, measureReal_def, uniformOn_univ, Measure.count_apply_finite _ (Set.toFinite _)]
+    at hlt
+  rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
     div_lt_iff₀' (by positivity)] at hlt
   refine le_trans (le_of_eq ?_) hlt.le
-  rw [Set.Finite.toFinset_eq_toFinset, Set.toFinset_card, Fintype.card_subtype, card_eq_sum_ones,
-    sum_filter, Nat.cast_sum]
+  rw [Set.Finite.toFinset_eq_toFinset, Set.toFinset_card, Fintype.card_subtype]
+  rw [card_eq_sum_ones, sum_filter, Nat.cast_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   by_cases h : z i ∈ A s <;> by_cases h' : z i ∈ A (t B) <;> simp [Set.mem_symmDiff, h, h']
 
