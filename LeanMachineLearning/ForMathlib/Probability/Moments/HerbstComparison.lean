@@ -186,7 +186,7 @@ theorem cgf_le_of_entropy_le_mul_deriv_sub (hX : Integrable X μ) (ht : 0 < t)
     (fun s hs ↦ by simpa using hs.1) fun s hs ↦ by simpa [mgf] using hent s hs
 
 /-- The inequality `exp s - s - 1 ≤ s (exp s - 1) - (exp s - s - 1)` for `s ≥ 0`. -/
-private theorem exp_sub_sub_one_le_mul_exp_sub {s : ℝ} (hs : 0 ≤ s) :
+theorem exp_sub_sub_one_le_mul_exp_sub {s : ℝ} (hs : 0 ≤ s) :
     exp s - s - 1 ≤ s * (exp s - 1) - (exp s - s - 1) := by
   have hd (x : ℝ) : HasDerivAt (fun x ↦ (x - 2) * exp x + x) (1 * exp x + (x - 2) * exp x + 1) x :=
     (((hasDerivAt_id' x).sub_const 2).fun_mul (hasDerivAt_exp x)).fun_add (hasDerivAt_id' x)

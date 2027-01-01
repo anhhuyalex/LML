@@ -327,7 +327,7 @@ theorem integrable_mul_exp_two_and_exp_two {ν : Measure T} [IsProbabilityMeasur
       Integrable (fun t => Real.exp (2 * Sθ t)) ν := by
   have h1 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  exact ⟨h1, integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 h1⟩
+  exact ⟨h1, integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2 h1⟩
 
 end Moments
 

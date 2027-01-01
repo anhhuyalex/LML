@@ -139,7 +139,7 @@ private theorem abs_pressureTerm_fixedPoints_sub_le {θ : T → (Fin (q + 1) →
   have h := abs_integral_integral_log_average_sub_le
     (fun s => hθm.comp measurable_prodMk_right) hθ
     (integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2)
-    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2) h₁ h₂
+    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2 hU2) h₁ h₂
     (c := 4 * |(t : ℝ) - γ|) (by positivity)
     (hc.trans_eq (by rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]))
   rw [← mul_sub, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((q + 1 : ℕ) : ℝ)⁻¹)]

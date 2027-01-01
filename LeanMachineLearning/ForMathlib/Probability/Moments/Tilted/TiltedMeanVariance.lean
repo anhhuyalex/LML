@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The mean of an exponentially tilted law and the variance of a truncation
@@ -52,21 +53,6 @@ namespace ProbabilityTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {Y : Ω → ℝ}
   {c r : ℝ} {g : ℝ → ℝ}
 
-/-- If `Y` and `Y exp (c Y)` are integrable, then so is `exp (c Y)`, which is bounded where
-`|Y| ≤ 1`. -/
-theorem integrable_exp_mul_of_integrable_mul_exp_mul (hY : AEStronglyMeasurable Y P)
-    (hYe : Integrable (fun ω => Y ω * Real.exp (c * Y ω)) P) :
-    Integrable (fun ω => Real.exp (c * Y ω)) P := by
-  refine ((integrable_const (Real.exp |c|)).add hYe.norm).mono'
-    (Real.continuous_exp.comp_aestronglyMeasurable (hY.const_mul c)) (.of_forall fun ω => ?_)
-  rw [Pi.add_apply, Real.norm_of_nonneg (Real.exp_pos _).le, norm_mul,
-    Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-  rcases le_total |Y ω| 1 with h | h
-  · refine le_add_of_le_of_nonneg (Real.exp_le_exp.2 ((le_abs_self _).trans ?_)) (by positivity)
-    rw [abs_mul]
-    exact mul_le_of_le_one_right (abs_nonneg c) h
-  · exact le_add_of_nonneg_of_le (Real.exp_pos _).le (le_mul_of_one_le_left (Real.exp_pos _).le h)
-
 /-- **The change of the mean under an exponential tilt.** If the density is written as
 `exp (c (Y - y₀))`, then `c (E_Q Y - E_P Y)` is the mean for `P` of `w (exp w - 1)`, where
 `w = c (Y - y₀)`. -/
@@ -75,7 +61,7 @@ private theorem exists_mul_integral_tilted_sub_eq (hY : Integrable Y P)
     ∃ y₀ : ℝ, Integrable (fun ω => c * (Y ω - y₀) * (Real.exp (c * (Y ω - y₀)) - 1)) P ∧
       c * (∫ ω, Y ω ∂P.tilted (fun ω => c * Y ω) - ∫ ω, Y ω ∂P) =
         ∫ ω, c * (Y ω - y₀) * (Real.exp (c * (Y ω - y₀)) - 1) ∂P := by
-  have hexp := integrable_exp_mul_of_integrable_mul_exp_mul hY.1 hYe
+  have hexp := integrable_exp_mul_of_integrable_mul_exp hY.aemeasurable c hYe
   have hZ := integral_exp_pos hexp
   set Z := ∫ ω, Real.exp (c * Y ω) ∂P with hZdef
   refine ⟨Real.log Z / c, ?_⟩

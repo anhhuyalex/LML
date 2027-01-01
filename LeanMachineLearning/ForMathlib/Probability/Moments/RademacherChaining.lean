@@ -24,6 +24,8 @@ of its supremum over a countable set of vectors is at most an entropy integral o
   for the Rademacher width of a countable set.
 * `ProbabilityTheory.isSubgaussianVector_labelSign`: a vector of independent uniform signs is a
   sub-Gaussian vector with variance proxy `1`.
+* `ProbabilityTheory.hasSubgaussianMGF_sum_labelSign_mul`: a sum with uniform signs is sub-Gaussian
+  with the sum of the squares as its variance proxy.
 * `ProbabilityTheory.integral_pi_uniformOn_bool`: an expectation over uniform signs is an average.
 
 ## References
@@ -89,6 +91,17 @@ theorem isSubgaussianVector_labelSign : IsSubgaussianVector
   convert h using 1
   refine NNReal.eq ?_
   norm_num
+
+/-- **A signed sum is sub-Gaussian** with the sum of the squares as its variance proxy. -/
+theorem hasSubgaussianMGF_sum_labelSign_mul (a : ι → ℝ) :
+    HasSubgaussianMGF (fun σ : ι → Bool ↦ ∑ i, labelSign (σ i) * a i)
+      (Real.toNNReal (∑ i, a i ^ 2)) (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)) := by
+  have h := (isSubgaussianVector_labelSign (ι := ι)).hasSubgaussianMGF_inner (WithLp.toLp 2 a)
+  simp only [one_mul, PiLp.inner_apply, RCLike.inner_apply, conj_trivial] at h
+  have h0 : 0 ≤ ∑ i, a i ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+  refine h.mono (NNReal.coe_le_coe.1 ?_)
+  rw [Real.coe_toNNReal _ h0]
+  simp [EuclideanSpace.norm_sq_eq]
 
 /-- **Dudley's entropy integral for Rademacher sums**: for a countable set `s` of vectors and
 `v₀ ∈ s`, the average over the signs of `sup_{v ∈ s} ∑ i, σᵢ (v - v₀)ᵢ` is at most

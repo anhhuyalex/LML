@@ -157,7 +157,7 @@ theorem exists_hasDerivAt_dilutedPressure_sub_le {θ : T → (Fin (q + 1) → �
   have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2 hU2
   have hSint : Integrable Sθ ν :=
     integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   set C : ℝ := (((Fintype.card ι - 1).choose q : ℕ) : ℝ) with hC

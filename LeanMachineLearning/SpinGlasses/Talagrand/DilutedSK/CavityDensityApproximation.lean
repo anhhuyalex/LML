@@ -272,7 +272,7 @@ theorem exists_integral_integral_abs_cavityDensity_sub_le (p : ℕ) (hp : 2 ≤ 
   obtain ⟨x₀⟩ : Nonempty X := nonempty_of_isProbabilityMeasure η
   have hS0 (t : T) : 0 ≤ Sθ t := (abs_nonneg _).trans (hθ t fun _ => x₀)
   have hgi : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2
       (integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hUi)
   have hD : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := sub_pos.2 (Nat.cast_lt.2 hkN)
   have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 :=

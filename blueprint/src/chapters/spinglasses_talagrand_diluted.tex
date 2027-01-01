@@ -1251,14 +1251,14 @@ bound (6.23) holds without any measurability or integrability hypothesis.
     MeasureTheory.integral_exp_mul_le_one_add_mul_integral_mul_exp}
   \leanok
 \talsource{Section~6.2, proof of Proposition~6.2.6}
-Let $S\ge0$ be a random variable and $c\in\mathbb R$. If $\mathrm ESe^{cS}<\infty$ then
-$\mathrm Ee^{cS}<\infty$; if moreover $c\ge0$ then $1\le\mathrm Ee^{cS}$; and
+Let $S$ be a random variable and $c\in\mathbb R$. If $\mathrm E|S|e^{cS}<\infty$ then
+$\mathrm Ee^{cS}<\infty$. If $S\ge0$ and $c\ge0$ then $1\le\mathrm Ee^{cS}$; and for $S\ge0$
 $\mathrm Ee^{cS}\le1+c\,\mathrm ESe^{cS}$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-$e^{cS}\le e^{|c|}+Se^{cS}$, and $e^x\le1+xe^x$ for all real $x$.
+$e^{cS}\le e^{|c|}+|S|e^{cS}$, and $e^x\le1+xe^x$ for all real $x$.
 \end{proof}
 
 \begin{lemma}[The induction hypothesis off the rare event]

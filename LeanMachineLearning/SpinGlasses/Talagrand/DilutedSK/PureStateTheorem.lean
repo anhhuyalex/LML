@@ -180,7 +180,7 @@ theorem dilutedBanachPropertyC_succ {E : Type w} [NormedAddCommGroup E] [NormedS
     DilutedBanachPropertyC.{u, v, w} E p θ ν η N γ₀ (4 * p * γ₀) B' := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
-  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 4 hU
   have hV1 := one_le_integral_exp_mul (by norm_num) (ae_of_all _ hS0) hVi
   have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
   have hU0 : 0 ≤ ∫ t, Sθ t * exp (4 * Sθ t) ∂ν :=
@@ -228,7 +228,7 @@ theorem dilutedBanachPropertyC_four_mul_of_sixteen_mul_le_one {E : Type w}
   · exact dilutedBanachPropertyC_of_neg p θ ν η N hγ₀ _ _
   have : Nonempty X := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
-  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 4 hU
   have hVU := integral_exp_mul_le_one_add_mul_integral_mul_exp 4 hVi hU
   set K₀ := max 1 (4 * p * γ₀ * (p * (1 + γ₀) + 1))
   have hp : (0 : ℝ) ≤ p := Nat.cast_nonneg _

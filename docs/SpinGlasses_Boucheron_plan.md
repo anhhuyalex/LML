@@ -120,6 +120,30 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 11.17 | done: `Concentration/SupremumVariance.lean`, added to Theorem 11.10 |
 | Exercise 11.18 | done for centered variables with the constant `20 q`: `Moments/IndependentSum/AbsoluteSupremumMoments.lean` |
 | Exercise 11.20 | done: `Concentration/NormIndependentCoordinates.lean`; the variance of the norm is at most the mean of the largest squared coordinate, for blocks in normed spaces. Kept: bounded real coordinates in the tail bound, because the concentration theorem for convex functions needs them |
+| Exercise 12.1 | done with better constants, also for functions: `Concentration/VapnikChervonenkis.lean`; a step of the hint is false (erratum) |
+| Exercise 12.2 | was in LML: `Moments/SelfNormalizedSum.lean` |
+| Exercises 12.3, 12.4 | done with `√2` in place of `2`: `Concentration/RelativeDeviation.lean`. Kept: values in `[0, 1]`, since rescaling changes the bound |
+| Exercise 12.5 | done without the summand `2 𝔼 Z`, also for general functions and for convex functions of sums in Banach spaces: `Concentration/SubgammaIncrements.lean`. Kept: the increment bound holds everywhere, which gives the integrability; Lipschitz constant 1 (rescale the norm) |
+| Exercises 12.6, 12.7 | done for general functions: `Concentration/SelfBoundingLogLaplace.lean`. Kept: `exp (t g i)` integrable |
+| Exercises 12.8, 12.9 | done for different laws: `Concentration/RefinedBousquet.lean`. Kept: countable families; `0 ≤ v` in Bousquet's inequality, needed if there are no summands |
+| Exercise 12.10 | weaker than Theorem 12.5; the elementary inequality is `exp_sub_sub_one_le_mul_exp_sub` |
+| Exercises 12.11, 12.12 | done as cases of a theorem on suprema of additive functions on a cone: `Concentration/{SublinearSelfBounding,PositiveOperatorSums}.lean`, `Analysis/InnerProductSpace/PositiveOperatorSuprema.lean`. Kept: finite dimension for sums of eigenvalues |
+| Exercise 12.13 | done, two bounds corrected: `Concentration/MaximumExponentialComparison.lean`, `MeasureTheory/Integral/CdfOrderComparison.lean`. The general comparison needs no monotone quantile function. Open: whether the third bound of the book holds if the sub-gamma condition is a bound of the moment generating function |
+| Exercise 12.14 | done with sharper bounds and for all rarely positive variables: `Concentration/RareSubgammaSum.lean`. Kept: `n ≥ 3` for the tail bound, where the factor 2 uses `log n ≥ 1.04` |
+| Exercise 12.15 | was in LML: `Concentration/Bousquet.lean` |
+| Exercise 12.16 | covered by Exercise 15.10: `Concentration/UnboundedSupremumTail.lean` |
+| Exercises 13.5, 13.19, 13.20 | done with better constants, for any square integrable variables: `Moments/EllipsoidSupremum.lean`. Open: the lower bound mentioned in 13.19 |
+| Exercise 13.12 | done: `Combinatorics/SetFamily/CubeEdges.lean`; the bound `V / 2` and the self-bounding property are false (erratum, `Concentration/InclusionGraphDensity.lean`) |
+| Exercise 13.16 | the second-moment bound is in `Concentration/EmpiricalSecondMoment.lean`; the bound of the supremum waits for Exercise 13.15 |
+| Exercise 13.21 | done with the constant 1, for every seminorm: `Analysis/LocallyConvex/AbsConvexHullSupremum.lean` |
+| Exercise 13.26 | done for all centered Gaussian pairs with equal variances, and with better constants: `Gaussian/Moments/DifferenceOfSquares.lean`. Kept: equal variances, needed for the independence of sum and difference |
+| Exercise 13.27 | done for all countable families with an integrable envelope: `Analysis/StarShaping.lean`, `MeasureTheory/Integral/StarShaping.lean`; continuity at 0 is false (erratum). Kept: countable, for the measurability |
+| Exercise 13.28 | was in Tau Ceti for units; for Banach algebras: `Analysis/Matrix/GoldenThompson.lean` |
+| Exercise 13.29 | done: `Analysis/Matrix/GoldenThompson.lean` |
+| Exercise 13.34 | done for continuous sublinear functionals on separable Banach spaces and any number of terms with a finite mean: `Moments/SublinearRandomSum.lean`. Kept: i.i.d.; the monotonicity of the mean divided by the number of terms needs only exchangeability, but no caller |
+| Exercises 13.35, 13.36 | done, 13.35 without its third summand: `Poisson/{CompoundMecke,CompoundSupremumVariance}.lean`. Kept: finite index sets for the maximum (the version for sublinear functionals has none) |
+| Exercise 13.41 | done: `Analysis/AntitoneDivSelf.lean`, `MeasureTheory/Integral/AntitoneDivSelf.lean`; continuity on `(0, ∞)` is proved, not assumed |
+| Exercise 13.42 | done with one more condition; without it the statement is false (erratum) |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
@@ -132,7 +156,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
 | 13.15 for random signs | **done** (2026-12-30): `RandomProjection/{ImageLengthIncrements,MatrixDeviation}.lean`, for independent isotropic sub-Gaussian rows in any inner product space, from the matrix deviation inequality (Vershynin, Section 9.1). One application of chaining replaces 13.12, 13.16 and 13.17 |
-| 13.12, 13.16 and 13.17 as stated, 13.26 | not formalized: steps of the proof of the book that the new proof does not need. 13.26 is the sub-gamma bound for the increments of the square, weaker than the sub-Gaussian bound for the increments of the length |
+| 13.12, 13.16 and 13.17 as stated | not formalized: steps of the proof of the book that the new proof does not need. Exercise 13.26 is done (see its row); it is the sub-gamma bound for the increments of the square, weaker than the sub-Gaussian bound for the increments of the length |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
 | 5.20 (Szarek) | Tau Ceti: `rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one` (`RademacherSum/Sharp.lean`), in every real seminormed space |

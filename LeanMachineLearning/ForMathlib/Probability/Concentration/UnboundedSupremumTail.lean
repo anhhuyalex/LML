@@ -245,15 +245,15 @@ private lemma measureReal_truncation_le (hfm : ∀ t, Measurable (f t)) (hFm : M
     exact iSup_labelSign_mul_eq_iSup_abs (S := fun t => ∑ i, g t (x i))
       ⟨∑ _i : ι, 2 * ρ, forall_mem_range.2 fun t =>
         (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hgb t (x i))⟩
-  have h := measureReal_one_add_mul_integral_add_le_iSup_sum_le (ι := ι) (P := P)
-    (f := fun (p : T × Bool) y => labelSign p.2 * g p.1 y) (b := (2 * ρ).toNNReal) (v := v)
-    (fun p => (hgm p.1).const_mul _) (fun p => by rw [integral_const_mul, hg0, mul_zero])
+  have h := measureReal_one_add_mul_integral_add_le_iSup_sum_le (P := fun _ : ι => P)
+    (f := fun (p : T × Bool) _ y => labelSign p.2 * g p.1 y) (b := (2 * ρ).toNNReal) (v := v)
+    (fun p _ => (hgm p.1).const_mul _) (fun p _ => by rw [integral_const_mul, hg0, mul_zero])
     (Real.toNNReal_pos.2 (by positivity))
-    (.of_forall fun y p => (le_abs_self _).trans
+    (fun _ => .of_forall fun y p => (le_abs_self _).trans
       (by simpa [abs_mul, hρ.le] using hgb p.1 y))
-    (fun p => .of_bound ((hgm p.1).const_mul _).aestronglyMeasurable (2 * ρ)
+    (fun p _ => .of_bound ((hgm p.1).const_mul _).aestronglyMeasurable (2 * ρ)
       (.of_forall fun y => by simpa [abs_mul] using hgb p.1 y))
-    (fun p => ?_) hθ hq0 hq1 ht
+    (fun p _ => ?_) hθ hq0 hq1 ht
   · simpa only [hsup, Real.coe_toNNReal (2 * ρ) (by positivity)] using h
   · have h1 : labelSign p.2 ^ 2 = 1 := by rw [← sq_abs, abs_labelSign, one_pow]
     simp only [mul_pow, h1, one_mul]
