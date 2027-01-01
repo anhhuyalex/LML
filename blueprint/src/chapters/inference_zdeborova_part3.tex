@@ -2574,6 +2574,27 @@ The infimum can be $-\infty$ for $q=\rho$.
 By Lemma~\ref{lem:inference-zk:sup-inf-exchange} it is enough that $\psi$ has a supporting line with a slope in $[0,\rho/2]$ at every $r\ge0$, and that $\alpha\Psi_\rho$ has a supporting line with a nonnegative slope at every $q\in[0,\rho]$. For $\psi$ the slope is half the overlap of the scalar channel.
 \end{proof}
 
+\begin{theorem}[Mixtures of two output channels]\label{thm:inference-zk:output-channel-mixture}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.sumElim,
+        ProbabilityTheory.IsRegularOutputChannel.outputFreeEntropy_sumElim,
+        MeasureTheory.integral_map_inl_add_map_inr,
+        MeasureTheory.integrable_map_inl_add_map_inr_iff,
+        MeasureTheory.sigmaFinite_map_inl_add_map_inr,
+        HasLogBoundedDerivs.const_mul}
+  \leanok
+  \uses{lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:log-bounded-stability}
+No source found for this statement. In Section~5.1 of Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, a fixed number of observations of a second kind is added instead, and the interpolation is extended to two kinds of observations.
+
+Let $f$ and $g$ be regular output channels on the spaces $Y$ and $Y'$, and let $a,b>0$ with $a+b=1$. An observation is made with the channel $f$ with probability $a$ and with the channel $g$ with probability $b$, and it is known which one was used. This is a regular output channel on the disjoint union of $Y$ and $Y'$, and its free entropy for a Gaussian input of variance $c$ is
+\[
+  \Psi_c^{\mathrm{mix}}(q)=a\Psi_c^{f}(q)+b\Psi_c^{g}(q)+a\log a+b\log b,\qquad 0\le q\le c.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of the mixture is $af$ on $Y$ and $bg$ on $Y'$. A positive factor does not change the logarithmic derivatives, and it changes the logarithms of the bounds by a constant. For the free entropy use $au\log(au)=a\,u\log u+a\log a\cdot u$, and that the mean density has total mass one.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok

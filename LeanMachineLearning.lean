@@ -936,6 +936,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DiracIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointFamily
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointUnion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalVariance
@@ -1340,6 +1341,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.LowSNR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannelLogBounded
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannelMixture
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.PriorComparison

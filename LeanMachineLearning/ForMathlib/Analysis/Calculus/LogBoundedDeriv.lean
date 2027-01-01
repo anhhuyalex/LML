@@ -134,6 +134,12 @@ theorem const {c : ℝ} (hc : 0 < c) : HasLogBoundedDerivs (fun _ : F => c) 0 :=
   rw [h, zero_mul]
   exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun v => by simp [fderiv_const_apply]
 
+/-- A positive multiple of a function with logarithmically bounded derivatives has the same
+constant. -/
+theorem const_mul (hh : HasLogBoundedDerivs h C) {c : ℝ} (hc : 0 < c) :
+    HasLogBoundedDerivs (fun u => c * h u) C := by
+  simpa using (const hc).mul hh
+
 /-- A finite product of functions with logarithmically bounded derivatives. With the constant `C`
 replaced by `1 + 2 * C`, the constants are multiplied. -/
 theorem prod {f : ι → F → ℝ} {C : ι → ℝ} (s : Finset ι)
