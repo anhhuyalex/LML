@@ -4705,6 +4705,29 @@ The maximal inequality gives $\mathbb E\max_iZ_i\le\frac1\lambda(\log n+m(e^\lam
 The book states bound~(3) for $m=1$ under the condition $n\ge e^3$, and for balls in boxes with $m=c$ under the condition $\log n>c$. The condition must be $z\ge e$, that is, $\log n\ge m(1+e^2)$. For $n=46$ and $m=1$ we have $n\ge e^3$ and $z=\log(n/e)/e\approx1.04$. The bound is about $0.87$, but the maximum of $46$ Poisson variables with mean $1$ has a mean of at least $1$. For $51$ balls in $50$ boxes, $c=1.02$, $z\approx1.04$, and the bound is about $0.90$, but some box has at least $1.02$ balls. For $z\le1$ the bound has no meaning, because $\log\log z$ is not defined; this is the case for $m=1$ and $e^3\le n\le e^{1+e}$.
 \end{remark}
 
+\begin{theorem}[The cumulant generating function near zero and the Cram\'er transform]\label{thm:boucheron:cgf-right-endpoint}
+  \lean{ProbabilityTheory.hasDerivWithinAt_cgf_zero,
+        ProbabilityTheory.tendsto_deriv_cgf_nhdsGT_zero,
+        ProbabilityTheory.upperBounds_mul_sub_cgf_image_interior,
+        ConvexOn.tendsto_deriv_nhdsGT,
+        ConcaveOn.upperBounds_image_interior,
+        TauCeti.hasDerivWithinAt_mgf_zero,
+        TauCeti.convexOn_cgf,
+        ProbabilityTheory.analyticOnNhd_cgf}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.6, there for a centred variable. Convexity and the derivative of the moment generating function are in Tau~Ceti, analyticity is in Mathlib}
+Let $\psi(\lambda)=\log\mathbb Ee^{\lambda Z}$, and let $S$ be the set of all $\lambda\ge0$ with $\mathbb Ee^{\lambda Z}<\infty$. Suppose that $S$ contains a positive number.
+\begin{enumerate}
+\item $S$ is an interval that contains $0$, and $\psi$ is convex on $S$ and analytic in the interior of $S$.
+\item If $Z$ is integrable, then $\psi$ has the right derivative $\mathbb EZ$ at $0$, and $\psi'(\lambda)\to\mathbb EZ$ for $\lambda\downarrow0$.
+\item For every $t$, $\sup_{\lambda\in S}(\lambda t-\psi(\lambda))$ is also the supremum over the interior of $S$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For a convex function with a right derivative at the left endpoint $a$, the derivative at $x$ lies between the slopes of the chords over $[a,x]$ and over $[x,2x-a]$. Both slopes converge to the right derivative. This gives (2). For (3) let $g$ be concave on a convex set $S$ and at most $c$ on the interior. Let $x\in S$ and let $y$ be an interior point. Then $(1-\theta)x+\theta y$ is an interior point for $0<\theta\le1$, so $(1-\theta)g(x)+\theta g(y)\le c$, and $\theta\downarrow0$ gives $g(x)\le c$.
+\end{proof}
+
 \begin{theorem}[Moments of sub-gamma variables]\label{thm:boucheron:subgamma-moments}
   \lean{TauCeti.HasSubgammaMGF.lintegral_sq_le,
         TauCeti.HasSubgammaMGF.eLpNorm_posPart_le,
@@ -4813,7 +4836,6 @@ For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. 
 
 \begin{remark}[The other exercises of Chapter~2]\label{rem:boucheron:exercises-two}
   \lean{TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt,
-        ProbabilityTheory.analyticOnNhd_cgf,
         ProbabilityTheory.iIndepFun.measureReal_sum_le_sub_le_of_nonneg,
         TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_exp_neg_sq_mul_div_three,
         TauCeti.Probability.HasPoissonLowerMGF.measureReal_le_le_exp_neg_sq_mul_div_two,
@@ -4824,11 +4846,10 @@ For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. 
         Real.sq_div_le_bennettH,
         sq_div_le_one_add_sub_sqrt}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Exercises~2.4, 2.6, 2.8--2.11, 2.14, 2.16 and~2.27; the proofs are in Mathlib, in Tau~Ceti and in this library}
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.4, 2.8--2.11, 2.14, 2.16 and~2.27; the proofs are in Mathlib, in Tau~Ceti and in this library}
 \begin{enumerate}
 \item The Paley--Zygmund inequality (Exercise~2.4), the lower tail for nonnegative variables (2.9), the bounds for the binomial distribution (2.11) are in Tau~Ceti, and the bound $\sum_{j\le D}\binom nj\le(en/D)^D$ (2.14) is in Mathlib. Exercise~2.16, $\operatorname{Var}X\le v$ for a sub-Gaussian variable, is proved in this library.
 \item Exercise~2.8: the first inequality is a part of Theorem~\ref{thm:boucheron:gumbel}. The second one, $(1+u)\log(1+u)-u\ge\frac{u^2}{2(1+u/3)}$, is in Tau~Ceti for $u\ge-1$. The third one, $1+u-\sqrt{1+2u}\ge\frac{u^2}{2(1+u)}$, is proved here for $u\ge-\frac12$: with $r=\sqrt{1+2u}$ it says that $(1+u-r)^2\ge0$.
-\item Exercise~2.6: Mathlib proves that $\log\mathbb Ee^{\lambda Z}$ is analytic in the interior of the interval where it is finite. The statement about the one-sided derivative at $0$ is not formalized.
 \item Exercise~2.10: for Bernoulli variables with $\mathbb ES=np$ the book states $\mathbb P(S\ge np+n\varepsilon)\le e^{-np\varepsilon^2/3}$ and $\mathbb P(S\le np-n\varepsilon)\le e^{-np\varepsilon^2/2}$. These bounds are true, but weaker than Hoeffding's bound $e^{-2n\varepsilon^2}$. The result of Angluin and Valiant has the deviation $np\,\varepsilon$ in place of $n\varepsilon$, for $\varepsilon\le1$. This form is in Tau~Ceti.
 \item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is not formalized.
 \end{enumerate}

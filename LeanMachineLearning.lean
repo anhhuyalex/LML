@@ -179,11 +179,13 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveMaxBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivEndpoint
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.InteriorUpperBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JensenReal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregmanReal

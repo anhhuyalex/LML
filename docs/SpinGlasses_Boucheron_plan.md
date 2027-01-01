@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.2 | done: `Moments/TailMoment.lean`, any real moment of a normed-group valued variable, any exponent of the tail |
 | Exercises 2.4, 2.9, 2.10, 2.11, 2.14 | Tau Ceti and Mathlib. 2.10 is there with the deviation `n p ε`; the printed bound is weaker than Hoeffding's |
 | Exercise 2.5 | done, corrected (`q = 0` must be admitted): `Moments/MomentChernoff.lean`, with a counterexample |
-| Exercise 2.6 | convexity and analyticity in Tau Ceti and Mathlib. Open: the one-sided derivative at `0` |
+| Exercise 2.6 | done for any mean: `Moments/LogMeanExp/CGFQuotient.lean`, from two general lemmas on convex functions (`Convex/DerivEndpoint.lean`, `Convex/InteriorUpperBounds.lean`, the second one in topological vector spaces). The same right derivative weakened the replica limit `t⁻¹ log E Z^t → E log Z`: one positive moment of `Z` and `E |log Z| < ∞` are enough |
 | Exercise 2.7 | done: `Gaussian/TailSupremum.lean` |
 | Exercise 2.8 | first inequality `Real.neg_log_one_sub_le`, second one Tau Ceti `Real.sq_div_le_bennettH`, third one `sq_div_le_one_add_sub_sqrt` |
 | Exercises 2.12, 2.13 | done for independent `[0, 1]`-valued variables: `Concentration/UnitIntervalSumTail.lean`, from new lower bounds for `klBin` |

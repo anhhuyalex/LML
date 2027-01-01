@@ -335,7 +335,8 @@ of the positive part. -/
 private theorem exp_le_add_sq_add_cosh_max (x : ℝ) :
     exp x ≤ 1 + x + x ^ 2 / 2 + 2 * (cosh (max x 0) - 1) := by
   rcases le_total x 0 with hx | hx
-  · rw [max_eq_right hx, cosh_zero, sub_self, mul_zero, add_zero]
+  · rw [max_eq_right hx, cosh_zero, sub_self]
+    rw [mul_zero, add_zero]
     have h := quadratic_le_exp_of_nonneg (neg_nonneg.2 hx)
     have h1 : exp x * exp (-x) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
     nlinarith [exp_pos x, sq_nonneg x, sq_nonneg (x ^ 2)]
@@ -387,8 +388,8 @@ theorem hasSubgammaMGF_of_integral_posPart_pow_two_mul_le [IsProbabilityMeasure 
       (ae_of_all _ fun ω ↦ (norm_of_nonneg (exp_pos _).le).trans_le (hpt ω))
   refine ⟨hexp, (integral_mono hexp hdom hpt).trans ?_⟩
   rw [integral_add hi12 hi3, integral_add hi1 hi2]
-  rw [integral_add (integrable_const 1) (hX1.const_mul t), integral_const_mul, integral_const_mul,
-    integral_const_mul, integral_sub hcosh (integrable_const 1)]
+  rw [integral_add (integrable_const 1) (hX1.const_mul t), integral_const_mul, integral_const_mul]
+  rw [integral_const_mul, integral_sub hcosh (integrable_const 1)]
   simp only [integral_const, probReal_univ, one_smul]
   exact one_sided_exponent_le ht hct (mul_nonpos_of_nonneg_of_nonpos ht h0) hV hle hy1
 
