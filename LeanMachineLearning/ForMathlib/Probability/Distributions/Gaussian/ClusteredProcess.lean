@@ -133,8 +133,8 @@ private lemma sqrt_log_le_expectedSup (hX : IsGaussianProcess X P) (h0 : ∀ t, 
     one_mul] at h
   have hlog : √(Real.log n) ≤ 8 * √(Real.log n / (2 * Real.pi * Real.log 2)) := by
     have h2 := Real.log_pos one_lt_two
-    rw [Real.sqrt_le_left (by positivity), mul_pow, Real.sq_sqrt (by positivity),
-      ← mul_div_assoc, le_div_iff₀ (by positivity)]
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← mul_div_assoc, le_div_iff₀ (by positivity)]
     have hc : 2 * Real.pi * Real.log 2 ≤ 8 ^ 2 := by
       nlinarith [Real.log_two_lt_d9, Real.pi_lt_d2]
     linarith [mul_le_mul_of_nonneg_left hc (Real.log_natCast_nonneg n)]

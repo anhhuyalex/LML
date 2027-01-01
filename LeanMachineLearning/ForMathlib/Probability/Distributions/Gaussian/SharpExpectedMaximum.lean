@@ -86,8 +86,8 @@ theorem integral_iSup_pi_gaussianReal [Nonempty ι] :
   have hd : deriv ((Φ : ℝ → ℝ) ^ (n - 1)) = fun x ↦
       (n - 1) * (Φ x ^ (n - 2) * gaussianPDFReal 0 1 x) := by
     ext x
-    rw [((hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).pow (n - 1)).deriv, Nat.cast_sub hn1,
-      Nat.cast_one, Nat.sub_sub, mul_assoc]
+    rw [((hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).pow (n - 1)).deriv, mul_assoc]
+    rw [Nat.cast_sub hn1, Nat.cast_one, Nat.sub_sub]
   have hpdf := integrable_gaussianPDFReal_zero_one (gaussianReal 0 1)
   have hstein := ((contDiff_cdf_gaussianReal 0 one_ne_zero (n := 1)).pow
     (n - 1)).locallyLipschitz.integral_id_mul_gaussianReal
@@ -113,7 +113,8 @@ theorem integral_iSup_pi_gaussianReal [Nonempty ι] :
     simp only [NNReal.coe_one, mul_one] at h
     simp only [smul_eq_mul]
     linear_combination Φ x ^ (n - 2) * h
-  rw [hd', integral_const_mul, hsq, NNReal.coe_one, one_mul] at hstein
+  rw [hd', integral_const_mul, hsq] at hstein
+  rw [NNReal.coe_one, one_mul] at hstein
   have hcomm : ∫ x, Φ x ^ (n - 1) * x ∂gaussianReal 0 1 =
       ∫ x, x * Φ x ^ (n - 1) ∂gaussianReal 0 1 :=
     integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
@@ -195,8 +196,8 @@ private theorem integral_cdf_gaussianReal_sq_ge :
     have h4 : Integrable (fun x ↦ Φ x ^ 2 + 1 / 4 + l ^ 2 * x ^ 2 - Φ x - 2 * l * (x * Φ x)) ν :=
       h3.sub (hxΦ.const_mul _)
     simp only [hexp]
-    rw [integral_add h4 (hid.const_mul _), integral_sub h3 (hxΦ.const_mul _), integral_sub h2 hΦ,
-      integral_add h1 (hx2.const_mul _), integral_add hΦ2 (integrable_const _), hl0]
+    rw [integral_add h4 (hid.const_mul _), integral_sub h3 (hxΦ.const_mul _), integral_sub h2 hΦ]
+    rw [integral_add h1 (hx2.const_mul _), integral_add hΦ2 (integrable_const _), hl0]
     simp only [integral_const_mul, hcov, hvar, integral_cdf_gaussianReal_zero, ν, Φ,
       integral_const, probReal_univ, one_smul]
     ring
@@ -228,8 +229,8 @@ private theorem integral_sq_sub_pi_gaussianReal {ι : Type*} [Fintype ι] {i j :
   have h0 : ∫ x, (x i - x j) ∂P = 0 := by
     rw [integral_sub ((hL2 i).integrable one_le_two) ((hL2 j).integrable one_le_two), hmean,
       hmean, sub_zero]
-  rw [← variance_of_integral_eq_zero hsub.aemeasurable h0, variance_fun_sub (hL2 i) (hL2 j),
-    hind.covariance_eq_zero (hL2 i) (hL2 j), hvar, hvar]
+  rw [← variance_of_integral_eq_zero hsub.aemeasurable h0, variance_fun_sub (hL2 i) (hL2 j)]
+  rw [hind.covariance_eq_zero (hL2 i) (hL2 j), hvar, hvar]
   norm_num
 
 /-- The maximum of a standard Gaussian vector is integrable. -/
@@ -264,6 +265,14 @@ private theorem integral_sq_sub_pi_gaussianReal_eq_ite {ι : Type*} [Fintype ι]
   · simp [h]
   · exact integral_sq_sub_pi_gaussianReal h
 
+/-- The mean of a linear combination of two functions of different variables. -/
+private theorem integral_mul_fst_add_mul_snd {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
+    {P : Measure E} {Q : Measure F} [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {f : E → ℝ}
+    {g : F → ℝ} (hf : Integrable f P) (hg : Integrable g Q) (c s : ℝ) :
+    ∫ z, (c * f z.1 + s * g z.2) ∂P.prod Q = c * ∫ x, f x ∂P + s * ∫ y, g y ∂Q := by
+  rw [integral_add ((hf.comp_fst Q).const_mul c) ((hg.comp_snd P).const_mul s)]
+  simp only [integral_const_mul, integral_fun_fst, integral_fun_snd, probReal_univ, one_smul]
+
 /-- The increments of `c x_i + s y_k` are at most those of a family of independent variables, if
 `c ^ 2 + s ^ 2 ≤ 1`. -/
 private theorem integral_sq_increment_le {ι κ : Type*} [Fintype ι] [Fintype κ] {c s : ℝ}
@@ -294,13 +303,12 @@ private theorem integral_sq_increment_le {ι κ : Type*} [Fintype ι] [Fintype �
   have h12 : Integrable (fun z : (ι → ℝ) × (κ → ℝ) ↦ c ^ 2 * (z.1 p.1 - z.1 q.1) ^ 2 +
       s ^ 2 * (z.2 p.2 - z.2 q.2) ^ 2) (P.prod Q) := h1.add h2
   simp only [hexp]
-  rw [integral_add h12 h3, integral_add h1 h2, integral_const_mul, integral_const_mul,
-    integral_const_mul, integral_fun_fst (fun x : ι → ℝ ↦ (x p.1 - x q.1) ^ 2),
-    integral_fun_snd (fun y : κ → ℝ ↦ (y p.2 - y q.2) ^ 2),
-    integral_prod_mul (fun x : ι → ℝ ↦ x p.1 - x q.1) (fun y : κ → ℝ ↦ y p.2 - y q.2), hU0,
-    integral_sq_sub_pi_gaussianReal_eq_ite, integral_sq_sub_pi_gaussianReal_eq_ite,
-    integral_sq_sub_pi_gaussianReal_eq_ite]
-  simp only [probReal_univ, one_smul, zero_mul, mul_zero, add_zero, Prod.ext_iff]
+  rw [integral_add h12 h3,
+    integral_mul_fst_add_mul_snd hU.integrable_sq hV.integrable_sq (c ^ 2) (s ^ 2),
+    integral_const_mul,
+    integral_prod_mul (fun x : ι → ℝ ↦ x p.1 - x q.1) (fun y : κ → ℝ ↦ y p.2 - y q.2)]
+  simp only [hU0, P, Q, integral_sq_sub_pi_gaussianReal_eq_ite, zero_mul, mul_zero, add_zero,
+    Prod.ext_iff]
   have := sq_nonneg c
   have := sq_nonneg s
   split_ifs <;> first | linarith | tauto
@@ -310,8 +318,7 @@ private theorem integral_sq_increment_le {ι κ : Type*} [Fintype ι] [Fintype �
 least `c` times the one of `|ι|` variables plus `s` times the one of `|κ|` variables. This is the
 Sudakov–Fernique inequality for the process `c x_i + s y_k`. -/
 theorem mul_integral_iSup_pi_gaussianReal_add_le {ι κ : Type*} [Fintype ι] [Fintype κ] [Nonempty ι]
-    [Nonempty κ]
-    {c s : ℝ} (hc : 0 ≤ c) (hs : 0 ≤ s) (hcs : c ^ 2 + s ^ 2 ≤ 1) :
+    [Nonempty κ] {c s : ℝ} (hc : 0 ≤ c) (hs : 0 ≤ s) (hcs : c ^ 2 + s ^ 2 ≤ 1) :
     c * (∫ x : ι → ℝ, ⨆ i, x i ∂Measure.pi (fun _ ↦ gaussianReal 0 1)) +
         s * (∫ x : κ → ℝ, ⨆ i, x i ∂Measure.pi (fun _ ↦ gaussianReal 0 1)) ≤
       ∫ x : ι × κ → ℝ, ⨆ i, x i ∂Measure.pi (fun _ ↦ gaussianReal 0 1) := by
@@ -332,11 +339,8 @@ theorem mul_integral_iSup_pi_gaussianReal_add_le {ι κ : Type*} [Fintype ι] [F
   have hQi (i : κ) := (memLp_eval_and_integral_eval_pi_gaussianReal i).1
   have hX0 (p : ι × κ) : ∫ z, A p z ∂(P.prod Q) = 0 := by
     simp only [hA]
-    rw [integral_add ((((hPi p.1).integrable one_le_two).comp_fst Q).const_mul c)
-      ((((hQi p.2).integrable one_le_two).comp_snd P).const_mul s), integral_const_mul,
-      integral_const_mul, integral_fun_fst (fun x : ι → ℝ ↦ x p.1),
-      integral_fun_snd (fun x : κ → ℝ ↦ x p.2), hP, hQ]
-    simp
+    rw [integral_mul_fst_add_mul_snd ((hPi p.1).integrable one_le_two)
+      ((hQi p.2).integrable one_le_two), hP, hQ, mul_zero, mul_zero, add_zero]
   have key := hX.integral_sup'_le_of_canonicalDist_le hY hX0 hR (F := Finset.univ)
     Finset.univ_nonempty fun p _ q _ ↦ by
       rw [TauCeti.canonicalDist_def, TauCeti.canonicalDist_def]
@@ -344,11 +348,8 @@ theorem mul_integral_iSup_pi_gaussianReal_add_le {ι κ : Type*} [Fintype ι] [F
       simp only [hA]
       exact integral_sq_increment_le hcs p q
   simp only [Finset.sup'_univ_eq_ciSup, hA, ciSup_mul_add_mul hc hs] at key
-  rw [integral_add (((integrable_iSup_pi_gaussianReal ι).comp_fst Q).const_mul c)
-    (((integrable_iSup_pi_gaussianReal κ).comp_snd P).const_mul s), integral_const_mul,
-    integral_const_mul, integral_fun_fst (fun x : ι → ℝ ↦ ⨆ i, x i),
-    integral_fun_snd (fun x : κ → ℝ ↦ ⨆ i, x i)] at key
-  simpa using key
+  rwa [integral_mul_fst_add_mul_snd (integrable_iSup_pi_gaussianReal ι)
+    (integrable_iSup_pi_gaussianReal κ)] at key
 
 private theorem log_eight_eq : Real.log 8 = 3 * Real.log 2 := by
   norm_num [← Real.log_rpow]
@@ -428,14 +429,16 @@ theorem sq_integral_iSup_pi_gaussianReal_add_sq_le {ι κ : Type*} [Fintype ι] 
   have hr2 := Real.sq_sqrt h0.le
   have h := mul_integral_iSup_pi_gaussianReal_add_le (ι := ι) (κ := κ) (c := a / √(a ^ 2 + b ^ 2))
     (s := b / √(a ^ 2 + b ^ 2)) (by positivity) (by positivity)
-    (by rw [div_pow, div_pow, hr2, ← add_div, div_self h0.ne'])
+    (by
+      simp only [div_pow, hr2]
+      rw [← add_div, div_self h0.ne'])
   refine (Real.sqrt_le_left hab).1 (le_trans (le_of_eq ?_) h)
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hr.ne', ← sq, hr2]
+  simp only [div_mul_eq_mul_div]
+  rw [← add_div, eq_div_iff hr.ne', ← sq, hr2]
   ring
 
 /-- The expected maximum of independent standard Gaussian variables is nondecreasing in their
-number.
--/
+number. -/
 theorem integral_iSup_pi_gaussianReal_mono {ι κ : Type*} [Fintype ι] [Fintype κ] [Nonempty ι]
     [Nonempty κ] (e : ι ↪ κ) :
     ∫ x : ι → ℝ, ⨆ i, x i ∂Measure.pi (fun _ ↦ gaussianReal 0 1) ≤
@@ -551,15 +554,14 @@ theorem sqrt_log_card_div_le_integral_iSup_pi_gaussianReal [Nonempty ι] :
   have h2 := Real.log_pos one_lt_two
   have hpos : 0 < Fintype.card ι := Fintype.card_pos
   rcases lt_or_ge 2 (Fintype.card ι) with h | h
-  · refine le_trans (Real.sqrt_le_sqrt ?_) 
+  · refine le_trans (Real.sqrt_le_sqrt ?_)
       (sqrt_log_card_div_two_le_integral_iSup_pi_gaussianReal h)
     have : 2 ≤ Real.pi * Real.log 2 := by nlinarith [Real.log_two_gt_d9, Real.pi_gt_three]
     gcongr
   · interval_cases hc : Fintype.card ι
     · simpa using integral_iSup_pi_gaussianReal_nonneg ι
-    · rw [integral_iSup_pi_gaussianReal_of_card_eq_two hc, Nat.cast_ofNat, mul_comm, ← div_div,
-        div_self h2.ne', one_div,
-        Real.sqrt_inv]
+    · rw [integral_iSup_pi_gaussianReal_of_card_eq_two hc, Nat.cast_ofNat,
+        div_mul_cancel_right₀ h2.ne', Real.sqrt_inv]
 
 /-- A simpler form of the lower bound for the expected maximum: `1 / √(π log 2)` is larger than
 `2 / 3`. -/
@@ -632,7 +634,8 @@ theorem IsGaussianProcess.mul_sqrt_log_card_div_le_integral_sup' {Ω T : Type*}
     rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
     congr 1
     field_simp
-  rw [hs, Fintype.card_coe, hδ, div_eq_mul_inv (max ε 0), mul_assoc]
-  exact mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+  rw [Fintype.card_coe, hs, ← mul_assoc, ← div_eq_mul_inv]
+  exact mul_le_mul_of_nonneg_right
+    (div_le_div_of_nonneg_right (le_max_left ε 0) (Real.sqrt_nonneg 2)) (Real.sqrt_nonneg _)
 
 end ProbabilityTheory

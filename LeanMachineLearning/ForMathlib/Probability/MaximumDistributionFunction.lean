@@ -78,7 +78,7 @@ theorem cdf_map_iSup_pi [Nonempty ι] (t : ℝ) :
     ext x
     simp only [mem_preimage, mem_Iic, ciSup_le_iff (finite_range x).bddAbove, mem_univ_pi]
   rw [cdf_eq_real, map_measureReal_apply hm measurableSet_Iic, hset, cdf_eq_real]
-  rw [measureReal_def, Measure.pi_pi, Finset.prod_const, ENNReal.toReal_pow, measureReal_def,
+  simp only [measureReal_def, Measure.pi_pi, Finset.prod_const, ENNReal.toReal_pow,
     Finset.card_univ]
 
 /-- **The law of the maximum of a sample**: for `n ≥ 1` independent variables with an atomless law
@@ -112,14 +112,15 @@ theorem map_iSup_pi_eq_withDensity [Nonempty ι] [NullSingletonClass ν] :
     simp only [mem_inter_iff, mem_Iic, mem_Ioc]
     exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, h.1, h.2.trans hF1⟩⟩
   rw [setLIntegral_congr_fun measurableSet_Ioo hq, setLIntegral_congr Ioo_ae_eq_Ioc,
-    lintegral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic, hset,
-    ← ofReal_integral_eq_lintegral_ofReal]
+    lintegral_indicator measurableSet_Iic]
+  rw [Measure.restrict_restrict measurableSet_Iic, hset, ← ofReal_integral_eq_lintegral_ofReal]
   · rw [← intervalIntegral.integral_of_le hF0]
     simp only [intervalIntegral.integral_const_mul, integral_pow]
     congr 1
     have h1 : ((n - 1 : ℕ) : ℝ) + 1 = n := by exact_mod_cast Nat.sub_one_add_one hn
-    rw [h1, Nat.sub_one_add_one hn, zero_pow hn, sub_zero, mul_div_cancel₀]
-    exact_mod_cast hn
+    rw [h1, Nat.sub_one_add_one hn, zero_pow hn, sub_zero]
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    field_simp
   · exact (by fun_prop : Continuous fun u : ℝ ↦ (n : ℝ) * u ^ (n - 1)).integrableOn_Ioc
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
     have := hu.1.le
