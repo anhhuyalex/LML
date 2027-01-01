@@ -18761,3 +18761,9 @@ Nat.sum_choose_sq_mul_centralBinom_recurrence
 ProbabilityTheory.memLp_dotProduct_self_map_mulVec
 ProbabilityTheory.integral_quadForm_map_mulVec
 ProbabilityTheory.integral_sq_quadForm_sub_trace_map_mulVec_le
+Nat.card_words_sum_eq_sumElim
+Nat.card_closedWords_bool
+Nat.card_closedWalks_succ
+Nat.card_closedWalks_one
+Nat.card_closedWalks_two
+Nat.card_closedWalks_three

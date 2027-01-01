@@ -4585,7 +4585,7 @@ Li, Li, Qi and Sun reach $G \bmod 2$ through Bertin's parametrization of the wal
 $\mathbb{Z}^3$ by eta quotients. The planned steps are:
 \begin{enumerate}
   \item the number of closed walks of length $2n$ is $\binom{2n}{n} b_n$ with
-    $b_n = \sum_k \binom{n}{k}^2 \binom{2k}{k}$;
+    $b_n = \sum_k \binom{n}{k}^2 \binom{2k}{k}$ (Theorem~\ref{thm:closed_walk_count}, done);
   \item the recurrence of $b_n$ (Theorem~\ref{thm:domb_recurrence}, done);
   \item the eta quotients of Bertin's identity are modular forms of level $12$, by the eta quotient
     criterion of Tau Ceti;
@@ -4594,6 +4594,26 @@ $\mathbb{Z}^3$ by eta quotients. The planned steps are:
   \item integration and reduction modulo $2$;
   \item the tower of cyclic extensions of $\mathbb{F}_2(x)$ and its pole orders (Appendix~D).
 \end{enumerate}
+
+\begin{theorem}[Closed walks of $\mathbb{Z}$, $\mathbb{Z}^2$ and $\mathbb{Z}^3$]
+  \label{thm:closed_walk_count}
+  \lean{Nat.card_words_sum_eq_sumElim, Nat.card_closedWords_bool, Nat.card_closedWalks_succ,
+    Nat.card_closedWalks_one, Nat.card_closedWalks_two, Nat.card_closedWalks_three}
+  \leanok
+  The numbers of closed walks of length $2n$ of $\mathbb{Z}^2$ and $\mathbb{Z}^3$ are
+  $\binom{2n}{n}^2$ and $\binom{2n}{n} b_n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  For steps $a \in \alpha$ in a group $G$ and $b \in \beta$ in $H$, write $P = \sum_a X^{(f a, 0)}$
+  and $Q = \sum_b X^{(0, g b)}$ in the group algebra of $G \times H$. The number of words of
+  length $m$ on $\alpha \sqcup \beta$ with sum $(x, y)$ is the coefficient of $X^{(x, y)}$ in
+  $(P + Q)^m = \sum_j \binom{m}{j} P^j Q^{m - j}$, hence
+  $N_{\alpha \sqcup \beta}(m, (x, y)) = \sum_j \binom{m}{j} N_\alpha(j, x) N_\beta(m - j, y)$. On
+  $\mathbb{Z}$ a closed walk has as many forward as backward steps. Induction on the dimension and
+  $\binom{2n}{2i} \binom{2i}{i} \binom{2n - 2i}{n - i} = \binom{2n}{n} \binom{n}{i}^2$ give the
+  counts.
+\end{proof}
 
 \begin{theorem}[Recurrence of the cubic lattice walk numbers]
   \label{thm:domb_recurrence}

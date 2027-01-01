@@ -434,6 +434,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.BondSetAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.BoxTranslates
 public import LeanMachineLearning.ForMathlib.Combinatorics.CayleyWalks
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
+public import LeanMachineLearning.ForMathlib.Combinatorics.ClosedWalkCount
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import LeanMachineLearning.ForMathlib.Combinatorics.CompressionInfluence
 public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality

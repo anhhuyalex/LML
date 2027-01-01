@@ -236,3 +236,10 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
 
 | `AntitoneOn.tendsto_of_tendsto_comp` | `ForMathlib/Topology/Order/ParametricRoot.lean` | `f (g i) → f c` gives `g i → c` for a decreasing `f` taking the value `f c` once; linear orders, no continuity. |
 | `AntitoneOn.sum_div_mem_Icc_integral` | `ForMathlib/Analysis/RiemannSumAntitone.lean` | Right Riemann sum on `[0, 1]` of an antitone function, with error `(f 0 - f 1) / n`. |
+
+## Closed walk counts (2027-01-01)
+
+- `Nat.card_words_sum_eq_sumElim` (`ForMathlib/Combinatorics/ClosedWalkCount.lean`): the number of words with a
+  prescribed sum for steps on `α ⊕ β` in `G × H` is the binomial convolution of the two numbers; any additive
+  commutative monoids. Gives the closed walks of `ℤ^2`, `ℤ^3`.
+- `Nat.sum_choose_sq_mul_centralBinom_recurrence`: the Apéry-like recurrence of case C of Zagier's list.
