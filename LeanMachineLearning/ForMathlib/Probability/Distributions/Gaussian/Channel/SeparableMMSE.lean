@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
@@ -15,6 +16,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelEndpoints
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 
 /-!
@@ -30,7 +32,9 @@ in the signal-to-noise ratio.
 
 * `ProbabilityTheory.integral_sq_sub_separablePosterior_le`: the posterior mean is the best
   estimator.
-* `ProbabilityTheory.integral_sq_separableMean_mono`.
+* `ProbabilityTheory.integral_sq_separableMean_mono`: the second moment of a posterior mean
+  increases with the signal strengths.
+* `ProbabilityTheory.integral_sq_sub_separableMean_eq`: the error of the posterior means.
 * `ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt` and
   `ProbabilityTheory.convexOn_separableFreeEntropy_sqrt`.
 
@@ -321,6 +325,17 @@ private theorem exists_forall_add_mul_sin_mem_Ioo {K : Type*} [Finite K] {s s' :
   have h2 := abs_lt.1 (h1.trans_lt (hδs k hk))
   constructor <;> linarith [h2.1, h2.2, hs k hk]
 
+omit [StandardBorelSpace α] [Nonempty α] [Fintype K] [IsProbabilityMeasure ν] in
+/-- Features that are bounded almost everywhere agree almost everywhere with bounded features. -/
+private theorem exists_measurable_abs_le_eq_ae (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hub : ∀ᵐ x ∂ν, ∀ k, |u k x| ≤ B) : ∃ v : K → α → ℝ, (∀ k, Measurable (v k)) ∧
+      (∀ k x, |v k x| ≤ max B 0) ∧ ∀ᵐ x ∂ν, ∀ k, u k x = v k x :=
+  ⟨fun k x => max (-max B 0) (min (max B 0) (u k x)),
+    fun k => measurable_const.max (measurable_const.min (hu k)),
+    fun _ _ => abs_max_neg_min_left_le (le_max_right _ _) _,
+    hub.mono fun _ h k => (TauCeti.max_neg_min_eq_self_of_abs_le
+      ((h k).trans (le_max_left _ _))).symm⟩
+
 /-- **I-MMSE for a separable channel, along a line of signal-to-noise ratios.** At the strengths
 `√(s k + h * s' k) * c k` the derivative in `h` of the free entropy at `h = 0` is
 `∑ k, s' k * c k ^ 2 / 2 * E ⟨u k⟩ ^ 2`. The ratios that move have to be positive. -/
@@ -378,28 +393,56 @@ theorem hasDerivAt_separableFreeEntropy_sqrt_add_mul (hu : ∀ k, Measurable (u 
     · have h1 : √(s k) ≠ 0 := (Real.sqrt_pos.2 (hs k hk)).ne'
       field_simp
 
+/-- **The error of the posterior means of the features**, for features that are bounded almost
+everywhere: it is `E u_k² - E ⟨u_k⟩²`. -/
+theorem integral_sq_sub_separableMean_eq (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hub : ∀ᵐ x ∂ν, ∀ k, |u k x| ≤ B) (a : K → ℝ) (k : K) :
+    ∫ p, (u k p.1 - separableMean ν a u p.1 p.2 k) ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) =
+      (∫ x, u k x ^ 2 ∂ν) - ∫ p, separableMean ν a u p.1 p.2 k ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  obtain ⟨v, hv, hvb, huv⟩ := exists_measurable_abs_le_eq_ae hu hub
+  have h := Measure.quasiMeasurePreserving_fst (ν := Measure.pi fun _ : K => gaussianReal 0 1)
+    |>.ae huv
+  have h1 := h.mono fun p hp => congrArg₂ (fun s t => (s - t) ^ 2) (hp k)
+    (congrFun (separableMean_congr_ae hp huv a p.2) k)
+  have h2 := h.mono fun p hp => congrArg (· ^ 2) (congrFun (separableMean_congr_ae hp huv a p.2) k)
+  rw [integral_congr_ae h1, integral_congr_ae h2, integral_congr_ae (huv.mono fun x hx =>
+    congrArg (· ^ 2) (hx k))]
+  simp only [separableMean_def]
+  exact integral_sq_sub_separablePosterior_eq hv a (hv k) (hvb k)
+
 /-- **I-MMSE for a separable channel**: at strengths `√lam c_k`, the derivative in `lam` of the
-free entropy is `∑_k c_k² E ⟨u_k⟩² / 2`. -/
-theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
-    (hub : ∀ k x, |u k x| ≤ B) (c : K → ℝ) {lam : ℝ} (hlam : 0 < lam) :
+free entropy is `∑_k c_k² E ⟨u_k⟩² / 2`. The features are bounded almost everywhere. -/
+theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hub : ∀ᵐ x ∂ν, ∀ k, |u k x| ≤ B) (c : K → ℝ) {lam : ℝ} (hlam : 0 < lam) :
     HasDerivAt (fun s => separableFreeEntropy ν (fun k => √s * c k) u)
       (∑ k, c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √lam * c k) u p.1 p.2 k ^ 2
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) lam := by
-  have h := hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu hB hub c
+  obtain ⟨v, hv, hvb, huv⟩ := exists_measurable_abs_le_eq_ae hu hub
+  have h := hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hv (le_max_right B 0) hvb c
     (s := fun _ => lam) (s' := fun _ => 1) fun _ _ => hlam
   simp only [mul_one, one_mul] at h
-  refine ((h.comp_of_eq lam ((hasDerivAt_id' lam).sub_const lam)
-    (sub_self lam).symm).congr_deriv (mul_one _)).congr_of_eventuallyEq (.of_forall fun x => ?_)
-  simp only [Function.comp_apply, add_sub_cancel]
+  refine (((h.comp_of_eq lam ((hasDerivAt_id' lam).sub_const lam)
+    (sub_self lam).symm).congr_deriv (mul_one _)).congr_of_eventuallyEq
+      (.of_forall fun x => ?_)).congr_deriv ?_
+  · simp only [Function.comp_apply, add_sub_cancel, separableFreeEntropy_congr_ae huv]
+  · refine Finset.sum_congr rfl fun k _ => congrArg (_ * ·) (integral_congr_ae ?_)
+    refine (Measure.quasiMeasurePreserving_fst.ae huv).mono fun p hp => ?_
+    dsimp only
+    rw [separableMean_congr_ae hp huv]
 
 /-- **The free entropy of a separable channel is convex in the signal-to-noise ratio.** -/
-theorem convexOn_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ} (hB : 0 ≤ B)
-    (hub : ∀ k x, |u k x| ≤ B) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) :
+theorem convexOn_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k)) {B : ℝ}
+    (hub : ∀ᵐ x ∂ν, ∀ k, |u k x| ≤ B) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) :
     ConvexOn ℝ (Ioi 0) fun lam => separableFreeEntropy ν (fun k => √lam * c k) u := by
+  obtain ⟨v, hv, hvb, huv⟩ := exists_measurable_abs_le_eq_ae hu hub
+  simp only [separableFreeEntropy_congr_ae huv]
   refine MonotoneOn.convexOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun _ hlam =>
-    hasDerivAt_separableFreeEntropy_sqrt hu hB hub c hlam) fun x _ y _ hxy => ?_
+    hasDerivAt_separableFreeEntropy_sqrt hv (.of_forall fun x k => hvb k x) c hlam)
+      fun x _ y _ hxy => ?_
   refine Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine integral_sq_separableMean_mono hu (fun j => ?_) (hu k) (hub k)
+  refine integral_sq_separableMean_mono hv (fun j => ?_) (hv k) (hvb k)
   rw [abs_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (hc j))]
   exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hxy) (hc j)
 

@@ -13,12 +13,19 @@ public import Mathlib.Analysis.Convex.Slope
 
 A convex function on an interval `[a, b]` has a supporting line at every interior point. If its
 increments are between `0` and `K * (y - x)`, then there is one at the two end points as well, and
-all slopes can be chosen in `[0, K]`.
+all slopes can be chosen in `[0, K]`. If a supporting line touches the graph at a second point, then
+the slopes at the two points are equal.
+
+## Main results
+
+* `ConvexOn.exists_supporting_slope_mem_Icc`: supporting lines up to the end points.
+* `eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le`: equality in a supporting line.
 -/
 
 @[expose] public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 /-- **Supporting lines with bounded slopes, up to the end points.** If `f` is convex on `[a, b]` and
 `0 ≤ f y - f x ≤ K * (y - x)` for `x ≤ y`, then `f` has a supporting line with a slope in `[0, K]`
@@ -46,3 +53,31 @@ theorem ConvexOn.exists_supporting_slope_mem_Icc {f : ℝ → ℝ} {a b K : ℝ}
       exact hf.slope_mono_adjacent (hmem hz) hy hz.2 h
     rw [le_div_iff₀ (sub_pos.2 h)] at h1
     linarith
+
+/-- **Equality in a supporting line forces equal slopes.** Let `F y ≥ F x + d x * (y - x)` for all
+points `x, y` of a convex set `S`, and let the slope `d` be continuous on `S`. If equality holds for
+two points `x = t` and `y = s`, then `d s = d t`. The function `F` is affine between them. -/
+theorem eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le {F d : ℝ → ℝ} {S : Set ℝ} (hS : Convex ℝ S)
+    (hF : ∀ x ∈ S, ∀ y ∈ S, F x + d x * (y - x) ≤ F y) (hd : ContinuousOn d S) {s t : ℝ}
+    (hs : s ∈ S) (ht : t ∈ S) (h : F t + d t * (s - t) = F s) : d s = d t := by
+  rcases eq_or_ne s t with rfl | hst
+  · rfl
+  have hu {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : s + x * (t - s) ∈ S := by
+    simpa using hS.add_smul_sub_mem hs ht (Ioo_subset_Icc_self hx)
+  have hlim : Tendsto (fun x : ℝ => s + x * (t - s)) (𝓝[>] 0) (𝓝[S] s) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have hc : Continuous fun x : ℝ => s + x * (t - s) := by fun_prop
+      exact (hc.tendsto' 0 s (by simp)).mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsGT one_pos] with x hx using hu hx
+  refine tendsto_nhds_unique ((hd s hs).tendsto.comp hlim) (tendsto_const_nhds.congr' ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with x hx
+  have h1 := hF _ (hu hx) s hs
+  have h2 := hF _ (hu hx) t ht
+  have h3 := hF t ht _ (hu hx)
+  rw [Function.comp_apply]
+  generalize d (s + x * (t - s)) = e at h1 h2
+  have h4 : x * ((e - d t) * (t - s)) ≥ 0 := by linarith
+  have h5 : (1 - x) * ((e - d t) * (t - s)) ≤ 0 := by linarith
+  have h6 : (e - d t) * (t - s) = 0 := le_antisymm
+    (nonpos_of_mul_nonpos_right h5 (sub_pos.2 hx.2)) (nonneg_of_mul_nonneg_right h4 hx.1)
+  exact (sub_eq_zero.1 ((mul_eq_zero.1 h6).resolve_right (sub_ne_zero.2 hst.symm))).symm

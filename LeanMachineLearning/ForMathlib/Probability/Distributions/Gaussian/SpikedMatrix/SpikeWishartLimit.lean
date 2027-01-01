@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
 import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
@@ -73,6 +74,21 @@ theorem spikeWishartRSFreeEntropy_def (μ₁ μ₂ : Measure ℝ) (lam α : ℝ)
 
 variable {μ₁ μ₂ : Measure ℝ} {lam : ℝ}
 
+/-- The free entropy of a scalar channel is continuous in the signal-to-noise ratio. -/
+theorem continuous_scalarChannelFreeEntropy_mul {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (h : Integrable (fun x => x ^ 2) μ) {c X : ℝ} (hc : 0 ≤ c) :
+    Continuous fun q : Icc 0 X => scalarChannelFreeEntropy μ (c * q) :=
+  (continuousOn_scalarChannelFreeEntropy h).comp_continuous (by fun_prop)
+    fun q => mul_nonneg hc q.property.1
+
+/-- The potential of the replica-symmetric formula is bounded below in the inner variable. -/
+theorem bddBelow_spikeWishart_row [IsProbabilityMeasure μ₂] (h₂ : Integrable (fun x => x ^ 2) μ₂)
+    {α X : ℝ} (hlam : 0 ≤ lam) (hα : 0 ≤ α) (q : ℝ) :
+    BddBelow (range fun q₁ : Icc 0 X => scalarChannelFreeEntropy μ₂ (lam * α * q₁) +
+      α * scalarChannelFreeEntropy μ₁ (lam * q) - lam * α * q₁ * q / 2) := by
+  have h := continuous_scalarChannelFreeEntropy_mul (X := X) h₂ (mul_nonneg hlam hα)
+  exact (isCompact_range (by fun_prop)).bddBelow
+
 /-- **The two overlaps play the same role in the replica-symmetric formula** of the spiked Wishart
 model: the supremum can be over either of them, with the infimum over the other one. -/
 theorem spikeWishartRSFreeEntropy_eq_iSup_iInf_swap [IsProbabilityMeasure μ₁]
@@ -84,16 +100,11 @@ theorem spikeWishartRSFreeEntropy_eq_iSup_iInf_swap [IsProbabilityMeasure μ₁]
         (scalarChannelFreeEntropy μ₂ (lam * α * q₁) + α * scalarChannelFreeEntropy μ₁ (lam * q₂) -
           lam * α * q₁ * q₂ / 2) := by
   have hla := mul_nonneg hlam hα
-  have hc {μ : Measure ℝ} [IsProbabilityMeasure μ] (h : Integrable (fun x => x ^ 2) μ) {c X : ℝ}
-      (hc : 0 ≤ c) : Continuous fun q : Icc 0 X => scalarChannelFreeEntropy μ (c * q) :=
-    (continuousOn_scalarChannelFreeEntropy h).comp_continuous (by fun_prop)
-      fun q => mul_nonneg hc q.property.1
-  have c1 := hc (X := ∫ x, x ^ 2 ∂μ₂) h₁ hlam
-  have c2 := hc (X := ∫ x, x ^ 2 ∂μ₁) h₂ hla
+  have c1 := continuous_scalarChannelFreeEntropy_mul (X := ∫ x, x ^ 2 ∂μ₂) h₁ hlam
   rw [spikeWishartRSFreeEntropy_def]
   refine ciSup_ciInf_eq_ciSup_ciInf_of_forall_exists (fun q₂ => ?_) (fun q₁ => ?_) (fun q₂ => ?_)
     fun q₁ => ?_
-  · exact (isCompact_range (by fun_prop)).bddBelow
+  · exact bddBelow_spikeWishart_row h₂ hlam hα _
   · exact (isCompact_range (by fun_prop)).bddBelow
   · have hq := mul_nonneg hlam q₂.property.1
     refine ⟨⟨_, scalarChannelOverlap_nonneg μ₁ (lam * q₂), scalarChannelOverlap_le h₁ hq⟩,
@@ -392,37 +403,44 @@ theorem tendsto_freeEntropy_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : �
       (by simpa using ((hα.sub_const α).abs.const_mul C)))
   simpa using h1.add h2
 
+/-- The second moment of a product of two independent coordinates. -/
+theorem integral_sq_mul_prod_pi {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] (j : ι₁) (k : ι₂) :
+    ∫ x, (x.1 j * x.2 k) ^ 2 ∂(Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂) =
+      (∫ x, x ^ 2 ∂μ₁) * ∫ x, x ^ 2 ∂μ₂ := by
+  simp only [mul_pow]
+  rw [integral_prod_mul (fun x : ι₁ → ℝ => x j ^ 2) fun x : ι₂ → ℝ => x k ^ 2,
+    integral_comp_eval (μ := fun _ : ι₁ => μ₁) (f := fun x => x ^ 2) (by fun_prop),
+    integral_comp_eval (μ := fun _ : ι₂ => μ₂) (f := fun x => x ^ 2) (by fun_prop)]
+
+omit [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] in
+/-- The products of two coordinates are bounded, for priors with bounded support. -/
+theorem ae_abs_mul_le_prod_pi {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
+    (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R) (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) :
+    ∀ᵐ x ∂(Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂),
+      ∀ p : ι₁ × ι₂, |x.1 p.1 * x.2 p.2| ≤ R * R := by
+  have h₁ := (Measure.quasiMeasurePreserving_fst (ν := Measure.pi fun _ : ι₂ => μ₂)).ae
+    (Measure.ae_pi_of_ae (ι := ι₁) fun _ => hμ₁)
+  have h₂ := (Measure.quasiMeasurePreserving_snd (μ := Measure.pi fun _ : ι₁ => μ₁)).ae
+    (Measure.ae_pi_of_ae (ι := ι₂) fun _ => hμ₂)
+  exact (h₁.and h₂).mono fun x hx p => abs_mul_le_mul_of_abs_le (hx.1 p.1) (hx.2 p.2)
+
 /-- The second moment of one entry of the rank-one signal. -/
 private theorem integral_sq_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     (p : ι₁ × ι₂) : ∫ x, spikeWishartSignal 1 x p ^ 2
       ∂(Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂) =
         (∫ x, x ^ 2 ∂μ₁) * (∫ x, x ^ 2 ∂μ₂) / Fintype.card ι₂ := by
-  have h (x : (ι₁ → ℝ) × (ι₂ → ℝ)) : spikeWishartSignal 1 x p ^ 2 =
-      x.1 p.1 ^ 2 * x.2 p.2 ^ 2 * (1 / Fintype.card ι₂) := by
-    rw [spikeWishartSignal_def, mul_pow, mul_pow, sq_sqrt (by positivity)]
-    ring
-  simp only [h]
-  rw [integral_mul_const,
-    integral_prod_mul (fun x : ι₁ → ℝ => x p.1 ^ 2) fun x : ι₂ → ℝ => x p.2 ^ 2,
-    integral_comp_eval (μ := fun _ : ι₁ => μ₁) (f := fun x => x ^ 2) (by fun_prop),
-    integral_comp_eval (μ := fun _ : ι₂ => μ₂) (f := fun x => x ^ 2) (by fun_prop),
-    mul_one_div]
+  simp only [spikeWishartSignal_def, mul_assoc, mul_pow (√_)]
+  rw [integral_const_mul, integral_sq_mul_prod_pi, sq_sqrt (by positivity), one_div_mul_eq_div]
 
 /-- The rank-one signal of bounded priors has second moments. -/
 private theorem memLp_two_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R) (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (p : ι₁ × ι₂) :
     MemLp (fun x => spikeWishartSignal 1 x p) 2
       ((Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂)) := by
-  have h₁ := (Measure.quasiMeasurePreserving_fst (ν := Measure.pi fun _ : ι₂ => μ₂)).ae
-    (Measure.ae_pi_of_ae (ι := ι₁) fun _ => hμ₁)
-  have h₂ := (Measure.quasiMeasurePreserving_snd (μ := Measure.pi fun _ : ι₁ => μ₁)).ae
-    (Measure.ae_pi_of_ae (ι := ι₂) fun _ => hμ₂)
   refine .of_bound (by simp only [spikeWishartSignal_def]; fun_prop)
-    (√(1 / Fintype.card ι₂) * R * R) ((h₁.and h₂).mono fun x hx => ?_)
-  have hR : 0 ≤ R := (abs_nonneg _).trans (hx.1 p.1)
-  rw [spikeWishartSignal_def, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-  exact mul_le_mul (mul_le_mul_of_nonneg_left (hx.1 _) (sqrt_nonneg _)) (hx.2 _) (abs_nonneg _)
-    (by positivity)
+    (√(1 / Fintype.card ι₂) * (R * R)) ((ae_abs_mul_le_prod_pi hμ₁ hμ₂).mono fun x hx => ?_)
+  rw [spikeWishartSignal_def, mul_assoc, norm_mul, norm_of_nonneg (sqrt_nonneg _)]
+  exact mul_le_mul_of_nonneg_left (hx p) (sqrt_nonneg _)
 
 /-- **The limit of the mutual information of the spiked Wishart model.** The mutual information
 between the rank-one signal and the observation, per `|ι₂ i|`, tends to
