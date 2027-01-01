@@ -2477,8 +2477,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   \[
     \beta_c(d) \le \int_{(0,1]^d} \frac{d\theta}{\lambda(\theta)} .
   \]
-  For $d = 3$ the right side is half of Watson's integral, about $0.2527$; the numerical value is not
-  formalized. The upper bound is the infrared bound of Fr\"ohlich, Simon and Spencer, and the lower one
+  For $d = 3$ the right side is half of Watson's integral, about $0.2527$
+  (Theorem~\ref{thm:ising_critical_bounds_cubic}). The upper bound is the infrared bound of Fr\"ohlich, Simon and Spencer, and the lower one
   the flux criterion of Simon for the single site.
 \end{theorem}
 \begin{proof}\leanok
@@ -2494,6 +2494,55 @@ $\sigma \in \{-1, 1\}^\iota$.
   replace $1/\lambda$ by $1/\max(\lambda, 4\delta^2)$; the momenta with $\lambda < 4\delta^2$ contribute
   $O(\delta^{d-2})$. The truncated sum is a Riemann sum of a continuous function. Let $n \to \infty$ and
   then $\delta \to 0$.
+\end{proof}
+
+\begin{theorem}[Fisher's non-backtracking bound]
+  \label{thm:ising_fisher}
+  \lean{MeasureTheory.integral_count_tilted_add_mul_sign_mul,
+    SimpleGraph.integral_spin_mul_spin_le_sum_tanh_isingEnergy,
+    SimpleGraph.integral_spin_mul_spin_le_pow_of_degree_le,
+    TauCeti.existsUnique_isIsingGibbs_of_mul_tanh_lt_one,
+    TauCeti.le_isingCriticalBeta_of_mul_tanh_le_one, TauCeti.artanh_inv_le_isingCriticalBeta}
+  \leanok
+  In a finite graph with couplings $0 \le J_e$, $\tanh J_e \le t$ and degrees at most $k + 1$, two
+  sites at distance larger than $n$ satisfy
+  $\langle \sigma_a \sigma_z \rangle \le (k+1)\, t\, (k t)^n$. Hence on $\mathbb{Z}^d$ the Gibbs measure
+  is unique if $(2d-1)\tanh\beta < 1$, and $\beta_c(d) \ge \operatorname{artanh} (1/(2d-1))$ for
+  $d \ge 2$. (M.~E.~Fisher 1967.) This improves the bound $(2d)\tanh\beta < 1$.
+\end{theorem}
+\begin{proof}\leanok
+  Remove the bonds $b$ at $a$ one at a time. One step gives
+  $\langle \sigma_a \sigma_z \rangle \le \tanh J_{ab}\, \langle \sigma_b \sigma_z \rangle' +
+  \langle \sigma_a \sigma_z \rangle''$, where both averages on the right are taken with fewer bonds.
+  So $\langle \sigma_a \sigma_z \rangle \le \sum_b \tanh J_{ab} \sup \langle \sigma_b \sigma_z \rangle$,
+  the supremum over the couplings without the bonds at $a$. Iterate; after the first step every site
+  has one bond fewer.
+\end{proof}
+
+\begin{theorem}[Bounds for the critical point of the cubic lattice]
+  \label{thm:ising_critical_bounds_cubic}
+  \lean{integral_exp_two_pi_I_sum, integral_sum_exp_pow, Real.integral_exp_neg_mul_one_sub_cos_le,
+    Real.integral_sum_cos_div_pow_le, Real.integral_two_mul_sum_cos_pow,
+    Real.lintegral_inv_eigenvalue_le_tsum, Real.lintegral_inv_eigenvalue_three_le,
+    TauCeti.log_three_halves_div_two_le_isingCriticalBeta, TauCeti.isingCriticalBeta_three_le,
+    TauCeti.isingCriticalBeta_three_mem_Icc}
+  \leanok
+  \uses{thm:ising_critical_bounds, thm:ising_fisher}
+  \[ 0.2027 < \tfrac12 \log \tfrac32 \le \beta_c(3) \le 0.2528 . \]
+  The value found numerically is about $0.2217$. The upper bound is within $10^{-4}$ of what the
+  infrared bound can give, which is half of Watson's integral (G.~N.~Watson 1939).
+\end{theorem}
+\begin{proof}\leanok
+  The lower bound is Fisher's bound. For the upper bound put $c(\theta) = \tfrac13 \sum_i
+  \cos 2\pi\theta_i$, so that $\lambda = 6 (1 - c)$. The odd moments of $c$ vanish, hence
+  \[ \int \frac{d\theta}{\lambda} \le \frac16 \sum_{m \ge 0} p_{2m}, \qquad p_{2m} = \int c^{2m}, \]
+  and $36^m p_{2m}$ is the number $\binom{2m}{m} \sum_k \binom{m}{k}^2 \binom{2k}{k}$ of closed walks.
+
+  The terms $m < 200$ are computed exactly with the recurrence for the sum over $k$, rounded up, and
+  checked by the Lean kernel. For $m \ge 200$, the inequality between the geometric and the arithmetic
+  mean gives $p_{2m} \le 2 g(m/3)^3$, where $g(t) = \int_0^1 e^{-2t(1 - \cos 2\pi x)}\, dx$, and a
+  Gaussian comparison gives $g(t) \le (1 + \tfrac1{10 t}) / \sqrt{4 \pi t}$ for $t \ge 64$. The sum of
+  $m^{-3/2}$ telescopes.
 \end{proof}
 
 \begin{theorem}[Trifurcation points; Burton--Keane]
