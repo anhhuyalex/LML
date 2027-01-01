@@ -59,6 +59,27 @@ theorem outputFreeEntropy_def (ν : Measure Y) (f : Y → ℝ → ℝ) (c q : �
     outputFreeEntropy ν f c q = ∫ y, splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal) ∂ν := (rfl)
 
+/-- **The free entropy of the output channel for standard Gaussian variables.** The known part of
+the input is `c * v`, and the hidden part is `σ * w`. -/
+theorem outputFreeEntropy_add_sq {f : Y → ℝ → ℝ} (hfm : ∀ y, Measurable (f y)) (c σ : ℝ) :
+    outputFreeEntropy ν f (c ^ 2 + σ ^ 2) (c ^ 2) =
+      ∫ y, ∫ v, (∫ w, f y (c * v + σ * w) ∂gaussianReal 0 1) *
+        log (∫ w, f y (c * v + σ * w) ∂gaussianReal 0 1) ∂gaussianReal 0 1 ∂ν := by
+  have h (a : ℝ) : gaussianReal 0 (a ^ 2).toNNReal = (gaussianReal 0 1).map (a * ·) := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    congr 1
+    exact Real.toNNReal_of_nonneg (sq_nonneg a)
+  rw [outputFreeEntropy_def, add_sub_cancel_left, h, h]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  have h2 (v : ℝ) : ∫ w, f y (v + w) ∂(gaussianReal 0 1).map (σ * ·) =
+      ∫ w, f y (v + σ * w) ∂gaussianReal 0 1 :=
+    integral_map (by fun_prop) ((hfm y).comp (measurable_const_add v)).aestronglyMeasurable
+  have h3 : Measurable fun v => ∫ w, f y (v + σ * w) ∂gaussianReal 0 1 :=
+    (StronglyMeasurable.integral_prod_right' (f := fun p : ℝ × ℝ => f y (p.1 + σ * p.2))
+      ((hfm y).comp (by fun_prop)).stronglyMeasurable).measurable
+  simp only [splitIntegral_def, h2]
+  exact integral_map (by fun_prop) (h3.mul h3.log).aestronglyMeasurable
+
 private theorem gaussianReal_zero_conv (s t : ℝ≥0) :
     gaussianReal 0 s ∗ gaussianReal 0 t = gaussianReal 0 (s + t) := by
   rw [gaussianReal_conv_gaussianReal, add_zero]

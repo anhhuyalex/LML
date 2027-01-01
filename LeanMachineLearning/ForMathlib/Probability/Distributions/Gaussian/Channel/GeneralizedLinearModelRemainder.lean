@@ -28,7 +28,9 @@ integrable function.
 
 * `ProbabilityTheory.sq_integral_mul_sum_score_mul_le`: the bound of the covariance.
 * `ProbabilityTheory.sq_integral_mul_integral_fderiv_fderiv_glm_le`: the bound for the remainder in
-  the derivative of the free entropy.
+  the derivative of the free entropy, for any weight of the hidden variables.
+* `ProbabilityTheory.integrable_and_integral_sq_sub_inv_card_mul_sum`: the second moment of the
+  weight `ρ - |x| ^ 2 / n` in the adaptive interpolation.
 * `ProbabilityTheory.glmJointLaw`: the joint law of the model, a probability measure by
   `ProbabilityTheory.isProbabilityMeasure_glmJointLaw`.
 * `ProbabilityTheory.sq_integral_log_glmPartition_add_one_mul_le`: the bound with the variance of
@@ -189,7 +191,7 @@ theorem integrable_and_integral_mul_exp_glmStatistic_snd {F : (ι → ℝ) × (�
 
 /-- The mean square of the deviation of `|x| ^ 2 / n` from its mean, for a signal `x` with
 independent coordinates. -/
-private theorem integrable_and_integral_sq_sub_inv_card_mul_sum [Nonempty ι]
+theorem integrable_and_integral_sq_sub_inv_card_mul_sum [Nonempty ι]
     (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
     Integrable (fun ξ : (ι → ℝ) × (κ → ℝ) =>
       (∫ x, x ^ 2 ∂μ - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ξ.1 i ^ 2) ^ 2) 𝒫 ∧
@@ -214,22 +216,23 @@ private theorem integrable_and_integral_sq_sub_inv_card_mul_sum [Nonempty ι]
 
 /-- **The remainder in the derivative of the free entropy.** The first factor of the integrand is a
 square integrable function `L` of the Gaussian parameters and the observations, for example
-`log Z + 1`. The second one is the mean of `(ρ - |x| ^ 2 / n) * ∑ k, ∂ₖ² h` over the hidden
-variables, where `ρ` is the second moment of `μ`. Then the square of the integral of the product is
-at most `(|κ| / n) * ∫ (1 + C) ^ 2 * M * Var (x ^ 2)` times the variance of `L` under the joint law
-of the hidden variables and the observations. -/
-theorem sq_integral_mul_integral_fderiv_fderiv_glm_le [DecidableEq κ] [Nonempty ι]
-    (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f))
+`log Z + 1`. The second one is the mean of `a * ∑ k, ∂ₖ² h` over the hidden variables, where the
+weight `a` is a square integrable function of the hidden variables. Then the square of the integral
+of the product is at most `|κ| * ∫ (1 + C) ^ 2 * M * ∫ a ^ 2` times the variance of `L` under the
+joint law of the hidden variables and the observations. -/
+theorem sq_integral_mul_integral_fderiv_fderiv_glm_le [DecidableEq κ]
+    (hfm : Measurable (Function.uncurry f))
     (H : ∀ y, HasLogBoundedDerivs (f y) (C y)) (hM : ∀ y s, f y s ≤ M y)
     (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (hi : Integrable (fun y => (1 + C y) ^ 2 * M y) ν)
+    {a : (ι → ℝ) × (κ → ℝ) → ℝ} (ham : Measurable a) (ha : Integrable (fun ξ => a ξ ^ 2) 𝒫)
     (φ c d σ : ℝ) {L : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → (κ → Y) → ℝ}
     (hL : MemLp (fun z => L z.1.1 z.2) 2 (glmJointLaw ν f μ φ c d σ)) :
-    (∫ y : κ → Y, ∫ g, L g y * (∫ ξ, (∫ x, x ^ 2 ∂μ - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ξ.1 i ^ 2) *
+    (∫ y : κ → Y, ∫ g, L g y * (∫ ξ, a ξ *
         ∑ k, fderiv ℝ (fderiv ℝ (glmProductLikelihood f y))
           (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ g)) (Pi.single k 1, 0) (Pi.single k 1, 0)
           ∂𝒫) ∂γ ∂Measure.pi fun _ => ν) ^ 2 ≤
       (Fintype.card κ * ∫ y, (1 + C y) ^ 2 * M y ∂ν) *
-        ((Fintype.card ι : ℝ)⁻¹ * Var[fun x => x ^ 2; μ]) *
+        (∫ ξ, a ξ ^ 2 ∂𝒫) *
         Var[fun z => L z.1.1 z.2; glmJointLaw ν f μ φ c d σ] := by
   have hc : Continuous fun δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ)) =>
       glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1) := by
@@ -238,16 +241,14 @@ theorem sq_integral_mul_integral_fderiv_fderiv_glm_le [DecidableEq κ] [Nonempty
   have he := integrable_and_integral_mul_exp_glmStatistic_snd (κ := κ) (ι := ι) (μ := μ)
     (integrable_const 1) φ c d σ
   simp only [one_mul] at he
-  have ha := integrable_and_integral_sq_sub_inv_card_mul_sum (κ := κ) (ι := ι) hB
-  have hae := integrable_and_integral_mul_exp_glmStatistic_snd ha.1 φ c d σ
-  rw [ha.2] at hae
-  have ham : Measurable fun δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ)) =>
-      ∫ x, x ^ 2 ∂μ - (Fintype.card ι : ℝ)⁻¹ * ∑ i, δ.2.1 i ^ 2 := by fun_prop
+  have hae := integrable_and_integral_mul_exp_glmStatistic_snd ha φ c d σ
   simp only [glmJointLaw_def, glmProductLikelihood_def, mul_comm (∏ _, _) (exp _)] at hL ⊢
+  have ham' : Measurable fun δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ)) => a δ.2 :=
+    ham.comp measurable_snd
   have hI := integrable_mul_sum_score_mul hfm H hM h1 hi hc.snd.rexp.measurable
-    (fun _ => (exp_pos _).le) he.1 ham hae.1 hc.fst.measurable hL
+    (fun _ => (exp_pos _).le) he.1 (a := fun δ => a δ.2) ham' hae.1 hc.fst.measurable hL
   have key := sq_integral_mul_sum_score_mul_le hfm H hM h1 hi hc.snd.rexp.measurable
-    (fun _ => (exp_pos _).le) he.1 ham hae.1 hc.fst.measurable hL
+    (fun _ => (exp_pos _).le) he.1 (a := fun δ => a δ.2) ham' hae.1 hc.fst.measurable hL
   rw [hae.2, integral_prod_symm _ hI] at key
   refine (congrArg (· ^ 2) (integral_congr_ae ?_)).trans_le key
   filter_upwards [hI.prod_left_ae] with y hy
@@ -289,27 +290,28 @@ theorem isProbabilityMeasure_glmJointLaw (hfm : Measurable (Function.uncurry f))
 /-- **The remainder is controlled by the variance of the logarithm of the partition function.** This
 is `sq_integral_mul_integral_fderiv_fderiv_glm_le` for `log Z + 1`, which is the factor in the
 derivative of the free entropy. The constant `1` does not change the variance. -/
-theorem sq_integral_log_glmPartition_add_one_mul_le [DecidableEq κ] [Nonempty ι]
-    (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f))
+theorem sq_integral_log_glmPartition_add_one_mul_le [DecidableEq κ]
+    (hfm : Measurable (Function.uncurry f))
     (H : ∀ y, HasLogBoundedDerivs (f y) (C y)) (hM : ∀ y s, f y s ≤ M y)
     (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (hi : Integrable (fun y => (1 + C y) ^ 2 * M y) ν)
+    {a : (ι → ℝ) × (κ → ℝ) → ℝ} (ham : Measurable a) (ha : Integrable (fun ξ => a ξ ^ 2) 𝒫)
     (φ c d σ : ℝ)
     (hL : MemLp (fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c d σ z.1.1))) 2
         (glmJointLaw ν f μ φ c d σ)) :
     (∫ y : κ → Y, ∫ g, (log (glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g)) + 1) *
-        (∫ ξ, (∫ x, x ^ 2 ∂μ - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ξ.1 i ^ 2) *
+        (∫ ξ, a ξ *
           ∑ k, fderiv ℝ (fderiv ℝ (glmProductLikelihood f y))
             (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ g)) (Pi.single k 1, 0) (Pi.single k 1, 0)
             ∂𝒫) ∂γ ∂Measure.pi fun _ => ν) ^ 2 ≤
       (Fintype.card κ * ∫ y, (1 + C y) ^ 2 * M y ∂ν) *
-        ((Fintype.card ι : ℝ)⁻¹ * Var[fun x => x ^ 2; μ]) *
+        (∫ ξ, a ξ ^ 2 ∂𝒫) *
         Var[fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
           log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c d σ z.1.1));
           glmJointLaw ν f μ φ c d σ] := by
   have := isProbabilityMeasure_glmJointLaw (κ := κ) (ι := ι) (μ := μ) hfm
     (fun y s => ((H y).pos s).le) h1 φ c d σ
-  have key := sq_integral_mul_integral_fderiv_fderiv_glm_le hB hfm H hM h1 hi φ c d σ
+  have key := sq_integral_mul_integral_fderiv_fderiv_glm_le hfm H hM h1 hi ham ha φ c d σ
     (L := fun g y => log (glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g)) + 1)
     (hL.add (memLp_const 1))
   rwa [variance_add_const hL.aestronglyMeasurable] at key
