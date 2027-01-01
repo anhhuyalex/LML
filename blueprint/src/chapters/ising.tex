@@ -2247,7 +2247,7 @@ $\sigma \in \{-1, 1\}^\iota$.
     TauCeti.integral_sq_sum_spin_le_split,
     sum_piFinset_Icc_inv_sum_sq_le,
     sum_inv_le_of_injOn_momenta,
-    TauCeti.integral_sq_sum_spin_torus_le}
+    TauCeti.integral_sq_sum_spin_torus_le, TauCeti.exists_lowMomenta}
   \leanok
   Let $d \ge 3$, $\beta > 0$, $\delta > 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. For every $A \subset G$,
   \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
@@ -2296,6 +2296,36 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_torus_decay, thm:ising_torus_comparison}
   Below $\beta_c$ sharpness bounds the zero momentum of a torus by $O(1/|G|)$. Let the torus grow, then
   let $\beta$ increase to $\beta_c$ in the finite volume $\Lambda$.
+\end{proof}
+
+\begin{theorem}[Explicit bounds for the critical point of $\mathbb{Z}^d$]
+  \label{thm:ising_critical_bounds}
+  \lean{tendsto_sum_fin_div_pow_integral, TauCeti.one_le_add_sum_inv_eigenvalue,
+    TauCeti.inv_two_mul_le_isingCriticalBeta, TauCeti.isingCriticalBeta_le_lintegral}
+  \leanok
+  \uses{thm:ising_critical_decay}
+  In every dimension $\beta_c(d) \ge 1/(2d)$. For $d \ge 3$, with
+  $\lambda(\theta) = \sum_{i=1}^d (2 - 2\cos 2\pi\theta_i)$,
+  \[
+    \beta_c(d) \le \int_{(0,1]^d} \frac{d\theta}{\lambda(\theta)} .
+  \]
+  For $d = 3$ the right side is half of Watson's integral, about $0.2527$; the numerical value is not
+  formalized. The upper bound is the infrared bound of Fr\"ohlich, Simon and Spencer, and the lower one
+  the flux criterion of Simon for the single site.
+\end{theorem}
+\begin{proof}\leanok
+  Lower bound: the flux of $\{0\}$ is $2 d \beta$, and a flux below $1$ gives a unique Gibbs measure.
+
+  Upper bound: let $\beta < \beta_c$. On the torus of side $2n$ with $N = (2n)^d$ sites, $\sigma_0^2 = 1$
+  and the infrared bound give
+  \[
+    1 \le \frac{\mathbb{E}\, M^2}{N^2} + \frac{1}{N \beta} \sum_{k \ne 0} \frac{1}{\lambda(k / 2n)},
+    \qquad M = \sum_x \sigma_x .
+  \]
+  By sharpness $\mathbb{E}\, M^2 \le C N$, so the first term vanishes as $n \to \infty$. In the sum,
+  replace $1/\lambda$ by $1/\max(\lambda, 4\delta^2)$; the momenta with $\lambda < 4\delta^2$ contribute
+  $O(\delta^{d-2})$. The truncated sum is a Riemann sum of a continuous function. Let $n \to \infty$ and
+  then $\delta \to 0$.
 \end{proof}
 
 \begin{theorem}[Trifurcation points; Burton--Keane]

@@ -487,7 +487,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     nearest-neighbour coupling (the uniqueness criterion is stated for it); exponential decay is for the
     free boundary condition.
   - [ ] Not done: exponential decay for the plus and infinite-volume states; finiteness of the susceptibility
-    below `β_c`; continuity of the magnetization at `β_c` in `d = 3`.
+    below `β_c`. (Continuity of the magnetization at `β_c` in `d = 3` is done: `IsingContinuity.lean`.)
   - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
@@ -1033,6 +1033,15 @@ in its own generality, in steps.
     `IsingContinuity.lean`); make it a public lemma of `IsingEnergy.lean` for any field `h ≥ 0`.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
+
+## Critical point of `ℤ^d` (1 January 2027)
+
+- [x] `1/(2d) ≤ β_c(d)` and, for `d ≥ 3`, `β_c(d) ≤ ∫ dθ/λ(θ)` (`IsingCriticalBounds.lean`, roadmap step 55).
+- [ ] Certify the value of the integral for `d = 3`: `∫ dθ/λ = ∫₀^∞ (e^{-2t} I₀(2t))³ dt ≈ 0.2527`.
+- [ ] Lower bound `artanh(1/(2d))`: needs the flux with `tanh β` (Duminil-Copin–Tassion); ours uses `β`.
+- [ ] Integrability of `1/λ` for `d ≥ 3`. The bound is stated with a lower integral, so it is not needed.
+- [ ] `tendsto_sum_fin_div_pow_integral` takes the right endpoints of the cells; tagged points need
+  uniform continuity. No caller.
 
 ## Checklist against `Atlas_3D_Ising_reuse_plan.md` (29 December)
 

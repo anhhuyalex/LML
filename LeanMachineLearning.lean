@@ -77,6 +77,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
 public import LeanMachineLearning.ForMathlib.Analysis.BertrandSeries
+public import LeanMachineLearning.ForMathlib.Analysis.BoxIntegral.RiemannSumCube
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
@@ -1916,6 +1917,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingClusterSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingContinuity
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBounds
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
