@@ -152,7 +152,8 @@ theorem hasSubgammaMGF_iSup_sum_of_abs_le {g : T → ι → β → ℝ} (hgm : �
       (ciSup_le fun t ↦ (le_abs_self _).trans (hx t)) _), fun s hs hs1 ↦ ?_⟩
   have h1 := tendsto_mgf_iSup_fin_succ_sub_integral (fun n ↦ hF (e n))
     ((integrable_const (Fintype.card ι : ℝ)).mono' (hF (e 0)).aestronglyMeasurable
-      (hC.mono fun x hx ↦ hx _)) (hC.mono fun x hx n ↦ (le_abs_self _).trans (hx (e n))) hs
+      (hC.mono fun x hx ↦ hx _)) (hC.mono fun x hx n ↦ (le_abs_self _).trans (hx (e n)))
+    fun h ↦ absurd h hs.not_gt
   simp only [hZ] at h1
   exact le_of_tendsto' h1 fun k ↦ (hfin k).mgf_le hs hs1
 

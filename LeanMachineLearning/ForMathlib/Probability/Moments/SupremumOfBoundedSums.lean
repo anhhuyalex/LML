@@ -8,8 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.IntegrableExpMul
+import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -17,11 +19,13 @@ import TauCeti.MeasureTheory.Constructions.Pi
 
 Let `Z` be the supremum over a countable set of parameters `t` of the sums `∑ i, f t i (x i)`, where
 the `x i` are independent and the functions `f t i` are at most `b i`. Then the exponential moments
-of `Z` are finite for nonnegative exponents. If one of the functions is integrable, then so is `Z`.
+of `Z` are finite for nonnegative exponents, and for all exponents if the functions are bounded in
+absolute value. If one of the functions is integrable, then so is `Z`.
 
 ## Main results
 
-* `ProbabilityTheory.integrable_exp_mul_iSup_sum`: exponential moments.
+* `ProbabilityTheory.integrable_exp_mul_iSup_sum`,
+  `ProbabilityTheory.integrable_exp_mul_iSup_sum_of_abs_le`: exponential moments.
 * `ProbabilityTheory.integrable_iSup_sum_mul_exp`: integrability of `Z exp (s Z)` for `s > 0`.
 * `ProbabilityTheory.integrable_and_integral_iSup_sum_nonneg`: integrability and the sign of the
   mean.
@@ -47,6 +51,17 @@ theorem integrable_exp_mul_iSup_sum (hfm : ∀ t i, Measurable (f t i))
   exact integrable_exp_mul_of_le r (∑ j ∈ u, b j) hr hm.aemeasurable
     ((Measure.ae_pi_of_ae hle).mono fun x hx ↦
       ciSup_le fun t ↦ Finset.sum_le_sum fun j _ ↦ hx j t)
+
+/-- If the absolute values of the functions are bounded, then `exp (r Z)` is integrable for every
+`r`, for the supremum `Z` of the sums over a set `u` of coordinates. -/
+theorem integrable_exp_mul_iSup_sum_of_abs_le (hfm : ∀ t i, Measurable (f t i))
+    (hle : ∀ i, ∀ᵐ x ∂P i, ∀ t, |f t i x| ≤ b i) (u : Finset ι) (r : ℝ) :
+    Integrable (fun x : ∀ i, β i ↦ exp (r * ⨆ t, ∑ j ∈ u, f t j (x j))) (Measure.pi P) := by
+  have hm : Measurable fun x : ∀ i, β i ↦ ⨆ t, ∑ j ∈ u, f t j (x j) :=
+    .iSup fun t ↦ by have := hfm t; fun_prop
+  refine integrable_exp_mul_of_mem_Icc (a := -∑ j ∈ u, b j) (b := ∑ j ∈ u, b j) hm.aemeasurable
+    ((Measure.ae_pi_of_ae hle).mono fun x hx ↦ abs_le.1 (abs_iSup_le fun t ↦ ?_))
+  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hx j t)
 
 /-- If the functions are bounded above, then `Z exp (s Z)` is integrable for `s > 0`, for the
 supremum `Z` of the sums. The functions need not be integrable. -/

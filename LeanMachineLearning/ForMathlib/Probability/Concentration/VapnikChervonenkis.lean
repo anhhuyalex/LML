@@ -10,7 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Statistics.Learning.Risk.Basic
-import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
+import LeanMachineLearning.ForMathlib.Combinatorics.VCDimTraces
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralExpMarkov
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralISupRange

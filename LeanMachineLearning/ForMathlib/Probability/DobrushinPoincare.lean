@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
@@ -61,10 +62,6 @@ namespace ProbabilityTheory
 variable {ι : Type*} [DecidableEq ι] {S : ι → Type*} [∀ i, MeasurableSpace (S i)]
   {κ : ∀ i, Kernel (∀ j, S j) (S i)}
 
-private lemma abs_integral_le_of_abs_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    [IsProbabilityMeasure ν] {h : α → ℝ} {c : ℝ} (hc : ∀ x, |h x| ≤ c) : |∫ x, h x ∂ν| ≤ c := by
-  simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := h) (.of_forall hc)
-
 /-- The mean of `f` after the coordinate `i` has been drawn again from `κ i`. -/
 private noncomputable def resample (κ : ∀ i, Kernel (∀ j, S j) (S i)) (i : ι)
     (f : (∀ j, S j) → ℝ) (x : ∀ j, S j) : ℝ :=
@@ -89,7 +86,7 @@ private lemma measurable_resample (hf : Measurable f) (i : ι) : Measurable (res
 
 private lemma abs_resample_le (hB : ∀ x, |f x| ≤ B) (i : ι) (x : ∀ j, S j) :
     |resample κ i f x| ≤ B :=
-  abs_integral_le_of_abs_le fun _ => hB _
+  abs_integral_le_of_forall_abs_le _ fun _ => hB _
 
 private lemma measurable_resampleSum [Fintype ι] (hf : Measurable f) :
     Measurable (resampleSum κ f) :=
@@ -198,7 +195,7 @@ private lemma abs_resample_update_sub_le
   have h1 : |∫ t, f (update (update x j s) i t) ∂κ i (update x j s) -
       ∫ t, f (update x i t) ∂κ i (update x j s)| ≤ d j := by
     rw [← integral_sub (hint _ _) (hint _ _)]
-    refine abs_integral_le_of_abs_le fun t => ?_
+    refine abs_integral_le_of_forall_abs_le _ fun t => ?_
     rw [update_comm hij.symm]
     exact hd j _ s
   have hosc (t t' : S i) : |f (update x i t) - f (update x i t')| ≤ d i := by
@@ -327,7 +324,7 @@ private lemma abs_iterate_resampleSum_le (hκ : ∀ i x s, κ i (update x i s) =
       integral_iterate_resampleSum_eq_zero hμ hg hA h0]
     simp
   rw [hmean]
-  exact abs_integral_le_of_abs_le hosc
+  exact abs_integral_le_of_forall_abs_le _ hosc
 
 end Iterate
 
@@ -374,7 +371,7 @@ private lemma integral_mul_resampleSum_le [Nonempty ι]
     rwa [h2, ← two_mul, mul_comm] at h
   · refine (le_abs_self _).trans ?_
     rw [mul_assoc]
-    exact abs_integral_le_of_abs_le (abs_mul_le hB (hdecay m))
+    exact abs_integral_le_of_forall_abs_le _ (abs_mul_le hB (hdecay m))
 
 /-- The inequality for bounded functions. -/
 private lemma one_sub_mul_variance_le_of_abs_le (hκ : ∀ i x s, κ i (update x i s) = κ i x)

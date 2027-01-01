@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
@@ -107,10 +108,6 @@ private lemma iSup_swapCoords_sub_le [Nonempty T] {p : (ι → Z) × (ι → Z)}
 
 variable [MeasurableSpace Z] (μ : ι → Measure Z) [∀ i, IsProbabilityMeasure (μ i)]
 
-private lemma integrable_sum_envelope (hF : ∀ i, Integrable (F i) (μ i)) :
-    Integrable (fun z : ι → Z => ∑ i, F i (z i)) (Measure.pi μ) :=
-  integrable_finsetSum _ fun i _ => integrable_comp_eval (hF i)
-
 variable [Countable T]
 
 /-- The supremum of the signed sums of a class with integrable envelopes is integrable. -/
@@ -119,7 +116,7 @@ theorem integrable_iSup_sum_labelSign_mul (hfm : ∀ t i, Measurable (f t i))
     (σ : ι → Bool) :
     Integrable (fun z : ι → Z => ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) (Measure.pi μ) :=
   integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
-    (integrable_sum_envelope μ hF)
+    (integrable_sum_comp_eval hF)
     ((Measure.ae_pi_of_ae hf).mono fun _ hz t => abs_sum_labelSign_mul_le hz σ t)
 
 /-- The supremum of the differences between two independent samples is integrable. -/
@@ -129,7 +126,7 @@ private lemma integrable_iSup_ghost (hfm : ∀ t i, Measurable (f t i))
       ((Measure.pi μ).prod (Measure.pi μ)) := by
   have h := Measure.ae_pi_of_ae hf
   refine integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
-    (((integrable_sum_envelope μ hF).comp_fst _).add ((integrable_sum_envelope μ hF).comp_snd _)) ?_
+    (((integrable_sum_comp_eval hF).comp_fst _).add ((integrable_sum_comp_eval hF).comp_snd _)) ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
     Measure.quasiMeasurePreserving_snd.ae h] with p h1 h2 t
   exact abs_sum_sub_le h1 h2 t
@@ -197,7 +194,7 @@ private lemma iSup_sum_sub_integral_le_integral_ghost (hfm : ∀ t i, Measurable
   have hsup : Integrable (fun w : ι → Z => ⨆ t, ∑ i, (f t i (z i) - f t i (w i)))
       (Measure.pi μ) :=
     integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
-      ((integrable_const _).add (integrable_sum_envelope μ hF))
+      ((integrable_const _).add (integrable_sum_comp_eval hF))
       (h.mono fun _ hw t => abs_sum_sub_le hz hw t)
   refine ciSup_le fun t => ?_
   have hsub (i : ι) : Integrable (fun w : ι → Z => f t i (z i) - f t i (w i)) (Measure.pi μ) :=
@@ -231,7 +228,7 @@ private lemma integral_comp_iSup_sum_sub_integral_le_ghost (hfm : ∀ t i, Measu
       (Measure.pi μ) := by
     refine integrable_iSup_of_abs_le
       (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
-      ((integrable_sum_envelope μ hF).add (integrable_const (∑ i, ∫ x, F i x ∂μ i))) ?_
+      ((integrable_sum_comp_eval hF).add (integrable_const (∑ i, ∫ x, F i x ∂μ i))) ?_
     filter_upwards [h] with z hz t
     rw [Pi.add_apply, ← Finset.sum_add_distrib]
     exact Finset.univ.abs_sum_le_sum_of_abs_le fun i _ => (abs_sub _ _).trans
@@ -243,7 +240,7 @@ private lemma integral_comp_iSup_sum_sub_integral_le_ghost (hfm : ∀ t i, Measu
     have hsup : Integrable (fun w : ι → Z => ⨆ t, ∑ i, (f t i (z i) - f t i (w i)))
         (Measure.pi μ) :=
       integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
-        ((integrable_const _).add (integrable_sum_envelope μ hF))
+        ((integrable_const _).add (integrable_sum_comp_eval hF))
         (h.mono fun _ hw t => abs_sum_sub_le hz hw t)
     exact (hΦm (iSup_sum_sub_integral_le_integral_ghost μ hfm hF hf hz)).trans
       (hΦc.map_integral_le hΦ.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)

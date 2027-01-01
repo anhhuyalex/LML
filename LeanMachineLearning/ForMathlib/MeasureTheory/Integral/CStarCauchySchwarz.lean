@@ -13,6 +13,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Module.Star
+import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 
 /-!
 # The Cauchy–Schwarz inequality for integrals in a C⋆-algebra
@@ -30,6 +31,7 @@ the counting measure on a finite set, this is a bound for `∑ i, g (a i) ^ 2`.
 * `CStarAlgebra.norm_integral_smul_sq_le`: the Cauchy–Schwarz inequality.
 * `CStarAlgebra.integral_sq_apply_le`: the second moment of a functional.
 * `CStarAlgebra.sum_sq_apply_le`: the same for finite sums.
+* `CStarAlgebra.sum_integral_sq_apply_le`: the same for finitely many random elements.
 -/
 
 public section
@@ -122,5 +124,39 @@ theorem sum_sq_apply_le {ι : Type*} [Fintype ι] {g : StrongDual ℝ A} (hg : �
     ∑ i, g (a i) ^ 2 ≤ ‖∑ i, star (a i) * a i‖ := by
   let _ : MeasurableSpace ι := ⊤
   simpa using integral_sq_apply_le (μ := Measure.count) hg (X := a) .of_discrete
+
+/-- The integral over the disjoint union of finitely many measure spaces is the sum of the
+integrals. -/
+private lemma integrable_and_integral_sum_map_sigmaMk {ι : Type*} [Fintype ι] {β : ι → Type*}
+    [∀ i, MeasurableSpace (β i)] {P : ∀ i, Measure (β i)} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : (Σ i, β i) → E} (hf : ∀ i, Integrable (fun x ↦ f ⟨i, x⟩) (P i)) :
+    Integrable f (∑ i, (P i).map (Sigma.mk i)) ∧
+      ∫ p, f p ∂(∑ i, (P i).map (Sigma.mk i)) = ∑ i, ∫ x, f ⟨i, x⟩ ∂P i := by
+  have he (i : ι) := TauCeti.measurableEmbedding_sigmaMk (X := β) i
+  have h (i : ι) : Integrable f ((P i).map (Sigma.mk i)) := (he i).integrable_map_iff.2 (hf i)
+  refine ⟨integrable_finsetSum_measure.2 fun i _ ↦ h i, ?_⟩
+  rw [integral_finsetSum_measure fun i _ ↦ h i]
+  exact Finset.sum_congr rfl fun i _ ↦ (he i).integral_map f
+
+/-- For a continuous real linear functional `g` of norm at most `1` on a unital C⋆-algebra and
+finitely many square integrable random elements `X i`, which may be defined on different spaces,
+`∑ i, 𝔼 g(X i)² ≤ ‖∑ i, 𝔼 (X i)⋆ X i‖`. -/
+theorem sum_integral_sq_apply_le {ι : Type*} [Fintype ι] {β : ι → Type*}
+    [∀ i, MeasurableSpace (β i)] {P : ∀ i, Measure (β i)} {g : StrongDual ℝ A} (hg : ‖g‖ ≤ 1)
+    {X : ∀ i, β i → A} (hX : ∀ i, MemLp (X i) 2 (P i)) :
+    ∑ i, ∫ x, g (X i x) ^ 2 ∂P i ≤ ‖∑ i, ∫ x, star (X i x) * X i x ∂P i‖ := by
+  -- all elements are defined on the disjoint union of the spaces
+  set ν : Measure (Σ i, β i) := ∑ i, (P i).map (Sigma.mk i) with hν
+  have he (i : ι) : MeasurableEmbedding (Sigma.mk i : β i → Σ i, β i) :=
+    TauCeti.measurableEmbedding_sigmaMk i
+  have hm : AEStronglyMeasurable (fun p : Σ i, β i ↦ X p.1 p.2) ν := by
+    rw [hν, ← Measure.sum_fintype, aestronglyMeasurable_sum_measure_iff]
+    exact fun i ↦ (he i).aestronglyMeasurable_map_iff.2 (hX i).aestronglyMeasurable
+  have hL : MemLp (fun p : Σ i, β i ↦ X p.1 p.2) 2 ν :=
+    (memLp_two_iff_integrable_sq_norm hm).2
+      (integrable_and_integral_sum_map_sigmaMk fun i ↦ (hX i).integrable_norm_pow two_ne_zero).1
+  have h := integral_sq_apply_le hg hL
+  rwa [(integrable_and_integral_sum_map_sigmaMk fun i ↦ (g.comp_memLp' (hX i)).integrable_sq).2,
+    (integrable_and_integral_sum_map_sigmaMk fun i ↦ (hX i).star.integrable_mul (hX i)).2] at h
 
 end CStarAlgebra

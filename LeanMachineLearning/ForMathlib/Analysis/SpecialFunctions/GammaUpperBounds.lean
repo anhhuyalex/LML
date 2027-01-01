@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.NumberTheory.ZetaValues
@@ -106,10 +107,8 @@ theorem log_Gamma_one_sub_le {l : ℝ} (hl : 0 ≤ l) (hl1 : l < 1) :
     push_cast
     field_simp
   have hz : ∑ j ∈ Finset.range (n + 1), 1 / ((j + 1 : ℕ) : ℝ) ^ 2 ≤ π ^ 2 / 6 := by
-    have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-    simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, div_zero, sub_zero] at h
-    exact sum_le_hasSum _ (fun j _ ↦ by positivity) h
+    simpa using sum_le_hasSum (Finset.range (n + 1)) (fun j _ ↦ by positivity)
+      hasSum_inv_add_one_sq
   have hs := Finset.sum_le_sum fun j (_ : j ∈ Finset.range (n + 1)) ↦ hterm j
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
     at hs

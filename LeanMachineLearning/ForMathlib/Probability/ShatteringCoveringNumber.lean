@@ -171,9 +171,9 @@ theorem vcDimSet_ne_top_tfae_canonicalCoveringNumber (hC : ∀ A ∈ C, Measurab
   tfae_have 1 → 2 := fun h ε hε => by
     obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 h
     have hε' : 0 < min ε 2 := lt_min hε two_pos
-    refine ⟨⌊exp ((2 + 2) * d * log (2 * √(1 + 2 / 2) / min ε 2))⌋₊, fun μ hμ => ?_⟩
+    refine ⟨⌊exp (2 * d * log (2 * exp 1 / min ε 2))⌋₊, fun μ hμ => ?_⟩
     obtain ⟨G, hGC, hcard, hG⟩ := exists_finset_cover_of_vcDimSet_le (μ := μ)
-      (fun A hA => (hC A hA).nullMeasurableSet) hd.ge hε' (min_le_right _ _) two_pos
+      (fun A hA => (hC A hA).nullMeasurableSet) hd.ge hε' (min_le_right _ _)
     refine (canonicalCoveringNumber_le_card (C := G.subtype (· ∈ C)) fun A => ?_).trans ?_
     · obtain ⟨B, hB, hlt⟩ := hG A A.property
       refine ⟨⟨B, hGC hB⟩, mem_subtype.2 hB, ?_⟩

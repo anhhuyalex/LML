@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Moments.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
 /-!
 # Exponential perturbations of probability measures
@@ -366,17 +367,6 @@ theorem hasDerivWithinAt_integral_deform_zero [IsProbabilityMeasure μ]
 
 /-! ## Quadratic remainders -/
 
--- For `t ≥ 0` the exponential satisfies the quadratic upper bound
--- `exp (-t) ≤ 1 - t + t ^ 2 / 2`.  Multiply the quadratic lower bound
--- `exp t ≥ 1 + t + t ^ 2 / 2` (`Real.quadratic_le_exp_of_nonneg`) by the nonnegative factor
--- `1 - t + t ^ 2 / 2`; the algebraic inequality
--- `(1 - t + t²/2) * (1 + t + t²/2) ≥ 1` then yields `1 ≤ (1 - t + t²/2) * exp t`, and inverting
--- through `Real.exp_neg` (`inv_le_iff_one_le_mul₀`) gives the claim.
-private lemma exp_neg_le_one_sub_add {t : ℝ} (ht : 0 ≤ t) :
-    Real.exp (-t) ≤ 1 - t + t ^ 2 / 2 := by
-  rw [Real.exp_neg, inv_le_iff_one_le_mul₀ (Real.exp_pos t)]
-  nlinarith [sq_nonneg (t - 1), sq_nonneg (t ^ 2 / 2), Real.quadratic_le_exp_of_nonneg ht]
-
 /-- Scalar Taylor bound for the exponential remainder on the nonnegative half-line.
 
 Informal proof: Taylor's theorem with integral remainder gives
@@ -389,7 +379,7 @@ response theorem. -/
 private lemma abs_exp_neg_sub_one_add_le {t : ℝ} (ht : 0 ≤ t) :
     |Real.exp (-t) - 1 + t| ≤ t ^ 2 / 2 := by
   rw [abs_of_nonneg (by linarith [Real.one_sub_le_exp_neg t])]
-  linarith [exp_neg_le_one_sub_add ht]
+  linarith [Real.exp_le_one_add_add_sq_div_two_of_nonpos (neg_nonpos.2 ht), neg_sq t]
 
 -- For `ε ≥ 0` and `v ≥ 0`, the quadratic Taylor remainder of `exp` at `t = ε * v` is bounded
 -- by `(ε²/2) * v²`.  This is `abs_exp_neg_sub_one_add_le` with `t = ε * v`, multiplied out;
