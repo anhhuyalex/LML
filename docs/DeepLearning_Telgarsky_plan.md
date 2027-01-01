@@ -1,0 +1,56 @@
+# Plan: M. Telgarsky, *Deep learning theory lecture notes* (2021)
+
+Source text: `docs/DeepLearning_Telgarsky_source_text.md` (line numbers below refer to it).
+Status words: **done** (Lean and blueprint), **link** (the result exists in LML, Mathlib or Tau Ceti;
+the blueprint gets a short description with the equation of the source and a link), **open**.
+
+## Statements
+
+| Section | Statement | Status | Where, or what is missing |
+| --- | --- | --- | --- |
+| 2 | approximation by networks | done | `approximation.tex` |
+| 3 | Barron, Maurey | done | `barron.tex` |
+| 4 | NTK, Theorem 4.1, §4.3 | done | `ntk*.tex`; Theorem 4.1 on 2027-01-01 |
+| 5 | Theorems 5.1–5.4, Lemmas 5.1–5.5 | done | `depth.tex` |
+| 7 | Theorems 7.1–7.8, Lemmas 7.2, 7.3 | done | `optimization.tex`; Lemma 7.1 (l. 2025) to be checked |
+| 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | open | for a model `f : E → F` between Hilbert spaces |
+| 9 | Lemma 9.2 (l. 2774) | open | any normed space and real degree, with Tau Ceti's Clarke differential |
+| 9 | Lemma 9.3 (l. 2803) | open | flows on a product; homogeneity in each of two layers |
+| 9 | Lemma 9.4 (l. 2864) | open | convex loss with `(ℓ')² ≤ ℓ`-type bound, any Hilbert space |
+| 10 | Propositions 10.1, 10.2, Lemma 10.1, Theorem 10.1, 10.2, Lemma 10.2, Theorem 10.3 | open | misprints, see below |
+| 12 | Theorems 12.1–12.3, Corollary 12.1 | link | Mathlib, `concentration.tex`, `probability_boucheron.tex` |
+| 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | link | Tau Ceti `Statistics/Learning/Rademacher`, `Risk`; LML `RademacherGeneralization.lean` |
+| 14 | Lemma 14.1 | partly link | convex hull and union rules for the complexity to be written |
+| 14 | Theorem 14.1 (l. 3706) | open | layer peeling in the `(1, ∞)` norm |
+| 14 | Lemma 14.2, Theorem 14.2 (l. 3802) | open | exponential contraction; Tau Ceti has the convex comparison to be checked |
+| 14 | Lemma 14.3 | link | Khintchine and bounded differences |
+| 15 | Theorems 15.1, 15.2 | open / link | one-scale bound to be written; Dudley's bound exists with another constant |
+| 16 | Theorem 16.1 | link | `LipschitzEntropy.lean` gives a better bound, without the dimension in a logarithm |
+| 16 | Lemmas 16.1, 16.2, Theorem 16.2 | open | Maurey's lemma is in LML |
+| 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon) | link | Tau Ceti `VCDimSet.lean`; Mathlib `radon_partition` |
+| 17 | Theorem 17.1, Lemma 17.1, Theorem 17.2 | open / link | |
+| 17 | Theorem 17.3 (threshold networks) | open | partition of the weights, layer by layer |
+| 17 | Theorem 17.5 (Warren) | open | quoted without proof in the source; not in Mathlib or Tau Ceti |
+| 17 | Theorem 17.4 (ReLU networks) | open | depends on 17.5 |
+
+Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
+
+## Suspected errors of the source (each needs a counterexample before it becomes an erratum)
+
+- Proposition 10.1 (l. 2942): the proof writes `ℓ(-m_i)` where `ℓ(m_i)` is meant.
+- Lemma 10.1 (l. 3000): the proof gives `1 + ln(2 t n γ²)²`, the statement has no square.
+- Theorem 10.1: `γ(w_t) ≥ …` needs `t` so large that the denominator is positive.
+- Theorem 10.2: "logistic loss" although the proof uses the exponential loss; the same condition on `t`.
+- Theorem 10.3: `w_0 = 0` is harmless only because the margin is considered from `t_0` on.
+- Theorem 14.1: the class must contain `0`, and for `d = 1` the bound would be `0`.
+- Theorem 17.1: `ln Sh ≤ VC · ln(n + 1)`.
+
+## Review answers
+
+**Universality of the ReLU NTK (commit e05937494).** Q1: no equivalent in Mathlib, Tau Ceti or LML; Octo
+and text searches on 2027-01-01 for the series, the sum over `Option`, the domination lemma and the
+universality criterion were negative. Q2: the criterion holds for every compact space, every real inner
+product space of features and every index type of powers; the domination lemma holds over `RCLike`.
+Kept: the function `1` must come from a bias vector; without it, infinitely many even and infinitely many
+odd powers are needed on a sphere, which no result here uses. Q3: general parts are in `ForMathlib`.
+Q4: each proof is at most 45 lines. Q5: `NTK.isUniversal` uses all of them.
