@@ -215,6 +215,7 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `TauCeti.isingCriticalBeta_le_lintegral`, `TauCeti.inv_two_mul_le_isingCriticalBeta` | `ForMathlib/Probability/LatticeFieldTheory/IsingCriticalBounds.lean` | Explicit bounds for `TauCeti.isingCriticalBeta`: the infrared upper bound and `1/(2d)` from below. |
 | `StrictMonoOn.exists_continuous_rightInverse_Icc` | `ForMathlib/Topology/StrictMonoInverse.lean` | A continuous strictly increasing function on a segment has a globally continuous right inverse; order topology only. |
 | `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef` | `ForMathlib/LinearAlgebra/Matrix/PosSemidef.lean` | `Gᵢᵢ G - gᵢ gᵢᴴ ≥ 0` over `RCLike`, the matrix form of Cauchy–Schwarz for a column. |
+| `MeasureTheory.integral_rpow_div_one_add_rpow` | `ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean` | `∫₀^∞ x^q/(1+x^p) = (π/p)/sin(π(q+1)/p)`; short proof by Tonelli and the reflection formula. |
 
 ## Analytic tools behind the arithmetic algebraization criterion (2027-01-01)
 
