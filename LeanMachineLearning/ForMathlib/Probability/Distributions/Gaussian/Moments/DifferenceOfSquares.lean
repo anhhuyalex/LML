@@ -166,10 +166,11 @@ private theorem HasGaussianLaw.map_sq_sub_sq_eq_map_mul
     congr 1 with ω
     simp only [Function.comp_apply]
     ring
-  rw [hL, h.map_sub_add_eq_prod hU hV hUV, gaussianReal_zero_eq_map_sqrt_mul
-      (2 * (Var[U; P] - cov[U, V; P])).toNNReal,
-    gaussianReal_zero_eq_map_sqrt_mul (2 * (Var[U; P] + cov[U, V; P])).toNNReal,
-    Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), Measure.map_map hmul (by fun_prop)]
+  have hprod (v w : ℝ≥0) : (gaussianReal 0 v).prod (gaussianReal 0 w) =
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (Prod.map (√v * ·) (√w * ·)) := by
+    rw [gaussianReal_zero_eq_map_sqrt_mul v, gaussianReal_zero_eq_map_sqrt_mul w,
+      Measure.map_prod_map _ _ (by fun_prop) (by fun_prop)]
+  rw [hL, h.map_sub_add_eq_prod hU hV hUV, hprod, Measure.map_map hmul (by fun_prop)]
   congr 1 with p
   have h3 : √(Var[U; P] ^ 2 - cov[U, V; P] ^ 2) =
       √(Var[U; P] - cov[U, V; P]) * √(Var[U; P] + cov[U, V; P]) := by
@@ -177,8 +178,9 @@ private theorem HasGaussianLaw.map_sq_sub_sq_eq_map_mul
     ring_nf
   have h4 : √(2 : ℝ) * √2 = 2 := Real.mul_self_sqrt zero_le_two
   simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd]
-  rw [Real.coe_toNNReal _ (by linarith), Real.coe_toNNReal _ (by linarith),
-    Real.sqrt_mul zero_le_two, Real.sqrt_mul zero_le_two, h3]
+  have h5 {x : ℝ} (hx : 0 ≤ x) : √((2 * x).toNNReal : ℝ) = √2 * √x := by
+    rw [Real.coe_toNNReal _ (by linarith), Real.sqrt_mul zero_le_two]
+  rw [h5 h1, h5 h2, h3]
   linear_combination √(Var[U; P] - cov[U, V; P]) * √(Var[U; P] + cov[U, V; P]) * p.1 * p.2 * h4
 
 /-- **The law of the difference of the squares** of two centered jointly Gaussian variables with
@@ -260,9 +262,12 @@ theorem iIndepFun.cgf_sum_sq_inner_sub_sq_inner (hX : iIndepFun X P)
     fun_prop) fun i _ ↦ (hone i).1
   simp only [cgf, (hone _).2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
   have hpos : 0 ≤ 1 - 4 * t ^ 2 * (‖a‖ ^ 4 - ⟪a, b⟫ ^ 2) := by linarith
-  rw [cgf, show (fun ω ↦ ∑ i, (⟪a, X i ω⟫ ^ 2 - ⟪b, X i ω⟫ ^ 2)) =
-    ∑ i, fun ω ↦ ⟪a, X i ω⟫ ^ 2 - ⟪b, X i ω⟫ ^ 2 by ext; simp, hsum, Real.log_inv,
-    Real.log_sqrt hpos]
+  have hfun : (fun ω ↦ ∑ i, (⟪a, X i ω⟫ ^ 2 - ⟪b, X i ω⟫ ^ 2)) =
+      ∑ i, fun ω ↦ ⟪a, X i ω⟫ ^ 2 - ⟪b, X i ω⟫ ^ 2 := by
+    ext
+    simp
+  rw [cgf, hfun, hsum]
+  rw [Real.log_inv, Real.log_sqrt hpos]
   ring
 
 /-- **The difference of the squared lengths of two Gaussian random projections is sub-gamma**, with
