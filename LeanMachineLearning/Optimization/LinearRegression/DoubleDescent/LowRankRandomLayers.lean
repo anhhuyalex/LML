@@ -177,7 +177,7 @@ private lemma exists_tendsto_measure_norm_layers {n : ℕ → ℕ → ℕ} {p : 
 
 /-- The deterministic step: if the layers below and above the level `l` have bounded norm and do not
 collapse the `r`-dimensional middle space, then `M Mᵀ` has a frame decomposition. -/
-private lemma exists_frame_of_layer_bounds {d r t : ℕ} (P : Matrix (Fin r) (Fin d) ℝ)
+theorem exists_frame_of_layer_bounds {d r t : ℕ} (P : Matrix (Fin r) (Fin d) ℝ)
     (Q : Matrix (Fin t) (Fin r) ℝ) {cP cQ CP CQ : ℝ} (hcP : 0 < cP) (hcQ : 0 < cQ)
     (hP : ∀ x, cP * (x ⬝ᵥ x) ≤ (Pᵀ *ᵥ x) ⬝ᵥ (Pᵀ *ᵥ x))
     (hQ : ∀ x, cQ * (x ⬝ᵥ x) ≤ (Q *ᵥ x) ⬝ᵥ (Q *ᵥ x)) (hPn : ‖P‖ ≤ CP) (hQn : ‖Q‖ ≤ CQ) :
