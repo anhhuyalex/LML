@@ -263,6 +263,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.Ultramet
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
 public import LeanMachineLearning.ForMathlib.Analysis.LatticeSum
+public import LeanMachineLearning.ForMathlib.Analysis.LocallyConvex.AbsConvexHullSupremum
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.FrobeniusOperatorNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
@@ -419,6 +420,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PowerSeries
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
+public import LeanMachineLearning.ForMathlib.Analysis.StarShaping
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
@@ -877,6 +879,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoR
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumTagged
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.StarShaping
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TangentKernelMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
