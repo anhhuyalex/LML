@@ -838,13 +838,16 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
   \label{thm:ising_free_eq_plus}
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt,
     TauCeti.tendsto_sub_integral_spin_mul_spin_of_differentiableAt,
     TauCeti.tendsto_sub_integral_spin_mul_spin_square}
   \leanok
   \uses{thm:ising_onsager_isotropic}
   Let $p$ be the free pressure of the Ising model on $\mathbb{Z}^d$ without field. If $p$ is
   differentiable at $\beta > 0$, then for any two sites the plus and the free boundary conditions
-  give pair correlations with the same limit. On $\mathbb{Z}^2$ this holds whenever
+  give pair correlations with the same limit. The same holds for translation invariant couplings
+  $\beta J \ge 0$ that are positive in every coordinate direction, with $p(\beta)$ the pressure of the
+  couplings $\beta J$. On $\mathbb{Z}^2$ this holds whenever
   $\sinh 2\beta > 1$. (J.~L.~Lebowitz 1977.)
 \end{theorem}
 \begin{proof}\leanok
