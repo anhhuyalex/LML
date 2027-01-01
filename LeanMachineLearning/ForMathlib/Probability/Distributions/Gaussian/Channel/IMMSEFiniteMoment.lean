@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
@@ -754,6 +755,15 @@ theorem scalarChannelFreeEntropy_add_mul_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht :
       (continuousOn_snd.sub continuousOn_fst))
   · rw [hcl]
     exact hF.comp continuousOn_snd hm₂
+
+/-- **The overlap is nondecreasing in the signal-to-noise ratio**, for every prior with a finite
+second moment. -/
+theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap μ) (Ici 0) := by
+  intro x hx y hy hxy
+  have h := monotoneOn_of_forall_add_mul_sub_le (d := fun t => scalarChannelOverlap μ t / 2)
+    (fun x hx y hy => scalarChannelFreeEntropy_add_mul_sub_le h2 hx hy) hx hy hxy
+  dsimp only at h
+  linarith
 
 /-- The free entropy is Lipschitz on `[0, ∞)` with constant `𝔼 [X²] / 2`. -/
 theorem lipschitzOnWith_scalarChannelFreeEntropy :

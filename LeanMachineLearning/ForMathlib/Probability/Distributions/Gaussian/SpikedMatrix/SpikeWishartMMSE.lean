@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeWishartLimit
+import LeanMachineLearning.ForMathlib.Algebra.Order.MonotoneFixedPointProduct
 import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticPerturbation
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.ContinuousSelection
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
@@ -29,13 +31,15 @@ function of `lam` below the formula, and there is a solution for which the two f
 
 ## Main results
 
-* `ProbabilityTheory.exists_fixedPoint_spikeWishartRSFreeEntropy_eq`: a solution of the fixed-point
-  equations attains the formula.
+* `ProbabilityTheory.IsOptimalSpikeWishartOverlap`: solutions of the fixed-point equations that
+  attain the formula; `ProbabilityTheory.exists_isOptimalSpikeWishartOverlap`: they exist.
 * `ProbabilityTheory.isGreatest_spikeWishartRSFreeEntropy`: the formula is the maximum of the
   potential over these solutions.
 * `ProbabilityTheory.convexOn_spikeWishartRSFreeEntropy`: the formula is convex in `lam`, and
   `ProbabilityTheory.countable_not_differentiableAt_spikeWishartRSFreeEntropy`.
 * `ProbabilityTheory.deriv_spikeWishartRSFreeEntropy`: its derivative is `α q₁ q₂ / 2`.
+* `ProbabilityTheory.differentiableAt_spikeWishartRSFreeEntropy_iff`: it is differentiable exactly
+  where the optimal overlaps are unique.
 * `ProbabilityTheory.tendsto_mmse_spikeWishart`: the limit of the optimal error.
 
 ## References
@@ -54,6 +58,42 @@ namespace ProbabilityTheory
 variable {μ₁ μ₂ : Measure ℝ} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] {lam α : ℝ}
 
 /-! ### Fixed points of the replica-symmetric formula -/
+
+/-- **The optimal overlaps of the spiked Wishart model.** The pair `(q₁, q₂)` solves the fixed-point
+equations of state evolution, `q₁ = Q₁(lam q₂)` and `q₂ = Q₂(lam α q₁)`, and the potential at
+`(q₁, q₂)` is the replica-symmetric formula. Here `Q₁` and `Q₂` are the overlaps of the scalar
+channels with the priors `μ₁` and `μ₂`. -/
+structure IsOptimalSpikeWishartOverlap (μ₁ μ₂ : Measure ℝ) (lam α q₁ q₂ : ℝ) : Prop where
+  /-- The first fixed-point equation. -/
+  left_eq : q₁ = scalarChannelOverlap μ₁ (lam * q₂)
+  /-- The second fixed-point equation. -/
+  right_eq : q₂ = scalarChannelOverlap μ₂ (lam * α * q₁)
+  /-- The potential at the pair is the replica-symmetric formula. -/
+  formula_eq : spikeWishartRSFreeEntropy μ₁ μ₂ lam α = scalarChannelFreeEntropy μ₂ (lam * α * q₁) +
+    α * scalarChannelFreeEntropy μ₁ (lam * q₂) - lam * α * q₁ * q₂ / 2
+
+namespace IsOptimalSpikeWishartOverlap
+
+variable {q₁ q₂ : ℝ}
+
+omit [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] in
+theorem left_nonneg (h : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂) : 0 ≤ q₁ :=
+  h.left_eq ▸ scalarChannelOverlap_nonneg _ _
+
+omit [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] in
+theorem right_nonneg (h : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂) : 0 ≤ q₂ :=
+  h.right_eq ▸ scalarChannelOverlap_nonneg _ _
+
+/-- The overlaps are at most the second moments of the priors. -/
+theorem mem_Icc_prod_Icc (h : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂)
+    (h₁ : Integrable (fun x => x ^ 2) μ₁) (h₂ : Integrable (fun x => x ^ 2) μ₂) (hlam : 0 ≤ lam)
+    (hα : 0 ≤ α) : (q₁, q₂) ∈ Icc 0 (∫ x, x ^ 2 ∂μ₁) ×ˢ Icc 0 (∫ x, x ^ 2 ∂μ₂) :=
+  ⟨⟨h.left_nonneg, h.left_eq.trans_le
+      (scalarChannelOverlap_le h₁ (mul_nonneg hlam h.right_nonneg))⟩,
+    ⟨h.right_nonneg, h.right_eq.trans_le
+      (scalarChannelOverlap_le h₂ (mul_nonneg (mul_nonneg hlam hα) h.left_nonneg))⟩⟩
+
+end IsOptimalSpikeWishartOverlap
 
 section Formula
 
@@ -88,14 +128,10 @@ theorem add_sub_le_spikeWishartRSFreeEntropy (hlam : 0 ≤ lam) (hα : 0 ≤ α)
   dsimp only
   linarith
 
-/-- **A solution of the fixed-point equations attains the replica-symmetric formula.** There are
-`q₁ = Q₁(lam q₂)` and `q₂ = Q₂(lam α q₁)` such that the formula is the value of the potential at
-`(q₁, q₂)`. -/
-theorem exists_fixedPoint_spikeWishartRSFreeEntropy_eq (hlam : 0 ≤ lam) (hα : 0 ≤ α) :
-    ∃ q₁ q₂, q₁ = scalarChannelOverlap μ₁ (lam * q₂) ∧
-      q₂ = scalarChannelOverlap μ₂ (lam * α * q₁) ∧
-      spikeWishartRSFreeEntropy μ₁ μ₂ lam α = scalarChannelFreeEntropy μ₂ (lam * α * q₁) +
-        α * scalarChannelFreeEntropy μ₁ (lam * q₂) - lam * α * q₁ * q₂ / 2 := by
+/-- **Optimal overlaps exist**: a solution of the fixed-point equations attains the
+replica-symmetric formula. -/
+theorem exists_isOptimalSpikeWishartOverlap (hlam : 0 ≤ lam) (hα : 0 ≤ α) :
+    ∃ q₁ q₂, IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂ := by
   have hρ₁ : 0 ≤ ∫ x, x ^ 2 ∂μ₁ := integral_nonneg fun _ => sq_nonneg _
   have hρ₂ : 0 ≤ ∫ x, x ^ 2 ∂μ₂ := integral_nonneg fun _ => sq_nonneg _
   have c1 := continuous_scalarChannelFreeEntropy_mul (X := ∫ x, x ^ 2 ∂μ₂) h₁ hlam
@@ -155,29 +191,35 @@ theorem isGreatest_spikeWishartRSFreeEntropy (hlam : 0 ≤ lam) (hα : 0 ≤ α)
         {q | q.1 = scalarChannelOverlap μ₁ (lam * q.2) ∧
           q.2 = scalarChannelOverlap μ₂ (lam * α * q.1)})
       (spikeWishartRSFreeEntropy μ₁ μ₂ lam α) := by
-  obtain ⟨q₁, q₂, e1, e2, e⟩ := exists_fixedPoint_spikeWishartRSFreeEntropy_eq h₁ h₂ hlam hα
-  refine ⟨⟨(q₁, q₂), ⟨e1, e2⟩, e.symm⟩, forall_mem_image.2 fun q ⟨h, h'⟩ => ?_⟩
+  obtain ⟨q₁, q₂, hq⟩ := exists_isOptimalSpikeWishartOverlap h₁ h₂ hlam hα
+  refine ⟨⟨(q₁, q₂), ⟨hq.left_eq, hq.right_eq⟩, hq.formula_eq.symm⟩,
+    forall_mem_image.2 fun q ⟨h, h'⟩ => ?_⟩
   have h3 := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ hlam hα
     (mul_nonneg (mul_nonneg hlam hα) (h ▸ scalarChannelOverlap_nonneg _ _ : 0 ≤ q.1))
   rw [← h'] at h3
   linarith
 
+/-- **A supporting line of the formula.** The line through the value at `lam` with the slope
+`α q₁ q₂ / 2` lies below the formula on `[0, ∞)`, for all optimal overlaps `(q₁, q₂)` at `lam`. -/
+theorem spikeWishartRSFreeEntropy_add_mul_sub_le (hlam : 0 ≤ lam) (hα : 0 ≤ α) {q₁ q₂ : ℝ}
+    (hq : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂) {x : ℝ} (hx : 0 ≤ x) :
+    spikeWishartRSFreeEntropy μ₁ μ₂ lam α + α * q₁ * q₂ / 2 * (x - lam) ≤
+      spikeWishartRSFreeEntropy μ₁ μ₂ x α := by
+  have h := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ hx hα
+    (mul_nonneg (mul_nonneg hlam hα) hq.left_nonneg)
+  have h' := mul_le_mul_of_nonneg_left (scalarChannelFreeEntropy_add_mul_sub_le h₁
+    (mul_nonneg hlam hq.right_nonneg) (mul_nonneg hx hq.right_nonneg)) hα
+  rw [← hq.left_eq] at h'
+  rw [← hq.right_eq] at h
+  rw [hq.formula_eq]
+  linarith
+
 /-- **The replica-symmetric formula is convex in the signal-to-noise ratio.** -/
 theorem convexOn_spikeWishartRSFreeEntropy (hα : 0 ≤ α) :
-    ConvexOn ℝ (Ici 0) fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α := by
-  refine convexOn_of_forall_exists_add_mul_sub_le (convex_Ici 0) fun lam hlam => ?_
-  obtain ⟨q₁, q₂, e1, e2, e⟩ := exists_fixedPoint_spikeWishartRSFreeEntropy_eq h₁ h₂ hlam hα
-  have h1 : 0 ≤ q₁ := e1 ▸ scalarChannelOverlap_nonneg _ _
-  have h2 : 0 ≤ q₂ := e2 ▸ scalarChannelOverlap_nonneg _ _
-  refine ⟨α * q₁ * q₂ / 2, fun x hx => ?_⟩
-  have h := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ hx hα
-    (mul_nonneg (mul_nonneg hlam hα) h1)
-  have h' := mul_le_mul_of_nonneg_left (scalarChannelFreeEntropy_add_mul_sub_le h₁
-    (mul_nonneg hlam h2) (mul_nonneg hx h2)) hα
-  rw [← e1] at h'
-  rw [← e2] at h
-  rw [e]
-  linarith
+    ConvexOn ℝ (Ici 0) fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α :=
+  convexOn_of_forall_exists_add_mul_sub_le (convex_Ici 0) fun _ hlam =>
+    let ⟨_, _, hq⟩ := exists_isOptimalSpikeWishartOverlap h₁ h₂ hlam hα
+    ⟨_, fun _ hx => spikeWishartRSFreeEntropy_add_mul_sub_le h₁ h₂ hlam hα hq hx⟩
 
 /-- **The formula is differentiable for all but countably many signal-to-noise ratios.** -/
 theorem countable_not_differentiableAt_spikeWishartRSFreeEntropy (hα : 0 ≤ α) :
@@ -187,35 +229,95 @@ theorem countable_not_differentiableAt_spikeWishartRSFreeEntropy (hα : 0 ≤ α
     (convexOn_spikeWishartRSFreeEntropy h₁ h₂ hα).countable_not_differentiableAt
 
 /-- **The derivative of the replica-symmetric formula in the signal-to-noise ratio.** If the formula
-is differentiable at `lam > 0`, then its derivative is `α q₁ q₂ / 2`, for every solution `(q₁, q₂)`
-of the fixed-point equations that attains the formula. So all these solutions have the same
-product. -/
+is differentiable at `lam > 0`, then its derivative is `α q₁ q₂ / 2`, for all optimal overlaps. -/
 theorem deriv_spikeWishartRSFreeEntropy (hlam : 0 < lam) (hα : 0 ≤ α) {q₁ q₂ : ℝ}
     (hdiff : DifferentiableAt ℝ (fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α) lam)
-    (hq₁ : q₁ = scalarChannelOverlap μ₁ (lam * q₂))
-    (hq₂ : q₂ = scalarChannelOverlap μ₂ (lam * α * q₁))
-    (hq : spikeWishartRSFreeEntropy μ₁ μ₂ lam α = scalarChannelFreeEntropy μ₂ (lam * α * q₁) +
-      α * scalarChannelFreeEntropy μ₁ (lam * q₂) - lam * α * q₁ * q₂ / 2) :
+    (hq : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂) :
     deriv (fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α) lam = α * q₁ * q₂ / 2 := by
-  have h1 : 0 ≤ q₁ := hq₁ ▸ scalarChannelOverlap_nonneg _ _
-  have h2 : 0 ≤ q₂ := hq₂ ▸ scalarChannelOverlap_nonneg _ _
-  have hd : HasDerivAt (fun x => α * scalarChannelFreeEntropy μ₁ (x * q₂)) (α * q₁ * q₂ / 2)
-      lam := by
-    rcases h2.eq_or_lt with h0 | h0
-    · simpa [← h0] using hasDerivAt_const lam (α * scalarChannelFreeEntropy μ₁ 0)
-    · refine (((hasDerivAt_scalarChannelFreeEntropy h₁ (mul_pos hlam h0)).comp lam
-        ((hasDerivAt_id' lam).mul_const q₂)).const_mul α).congr_deriv ?_
-      rw [← hq₁]
-      ring
   have hmin : IsLocalMin (fun x => spikeWishartRSFreeEntropy μ₁ μ₂ x α -
-      α * scalarChannelFreeEntropy μ₁ (x * q₂)) lam := by
+      α * q₁ * q₂ / 2 * (x - lam)) lam := by
     filter_upwards [Ioi_mem_nhds hlam] with x hx
-    have h := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ (le_of_lt hx) hα
-      (mul_nonneg (mul_nonneg hlam.le hα) h1)
-    rw [← hq₂] at h
-    rw [hq]
-    linarith
-  linarith [hmin.hasDerivAt_eq_zero (hdiff.hasDerivAt.sub hd)]
+    linarith [spikeWishartRSFreeEntropy_add_mul_sub_le h₁ h₂ hlam.le hα hq (le_of_lt hx)]
+  have h := hmin.hasDerivAt_eq_zero
+    (hdiff.hasDerivAt.sub (((hasDerivAt_id' lam).sub_const lam).const_mul _))
+  linarith
+
+omit [IsProbabilityMeasure μ₂] h₂ in
+/-- Two optimal pairs of overlaps with the same product are equal. -/
+theorem IsOptimalSpikeWishartOverlap.eq_of_mul_eq_mul (hlam : 0 ≤ lam) {q₁ q₂ q₁' q₂' : ℝ}
+    (hq : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂)
+    (hq' : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁' q₂') (h : q₁ * q₂ = q₁' * q₂') :
+    q₁ = q₁' ∧ q₂ = q₂' :=
+  eq_of_mul_eq_mul_of_monotoneOn (f := fun q => scalarChannelOverlap μ₁ (lam * q))
+    (g := fun q => scalarChannelOverlap μ₂ (lam * α * q))
+    (fun _ hx _ hy hxy => monotoneOn_scalarChannelOverlap_Ici h₁ (mul_nonneg hlam hx)
+      (mul_nonneg hlam hy) (mul_le_mul_of_nonneg_left hxy hlam))
+    hq.left_nonneg hq.right_nonneg hq'.left_nonneg hq'.right_nonneg hq.left_eq hq.right_eq
+    hq'.left_eq hq'.right_eq h
+
+/-- **A limit of optimal overlaps is optimal.** Let `x i → lam > 0`, and let `(q₁ i, q₂ i)` be
+optimal overlaps at `x i` that converge. Then the limits are optimal overlaps at `lam`. -/
+theorem isOptimalSpikeWishartOverlap_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    (hlam : 0 < lam) (hα : 0 ≤ α) {x q₁ q₂ : ι → ℝ} {p₁ p₂ : ℝ} (hx : Tendsto x l (𝓝 lam))
+    (hq : ∀ᶠ i in l, IsOptimalSpikeWishartOverlap μ₁ μ₂ (x i) α (q₁ i) (q₂ i))
+    (t₁ : Tendsto q₁ l (𝓝 p₁)) (t₂ : Tendsto q₂ l (𝓝 p₂)) :
+    IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α p₁ p₂ := by
+  have hx0 : ∀ᶠ i in l, 0 ≤ x i := (hx.eventually_const_lt hlam).mono fun _ h => h.le
+  have hp₁ := ge_of_tendsto t₁ (hq.mono fun _ h => h.left_nonneg)
+  have hp₂ := ge_of_tendsto t₂ (hq.mono fun _ h => h.right_nonneg)
+  -- a function that is continuous on `[0, ∞)` respects limits of nonnegative arguments
+  have key {g a : _ → ℝ} {t : ℝ} (hg : ContinuousOn g (Ici 0)) (h0 : 0 ≤ t)
+      (ha : ∀ᶠ i in l, 0 ≤ a i) (hat : Tendsto a l (𝓝 t)) :
+      Tendsto (fun i => g (a i)) l (𝓝 (g t)) :=
+    (hg t h0).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hat, ha⟩)
+  have s₁ := hx.mul t₂
+  have s₂ := (hx.mul_const α).mul t₁
+  have a₁ : ∀ᶠ i in l, 0 ≤ x i * q₂ i := by
+    filter_upwards [hx0, hq] with i h h' using mul_nonneg h h'.right_nonneg
+  have a₂ : ∀ᶠ i in l, 0 ≤ x i * α * q₁ i := by
+    filter_upwards [hx0, hq] with i h h' using mul_nonneg (mul_nonneg h hα) h'.left_nonneg
+  have n₁ := mul_nonneg hlam.le hp₂
+  have n₂ := mul_nonneg (mul_nonneg hlam.le hα) hp₁
+  refine ⟨tendsto_nhds_unique t₁ ((key (continuousOn_scalarChannelOverlap h₁) n₁ a₁ s₁).congr'
+      (hq.mono fun i h => h.left_eq.symm)),
+    tendsto_nhds_unique t₂ ((key (continuousOn_scalarChannelOverlap h₂) n₂ a₂ s₂).congr'
+      (hq.mono fun i h => h.right_eq.symm)), ?_⟩
+  have hc := (convexOn_spikeWishartRSFreeEntropy h₁ h₂ hα).continuousOn_interior.continuousAt
+    (isOpen_interior.mem_nhds (by simpa using hlam : lam ∈ interior (Ici 0)))
+  refine tendsto_nhds_unique (hc.tendsto.comp hx)
+    (Tendsto.congr' (hq.mono fun i h => h.formula_eq.symm) ?_)
+  exact ((key (continuousOn_scalarChannelFreeEntropy h₂) n₂ a₂ s₂).add
+    ((key (continuousOn_scalarChannelFreeEntropy h₁) n₁ a₁ s₁).const_mul α)).sub
+      ((s₂.mul t₂).div_const 2)
+
+/-- **The formula is differentiable exactly where the optimal overlaps are unique.** -/
+theorem differentiableAt_spikeWishartRSFreeEntropy_iff (hlam : 0 < lam) (hα : 0 < α) :
+    DifferentiableAt ℝ (fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α) lam ↔
+      ∃! q : ℝ × ℝ, IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q.1 q.2 := by
+  constructor
+  · intro hdiff
+    obtain ⟨q₁, q₂, hq⟩ := exists_isOptimalSpikeWishartOverlap h₁ h₂ hlam.le hα.le
+    refine ⟨(q₁, q₂), hq, fun q hq' => Prod.ext_iff.2 (hq'.eq_of_mul_eq_mul h₁ hlam.le hq ?_)⟩
+    have hd := (deriv_spikeWishartRSFreeEntropy h₁ h₂ hlam hα.le hdiff hq).symm.trans
+      (deriv_spikeWishartRSFreeEntropy h₁ h₂ hlam hα.le hdiff hq')
+    exact mul_left_cancel₀ hα.ne' (by linarith)
+  · rintro ⟨q, -, huniq⟩
+    choose! q₁ q₂ hq using fun x (hx : 0 ≤ x) =>
+      exists_isOptimalSpikeWishartOverlap h₁ h₂ hx hα.le
+    have hpos : ∀ᶠ x in 𝓝 lam, 0 ≤ x := (lt_mem_nhds hlam).mono fun x hx => le_of_lt hx
+    have ht : Tendsto (fun x => (q₁ x, q₂ x)) (𝓝 lam) (𝓝 q) := by
+      refine (isCompact_Icc.prod isCompact_Icc).tendsto_nhds_of_unique_mapClusterPt
+        (hpos.mono fun x hx => (hq x hx).mem_Icc_prod_Icc h₁ h₂ hx hα.le)
+        fun p _ hcl => huniq p ?_
+      obtain ⟨U, hU, hp⟩ := mapClusterPt_iff_ultrafilter.1 hcl
+      exact isOptimalSpikeWishartOverlap_of_tendsto h₁ h₂ hlam hα.le hU ((hpos.mono hq).filter_mono
+        hU) ((continuous_fst.tendsto p).comp hp) ((continuous_snd.tendsto p).comp hp)
+    rw [← huniq (q₁ lam, q₂ lam) (hq lam hlam.le)] at ht
+    refine (hasDerivAt_of_continuousAt_of_le (g := fun x => α * q₁ x * q₂ x / 2) (s := Ici 0)
+      (Ici_mem_nhds hlam) (fun x hx y hy => spikeWishartRSFreeEntropy_add_mul_sub_le h₁ h₂ hx hα.le
+        (hq x hx) hy) ?_).differentiableAt
+    exact ((((continuous_fst.tendsto _).comp ht).const_mul α).mul
+      ((continuous_snd.tendsto _).comp ht)).div_const 2
 
 end Formula
 
@@ -228,17 +330,14 @@ variable {κ : Type*} {l : Filter κ} {ι₁ ι₂ : κ → Type*} [∀ i, Finty
 
 /-- **The optimal error in the spiked Wishart model.** For bounded priors let `|ι₁ i| → ∞` and
 `|ι₁ i| / |ι₂ i| → α > 0`, and let the replica-symmetric formula be differentiable at `lam > 0`. Let
-`(q₁, q₂)` be a solution of the fixed-point equations that attains the formula. Then the mean square
+`(q₁, q₂)` be the optimal overlaps. Then the mean square
 error per entry of the posterior mean of the matrix `u v^T` tends to `E[u²] E[v²] - q₁ q₂`. -/
 theorem tendsto_mmse_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R)
     (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 < lam) (hα : 0 < α)
     (hlim : Tendsto (fun i => (Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) l (𝓝 α))
     (hcard : Tendsto (fun i => Fintype.card (ι₁ i)) l atTop) {q₁ q₂ : ℝ}
     (hdiff : DifferentiableAt ℝ (fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α) lam)
-    (hq₁ : q₁ = scalarChannelOverlap μ₁ (lam * q₂))
-    (hq₂ : q₂ = scalarChannelOverlap μ₂ (lam * α * q₁))
-    (hq : spikeWishartRSFreeEntropy μ₁ μ₂ lam α = scalarChannelFreeEntropy μ₂ (lam * α * q₁) +
-      α * scalarChannelFreeEntropy μ₁ (lam * q₂) - lam * α * q₁ * q₂ / 2) :
+    (hq : IsOptimalSpikeWishartOverlap μ₁ μ₂ lam α q₁ q₂) :
     Tendsto (fun i => ((Fintype.card (ι₁ i) : ℝ) * Fintype.card (ι₂ i))⁻¹ * ∑ k : ι₁ i × ι₂ i,
       ∫ p, (p.1.1 k.1 * p.1.2 k.2 - separableMean
           ((Measure.pi fun _ : ι₁ i => μ₁).prod (Measure.pi fun _ : ι₂ i => μ₂))
@@ -256,7 +355,7 @@ theorem tendsto_mmse_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x
     (fun i => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
     (g := fun y => α⁻¹ * spikeWishartRSFreeEntropy μ₁ μ₂ y α) (fun y hy => ?_)
     (hdiff.const_mul α⁻¹) (s := (∫ x, x ^ 2 ∂μ₁) * ∫ x, x ^ 2 ∂μ₂) ?_
-  · rw [deriv_const_mul _ hdiff, deriv_spikeWishartRSFreeEntropy h₁ h₂ hlam hα.le hdiff hq₁ hq₂ hq]
+  · rw [deriv_const_mul _ hdiff, deriv_spikeWishartRSFreeEntropy h₁ h₂ hlam hα.le hdiff hq]
       at h
     convert h using 2 with i
     · simp only [sq_sqrt (by positivity : (0 : ℝ) ≤ 1 / Fintype.card (ι₂ i)), ← Finset.mul_sum,

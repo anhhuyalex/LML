@@ -1392,20 +1392,22 @@ one.
 \end{remark}
 
 \begin{lemma}[Equality in a supporting line]\label{lem:inference-zk:supporting-line-equality}
-  \lean{eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le}
+  \lean{eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le, monotoneOn_of_forall_add_mul_sub_le}
   \leanok
 \litsource{No source found for this elementary statement}
-Let $F(y)\ge F(x)+d(x)(y-x)$ for all points $x,y$ of an interval, with a continuous slope $d$. If equality holds for one pair $x=t$, $y=s$, then $d(s)=d(t)$.
+Let $F(y)\ge F(x)+d(x)(y-x)$ for all points $x,y$ of an interval, with a continuous slope $d$. If equality holds for one pair $x=t$, $y=s$, then $d(s)=d(t)$. Without continuity, $d$ is nondecreasing.
 \end{lemma}
 \begin{proof}
   \leanok
-For $u$ between $s$ and $t$ the supporting line at $u$ is at most $F$ at $s$ and at $t$, and $F(u)$ is at least the line at $t$. So $(d(u)-d(t))(t-s)$ is both at most and at least $0$. Let $u\to s$.
+For $u$ between $s$ and $t$ the supporting line at $u$ is at most $F$ at $s$ and at $t$, and $F(u)$ is at least the line at $t$. So $(d(u)-d(t))(t-s)$ is both at most and at least $0$. Let $u\to s$. For the second statement add the inequalities for $(x,y)$ and $(y,x)$.
 \end{proof}
 
 \begin{theorem}[The spiked Wishart formula as a maximum over fixed points]\label{thm:inference-zk:spike-wishart-fixed-points}
   \lean{ProbabilityTheory.isGreatest_spikeWishartRSFreeEntropy,
-        ProbabilityTheory.exists_fixedPoint_spikeWishartRSFreeEntropy_eq,
+        ProbabilityTheory.IsOptimalSpikeWishartOverlap,
+        ProbabilityTheory.exists_isOptimalSpikeWishartOverlap,
         ProbabilityTheory.add_sub_le_spikeWishartRSFreeEntropy,
+        ProbabilityTheory.spikeWishartRSFreeEntropy_add_mul_sub_le,
         ProbabilityTheory.convexOn_spikeWishartRSFreeEntropy,
         ProbabilityTheory.countable_not_differentiableAt_spikeWishartRSFreeEntropy,
         ProbabilityTheory.deriv_spikeWishartRSFreeEntropy}
@@ -1423,6 +1425,34 @@ over the solutions of $q_1=Q_1(\lambda q_2)$, $q_2=Q_2(\lambda\alpha q_1)$. The 
 Let $q_2=Q_2(s)$. The supporting line of $\psi_2$ at $s$ gives $\alpha\psi_1(\lambda q_2)+\psi_2(s)-\frac12sq_2\le\Phi_\alpha(\lambda)$ for all $\lambda$. With $s=\lambda\alpha q_1$ this is the upper bound for all solutions. It also gives a convex function of $\lambda$ below $\Phi_\alpha$ that touches it at a maximizing solution, which shows the convexity and the formula for the derivative.
 
 For the existence let $a$ attain the supremum over $q_2$, and put $b=Q_1(\lambda a)$ and $a'=Q_2(\lambda\alpha b)$. The supporting lines of $\psi_1$ and $\psi_2$ show that the potential has the value $\Phi_\alpha(\lambda)$ at $(b,a)$ and at $(b,a')$. So the supporting line of $\psi_1$ at $\lambda a$ touches the graph at $\lambda a'$. By Lemma~\ref{lem:inference-zk:supporting-line-equality}, $Q_1(\lambda a')=Q_1(\lambda a)=b$, and $(b,a')$ is a solution.
+\end{proof}
+
+\begin{lemma}[Two fixed-point equations and a product]\label{lem:inference-zk:fixed-point-product}
+  \lean{eq_of_mul_eq_mul_of_monotoneOn}
+  \leanok
+\litsource{No source found for this elementary statement}
+Let $(a,b)$ and $(a',b')$ be nonnegative solutions of $a=f(b)$, $b=g(a)$, with $f$ nondecreasing on $[0,\infty)$. If $ab=a'b'$, then $(a,b)=(a',b')$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $b<b'$. Then $a\le a'$, so $ab'\le a'b'=ab$ and $a=0$. So $a'b'=0$ with $b'>0$, and $a'=0$. Then $b=g(0)=b'$, a contradiction. If $b=b'$, then $a=f(b)=a'$.
+\end{proof}
+
+\begin{theorem}[Differentiability and uniqueness]\label{thm:inference-zk:spike-wishart-unique}
+  \lean{ProbabilityTheory.differentiableAt_spikeWishartRSFreeEntropy_iff,
+        ProbabilityTheory.IsOptimalSpikeWishartOverlap.eq_of_mul_eq_mul,
+        ProbabilityTheory.isOptimalSpikeWishartOverlap_of_tendsto,
+        ProbabilityTheory.monotoneOn_scalarChannelOverlap_Ici}
+  \leanok
+  \uses{thm:inference-zk:spike-wishart-fixed-points, lem:inference-zk:fixed-point-product, lem:inference-zk:supporting-line-equality}
+\litsource{Miolane 2017, \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, proof of Proposition~2; the proof here is different}
+Let the priors have finite second moments and let $\lambda,\alpha>0$. The formula $\Phi_\alpha$ is differentiable at $\lambda$ if and only if there is exactly one pair $(q_1,q_2)$ that attains the maximum in Theorem~\ref{thm:inference-zk:spike-wishart-fixed-points}.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\Phi_\alpha$ is differentiable at $\lambda$, then all maximizing pairs have the same product $q_1q_2=2\Phi_\alpha'(\lambda)/\alpha$. The overlap $Q_1$ is nondecreasing, because it is twice the slope of the supporting lines of $\psi_1$. So the pairs are equal by Lemma~\ref{lem:inference-zk:fixed-point-product}. The source uses that the overlaps are strictly increasing; this is not needed.
+
+For the converse choose a maximizing pair at every $\lambda'\ge0$. The pairs stay in a compact set, and every limit as $\lambda'\to\lambda$ is a maximizing pair at $\lambda$. If this pair is unique, then the slopes $\frac12\alpha q_1q_2$ of the supporting lines of $\Phi_\alpha$ are continuous at $\lambda$, and $\Phi_\alpha$ is differentiable there.
 \end{proof}
 
 \begin{theorem}[The optimal error from the free entropy]\label{thm:inference-zk:mmse-from-free-entropy}
@@ -1445,9 +1475,9 @@ By Theorem~\ref{thm:inference-zk:separable-mmse} the functions $F_i$ are convex 
 \begin{theorem}[The optimal error in the spiked Wishart model]\label{thm:inference-zk:spike-wishart-mmse}
   \lean{ProbabilityTheory.tendsto_mmse_spikeWishart}
   \leanok
-  \uses{thm:inference-zk:spike-wishart-limit, thm:inference-zk:spike-wishart-fixed-points, thm:inference-zk:mmse-from-free-entropy}
-\litsource{Miolane 2017, \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, Proposition~2, there for priors with finite second moments and under uniqueness of the maximizing pair}
-In the setting of Theorem~\ref{thm:inference-zk:spike-wishart-limit} let $\alpha>0$ and $\lambda>0$, let $\Phi_\alpha$ be differentiable at $\lambda$, and let $(q_1,q_2)$ be a maximizing solution in Theorem~\ref{thm:inference-zk:spike-wishart-fixed-points}. Then
+  \uses{thm:inference-zk:spike-wishart-limit, thm:inference-zk:spike-wishart-fixed-points, thm:inference-zk:spike-wishart-unique, thm:inference-zk:mmse-from-free-entropy}
+\litsource{Miolane 2017, \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, Proposition~2, there for priors with finite second moments}
+In the setting of Theorem~\ref{thm:inference-zk:spike-wishart-limit} let $\alpha>0$ and $\lambda>0$, let $\Phi_\alpha$ be differentiable at $\lambda$, and let $(q_1,q_2)$ be the maximizing pair of Theorem~\ref{thm:inference-zk:spike-wishart-unique}. Then
 \[
   \frac1{mn}\sum_{j,k}\mathbb E\bigl(u_jv_k-\langle u_jv_k\rangle\bigr)^2\longrightarrow\rho_1\rho_2-q_1q_2 .
 \]

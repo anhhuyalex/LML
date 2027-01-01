@@ -60,6 +60,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegulari
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
+public import LeanMachineLearning.ForMathlib.Algebra.Order.MonotoneFixedPointProduct
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded

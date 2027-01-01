@@ -19,6 +19,7 @@ the slopes at the two points are equal.
 ## Main results
 
 * `ConvexOn.exists_supporting_slope_mem_Icc`: supporting lines up to the end points.
+* `monotoneOn_of_forall_add_mul_sub_le`: the slopes of supporting lines are nondecreasing.
 * `eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le`: equality in a supporting line.
 -/
 
@@ -53,6 +54,16 @@ theorem ConvexOn.exists_supporting_slope_mem_Icc {f : ℝ → ℝ} {a b K : ℝ}
       exact hf.slope_mono_adjacent (hmem hz) hy hz.2 h
     rw [le_div_iff₀ (sub_pos.2 h)] at h1
     linarith
+
+/-- **Slopes of supporting lines are nondecreasing.** If for every point `x` of `S` the line through
+the graph of `F` at `x` with slope `d x` lies below `F` on `S`, then `d` is monotone on `S`. -/
+theorem monotoneOn_of_forall_add_mul_sub_le {F d : ℝ → ℝ} {S : Set ℝ}
+    (hF : ∀ x ∈ S, ∀ y ∈ S, F x + d x * (y - x) ≤ F y) : MonotoneOn d S := by
+  intro x hx y hy hxy
+  rcases hxy.eq_or_lt with rfl | h
+  · rfl
+  · refine le_of_mul_le_mul_right ?_ (sub_pos.2 h)
+    linarith [hF x hx y hy, hF y hy x hx]
 
 /-- **Equality in a supporting line forces equal slopes.** Let `F y ≥ F x + d x * (y - x)` for all
 points `x, y` of a convex set `S`, and let the slope `d` be continuous on `S`. If equality holds for
