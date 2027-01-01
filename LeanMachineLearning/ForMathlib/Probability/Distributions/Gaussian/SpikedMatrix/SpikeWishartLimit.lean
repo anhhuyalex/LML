@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
+import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 
 /-!
@@ -34,6 +35,8 @@ The proof is the adaptive interpolation method, with one adaptive and one consta
 
 ## Main results
 
+* `ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap`: the formula with the supremum
+  over the other overlap.
 * `ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart`: the free entropy minus the formula at
   the aspect ratio `m / n` tends to zero, for bounded aspect ratios.
 * `ProbabilityTheory.tendsto_freeEntropy_spikeWishart`: the limit for `m / n → α`.
@@ -69,6 +72,42 @@ theorem spikeWishartRSFreeEntropy_def (μ₁ μ₂ : Measure ℝ) (lam α : ℝ)
           lam * α * q₁ * q₂ / 2) := (rfl)
 
 variable {μ₁ μ₂ : Measure ℝ} {lam : ℝ}
+
+/-- **The two overlaps play the same role in the replica-symmetric formula** of the spiked Wishart
+model: the supremum can be over either of them, with the infimum over the other one. -/
+theorem spikeWishartRSFreeEntropy_eq_iSup_iInf_swap [IsProbabilityMeasure μ₁]
+    [IsProbabilityMeasure μ₂] (h₁ : Integrable (fun x => x ^ 2) μ₁)
+    (h₂ : Integrable (fun x => x ^ 2) μ₂)
+    {α : ℝ} (hlam : 0 ≤ lam) (hα : 0 ≤ α) :
+    spikeWishartRSFreeEntropy μ₁ μ₂ lam α =
+      ⨆ q₁ : Icc 0 (∫ x, x ^ 2 ∂μ₁), ⨅ q₂ : Icc 0 (∫ x, x ^ 2 ∂μ₂),
+        (scalarChannelFreeEntropy μ₂ (lam * α * q₁) + α * scalarChannelFreeEntropy μ₁ (lam * q₂) -
+          lam * α * q₁ * q₂ / 2) := by
+  have hla := mul_nonneg hlam hα
+  have hc {μ : Measure ℝ} [IsProbabilityMeasure μ] (h : Integrable (fun x => x ^ 2) μ) {c X : ℝ}
+      (hc : 0 ≤ c) : Continuous fun q : Icc 0 X => scalarChannelFreeEntropy μ (c * q) :=
+    (continuousOn_scalarChannelFreeEntropy h).comp_continuous (by fun_prop)
+      fun q => mul_nonneg hc q.property.1
+  have c1 := hc (X := ∫ x, x ^ 2 ∂μ₂) h₁ hlam
+  have c2 := hc (X := ∫ x, x ^ 2 ∂μ₁) h₂ hla
+  rw [spikeWishartRSFreeEntropy_def]
+  refine ciSup_ciInf_eq_ciSup_ciInf_of_forall_exists (fun q₂ => ?_) (fun q₁ => ?_) (fun q₂ => ?_)
+    fun q₁ => ?_
+  · exact (isCompact_range (by fun_prop)).bddBelow
+  · exact (isCompact_range (by fun_prop)).bddBelow
+  · have hq := mul_nonneg hlam q₂.property.1
+    refine ⟨⟨_, scalarChannelOverlap_nonneg μ₁ (lam * q₂), scalarChannelOverlap_le h₁ hq⟩,
+      fun q => ?_⟩
+    have h := mul_le_mul_of_nonneg_left
+      (scalarChannelFreeEntropy_add_mul_sub_le h₁ hq (mul_nonneg hlam q.property.1)) hα
+    dsimp only
+    linarith
+  · have hq := mul_nonneg hla q₁.property.1
+    refine ⟨⟨_, scalarChannelOverlap_nonneg μ₂ (lam * α * q₁), scalarChannelOverlap_le h₂ hq⟩,
+      fun q => ?_⟩
+    have h := scalarChannelFreeEntropy_add_mul_sub_le h₂ hq (mul_nonneg hla q.property.1)
+    dsimp only
+    linarith
 
 /-- The formula in the variable `r = lam * q₂` of the adaptive interpolation method. -/
 private theorem spikeWishartRSFreeEntropy_eq_iSup_mul (hlam : 0 ≤ lam) (α : ℝ) :

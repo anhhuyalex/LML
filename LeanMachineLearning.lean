@@ -1080,6 +1080,7 @@ public import LeanMachineLearning.ForMathlib.Order.Partition.PairingOrderings
 public import LeanMachineLearning.ForMathlib.Order.Partition.PairingRestrict
 public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
+public import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation

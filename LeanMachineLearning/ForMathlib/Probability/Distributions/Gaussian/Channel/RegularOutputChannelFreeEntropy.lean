@@ -8,9 +8,11 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannel
 import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
+import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelEndValues
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelUniformBounds
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 
 /-!
 # The free entropy of a regular output channel
@@ -32,6 +34,8 @@ linear models.
   lines with bounded slopes.
 * `ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc`: the supremum in the
   replica-symmetric formula is over a bounded interval.
+* `ProbabilityTheory.IsRegularOutputChannel.coe_glmRSFreeEntropy_eq_iSup_iInf`: the formula with the
+  supremum over the overlap and the infimum over the signal-to-noise ratio.
 
 ## References
 
@@ -131,5 +135,40 @@ theorem glmRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ
     (K := (∫ y, C y ^ 2 * M y ∂ν) / 2) ((by ring : _ = _).trans_le hR)
   have h := (le_abs_self _).trans (hf.abs_outputFreeEntropy_sub_le hq (right_mem_Icc.2 hρ))
   rwa [abs_of_nonneg (sub_nonneg.2 hq.2)] at h
+
+/-- **The replica-symmetric formula with the supremum over the overlap.** The formula
+`sup_r inf_q` of `glmRSFreeEntropy` is equal to `sup_q inf_r` of the same potential. The infimum
+over `r ≥ 0` is an extended real number, since it can be `-∞` for `q = ρ`. -/
+theorem coe_glmRSFreeEntropy_eq_iSup_iInf {μ : Measure ℝ} [IsProbabilityMeasure μ] {α : ℝ}
+    (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) :
+    (glmRSFreeEntropy μ ν f α : EReal) = ⨆ q : Icc 0 (∫ x, x ^ 2 ∂μ), ⨅ r : Ici (0 : ℝ),
+      ((α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
+        1 / 2 * r * q : ℝ) : EReal) := by
+  obtain ⟨W, hW0, hW⟩ := hf.exists_forall_abs_outputFreeEntropy_le (∫ x, x ^ 2 ∂μ)
+  have hW' (q : Icc 0 (∫ x, x ^ 2 ∂μ)) :
+      |α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q| ≤ α * W := by
+    rw [abs_mul, abs_of_nonneg hα]
+    exact mul_le_mul_of_nonneg_left (hW q q.property) hα
+  rw [glmRSFreeEntropy_def]
+  refine EReal.coe_ciSup_ciInf_eq_iSup_iInf_of_forall_exists (a₀ := ⟨0, le_rfl⟩) (fun r => ?_)
+    ⟨α * W + scalarChannelFreeEntropy μ 0, forall_mem_range.2 fun q => ?_⟩ (fun r => ?_) fun q => ?_
+  · refine ⟨-(α * W) + scalarChannelFreeEntropy μ r - 1 / 2 * r * ∫ x, x ^ 2 ∂μ,
+      forall_mem_range.2 fun q => ?_⟩
+    have h1 := (abs_le.1 (hW' q)).1
+    have h2 := mul_le_mul_of_nonneg_left q.property.2 (mul_nonneg one_half_pos.le r.property)
+    linarith
+  · have h1 := (abs_le.1 (hW' q)).2
+    simp only [mul_zero, zero_mul]
+    linarith
+  · refine ⟨⟨scalarChannelOverlap μ r, scalarChannelOverlap_nonneg μ r,
+      scalarChannelOverlap_le hμ r.property⟩, fun r' => ?_⟩
+    have h := scalarChannelFreeEntropy_add_mul_sub_le hμ r.property r'.property
+    dsimp only
+    linarith
+  · obtain ⟨s, hs, h⟩ := hf.exists_supporting_slope_outputFreeEntropy q.property
+    refine ⟨⟨2 * (α * s), mul_nonneg zero_le_two (mul_nonneg hα hs.1)⟩, fun q' => ?_⟩
+    have h1 := mul_le_mul_of_nonneg_left (h q' q'.property) hα
+    dsimp only
+    linarith
 
 end ProbabilityTheory.IsRegularOutputChannel

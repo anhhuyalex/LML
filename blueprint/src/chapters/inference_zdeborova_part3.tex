@@ -1240,6 +1240,21 @@ $k$ with $r_k\le a(x_k)$ and $a(x_{k+1})\le r_{k+1}$, and use $x_k\le x_{k+1}$ f
 no such $k$, then $r_m\le a(x_m)$, and $k=m$ serves both sides.
 \end{proof}
 
+\begin{lemma}[Two orders of a supremum and an infimum]\label{lem:inference-zk:sup-inf-exchange}
+  \lean{ciSup_ciInf_eq_ciSup_ciInf_of_forall_exists, EReal.coe_ciSup_ciInf_eq_iSup_iInf_of_forall_exists}
+  \leanok
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Lemma~21 and Corollary~8, for $K(a,b)=f(a)+g(b)-ab$ with convex, nondecreasing Lipschitz functions $f,g$; this form and its proof are ours}
+Let $K(a,b)$ be a real function of two variables with rows and columns bounded below. Suppose that every $a$ minimizes $K(\cdot,b)$ for some $b$, and that every $b$ minimizes $K(a,\cdot)$ for some $a$. Then
+\[
+  \sup_a\inf_bK(a,b)=\sup_b\inf_aK(a,b).
+\]
+If one row is bounded above, then this holds without the lower bound of the columns, where the value on the right-hand side is formed in the extended real numbers.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given $a$, take $b$ such that $a$ minimizes $K(\cdot,b)$. Then $\inf_{b'}K(a,b')\le K(a,b)=\inf_{a'}K(a',b)$. So the left-hand side is at most the right-hand side. The other inequality is the same with the roles exchanged.
+\end{proof}
+
 \begin{theorem}[The two bounds of the adaptive interpolation method]\label{thm:inference-zk:adaptive-interpolation}
   \lean{abs_sub_inv_mul_sum_le_add, IsAdaptiveInterpolation, adaptiveCoordinate,
         IsAdaptiveInterpolation.exists_start_forall_abs_sub_le,
@@ -2339,11 +2354,38 @@ More generally, $\frac1nF_{m,n}-f_{\mathrm{RS}}(\alpha_n)\to0$ for every bounded
 Use Theorem~\ref{thm:inference-zk:adaptive-interpolation} with the interpolation of Lemma~\ref{lem:inference-zk:glm-adaptive}. The integral of the error over the starting points tends to zero by Lemma~\ref{lem:inference-zk:glm-uniform-overlap}. By the Lipschitz bound of Lemma~\ref{lem:inference-zk:glm-uniform-bounds}, the value at $t=0$ is $\frac1nF_{m,n}+O(s)$, and the value at $t=1$ is $\frac mn\Psi_\rho(x)+\psi(r)+O(s)$, if the slopes have the integrals $x$ and $r$. The function $\alpha_n\Psi_\rho$ has supporting lines with slopes in $[0,R/2]$ by Lemma~\ref{lem:inference-zk:regular-channel-free-entropy}.
 \end{proof}
 
+\begin{corollary}[The supremum over the overlap]\label{cor:inference-zk:glm-sup-overlap}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.coe_glmRSFreeEntropy_eq_iSup_iInf}
+  \leanok
+  \uses{def:inference-zk:glm,lem:inference-zk:sup-inf-exchange,lem:inference-zk:regular-channel-free-entropy,thm:inference-zk:spike-wishart-limit}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, Eq.~(43), and the end of Section~4}
+For a regular output channel, a prior with a finite second moment and $\alpha\ge0$, the limit in Theorem~\ref{thm:inference-zk:glm-replica-formula} is also
+\[
+  \sup_{0\le q\le\rho}\inf_{r\ge0}\Bigl(\alpha\Psi_\rho(q)+\psi(r)-\tfrac12rq\Bigr).
+\]
+The infimum can be $-\infty$ for $q=\rho$.
+\end{corollary}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:inference-zk:sup-inf-exchange} it is enough that $\psi$ has a supporting line with a slope in $[0,\rho/2]$ at every $r\ge0$, and that $\alpha\Psi_\rho$ has a supporting line with a nonnegative slope at every $q\in[0,\rho]$. For $\psi$ the slope is half the overlap of the scalar channel.
+\end{proof}
+
+\begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
+  \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
+  \leanok
+  \uses{lem:inference-zk:sup-inf-exchange,thm:inference-zk:spike-wishart-limit}
+\litsource{No source found for this statement}
+In the replica-symmetric formula of Theorem~\ref{thm:inference-zk:spike-wishart-limit} the supremum can be over $q_1$ and the infimum over $q_2$, for priors with finite second moments.
+\end{corollary}
+\begin{proof}
+  \leanok
+Use Lemma~\ref{lem:inference-zk:sup-inf-exchange}. The free entropies of the two scalar channels have supporting lines whose slopes are half the overlaps.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
   \uses{thm:inference-zk:glm-replica-formula}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
 \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
 function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
-outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The formula here has the
-form $\sup_r\inf_q$; the source also has $\sup_q\inf_r$, by its Corollary~8. The optimal errors of the source are not formalized.
+outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The optimal errors of the source are not formalized.
 \end{remark}
