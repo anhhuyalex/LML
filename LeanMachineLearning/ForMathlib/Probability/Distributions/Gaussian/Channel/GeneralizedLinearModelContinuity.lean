@@ -226,23 +226,6 @@ theorem continuous_glmParam : Continuous fun v : (ℝ × ℝ × ℝ × ℝ) × (
 
 variable {ν : Measure Y} [SFinite ν]
 
-omit [SFinite ν] in
-/-- A measurable function of the observation and the parameters of the model which is at most an
-integrable function of the observation times the exponential of twice the bound of the side channel
-is integrable over the observations and the Gaussian parameters. -/
-theorem integrable_comp_glmParam_prod (hB : 0 ≤ B)
-    {G : Y → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ} {b : Y → ℝ} (hb0 : ∀ y, 0 ≤ b y)
-    (hi : Integrable b ν) (hm : Measurable (Function.uncurry G))
-    (hG : ∀ y p, |G y p| ≤ b y * exp (2 * glmSideBound B p)) (φ c d σ : ℝ) :
-    Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) => G z.1 (glmParam φ c d σ z.2))
-      (ν.prod (Measure.pi fun _ => gaussianReal 0 1)) := by
-  obtain ⟨E, hE, hle⟩ := exists_integrable_exp_glmSideBound_le (κ := κ) (ι := ι) hB |d|
-  refine (hi.mul_prod hE).mono' (hm.comp (measurable_fst.prodMk ((continuous_glmParam.comp
-    (.prodMk_right (φ, c, d, σ))).measurable.comp measurable_snd))).aestronglyMeasurable
-      (.of_forall fun z => (hG _ _).trans (mul_le_mul_of_nonneg_left ?_ (hb0 _)))
-  have h := abs_glmParam_side_le (le_refl |d|) φ c σ z.2
-  exact hle z.2 _ h.1 h.2
-
 /-- **Continuity of averages over the Gaussian parameters and the observations.** The function `G`
 is continuous in some coefficients `a` and in the parameters of the model, and it is at most a
 continuous function of `a` times an integrable function of the observation times the exponential of

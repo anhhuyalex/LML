@@ -53,6 +53,14 @@ local notation "γ" => Measure.pi fun _ : (κ × ι) ⊕ κ ⊕ ι => gaussianRe
 
 variable [SigmaFinite ν] {f : Y → ℝ → ℝ} {C m M : Y → ℝ}
 
+/-- The likelihood integrates to the likelihood of the side channel, if the output channel has
+probability densities. -/
+theorem integral_glmProductLikelihood_eq (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (u : (κ → ℝ) × ℝ) :
+    ∫ y, glmProductLikelihood f y u ∂Measure.pi (fun _ : κ => ν) = exp u.2 := by
+  simp only [glmProductLikelihood_def, integral_mul_const]
+  rw [integral_fintype_prod_eq_prod (fun k y => f y (u.1 k))]
+  simp [h1]
+
 /-- The mean of the partition function with respect to the reference law of the observations is
 one. -/
 theorem integral_integral_glmPartition_eq_one (hfm : Measurable (Function.uncurry f))
@@ -61,18 +69,13 @@ theorem integral_integral_glmPartition_eq_one (hfm : Measurable (Function.uncurr
     ∫ y, ∫ g, glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g) ∂γ
       ∂Measure.pi (fun _ : κ => ν) = 1 := by
   have hh := glmProductLikelihood_mem_Icc (κ := κ) hm hf
-  have h2 (u : (κ → ℝ) × ℝ) :
-      ∫ y, glmProductLikelihood f y u ∂Measure.pi (fun _ : κ => ν) = exp u.2 := by
-    simp only [glmProductLikelihood_def, integral_mul_const]
-    rw [integral_fintype_prod_eq_prod (fun k y => f y (u.1 k))]
-    simp [h1]
   have key (a : ℝ) : ∫ y, a * ∫ g, glmPartition μ (glmProductLikelihood f y)
       (glmParam φ c d σ g) ∂γ ∂Measure.pi (fun _ : κ => ν) ≤ a :=
     integral_mul_integral_glmPartition_le (Ψ := fun _ => a) (measurable_glmProductLikelihood hfm)
       (fun y u => (mul_nonneg (Finset.prod_nonneg fun k _ => (hm (y k)).le)
         (exp_pos _).le).trans (hh y u).1)
       (fun y u => (hh y u).2) measurable_const ((Integrable.fintype_prod fun _ => hM).const_mul a)
-      (fun u => by rw [integral_const_mul, h2]) φ c d σ
+      (fun u => by rw [integral_const_mul, integral_glmProductLikelihood_eq h1]) φ c d σ
   have h3 := key 1
   have h4 := key (-1)
   simp only [integral_const_mul, one_mul] at h3 h4
@@ -177,14 +180,7 @@ theorem abs_integral_integral_glmEntropyDeriv_sub_le [DecidableEq κ] [Nonempty 
   have hm' (y : κ → Y) : 0 < ∏ k, m (y k) := Finset.prod_pos fun k _ => hm _
   have H' (y : κ → Y) : HasLogBoundedDerivs (glmProductLikelihood f y)
       ((5 * ∏ k, (1 + 4 * C (y k)) - 1) / 2) := hasLogBoundedDerivs_prod_mul_exp fun k => H (y k)
-  have hJ : Integrable (fun y => (1 + C y) ^ 2 * M y) ν :=
-    hi.mono' (((hCm.const_add 1).pow_const 2).mul hMm).aestronglyMeasurable (.of_forall fun y => by
-      rw [norm_of_nonneg (mul_nonneg (sq_nonneg _) (hM0 y).le)]
-      refine mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (hM0 y).le ?_) (sq_nonneg _)
-      linarith [abs_nonneg (log (m y)), abs_nonneg (log (M y))])
-  have hM : Integrable M ν := hJ.mono' hMm.aestronglyMeasurable (.of_forall fun y => by
-    rw [norm_of_nonneg (hM0 y).le]
-    exact le_mul_of_one_le_left (hM0 y).le (one_le_pow₀ (by linarith [hC y])))
+  obtain ⟨hM, -, hJ, -⟩ := integrable_glm_bounds hCm hMm hC (fun y => (hM0 y).le) hi
   -- the overlap term
   obtain ⟨i1, b1⟩ := sq_integral_overlap_sub_mul_le (κ := κ) (ι := ι) (q := q) (r := r)
     (c := fun y : κ → Y => ∑ k, C (y k) ^ 2)
@@ -197,8 +193,10 @@ theorem abs_integral_integral_glmEntropyDeriv_sub_le [DecidableEq κ] [Nonempty 
       (fun _ => (integrable_sq_mul_sq hCm hMm (fun y => (hM0 y).le) (fun y => le_rfl) hi4).1) _).1
     (integral_sq_sum_sq_add_mul_glmProductLikelihood_le hCm hfm hm hf h1 hi4 _) φ c d σ
   -- the remainder
-  have b3 := sq_integral_log_glmPartition_add_one_mul_le hB hfm H (fun y s => (hf y s).2) h1 hJ
-    φ c d σ hL
+  have ha := integrable_and_integral_sq_sub_inv_card_mul_sum (κ := κ) (ι := ι) hB
+  have b3 := sq_integral_log_glmPartition_add_one_mul_le hfm H (fun y s => (hf y s).2) h1 hJ
+    (by fun_prop) ha.1 φ c d σ hL
+  rw [ha.2] at b3
   have i2 := integrable_mul_glmPartition_glmParam (κ := κ) (ι := ι) (Ψ := fun _ : κ → Y =>
     Fintype.card ι * r * q / 2) hB hhm (fun y => (H' y).contDiff.continuous) hm' hh measurable_const
       ((Integrable.fintype_prod fun _ => hM).const_mul _) φ c d σ

@@ -479,7 +479,7 @@ theorem tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation {ι : Type*} {l : Filte
     {X R : ℝ} {F c : ι → ℝ} {A a B : ι → ℝ → ℝ} {L : NNReal} (hR : 0 ≤ R) (hc : ∀ i, 0 ≤ c i)
     (H : ∀ s > 0, ∀ i, IsAdaptiveInterpolation (φ s i) (g s i) (q s i) X R s)
     (he : ∀ s i, Measurable (e s i)) (he0 : ∀ s i θ, 0 ≤ e s i θ)
-    (herr : ∀ s > 0, ∀ i, ∀ θ ∈ adaptiveRegion s X R, ∀ r ∈ Icc 0 R,
+    (herr : ∀ s > 0, ∀ᶠ i in l, ∀ θ ∈ adaptiveRegion s X R, ∀ r ∈ Icc 0 R,
       |g s i θ (1, q s i θ, r) - c i * r * q s i θ| ≤ e s i θ)
     (hη : ∀ s > 0, ∀ η > 0, ∀ᶠ i in l, ∀ t ∈ Icc (0 : ℝ) 1,
       ∫⁻ p in Icc s (2 * s + t * X) ×ˢ Icc s (2 * s + t * R), ENNReal.ofReal (e s i (t, p)) ≤
@@ -487,8 +487,8 @@ theorem tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation {ι : Type*} {l : Filte
     (hbd : ∀ δ > 0, ∃ s > 0, ∀ᶠ i in l, ∀ a₀ ∈ Icc s (2 * s), ∀ b₀ ∈ Icc s (2 * s),
       |φ s i (0, a₀, b₀) - F i| ≤ δ ∧ ∀ x ∈ Icc 0 X, ∀ r ∈ Icc 0 R,
         |φ s i (1, a₀ + x, b₀ + r) - (A i x + B i r)| ≤ δ)
-    (hA : ∀ i, ∀ x ∈ Icc 0 X, ∀ y ∈ Icc 0 X, A i x + a i x * (y - x) ≤ A i y)
-    (ha : ∀ i, ∀ x ∈ Icc 0 X, a i x ∈ Icc 0 (c i * R))
+    (hA : ∀ᶠ i in l, ∀ x ∈ Icc 0 X, ∀ y ∈ Icc 0 X, A i x + a i x * (y - x) ≤ A i y)
+    (ha : ∀ᶠ i in l, ∀ x ∈ Icc 0 X, a i x ∈ Icc 0 (c i * R))
     (hB : ∀ᶠ i in l, LipschitzOnWith L (B i) (Icc 0 R)) :
     Tendsto (fun i => F i - ⨆ r : Icc 0 R, ⨅ x : Icc 0 X, (A i x + B i r - c i * r * x)) l
       (𝓝 0) := by
@@ -497,11 +497,11 @@ theorem tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation {ι : Type*} {l : Filte
   have hm' : (0 : ℝ) < m := (div_nonneg (by positivity) (by positivity)).trans_lt hm
   obtain ⟨s, hs, hbd⟩ := hbd (ε / 8) (by positivity)
   have hη' : (0 : ℝ) < ε / 4 * s ^ 2 / (m + 2) := by positivity
-  filter_upwards [hbd, hη s hs _ hη', hB] with i h1 h2 hB
+  filter_upwards [hbd, hη s hs _ hη', herr s hs, hA, ha, hB] with i h1 h2 herr hA ha hB
   have h := (H s hs i).abs_sub_iSup_iInf_le_of_forall hs hR (he s i)
-    (he0 s i) hη'.le h2 (herr s hs i)
+    (he0 s i) hη'.le h2 herr
     (fun a₀ ha₀ b₀ hb₀ => (h1 a₀ ha₀ b₀ hb₀).1) (fun a₀ ha₀ b₀ hb₀ => (h1 a₀ ha₀ b₀ hb₀).2) (hc i)
-    (hA i) (ha i) (Nat.cast_pos.1 hm') (β := L * (R / m)) (by positivity)
+    hA ha (Nat.cast_pos.1 hm') (β := L * (R / m)) (by positivity)
     fun r hr r' hr' hrr hd => by
       have h3 := hB.dist_le_mul r' hr' r hr
       rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hrr)] at h3

@@ -34,6 +34,7 @@ information.
 * `MeasureTheory.integrable_sq_sum_div_mul_prod`: the integrability of its square.
 * `MeasureTheory.integrable_and_integral_sq_sum_add_mul_prod_le`: the second moment of a sum of
   arbitrary functions of the coordinates plus a constant.
+* `MeasureTheory.integrable_and_integral_sum_add_mul_prod`: its mean.
 -/
 
 public section
@@ -205,5 +206,29 @@ theorem integrable_and_integral_sq_sum_add_mul_prod_le (hf0 : ∀ k y, 0 ≤ f k
   rw [integral_const_mul, integral_add (hs.const_mul _) (hP.const_mul _)]
   rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun k _ => (h1 k).1]
   simp only [fun k => (h1 k).2, h, Finset.prod_const_one, mul_one, integral_fintype_prod_eq_prod]
+
+/-- **The mean of a sum plus a constant under a product density.** -/
+theorem integrable_and_integral_sum_add_mul_prod {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {E : ι → Type*} [∀ i, MeasurableSpace (E i)] {ν : ∀ i, Measure (E i)} [∀ i, SigmaFinite (ν i)]
+    {f w : ∀ i, E i → ℝ} (hf : ∀ i, Integrable (f i) (ν i))
+    (hw : ∀ i, Integrable (fun y => w i y * f i y) (ν i)) (a : ℝ) :
+    Integrable (fun y : ∀ i, E i => (∑ i, w i (y i) + a) * ∏ i, f i (y i)) (Measure.pi ν) ∧
+      ∫ y, (∑ i, w i (y i) + a) * ∏ i, f i (y i) ∂Measure.pi ν =
+        ∑ i, (∫ y, w i y * f i y ∂ν i) * ∏ j ∈ Finset.univ.erase i, ∫ y, f j y ∂ν j +
+          a * ∏ i, ∫ y, f i y ∂ν i := by
+  have h2 (i : ι) := integrable_and_integral_mul_prod_erase i (hw i) (f := f) fun j _ => hf j
+  have h (y : ∀ i, E i) : (∑ i, w i (y i) + a) * ∏ i, f i (y i) =
+      ∑ i, w i (y i) * f i (y i) * ∏ j ∈ Finset.univ.erase i, f j (y j) +
+        a * ∏ i, f i (y i) := by
+    rw [add_mul, Finset.sum_mul]
+    refine congrArg (· + _) (Finset.sum_congr rfl fun i hi => ?_)
+    rw [mul_assoc, Finset.mul_prod_erase _ (fun i => f i (y i)) hi]
+  have h3 := integrable_finsetSum Finset.univ fun i _ => (h2 i).1
+  have h4 := (Integrable.fintype_prod_dep hf).const_mul a
+  simp only [h]
+  refine ⟨h3.fun_add h4, ?_⟩
+  rw [integral_add h3 h4, integral_finsetSum _ fun i _ => (h2 i).1, integral_const_mul,
+    integral_fintype_prod_eq_prod]
+  simp only [h2]
 
 end MeasureTheory
