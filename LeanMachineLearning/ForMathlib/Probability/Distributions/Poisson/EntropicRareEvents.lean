@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.FisherInformation
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # The entropic law of rare events for Bernoulli variables
@@ -49,8 +50,7 @@ namespace ProbabilityTheory
 /-- The mean of a function for a two-valued law, as an upper integral. -/
 private theorem lintegral_bernoulliMeasure_natural (a : ℕ) (p : I) (f : ℕ → ℝ≥0∞) :
     ∫⁻ k, f k ∂Ber(a, 0, p) = ENNReal.ofReal p * f a + ENNReal.ofReal (1 - p) * f 0 := by
-  simp only [bernoulliMeasure_def, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac,
-    ENNReal.ofReal_eq_coe_nnreal (unitInterval.nonneg p),
+  rw [lintegral_bernoulliMeasure, ENNReal.ofReal_eq_coe_nnreal (unitInterval.nonneg p),
     ENNReal.ofReal_eq_coe_nnreal (unitInterval.one_sub_nonneg p)]
   rfl
 
