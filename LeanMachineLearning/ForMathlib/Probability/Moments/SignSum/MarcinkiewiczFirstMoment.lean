@@ -26,8 +26,8 @@ because a partial sum of independent centered variables has at most the norm of 
 
 ## Main results
 
-* `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add`: adding an independent centered variable does
-  not decrease the norm.
+* `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add_of_integral_eq_zero`: adding an independent
+  centered variable does not decrease the norm.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_le`: the effect of signs on the norm of a sum.
 * `ProbabilityTheory.integral_norm_toLp_two_le`: the square function and random signs.
 * `ProbabilityTheory.integral_norm_toLp_two_le_of_iIndepFun`: Marcinkiewicz' inequality.
@@ -55,9 +55,11 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProba
 
 /-- **Adding an independent centered variable does not decrease the norm:**
 `‖X‖_p ≤ ‖X + Y‖_p` for `p ≥ 1`, if `Y` is independent of `X` and has mean zero. The proof is that
-`X` is the conditional expectation of `X + Y` given `X`. -/
-theorem IndepFun.eLpNorm_le_eLpNorm_add {X Y : Ω → E} (h : IndepFun X Y μ) (hX : Integrable X μ)
-    (hY : Integrable Y μ) (h0 : ∫ ω, Y ω ∂μ = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+`X` is the conditional expectation of `X + Y` given `X`. For a symmetric variable `Y` in place of a
+centered one, integrability is not necessary, see
+`ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add` in Tau Ceti. -/
+theorem IndepFun.eLpNorm_le_eLpNorm_add_of_integral_eq_zero {X Y : Ω → E}
+    (h : IndepFun X Y μ) (hX : Integrable X μ) (hY : Integrable Y μ) (h0 : ∫ ω, Y ω ∂μ = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm X p μ ≤ eLpNorm (X + Y) p μ := by
   obtain ⟨X', hX', hXX'⟩ := hX.1
   obtain ⟨Y', hY', hYY'⟩ := hY.1
@@ -94,7 +96,7 @@ theorem iIndepFun.eLpNorm_sum_subset_le (h : iIndepFun Y μ) (hY : ∀ i, Integr
     have h3 (t : Finset ι) (ω : Ω) : ∑ i : t, Y i ω = ∑ i ∈ t, Y i ω :=
       sum_coe_sort t fun i ↦ Y i ω
     simpa only [Function.comp_def, h3] using h2
-  refine (h1.eLpNorm_le_eLpNorm_add (integrable_finsetSum _ fun i _ ↦ hY i)
+  refine (h1.eLpNorm_le_eLpNorm_add_of_integral_eq_zero (integrable_finsetSum _ fun i _ ↦ hY i)
     (integrable_finsetSum _ fun i _ ↦ hY i) ?_ hp).trans_eq ?_
   · rw [integral_finsetSum _ fun i _ ↦ hY i, sum_eq_zero fun i _ ↦ h0 i]
   · congr 1 with ω
