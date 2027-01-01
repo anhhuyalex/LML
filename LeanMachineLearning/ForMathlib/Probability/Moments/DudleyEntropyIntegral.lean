@@ -61,11 +61,8 @@ private lemma exists_nets_of_lintegral_coveringNumber {t₀ : T} (ht₀ : t₀ �
   let σ (n : ℕ) : ℝ≥0∞ := if n = 0 then (⨆ t ∈ s, edist t t₀) / 2 else
     ⨅ (ε : ℝ≥0) (_ : externalCoveringNumber ε s ≤ ((2 ^ 2 ^ n : ℕ) : ℕ∞)), (ε : ℝ≥0∞)
   have hσ (n : ℕ) (ε : ℝ≥0) (hε : (ε : ℝ≥0∞) < σ n) :
-      ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε s := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact two_le_externalCoveringNumber ht₀ hε
-    refine (not_le.1 fun hle => hε.not_ge ?_).le
-    simpa only [σ, ite_eq_right hn] using iInf₂_le ε hle
+      ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε s :=
+    two_pow_two_pow_le_externalCoveringNumber ht₀ hε
   have hsum : ∑' n, (NNReal.sqrt (2 ^ n) : ℝ≥0∞) * σ n ≤ 5 * I :=
     tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log hσ
   have hfin (n : ℕ) : σ n ≠ ∞ := fun htop => by

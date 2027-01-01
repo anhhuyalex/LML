@@ -923,6 +923,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapPro
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexBrackets
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableUnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
@@ -1542,6 +1543,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareSummableSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.AxisVarianceIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ChaosSupremum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.CoordinateScaling
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.DiagonalQuadraticForm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
@@ -1556,6 +1558,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormSubgamma
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.Restrict
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RidgeSecondMoment
@@ -2182,6 +2185,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.EllipsoidSuprem
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpBounds
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpSecondOrder
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyNumberSumCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpNormFiniteFamily
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedNorm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
@@ -2278,6 +2282,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LpSampleExtract
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MaximalVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MethodOfMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.MixedTailChaining
+public import LeanMachineLearning.ForMathlib.Probability.Moments.MixedTailEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ModulusOfContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentChernoff
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentInequalityCounterexamples

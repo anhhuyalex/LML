@@ -480,7 +480,7 @@ theorem lintegral_vc_excess_le [Nonempty ι] (hC : C.Countable)
     (le_add_of_nonneg_left (Nat.cast_nonneg d)) (le_add_of_nonneg_right posLog_nonneg)
   set K := 9 * 10 ^ 8 * (m / (Fintype.card ι * h)) ^ (θ / (2 * θ - 1)) with hKdef
   have hK : 0 < K := by positivity
-  refine (lintegral_ofReal_le_of_measure_lt_le_exp hK.le hK zero_le_one fun x hx ↦ ?_).trans_eq
+  refine (lintegral_ofReal_le_of_measure_lt_le_exp hK.le hK.le zero_le_one fun x hx ↦ ?_).trans_eq
     (congrArg _ (by rw [hKdef]; ring))
   rw [one_mul]
   refine le_trans (measure_mono_ae (hτ.mono fun z hz hlt ↦ ?_)) ((ofReal_measureReal).symm.trans_le
