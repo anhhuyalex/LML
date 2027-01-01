@@ -485,6 +485,19 @@ theorem continuousAt_teacherParisiValue_of_integrable_exp_mul
   simp only [nhdsSet_singleton] at hu
   exact continuousAt_teacherParisiValue_of_uniform_upper_tails hf hm ha hh hs hi he hu hα
 
+/-- **The variational value of a bounded activation is continuous** on `(-1, 1)`, for `α > 0`. -/
+theorem continuousAt_teacherParisiValue_of_abs_le {C : ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) (hα : 0 < α) : ContinuousAt (teacherParisiValue ν f α) s := by
+  have hm (t : ℝ) : Measurable (uncurry atOverlap[f, t]) := measurable_uncurry_overlap hf t
+  refine continuousAt_teacherParisiValue_of_integrable_exp_mul (q := 2) (a := fun _ => 0) hf
+    measurable_const (integrable_zero _ _ _) (fun _ _ _ => (sub_zero _).symm) hs
+    (.of_forall fun t => .of_bound (hm t).aestronglyMeasurable C (.of_forall fun x => hC _ _ _))
+    one_lt_two (.of_bound ((hm s).const_mul 2).exp.aestronglyMeasurable (Real.exp (2 * C))
+      (.of_forall fun x => ?_)) hα
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+  exact mul_le_mul_of_nonneg_left (le_of_abs_le (hC _ _ _)) zero_le_two
+
 /-! ### Activation functions with an integrable upper bound -/
 
 /-- **The conditions of the limit theorems for `f ≤ a`.** Let `f θ z y ≤ a θ z` for an integrable

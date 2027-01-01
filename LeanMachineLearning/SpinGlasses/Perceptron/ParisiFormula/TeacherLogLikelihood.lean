@@ -114,48 +114,62 @@ private theorem measurable_glmLikelihood_rademacherMeasure (hpm : Measurable (un
   simp only [dotProduct]
   fun_prop
 
-/-- The mean free energy for one teacher `τ`: the labels `y` are drawn from their law for the
-teacher, whose density is the product of the densities `p (y a)`. -/
-private theorem integral_isingPatternFreeEnergy_log_density_eq [IsProbabilityMeasure η]
-    [IsFiniteMeasure ν]
-    (hpm : Measurable (uncurry p)) (hp0 : ∀ y s, 0 < p y s)
+/-- The product of the densities of the labels is a measurable function of the patterns and the
+labels. -/
+theorem measurable_prod_density_patternField (hpm : Measurable (uncurry p)) (σ : Fin N → ℤˣ) :
+    Measurable fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) =>
+      ∏ a, p (q.2 a) patternField[N, σ, q.1 a] := by
+  refine Finset.measurable_fun_prod _ fun a _ => hpm.comp
+    (f := fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) => (q.2 a, patternField[N, σ, q.1 a])) ?_
+  simp only [dotProduct]
+  fun_prop
+
+/-- **The joint law of the patterns and their labels for the teacher** `τ`. A bounded function `H`
+of the patterns and the labels has the mean `∫ (∏ a, p (y a) (z a)) * H`, where `z a` is the field
+of the teacher, and the integral is over independent Gaussian patterns and the reference measure of
+the labels. -/
+theorem integrable_and_integral_comp_teacher_labels_eq [IsProbabilityMeasure η] [IsFiniteMeasure ν]
+    (hpm : Measurable (uncurry p)) (hp0 : ∀ y s, 0 < p y s) (hC : ∀ y s, |Real.log (p y s)| ≤ C)
     (hg : Measurable (uncurry g))
     (hgp : ∀ s, η.map (g · s) = ν.withDensity fun y => ENNReal.ofReal (p y s))
-    {L : (Fin M → Fin N → ℝ) × (Fin M → Y) → ℝ} (hLm : Measurable L)
-    (hL : ∀ Φ y, glmLikelihood rademacherMeasure p (.of Φ) y = L (Φ, y))
-    (hLb : ∀ q, |Real.log (L q)| ≤ M * C)
-    (τ : Fin N → ℤˣ) :
-    ∫ x, isingPatternFreeEnergy teacherEnergy[N, fun θ z y => Real.log (p (g θ z) y), τ] x
+    {H : (Fin M → Fin N → ℝ) × (Fin M → Y) → ℝ} (hHm : Measurable H) {R : ℝ}
+    (hHb : ∀ q, |H q| ≤ R) (τ : Fin N → ℤˣ) :
+    Integrable (fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) =>
+      (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * H q)
+      ((Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => ν)) ∧
+    ∫ x, H (fun a => (x a).2, fun a => g (x a).1 patternField[N, τ, (x a).2])
       ∂Measure.pi (fun _ : Fin M => typedPatternLaw[η, N]) =
-    ∫ Φ, ∫ y, (∏ a, p (y a) patternField[N, τ, Φ a]) * Real.log (L (Φ, y))
-      ∂(Measure.pi fun _ => ν) ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
-  have hpy (y : Y) : Measurable (p y) := hpm.of_uncurry_left
-  have h2 (x : Fin M → Θ × (Fin N → ℝ)) :
-      isingPatternFreeEnergy teacherEnergy[N, fun θ z y => Real.log (p (g θ z) y), τ] x =
-        Real.log (L (fun a => (x a).2, fun a => g (x a).1 patternField[N, τ, (x a).2])) := by
-    rw [isingPatternFreeEnergy_def, ← hL, glmLikelihood_rademacherMeasure_eq _ _ hpy]
-    simp only [Real.exp_sum, Real.exp_log (hp0 _ _)]
+    ∫ q, (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * H q
+      ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => ν) := by
+  have hi : Integrable (fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) =>
+      (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * H q)
+      ((Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod
+        (Measure.pi fun _ => ν)) := by
+    refine .of_bound ((measurable_prod_density_patternField hpm τ).mul hHm).aestronglyMeasurable
+      (Real.exp C ^ M * R) (.of_forall fun q => ?_)
+    rw [norm_mul, Real.norm_of_nonneg (Finset.prod_nonneg fun a _ => (hp0 _ _).le)]
+    exact mul_le_mul ((Finset.prod_le_prod₀ (fun a _ => (hp0 _ _).le) fun a _ =>
+      (Real.log_le_iff_le_exp (hp0 _ _)).1 (abs_le.1 (hC (q.2 a) _)).2).trans_eq (by simp))
+        (hHb q) (norm_nonneg _) (by positivity)
   have h3 : Measurable fun q : (Fin M → Θ) × (Fin M → Fin N → ℝ) =>
-      Real.log (L (q.2, fun a => g (q.1 a) patternField[N, τ, q.2 a])) := by
-    refine (hLm.comp (measurable_snd.prodMk (.of_eval fun a => hg.comp
+      H (q.2, fun a => g (q.1 a) patternField[N, τ, q.2 a]) := by
+    refine hHm.comp (measurable_snd.prodMk (.of_eval fun a => hg.comp
       (f := fun q : (Fin M → Θ) × (Fin M → Fin N → ℝ) =>
-        (q.1 a, patternField[N, τ, q.2 a])) ?_))).log
+        (q.1 a, patternField[N, τ, q.2 a])) ?_))
     simp only [dotProduct]
     fun_prop
-  simp only [h2]
-  refine ((measurePreserving_arrowProdEquivProdArrow Θ (Fin N → ℝ) (Fin M) (fun _ => η)
+  refine ⟨hi, ((measurePreserving_arrowProdEquivProdArrow Θ (Fin N → ℝ) (Fin M) (fun _ => η)
     fun _ => Measure.pi fun _ => gaussianReal 0 1).integral_comp_of_aestronglyMeasurable
-      h3.aestronglyMeasurable).trans ?_
-  rw [integral_prod_symm _ (.of_bound h3.aestronglyMeasurable (M * C)
-    (.of_forall fun q => hLb _))]
+      h3.aestronglyMeasurable).trans ?_⟩
+  rw [integral_prod_symm _ (.of_bound h3.aestronglyMeasurable R (.of_forall fun q => hHb _)),
+    integral_prod _ hi]
   refine integral_congr_ae (.of_forall fun Φ => ?_)
   have h4 (a : Fin M) : MeasurePreserving (fun θ => g θ patternField[N, τ, Φ a]) η
       (ν.withDensity fun y => ENNReal.ofReal (p y patternField[N, τ, Φ a])) :=
     ⟨hg.comp measurable_prodMk_right, hgp _⟩
   have h5 (a : Fin M) := (h4 a).sigmaFinite
-  have h6 : Measurable fun y => Real.log (L (Φ, y)) := (hLm.comp measurable_prodMk_left).log
   refine ((measurePreserving_pi _ _ h4).integral_comp_of_aestronglyMeasurable
-    h6.aestronglyMeasurable).trans ?_
+    (g := fun y => H (Φ, y)) (hHm.comp measurable_prodMk_left).aestronglyMeasurable).trans ?_
   have h7 (a : Fin M) : Measurable fun y => p y patternField[N, τ, Φ a] :=
     hpm.comp measurable_prodMk_right
   rw [TauCeti.pi_withDensity _ fun a => (h7 a).ennreal_ofReal]
@@ -164,50 +178,28 @@ private theorem integral_isingPatternFreeEnergy_log_density_eq [IsProbabilityMea
     (Finset.measurable_fun_prod _ fun a _ => (h7 a).comp (measurable_pi_apply a)).aemeasurable
     (.of_forall fun y => Finset.prod_nonneg fun a _ => (hp0 _ _).le) _
 
-/-- If the mean of `log L` for every teacher `τ` is the same number `c`, then `c` is the integral of
-`L * log L`, because `L` is the mean over the teachers of the densities of the labels. -/
-private theorem eq_integral_mul_log_of_forall_teacher [IsFiniteMeasure ν]
-    (hpm : Measurable (uncurry p)) (hp0 : ∀ y s, 0 < p y s)
-    (hC : ∀ y s, |Real.log (p y s)| ≤ C)
-    {L : (Fin M → Fin N → ℝ) × (Fin M → Y) → ℝ} (hLm : Measurable L)
-    (hL : ∀ Φ y, glmLikelihood rademacherMeasure p (.of Φ) y = L (Φ, y))
-    (hLb : ∀ q, |Real.log (L q)| ≤ M * C)
-    {c : ℝ} (hc : ∀ τ : Fin N → ℤˣ, c = ∫ Φ, ∫ y,
-      (∏ a, p (y a) patternField[N, τ, Φ a]) * Real.log (L (Φ, y))
-        ∂(Measure.pi fun _ => ν) ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1)) :
-    c = ∫ Φ, ∫ y, L (Φ, y) * Real.log (L (Φ, y))
-      ∂(Measure.pi fun _ => ν) ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
-  have hB (τ' : Fin N → ℤˣ) (Φ : Fin M → Fin N → ℝ) (y : Fin M → Y) :
-      ‖(∏ a, p (y a) patternField[N, τ', Φ a]) * Real.log (L (Φ, y))‖ ≤
-        Real.exp C ^ M * (M * C) := by
-    rw [norm_mul, Real.norm_of_nonneg (Finset.prod_nonneg fun a _ => (hp0 _ _).le)]
-    refine mul_le_mul ((Finset.prod_le_prod₀ (fun a _ => (hp0 _ _).le) fun a _ =>
-      (Real.log_le_iff_le_exp (hp0 _ _)).1 (abs_le.1 (hC (y a) _)).2).trans_eq (by simp))
-        (hLb _) (norm_nonneg _) (by positivity)
-  have hm (τ' : Fin N → ℤˣ) : Measurable fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) =>
-      (∏ a, p (q.2 a) patternField[N, τ', q.1 a]) * Real.log (L q) := by
-    refine (Finset.measurable_fun_prod _ fun a _ => hpm.comp
-      (f := fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) => (q.2 a, patternField[N, τ', q.1 a]))
-        ?_).mul hLm.log
-    simp only [dotProduct]
-    fun_prop
-  have hi (τ' : Fin N → ℤˣ) : Integrable (fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) =>
-      (∏ a, p (q.2 a) patternField[N, τ', q.1 a]) * Real.log (L q))
-      ((Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => ν)) :=
-    .of_bound (hm τ').aestronglyMeasurable _ (.of_forall fun q => hB τ' q.1 q.2)
-  have h4 (q : (Fin M → Fin N → ℝ) × (Fin M → Y)) : L q * Real.log (L q) = (2 ^ N)⁻¹ *
-      ∑ τ : Fin N → ℤˣ, (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * Real.log (L q) := by
-    rw [← Finset.sum_mul, ← mul_assoc, ← glmLikelihood_rademacherMeasure_eq _ _
-      fun y => hpm.of_uncurry_left (x := y), hL]
-  have h5 : Integrable (fun q => L q * Real.log (L q))
-      ((Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod
-        (Measure.pi fun _ => ν)) := by
-    simp only [h4]
-    exact (integrable_finsetSum _ fun τ _ => hi τ).const_mul _
-  refine Eq.trans ?_ (integral_prod _ h5)
-  simp only [h4]
-  rw [integral_const_mul, integral_finsetSum _ fun τ _ => hi τ,
-    Finset.sum_congr rfl fun τ _ => (integral_prod _ (hi τ)).trans (hc τ).symm]
+/-- **The mean over the teachers.** Let `H τ` be bounded functions of the patterns and the labels.
+If the mean of `H τ` for the labels of the teacher `τ` is the same number `c` for all `τ`, then `c`
+is the integral of the mean over `τ` of the densities of the labels times `H τ`. -/
+theorem integrable_and_eq_integral_of_forall_teacher [IsProbabilityMeasure η] [IsFiniteMeasure ν]
+    (hpm : Measurable (uncurry p)) (hp0 : ∀ y s, 0 < p y s) (hC : ∀ y s, |Real.log (p y s)| ≤ C)
+    (hg : Measurable (uncurry g))
+    (hgp : ∀ s, η.map (g · s) = ν.withDensity fun y => ENNReal.ofReal (p y s))
+    {H : (Fin N → ℤˣ) → (Fin M → Fin N → ℝ) × (Fin M → Y) → ℝ} (hHm : ∀ τ, Measurable (H τ))
+    {R : ℝ} (hHb : ∀ τ q, |H τ q| ≤ R) {c : ℝ}
+    (hc : ∀ τ, ∫ x, H τ (fun a => (x a).2, fun a => g (x a).1 patternField[N, τ, (x a).2])
+      ∂Measure.pi (fun _ : Fin M => typedPatternLaw[η, N]) = c) :
+    Integrable (fun q : (Fin M → Fin N → ℝ) × (Fin M → Y) => (2 ^ N)⁻¹ *
+      ∑ τ : Fin N → ℤˣ, (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * H τ q)
+      ((Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => ν)) ∧
+    c = ∫ q : (Fin M → Fin N → ℝ) × (Fin M → Y), (2 ^ N)⁻¹ *
+      ∑ τ : Fin N → ℤˣ, (∏ a, p (q.2 a) patternField[N, τ, q.1 a]) * H τ q
+      ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => ν) := by
+  have h (τ : Fin N → ℤˣ) :=
+    integrable_and_integral_comp_teacher_labels_eq hpm hp0 hC hg hgp (hHm τ) (hHb τ) τ
+  refine ⟨(integrable_finsetSum _ fun τ _ => (h τ).1).const_mul _, ?_⟩
+  rw [integral_const_mul, integral_finsetSum _ fun τ _ => (h τ).1,
+    Finset.sum_congr rfl fun τ _ => (h τ).2.symm.trans (hc τ)]
   simp
 
 /-- **The perceptron whose energy is the log-likelihood of the labels is a generalized linear
@@ -223,15 +215,24 @@ theorem integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy [IsProbabi
     ∫ x, isingPatternFreeEnergy teacherEnergy[N, fun θ z y => Real.log (p (g θ z) y), τ] x
         ∂Measure.pi (fun _ : Fin M => typedPatternLaw[η, N]) =
       glmFreeEntropy (Fin M) (Fin N) rademacherMeasure ν p := by
-  have hLm := measurable_glmLikelihood_rademacherMeasure (M := M) (N := N) hpm
-  have hLb (q : (Fin M → Fin N → ℝ) × (Fin M → Y)) := abs_log_glmLikelihood_le
-    (μ := rademacherMeasure) (fun y => hpm.of_uncurry_left (x := y)) hp0 hC q.1 q.2
-  rw [glmFreeEntropy_def]
-  refine eq_integral_mul_log_of_forall_teacher hpm hp0 hC hLm (fun _ _ => rfl) hLb fun τ' => ?_
-  rw [← integral_isingPatternFreeEnergy_log_density_eq hpm hp0 hg hgp hLm (fun _ _ => rfl) hLb τ']
-  exact (identDistrib_isingPatternFreeEnergy_teacher (M := M) (ν := η) (μ := gaussianReal 0 1)
-    (f := fun θ z y => Real.log (p (g θ z) y)) ((hpm.comp
-      (f := fun q : Θ × ℝ × ℝ => (g q.1 q.2.1, q.2.2)) (by fun_prop)).log) τ τ').integral_eq
+  have hpy (y : Y) : Measurable (p y) := hpm.of_uncurry_left
+  have h1 (τ' : Fin N → ℤˣ) (x : Fin M → Θ × (Fin N → ℝ)) :
+      isingPatternFreeEnergy teacherEnergy[N, fun θ z y => Real.log (p (g θ z) y), τ'] x =
+        Real.log (glmLikelihood rademacherMeasure p (.of fun a => (x a).2)
+          fun a => g (x a).1 patternField[N, τ', (x a).2]) := by
+    rw [isingPatternFreeEnergy_def, glmLikelihood_rademacherMeasure_eq _ _ hpy]
+    simp only [Real.exp_sum, Real.exp_log (hp0 _ _)]
+  obtain ⟨h2, h3⟩ := integrable_and_eq_integral_of_forall_teacher (M := M) hpm hp0 hC hg hgp
+    (H := fun _ q => Real.log (glmLikelihood rademacherMeasure p (.of q.1) q.2))
+    (fun _ => (measurable_glmLikelihood_rademacherMeasure hpm).log)
+    (fun _ q => abs_log_glmLikelihood_le hpy hp0 hC q.1 q.2) fun τ' => by
+      have h4 := (identDistrib_isingPatternFreeEnergy_teacher (M := M) (ν := η)
+        (μ := gaussianReal 0 1) (f := fun θ z y => Real.log (p (g θ z) y)) ((hpm.comp
+          (f := fun q : Θ × ℝ × ℝ => (g q.1 q.2.1, q.2.2)) (by fun_prop)).log) τ' τ).integral_eq
+      exact (integral_congr_ae (.of_forall fun x => (h1 τ' x).symm)).trans h4
+  simp only [← Finset.sum_mul, ← mul_assoc, ← glmLikelihood_rademacherMeasure_eq _ _ hpy] at h2 h3
+  rw [h3, glmFreeEntropy_def]
+  exact integral_prod _ h2
 
 section Limit
 

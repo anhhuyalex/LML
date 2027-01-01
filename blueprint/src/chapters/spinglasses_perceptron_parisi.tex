@@ -5013,6 +5013,8 @@ For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jense
   \lean{SpinGlasses.patternField_mul,
         SpinGlasses.isingPatternFreeEnergy_teacher_mul,
         SpinGlasses.measurable_teacherEnergy,
+        SpinGlasses.overlap_mul_mul,
+        SpinGlasses.measurePreserving_signs_mul_patterns,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher,
         SpinGlasses.patternField_smul_add_sub_smul,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
@@ -6429,7 +6431,8 @@ Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:c
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul,
         SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails,
-        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul}
+        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul,
+        SpinGlasses.continuousAt_teacherParisiValue_of_abs_le}
   \leanok
   \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
 \litsource{No source found for this statement}
@@ -6522,7 +6525,10 @@ Let $L^*$ be the maximum in the statement.
 \end{proof}
 
 \begin{theorem}[Replica symmetry when the student knows the channel]\label{thm:pp:teacher-log-likelihood}
-  \lean{SpinGlasses.integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy,
+  \lean{SpinGlasses.measurable_prod_density_patternField,
+        SpinGlasses.integrable_and_integral_comp_teacher_labels_eq,
+        SpinGlasses.integrable_and_eq_integral_of_forall_teacher,
+        SpinGlasses.integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy,
         SpinGlasses.max_iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy,
         SpinGlasses.iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy}
   \leanok
@@ -6538,6 +6544,24 @@ Let the label $Y$ of a pattern with the field $z$ of the teacher have the densit
 \begin{proof}
   \leanok
 (1) The partition function with the weight $2^{-N}$ is the density $L$ of the labels, if the teacher is a uniform random configuration. The law of the free energy does not depend on the teacher. So the mean free energy is the mean over the teachers of $\int\prod_ap(y_a,z_a)\log L$, which is $\int L\log L$. (2) Both sides of (1), divided by the number of spins, converge. (3) The two configurations $\pm\tau$ need no separate term for continuous $f$.
+\end{proof}
+
+\begin{theorem}[The best overlap with the teacher is the optimal overlap]\label{thm:pp:teacher-optimal-overlap}
+  \lean{SpinGlasses.integral_integral_gibbs_overlap_teacher_eq,
+        SpinGlasses.integral_integral_gibbs_overlap_eq_integral_glmOverlapLaw,
+        SpinGlasses.teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-overlap-limit,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-prediction-overlap,thm:pp:teacher-integrable-upper-bound}
+\litsource{No source found for the statement about the Parisi formula}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let the channel $p$ be regular in the sense of the theorems on generalized linear models.
+\begin{enumerate}
+\item For all numbers of spins and patterns, and for every teacher, the mean Gibbs average of a bounded function of the overlap with the teacher is its mean for the overlap of the signal and a sample of the posterior law in the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the replica-symmetric formula, and let the laws of the label for some two fields be different. Then the variational value at the overlap $s=q$ with the teacher is equal to the replica-symmetric formula. So the supremum over $s$ is attained at $s=q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The mean Gibbs average does not depend on the teacher. Its mean over all teachers is the integral of the density of two samples of the posterior law. (2) Suppose that the value at $q$ is smaller than the limit of the free energy. By continuity the same holds near $q$, and the overlaps near $q$ have an exponentially small mass. By (1) and Theorem~\ref{thm:inference-zk:glm-overlap-convergence} the absolute value of the overlap tends to $q$. So the overlap is close to $-q$ with a probability that tends to $1$. If $q>0$, this is impossible, because the mean of the overlap is not negative. If $q=0$, it is impossible because $-q=q$.
 \end{proof}
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
