@@ -2043,10 +2043,75 @@ Divide by $b$ to get the case $b=1$. Since $\frac19(e^{3\lambda}-3\lambda-1)\le\
 The book has $\mathbb P\big(Z\le\mathbb EZ-\sqrt{2vt}-\frac t8\big)\le e^{-t}$. This is false already for one variable and one function. Let $X=-1$ with probability $\frac1{20}$ and $X=\frac1{19}$ with probability $\frac{19}{20}$. Then $\mathbb EX=0$ and $v=\mathbb EX^2=\frac1{19}$. For $t=3$ we have $\sqrt{2vt}+\frac t8=\sqrt{6/19}+\frac38<1$, so the probability is at least $\mathbb P(X=-1)=\frac1{20}$, and $\frac1{20}>e^{-3}$.
 \end{remark}
 
-\begin{remark}[A result that is stated without proof in the book]\label{rem:boucheron:empirical-not-formalized}
-\litsource{Boucheron--Lugosi--Massart, Theorem~12.11}
-Samson's bound, which has the mean of the supremum of the sums of squares in place of the variance factor, is not formalized; the book states it without proof.
-\end{remark}
+\begin{lemma}[One-sided increments, one variable]\label{lem:boucheron:one-sided-increment}
+  \lean{ProbabilityTheory.mul_integral_add_log_integral_exp_neg_le_integral_sq_max, ProbabilityTheory.integral_integral_sq_max_sub_eq_variance}
+  \leanok
+\litsource{A step in the proof of Boucheron--Lugosi--Massart, Theorem~12.11, which the book states without proof; this form is not in the book}
+Let $\mu$ be a probability measure, and let $f\le F$ be bounded measurable functions with $f(x)-F(y)\le b$ for all $x,y$, where $b>0$. For $\lambda\ge0$,
+\[
+\lambda\int f\,d\mu+\log\int e^{-\lambda F}\,d\mu\le\frac{e^{b\lambda}-b\lambda-1}{b^2}\iint\big(f(x)-F(y)\big)_+^2\,d\mu(y)\,d\mu(x) .
+\]
+For $f=F$ the double integral is the variance of $f$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $f=F$. The two events $f(x)>f(y)$ and $f(x)<f(y)$ contribute equally to $\iint(f(x)-f(y))^2=2\operatorname{Var}f$, so the double integral is $\operatorname{Var}f$, and the claim is Bennett's inequality for $\int f\,d\mu-f\le b$.
+
+In general, let $\kappa=(e^{b\lambda}-b\lambda-1)/b^2$. The function $u(c)=\lambda c-\kappa\int(c-F(y))_+^2\,d\mu(y)$ is concave. Let $-C$ be a lower bound of $f$, let $t$ be a point at which $u$ is largest on $[-C,\sup f]$, and let $G=\min(F,t)$. Then $u(f(x))\le u(G(x))$ for every $x$: if $F(x)\ge t$ then $G(x)=t$, and if $F(x)\le t$ then $f(x)\le F(x)=G(x)\le t$ and $u$ is increasing up to $t$. Since $G\le t$, we have $(G(x)-F(y))_+=(G(x)-G(y))_+$. Integrate over $x$:
+\[
+\lambda\int f\,d\mu-\kappa\iint(f(x)-F(y))_+^2\le\lambda\int G\,d\mu-\kappa\operatorname{Var}G\le-\log\int e^{-\lambda G}\,d\mu\le-\log\int e^{-\lambda F}\,d\mu .
+\]
+The second step is the first case for $G$, which satisfies $G(x)-G(y)\le b$ because $t\le\sup f\le F(y)+b$.
+\end{proof}
+
+\begin{theorem}[Exponential moments of functions with one-sided increments]\label{thm:boucheron:one-sided-increments}
+  \lean{ProbabilityTheory.mul_integral_add_log_integral_exp_neg_pi_le}
+  \leanok
+  \uses{lem:boucheron:one-sided-increment}
+\litsource{A step in the proof of Boucheron--Lugosi--Massart, Theorem~12.11, which the book states without proof. Samson (2007), Theorem~1.1, has a related inequality with a sharper cost}
+Let $P=P_1\otimes\dots\otimes P_n$ be a product of probability measures, let $f$ and $F$ be bounded measurable functions, and let $r_i(x,y)$ be bounded measurable functions of a point $x$ of the product and a point $y$ of the $i$-th factor, with $r_i(x,y)\le b$, $r_i(x,x_i)\le0$ and
+\[
+f(x)\le F(y)+\sum_{i=1}^nr_i(x,y_i)\qquad\text{for all }x,y .
+\]
+For $b>0$ and $\lambda\ge0$,
+\[
+\lambda\int f\,dP+\log\int e^{-\lambda F}\,dP\le\frac{e^{b\lambda}-b\lambda-1}{b^2}\int\sum_{i=1}^n\int r_i(x,y)_+^2\,dP_i(y)\,dP(x) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction over $n$. Let $\kappa$ be the factor on the right, and write $x=(a,s)$, where $s$ is the last coordinate and $a$ has the law $P'$. For fixed $s$ and $s'$ the functions $f(\cdot,s)-r_n((\cdot,s),s')$ and $F(\cdot,s')$ satisfy the hypothesis with the increments $r_1,\dots,r_{n-1}$ at $(a,s)$. Let $w(s)=\int\sum_{i<n}\int r_i((a,s),y)_+^2\,dP_i(y)\,dP'(a)$ and
+\[
+g(s)=\int f(a,s)\,dP'(a)-\frac\kappa\lambda w(s),\qquad H(s')=-\frac1\lambda\log\int e^{-\lambda F(a,s')}\,dP'(a).
+\]
+The induction hypothesis says that $g(s)-H(s')\le\int r_n((a,s),s')\,dP'(a)$. The right side is at most $b$, and at most $0$ for $s'=s$. So Lemma~\ref{lem:boucheron:one-sided-increment} applies to $g$ and $H$. By Jensen's inequality $(g(s)-H(s'))_+^2\le\int r_n((a,s),s')_+^2\,dP'(a)$, and $\int e^{-\lambda H}\,dP_n=\int e^{-\lambda F}\,dP$ by Fubini's theorem.
+\end{proof}
+
+\begin{theorem}[Samson's bound for the lower tail of a supremum]\label{thm:boucheron:samson}
+  \lean{ProbabilityTheory.mgf_iSup_sum_sub_integral_neg_le, ProbabilityTheory.hasSubgammaMGF_integral_sub_iSup_sum_of_mem_Icc, ProbabilityTheory.measureReal_iSup_sum_le_integral_sub_le_of_mem_Icc, ProbabilityTheory.variance_iSup_sum_le_integral_iSup_sq_max, ProbabilityTheory.integral_iSup_sum_integral_sq_max_le}
+  \leanok
+  \uses{thm:boucheron:one-sided-increments, lem:boucheron:sub-gamma-variance}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.11 and the note after it, there for centered functions with $|f_{s,i}|\le1$, which is the case $b=2$; for functions with values in intervals, Samson (2007), Corollary~3.6~(2)}
+Let $X_1,\dots,X_n$ be independent, not necessarily with the same law, and let $Z=\sup_s\sum_if_{s,i}(X_i)$ for a countable nonempty index set. Let $f_{s,i}(X_i)$ lie almost surely in an interval of length $b>0$, which may depend on $s$ and $i$. With independent copies $X_i'$ let
+\[
+S^2=\mathbb E\sup_s\sum_{i=1}^n\mathbb E\big[(f_{s,i}(X_i)-f_{s,i}(X_i'))_+^2\mid X_i\big] .
+\]
+For $\lambda\ge0$ and $t\ge0$,
+\[
+\log\mathbb Ee^{-\lambda(Z-\mathbb EZ)}\le\frac{e^{b\lambda}-b\lambda-1}{b^2}S^2,\qquad
+\mathbb P(Z\le\mathbb EZ-t)\le\exp\Big(-\frac{t^2}{2(S^2+bt/3)}\Big),\qquad
+\operatorname{Var}Z\le S^2 .
+\]
+If the functions are centered and bounded by a common constant, and $\sum_i\mathbb Ef_{s,i}(X_i)^2\le\sigma^2$ for all $s$, then $S^2\le\mathbb E\sup_s\sum_if_{s,i}(X_i)^2+\sigma^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Change the functions on null sets so that their values always lie in the intervals. For a finite index set let $\tau(x)$ be an index at which the maximum $Z(x)$ is attained. Then
+\[
+Z(x)-Z(y)\le\sum_i\big(f_{\tau(x),i}(x_i)-f_{\tau(x),i}(y_i)\big),
+\]
+and Theorem~\ref{thm:boucheron:one-sided-increments} applies with $f=F=Z$ and $r_i(x,y)=f_{\tau(x),i}(x_i)-f_{\tau(x),i}(y)$. For a countable index set take the limit over its finite subsets. (Two values of a sum differ by at most $nb$, so the sums are bounded above either at every point or at no point. In the second case the supremum is $0$ by the convention for real numbers.) Since $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$, the variable $\mathbb EZ-Z$ is sub-gamma with the variance factor $S^2$ and the scale parameter $\frac b3$. This gives the tail bound, and Lemma~\ref{lem:boucheron:sub-gamma-variance} gives the variance. The last claim follows from $\mathbb E(u-Y)_+^2\le\mathbb E(u-Y)^2=u^2+\mathbb EY^2$ for a centered variable $Y$.
+\end{proof}
 
 \begin{lemma}[Self-normalized conditional means]\label{lem:boucheron:self-normalized-mean}
   \lean{ProbabilityTheory.sq_integral_le_integral_mul_integral, ProbabilityTheory.measureReal_mul_sqrt_integral_le_abs_integral_le}
