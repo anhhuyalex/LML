@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
@@ -492,25 +493,14 @@ theorem le_and_mul_le_mul_of_integral_div_add_le [IsFiniteMeasure μ] (hμ : ∀
 theorem continuousOn_of_integral_div_add_eq [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     {x₀ : ℝ} {K : ℝ → ℝ} (hK : ∀ x ∈ Ioc 0 x₀, 0 < K x ∧ ∫ s, s / (s + K x) ∂μ = x) :
     ContinuousOn K (Ioc 0 x₀) := by
-  intro x hx
-  have hμi := integrable_div_add_one (μ := μ) hμ
-  obtain ⟨hKx, he⟩ := hK x hx
-  have hanti := strictAntiOn_integral_div_add hμ hμi
-    (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hμ (he.symm ▸ hx.1.ne'))
-  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
-  · rcases le_or_gt b 0 with h0 | h0
-    · filter_upwards [self_mem_nhdsWithin] with y hy using h0.trans_lt (hK y hy).1
-    have h1 : x < ∫ s, s / (s + b) ∂μ := he ▸ hanti h0 hKx hb
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h1)]
-      with y hy hyb
-    refine (hanti.lt_iff_gt (hK y hy).1 h0).1 ?_
-    rwa [(hK y hy).2]
-  · have h0 : 0 < b := hKx.trans hb
-    have h1 : ∫ s, s / (s + b) ∂μ < x := he ▸ hanti hKx h0 hb
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h1)]
-      with y hy hyb
-    refine (hanti.lt_iff_gt h0 (hK y hy).1).1 ?_
-    rwa [(hK y hy).2]
+  rcases (Ioc 0 x₀).eq_empty_or_nonempty with h | ⟨x, hx⟩
+  · simp [h]
+  have hanti := strictAntiOn_integral_div_add hμ (integrable_div_add_one (μ := μ) hμ)
+    (measure_Ioi_ne_zero_of_integral_div_add_ne_zero hμ ((hK x hx).2.symm ▸ hx.1.ne'))
+  exact continuousOn_of_strictAntiOn_apply_eq isOpen_Ioi
+    (f := fun y ν => (∫ s, s / (s + ν) ∂μ) - y) (c := 0)
+    (fun y _ _ ha _ hb hab => sub_lt_sub_right (hanti ha hb hab) y) (fun _ _ => by fun_prop)
+    fun y hy => ⟨(hK y hy).1, sub_eq_zero.2 (hK y hy).2⟩
 
 /-- **The network half of Lemma 13.1.1 of the Zavatone-Veth thesis**: let `q τ > c` solve the
 self-consistent equation `q = a ∏ i, x i ν i` for the spectra `μ i` rescaled by `τ i`, where

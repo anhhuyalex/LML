@@ -1240,9 +1240,8 @@ To do (generalize):
 ## Duplicate pass after Sections 12.6 and 13.4 (Octo, LeanExplore, grep)
 
 To do (generalize):
-* `continuousOn_of_integral_div_add_eq` is a fact about right inverses of strictly antitone
-  functions; Mathlib has only `StrictMonoOn.continuousOn_invFunOn_Icc`. State it over linear orders
-  when a second caller appears.
+* Done: `continuousOn_of_integral_div_add_eq` is derived from `continuousOn_of_strictAntiOn_apply_eq`
+  (`Topology/Order/ParametricRoot.lean`), which already states the general fact.
 * `tendsto_prod_atTop_atTop` (private, `RidgeSelfConsistent.lean`) is model independent; Mathlib has
   no such statement. Move to `ForMathlib/Order` on the second use.
 * `tendsto_integral_mul_div_integral` (private, `ScaleMixturePosterior.lean`) is a dominated
@@ -1266,8 +1265,7 @@ a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsist
 bounded spectra and every `c ≠ P`, `eventually_exists_selfConsistentVariance_of_bounded`. At `c = P`
 the roots are infinite, so that case is excluded. It uses
 `StrictMonoOn.exists_continuous_rightInverse_Icc` (`ForMathlib/Topology/StrictMonoInverse.lean`), a
-candidate for Tau Ceti. To do: `continuousOn_of_integral_div_add_eq` treats the positive roots
-separately and could be derived from the inverse in `s = 1/ν`.)
+candidate for Tau Ceti.)
 
 ## Section 13.2.2, small prior scale
 
