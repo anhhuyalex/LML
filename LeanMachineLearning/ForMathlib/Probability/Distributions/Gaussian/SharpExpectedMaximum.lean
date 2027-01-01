@@ -340,7 +340,8 @@ theorem mul_integral_iSup_pi_gaussianReal_add_le {ι κ : Type*} [Fintype ι] [F
   have hX0 (p : ι × κ) : ∫ z, A p z ∂(P.prod Q) = 0 := by
     simp only [hA]
     rw [integral_mul_fst_add_mul_snd ((hPi p.1).integrable one_le_two)
-      ((hQi p.2).integrable one_le_two), hP, hQ, mul_zero, mul_zero, add_zero]
+      ((hQi p.2).integrable one_le_two), hP, hQ]
+    simp only [mul_zero, add_zero]
   have key := hX.integral_sup'_le_of_canonicalDist_le hY hX0 hR (F := Finset.univ)
     Finset.univ_nonempty fun p _ q _ ↦ by
       rw [TauCeti.canonicalDist_def, TauCeti.canonicalDist_def]
