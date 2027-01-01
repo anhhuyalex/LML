@@ -151,7 +151,7 @@ of the unit sphere of $\mathbb R^m$, and let the mesh tend to zero.
 
 \begin{theorem}[Expected smallest singular value]\label{thm:mei:least-singular-value}
   \lean{TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch,
-        TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch}
+        TauCeti.Probability.sqrt_sub_sqrt_le_integral_minimalStretch}
   \leanok
   \uses{thm:mei:escape}
 \textbf{[Mei, Lecture 14]} (Davidson and Szarek). Let $G$ be an $m\times n$ matrix with
@@ -164,7 +164,8 @@ be standard Gaussian vectors. Then
 \begin{proof}
 \leanok
 Take $K$ the whole unit sphere in Theorem~\ref{thm:mei:escape}, whose width is
-$\mathbb E\|g\|$. The first inequality is in Tau Ceti.
+$\mathbb E\|g\|$. Both inequalities are in Tau Ceti, where $\sqrt m-\sqrt n\le\mathbb E\,\sigma_{\min}(G)$
+is proved for every $m$ and all $n\ge1$.
 \end{proof}
 
 \begin{remark}[Ridge regression and double descent]\label{rem:mei:ridge}
