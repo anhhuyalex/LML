@@ -43,8 +43,9 @@ theorem NormedSpace.exp_one_div_smul_pow {A : Type*} [NormedRing A] [NormedAlgeb
     [CompleteSpace A] (x : A) {m : ℕ} (hm : m ≠ 0) :
     NormedSpace.exp ((1 / (m : ℝ)) • x) ^ m = NormedSpace.exp x := by
   let _ : NormedAlgebra ℚ A := NormedAlgebra.restrictScalars ℚ ℝ A
-  rw [← NormedSpace.exp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-    mul_one_div_cancel (Nat.cast_ne_zero.2 hm), one_smul]
+  have h : m • (1 / (m : ℝ)) • x = x := by
+    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_one_div_cancel (Nat.cast_ne_zero.2 hm), one_smul]
+  rw [← NormedSpace.exp_nsmul, h]
 
 namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]

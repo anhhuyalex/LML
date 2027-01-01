@@ -54,10 +54,12 @@ theorem IndepFun.integral_comp_le_integral_comp_add {X Y : Ω → E} (h : IndepF
         refine integral_mono_ae ((integrable_map_measure hc.aestronglyMeasurable hX).2 hΦX)
           hi.integral_prod_left ?_
         filter_upwards [hi.prod_right_ae] with x hx
+        have hmean : ∫ y, x + y ∂P.map Y = x := by
+          rw [integral_add (integrable_const x) hYi, hY0']
+          simp
         have h1 := hΦ.map_integral_le (μ := P.map Y) (f := fun y ↦ x + y) hc.continuousOn
           isClosed_univ (by simp) ((integrable_const x).add hYi) hx
-        rwa [integral_add (integrable_const x) hYi, hY0', integral_const, probReal_univ, one_smul,
-          add_zero] at h1
+        rwa [hmean] at h1
     _ = ∫ p, Φ (p.1 + p.2) ∂(P.map X).prod (P.map Y) := (integral_prod _ hi).symm
     _ = ∫ ω, Φ (X ω + Y ω) ∂P := by
         rw [← hlaw, integral_map hXY hc2.aestronglyMeasurable]
