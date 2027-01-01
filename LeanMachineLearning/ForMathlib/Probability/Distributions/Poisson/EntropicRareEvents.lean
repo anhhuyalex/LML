@@ -86,9 +86,9 @@ theorem lintegral_poissonScore_sq_bernoulliMeasure {p : I} (hp : p < 1) :
     rw [poissonScore_def, (integral_natCast_bernoulliMeasure 1 p).2, h2]
     simp
   rw [lintegral_bernoulliMeasure_natural, hs0, hs1,
-    ← ENNReal.ofReal_mul (unitInterval.nonneg p),
-    ← ENNReal.ofReal_mul h1.le, ← ENNReal.ofReal_add (mul_nonneg (unitInterval.nonneg p) (sq_nonneg _))
-    (mul_nonneg h1.le (sq_nonneg _))]
+    ← ENNReal.ofReal_mul (unitInterval.nonneg p), ← ENNReal.ofReal_mul h1.le,
+    ← ENNReal.ofReal_add (mul_nonneg (unitInterval.nonneg p) (sq_nonneg _))
+      (mul_nonneg h1.le (sq_nonneg _))]
   congr 1
   field_simp
   ring
@@ -129,32 +129,10 @@ theorem klDiv_poissonBinomialMeasure_poissonMeasure_le {ι : Type*} [Fintype ι]
     simp [← h]
   · rwa [ENNReal.ofReal_div_of_pos h]
 
-/-- **The condition on the support is needed** in the bound of the relative entropy by the scaled
-Fisher information, which Exercise 6.13 of Boucheron, Lugosi and Massart states for all laws on `ℕ`.
-For the law with `P {2} = 1 / 10` and `P {0} = 9 / 10` the score is `-1 / 5` at both points, because
-it does not see the mass at `2`. The scaled Fisher information is `1 / 5`. The relative entropy is
-`1 / 5 + (9 / 10) log (9 / 10) + (1 / 10) log 5`, which is larger. -/
-theorem lintegral_poissonScore_sq_div_lt_klDiv_bernoulliMeasure_two {p : I}
-    (hp : (p : ℝ) = 1 / 10) :
-    (∫⁻ k, ENNReal.ofReal (poissonScore Ber((2 : ℕ), 0, p) k ^ 2) ∂Ber((2 : ℕ), 0, p)) /
-        ENNReal.ofReal (∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p)) <
-      klDiv Ber((2 : ℕ), 0, p)
-        (poissonMeasure (∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p)).toNNReal) := by
-  have hm : ∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p) = 1 / 5 := by
-    rw [(integral_natCast_bernoulliMeasure 2 p).2, hp]
-    norm_num
-  have h1 : Ber((2 : ℕ), 0, p).real {1} = 0 :=
-    bernoulliMeasure_real_apply_of_notMem_of_notMem p (measurableSet_singleton _)
-      (by simp) (by simp)
-  have h3 : Ber((2 : ℕ), 0, p).real {3} = 0 :=
-    bernoulliMeasure_real_apply_of_notMem_of_notMem p (measurableSet_singleton _)
-      (by simp) (by simp)
-  have hs0 : poissonScore Ber((2 : ℕ), 0, p) 0 = -(1 / 5) := by
-    rw [poissonScore_def, hm, zero_add, h1]
-    simp
-  have hs2 : poissonScore Ber((2 : ℕ), 0, p) 2 = -(1 / 5) := by
-    rw [poissonScore_def, hm, h3]
-    simp
+/-- The relative entropy of a two-point law from a Poisson law. -/
+private theorem klDiv_bernoulliMeasure_two {p : I} (hp : (p : ℝ) = 1 / 10) :
+    klDiv Ber((2 : ℕ), 0, p) (poissonMeasure (1 / 5 : ℝ).toNNReal) =
+      ENNReal.ofReal (1 / 5 + (9 / 10 * log (9 / 10) + 1 / 10 * log 5)) := by
   set ν := poissonMeasure (1 / 5 : ℝ).toNNReal with hν
   have hr : ((1 / 5 : ℝ).toNNReal : ℝ) = 1 / 5 := Real.coe_toNNReal _ (by norm_num)
   have hνpos (k : ℕ) : 0 < ν.real {k} :=
@@ -190,6 +168,35 @@ theorem lintegral_poissonScore_sq_div_lt_klDiv_bernoulliMeasure_two {p : I}
       log_mul (by norm_num) (exp_pos _).ne', log_mul (by norm_num) (exp_pos _).ne', log_exp]
     simp only [smul_eq_mul]
     ring
+  rw [klDiv_of_ac_of_integrable hac (integrable_bernoulliMeasure _ _ _ _), hkl, probReal_univ,
+    probReal_univ, add_sub_cancel_right]
+
+/-- **The condition on the support is needed** in the bound of the relative entropy by the scaled
+Fisher information, which Exercise 6.13 of Boucheron, Lugosi and Massart states for all laws on `ℕ`.
+For the law with `P {2} = 1 / 10` and `P {0} = 9 / 10` the score is `-1 / 5` at both points, because
+it does not see the mass at `2`. The scaled Fisher information is `1 / 5`. The relative entropy is
+`1 / 5 + (9 / 10) log (9 / 10) + (1 / 10) log 5`, which is larger. -/
+theorem lintegral_poissonScore_sq_div_lt_klDiv_bernoulliMeasure_two {p : I}
+    (hp : (p : ℝ) = 1 / 10) :
+    (∫⁻ k, ENNReal.ofReal (poissonScore Ber((2 : ℕ), 0, p) k ^ 2) ∂Ber((2 : ℕ), 0, p)) /
+        ENNReal.ofReal (∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p)) <
+      klDiv Ber((2 : ℕ), 0, p)
+        (poissonMeasure (∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p)).toNNReal) := by
+  have hm : ∫ k, (k : ℝ) ∂Ber((2 : ℕ), 0, p) = 1 / 5 := by
+    rw [(integral_natCast_bernoulliMeasure 2 p).2, hp]
+    norm_num
+  have h1 : Ber((2 : ℕ), 0, p).real {1} = 0 :=
+    bernoulliMeasure_real_apply_of_notMem_of_notMem p (measurableSet_singleton _)
+      (by simp) (by simp)
+  have h3 : Ber((2 : ℕ), 0, p).real {3} = 0 :=
+    bernoulliMeasure_real_apply_of_notMem_of_notMem p (measurableSet_singleton _)
+      (by simp) (by simp)
+  have hs0 : poissonScore Ber((2 : ℕ), 0, p) 0 = -(1 / 5) := by
+    rw [poissonScore_def, hm, zero_add, h1]
+    simp
+  have hs2 : poissonScore Ber((2 : ℕ), 0, p) 2 = -(1 / 5) := by
+    rw [poissonScore_def, hm, h3]
+    simp
   have hlog : 0 < 9 / 10 * log (9 / 10) + 1 / 10 * log 5 := by
     have h5 : log ((10 / 9) ^ 9) < log 5 := log_lt_log (by norm_num) (by norm_num)
     have h6 : log (9 / 10 : ℝ) = -log (10 / 9) := by rw [← log_inv]; norm_num
@@ -198,8 +205,7 @@ theorem lintegral_poissonScore_sq_div_lt_klDiv_bernoulliMeasure_two {p : I}
     linarith
   rw [hm, lintegral_bernoulliMeasure_natural, hs0, hs2, hp, ← add_mul, ← ENNReal.ofReal_add
     (by norm_num) (by norm_num), ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_div_of_pos
-    (by norm_num), klDiv_of_ac_of_integrable hac (integrable_bernoulliMeasure _ _ _ _), hkl,
-    probReal_univ, probReal_univ, add_sub_cancel_right]
+    (by norm_num), klDiv_bernoulliMeasure_two hp]
   refine (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_
   linarith
 

@@ -248,6 +248,28 @@ end Convolution
 
 section RelativeEntropy
 
+/-- The integrand of the Poisson logarithmic Sobolev inequality for the density `f` of `P` is a
+multiple of the squared score. -/
+private theorem sq_sub_div_mul_poissonMeasure_eq {m : ℝ} (hm : 0 < m) {f : ℕ → ℝ}
+    (hf0 : ∀ k, 0 ≤ f k) (hmdef : m = ∫ k, (k : ℝ) ∂P)
+    (hfν : ∀ k, f k * (poissonMeasure m.toNNReal).real {k} = P.real {k}) (k : ℕ) :
+    (f (k + 1) - f k) ^ 2 / f k * (poissonMeasure m.toNNReal).real {k} =
+      (m ^ 2)⁻¹ * (poissonScore P k ^ 2 * P.real {k}) := by
+  have h1 : f (k + 1) * (m * (poissonMeasure m.toNNReal).real {k}) = (k + 1) * P.real {k + 1} := by
+    have h2 := add_one_mul_poissonMeasure_real_singleton_add_one m.toNNReal k
+    rw [Real.coe_toNNReal _ hm.le] at h2
+    rw [← h2, mul_left_comm, hfν]
+  rcases (hf0 k).eq_or_lt with h | h
+  · have h2 := hfν k
+    rw [← h, zero_mul] at h2
+    simp [← h, ← h2]
+  · have h2 : poissonScore P k = m * (f (k + 1) / f k - 1) := by
+      rw [poissonScore_def, ← h1, ← hfν k, ← hmdef]
+      have := (poissonMeasure_real_singleton_pos k (Real.toNNReal_pos.2 hm)).ne'
+      field_simp
+    rw [h2, ← hfν k]
+    field_simp
+
 /-- **The relative entropy from the Poisson law with the same mean is at most the scaled Fisher
 information** `𝔼 s² / m`, for a law whose support has no gaps. -/
 theorem klDiv_poissonMeasure_le [IsProbabilityMeasure P]
@@ -278,44 +300,27 @@ theorem klDiv_poissonMeasure_le [IsProbabilityMeasure P]
     refine Measure.ext_of_singleton fun k ↦ ?_
     rw [withDensity_apply_singleton .of_discrete, ← ofReal_measureReal (μ := ν),
       ← ENNReal.ofReal_mul (hf0 k), hfν, ofReal_measureReal]
-  have hsq (k : ℕ) : (f (k + 1) - f k) ^ 2 / f k * ν.real {k} =
-      (m ^ 2)⁻¹ * (poissonScore P k ^ 2 * P.real {k}) := by
-    have h1 : f (k + 1) * (m * ν.real {k}) = (k + 1) * P.real {k + 1} := by
-      have h2 := add_one_mul_poissonMeasure_real_singleton_add_one m.toNNReal k
-      rw [Real.coe_toNNReal _ hm0] at h2
-      rw [← h2, mul_left_comm, hfν]
-    rcases (hf0 k).eq_or_lt with h | h
-    · have h2 := hfν k
-      rw [← h, zero_mul] at h2
-      simp [← h, ← h2]
-    · have h2 : poissonScore P k = m * (f (k + 1) / f k - 1) := by
-        rw [poissonScore_def, ← h1, ← hfν k, ← hmdef]
-        have := (hνpos k).ne'
-        field_simp
-      rw [h2, ← hfν k]
-      field_simp
   have hlin : ∫⁻ k, ENNReal.ofReal ((f (k + 1) - f k) ^ 2 / f k) ∂ν =
       ENNReal.ofReal (m ^ 2)⁻¹ * ∫⁻ k, ENNReal.ofReal (poissonScore P k ^ 2) ∂P := by
     rw [lintegral_countable', lintegral_countable', ← ENNReal.tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
     rw [← ofReal_measureReal (μ := ν), ← ofReal_measureReal (μ := P),
-      ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) (hf0 k)), hsq,
+      ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) (hf0 k)),
+      sq_sub_div_mul_poissonMeasure_eq h0 hf0 hmdef hfν,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (sq_nonneg _)]
   have hq0 (k : ℕ) : 0 ≤ (f (k + 1) - f k) ^ 2 / f k := div_nonneg (sq_nonneg _) (hf0 k)
   have hi : Integrable (fun k ↦ (f (k + 1) - f k) ^ 2 / f k) ν :=
     (lintegral_ofReal_ne_top_iff_integrable .of_discrete (ae_of_all _ hq0)).1
       (hlin ▸ ENNReal.mul_ne_top ENNReal.ofReal_ne_top hJ)
-  have hgap (k : ℕ) (hk : f k = 0) : f (k + 1) = 0 := by
-    have h1 := hP k (by rw [← hfν, hk, zero_mul])
-    exact div_eq_zero_iff.2 (.inl h1)
+  have hgap (k : ℕ) (hk : f k = 0) : f (k + 1) = 0 :=
+    div_eq_zero_iff.2 (.inl (hP k (by rw [← hfν, hk, zero_mul])))
   obtain ⟨hfi, hflog, hent⟩ := integrable_and_entropy_poissonMeasure_le_integral_sq_div hf0 hgap hi
   have hf1 : ∫ k, f k ∂ν = 1 := by
     rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) .of_discrete, ← setLIntegral_univ,
       ← withDensity_apply _ .univ, ← hPν, measure_univ, ENNReal.toReal_one]
   have hkl := Measure.klDiv_withDensity_ofReal_eq_ofReal_entropy ν (ae_of_all _ hf0) hf1 hflog
   rw [← hPν] at hkl
-  rw [hkl]
-  refine (ENNReal.ofReal_le_ofReal hent).trans_eq ?_
+  refine hkl.trans_le ((ENNReal.ofReal_le_ofReal hent).trans_eq ?_)
   rw [Real.coe_toNNReal _ hm0, ENNReal.ofReal_mul hm0,
     ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hq0), hlin, ← mul_assoc,
     ← ENNReal.ofReal_mul hm0, ENNReal.div_eq_inv_mul, ← ENNReal.ofReal_inv_of_pos h0]
