@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Moments.BennettVariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
@@ -201,14 +203,6 @@ section Product
 variable {A Ω : Type*} [MeasurableSpace A] [MeasurableSpace Ω] {ν : Measure A} {μ : Measure Ω}
   [IsProbabilityMeasure ν] [IsProbabilityMeasure μ] {b B C l : ℝ}
 
-omit [IsProbabilityMeasure ν] in
-private lemma integrable_of_abs_le [IsFiniteMeasure ν] {φ : A → ℝ} (hφ : Measurable φ)
-    (hφC : ∀ a, |φ a| ≤ C) : Integrable φ ν :=
-  .of_bound hφ.aestronglyMeasurable C (.of_forall hφC)
-
-private lemma abs_integral_le {φ : A → ℝ} (hφC : ∀ a, |φ a| ≤ C) : |∫ a, φ a ∂ν| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := φ) (.of_forall hφC)
-
 omit [IsProbabilityMeasure ν] [MeasurableSpace A] in
 private lemma abs_sq_max_le {φ : A → ℝ} (hφC : ∀ a, |φ a| ≤ C) (a : A) :
     |max (φ a) 0 ^ 2| ≤ C ^ 2 := by
@@ -229,8 +223,9 @@ private lemma abs_neg_log_integral_exp_div_le {φ : A → ℝ} (hφ : Measurable
 private lemma sq_max_le_integral_of_le {φ : A → ℝ} (hφ : Measurable φ) (hφC : ∀ a, |φ a| ≤ C)
     {u : ℝ} (hu : u ≤ ∫ a, φ a ∂ν) : max u 0 ^ 2 ≤ ∫ a, max (φ a) 0 ^ 2 ∂ν := by
   have h := (convexOn_sq_max_sub 0).map_integral_le (μ := ν) (f := φ) (by fun_prop) isClosed_univ
-    (.of_forall fun _ ↦ mem_univ _) (integrable_of_abs_le hφ hφC)
-    (by simpa [Function.comp_def] using integrable_of_abs_le (by fun_prop) (abs_sq_max_le hφC))
+    (.of_forall fun _ ↦ mem_univ _) (integrable_of_measurable_bound hφ hφC)
+    (by simpa [Function.comp_def] using
+      integrable_of_measurable_bound (by fun_prop) (abs_sq_max_le hφC))
   simp only [sub_zero] at h
   exact (pow_le_pow_left₀ (le_max_right _ _) (max_le_max_right 0 hu) 2).trans h
 
@@ -241,15 +236,15 @@ private lemma integral_integral_sq_max_le_of_sub_le {r : A × Ω → Ω → ℝ}
     (h : ∀ x y, g x - H y ≤ ∫ a, r (a, x) y ∂ν) :
     ∫ x, ∫ y, max (g x - H y) 0 ^ 2 ∂μ ∂μ ≤ ∫ p, ∫ y, max (r p y) 0 ^ 2 ∂μ ∂ν.prod μ := by
   have hS : Integrable (fun z : (A × Ω) × Ω ↦ max (r z.1 z.2) 0 ^ 2) ((ν.prod μ).prod μ) :=
-    integrable_of_abs_le (by fun_prop) fun z ↦ abs_sq_max_le (hrC z.1) z.2
+    integrable_of_measurable_bound (by fun_prop) fun z ↦ abs_sq_max_le (hrC z.1) z.2
   rw [integral_prod_symm _ hS.integral_prod_left]
   refine integral_mono (integrable_integral_sq_max_sub hg hH hgB hHB)
     hS.integral_prod_left.integral_prod_right fun x ↦ ?_
   have h1 : Integrable (Function.uncurry fun a y ↦ max (r (a, x) y) 0 ^ 2) (ν.prod μ) :=
-    integrable_of_abs_le (by fun_prop) fun z ↦ abs_sq_max_le (hrC (z.1, x)) z.2
+    integrable_of_measurable_bound (by fun_prop) fun z ↦ abs_sq_max_le (hrC (z.1, x)) z.2
   simp only
   rw [integral_integral_swap h1]
-  refine integral_mono (integrable_of_abs_le (C := (B + B) ^ 2) (by fun_prop)
+  refine integral_mono (integrable_of_measurable_bound (M := (B + B) ^ 2) (by fun_prop)
     (abs_sq_max_le fun y ↦ (abs_sub _ _).trans (add_le_add (hgB x) (hHB y))))
     h1.integral_prod_right fun y ↦ ?_
   exact sq_max_le_integral_of_le (by fun_prop) (fun a ↦ hrC (a, x) y) (h x y)
@@ -290,32 +285,33 @@ private lemma mul_integral_add_log_integral_exp_neg_prod_le {f F W : A × Ω →
     Measurable fun p : A × Ω ↦ exp (-l * F p))).integral_prod_left'.measurable.log.div_const l).neg
   have hkl : 0 ≤ k / l := div_nonneg hk hl.le
   have hgC (x : Ω) : |g x| ≤ C + k / l * C := by
-    refine (abs_sub _ _).trans (add_le_add (abs_integral_le fun a ↦ hfC (a, x)) ?_)
+    refine (abs_sub _ _).trans
+      (add_le_add (abs_integral_le_of_forall_abs_le _ fun a ↦ hfC (a, x)) ?_)
     rw [abs_mul, abs_of_nonneg hkl]
-    exact mul_le_mul_of_nonneg_left (abs_integral_le fun a ↦ hWC (a, x)) hkl
+    exact mul_le_mul_of_nonneg_left (abs_integral_le_of_forall_abs_le _ fun a ↦ hWC (a, x)) hkl
   have hHC (y : Ω) : |H y| ≤ C + k / l * C :=
     (abs_neg_log_integral_exp_div_le (by fun_prop) (fun a ↦ hFC (a, y)) hl).trans
-      (le_add_of_nonneg_right (mul_nonneg hkl ((abs_nonneg _).trans (abs_integral_le (ν := ν)
-        fun a ↦ hWC (a, y)))))
+      (le_add_of_nonneg_right (mul_nonneg hkl
+        ((abs_nonneg _).trans (abs_integral_le_of_forall_abs_le ν fun a ↦ hWC (a, y)))))
   have hgH (x y : Ω) : g x - H y ≤ ∫ a, r (a, x) y ∂ν := by
     have h1 := h x y
-    rw [integral_sub (integrable_of_abs_le (by fun_prop) fun a ↦ hfC (a, x))
-      (integrable_of_abs_le (by fun_prop) fun a ↦ hrC (a, x) y)] at h1
+    rw [integral_sub (integrable_of_measurable_bound (by fun_prop) fun a ↦ hfC (a, x))
+      (integrable_of_measurable_bound (by fun_prop) fun a ↦ hrC (a, x) y)] at h1
     have h2 (u w L : ℝ) : l * (u - k / l * w - -(L / l)) = l * u - k * w + L := by
       field_simp
       ring
     exact le_of_mul_le_mul_left ((h2 _ _ _).trans_le (by linarith)) hl
   have hrm (x y : Ω) : ∫ a, r (a, x) y ∂ν ≤ b := by
-    have h1 := integral_mono (μ := ν) (integrable_of_abs_le (by fun_prop) fun a ↦ hrC (a, x) y)
-      (integrable_const b) fun a ↦ hrb (a, x) y
+    have h1 := integral_mono (μ := ν)
+      (integrable_of_measurable_bound (by fun_prop) fun a ↦ hrC (a, x) y) (integrable_const b) fun a ↦ hrb (a, x) y
     simpa using h1
   have key := mul_integral_add_log_integral_exp_neg_le_integral_sq_max (μ := μ) hgm hHm hgC hHC
     (fun x ↦ sub_nonpos.1 ((hgH x x).trans (integral_nonpos fun a ↦ hr0 (a, x)))) hb hl.le
     fun x y ↦ (hgH x y).trans (hrm x y)
   rw [integral_exp_neg_mul_neg_log_div hF hFC hl] at key
   have h1 : l * ∫ x, g x ∂μ + k * ∫ p, W p ∂ν.prod μ = l * ∫ p, f p ∂ν.prod μ := by
-    have hfi := integrable_of_abs_le (ν := ν.prod μ) hf hfC
-    have hWi := integrable_of_abs_le (ν := ν.prod μ) hW hWC
+    have hfi := integrable_of_measurable_bound (m := ν.prod μ) hf hfC
+    have hWi := integrable_of_measurable_bound (m := ν.prod μ) hW hWC
     rw [integral_prod_symm _ hfi, integral_prod_symm _ hWi, hg]
     rw [integral_sub hfi.integral_prod_right (hWi.integral_prod_right.const_mul _),
       integral_const_mul]
@@ -354,7 +350,7 @@ private lemma mul_integral_add_log_integral_exp_neg_pi_option_le {I : Type*} [Fi
   have hS (i : Option I) : Measurable fun p ↦ ∫ y, max (r i (e p) y) 0 ^ 2 ∂P i :=
     (((hrm i).max measurable_const).pow_const 2).stronglyMeasurable.integral_prod_right'.measurable
   have hSC (i : Option I) (p) : |∫ y, max (r i (e p) y) 0 ^ 2 ∂P i| ≤ C ^ 2 :=
-    abs_integral_le fun y ↦ abs_sq_max_le (hrC i (e p)) y
+    abs_integral_le_of_forall_abs_le _ fun y ↦ abs_sq_max_le (hrC i (e p)) y
   have hCD : C ≤ |C| + Fintype.card I * C ^ 2 :=
     (le_abs_self C).trans (le_add_of_nonneg_right (by positivity))
   have hWD (p) : |∑ i : I, ∫ y, max (r (some i) (e p) y) 0 ^ 2 ∂P (some i)| ≤
@@ -368,7 +364,8 @@ private lemma mul_integral_add_log_integral_exp_neg_pi_option_le {I : Type*} [Fi
     (fun p y ↦ (hrC _ _ _).trans hCD) (fun p ↦ hr0 none (e p)) (fun p y ↦ hrb _ _ _) hb hl h
   rw [← hp.integral_comp', ← hp.integral_comp', ← hp.integral_comp']
   refine hstep.trans_eq ?_
-  rw [← integral_add (integrable_of_abs_le hWm hWD) (integrable_of_abs_le (hS none) (hSC none))]
+  rw [← integral_add (integrable_of_measurable_bound hWm hWD)
+    (integrable_of_measurable_bound (hS none) (hSC none))]
   simp only [Fintype.sum_option, add_comm, e]
 
 /-- The case `0 < l` of `mul_integral_add_log_integral_exp_neg_pi_le`. -/
