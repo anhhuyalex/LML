@@ -4718,6 +4718,49 @@ Let $X\in\Gamma_+(v,c)$, that is, $\log\mathbb Ee^{\lambda X}\le\frac{\lambda^2v
 Fatou's lemma for $\frac2{\lambda^2}(e^{\lambda X}-1-\lambda X)\ge0$ and $\lambda\downarrow0$ gives the first part. For the second part, $X_+$ is dominated by $\sqrt{2vT}+cT$ with an exponential variable $T$, and $\mathbb ET^r=\Gamma(r+1)\le r^r$ for $r\ge1$.
 \end{proof}
 
+\begin{theorem}[Sub-gamma variables from moments of the positive part]\label{thm:boucheron:subgamma-from-moments}
+  \lean{ProbabilityTheory.hasSubgammaMGF_of_integral_posPart_pow_two_mul_le,
+        ProbabilityTheory.hasSubgammaMGF_of_eLpNorm_posPart_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.21, the converse, there with an unspecified constant and for a centred variable}
+Let $\mathbb EX\le0$.
+\begin{enumerate}
+\item If $\mathbb EX^2\le V$ and $\mathbb E[X_+^{2q}]\le q!\,A^q+(2q)!\,B^{2q}$ for all integers $q\ge1$, then $X\in\Gamma_+(V+2A+4B^2,B)$.
+\item If $\mathbb EX^2\le A$ and $(\mathbb E[X_+^{2q}])^{1/(2q)}\le\sqrt{2qA}+2qB$ for all integers $q\ge1$, then $X\in\Gamma_+\bigl(45A+121B^2,\frac{11}2B\bigr)$.
+\end{enumerate}
+There is no assumption on the higher moments of the negative part.
+\end{theorem}
+\begin{proof}
+  \leanok
+For all real $x$, $e^x\le1+x+\frac{x^2}2+2(\cosh(x_+)-1)$. Put $x=\lambda X$ and take the mean. The linear term is at most $0$, and the moments of $X_+$ bound $\mathbb E\cosh(\lambda X_+)$ term by term. The second part follows from the first one with $q^q\le q!\,e^q$.
+\end{proof}
+
+\begin{theorem}[The moments of a Gaussian chaos of order two]\label{thm:boucheron:chaos-moments}
+  \lean{ProbabilityTheory.eLpNorm_dotProduct_mulVec_sub_trace_pi_gaussianReal_le,
+        ProbabilityTheory.le_eLpNorm_dotProduct_mulVec_sub_pi_gaussianReal,
+        ProbabilityTheory.eLpNorm_mul_eLpNorm_le_eLpNorm_inner_sub,
+        ProbabilityTheory.eNorm_mul_eLpNorm_le_eLpNorm_stdGaussian,
+        ProbabilityTheory.eLpNorm_inner_apply_prod_stdGaussian,
+        ProbabilityTheory.eLpNorm_inner_stdGaussian,
+        ProbabilityTheory.sqrt_div_eight_le_lpNorm_gaussianReal,
+        TauCeti.HasSubgammaMGF.hasSubexponentialMGF,
+        TauCeti.HasSubgammaMGF.eLpNorm_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.25, there for symmetric matrices with zero diagonal and with unspecified constants; the book refers to Lata\l a (1999). The proof of the lower bound below is not in the book}
+Let $x$ have independent standard normal coordinates, let $A$ be a real matrix, and let $q\ge2$ be real. Then
+\[
+\bigl\|x^TAx-\operatorname{tr}A\bigr\|_q\le2\sqrt q\,\|A\|_{\mathrm{HS}}+4q\,\|A\|.
+\]
+If $A$ is symmetric, then for every real $c$
+\[
+\bigl\|x^TAx-c\bigr\|_q\ge\tfrac1{16}\bigl(\sqrt q\,\|A\|_{\mathrm{HS}}+q\,\|A\|\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The variables $\pm(x^TAx-\operatorname{tr}A)$ are both sub-gamma with the variance factor $2\|A\|_{\mathrm{HS}}^2$ and the scale $2\|A\|$, and this bounds the moments. For the lower bound let $f(x)=x^TAx-c$, let $y$ be an independent copy of $x$, and put $u=\frac{x+y}{\sqrt2}$ and $w=\frac{y-x}{\sqrt2}$. The pair $(u,w)$ has the law of $(x,y)$, and $f(u)-f(w)=2\langle Ax,y\rangle$. So $2\|f(x)\|_q\ge2\|\langle Ax,y\rangle\|_q=2\|g\|_q\bigl\||Ax|\bigr\|_q$ for a standard normal $g$. Here $\|g\|_q\ge\sqrt{q/8}$ by the formula for the even moments. Furthermore $\bigl\||Ax|\bigr\|_q\ge\bigl\||Ax|\bigr\|_2=\|A\|_{\mathrm{HS}}$, and $\bigl\||Ax|\bigr\|_q\ge\sup_{|z|=1}\|\langle z,Ax\rangle\|_q=\|A\|\,\|g\|_q$.
+\end{proof}
+
 \begin{theorem}[Factorial moments and exponential moments]\label{thm:boucheron:factorial-moments}
   \lean{ProbabilityTheory.integral_pow_le_of_mgf_le_inv_one_sub,
         ProbabilityTheory.integrable_exp_mul_of_integral_pow_le_factorial,
@@ -4781,13 +4824,13 @@ For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. 
         Real.sq_div_le_bennettH,
         sq_div_le_one_add_sub_sqrt}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Exercises~2.4, 2.6, 2.8--2.11, 2.14, 2.16, 2.25 and~2.27; the proofs are in Mathlib, in Tau~Ceti and in this library}
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.4, 2.6, 2.8--2.11, 2.14, 2.16 and~2.27; the proofs are in Mathlib, in Tau~Ceti and in this library}
 \begin{enumerate}
 \item The Paley--Zygmund inequality (Exercise~2.4), the lower tail for nonnegative variables (2.9), the bounds for the binomial distribution (2.11) are in Tau~Ceti, and the bound $\sum_{j\le D}\binom nj\le(en/D)^D$ (2.14) is in Mathlib. Exercise~2.16, $\operatorname{Var}X\le v$ for a sub-Gaussian variable, is proved in this library.
 \item Exercise~2.8: the first inequality is a part of Theorem~\ref{thm:boucheron:gumbel}. The second one, $(1+u)\log(1+u)-u\ge\frac{u^2}{2(1+u/3)}$, is in Tau~Ceti for $u\ge-1$. The third one, $1+u-\sqrt{1+2u}\ge\frac{u^2}{2(1+u)}$, is proved here for $u\ge-\frac12$: with $r=\sqrt{1+2u}$ it says that $(1+u-r)^2\ge0$.
 \item Exercise~2.6: Mathlib proves that $\log\mathbb Ee^{\lambda Z}$ is analytic in the interior of the interval where it is finite. The statement about the one-sided derivative at $0$ is not formalized.
 \item Exercise~2.10: for Bernoulli variables with $\mathbb ES=np$ the book states $\mathbb P(S\ge np+n\varepsilon)\le e^{-np\varepsilon^2/3}$ and $\mathbb P(S\le np-n\varepsilon)\le e^{-np\varepsilon^2/2}$. These bounds are true, but weaker than Hoeffding's bound $e^{-2n\varepsilon^2}$. The result of Angluin and Valiant has the deviation $np\,\varepsilon$ in place of $n\varepsilon$, for $\varepsilon\le1$. This form is in Tau~Ceti.
-\item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is not formalized, and neither are the converse in Exercise~2.21 and the two-sided bound for the moments in Exercise~2.25.
+\item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is not formalized.
 \end{enumerate}
 \end{remark}
 

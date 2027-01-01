@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
+public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum
 
@@ -19,6 +20,8 @@ If `X` is sub-exponential with the parameters `V` and `b`, then `‖X‖_p ≤ �
 ## Main results
 
 * `ProbabilityTheory.HasSubexponentialMGF.eLpNorm_le`: the moments of one variable.
+* `TauCeti.HasSubgammaMGF.hasSubexponentialMGF`, `TauCeti.HasSubgammaMGF.eLpNorm_le`: a variable
+  that is sub-gamma on both sides is sub-exponential, and its moments.
 * `ProbabilityTheory.HasSubgaussianMGF.eLpNorm_le`: the bound `√(p c)` for sub-Gaussian variables.
 * `ProbabilityTheory.HasSubexponentialMGF.eLpNorm_sum_mul_le_of_iIndepFun`: weighted sums.
 * `ProbabilityTheory.HasSubexponentialMGF.eLpNorm_sum_mul_le_sum_add_sqrt_of_iIndepFun`: a form in
@@ -106,6 +109,36 @@ theorem HasSubexponentialMGF.eLpNorm_le (h : HasSubexponentialMGF X V b P) (hb :
   refine ((le_max_left _ 0).trans_eq (Real.sq_sqrt' (x := V / p)).symm).trans ?_
   gcongr
   linarith
+
+/-- **Two-sided sub-gamma variables are sub-exponential.** If `X` and `-X` are sub-gamma with the
+variance factor `v` and the scale `c`, then `X` is sub-exponential with the parameters `2 v` and
+`2 c`. -/
+theorem _root_.TauCeti.HasSubgammaMGF.hasSubexponentialMGF {v c : ℝ≥0}
+    (h : TauCeti.HasSubgammaMGF X v c P)
+    (h' : TauCeti.HasSubgammaMGF (fun ω ↦ -X ω) v c P) :
+    HasSubexponentialMGF X (2 * v) (2 * c) P := by
+  have key {Y : Ω → ℝ} (hY : TauCeti.HasSubgammaMGF Y v c P) {t : ℝ} (ht : 0 ≤ t)
+      (hct : 2 * c * t ≤ 1) : Integrable (fun ω ↦ Real.exp (t * Y ω)) P ∧
+        mgf Y P t ≤ Real.exp (2 * v * t ^ 2 / 2) := by
+    have h1 : c * t < 1 := by linarith
+    refine ⟨hY.integrable_exp_mul ht h1, (hY.mgf_le ht h1).trans (Real.exp_le_exp.2 ?_)⟩
+    rw [div_le_div_iff₀ (by linarith) two_pos]
+    nlinarith [mul_nonneg v.coe_nonneg (sq_nonneg t)]
+  refine ⟨fun t ht ↦ ?_, fun t ht ↦ ?_⟩ <;> rcases le_total 0 t with h0 | h0
+  · exact (key h h0 (by rwa [abs_of_nonneg h0] at ht)).1
+  · simpa using (key h' (neg_nonneg.2 h0) (by rwa [abs_of_nonpos h0] at ht)).1
+  · exact (key h h0 (by rwa [abs_of_nonneg h0] at ht)).2
+  · have h2 := (key h' (neg_nonneg.2 h0) (by rwa [abs_of_nonpos h0] at ht)).2
+    rw [neg_sq] at h2
+    simpa [mgf] using h2
+
+/-- **The moments of a two-sided sub-gamma variable:** if `X` and `-X` are sub-gamma with the
+variance factor `v` and the scale `c`, then `‖X‖_p ≤ √(2 p v) + 2 p c` for all real `p ≥ 2`. -/
+theorem _root_.TauCeti.HasSubgammaMGF.eLpNorm_le {v c : ℝ≥0} (h : TauCeti.HasSubgammaMGF X v c P)
+    (h' : TauCeti.HasSubgammaMGF (fun ω ↦ -X ω) v c P) (hp : 2 ≤ p) :
+    eLpNorm X (ENNReal.ofReal p) P ≤ ENNReal.ofReal (√(2 * p * v) + 2 * p * c) := by
+  refine ((h.hasSubexponentialMGF h').eLpNorm_le (by positivity) hp).trans_eq ?_
+  congr 2 <;> ring_nf
 
 /-- **Moments of a sub-Gaussian variable.** If `X` is sub-Gaussian with the variance proxy `c`, then
 `‖X‖_p ≤ √(p c)` for all real `p ≥ 2`. -/

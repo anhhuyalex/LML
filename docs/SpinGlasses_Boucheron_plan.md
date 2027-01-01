@@ -39,10 +39,10 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.16 | LML `HasSubgaussianMGF.variance_le` |
 | Exercise 2.17 | done: `Gaussian/LogMeanExp/ExpectedMaximumLimit.lean`, from the free energy of the random energy model |
 | Exercises 2.18–2.20 | done, corrected: `Moments/PoissonMaximum.lean`, for any variables with the upper Poisson mgf bound and any parameter `m` |
-| Exercise 2.21 | first part done with `C = 1` and real `q`: `Moments/SubGammaUpperTailMoments.lean`. Open: the converse |
+| Exercise 2.21 | done. First part with `C = 1` and real `q`: `Moments/SubGammaUpperTailMoments.lean`. Converse for the positive part only, with the variance factor `45 A + 121 B²` and the scale `11 B / 2`: `Moments/SubGammaMoments.lean` |
 | Exercises 2.22, 2.23 | done: `Moments/FactorialMoments.lean` |
 | Exercise 2.24 | done: `Moments/StopLossTail.lean` |
-| Exercise 2.25 | Open. The upper bound follows from 2.21 applied to `Z` and `-Z`; the lower bound is due to Latała |
+| Exercise 2.25 | done: `Distributions/Gaussian/StandardVector/QuadraticFormLpNorm.lean`, constants `1/16` and `4`. The upper bound holds for every matrix; the lower bound for symmetric matrices and every centring constant. Symmetry is needed there: the form of an antisymmetric matrix is zero. The decoupling step is stated for operators on any Euclidean space |
 | Exercise 2.26 | done, corrected (`E h g ≥ 0` is needed): `ChebyshevAssociation.lean`. Kept: the variation hypothesis for all pairs, as in the association inequality |
 | Exercise 2.27 | false without `E X_i = 0`. Open: the corrected form (`ψ(λ) ≤ C (λ² + |λ|^q)` for `p < 2`, then Chernoff) |
 | Exercise 2.28 | done for any location and scale: `Distributions/GumbelSubGamma.lean`; mean and variance in Tau Ceti |
