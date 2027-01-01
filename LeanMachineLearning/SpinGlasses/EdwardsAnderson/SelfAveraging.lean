@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Fluctuations
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -69,9 +70,7 @@ theorem ae_tendsto_edwardsAnderson_sub (hμ : MemLp (fun x => x) 2 μ)
       positivity
     · have : IsProbabilityMeasure μ := (hXμ n e).isProbabilityMeasure_iff.1 inferInstance
       have h := memLp_and_variance_log_sum_exp_edgeCharacter_le (G := G n) hμ t
-      refine ⟨(hlaw n).memLp_comp h.1, le_of_eq_of_le ?_ h.2⟩
-      rw [← (hlaw n).map_eq, variance_map (hLm n).aemeasurable (hlaw n).aemeasurable]
-      rfl
+      refine ⟨(hlaw n).memLp_comp h.1, ((hlaw n).variance_comp (hLm n).aemeasurable).trans_le h.2⟩
   have h := TauCeti.Probability.ae_tendsto_sub_integral_of_summable_variance
     (X := fun n ω => -((Fintype.card (V n) : ℝ)⁻¹ * L n fun e => X n e ω)) (P := P)
     (fun n => ((hv n).1.const_mul _).neg) ?_

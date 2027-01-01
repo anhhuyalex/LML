@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
@@ -549,10 +550,11 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
     (measurable_const.add (Finset.measurable_sum _ fun k _ =>
       (hZ.comp (measurable_pi_apply k)).mul_const _)).inv
   refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := Measure.pi fun _ : Fin N => ν)
-    ⟨(hSm hYm).aemeasurable, map_comp_eq_of_measurePreserving hmp₁
-      (g := fun a => (1 + ∑ k, a k * w k)⁻¹) (by fun_prop) fun _ => rfl⟩
-    ⟨(hSm hY'm).aemeasurable, map_comp_eq_of_measurePreserving hmp₂
-      (g := fun b => (1 + ∑ p, b p * w p.1)⁻¹) (by fun_prop) fun x => by rw [hΦ x w]⟩
+    ⟨(hSm hYm).aemeasurable, (hmp₁.identDistrib_comp
+      (T := fun a => (1 + ∑ k, a k * w k)⁻¹) (by fun_prop)).map_eq⟩
+    ⟨(hSm hY'm).aemeasurable, (congrArg (Measure.map · _)
+      (funext fun x => by rw [hΦ x w]; rfl)).trans
+      (hmp₂.identDistrib_comp (T := fun b => (1 + ∑ p, b p * w p.1)⁻¹) (by fun_prop)).map_eq⟩
     (measurable_edist.pow_const 2)).trans ?_
   -- Both sums are at least `1`, so the inverses differ by at most `∑ |Y (x k) - Y' (x k)| w k`.
   have hpt : ∀ x : Fin N → Fin R → ℝ,

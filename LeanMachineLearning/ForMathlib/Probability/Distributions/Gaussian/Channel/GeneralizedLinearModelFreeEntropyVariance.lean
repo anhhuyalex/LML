@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBlocks
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
@@ -170,8 +171,7 @@ theorem memLp_and_variance_glmSignalLaw_le [DecidableEq ι] (hB : ∀ᵐ x ∂μ
       =ᵐ[(Measure.pi fun _ : ι => gaussianReal 0 1).prod (Measure.pi fun _ : ι => μ)]
       H ∘ fun p => (fun i => p.1 i + d * p.2 i, p.2) :=
     hx.mono fun p hp => by simp only [hgi (hp _), comp_apply]
-  rw [← hT.map_eq, memLp_map_measure_iff hH.aestronglyMeasurable hT.measurable.aemeasurable,
-    variance_map hH.aemeasurable hT.measurable.aemeasurable]
+  rw [← hT.memLp_comp_iff hH.aestronglyMeasurable, ← hT.variance_fun_comp hH.aemeasurable]
   exact ⟨(memLp_congr_ae hae).1 key.1, (variance_congr hae).symm.trans_le key.2⟩
 
 variable {κ Y : Type*} [Fintype κ] [MeasurableSpace Y] {ν : Measure Y} [SigmaFinite ν]
@@ -365,8 +365,7 @@ theorem memLp_and_variance_log_glmPartition_le (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   clear hk hL
   have hF : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       L (z.1.1, z.2) := hLm.comp (by fun_prop)
-  rw [← hT.map_eq, memLp_map_measure_iff hF.aestronglyMeasurable hT.measurable.aemeasurable,
-    variance_map hF.aemeasurable hT.measurable.aemeasurable]
+  rw [← hT.memLp_comp_iff hF.aestronglyMeasurable, ← hT.variance_fun_comp hF.aemeasurable]
   exact key
 
 end ProbabilityTheory

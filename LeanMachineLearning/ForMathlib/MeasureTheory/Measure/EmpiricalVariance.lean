@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import Mathlib.Probability.HasLaw
+import TauCeti.Probability.Moments.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Moments.Variance
 public import TauCeti.Probability.Process.EmpiricalMeasure
@@ -70,8 +71,7 @@ theorem integral_sq_measureReal_empiricalFiniteMeasure_sub (hX : ∀ k, HasLaw (
   have hmean (k : κ) : ∫ ω, (s.indicator (1 : Y → ℝ) ∘ X k) ω ∂P = μ.real s := by
     rw [(hX k).integral_comp hm.aestronglyMeasurable, integral_indicator_one hs]
   have hvar (k : κ) : Var[s.indicator (1 : Y → ℝ) ∘ X k; P] = μ.real s * (1 - μ.real s) := by
-    rw [← variance_map hm.aemeasurable (hX k).aemeasurable, (hX k).map_eq,
-      TauCeti.variance_indicator_one hs]
+    rw [(hX k).variance_comp hm.aemeasurable, TauCeti.variance_indicator_one hs]
   have hsum : Var[∑ k, s.indicator (1 : Y → ℝ) ∘ X k; P] =
       Fintype.card κ * (μ.real s * (1 - μ.real s)) := by
     rw [IndepFun.variance_sum (fun k _ ↦ hL k)

@@ -126,8 +126,8 @@ theorem variance_quadForm_pi_gaussianReal (C : Matrix ι ι ℝ) :
     rw [hS.eq, ← sq] at this
     exact this.symm
   simp only [hf]
-  rw [variance_const_mul, ← hP.map_eq, variance_map (by fun_prop) hP.aemeasurable]
-  have hq : (fun x : ι → ℝ => x ⬝ᵥ (C + Cᵀ) *ᵥ x) ∘ WithLp.ofLp =
+  rw [variance_const_mul, ← hP.variance_fun_comp (by fun_prop)]
+  have hq : (fun u : EuclideanSpace ℝ ι => u.ofLp ⬝ᵥ (C + Cᵀ) *ᵥ u.ofLp) =
       fun u : EuclideanSpace ℝ ι => ⟪u, (C + Cᵀ).toEuclideanLin u⟫ :=
     funext fun u => (inner_toEuclideanCLM (C + Cᵀ) u u).symm
   rw [hq, hV, hF]

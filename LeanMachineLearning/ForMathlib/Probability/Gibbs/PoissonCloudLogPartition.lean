@@ -564,7 +564,7 @@ theorem variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le
     simp only [Function.comp_apply, ψ, proj]
     congr 1; refine sum_congr rfl fun σ _ => congrArg exp (congrArg (b σ + ·) ?_)
     exact (Fin.sum_univ_eq_sum_range (fun j => g j σ (x j)) n).symm
-  rw [heq, ← variance_map hψm.aemeasurable hmp.measurable.aemeasurable, hmp.map_eq]
+  rw [heq, Function.comp_def, hmp.variance_fun_comp hψm.aemeasurable]
   simpa using variance_log_sum_exp_add_sum_le_of_abs_le (μ := fun _ : Fin n => ν)
     (fun j σ => hg j σ) (fun j σ t => hC j σ t) b
 
@@ -646,8 +646,7 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le_of_iid
     (B := fun ω => B ω.1) (ε := fun j ω σ => g σ (ω.2 j)) (fun σ => (hB σ).comp measurable_fst)
     (fun j σ => (hg σ).comp ((measurable_pi_apply j).comp measurable_snd))
     (fun j ω σ => hC σ (ω.2 j)) (hB0.comp_fst PX) r
-  rw [← hmp.map_eq, variance_map (hmp.map_eq ▸ hF.aestronglyMeasurable.aemeasurable)
-    hmp.measurable.aemeasurable]
+  rw [← hmp.variance_fun_comp hF.aestronglyMeasurable.aemeasurable]
   refine variance_prod_le_add_of_ae_variance_le (hF.comp_measurePreserving hmp)
     (.of_forall fun y => hVB fun σ => ∑ j ∈ range y.1, g σ (y.2 j)) (.of_forall fun ω => ?_)
   -- One more term changes the log-partition function with the base energy `B ω` by at most `C`.

@@ -67,12 +67,6 @@ local notation "unifLaw" => (volume.restrict (Icc (0 : ℝ) 1))
 
 section Coupling
 
-/-- The law of a function of a measure-preserving map is the law of the function. -/
-theorem map_comp_eq_of_measurePreserving {Ω E F : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
-    [MeasurableSpace F] {P : Measure Ω} {Q : Measure E} {Φ : Ω → E} (h : MeasurePreserving Φ P Q)
-    {g : E → F} (hg : Measurable g) {f : Ω → F} (hf : ∀ x, f x = g (Φ x)) : P.map f = Q.map g := by
-  rw [funext hf, ← h.map_eq, Measure.map_map hg h.measurable]; rfl
-
 /-- If `xₗ` are independent uniform variables, then `exp (-(γ xₗ))` are independent weights of
 law `weightLaw[γ]`. -/
 theorem measurePreserving_exp_neg_mul_pi (ι : Type*) [Fintype ι] (γ : ℝ) :
@@ -303,10 +297,10 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
     Finset.measurable_sum _ fun l _ => (hY'm.comp (measurable_pi_apply l)).mul_const _
   refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) (X := fun x => (S x)⁻¹)
       (Y := fun x => (S' x)⁻¹)
-    ⟨hSm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₁
-      (g := fun a => (∑ l, a l * u l)⁻¹) (by fun_prop) fun _ => rfl⟩
-    ⟨hS'm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₂
-      (g := fun b => (∑ p, b p * u p.1)⁻¹) (by fun_prop) fun x => congrArg _ (hΦ x u)⟩
+    ⟨hSm.inv.aemeasurable, (hmp₁.identDistrib_comp
+      (T := fun a => (∑ l, a l * u l)⁻¹) (by fun_prop)).map_eq⟩
+    ⟨hS'm.inv.aemeasurable, (congrArg P.map (funext fun x => congrArg _ (hΦ x u))).trans
+      (hmp₂.identDistrib_comp (T := fun b => (∑ p, b p * u p.1)⁻¹) (by fun_prop)).map_eq⟩
     (measurable_edist.pow_const 2)).trans ?_
   have hneg4 := fun (v : ι → ℝ) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hsv : s ≤ ∑ l, v l) =>
     integral_rpow_neg_four_of_measurePreserving_weightLaw hγ hmp₁ hv0 hv1 hsv hγs
@@ -545,9 +539,10 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
   let Stilde : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ * x l))
   let D : ℝ → ℝ := fun t => exp (-(γ' * t)) - exp (-(γ * t))
   have hlaw : ∀ (c : ℝ) (v : ι → ℝ), P.map (fun x => (∑ l, v l * exp (-(c * x l)))⁻¹) =
-      (Measure.pi fun _ : ι => weightLaw[c]).map fun a => (∑ l, a l * v l)⁻¹ := fun c v =>
-    map_comp_eq_of_measurePreserving (measurePreserving_exp_neg_mul_pi ι c) (by fun_prop)
-      fun _ => by simp only [mul_comm]
+      (Measure.pi fun _ : ι => weightLaw[c]).map fun a => (∑ l, a l * v l)⁻¹ := fun c v => by
+    simp only [mul_comm (v _)]
+    exact ((measurePreserving_exp_neg_mul_pi ι c).identDistrib_comp
+      (T := fun a => (∑ l, a l * v l)⁻¹) (by fun_prop)).map_eq
   refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) (X := fun x => (S x)⁻¹)
       (Y := fun x => (S' x)⁻¹)
     ⟨(by fun_prop : Measurable _).aemeasurable, hlaw γ u⟩
