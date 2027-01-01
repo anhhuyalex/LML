@@ -69,6 +69,57 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 4.13 | done: `KullbackLeibler/CumulantLegendreTransform.lean`, without exponential moments. Kept: `Y` integrable and `t` at least the mean; for smaller `t` the infimum is 0 and the supremum need not be |
 | Exercise 4.18 | done, not strict: `MeasureTheory/Measure/LogConcaveMoments.lean`, for seminorms, all `q > 0`, and measures that need not be centered. Kept: `r ≥ 1`, because the constant is proportional to `r` |
 | Exercises 4.3, 4.5–4.9, 4.11, 4.14, 4.16, 4.17, 4.19 | in Mathlib, Tau Ceti or LML; see the blueprint remark "The other exercises of Chapter 4". Not formalized: the alternative proofs of 4.16 and 4.19, and the question in 4.17 about weaker assumptions |
+| Exercise 5.1 | done: `MeasureTheory/Integral/EntropyOfProduct.lean`, for a product of two variables, with the counterexample for signed variables |
+| Exercises 5.5, 5.6 | done: `Concentration/MeanSquaredChanges.lean`. 5.5 is for finite factors with any logarithmic Sobolev constant; 5.6 is for signs with different laws. Kept: finite factors, because the tensorization lemma that is used has them |
+| Exercises 5.9, 5.17 | done: `Moments/SignSum/MarcinkiewiczFirstMoment.lean`. 5.9 is false without centering (erratum); Hilbert space values for the square function, Banach space values and all `p` for the signs. Open: the constant `√(π/2)` in 5.17 |
+| Exercises 5.12, 5.13 | done: `Concentration/PoincareContDiffOne.lean`, `Analysis/Calculus/SmoothTruncation.lean`, `Distributions/Gaussian/GeneralCovariance.lean` (any Gaussian law on a finite-dimensional space, degenerate or not centered). Kept: `C¹` in the logarithmic Sobolev inequality, because Tau Ceti's extension is for `C¹` |
+| Exercise 5.15 | done: `Distributions/NoncentralChiSquaredSubGamma.lean`, for a real number of degrees of freedom |
+| Exercise 5.16 | done: `Concentration/GradientExponentialMoment.lean`, for any law with a logarithmic Sobolev inequality and a majorant `V` of the squared gradient, and for general Gaussian laws |
+| Exercise 5.23 | erratum (`WH` must be `WHW*`): `Algebra/Star/SelfAdjointSmul.lean`; the correct statement is in Tau Ceti |
+| Exercises 5.33, 5.34 | done: `RandomMatrix/SpectralMeasureConcentration.lean`, `Moments/SubGaussian/BoundedLipschitzDistance.lean`, `Topology/MetricSpace/LipschitzNetRealLine.lean`, with the constant 28 and a proof without the semicircle law. Kept: the line, because the exponent of the net depends on the dimension |
+| Exercises 5.2–5.4, 5.7, 5.8, 5.10, 5.11, 5.14, 5.18–5.22, 5.24–5.32, 5.36 | in Mathlib, Tau Ceti or LML; see the blueprint remark "The other exercises of Chapter 5", with errata for 5.24, 5.35 and 5.36. Open: 5.35 (one-point density of the Gaussian unitary ensemble and its moment generating function), 5.37, the optimality in 5.10, and the last claim of 5.25 |
+| Example 6.30, Exercises 6.15, 6.16 | done: `Combinatorics/SimpleGraph/TriangleEdgeDeletion.lean`, `Probability/Combinatorics/{MonotoneGraphConcentration,CodegreeMaximum,TriangleUpperTail,TriangleLowerBound}.lean`. The general theorem is for increasing functions of `G(V, p)`. Erratum for 6.15. Kept: finite `V`, since the sums over the edges must be finite |
+| Exercises 6.2–6.5, 6.10 | in Tau Ceti or LML; see the blueprint remark |
+| Exercise 6.6 | done: `Concentration/OperatorNormIndependentColumns.lean`, for the norm of any linear function of independent vectors |
+| Exercises 6.7, 6.8 | done: `Concentration/AssociatedVarianceProxy.lean`; erratum for 6.8 |
+| Exercise 6.9 | done: `Concentration/{SelfControlledVarianceProxy,QuadraticFormSupremum,RademacherChaosScale}.lean`; erratum for the scale. Kept: finitely many matrices |
+| Exercises 6.11–6.13 | done: `Distributions/GammaLogSobolev.lean`, `Distributions/Poisson/{MonotoneConcentration,FisherInformation,EntropicRareEvents}.lean`; erratum for 6.13. Kept: shapes `k / 2` in 6.11, because of the Gaussian representation |
+| Exercise 6.14 | open: the fluctuations of the largest degree of `G(n, p)` need a second moment argument for the degrees with sharp binomial tails |
+| Exercises 7.1–7.3 | done: `Concentration/Isoperimetry.lean`, for any bounding function; erratum for 7.2 |
+| Exercise 7.5 | done: `Concentration/ExponentialMomentsProduct.lean`, for costs in place of distances. Kept: `c i x` integrable for every `x`, so that the partial means satisfy the same bound |
+| Exercise 7.9 | done: `Probability/UniformSphereCap.lean`, for any Euclidean space; bounds of the correct order for all `0 < s ≤ 1` |
+| Exercise 7.10 | done: `MeasureTheory/Measure/UnitSphereIsoperimetry.lean`, for any Haar measure, without the factor 2. The modulus of convexity is a hypothesis on one number `d`, so no definition is needed |
+| Exercises 7.15–7.17 | done: `Concentration/ConvexDistance/{LargestConfiguration,Median}.lean`, `Probability/Moments/PoissonFarTail.lean` |
+| Exercises 7.4, 7.6–7.8, 7.11–7.14 | in LML, Tau Ceti or Mathlib; see the blueprint remark |
+| Exercise 8.1 | done: `Concentration/TransportSeparatedSets.lean`, for any cost with the triangle inequality and for weighted Hamming distances, with the blow-up lemma. Kept: standard Borel factors, because couplings are glued |
+| Exercise 8.2 | done: `Combinatorics/BinPacking.lean`, from a lower tail for two functions (`Concentration/OneSidedLipschitz.lean`). Kept: `f` and `g` integrable, because their means occur and differ |
+| Exercise 8.3 | done: `Analysis/SpecialFunctions/SqrtAddSq.lean`, without signs of `x` and `y` |
+| Exercise 8.6 | done: `Probability/Moments/CovarianceMixing.lean`; only half-lines in the mixing condition, and no second moments for the extended form |
+| Exercises 8.4, 8.5, Fréchet's inequality in 8.6 | Tau Ceti; see the blueprint remark |
+| Exercise 9.1 | done: `Probability/ConditionalRounding.lean`, for any finite measure, without measurability of `A` or `g` |
+| Exercises 9.4, 9.5 | done: `Probability/QuantileSpacing.lean`, for products of finite spaces with a logarithmic Sobolev inequality. Kept: finite factors, as for Theorem 9.8 |
+| Exercise 9.7 | done: `Combinatorics/ThresholdWidth.lean`, for any family; the Neyman–Pearson lemma for two measures is `MeasureTheory/Measure/NeymanPearson.lean`. The cube proof uses sums of weights and not that lemma, because at `q = 1` there is no finite ratio |
+| Exercise 9.8 | done: `Combinatorics/FriedgutKalai.lean`, for any family and `p`, factor 1/4 |
+| Exercise 9.9 | done: `Combinatorics/FriedgutJunta.lean`; the condition on `p_{1/2}` is not needed |
+| Exercise 9.10 | done: `Combinatorics/ThresholdWidth.lean`, from an arcsine bound for any family and all `p ≤ q` |
+| Exercise 9.12 | done with half the constant: `Moments/CoordinateCovariance.lean` (any product space, any `f`) and `Combinatorics/DistanceToFamily.lean`. Kept: measurability of the distance as a hypothesis, because an infimum over an uncountable set need not be measurable |
+| Exercises 9.6, 9.11 | done for van Handel; see the blueprint remark |
+| Exercises 9.2, 9.3 | open: a second proof, and the constant 9/10 |
+| Exercise 11.1 | done: `Concentration/SupremumVarianceCounterexample.lean` |
+| Exercise 11.2 | done for the maximum of independent exponential variables, any rate and any finite index type: `Distributions/ExponentialMaximum.lean`. The hint contradicts the setting of the exercise (erratum) |
+| Exercises 11.3, 11.6 | done: separable families in `Concentration/SupremumVariance.lean`; 11.6 is the same remark |
+| Exercise 11.4 | done in a stronger form (one summand, any constant): `Moments/SymmetrizationCounterexamples.lean`. Open: the order `n log n / log log n` |
+| Exercise 11.5 | done: `Moments/Desymmetrization.lean` and `Moments/Symmetrization.lean`, for convex nondecreasing functions |
+| Exercise 11.7 | done: `Distributions/Gaussian/QuantileLogBounds.lean`, for `t > 1` and `t ≥ 2` |
+| Exercise 11.8 | done: `Concentration/Nemirovski.lean`, with the constant of the book, without moment assumptions |
+| Exercise 11.9 | done: `Moments/SymmetrizationCounterexamples.lean` |
+| Exercise 11.10 | in Tau Ceti: `iIndepFun.measure_lt_norm_sum_smul_le` |
+| Exercise 11.11 | done: `Moments/SymmetricContraction.lean`, for all independent symmetric coefficients |
+| Exercises 11.12–11.15 | done: `Moments/SymmetricSumComparison.lean`, in any normed space. 11.15 is false for `n = 1`; proved with `√(2 log n + 1)`. Open: the constant `√(2 log n)` for `n ≥ 2` |
+| Exercises 11.16, 11.19 | done: second moments suffice, `Moments/IndependentSum/WeightedSupremumMoments.lean`; last bound of 11.19 in `Concentration/SupremumVariance.lean` |
+| Exercise 11.17 | done: `Concentration/SupremumVariance.lean`, added to Theorem 11.10 |
+| Exercise 11.18 | done for centered variables with the constant `20 q`: `Moments/IndependentSum/AbsoluteSupremumMoments.lean` |
+| Exercise 11.20 | done: `Concentration/NormIndependentCoordinates.lean`; the variance of the norm is at most the mean of the largest squared coordinate, for blocks in normed spaces. Kept: bounded real coordinates in the tail bound, because the concentration theorem for convex functions needs them |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
@@ -172,7 +223,7 @@ A second pass compared each statement with the wording of the book. State:
    influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
 2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
    formalized elsewhere".
-3. Open: the exercises. Chapters 2 to 4 are done except for the parts marked open in their rows. About 165 exercises of
+3. Open: the exercises. Chapters 2 to 5 are done except for the parts marked open in their rows. About 130 exercises of
    Chapters 5 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
 
 Kept, with the reason:
@@ -216,7 +267,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
 | Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
 | Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
-| Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
+| Theorems 6.16, 6.27–6.29 (constants better by up to a factor two) | `integrable_and_cgf_pi_le_of_{drop,rise}_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
@@ -298,9 +349,17 @@ every point, because Tau Ceti's structure `IsWeaklySelfBounding` has them so. Th
 increments is not a restriction: divide `f` by the bound. Corollary 6.24 needs `|g i| ≤ |f|`.
 
 Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
-single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound
-`entropy_exp_pi_le_of_resampling` holds at every real rate and contains the Tau Ceti lemma for
-nonnegative rates. The decoupling step is the old lemma `cgf_le_of_entropy_le_integral_mul`.
+single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bounds
+`entropy_exp_pi_le_of_sum_lintegral_le` and `entropy_exp_pi_le_of_sum_lintegral_rise_le` come from
+the one-sided symmetrization `phiEntropy_le_integral_sub_max` and have `s² / 2` where Theorem 6.15
+of the book and Tau Ceti give `s²`. The decoupling step is the old lemma
+`cgf_le_of_entropy_le_integral_mul`.
+
+One-sided symmetrization: `phiEntropy_le_integral_sub_max` holds for every `Φ` with a concave
+continuous derivative on an interval. Convexity of `Φ` is not needed. Kept: `Z` has values in a
+compact interval, since the proof differentiates in the truncation level; the exponential form
+`ofReal_entropy_exp_le_lintegral_drop` removes this by truncation, and no other unbounded `Φ` has a
+caller.
 
 Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
 index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality

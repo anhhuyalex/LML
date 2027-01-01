@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
@@ -272,17 +273,6 @@ theorem log_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h : ℝ} (hκ :
   rw [Real.log_mul (Real.rpow_pos_of_pos (by positivity) _).ne' (Real.exp_pos _).ne',
     Real.log_exp, Real.log_rpow (by positivity)]
 
-/-- The logarithm of `κ / π` is bounded for `κ` in a compact interval of positive numbers. -/
-private theorem abs_log_div_pi_le {κ₀ κ₁ κ : ℝ} (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (hκ' : κ ≤ κ₁) :
-    |Real.log (κ / π)| ≤ |Real.log (κ₀ / π)| + |Real.log (κ₁ / π)| := by
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have h1 := Real.log_le_log (by positivity) (div_le_div_of_nonneg_right hκ Real.pi_pos.le)
-  have h2 := Real.log_le_log (by positivity) (div_le_div_of_nonneg_right hκ' Real.pi_pos.le)
-  rw [abs_le]
-  constructor
-  · linarith only [h1, neg_abs_le (Real.log (κ₀ / π)), abs_nonneg (Real.log (κ₁ / π))]
-  · linarith only [h2, le_abs_self (Real.log (κ₁ / π)), abs_nonneg (Real.log (κ₀ / π))]
-
 /-- **Growth of the free energy.** For `κ₀ ≤ κ ≤ κ₁`, `|h| ≤ h₀` and `M ≤ 10 N`,
 `|N⁻¹ log Z| ≤ K B^* / N` with `B^* = N + (∑ g²) ^ (1/2) + ∑ g₀²`. -/
 theorem exists_abs_shcherbinaTirozzi_freeEnergy_le (κ₀ κ₁ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
@@ -296,7 +286,8 @@ theorem exists_abs_shcherbinaTirozzi_freeEnergy_le (κ₀ κ₁ h₀ D : ℝ) (h
   have hL0 : 0 ≤ L := by positivity
   refine ⟨C, by positivity, fun N M κ h u g g₀ hκ hκ' hh hM hu hu0 hD => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hlog : |Real.log (κ / π)| ≤ L := abs_log_div_pi_le hκ₀ hκ hκ'
+  have hlog : |Real.log (κ / π)| ≤ L := Real.abs_log_le_of_mem_Icc (div_pos hκ₀ Real.pi_pos)
+      ⟨div_le_div_of_nonneg_right hκ Real.pi_pos.le, div_le_div_of_nonneg_right hκ' Real.pi_pos.le⟩
   set A : ℝ := Real.sqrt (∑ k, ∑ i, g k i ^ 2) with hA
   set A₀ : ℝ := ∑ i, g₀ i ^ 2 with hA₀
   obtain ⟨hA0, hA00⟩ : 0 ≤ A ∧ 0 ≤ A₀ := ⟨Real.sqrt_nonneg _, by positivity⟩

@@ -15,13 +15,14 @@ import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 # The variance of a square root
 
 If the variance of a nonnegative variable grows like its mean, then its square root has a bounded
-variance. This file proves this for functions of independent variables with
-`∑ i, (f - g i)² ≤ W f`, by the Efron–Stein inequality, and for Poisson variables, by the Poincaré
+variance. This file proves this for functions of independent variables whose squared drops add up to
+at most `W f`, by the Efron–Stein inequality, and for Poisson variables, by the Poincaré
 inequality of the Poisson law.
 
 ## Main results
 
-* `ProbabilityTheory.memLp_and_variance_sqrt_pi_le_integral`.
+* `ProbabilityTheory.memLp_and_variance_sqrt_pi_le_integral_of_drop_le_mul`,
+  `ProbabilityTheory.memLp_and_variance_sqrt_pi_le_integral`.
 * `ProbabilityTheory.variance_sqrt_poissonMeasure_le`.
 
 ## References
@@ -42,28 +43,32 @@ section Product
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)] {f : (∀ i, α i) → ℝ}
 
+/-- **The variance of a square root.** Let `f ≥ 0`, and let the sum of the mean squared drops of
+`f`, when one coordinate after the other is resampled, be at most `W f` with `W ≥ 0`. Then `√f` is
+square integrable and `Var √f ≤ E W`. -/
+theorem memLp_and_variance_sqrt_pi_le_integral_of_drop_le_mul {W : (∀ i, α i) → ℝ}
+    (hf : Measurable f) (hf0 : 0 ≤ᵐ[Measure.pi P] f) (hW : Integrable W (Measure.pi P))
+    (hW0 : 0 ≤ᵐ[Measure.pi P] W)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (W x * f x)) :
+    MemLp (fun x ↦ √(f x)) 2 (Measure.pi P) ∧
+      Var[fun x ↦ √(f x); Measure.pi P] ≤ ∫ x, W x ∂Measure.pi P :=
+  memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf.sqrt hW hW0
+    (ae_sum_lintegral_sq_max_sqrt_le hf0 hW0 h)
+
 /-- **The variance of a square root** (Boucheron, Lugosi and Massart, Exercise 3.20, there without
-the necessary condition `0 ≤ W`). Let `0 ≤ g i ≤ f`, where `g i` does not depend on the coordinate
-`i`. If `∑ i, (f - g i)² ≤ W f` with `0 ≤ W`, then `√f` is square integrable and `Var √f ≤ E W`. -/
+the necessary condition `0 ≤ W`). Let `f ≥ 0`, and let `g i ≤ f` not depend on the coordinate `i`.
+If `∑ i, (f - g i)² ≤ W f` with `0 ≤ W`, then `√f` is square integrable and `Var √f ≤ E W`. -/
 theorem memLp_and_variance_sqrt_pi_le_integral {g : ι → (∀ i, α i) → ℝ} {W : (∀ i, α i) → ℝ}
-    (hf : Measurable f) (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (update x i y) = g i x)
-    (hg0 : ∀ i x, 0 ≤ g i x) (hgf : ∀ i x, g i x ≤ f x)
-    (hW : Integrable W (Measure.pi P)) (hW0 : 0 ≤ᵐ[Measure.pi P] W)
+    (hf : Measurable f) (hf0 : 0 ≤ᵐ[Measure.pi P] f) (hgi : ∀ i x y, g i (update x i y) = g i x)
+    (hgf : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x) (hW : Integrable W (Measure.pi P))
+    (hW0 : 0 ≤ᵐ[Measure.pi P] W)
     (h : ∀ᵐ x ∂Measure.pi P, ∑ i, (f x - g i x) ^ 2 ≤ W x * f x) :
     MemLp (fun x ↦ √(f x)) 2 (Measure.pi P) ∧
       Var[fun x ↦ √(f x); Measure.pi P] ≤ ∫ x, W x ∂Measure.pi P := by
-  refine memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf.sqrt hW (fun i ↦ (hg i).sqrt)
-    (fun i x y ↦ by rw [hgi]) ?_
-  filter_upwards [h, hW0] with x hx hx0
-  rcases le_or_gt (f x) 0 with h0 | h0
-  · refine (Finset.sum_eq_zero fun i _ ↦ ?_).trans_le hx0
-    rw [Real.sqrt_eq_zero_of_nonpos h0, Real.sqrt_eq_zero_of_nonpos ((hgf i x).trans h0), sub_self,
-      zero_pow two_ne_zero]
-  · refine le_of_mul_le_mul_right ?_ h0
-    rw [Finset.sum_mul]
-    refine (Finset.sum_le_sum fun i _ ↦ ?_).trans hx
-    have := Real.sq_sqrt_sub_le h0 (Real.sqrt_nonneg (g i x))
-    rwa [Real.sq_sqrt (hg0 i x), le_div_iff₀ h0] at this
+  refine memLp_and_variance_sqrt_pi_le_integral_of_drop_le_mul hf hf0 hW hW0 ?_
+  filter_upwards [ae_sum_lintegral_sq_max_le_of_le hgi hgf, h] with x h1 h2
+  exact h1.trans (ENNReal.ofReal_le_ofReal h2)
 
 end Product
 

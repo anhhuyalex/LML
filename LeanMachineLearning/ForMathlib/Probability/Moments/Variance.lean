@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceCompProd
 import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Moments.Variance
@@ -186,17 +187,8 @@ theorem ae_memLp_two_and_memLp_two_integral_prod_right {α β : Type*} [Measurab
     [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) :
     (∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν) ∧
       MemLp (fun a => ∫ b, F (a, b) ∂ν) 2 μ := by
-  have hF2 := hF.integrable_sq
-  have hsec : ∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν := by
-    filter_upwards [hF2.prod_right_ae, hF.aestronglyMeasurable.prodMk_left] with a ha hm
-    exact (memLp_two_iff_integrable_sq hm).2 ha
-  have hm : AEStronglyMeasurable (fun a => ∫ b, F (a, b) ∂ν) μ :=
-    hF.aestronglyMeasurable.integral_prod_right'
-  have hmsq : Integrable (fun a => (∫ b, F (a, b) ∂ν) ^ 2) μ :=
-    hF2.integral_prod_left.mono' (hm.pow 2) (hsec.mono fun a ha => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm ha)
-  exact ⟨hsec, (memLp_two_iff_integrable_sq hm).2 hmsq⟩
+  rw [← Measure.compProd_const] at hF
+  simpa only [Kernel.const_apply] using ae_memLp_two_and_memLp_two_integral_compProd hF
 
 /-- **Square integrability on a product from the sections**: if almost every section `F (a, ·)` is
 square integrable, with variance at most `V` and mean at most `B` in absolute value, then `F` is
@@ -207,33 +199,23 @@ theorem memLp_two_prod_of_ae_variance_le {α β : Type*} [MeasurableSpace α] [M
     (h : ∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν ∧ Var[fun b => F (a, b); ν] ≤ V ∧
       |∫ b, F (a, b) ∂ν| ≤ B) :
     MemLp F 2 (μ.prod ν) := by
-  refine (memLp_two_iff_integrable_sq hF).2 ((integrable_prod_iff (hF.pow 2)).2
-    ⟨h.mono fun a ha => ha.1.integrable_sq, ?_⟩)
-  refine Integrable.of_bound (hF.pow 2).norm.integral_prod_right' (V + B ^ 2)
-    (h.mono fun a ⟨hmem, hvar, hmean⟩ => ?_)
-  have heq := variance_eq_sub hmem
-  simp only [Pi.pow_apply] at heq
-  simp only [Pi.pow_apply, Real.norm_eq_abs, abs_pow, sq_abs]
-  rw [abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
-  nlinarith [sq_abs (∫ b, F (a, b) ∂ν), abs_nonneg (∫ b, F (a, b) ∂ν)]
+  have hm : MemLp (fun a => ∫ b, F (a, b) ∂ν) 2 μ :=
+    .of_bound hF.integral_prod_right' B (h.mono fun a ha => ha.2.2)
+  rw [← Measure.compProd_const] at hF ⊢
+  exact memLp_two_compProd_of_ae_variance_le hF (by
+    simpa only [Kernel.const_apply] using h.mono fun a ha => ⟨ha.1, ha.2.1⟩) (by
+    simpa only [Kernel.const_apply] using hm)
 
 /-- **The law of total variance on a product space**: the variance of a square-integrable `F` is
-the mean variance of its sections plus the variance of their means. TauCeti proves the
-extended-variance form without square integrability (`TauCeti.Probability.evariance_prod_eq`). -/
+the mean variance of its sections plus the variance of their means. It is the case of a constant
+kernel in `variance_compProd_eq`. TauCeti proves the extended-variance form without square
+integrability (`TauCeti.Probability.evariance_prod_eq`). -/
 theorem variance_prod_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
     {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {F : α × β → ℝ}
     (hF : MemLp F 2 (μ.prod ν)) :
     Var[F; μ.prod ν] = ∫ a, Var[fun b => F (a, b); ν] ∂μ + Var[fun a => ∫ b, F (a, b) ∂ν; μ] := by
-  have hF2 := hF.integrable_sq
-  obtain ⟨hsec, hmL⟩ := ae_memLp_two_and_memLp_two_integral_prod_right hF
-  have hvar : (fun a => Var[fun b => F (a, b); ν]) =ᵐ[μ]
-      fun a => (∫ b, F (a, b) ^ 2 ∂ν) - (∫ b, F (a, b) ∂ν) ^ 2 :=
-    hsec.mono fun a ha => variance_eq_sub ha
-  rw [variance_eq_sub hF, variance_eq_sub hmL, integral_congr_ae hvar,
-    integral_sub hF2.integral_prod_left hmL.integrable_sq]
-  simp only [Pi.pow_apply]
-  rw [integral_prod _ hF2, integral_prod _ (hF.integrable one_le_two)]
-  ring
+  rw [← Measure.compProd_const] at hF ⊢
+  simpa only [Kernel.const_apply] using variance_compProd_eq hF
 
 /-- **Averaging out a variable does not increase the variance**: for `F ∈ L²(μ ⊗ ν)`, the variance
 of the partial mean `a ↦ ∫ b, F (a, b) ∂ν` is at most the mean over `b` of the variances of the

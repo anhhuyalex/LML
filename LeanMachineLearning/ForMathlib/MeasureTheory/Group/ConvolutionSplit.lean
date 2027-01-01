@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
-import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareDiv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SquareDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.Probability.ModifiedLogSobolev
@@ -42,7 +43,8 @@ hold without any regularity of the channel, and for all laws and not only Gaussi
   of `δ`, if `F` is Lipschitz.
 * `MeasureTheory.monotoneOn_splitIntegral` and `MeasureTheory.convexOn_splitIntegral`:
   monotonicity and convexity in the size of the known part, for a convolution semigroup.
-* `MeasureTheory.monotoneOn_integral_sq_div`: the monotonicity of a posterior overlap.
+* `MeasureTheory.integral_norm_sq_div_conv_le`, `MeasureTheory.monotoneOn_integral_norm_sq_div`: the
+  monotonicity of a posterior overlap, for unbounded functions.
 -/
 
 @[expose] public section
@@ -261,6 +263,40 @@ theorem splitIntegral_mul_log_conv_sub_le {E : Type*} [NormedAddCommGroup E] [Me
   refine div_le_div_of_nonneg_right (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _)
     (hδ.const_mul _) (.of_forall (hlip v))) hm.le
 
+/-- **The squared norm of a posterior mean increases if more is known.** Let `z > 0` be a likelihood
+and `u` its product with an observable. The part `δ` of the input moves from the hidden to the known
+variable. Only integrability is assumed. -/
+theorem integral_norm_sq_div_conv_le {E G : Type*} [AddCommMonoid E] [MeasurableSpace E]
+    [MeasurableAdd₂ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {κ δ ρ : Measure E}
+    [IsProbabilityMeasure κ] [IsProbabilityMeasure δ] [IsProbabilityMeasure ρ] {u : E → G}
+    {z : E → ℝ} (hu : StronglyMeasurable u) (hz : ∀ x, 0 < z x)
+    (hzi : Integrable z ((κ ∗ δ) ∗ ρ)) (hi : Integrable (fun x => ‖u x‖ ^ 2 / z x) ((κ ∗ δ) ∗ ρ)) :
+    ∫ v, ‖∫ w, u (v + w) ∂(δ ∗ ρ)‖ ^ 2 / ∫ w, z (v + w) ∂(δ ∗ ρ) ∂κ ≤
+      ∫ v, ‖∫ w, u (v + w) ∂ρ‖ ^ 2 / ∫ w, z (v + w) ∂ρ ∂(κ ∗ δ) := by
+  have hc {α β : Measure E} {f : E → ℝ} (hf : Integrable f (α ∗ β)) :
+      Integrable (fun p : E × E => f (p.1 + p.2)) (α.prod β) := hf.comp_measurable measurable_add
+  have hc' {α β : Measure E} (hf : Integrable u (α ∗ β)) :
+      Integrable (fun p : E × E => u (p.1 + p.2)) (α.prod β) := hf.comp_measurable measurable_add
+  have hui := integrable_of_norm_sq_div (.of_forall hz) hzi hu.aestronglyMeasurable hi
+  have hum : StronglyMeasurable fun v => ∫ w, u (v + w) ∂ρ :=
+    (hu.comp_measurable measurable_add).integral_prod_right'
+  have hq := integrable_norm_sq_integral_div_integral (u := fun p : E × E => u (p.1 + p.2))
+    (z := fun p => z (p.1 + p.2)) (.of_forall fun p => hz _) (hc hzi)
+    (hc' hui).aestronglyMeasurable (hc hi)
+  have hZ := (hc hzi).integral_prod_left
+  have hZ0 : ∀ᵐ v ∂(κ ∗ δ), 0 < ∫ w, z (v + w) ∂ρ :=
+    (hc hzi).prod_right_ae.mono fun v h => integral_pos_of_ae_pos (.of_forall fun w => hz _) h
+  have hZ1 : ∀ᵐ p ∂κ.prod δ, 0 < ∫ w, z (p.1 + p.2 + w) ∂ρ :=
+    ae_of_ae_map (f := fun p : E × E => p.1 + p.2) measurable_add.aemeasurable hZ0
+  have h1 := integral_norm_sq_integral_div_integral_le hZ1 (hc hZ)
+    (hum.comp_measurable measurable_add).aestronglyMeasurable (hc hq)
+  rw [integral_conv hq, ← integral_prod _ (hc hq)]
+  refine (integral_congr_ae ?_).trans_le h1
+  rw [Measure.conv_assoc] at hzi hui
+  filter_upwards [(hc hzi).prod_right_ae, (hc' hui).prod_right_ae] with v h2 h3
+  rw [integral_conv h2, integral_conv h3]
+  simp only [Function.comp_apply, add_assoc]
+
 /-! ### Convolution semigroups -/
 
 section Semigroup
@@ -284,27 +320,25 @@ theorem monotoneOn_splitIntegral {G : Type*} [NormedAddCommGroup G] [NormedSpace
   simpa using h
 
 /-- **A posterior overlap increases if more of the input is known.** Let `z s > 0` be the likelihood
-of an input `s` and `u s` the product of the likelihood with an observable. If the known and the
-hidden part of the input have the laws `γ q` and `γ (c - q)`, then the posterior mean of the
-observable is the quotient of the means of `u` and `z` over the hidden part, and the mean of its
-square is nondecreasing in `q ∈ [0, c]`. -/
-theorem monotoneOn_integral_sq_div {u z : E → ℝ} {B m M : ℝ} (hγ : ∀ s t, γ s ∗ γ t = γ (s + t))
-    (hu : Measurable u) (hz : Measurable z) (hm : 0 < m) (hub : ∀ x, |u x| ≤ B)
-    (hzb : ∀ x, z x ∈ Icc m M) :
-    MonotoneOn (fun q : ℝ => ∫ v, (∫ w, u (v + w) ∂γ (c - q).toNNReal) ^ 2 /
+of an input `s` and `u s` the product of the likelihood with an observable, which may have values in
+a normed space. If the known and the hidden part of the input have the laws `γ q` and `γ (c - q)`,
+then the posterior mean of the observable is the quotient of the means of `u` and `z` over the
+hidden part, and the mean of its squared norm is nondecreasing in `q ∈ [0, c]`. -/
+theorem monotoneOn_integral_norm_sq_div {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {u : E → G} {z : E → ℝ} (hγ : ∀ s t, γ s ∗ γ t = γ (s + t)) (hu : StronglyMeasurable u)
+    (hz : ∀ x, 0 < z x) (hzi : Integrable z (γ c.toNNReal))
+    (hi : Integrable (fun x => ‖u x‖ ^ 2 / z x) (γ c.toNNReal)) :
+    MonotoneOn (fun q : ℝ => ∫ v, ‖∫ w, u (v + w) ∂γ (c - q).toNNReal‖ ^ 2 /
       ∫ w, z (v + w) ∂γ (c - q).toNNReal ∂γ q.toNNReal) (Icc 0 c) := by
-  have hK : Icc (-B) B ×ˢ Icc m M ⊆ univ ×ˢ Ioi (0 : ℝ) := fun p hp =>
-    ⟨mem_univ _, hm.trans_le hp.2.1⟩
-  have hui (v : E) (t : ℝ≥0) : Integrable (fun w => u (v + w)) (γ t) :=
-    .of_bound (hu.comp (measurable_const_add v)).aestronglyMeasurable B (.of_forall fun w => hub _)
-  have hzi (v : E) (t : ℝ≥0) : Integrable (fun w => z (v + w)) (γ t) :=
-    .of_mem_Icc m M (hz.comp (measurable_const_add v)).aemeasurable (.of_forall fun w => hzb _)
-  have h := monotoneOn_splitIntegral (c := c) (J := fun p : ℝ × ℝ => p.1 ^ 2 / p.2)
-    (F := fun x => (u x, z x)) (K := Icc (-B) B ×ˢ Icc m M) hγ (hu.prodMk hz)
-    (isCompact_Icc.prod isCompact_Icc) (fun x => ⟨abs_le.1 (hub x), hzb x⟩)
-    (convexOn_sq_div.subset hK ((convex_Icc _ _).prod (convex_Icc _ _)))
-    ((continuousOn_fst.pow 2).div continuousOn_snd fun p hp => (hK hp).2.ne')
-  simpa only [splitIntegral_def, integral_pair (hui _ _) (hzi _ _)] using h
+  intro x hx y hy hxy
+  have e : (γ x.toNNReal ∗ γ (y - x).toNNReal) ∗ γ (c - y).toNNReal = γ c.toNNReal := by
+    simp only [hγ, ← Real.toNNReal_add hx.1 (sub_nonneg.2 hxy), add_sub_cancel,
+      ← Real.toNNReal_add hy.1 (sub_nonneg.2 hy.2)]
+  have h := integral_norm_sq_div_conv_le (κ := γ x.toNNReal) (δ := γ (y - x).toNNReal)
+    (ρ := γ (c - y).toNNReal) hu hz (e ▸ hzi) (e ▸ hi)
+  rw [hγ, hγ, ← Real.toNNReal_add (sub_nonneg.2 hxy) (sub_nonneg.2 hy.2),
+    ← Real.toNNReal_add hx.1 (sub_nonneg.2 hxy)] at h
+  simpa using h
 
 /-- **Convexity in the size of the known part.** For a convolution semigroup `γ`, for example the
 Gaussian laws with variance `t`, and a function `J` with a jointly convex Bregman divergence, for

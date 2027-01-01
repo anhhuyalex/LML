@@ -427,6 +427,45 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_two_mul [DecidableEq ι]
   exact (ENNReal.ofReal_le_ofReal hsym).trans_eq
     (ofReal_average_two_mul_integral hiR fun σ z => Real.iSup_nonneg fun t => abs_nonneg _)
 
+/-- **Symmetrization of the largest absolute deviation** for a convex increasing function `Φ`
+(Boucheron, Lugosi and Massart, Exercise 11.5, second inequality): for independent samples, the mean
+of `Φ (⨆ t, |∑ i, (f t i (z i) - 𝔼 f t i (z i))|)` is at most the mean of
+`Φ (2 * ⨆ t, |∑ i, σ i * f t i (z i)|)` with independent uniform signs `σ i`. -/
+theorem integral_comp_iSup_abs_sum_sub_integral_le [DecidableEq ι] {f : T → ι → Z → ℝ}
+    (hfm : ∀ t i, Measurable (f t i)) (hF : ∀ i, Integrable (F i) (μ i))
+    (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    {Φ : ℝ → ℝ} (hΦc : ConvexOn ℝ Set.univ Φ) (hΦm : Monotone Φ)
+    (hΦi : ∀ σ : ι → Bool, Integrable
+      (fun z => Φ (2 * ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)|)) (Measure.pi μ)) :
+    ∫ z, Φ (⨆ t, |∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)|) ∂Measure.pi μ ≤
+      ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        ∫ z, Φ (2 * ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)|) ∂Measure.pi μ := by
+  let g (p : T × Bool) (i : ι) (x : Z) : ℝ := labelSign p.2 * f p.1 i x
+  have hg : ∀ i, ∀ᵐ x ∂μ i, ∀ p, |g p i x| ≤ F i x := fun i => (hf i).mono fun x hx p => by
+    simpa [g, abs_mul] using hx p.1
+  have h1 : ∀ᵐ z ∂Measure.pi μ, ⨆ p, ∑ i, (g p i (z i) - ∫ x, g p i x ∂μ i) =
+      ⨆ t, |∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)| := by
+    filter_upwards [Measure.ae_pi_of_ae hf] with z hz
+    simp only [g, integral_const_mul, ← mul_sub, ← mul_sum]
+    refine iSup_labelSign_mul_eq_iSup_abs (S := fun t => ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))
+      ⟨∑ i, (F i (z i) + ∫ x, F i x ∂μ i), Set.forall_mem_range.2 fun t =>
+        abs_sum_le_sum_of_abs_le _ fun i _ => (abs_sub _ _).trans (add_le_add (hz i t)
+          (norm_integral_le_of_norm_le (f := f t i) (hF i) ((hf i).mono fun _ hx => hx t)))⟩
+  have h2 (σ : ι → Bool) : ∀ᵐ z ∂Measure.pi μ, ⨆ p, ∑ i, labelSign (σ i) * g p i (z i) =
+      ⨆ t, |∑ i, labelSign (σ i) * f t i (z i)| := by
+    filter_upwards [Measure.ae_pi_of_ae hf] with z hz
+    simp only [g, mul_left_comm (labelSign (σ _)), ← mul_sum]
+    refine iSup_labelSign_mul_eq_iSup_abs (S := fun t => ∑ i, labelSign (σ i) * f t i (z i))
+      ⟨∑ i, F i (z i), Set.forall_mem_range.2 fun t => abs_sum_le_sum_of_abs_le _ fun i _ => by
+        rw [abs_mul, abs_labelSign, one_mul]
+        exact hz i t⟩
+  have h3 (σ : ι → Bool) := (h2 σ).mono fun z hz => congrArg (fun a => Φ (2 * a)) hz
+  have key := integral_comp_iSup_sum_sub_integral_le μ (f := g)
+    (fun p i => (hfm p.1 i).const_mul _) hF hg hΦc hΦm fun σ =>
+      (integrable_congr (h3 σ)).2 (hΦi σ)
+  rw [integral_congr_ae (h1.mono fun z hz => congrArg Φ hz)] at key
+  simpa only [fun σ => integral_congr_ae (h3 σ)] using key
+
 end AbsoluteValue
 
 end ProbabilityTheory

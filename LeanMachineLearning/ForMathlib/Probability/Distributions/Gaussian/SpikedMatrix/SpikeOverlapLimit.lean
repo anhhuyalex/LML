@@ -10,7 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
@@ -326,7 +326,7 @@ private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
 omit [Nonempty ι] in
 /-- `∑_{i ≤ j} E ⟨x_i x_j⟩²` in terms of the overlap, by the Nishimori identity. -/
 private theorem two_mul_integral_sum_sq_pairMean (a : SymPairs ι → ℝ) :
-    2 * ∫ p, ∑ k, separableMean (Measure.pi fun _ : ι => μ) a 𝓊 p.1 p.2 k ^ 2
+    2 * ∑ k, ∫ p, separableMean (Measure.pi fun _ : ι => μ) a 𝓊 p.1 p.2 k ^ 2
         ∂(Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) =
       quenchedPosterior (Measure.pi fun _ : ι => μ) a 𝓊
           (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
@@ -346,69 +346,13 @@ private theorem two_mul_integral_sum_sq_pairMean (a : SymPairs ι → ℝ) :
       ∫ p, 𝓊 k p.1 * separableMean ν a 𝓊 p.1 p.2 k ∂P := by
     simp only [separableMean_def]
     exact (integral_signal_mul_mean_eq (ν := ν) (a := a) hm abs_pairFeature_le k).symm
-  have hsq (k : SymPairs ι) : Integrable (fun p => separableMean ν a 𝓊 p.1 p.2 k ^ 2) P := by
-    refine integrable_of_measurable_bound (m := P) ((measurable_separableMean hm a k).pow_const 2)
-      (M := (R * R) ^ 2) fun p => ?_
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _)
-      (abs_separableMean_le hR2 abs_pairFeature_le a p.1 p.2 k) 2
-  rw [integral_finsetSum _ fun k _ => hsq k]
   simp only [hN]
   rw [← integral_finsetSum _ fun k _ => hint k]
   exact two_mul_integral_sum_mul_mean_eq μ a
 
-/-! ### The limit of the squared overlap -/
-
-/-- The finite-size free entropy per site, as a function of the signal-to-noise ratio, has
-derivative `E ⟨(x · x* / N)²⟩ / 4` up to a diagonal remainder. -/
-private theorem hasDerivAt_separableFreeEntropy_spikeWigner {lam : ℝ} (hlam : 0 < lam) :
-    HasDerivAt (fun l => separableFreeEntropy (Measure.pi fun _ : ι => μ)
-        (fun _ => √(l / Fintype.card ι)) 𝓊 / Fintype.card ι)
-      ((quenchedPosterior (Measure.pi fun _ : ι => μ) (fun _ => √(lam / Fintype.card ι)) 𝓊
-          (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) +
-        quenchedPosterior (Measure.pi fun _ : ι => μ) (fun _ => √(lam / Fintype.card ι)) 𝓊
-          (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2)) / (4 * (Fintype.card ι : ℝ) ^ 2)) lam := by
-  set ν := Measure.pi fun _ : ι => μ
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  set N := (Fintype.card ι : ℝ)
-  set a : SymPairs ι → ℝ := fun _ => √(lam / N)
-  have hsqrt {l : ℝ} (hl : 0 ≤ l) : √(l / N) = √l * √(1 / N) := by
-    rw [← Real.sqrt_mul hl, mul_one_div]
-  have ha : (fun _ : SymPairs ι => √lam * √(1 / N)) = a := by
-    funext _
-    exact (hsqrt hlam.le).symm
-  have h := hasDerivAt_separableFreeEntropy_sqrt (ν := ν) (u := 𝓊) measurable_pairFeature
-    (mul_self_nonneg R) abs_pairFeature_le (fun _ => √(1 / N)) hlam
-  rw [ha] at h
-  have heq : (fun l => separableFreeEntropy ν (fun _ => √(l / N)) 𝓊) =ᶠ[𝓝 lam]
-      (fun l => separableFreeEntropy ν (fun _ => √l * √(1 / N)) 𝓊) := by
-    filter_upwards [Ioi_mem_nhds hlam] with l hl
-    simp only [hsqrt (mem_Ioi.1 hl).le]
-  refine ((h.congr_of_eventuallyEq heq).div_const N).congr_deriv ?_
-  rw [← two_mul_integral_sum_sq_pairMean μ a, ← Finset.mul_sum,
-    ← integral_finsetSum _ fun k _ => ?_, Real.sq_sqrt (by positivity)]
-  · field_simp
-    ring
-  · exact integrable_of_measurable_bound
-      ((measurable_separableMean measurable_pairFeature a k).pow_const 2) (M := (R * R) ^ 2)
-      fun p => by
-        rw [abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (abs_separableMean_le (mul_self_nonneg R)
-          abs_pairFeature_le a p.1 p.2 k) 2
-
-/-- The finite-size free entropy per site is convex in the signal-to-noise ratio. -/
-private theorem convexOn_separableFreeEntropy_spikeWigner (b : ℝ) :
-    ConvexOn ℝ (Ioo 0 b) fun l =>
-      separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ => √(l / Fintype.card ι)) 𝓊 /
-        Fintype.card ι := by
-  have h := convexOn_separableFreeEntropy_sqrt (ν := Measure.pi fun _ : ι => μ) (u := 𝓊)
-    measurable_pairFeature (mul_self_nonneg R) abs_pairFeature_le
-    (c := fun _ => √(1 / Fintype.card ι)) fun _ => Real.sqrt_nonneg _
-  refine ((h.subset Ioo_subset_Ioi_self (convex_Ioo _ _)).smul
-    (c := (Fintype.card ι : ℝ)⁻¹) (by positivity)).congr fun l hl => ?_
-  simp only [smul_eq_mul, ← Real.sqrt_mul hl.1.le, mul_one_div, inv_mul_eq_div]
-
 end Finite
+
+/-! ### The limit of the squared overlap -/
 
 /-- The diagonal remainder is negligible after division by `N²`. -/
 private theorem tendsto_quenchedPosterior_diag_div_sq {R : ℝ} (μ : Measure (Icc (-R) R))
@@ -448,42 +392,29 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {R lam m₀ : ℝ} (hR 
     (ae_map_iff measurable_subtypeVal.aemeasurable
       (measurableSet_le measurable_norm measurable_const)).2
       (.of_forall fun x => abs_le.2 x.property)
-  set ν := fun N : ℕ => Measure.pi fun _ : Fin (N + 1) => μ with hν
-  set u := fun N : ℕ => fun (p : SymPairs (Fin (N + 1))) (x : Fin (N + 1) → Icc (-R) R) =>
-    (x p.val.1 : ℝ) * x p.val.2 with hu
-  set f := fun (N : ℕ) (l : ℝ) =>
-    separableFreeEntropy (ν N) (fun _ => √(l / (N + 1 : ℕ))) (u N) / (N + 1 : ℕ) with hf
-  set a := fun N : ℕ => fun _ : SymPairs (Fin (N + 1)) => √(lam / (N + 1 : ℕ))
-  set Q := fun N : ℕ => quenchedPosterior (ν N) (a N) (u N)
-    (fun p x => (∑ i, (p.1 i : ℝ) * x i) ^ 2) with hQ
-  set D := fun N : ℕ => quenchedPosterior (ν N) (a N) (u N)
-    (fun p x => ∑ i, ((p.1 i : ℝ) * x i) ^ 2) with hD
-  have hder (N : ℕ) : HasDerivAt (f N) ((Q N + D N) / (4 * ((N + 1 : ℕ) : ℝ) ^ 2)) lam := by
-    simpa only [Fintype.card_fin] using
-      hasDerivAt_separableFreeEntropy_spikeWigner (ι := Fin (N + 1)) μ hlam
-  have hconv (N : ℕ) : ConvexOn ℝ (Ioo 0 (2 * lam)) (f N) := by
-    simpa only [Fintype.card_fin] using
-      convexOn_separableFreeEntropy_spikeWigner (ι := Fin (N + 1)) μ (2 * lam)
-  have hlim (l : ℝ) (hl : l ∈ Ioo 0 (2 * lam)) : Tendsto (fun N => f N l) atTop
-      (𝓝 (sSup (spikeRSFreeEntropy (μ.map Subtype.val) l '' Icc 0 (R ^ 2)))) := by
-    refine (tendsto_integral_log_spikeWignerZ hμ hl.1.le).congr fun N => ?_
-    rw [integral_log_spikeWignerZ_eq, Fintype.card_fin]
-  have hd := tendsto_deriv_of_convexOn_tendsto_sSup_image (x := lam) ⟨hlam, by linarith⟩
-    (.of_forall hconv) (.of_forall hder) hlim hdiff
-    (eventually_bddAbove_spikeRSFreeEntropy hμ hlam) hm₀ hmax
-    (hasDerivAt_spikeRSFreeEntropy_of_isMaxOn hμ hlam hm₀ hmax)
-  have hD0 : Tendsto (fun N : ℕ => D N / ((N + 1 : ℕ) : ℝ) ^ 2) atTop (𝓝 0) :=
-    tendsto_quenchedPosterior_diag_div_sq μ a
-  have key := (hd.const_mul 4).sub hD0
-  rw [show 4 * (m₀ ^ 2 / 4) - 0 = m₀ ^ 2 by ring] at key
-  refine key.congr fun N => ?_
-  have hsq : quenchedPosterior (ν N) (a N) (u N)
-      (fun p x => ((∑ i, (p.1 i : ℝ) * x i) / (N + 1 : ℕ)) ^ 2) =
-        Q N / ((N + 1 : ℕ) : ℝ) ^ 2 := by
-    simp only [hQ, quenchedPosterior_def, div_pow, integral_div]
-  rw [hsq]
-  field_simp
-  ring
+  set a := fun N : ℕ => fun _ : SymPairs (Fin (N + 1)) => √(lam / (N + 1 : ℕ)) with ha
+  have h := tendsto_mul_sum_integral_sq_separableMean (l := atTop)
+    (ν := fun N => Measure.pi fun _ : Fin (N + 1) => μ)
+    (u := fun N (p : SymPairs (Fin (N + 1))) x => (x p.val.1 : ℝ) * x p.val.2)
+    (B := fun _ => R * R) (c := fun N _ => √(1 / (N + 1 : ℕ))) (r := fun N => ((N + 1 : ℕ) : ℝ)⁻¹)
+    (fun N => measurable_pairFeature) (fun N => .of_forall fun x p => abs_pairFeature_le p x)
+    (fun _ _ => sqrt_nonneg _) (fun _ => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
+    (fun y hy => ?_) hdiff
+  · rw [hdiff.hasDerivAt.eq_of_isMaxOn_sSup_image (eventually_bddAbove_spikeRSFreeEntropy hμ hlam)
+      hm₀ hmax (hasDerivAt_spikeRSFreeEntropy_of_isMaxOn hμ hlam hm₀ hmax)] at h
+    have key := (h.const_mul 2).sub (tendsto_quenchedPosterior_diag_div_sq μ a)
+    have e : 2 * (2 * (m₀ ^ 2 / 4)) - 0 = m₀ ^ 2 := by ring
+    rw [e] at key
+    refine key.congr fun N => ?_
+    have h1 := two_mul_integral_sum_sq_pairMean μ (a N)
+    simp only [← sqrt_mul hlam.le, mul_one_div, ← Finset.mul_sum,
+      sq_sqrt (by positivity : (0 : ℝ) ≤ 1 / (N + 1 : ℕ))]
+    simp only [quenchedPosterior_def, div_pow, integral_div, ha] at h1 ⊢
+    rw [eq_sub_of_add_eq h1.symm]
+    ring
+  · refine (tendsto_integral_log_spikeWignerZ hμ hy.1.le).congr fun N => ?_
+    rw [integral_log_spikeWignerZ_eq, Fintype.card_fin, div_eq_inv_mul]
+    simp only [← sqrt_mul hy.1.le, mul_one_div]
 
 /-- **A positive limit of the squared overlap above the threshold.** For signs `±1` with equal
 probability there is a countable set of signal-to-noise ratios such that, for all other `lam > 1`,

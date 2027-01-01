@@ -171,18 +171,6 @@ theorem hasDerivAt_spikeRSFreeEntropy (h2 : Integrable (fun x => x ^ 2) μ) {lam
   have h2 := ((hasDerivAt_pow 2 m).const_mul lam).div_const 4
   exact (h1.sub h2).congr_deriv (by ring)
 
-/-- **The overlap is nondecreasing in the SNR** (`q' = 𝔼 [Var(x | Y)²] ≥ 0`). -/
-theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap μ) (Ici 0) := by
-  refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    (continuousOn_scalarChannelOverlap (integrable_sq_of_ae_abs_le hμ)) ?_ ?_
-  · intro x hx
-    rw [interior_Ici] at hx
-    exact (hasDerivAt_scalarChannelOverlap hμ hx).differentiableAt.differentiableWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    rw [(hasDerivAt_scalarChannelOverlap hμ hx).deriv]
-    exact integral_overlap_deriv_nonneg hμ hx.le
-
 /-- **The overlap `q(lam) = 𝔼 [⟨x⟩²]` lies in `[0, R²]`.** -/
 theorem scalarChannelOverlap_mem_Icc {lam : ℝ} (hlam : 0 ≤ lam) :
     scalarChannelOverlap μ lam ∈ Icc 0 (R ^ 2) := by
@@ -210,7 +198,7 @@ private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam :
       simpa using h0
     linarith
   -- Monotonicity of q gives Φ_den(lam*t) - Φ_den(0) ≥ (lam*t) * q(0) / 2 by MVT.
-  have hq_mono := monotoneOn_scalarChannelOverlap_Ici hμ
+  have hq_mono := monotoneOn_scalarChannelOverlap_Ici (integrable_sq_of_ae_abs_le hμ)
   set t : ℝ := min (R ^ 2) (scalarChannelOverlap μ 0)
   have ht_pos : 0 < t := lt_min hRpos hpos
   have ht_mem : t ∈ Icc 0 (R ^ 2) := ⟨ht_pos.le, min_le_left _ _⟩

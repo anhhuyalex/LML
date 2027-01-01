@@ -21,11 +21,15 @@ event in `m`.
 * `MeasureTheory.measureReal_symmDiff_half_le_two_mul_integral_sq`: the inequality for every
   function `h` with values in `[0, 1]` that has the same integral as the indicator of `A` against
   `1`, `h` and the indicator of `B`.
+* `MeasureTheory.measureReal_symmDiff_half_le_four_mul_integral_sq`: the inequality with the
+  constant `4` for an arbitrary function.
 * `MeasureTheory.measureReal_symmDiff_half_le_condExp_le`: the case of a conditional probability.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Problem 8.13(a).
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Exercise 9.1.
 -/
 
 public section
@@ -36,6 +40,25 @@ open scoped symmDiff
 namespace MeasureTheory
 
 variable {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {A : Set Ω}
+
+omit [IsFiniteMeasure μ] in
+/-- **Rounding any function to an event** (Boucheron, Lugosi and Massart, Exercise 9.1, there for
+the cube): `μ (A ∆ {1 / 2 ≤ g}) ≤ 4 ∫ (1_A - g)²`. Neither `A` nor `g` needs to be measurable. -/
+theorem measureReal_symmDiff_half_le_four_mul_integral_sq {g : Ω → ℝ}
+    (hg : Integrable (fun x => (A.indicator (fun _ => (1 : ℝ)) x - g x) ^ 2) μ) :
+    μ.real (A ∆ {x | 1 / 2 ≤ g x}) ≤ 4 * ∫ x, (A.indicator (fun _ => (1 : ℝ)) x - g x) ^ 2 ∂μ := by
+  have h := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => sq_nonneg _) hg (1 / 4)
+  have hsub : A ∆ {x | 1 / 2 ≤ g x} ⊆
+      {x | 1 / 4 ≤ (A.indicator (fun _ => (1 : ℝ)) x - g x) ^ 2} := by
+    rintro x (⟨hx, hg⟩ | ⟨hg, hx⟩)
+    · have : g x < 1 / 2 := not_le.1 hg
+      simp only [mem_ofPred_eq, indicator_of_mem hx]
+      nlinarith
+    · have : 1 / 2 ≤ g x := hg
+      simp only [mem_ofPred_eq, indicator_of_notMem hx]
+      nlinarith
+  have h1 := measureReal_mono hsub (hg.measure_ge_lt_top (by norm_num)).ne
+  linarith
 
 /-- **Rounding a function to an event** (van Handel, Problem 8.13(a), with the constant `2` instead
 of `4`): let `0 ≤ h ≤ 1`, and suppose that `h` and the indicator of `A` have the same integral, the

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
 public import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
+import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
@@ -43,6 +44,7 @@ explicit constants independent of `p`:
   family, in terms of influences.
 * `ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le`: there is a point of large
   influence.
+* `ProbabilityTheory.sq_setBernoulli_real_mul_log_card_le`: the sum of the squared influences.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le`: the logarithmic gain if every
   influence is a small part of the total influence.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard`: the
@@ -58,7 +60,7 @@ explicit constants independent of `p`:
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 8.19,
   Theorem 8.24 and Corollary 8.25, and Problems 8.8, 8.10 and 8.12(e).
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Corollary 9.18.
+  (2013), Corollary 9.18 and Exercise 9.8.
 * E. Friedgut and G. Kalai, *Every monotone graph property has a sharp threshold*, Proceedings of
   the American Mathematical Society 124 (1996), 2993-3002.
 -/
@@ -427,6 +429,31 @@ theorem exists_setBernoulli_real_mul_log_card_le {u : Finset ι} (hu : u.Nonempt
   refine setBernoulli_real_mul_one_sub_mul_log_le u S p (Nat.cast_nonneg _) ?_
     fun j hj => mul_le_mul_of_nonneg_left (hmax j hj) (Nat.cast_nonneg _)
   exact (sum_le_card_nsmul u _ _ hmax).trans_eq (nsmul_eq_mul _ _)
+
+/-- **A lower bound for the sum of the squared influences** (Boucheron, Lugosi and Massart,
+Exercise 9.8, with a constant that does not depend on `p`): for every family `S` and every `p`,
+`(ℙ(S) (1 - ℙ(S)) log n)² ≤ 4 n ∑ ℙ(i is pivotal)²`. -/
+theorem sq_setBernoulli_real_mul_log_card_le (u : Finset ι) (S : Set (Set ι))
+    (p : I) :
+    (setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) * Real.log #u) ^ 2 ≤
+      4 * #u * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ^ 2 := by
+  set v := ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ^ 2 with hv
+  have hv0 : 0 ≤ v := sum_nonneg fun i _ ↦ sq_nonneg _
+  have h := setBernoulli_real_mul_one_sub_mul_log_le u S p (Real.sqrt_nonneg (#u : ℝ))
+    (A := √(#u * v)) ?_ fun i hi ↦ ?_
+  · rw [Real.log_sqrt (Nat.cast_nonneg _)] at h
+    have hV : 0 ≤ setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) :=
+      mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)
+    have h1 := pow_le_pow_left₀ (mul_nonneg hV (div_nonneg (Real.log_natCast_nonneg _)
+      zero_le_two)) h 2
+    rw [Real.sq_sqrt (by positivity)] at h1
+    linarith
+  · exact Real.le_sqrt_of_sq_le sq_sum_le_card_mul_sum_sq
+  · rw [Real.sqrt_mul (Nat.cast_nonneg _)]
+    gcongr
+    exact Real.le_sqrt_of_sq_le
+      (single_le_sum (f := fun i ↦ setBer((u : Set ι), p).real (pivotalSet S i) ^ 2)
+        (fun i _ ↦ sq_nonneg _) hi)
 
 section Invariant
 

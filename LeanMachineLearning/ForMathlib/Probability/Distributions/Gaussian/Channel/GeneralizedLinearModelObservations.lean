@@ -5,11 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBound
 
 /-!
 # The derivative of the free entropy of an interpolating generalized linear model
@@ -22,8 +21,8 @@ integrable.
 
 ## Main results
 
-* `ProbabilityTheory.integrable_integral_mul_log_glm`: the free entropy is an absolutely convergent
-  integral over the observations.
+* `ProbabilityTheory.integrable_mul_log_glm`: the free entropy is an absolutely convergent integral
+  over the observations and the Gaussian variables.
 * `ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm`: its derivative along the
   interpolation.
 
@@ -45,7 +44,7 @@ variable {κ ι Y : Type*} [Fintype κ] [Fintype ι] [MeasurableSpace Y] {ν : M
 
 /-- The exponential of the bound of the side channel has an integrable majorant, which is the same
 for all strengths of the side channel up to `D ^ 2`. -/
-private theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
+theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
     ∃ E : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ, Integrable E (Measure.pi fun _ => gaussianReal 0 1) ∧
       ∀ g (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)), |p.1.2| ≤ D ^ 2 →
         (∀ i, |p.2 (.inr (.inr i))| ≤ D * |g (.inr (.inr i))|) →
@@ -62,25 +61,28 @@ private theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
   have h4 := mul_le_mul_of_nonneg_right h1 (by positivity : 0 ≤ Fintype.card ι * B ^ 2)
   linarith
 
+/-- The partition function is measurable in the observations and the parameters of the model. -/
+theorem measurable_uncurry_glmPartition (hhm : Measurable (Function.uncurry h)) :
+    Measurable fun z : Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) => glmPartition μ (h z.1) z.2 := by
+  have h1 : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) =>
+      (r.1.1, glmStatistic r.2.1 r.2.2 r.1.2) := by
+    simp only [glmStatistic_apply]
+    fun_prop
+  exact (hhm.comp h1).stronglyMeasurable.integral_prod_right'.measurable
+
 /-- The mean of `Z log Z` over the Gaussian variables is a measurable function of the
 observations. -/
 private theorem aestronglyMeasurable_integral_mul_log_glm (hhm : Measurable (Function.uncurry h))
     {q : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)} (hq : Measurable q) :
     AEStronglyMeasurable (fun y => ∫ g, glmPartition μ (h y) (q g) *
       log (glmPartition μ (h y) (q g)) ∂Measure.pi fun _ => gaussianReal 0 1) ν := by
-  have h1 : Measurable fun r : (Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
-      h r.1.1 (glmStatistic r.2.1 r.2.2 (q r.1.2)) := by
-    have h2 : Continuous fun r : ((ι → ℝ) × (κ → ℝ)) × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) =>
-        glmStatistic r.1.1 r.1.2 r.2 :=
-      (continuous_glmStatistic.comp continuous_fst).clm_apply continuous_snd
-    exact hhm.comp (measurable_fst.fst.prodMk (h2.measurable.comp
-      (measurable_snd.prodMk (hq.comp measurable_fst.snd))))
   have h3 : Measurable fun r : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) => glmPartition μ (h r.1) (q r.2) :=
-    h1.stronglyMeasurable.integral_prod_right'.measurable
+    (measurable_uncurry_glmPartition hhm).comp (measurable_fst.prodMk (hq.comp measurable_snd))
   exact (h3.mul h3.log).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
 
 omit [Fintype κ] [Fintype ι] in
-private theorem abs_glmParam_side_le {d D : ℝ} (hd : |d| ≤ D) (φ c σ : ℝ)
+/-- The parameters of the side channel are bounded by its strength and its Gaussian variables. -/
+theorem abs_glmParam_side_le {d D : ℝ} (hd : |d| ≤ D) (φ c σ : ℝ)
     (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : |(glmParam φ c d σ g).1.2| ≤ D ^ 2 ∧
       ∀ i, |(glmParam φ c d σ g).2 (.inr (.inr i))| ≤ D * |g (.inr (.inr i))| := by
   simp only [glmParam_def, Sum.elim_inr, abs_mul, abs_pow]
@@ -94,39 +96,53 @@ private theorem measurable_glmParam (φ c d σ : ℝ) :
   fun_prop
 
 omit [Fintype κ] in
-private theorem nonneg_of_mem_Icc {f : (κ → ℝ) × ℝ → ℝ} {m M : ℝ} (hm : 0 < m)
+/-- The upper constant in the bounds of a likelihood is nonnegative. -/
+theorem nonneg_of_mem_Icc_mul_exp {f : (κ → ℝ) × ℝ → ℝ} {m M : ℝ} (hm : 0 < m)
     (hf : ∀ u, f u ∈ Icc (m * exp u.2) (M * exp u.2)) : 0 ≤ M :=
   nonneg_of_mul_nonneg_left ((mul_nonneg hm.le (exp_pos _).le).trans
     ((hf 0).1.trans (hf 0).2)) (exp_pos _)
 
-/-- **The free entropy is an absolutely convergent integral over the observations.** The
-likelihoods `h y` are bounded by `hh`. The hypothesis on the channel is that a function of the
-bounds has an integrable majorant `b`. -/
-theorem integrable_integral_mul_log_glm (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+/-- A measurable function of the observation and the parameters of the model which is at most an
+integrable function of the observation times the exponential of twice the bound of the side channel
+is integrable over the observations and the Gaussian parameters. -/
+theorem integrable_comp_glmParam_prod (hB : 0 ≤ B)
+    {G : Y → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ} {b : Y → ℝ} (hb0 : ∀ y, 0 ≤ b y)
+    (hi : Integrable b ν) (hm : Measurable (Function.uncurry G))
+    (hG : ∀ y p, |G y p| ≤ b y * exp (2 * glmSideBound B p)) (φ c d σ : ℝ) :
+    Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) => G z.1 (glmParam φ c d σ z.2))
+      (ν.prod (Measure.pi fun _ => gaussianReal 0 1)) := by
+  obtain ⟨E, hE, hle⟩ := exists_integrable_exp_glmSideBound_le (κ := κ) (ι := ι) hB |d|
+  refine (hi.mul_prod hE).mono' (hm.comp (measurable_fst.prodMk
+    ((measurable_glmParam φ c d σ).comp measurable_snd))).aestronglyMeasurable
+      (.of_forall fun z => (hG _ _).trans (mul_le_mul_of_nonneg_left ?_ (hb0 _)))
+  have h := abs_glmParam_side_le (le_refl |d|) φ c σ z.2
+  exact hle z.2 _ h.1 h.2
+
+/-- **The free entropy is an absolutely convergent integral over the observations and the Gaussian
+variables.** The likelihoods `h y` are bounded by `hh`. The hypothesis on the channel is that a
+function of the bounds has an integrable majorant `b`. -/
+theorem integrable_mul_log_glm (hB : ∀ᵐ x ∂μ, |x| ≤ B)
     (hhm : Measurable (Function.uncurry h)) (hhc : ∀ y, Continuous (h y)) (hm : ∀ y, 0 < m y)
     (hh : ∀ y u, h y u ∈ Icc (m y * exp u.2) (M y * exp u.2))
     {b : Y → ℝ} (hb : ∀ y, M y * (1 + |log (m y)| + |log (M y)|) ≤ b y) (hi : Integrable b ν)
     (φ c d σ : ℝ) :
-    Integrable (fun y => ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ, glmPartition μ (h y) (glmParam φ c d σ g) *
-      log (glmPartition μ (h y) (glmParam φ c d σ g)) ∂Measure.pi fun _ => gaussianReal 0 1) ν := by
+    Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
+      glmPartition μ (h z.1) (glmParam φ c d σ z.2) *
+        log (glmPartition μ (h z.1) (glmParam φ c d σ z.2)))
+      (ν.prod (Measure.pi fun _ => gaussianReal 0 1)) := by
   have hB0 : 0 ≤ B := hB.exists.elim fun x hx => (abs_nonneg x).trans hx
-  obtain ⟨E, hE, hle⟩ := exists_integrable_exp_glmSideBound_le (κ := κ) (ι := ι) hB0 |d|
-  refine (hi.const_mul (2 * ∫ g, E g ∂Measure.pi fun _ => gaussianReal 0 1)).mono'
-    (aestronglyMeasurable_integral_mul_log_glm hhm (measurable_glmParam φ c d σ))
-    (.of_forall fun y => ?_)
-  have hM : 0 ≤ M y := nonneg_of_mem_Icc (hm y) (hh y)
-  have hK : 0 ≤ M y * (1 + |log (m y)| + |log (M y)|) := mul_nonneg hM (by positivity)
-  refine (norm_integral_le_of_norm_le
-    (hE.const_mul (2 * b y))
-    (.of_forall fun g => ?_)).trans_eq (by rw [integral_const_mul]; ring)
-  have h1 := glmPartition_mem_Icc hB (hhc y) (hm y).le hM (hh y) (glmParam φ c d σ g)
+  have hM (y : Y) : 0 ≤ M y := nonneg_of_mem_Icc_mul_exp (hm y) (hh y)
+  have hZ := measurable_uncurry_glmPartition (κ := κ) (ι := ι) (μ := μ) hhm
+  refine integrable_comp_glmParam_prod (b := fun y => 2 * b y)
+    (G := fun y p => glmPartition μ (h y) p * log (glmPartition μ (h y) p)) hB0
+    (fun y => mul_nonneg zero_le_two ((mul_nonneg (hM y) (by positivity)).trans (hb y)))
+    (hi.const_mul 2) (hZ.mul hZ.log) (fun y p => ?_) φ c d σ
+  have h1 := glmPartition_mem_Icc hB (hhc y) (hm y).le (hM y) (hh y) p
   have hz0 := (mul_pos (hm y) (exp_pos _)).trans_le h1.1
-  have h3 := abs_glmParam_side_le (le_refl |d|) φ c σ g
-  rw [norm_mul, norm_of_nonneg hz0.le]
+  rw [abs_mul, abs_of_pos hz0]
   exact ((mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_two) hz0.le).trans
     (mul_two_add_abs_log_le (hm y) (glmSideBound_nonneg hB0 _) h1)).trans
-      (mul_le_mul (mul_le_mul_of_nonneg_left (hb y) zero_le_two) (hle g _ h3.1 h3.2)
-        (exp_pos _).le (mul_nonneg zero_le_two (hK.trans (hb y))))
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hb y) zero_le_two) (exp_pos _).le)
 
 variable {φ φ' c c' d d' σ σ' : ℝ → ℝ} {t : ℝ}
 
@@ -168,7 +184,7 @@ theorem hasDerivAt_integral_integral_mul_log_glm [DecidableEq κ] (hB : ∀ᵐ x
   have hev : ∀ᶠ s in 𝓝 t, A s ≤ A t + 1 ∧ |d s| ≤ |d t| + 1 :=
     (hAc.eventually_le_const (lt_add_one _)).and (cd.abs.eventually_le_const (lt_add_one _))
   have hK (y : Y) : 0 ≤ M y * (1 + |log (m y)| + |log (M y)|) :=
-    mul_nonneg (nonneg_of_mem_Icc (hm y) (hh y)) (by positivity)
+    mul_nonneg (nonneg_of_mem_Icc_mul_exp (hm y) (hh y)) (by positivity)
   refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun s y => ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ, glmEntropyDeriv μ (h y) (φ' s * φ s)
       (c' s * c s) (d' s * d s) (σ' s * σ s) (glmParam (φ s) (c s) (d s) (σ s) g)
@@ -178,9 +194,10 @@ theorem hasDerivAt_integral_integral_mul_log_glm [DecidableEq κ] (hB : ∀ᵐ x
       (hd.eventually_nhds.and (hd'.and (hσ.eventually_nhds.and hσ'))))))))
     (.of_forall fun s =>
       aestronglyMeasurable_integral_mul_log_glm hhm (measurable_glmParam _ _ _ _))
-    (integrable_integral_mul_log_glm hB hhm (fun y => (H y).contDiff.continuous) hm hh
+    (integrable_mul_log_glm hB hhm (fun y => (H y).contDiff.continuous) hm hh
       (fun y => (le_mul_of_one_le_left (hK y)
-        (one_le_pow₀ (le_add_of_nonneg_right (H y).nonneg))).trans (hb y)) hi _ _ _ _)
+        (one_le_pow₀ (le_add_of_nonneg_right (H y).nonneg))).trans (hb y)) hi _ _ _
+          _).integral_prod_left
     (.of_forall fun y s hs => ?_) (hi.const_mul _) (.of_forall fun y s hs => ?_)
   · refine (norm_integral_le_of_norm_le (hE.const_mul ((A t + 1) * b y))
       (.of_forall fun g => ?_)).trans_eq (by rw [integral_const_mul]; ring)

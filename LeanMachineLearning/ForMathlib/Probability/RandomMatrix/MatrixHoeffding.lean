@@ -22,7 +22,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 Let `X i` be independent centered random Hermitian `d × d` matrices, let `A i` be fixed matrices
 with `X i² ≤ A i²`, and let `σ² = ‖∑ i, A i²‖`. Then `Z = ‖∑ i, X i‖` has mean at most
 `2 σ √(2 log (2 d))` and variance at most `2 σ²`, and it exceeds its mean by `t` with probability at
-most `exp (-t² / (8 σ²))`.
+most `exp (-t² / (4 σ²))`.
 
 ## Main results
 
@@ -47,7 +47,7 @@ variable {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
 /-- **The matrix Hoeffding inequality** (Boucheron, Lugosi and Massart, Exercise 13.31, corrected).
 Let `x i` be independent centered random Hermitian `d × d` matrices with `x i² ≤ A i²` almost
 surely, and let `σ² = ‖∑ i, A i²‖`. For `Z = ‖∑ i, x i‖`, `𝔼 Z ≤ 2 √(2 σ² log (2 d))`, `Var Z ≤
-2 σ²`, and `P (Z ≥ 𝔼 Z + t) ≤ exp (-t² / (8 σ²))` for `t ≥ 0`. In the book, the first bound has
+2 σ²`, and `P (Z ≥ 𝔼 Z + t) ≤ exp (-t² / (4 σ²))` for `t ≥ 0`. In the book, the first bound has
 `log d`, the second has `σ²`, and `σ²` is missing in the third. -/
 theorem matrix_hoeffding (hH : ∀ i, ∀ᵐ y ∂μ i, y.IsHermitian) (h0 : ∀ i, ∫ y, y ∂μ i = 0)
     (hA : ∀ i, ∀ᵐ y ∂μ i, y * y ≤ A i * A i) :
@@ -55,7 +55,7 @@ theorem matrix_hoeffding (hH : ∀ i, ∀ᵐ y ∂μ i, y.IsHermitian) (h0 : ∀
         2 * √(2 * ‖∑ i, A i * A i‖ * Real.log (2 * Fintype.card n)) ∧
       Var[fun x ↦ ‖∑ i, x i‖; Measure.pi μ] ≤ 2 * ‖∑ i, A i * A i‖ ∧
       ∀ t, 0 ≤ t → (Measure.pi μ).real {x | ∫ y, ‖∑ i, y i‖ ∂Measure.pi μ + t ≤ ‖∑ i, x i‖} ≤
-        Real.exp (-(t ^ 2 / (8 * ‖∑ i, A i * A i‖))) := by
+        Real.exp (-(t ^ 2 / (4 * ‖∑ i, A i * A i‖))) := by
   have hs : ∀ᵐ x ∂Measure.pi μ, ‖∑ i, star (x i) * x i‖ ≤ ‖∑ i, A i * A i‖ := by
     filter_upwards [Measure.ae_pi_of_ae hH, Measure.ae_pi_of_ae hA] with x hx hxA
     refine CStarAlgebra.norm_le_norm_of_le_of_nonneg (Finset.sum_le_sum fun i _ ↦ ?_)

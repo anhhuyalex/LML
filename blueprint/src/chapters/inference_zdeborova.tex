@@ -62,9 +62,9 @@ and~\ref{thm:inference-zk:rem-participation}).
 (Theorem~\ref{thm:inference-zk:min-norm-risk}).
 \end{itemize}
 The last section of the chapter is not in the notes. It proves the spiked Wishart formula by the adaptive interpolation
-method (Theorem~\ref{thm:inference-zk:adaptive-interpolation}) and contains first steps towards generalized linear models. The
-replica formula for generalized linear models is still open, and Remark~\ref{rem:inference-zk:glm-open} lists the missing
-steps.
+method (Theorem~\ref{thm:inference-zk:adaptive-interpolation}), and the replica formula for generalized linear models with a
+bounded prior and a regular output channel (Theorem~\ref{thm:inference-zk:glm-replica-formula}).
+Remark~\ref{rem:inference-zk:glm-open} lists what is open.
 
 \emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists the main gaps in two groups: those that are now
 proved in this chapter, and those that are left out on purpose. The comparison remarks give the smaller ones.
@@ -8091,7 +8091,7 @@ containing $i$ move when $x^\star_i$ changes, so $c_i=O(1)$.
         ProbabilityTheory.convexOn_separableFreeEntropy_sqrt}
   \leanok
 \zksource{Chapter 8, the I-MMSE relation}
-Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and bounded $u_k$. The minimum mean square
+Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and features $u_k$ that are almost surely bounded. The minimum mean square
 error of a bounded function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
 $a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
 $c_k\ge0$ it is convex on $(0,\infty)$.

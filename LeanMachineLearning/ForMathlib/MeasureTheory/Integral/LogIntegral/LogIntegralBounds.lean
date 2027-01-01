@@ -15,8 +15,9 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 If `e^{-S} ≤ g ≤ e^S` then the average of `g` against a probability measure lies in
 `[e^{-S}, e^S]`. For two functions `a`, `b` with values in `[e^{-S}, e^S]`,
-`|∫ log a - ∫ log b| ≤ e^S ∫ |a - b|`. The bound of the logarithm of the average of `g = e^f` is
-`MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le`.
+`|∫ log a - ∫ log b| ≤ e^S ∫ |a - b|`. For a finite measure `G` and `m ≤ g ≤ M`, the difference
+`log ∫ g - log G(univ)` is between `log m` and `log M`. The bound of the logarithm of the average of
+`g = e^f` is `MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le`.
 -/
 
 @[expose] public section
@@ -36,6 +37,22 @@ theorem integral_mem_Icc_exp_of_bounds (h0 : ∀ a, exp (-S) ≤ g a) (hS : ∀ 
       _ ≤ ∫ a, g a ∂G := integral_mono (integrable_const _) hg h0
   · calc ∫ a, g a ∂G ≤ ∫ _a, exp S ∂G := integral_mono hg (integrable_const _) hS
       _ = exp S := by simp
+
+omit [IsProbabilityMeasure G] in
+/-- **The logarithm of the integral of a function between two positive constants** `m` and `M`. Its
+difference from the logarithm of the total mass is between `log m` and `log M`. -/
+theorem log_integral_sub_log_measureReal_univ_mem_Icc [IsFiniteMeasure G] [NeZero G]
+    (hg : AEMeasurable g G) {m M : ℝ} (hm : 0 < m) (h : ∀ᵐ x ∂G, g x ∈ Set.Icc m M) :
+    log (∫ x, g x ∂G) - log (G.real Set.univ) ∈ Set.Icc (log m) (log M) := by
+  have hG : 0 < G.real Set.univ := measureReal_univ_pos
+  have hi := Integrable.of_mem_Icc _ _ hg h
+  have h2 := integral_mono_ae (integrable_const _) hi (h.mono fun _ hx => hx.1)
+  have h3 := integral_mono_ae hi (integrable_const _) (h.mono fun _ hx => hx.2)
+  rw [integral_const, smul_eq_mul, mul_comm] at h2
+  rw [integral_const, smul_eq_mul, mul_comm (G.real Set.univ)] at h3
+  have h0 := (mul_pos hm hG).trans_le h2
+  rw [← log_div h0.ne' hG.ne']
+  exact ⟨log_le_log hm ((le_div_iff₀ hG).2 h2), log_le_log (div_pos h0 hG) ((div_le_iff₀ hG).2 h3)⟩
 
 /-- **The mean logarithms of two functions with values in `[e^{-S}, e^S]`** differ by at most `e^S`
 times the `L¹` distance of the functions. -/

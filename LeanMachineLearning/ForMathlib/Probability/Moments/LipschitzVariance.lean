@@ -22,6 +22,8 @@ variance of a sum of independent variables. Only second moments of `ψ i (x i)` 
 ## Main results
 
 * `ProbabilityTheory.memLp_and_variance_pi_le_of_abs_sub_le`: this bound.
+* `ProbabilityTheory.memLp_and_variance_prod_pi_le_of_abs_sub_le`: the bound for a function of two
+  independent families.
 * `ProbabilityTheory.memLp_and_variance_comp_sum_mul_le`: the case of a Lipschitz function of a
   linear combination of vectors with independent entries.
 
@@ -74,6 +76,46 @@ theorem memLp_and_variance_pi_le_of_abs_sub_le {ι : Type*} [Fintype ι] [Decida
     simpa using h i (update x i y) z
   exact (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ => (hψe i).ne) hv).trans_eq
     (ENNReal.toReal_sum fun i _ => (hψe i).ne)
+
+/-- **The variance of a Lipschitz function of two independent families.** The bound of
+`memLp_and_variance_pi_le_of_abs_sub_le` for a function of a pair of families of independent
+variables. -/
+theorem memLp_and_variance_prod_pi_le_of_abs_sub_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ] {X : ι ⊕ κ → Type*} [∀ i, MeasurableSpace (X i)]
+    {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)]
+    {f : (∀ i, X (.inl i)) × (∀ j, X (.inr j)) → ℝ} (hf : Measurable f) {ψ : ∀ i, X i → ℝ}
+    (hψ : ∀ i, Measurable (ψ i)) (hψ2 : ∀ i, MemLp (ψ i) 2 (P i))
+    (h1 : ∀ i x z y, |f (x, z) - f (update x i y, z)| ≤ |ψ (.inl i) (x i) - ψ (.inl i) y|)
+    (h2 : ∀ j x z y, |f (x, z) - f (x, update z j y)| ≤ |ψ (.inr j) (z j) - ψ (.inr j) y|) :
+    MemLp f 2 ((Measure.pi fun i => P (.inl i)).prod (Measure.pi fun j => P (.inr j))) ∧
+      Var[f; (Measure.pi fun i => P (.inl i)).prod (Measure.pi fun j => P (.inr j))] ≤
+        ∑ i, Var[ψ (.inl i); P (.inl i)] + ∑ j, Var[ψ (.inr j); P (.inr j)] := by
+  have hT := measurePreserving_sumPiEquivProdPi P
+  have key := memLp_and_variance_pi_le_of_abs_sub_le (P := P) (hf.comp hT.measurable) hψ hψ2
+    (by
+      rintro (i | j) w y
+      · have e : MeasurableEquiv.sumPiEquivProdPi X (update w (.inl i) y) =
+            (update (fun i => w (.inl i)) i y, fun j => w (.inr j)) :=
+          Prod.ext (funext fun i' => by
+            rcases eq_or_ne i' i with rfl | hi
+            · simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
+            · simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi, hi])
+            (funext fun j' => by simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi])
+        rw [Function.comp_apply, Function.comp_apply, e]
+        exact h1 i (fun i => w (.inl i)) (fun j => w (.inr j)) y
+      · have e : MeasurableEquiv.sumPiEquivProdPi X (update w (.inr j) y) =
+            (fun i => w (.inl i), update (fun j => w (.inr j)) j y) :=
+          Prod.ext (funext fun i' => by simp [MeasurableEquiv.sumPiEquivProdPi,
+            Equiv.sumPiEquivProdPi]) (funext fun j' => by
+            rcases eq_or_ne j' j with rfl | hj
+            · simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
+            · simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi, hj])
+        rw [Function.comp_apply, Function.comp_apply, e]
+        exact h2 j (fun i => w (.inl i)) (fun j => w (.inr j)) y)
+  rw [Fintype.sum_sum_type] at key
+  rw [← hT.map_eq, memLp_map_measure_iff hf.aestronglyMeasurable hT.measurable.aemeasurable,
+    variance_map hf.aemeasurable hT.measurable.aemeasurable]
+  exact key
 
 /-- **A Lipschitz function of a linear combination of independent vectors.** Let the entries `x a i`
 be independent and square integrable. If `F` is Lipschitz with constant `1` for the sum of the

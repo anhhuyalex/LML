@@ -26,7 +26,7 @@ is integrable.
 ## Main declarations
 
 * `ProbabilityTheory.glmProductLikelihood`: the likelihood of the statistics.
-* `ProbabilityTheory.integrable_integral_mul_log_glm_product`: the free entropy is an absolutely
+* `ProbabilityTheory.integrable_mul_log_glm_product`: the free entropy is an absolutely
   convergent integral.
 * `ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm_product`: its derivative along the
   interpolation.
@@ -82,6 +82,18 @@ theorem measurable_glmProductLikelihood (hf : Measurable (Function.uncurry f)) :
     exact hf.comp h2
   exact (Finset.measurable_prod _ fun k _ => h1 k).mul measurable_snd.snd.exp
 
+/-- The density of the joint law of the interpolating model is measurable in the Gaussian
+parameters, the hidden variables and the observations. -/
+theorem measurable_glmProductLikelihood_glmStatistic [Fintype ι]
+    (hf : Measurable (Function.uncurry f)) (φ c d σ : ℝ) :
+    Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      glmProductLikelihood f z.2 (glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
+  have h : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      (z.2, glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
+    simp only [glmStatistic_apply, glmParam_def]
+    fun_prop
+  exact (measurable_glmProductLikelihood hf).comp h
+
 omit [MeasurableSpace Y] in
 /-- The likelihood of all observations is between the products of the bounds. -/
 theorem glmProductLikelihood_mem_Icc (hm : ∀ y, 0 < m y) (hf : ∀ y s, f y s ∈ Icc (m y) (M y))
@@ -94,7 +106,7 @@ theorem glmProductLikelihood_mem_Icc (hm : ∀ y, 0 < m y) (hf : ∀ y s, f y s 
 
 omit [MeasurableSpace Y] in
 /-- The logarithms of products are at most products. -/
-private theorem prod_mul_one_add_abs_log_le (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y) (y : κ → Y) :
+theorem prod_mul_one_add_abs_log_le (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y) (y : κ → Y) :
     (∏ k, M (y k)) * (1 + |log (∏ k, m (y k))| + |log (∏ k, M (y k))|) ≤
       ∏ k, M (y k) * (1 + |log (m (y k))| + |log (M (y k))|) := by
   rw [Finset.prod_mul_distrib, log_prod fun k _ => (hm (y k)).ne',
@@ -108,7 +120,7 @@ private theorem prod_mul_one_add_abs_log_le (hm : ∀ y, 0 < m y) (hM : ∀ y, 0
 
 omit [MeasurableSpace Y] in
 /-- The condition on the channel for all observations follows from the one for one observation. -/
-private theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y)
+theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y)
     (y : κ → Y) :
     (1 + (5 * ∏ k, (1 + 4 * C (y k)) - 1) / 2) ^ 2 *
         ((∏ k, M (y k)) * (1 + |log (∏ k, m (y k))| + |log (∏ k, M (y k))|)) ≤
@@ -129,21 +141,50 @@ private theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m 
         rw [mul_assoc, ← Finset.prod_mul_distrib]
         simp only [mul_assoc]
 
+/-- **The integrability conditions on the channel.** If the function
+`(1 + C) ^ 2 * M * (1 + |log m| + |log M|)` is integrable, then the smaller functions of the bounds
+`C`, `m` and `M` that occur in the estimates are integrable, too. -/
+theorem integrable_glm_bounds (hCm : Measurable C) (hMm : Measurable M) (hC : ∀ y, 0 ≤ C y)
+    (hM : ∀ y, 0 ≤ M y)
+    (hi : Integrable (fun y => (1 + C y) ^ 2 * (M y * (1 + |log (m y)| + |log (M y)|))) ν) :
+    Integrable M ν ∧ Integrable (fun y => C y ^ 2 * M y) ν ∧
+      Integrable (fun y => (1 + C y) ^ 2 * M y) ν ∧
+      Integrable (fun y => M y * (1 + |log (m y)| + |log (M y)|)) ν := by
+  have h1 (y : Y) : 1 ≤ (1 + C y) ^ 2 := one_le_pow₀ (by linarith [hC y])
+  have hL (y : Y) : 0 ≤ M y * (1 + |log (m y)| + |log (M y)|) := mul_nonneg (hM y) (by positivity)
+  have hJ : Integrable (fun y => (1 + C y) ^ 2 * M y) ν :=
+    hi.mono' (((hCm.const_add 1).pow_const 2).mul hMm).aestronglyMeasurable (.of_forall fun y => by
+      rw [norm_of_nonneg (mul_nonneg (sq_nonneg _) (hM y))]
+      refine mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (hM y) ?_) (sq_nonneg _)
+      linarith [abs_nonneg (log (m y)), abs_nonneg (log (M y))])
+  refine ⟨hJ.mono' hMm.aestronglyMeasurable (.of_forall fun y => ?_),
+    hJ.mono' ((hCm.pow_const 2).mul hMm).aestronglyMeasurable (.of_forall fun y => ?_), hJ,
+    hi.mono' ?_ (.of_forall fun y => ?_)⟩
+  · rw [norm_of_nonneg (hM y)]
+    exact le_mul_of_one_le_left (hM y) (h1 y)
+  · rw [norm_of_nonneg (mul_nonneg (sq_nonneg _) (hM y))]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (hC y) (by linarith) 2) (hM y)
+  · refine ((((hCm.const_add 1).pow_const 2).inv.aestronglyMeasurable (μ := ν)).mul hi.1).congr
+      (.of_forall fun y => ?_)
+    exact inv_mul_cancel_left₀ (zero_lt_one.trans_le (h1 y)).ne' _
+  · rw [norm_of_nonneg (hL y)]
+    exact le_mul_of_one_le_left (hL y) (h1 y)
+
 variable [SigmaFinite ν] [Fintype ι] {μ : Measure ℝ} [IsProbabilityMeasure μ] {B : ℝ}
 
 /-- **The free entropy of the interpolating model is an absolutely convergent integral over the
-observations**, if the density `f y` of one observation is continuous and between `m y` and `M y`,
-and `M y * (1 + |log (m y)| + |log (M y)|)` is integrable. -/
-theorem integrable_integral_mul_log_glm_product (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+observations and the Gaussian variables**, if the density `f y` of one observation is continuous and
+between `m y` and `M y`, and `M y * (1 + |log (m y)| + |log (M y)|)` is integrable. -/
+theorem integrable_mul_log_glm_product (hB : ∀ᵐ x ∂μ, |x| ≤ B)
     (hfm : Measurable (Function.uncurry f)) (hfc : ∀ y, Continuous (f y)) (hm : ∀ y, 0 < m y)
     (hf : ∀ y s, f y s ∈ Icc (m y) (M y))
     (hi : Integrable (fun y => M y * (1 + |log (m y)| + |log (M y)|)) ν) (φ c d σ : ℝ) :
-    Integrable (fun y : κ → Y => ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
-      glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g) *
-        log (glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g))
-        ∂Measure.pi fun _ => gaussianReal 0 1) (Measure.pi fun _ => ν) := by
+    Integrable (fun z : (κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
+      glmPartition μ (glmProductLikelihood f z.1) (glmParam φ c d σ z.2) *
+        log (glmPartition μ (glmProductLikelihood f z.1) (glmParam φ c d σ z.2)))
+      ((Measure.pi fun _ => ν).prod (Measure.pi fun _ => gaussianReal 0 1)) := by
   have hM (y : Y) : 0 < M y := (hm y).trans_le ((hf y 0).1.trans (hf y 0).2)
-  refine integrable_integral_mul_log_glm hB (measurable_glmProductLikelihood hfm) (fun y => ?_)
+  refine integrable_mul_log_glm hB (measurable_glmProductLikelihood hfm) (fun y => ?_)
     (fun y => Finset.prod_pos fun k _ => hm (y k)) (glmProductLikelihood_mem_Icc hm hf)
     (prod_mul_one_add_abs_log_le hm hM) (.fintype_prod fun _ => hi) φ c d σ
   simp only [funext (glmProductLikelihood_def f y)]

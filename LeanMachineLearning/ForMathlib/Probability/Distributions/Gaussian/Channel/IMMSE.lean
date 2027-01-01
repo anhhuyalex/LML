@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.Convex.Deriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
@@ -105,6 +106,17 @@ theorem scalarChannelFreeEntropy_eq_integral (hlam : 0 ≤ lam) :
   refine integral_congr_ae (.of_forall fun y => ?_)
   simp [mul_comm]
 
+/-- The integral of `Z * log Z` for the scalar Gaussian channel converges absolutely. -/
+theorem integrable_scalarChannelZ_mul_log (hlam : 0 ≤ lam) :
+    Integrable (fun y => Z[μ, lam, y] * log (Z[μ, lam, y])) (gaussianReal 0 1) := by
+  obtain ⟨C, a, hC, ha, h⟩ := isExpBdd_Z (u := lam) hμ
+  obtain ⟨C', a', hC', ha', h'⟩ := isExpBdd_log_Z hμ hlam
+  have hl : lam ∈ Icc 0 lam := ⟨hlam, le_rfl⟩
+  refine ((integrable_exp_mul_abs_gaussianReal (a + a')).const_mul (C * C')).mono'
+    ((continuous_scalarChannelZ hμ lam).mul
+      (continuous_log_scalarChannelZ hμ hlam)).aestronglyMeasurable (.of_forall fun y => ?_)
+  rw [norm_mul, add_mul, exp_add]
+  exact (mul_le_mul (h _ hl y) (h' _ hl y) (abs_nonneg _) (by positivity)).trans_eq (by ring)
 
 theorem hasDerivAt_scalarChannelZ_mul_log_lam (hlam : 0 < lam) (y : ℝ) :
     HasDerivAt (fun t => Z[μ, t, y] * log (Z[μ, t, y]))

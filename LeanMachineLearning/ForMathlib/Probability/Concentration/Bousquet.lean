@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMap
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaRelativeTail
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -56,15 +57,6 @@ private theorem maxCoord_eq_iSup {S : Type*} [Fintype S] [Nonempty S] (a : S →
   le_antisymm (maxCoord_le_iff.2 fun s ↦ le_ciSup (finite_range a).bddAbove s)
     (ciSup_le fun s ↦ le_maxCoord a s)
 
-/-- A sub-gamma variable on the image of a measure is sub-gamma on the source. -/
-private theorem hasSubgammaMGF_of_map {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-    {μ : Measure Ω} {φ : Ω → Ω'} (hφ : AEMeasurable φ μ) {X : Ω' → ℝ} {v c : ℝ≥0}
-    (h : HasSubgammaMGF X v c (μ.map φ)) : HasSubgammaMGF (X ∘ φ) v c μ where
-  integrable_exp_mul s hs hc := (h.integrable_exp_mul hs hc).comp_aemeasurable hφ
-  mgf_le s hs hc := by
-    rw [← mgf_map hφ (h.integrable_exp_mul hs hc).aestronglyMeasurable]
-    exact h.mgf_le hs hc
-
 omit [Countable T] [Nonempty T] in
 /-- An upper bound for the functions gives an upper bound for their sums. -/
 private theorem ae_sum_le_card_mul {P : ι → Measure β}
@@ -101,7 +93,7 @@ private theorem hasSubgammaMGF_iSup_sum_of_fintype {S : Type*} [Finite S] [Nonem
       integral_map hmp.measurable.aemeasurable hsup2.aestronglyMeasurable] at h
     have h2 : HasSubgammaMGF (fun x ↦ (⨆ s, ∑ i, g s i (x i)) -
         ∫ y, ⨆ s, ∑ i, g s i (y i) ∂Measure.pi P) _ 2 (Measure.pi P) :=
-      hasSubgammaMGF_of_map hmp.measurable.aemeasurable h
+      (TauCeti.hasSubgammaMGF_map hmp.measurable.aemeasurable h.aemeasurable).1 h
     refine h2.mono ?_ le_rfl
     rw [Real.toNNReal_mul zero_le_two, Real.toNNReal_ofNat]
     gcongr

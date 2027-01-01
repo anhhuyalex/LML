@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
@@ -61,20 +62,18 @@ theorem eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero {P : Measure Bo
     let Z : Bool → ℝ := fun x => ∫ ε, ⨆ t, |ε * f t x| ∂TauCeti.Probability.rademacherMeasure
     (∀ x, ⨆ t, f t x = 0) ∧ eLpNorm (fun x => max (Z x - ∫ y, Z y ∂P) 0) q P ≠ 0 := by
   intro f Z
-  have hbdd (g : Bool → ℝ) : BddAbove (range g) := (finite_range g).bddAbove
-  refine ⟨fun x => le_antisymm (ciSup_le fun t => ?_) ?_, ?_⟩
-  · cases t <;> cases x <;> simp [f]
-  · exact (le_of_eq (by simp [f])).trans (le_ciSup (hbdd fun t => f t x) false)
+  refine ⟨fun x => ?_, ?_⟩
+  · rw [ciSup_bool_eq_sup]
+    cases x <;> simp [f]
   have hZ (x : Bool) : Z x = if x then 1 else 0 := by
     have h : ∀ᵐ ε ∂TauCeti.Probability.rademacherMeasure,
         ⨆ t, |ε * f t x| = if x then (1 : ℝ) else 0 := by
       filter_upwards [TauCeti.Probability.ae_eq_one_or_eq_neg_one_rademacherMeasure] with ε hε
       have hε1 : |ε| = 1 := by rcases hε with rfl | rfl <;> simp
-      refine le_antisymm (ciSup_le fun t => ?_) ?_
-      · cases t <;> cases x <;> simp [f, hε1]
-      · refine le_trans (le_of_eq ?_) (le_ciSup (hbdd fun t => |ε * f t x|) true)
-        cases x <;> simp [f, hε1]
-    rw [show Z x = _ from integral_congr_ae h]
+      rw [ciSup_bool_eq_sup]
+      cases x <;> simp [f, hε1]
+    have hZx : Z x = _ := integral_congr_ae h
+    rw [hZx]
     simp
   have hm : ∫ y, Z y ∂P < 1 := by
     have h := probReal_add_probReal_compl (μ := P) (measurableSet_singleton true)

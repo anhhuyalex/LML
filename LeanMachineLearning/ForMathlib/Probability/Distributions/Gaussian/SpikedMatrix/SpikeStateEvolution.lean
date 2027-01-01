@@ -78,7 +78,7 @@ private theorem mapsTo_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
 /-- The state-evolution map is nondecreasing on `[0, ∞)`. -/
 private theorem monotoneOn_scalarChannelOverlap_mul (hlam : 0 ≤ lam) :
     MonotoneOn (fun m => scalarChannelOverlap μ (lam * m)) (Ici 0) :=
-  fun _ hm _ hn hmn => monotoneOn_scalarChannelOverlap_Ici hμ
+  fun _ hm _ hn hmn => monotoneOn_scalarChannelOverlap_Ici (integrable_sq_of_ae_abs_le hμ)
     (mem_Ici.2 (mul_nonneg hlam hm)) (mem_Ici.2 (mul_nonneg hlam hn))
     (mul_le_mul_of_nonneg_left hmn hlam)
 

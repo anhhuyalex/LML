@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DyadicIntervalBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
@@ -37,7 +37,7 @@ namespace ProbabilityTheory
 
 /-- The bound of `intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le` for `δ = s / 2 *
 N ^ (-1 / 3)` and a variance of order `N` is of smaller order than `N ^ 2`. -/
-private theorem tendsto_sideBound_div_sq {s B C V : ℝ} (hs : 0 < s) :
+theorem tendsto_sideBound_div_sq {s B C V : ℝ} (hs : 0 < s) :
     Tendsto (fun N : ℕ => 4 * (N * C + 8 * (s / 2 * (N : ℝ) ^ (-(1 / 3 : ℝ))) * (N * C) ^ 2 +
         36 * (2 * (V * N) + 5 * B ^ 2 * s * N) * s / (s / 2 * (N : ℝ) ^ (-(1 / 3 : ℝ))) ^ 2 +
         B ^ 2 * N / 2) / (N : ℝ) ^ 2) atTop (𝓝 0) := by
@@ -143,78 +143,6 @@ theorem continuous_sideOverlapVariance {ν : Measure α} [IsProbabilityMeasure �
 
 end Interval
 
-/-- If the integral of `f ≥ 0` over `[s, 2 s]` is at most `η ^ 2 / s`, then the integral of `√f` is
-at most `η`. -/
-private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ} (hc : Continuous f)
-    (h0 : ∀ t, 0 ≤ f t) {s η : ℝ} (hs : 0 < s) (hη : 0 < η)
-    (h : ∫ t in s..2 * s, f t ≤ η / s * η) :
-    ∫⁻ t in Icc s (2 * s), ENNReal.ofReal (√(f t)) ≤ ENNReal.ofReal η := by
-  have hγ : 0 < η / s := by positivity
-  have hle (t : ℝ) : √(f t) ≤ (η / s + f t / (η / s)) / 2 := by
-    have h1 := Real.sq_sqrt (h0 t)
-    rw [le_div_iff₀ two_pos, ← sub_nonneg]
-    have h2 : η / s + f t / (η / s) - √(f t) * 2 = (η / s - √(f t)) ^ 2 / (η / s) := by
-      rw [sub_sq, h1]
-      field_simp
-      ring
-    rw [h2]
-    positivity
-  have hint : IntervalIntegrable (fun t => (η / s + f t / (η / s)) / 2)
-      volume s (2 * s) := Continuous.intervalIntegrable (by fun_prop) _ _
-  refine (lintegral_mono fun t => ENNReal.ofReal_le_ofReal (hle t)).trans ?_
-  rw [← restrict_Ioc_eq_restrict_Icc, ← ofReal_integral_eq_lintegral_ofReal
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).1 hint)
-    (.of_forall fun t => (Real.sqrt_nonneg _).trans (hle t)),
-    ← intervalIntegral.integral_of_le (by linarith)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have h6 := intervalIntegral.integral_div (a := s) (b := 2 * s) (μ := volume) (η / s) f
-  rw [intervalIntegral.integral_div, intervalIntegral.integral_add
-    (by simp) ((hc.div_const _).intervalIntegrable _ _), intervalIntegral.integral_const, h6]
-  have h4 : (∫ t in s..2 * s, f t) / (η / s) ≤ η := (div_le_iff₀ hγ).2 (h.trans_eq (mul_comm _ _))
-  have h5 : (2 * s - s) • (η / s) = η := by rw [smul_eq_mul]; field_simp; ring
-  linarith
-
-/-- The standard deviation version of `exists_forall_intervalIntegral_sq_sideOverlap_le` on the
-interval `[s, 2 s]`. -/
-private theorem exists_forall_lintegral_sqrt_sideOverlap_two_mul_le (B V : ℝ) {s η : ℝ}
-    (hs : 0 < s) (hη : 0 < η) : ∃ n₀ : ℕ, ∀ (α K ι : Type*) [MeasurableSpace α]
-      [StandardBorelSpace α] [Nonempty α] [Fintype K] [Fintype ι] (ν : Measure α)
-      [IsProbabilityMeasure ν] (w : K → α → ℝ) (v : ι → α → ℝ) (b : K → ℝ),
-      n₀ ≤ Fintype.card ι → (∀ k, Measurable (w k)) → (∀ j, Measurable (v j)) →
-      (∀ k x, |w k x| ≤ B) → (∀ j x, |v j x| ≤ B) →
-      (∀ t ∈ Icc (s / 2) (3 * s),
-        Var[fun p => separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim w v) p.1 p.2;
-          ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤ V * Fintype.card ι) →
-      ∫⁻ t in Icc s (2 * s), ENNReal.ofReal (√(sideOverlapVariance ν b w v t)) ≤
-        ENNReal.ofReal η := by
-  obtain ⟨n₀, hn₀⟩ := exists_forall_intervalIntegral_sq_sideOverlap_le B V hs
-    (show 0 < η / s * η by positivity)
-  refine ⟨n₀ + 1, fun α K ι _ _ _ _ _ ν _ w v b hn hw hv hwb hvb hV => ?_⟩
-  have h := hn₀ α K ι ν w v b (Nat.le_of_succ_le hn) hw hv hwb hvb hV
-  have hn' : (0 : ℝ) < (Fintype.card ι : ℝ) ^ 2 :=
-    pow_pos (Nat.cast_pos.2 (Nat.lt_of_lt_of_le n₀.succ_pos hn)) 2
-  refine lintegral_sqrt_le_of_intervalIntegral_le (f := fun t => sideOverlapVariance ν b w v t)
-    ((continuous_sideOverlapVariance hw hv hwb hvb).comp (g := fun y : (K → ℝ) × ℝ =>
-      sideOverlapVariance ν y.1 w v y.2) (f := fun t : ℝ => (b, t)) (by fun_prop))
-    (sideOverlapVariance_nonneg ν b w v) hs hη ?_
-  simp only [sideOverlapVariance_def, intervalIntegral.integral_div]
-  exact (div_le_iff₀ hn').2 h
-
-/-- The integral over `[s, 2 ^ m * s]` is at most the sum of the integrals over the intervals
-`[2 ^ k * s, 2 ^ (k + 1) * s]`. -/
-private theorem setLIntegral_Icc_two_pow_le (f : ℝ → ℝ≥0∞) (s : ℝ) (m : ℕ) :
-    ∫⁻ t in Ioc s (2 ^ m * s), f t ≤
-      ∑ k ∈ Finset.range m, ∫⁻ t in Icc (2 ^ k * s) (2 * (2 ^ k * s)), f t := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.sum_range_succ]
-    refine (lintegral_mono_set (t := Ioc s (2 ^ m * s) ∪ Icc (2 ^ m * s) (2 * (2 ^ m * s)))
-      fun t ht => ?_).trans ((lintegral_union_le _ _ _).trans (add_le_add_left ih _))
-    rcases le_total t (2 ^ m * s) with h | h
-    · exact Or.inl ⟨ht.1, h⟩
-    · exact Or.inr ⟨h, ht.2.trans_eq (by ring)⟩
-
 /-- **Overlap concentration on an interval, uniformly over the models.** Fix a bound `B` of the
 features, a function `V` and an interval `[s, T]` with `s > 0`. If the log-partition function of a
 channel with `n` side observations has variance at most `V M * n` for signal-to-noise ratios
@@ -231,21 +159,21 @@ theorem exists_forall_lintegral_sqrt_sideOverlap_le (B : ℝ) (V : ℝ → ℝ) 
         Var[fun p => separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim w v) p.1 p.2;
           ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤ V M * Fintype.card ι) →
       ∫⁻ t in Icc s T, ENNReal.ofReal (√(sideOverlapVariance ν b w v t)) ≤ ENNReal.ofReal η := by
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (T / s) one_lt_two
+  obtain ⟨m, ε, hε, H⟩ := exists_forall_lintegral_sqrt_Icc_le hs T hη
   have hs' (k : ℕ) : 0 < 2 ^ k * s := by positivity
-  have hη' : 0 < η / (m + 1) := by positivity
   choose n₀ hn₀ using fun k : ℕ =>
-    exists_forall_lintegral_sqrt_sideOverlap_two_mul_le B (V (3 * (2 ^ k * s))) (hs' k) hη'
-  refine ⟨(Finset.range m).sup n₀, fun α K ι _ _ _ _ _ ν _ w v b hn hw hv hwb hvb hV => ?_⟩
-  rw [← restrict_Ioc_eq_restrict_Icc]
-  refine (lintegral_mono_set (Ioc_subset_Ioc_right ((div_lt_iff₀ hs).1 hm).le)).trans
-    ((setLIntegral_Icc_two_pow_le _ s m).trans ((Finset.sum_le_card_nsmul _ _
-      (ENNReal.ofReal (η / (m + 1))) fun k hk => ?_).trans ?_))
-  · exact hn₀ k α K ι ν w v b ((Finset.le_sup hk).trans hn) hw hv hwb hvb fun t ht =>
-      hV _ t ⟨(half_pos (hs' k)).le.trans ht.1, ht.2⟩
-  · rw [Finset.card_range, nsmul_eq_mul, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by simp)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
-    linarith
+    exists_forall_intervalIntegral_sq_sideOverlap_le B (V (3 * (2 ^ k * s))) (hs' k) hε
+  refine ⟨(Finset.range m).sup n₀ + 1, fun α K ι _ _ _ _ _ ν _ w v b hn hw hv hwb hvb hV => ?_⟩
+  have hn' : (0 : ℝ) < (Fintype.card ι : ℝ) ^ 2 :=
+    pow_pos (Nat.cast_pos.2 (Nat.lt_of_lt_of_le (Nat.succ_pos _) hn)) 2
+  refine H (fun t => sideOverlapVariance ν b w v t)
+    (((continuous_sideOverlapVariance hw hv hwb hvb).comp (g := fun y : (K → ℝ) × ℝ =>
+      sideOverlapVariance ν y.1 w v y.2) (f := fun t : ℝ => (b, t))
+        (by fun_prop)).intervalIntegrable)
+    (sideOverlapVariance_nonneg ν b w v) fun k hk => ?_
+  simp only [sideOverlapVariance_def, intervalIntegral.integral_div]
+  exact (div_le_iff₀ hn').2 (hn₀ k α K ι ν w v b
+    ((Finset.le_sup (Finset.mem_range.2 hk)).trans (Nat.le_of_succ_le hn)) hw hv hwb hvb
+    fun t ht => hV _ t ⟨(half_pos (hs' k)).le.trans ht.1, ht.2⟩)
 
 end ProbabilityTheory

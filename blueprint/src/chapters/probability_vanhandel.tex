@@ -776,13 +776,15 @@ $\pm m$. This does not increase the positive parts, and the variance is lower se
 \begin{theorem}[Entropy and one-sided differences]\label{thm:vanhandel:one-sided-entropy}
   \lean{ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le}
   \leanok
-\litsource{van Handel, Lemma~3.16 with Theorem~3.14}
+  \uses{lem:boucheron:resampling}
+\litsource{van Handel, Lemma~3.16 with Theorem~3.14, there with $s^2$ in place of $\frac{s^2}2$}
 If $\sum_i(f(x)-f(x^{i\to y_i}))_+^2\le V(x)$ for almost all $x$ and $y$, then
-$\mathrm{Ent}(e^{sf(X)})\le s^2\,\mathbf E[V(X)e^{sf(X)}]$ for $s\ge0$, if $fe^{sf}$ and $Ve^{sf}$ are integrable.
+$\mathrm{Ent}(e^{sf(X)})\le\frac{s^2}2\,\mathbf E[V(X)e^{sf(X)}]$ for $s\ge0$, if $fe^{sf}$ and $Ve^{sf}$ are integrable.
 \end{theorem}
 \begin{proof}
   \leanok
-This is the entropy bound under resampling of Tau~Ceti (\texttt{TauCeti.entropy\_exp\_le\_of\_resampling}).
+  \uses{lem:boucheron:resampling}
+The mean over $y$ of the sum is at most $V(x)$. Use Lemma~\ref{lem:boucheron:resampling}(2).
 \end{proof}
 
 \begin{lemma}[Squared drops of a convex Lipschitz function]\label{lem:vanhandel:convex-drops}
@@ -820,7 +822,7 @@ in each variable on $K=\prod_iK_i$.
 $\mathrm{Var}f(X)\le\sum_iD_i^2\,\mathbf E\|\partial_if(X)\|^2$.
 \item If $D_i\le D$ for all $i$ and $f$ is $L$-Lipschitz on $K$ for the norm $\bigl(\sum_i\|x_i\|^2\bigr)^{1/2}$, then
 $\mathrm{Var}f(X)\le D^2L^2$.
-\item In the setting of (1), $\mathrm{Ent}(e^{sf(X)})\le s^2\,\mathbf E\bigl[\sum_iD_i^2\|\partial_if(X)\|^2\,e^{sf(X)}\bigr]$ for
+\item In the setting of (1), $\mathrm{Ent}(e^{sf(X)})\le\frac{s^2}2\,\mathbf E\bigl[\sum_iD_i^2\|\partial_if(X)\|^2\,e^{sf(X)}\bigr]$ for
 $s\ge0$, if $fe^{sf}$ and the product on the right side are integrable.
 \end{enumerate}
 \end{theorem}
@@ -4452,7 +4454,7 @@ $\frac1n\sup_t|\cdot|$ and its mean tends to zero almost surely. The converse is
 \end{proof}
 
 \begin{theorem}[Symmetrization and desymmetrization]\label{thm:vanhandel:gc-signs}
-  \lean{ProbabilityTheory.integral_iSup_abs_sum_sub_le_two_mul_average, ProbabilityTheory.integral_average_le_two_mul_add, ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul, ProbabilityTheory.integral_iSup_abs_sum_labelSign_mul_le, ProbabilityTheory.integral_iSup_sum_filter_le, ProbabilityTheory.integral_iSup_abs_sum_filter_le}
+  \lean{ProbabilityTheory.integral_iSup_abs_sum_sub_le_two_mul_average, ProbabilityTheory.integral_average_le_two_mul_add, ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul, ProbabilityTheory.integral_iSup_abs_sum_labelSign_mul_le, ProbabilityTheory.integrable_and_integral_comp_iSup_sum_filter_le, ProbabilityTheory.integrable_and_integral_comp_iSup_abs_sum_filter_le}
   \leanok
 \litsource{van Handel, Problem~7.2(b)}
 For every $n$,

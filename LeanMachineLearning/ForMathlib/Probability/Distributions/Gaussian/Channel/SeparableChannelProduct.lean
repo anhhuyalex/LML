@@ -5,8 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelEndpoints
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
@@ -21,6 +19,7 @@ is the sum of the two free entropies.
 ## Main results
 
 * `ProbabilityTheory.separableFreeEntropy_congr_mul`
+* `ProbabilityTheory.separableLogZ_comp_of_measurePreserving`
 * `ProbabilityTheory.separableFreeEntropy_comp_of_measurePreserving`
 * `ProbabilityTheory.separableFreeEntropy_prod`
 -/
@@ -41,18 +40,23 @@ theorem separableFreeEntropy_congr_mul (μ : Measure α) {a a' : K → ℝ} {u u
     separableFreeEntropy μ a u = separableFreeEntropy μ a' u' := by
   simp only [separableFreeEntropy_def, separableLogZ_def, h]
 
+/-- **Transport of the log-partition function** along a measure-preserving map of the signal
+space. -/
+theorem separableLogZ_comp_of_measurePreserving {μ : Measure α} {ν : Measure β} {T : α → β}
+    (hT : MeasurePreserving T μ ν) {u : K → β → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ) (x : α)
+    (z : K → ℝ) :
+    separableLogZ μ a (fun k x => u k (T x)) x z = separableLogZ ν a u (T x) z := by
+  simp only [separableLogZ_def]
+  refine congrArg Real.log (hT.integral_comp_of_aestronglyMeasurable (g := fun y =>
+    exp (∑ j, ((a j * u j (T x) + z j) * (a j * u j y) - (a j * u j y) ^ 2 / 2))) ?_)
+  exact (by fun_prop : Measurable _).aestronglyMeasurable
+
 /-- **Transport of the free entropy** along a measure-preserving map of the signal space. -/
 theorem separableFreeEntropy_comp_of_measurePreserving {μ : Measure α} {ν : Measure β}
     [IsFiniteMeasure ν] {T : α → β} (hT : MeasurePreserving T μ ν) {u : K → β → ℝ}
     (hu : ∀ k, Measurable (u k)) (a : K → ℝ) :
     separableFreeEntropy μ a (fun k x => u k (T x)) = separableFreeEntropy ν a u := by
-  have h (x : α) (z : K → ℝ) :
-      separableLogZ μ a (fun k x => u k (T x)) x z = separableLogZ ν a u (T x) z := by
-    simp only [separableLogZ_def]
-    refine congrArg Real.log (hT.integral_comp_of_aestronglyMeasurable (g := fun y =>
-      exp (∑ j, ((a j * u j (T x) + z j) * (a j * u j y) - (a j * u j y) ^ 2 / 2))) ?_)
-    exact (by fun_prop : Measurable _).aestronglyMeasurable
-  simp only [separableFreeEntropy_def, h]
+  simp only [separableFreeEntropy_def, separableLogZ_comp_of_measurePreserving hT hu]
   exact hT.integral_comp_of_aestronglyMeasurable (g := fun y => ∫ z, separableLogZ ν a u y z
     ∂Measure.pi fun _ : K => gaussianReal 0 1)
     (measurable_integral_separableLogZ hu a).aestronglyMeasurable

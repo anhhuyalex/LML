@@ -208,8 +208,7 @@ theorem abs_glmEntropyDeriv_le [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   rw [glmEntropyDeriv_def]
   set z := glmPartition μ h p
   have hz0 : 0 < z := (mul_pos hm (exp_pos _)).trans_le hzb.1
-  have he (k : κ) : ‖((Pi.single k 1 : κ → ℝ), (0 : ℝ))‖ ≤ 1 := by
-    simp [Prod.norm_def, Pi.norm_single]
+  have he (k : κ) := (norm_single_prod_zero k).le
   have hx (i : ι) : ∀ᵐ ξ ∂𝒫, |ξ.1 i| ≤ B := (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
   have h1 (k : κ) (i : ι) : |∫ ξ, ξ.1 i * fderiv ℝ h (glmStatistic ξ.1 ξ.2 p)
       (Pi.single k 1, 0) ∂𝒫| ≤ B * C * z :=
@@ -227,11 +226,7 @@ theorem abs_glmEntropyDeriv_le [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
     rw [abs_mul, abs_of_nonneg (Finset.sum_nonneg fun i _ => sq_nonneg (ξ.1 i))]
     gcongr
     exact sum_sq_le_card_mul_sq hξ
-  have hD (u : (κ → ℝ) × ℝ) : |∑ k, fderiv ℝ (fderiv ℝ h) u (Pi.single k 1, 0)
-      (Pi.single k 1, 0)| ≤ Fintype.card κ * C * h u :=
-    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun k _ =>
-      H.abs_fderiv_fderiv_apply_le u (he k) (he k))).trans_eq (by simp [mul_assoc])
-  have h4 := abs_integral_mul_le hi hq fun ξ => hD (glmStatistic ξ.1 ξ.2 p)
+  have h4 := abs_integral_mul_le hi hq fun ξ => H.abs_sum_fderiv_fderiv_apply_le _ he
   rw [← hz] at h4
   have h5 := abs_sum_sq_div_le hz0 fun j : κ × ι => h1 j.1 j.2
   rw [Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul] at h5

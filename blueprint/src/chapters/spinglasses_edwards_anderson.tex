@@ -1130,6 +1130,38 @@ Consider a family of spin glasses as in Theorem~\ref{thm:ea:small-variances}, on
 By the Cauchy--Schwarz inequality $1/|V_i|\le s_i$, so the number of spins tends to infinity. Use Theorem~\ref{thm:ea:small-variances} and the Parisi formula on the complete graph.
 \end{proof}
 
+\begin{lemma}[Gaussian energies and independent couplings]\label{lem:ea:gaussian-energy}
+  \lean{ProbabilityTheory.integral_log_sum_exp_eq_of_covariance_sub_eq,
+        SpinGlasses.integral_log_sum_exp_eq_characterEnergy_add}
+  \leanok
+\litsource{Standard; it follows from the comparison of Gaussian fields, for example Panchenko, \emph{The Sherrington--Kirkpatrick Model}, Section~1.2}
+\begin{enumerate}
+\item[(a)] Let $X$ and $Y$ be centred Gaussian fields on a finite set with $\mathbb E Y_a^2-\mathbb E Y_aY_b=\mathbb E X_a^2-\mathbb E X_aX_b$ for all $a,b$. Then $\mathbb E\log\sum_ae^{Y_a+h_a}=\mathbb E\log\sum_ae^{X_a+h_a}$ for every $h$.
+\item[(b)] Let $V$ be a finite set, let $w\ge0$ be a symmetric matrix on $V$, and let $H$ be a centred Gaussian energy on $\{-1,1\}^V$ with
+\[
+ \mathbb E H(\sigma)H(\tau)=c+\tfrac12\sum_{a,b}w(a,b)\sigma_a\sigma_b\tau_a\tau_b .
+\]
+Then $\mathbb E\log\sum_\sigma e^{H(\sigma)}$ is the mean of the logarithm of the partition function of the spin glass with independent centred Gaussian couplings of the variances $w(a,b)$, one for each unordered pair, for the uniform probability measure on the configurations, plus $|V|\log2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Interpolate between $X$ and $Y$. The derivative of the free energy contains only the differences of the variances of the increments, and these vanish. (b) The two energies have the same variances of the increments, because the constant $c$ and the diagonal of $w$ cancel.
+\end{proof}
+
+\begin{theorem}[Gaussian energies with many small variances]\label{thm:ea:gaussian-energy-parisi}
+  \lean{SpinGlasses.abs_integral_log_sum_exp_add_card_mul_le,
+        SpinGlasses.tendsto_inv_card_mul_integral_log_sum_exp_parisiInfimum}
+  \leanok
+  \uses{lem:ea:gaussian-energy,thm:ea:small-variances,thm:ea:small-variances-parisi}
+\litsource{Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~3.1, for the limit with independent couplings, without a rate and under weaker assumptions}
+Let $H$ be a centred Gaussian energy with the covariance of Lemma~\ref{lem:ea:gaussian-energy}(b) for the matrix $\beta^2w$. Suppose that $w\ge0$ is symmetric with rows of sum $1$, that the permutations that preserve $w$ act transitively, and that $\sum_bw(a,b)^2\le s$ for all $a$. Then $\mathbb E\log\sum_\sigma e^{H(\sigma)}$ differs from the one of the Sherrington--Kirkpatrick model at $\beta$ with the same number $N$ of spins by at most $N(1+4\beta^2)s^{1/5}$. For a family of such energies with $s_i\to0$ the free energy per spin converges to the minimum of the Parisi functional of the Sherrington--Kirkpatrick model at $\beta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:gaussian-energy} both claims follow from the ones for independent couplings, Theorems~\ref{thm:ea:small-variances} and~\ref{thm:ea:small-variances-parisi}.
+\end{proof}
+
 \begin{theorem}[Translation-invariant variances]\label{thm:ea:translation-invariant}
   \lean{SpinGlasses.translation_invariant_variances_properties,
         SpinGlasses.abs_integral_log_sub_le_of_translation_invariant}
