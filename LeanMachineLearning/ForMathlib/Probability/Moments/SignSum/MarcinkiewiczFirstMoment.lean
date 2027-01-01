@@ -59,7 +59,8 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProba
 centered one, integrability is not necessary, see
 `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add` in Tau Ceti. -/
 theorem IndepFun.eLpNorm_le_eLpNorm_add_of_integral_eq_zero {X Y : Ω → E}
-    (h : IndepFun X Y μ) (hX : Integrable X μ) (hY : Integrable Y μ) (h0 : ∫ ω, Y ω ∂μ = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (h : IndepFun X Y μ) (hX : Integrable X μ) (hY : Integrable Y μ)
+    (h0 : ∫ ω, Y ω ∂μ = 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm X p μ ≤ eLpNorm (X + Y) p μ := by
   obtain ⟨X', hX', hXX'⟩ := hX.1
   obtain ⟨Y', hY', hYY'⟩ := hY.1
