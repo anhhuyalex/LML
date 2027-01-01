@@ -218,7 +218,8 @@ private lemma abs_sq_max_le {φ : A → ℝ} (hφC : ∀ a, |φ a| ≤ C) (a : A
 
 private lemma abs_neg_log_integral_exp_div_le {φ : A → ℝ} (hφ : Measurable φ)
     (hφC : ∀ a, |φ a| ≤ C) (hl : 0 < l) : |-(log (∫ a, exp (-l * φ a) ∂ν) / l)| ≤ C := by
-  rw [abs_neg, abs_div, abs_of_pos hl, div_le_iff₀ hl, mul_comm C]
+  rw [abs_neg, abs_div, abs_of_pos hl]
+  refine (div_le_iff₀' hl).2 ?_
   refine MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le (hφ.const_mul _).aemeasurable
     (.of_forall fun a ↦ ?_)
   rw [abs_mul, abs_neg, abs_of_pos hl]
@@ -315,8 +316,9 @@ private lemma mul_integral_add_log_integral_exp_neg_prod_le {f F W : A × Ω →
   have h1 : l * ∫ x, g x ∂μ + k * ∫ p, W p ∂ν.prod μ = l * ∫ p, f p ∂ν.prod μ := by
     have hfi := integrable_of_abs_le (ν := ν.prod μ) hf hfC
     have hWi := integrable_of_abs_le (ν := ν.prod μ) hW hWC
-    rw [hg, integral_sub hfi.integral_prod_right (hWi.integral_prod_right.const_mul _),
-      integral_const_mul, integral_prod_symm _ hfi, integral_prod_symm _ hWi]
+    rw [integral_prod_symm _ hfi, integral_prod_symm _ hWi, hg]
+    rw [integral_sub hfi.integral_prod_right (hWi.integral_prod_right.const_mul _),
+      integral_const_mul]
     field_simp
     ring
   have h2 := mul_le_mul_of_nonneg_left

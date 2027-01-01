@@ -276,6 +276,7 @@ private lemma exists_forall_mem_Icc (hb : 0 < b) (hXm : ∀ s i, Measurable (X s
     filter_upwards [h s i] with y hy
     rw [hx, hy]
 
+omit [∀ i, IsProbabilityMeasure (P i)] in
 private lemma exists_ae_abs_iSup_sum_le (hb : 0 < b) (hXm : ∀ s i, Measurable (X s i))
     (hX : ∀ s i, ∀ᵐ y ∂P i, X s i y ∈ Icc (m s i) (m s i + b)) :
     ∃ C, ∀ᵐ x ∂Measure.pi P, |⨆ s, ∑ i, X s i (x i)| ≤ C := by
