@@ -1458,3 +1458,33 @@ Done (2027-01-01): the three statistics at a fixed ridge, for Gaussian samples `
 `M`, in `DoubleDescent/GaussianSamplesStatistics.lean`. `integrable_comp_resolvent` and
 `sampleCovariance_mul_resolvent_sq` are now public, to be reused there. Next: the trap in the ridge
 `λ`, then `tendsto_measure_lowRankRisk_sub_resolvent`.
+
+Design of the final step (checked by hand, 2027-01-01). With `q = p/r`, `lam = ν(1-q)`,
+`M' = M/√lam`, `S' = S/lam` and ridge `1`, one has `ν' = 1/(1-q)`, `T' = (S'+ν')⁻¹ = lam (S+ν)⁻¹` and
+`S'T' = Q := S(S+ν)⁻¹`, so `tr Q = p`, `tr Q² = p(1-μ0)` and `tr (T'S'T') = lam p μ0/ν`. The two
+statistics then give `tr(T²)/p → 1 - μ0(1-q)/(1-q(1-μ0))` and a bias `ν p μ0/(d(1-q(1-μ0)))`, which
+reproduce the thesis risk `pν/(d(1-q)) + σ²((1-μ0)/μ0 + q/(1-q))` exactly.
+
+Remaining pieces:
+1. Good sets on `(G, w)` with `δ_k → 0`, chosen with `Filter.Tendsto.exists_seq_tendsto_of_curry`.
+2. The frame of `M G/√r`: make `exists_frame_of_layer_bounds` (LowRankRandomLayers) public; the
+   smallest singular value is `measure_not_forall_le_mulVec_gaussian`.
+3. Concentration of `wᵀ Mᵀ R² M w / d` by Chebyshev (`integral_sq_quadForm_sub_trace_map_mulVec_le`).
+4. Uniformity over the good sets with `ENNReal.tendsto_biSup_of_forall_tendsto` and an index shift, as in
+   `exists_tendsto_measure_lowRankRisk_layers`.
+
+Done (2027-01-01): the structured one layer risk,
+`exists_tendsto_measure_structuredLowRankRisk` in `DoubleDescent/LowRankStructuredData.lean`, split
+into proofs of at most 50 lines. `measureReal_le_abs_quadForm_sub_trace` is reused for both Chebyshev
+bounds, and `Matrix.PosSemidef.abs_ridge_bias_sub_le` is in ForMathlib.
+
+Generalization and duplicate to do (2027-01-01):
+- Non Gaussian layers: the statistics follow from
+  `tendsto_integral_sq_trace_resolvent_sub_of_independent_entries`; what stays Gaussian is the bound on
+  the smallest singular value (`exists_tendsto_measure_not_singularBounds`).
+- `exists_tendsto_measure_not_singularBounds` mentions no data covariance: move it to ForMathlib.
+- `tendsto_equivalent_sub` and `dotProduct_target_le` are model free: move when a second caller appears.
+- Kept: `M` symmetric and square (no loss, take `M = S^(1/2)`; a rectangular `M` has no caller yet);
+  `r ≤ ρ' d` excludes overcomplete layers, where the smallest singular value bound is used the other
+  way round.
+- Depth above one needs the statistics conditionally on the previous layers.

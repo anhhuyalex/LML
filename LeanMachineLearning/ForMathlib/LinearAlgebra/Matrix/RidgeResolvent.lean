@@ -395,6 +395,16 @@ theorem smul_inv_add_smul_one_facts (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
     refine (mul_le_mul_of_nonneg_left (hM.l2_opNorm_inv_add_smul_one_le ht) ht.le).trans_eq ?_
     exact mul_inv_cancel₀ ht.ne'
 
+/-- A positive semidefinite matrix commutes with its resolvent. -/
+theorem inv_add_smul_one_mul_comm (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    (M + t • 1)⁻¹ * M = M * (M + t • 1)⁻¹ := by
+  have hu := (isUnit_iff_isUnit_det _).1 (hM.isUnit_add_smul_one ht)
+  have h1 := mul_nonsing_inv _ hu
+  have h2 := nonsing_inv_mul _ hu
+  rw [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul] at h1
+  rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] at h2
+  exact add_right_cancel (h2.trans h1.symm)
+
 /-- The squares of the shrinkage matrices `t (M + t)⁻¹` at two penalties are close. -/
 theorem norm_smul_inv_add_smul_one_sq_sub_le (hM : M.PosSemidef) {t s : ℝ} (ht : 0 < t)
     (hs : 0 < s) :
@@ -435,6 +445,25 @@ theorem norm_smul_inv_add_smul_one_sq_sub_le (hM : M.PosSemidef) {t s : ℝ} (ht
   have b2 := (norm_mul_le (R - R') R').trans (mul_le_of_le_one_right (norm_nonneg _) ns)
   refine (add_le_add (b1.trans h2) (b2.trans h2)).trans_eq ?_
   ring
+
+/-- Changing the penalty of the bias `|κ (M + κ)⁻¹ θ|²` from `1` to `κ`. -/
+theorem abs_ridge_bias_sub_le (hM : M.PosSemidef) {κ h : ℝ} (hκ : 0 < κ) (θ : d → ℝ)
+    (hθ : θ ⬝ᵥ θ ≤ h) :
+    |(κ • ((M + κ • 1)⁻¹ *ᵥ θ)) ⬝ᵥ (κ • ((M + κ • 1)⁻¹ *ᵥ θ)) -
+      ((M + 1)⁻¹ *ᵥ θ) ⬝ᵥ ((M + 1)⁻¹ *ᵥ θ)| ≤ 4 * |κ - 1| * h := by
+  have hsq {t : ℝ} (ht : 0 < t) : (t • ((M + t • 1)⁻¹ *ᵥ θ)) ⬝ᵥ (t • ((M + t • 1)⁻¹ *ᵥ θ)) =
+      θ ⬝ᵥ (((t • (M + t • 1)⁻¹) ^ 2) *ᵥ θ) := by
+    obtain ⟨-, hT, -⟩ := hM.smul_inv_add_smul_one_facts ht
+    rw [← smul_mulVec, sq, ← mulVec_mulVec, dotProduct_mulVec θ, ← mulVec_transpose, hT]
+  have h1 := hsq one_pos
+  simp only [one_smul] at h1
+  rw [hsq hκ, h1, ← dotProduct_sub, ← sub_mulVec]
+  refine (abs_dotProduct_mulVec_le _ _ _).trans ?_
+  have hθ0 : 0 ≤ θ ⬝ᵥ θ := Finset.sum_nonneg fun i _ => mul_self_nonneg (θ i)
+  rw [Real.mul_self_sqrt hθ0]
+  have h2 := hM.norm_smul_inv_add_smul_one_sq_sub_le hκ one_pos
+  simp only [one_smul, div_one] at h2
+  exact mul_le_mul h2 hθ hθ0 (by positivity)
 
 /-- **The second trace between two difference quotients of the first.** For `M ≥ 0` and
 `F ν = tr (M (M + ν)⁻¹)`, the trace of `(M (M + t)⁻¹) ^ 2` equals `F t + t F' t`; it lies between

@@ -22,6 +22,8 @@ forms.
 ## Main results
 
 * `ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi`: a contraction at a Gaussian direction.
+* `ProbabilityTheory.measureReal_le_abs_quadForm_sub_trace`: Chebyshev for a Gaussian quadratic
+  form.
 * `ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant`: an
   orthogonally invariant random contraction at a fixed vector.
 -/
@@ -40,7 +42,7 @@ local notation "γ" => Measure.pi fun _ : ι => gaussianReal 0 1
 
 omit [DecidableEq ι] in
 /-- Chebyshev's inequality for a Gaussian quadratic form around its mean. -/
-private lemma measureReal_le_abs_quadForm_sub_trace (C : Matrix ι ι ℝ) {δ : ℝ} (hδ : 0 < δ) :
+theorem measureReal_le_abs_quadForm_sub_trace (C : Matrix ι ι ℝ) {δ : ℝ} (hδ : 0 < δ) :
     (γ).real {g | δ ≤ |g ⬝ᵥ (C *ᵥ g) - C.trace|} ≤ 2 * (∑ i, ∑ j, C i j ^ 2) / δ ^ 2 := by
   classical
   have h4 (i : ι) : MemLp (fun y => y) 4 (gaussianReal 0 1) := memLp_id_gaussianReal 4

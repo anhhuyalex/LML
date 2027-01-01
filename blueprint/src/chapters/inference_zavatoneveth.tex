@@ -2203,6 +2203,35 @@ The map $\kappa\mapsto\sum_ix_i/(x_i+\kappa)$ decreases with slope of order $r$ 
 intermediate value theorem. The second bound is termwise.
 \end{proof}
 
+\begin{theorem}[One Gaussian layer on structured data]
+\label{thm:zv:structuredLowRankRisk}
+\lean{LinearRegression.DoubleDescent.exists_tendsto_measure_structuredLowRankRisk}
+\leanok
+\uses{thm:zv:gaussianSampleStatistics, lem:zv:ridgeEquationStability, lem:zv:linearImageQuadForm}
+\litsource{Zavatone-Veth, thesis, Corollary 12.3.4 and (12.27), first case, at depth one; derived
+there with the replica method.}
+Let $M\in\mathbb R^{d\times d}$ be symmetric with $M^2\ge s_0>0$ and $\|M\|^2\le s_1$, let the
+features be $F=MG/\sqrt r$ and the target $\theta=Mw/\sqrt d$, with $G\in\mathbb R^{d\times r}$ and
+$w$ standard Gaussian. Let $p\le\rho r$ and $r\le\rho'd$ with $\rho,\rho'<1$, $r\to\infty$,
+$p/r\to q>0$, $d/r\to\beta$, and let $\nu$ solve $\operatorname{tr}Q=p$ with
+$Q=M^2(M^2+\nu)^{-1}$. Put $\mu=1-\operatorname{tr}(Q^2)/p$. Then, outside a set of $(G,w)$ of
+vanishing probability and uniformly on it, the minimum norm risk differs in data probability by
+$o(1)$ from
+\[
+  \frac{p\nu}{d(1-p/r)}+\sigma^2\Bigl(\frac{1-\mu}{\mu}+\frac{p/r}{1-p/r}\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianSampleStatistics, lem:zv:ridgeEquationStability, lem:zv:linearImageQuadForm}
+Rescale by $\lambda=\nu(1-p/r)$, so that ridge $1$ corresponds to the penalty $1/(1-p/r)$.
+Theorem~\ref{thm:zv:gaussianSampleStatistics} gives the three statistics of the rescaled feature
+covariance, and Chebyshev's inequality the quadratic form in $w$.
+Lemma~\ref{lem:zv:ridgeEquationStability} locates the penalty $\kappa$ with
+$\sum_ix_i/(x_i+\kappa)=p$ near $1$. The risk of a fixed feature matrix of low rank then applies, with
+the singular values of $G$ bounded away from $0$ and $\infty$ with high probability.
+\end{proof}
+
 \begin{theorem}[Posterior of a Gaussian linear model]
 \label{thm:zv:gaussianPosterior}
 \lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
