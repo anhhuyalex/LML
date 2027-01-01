@@ -39,13 +39,11 @@ So the optimal overlaps are unique there, and the limit of the error needs no ex
   error tends to the error of the constant estimator.
 * `ProbabilityTheory.exists_lt_forall_mmse_spikeWishart_le_of_threshold_lt`: above the threshold the
   optimal error stays below the error of the constant estimator, by a fixed amount.
-* `ProbabilityTheory.spikeWishartThreshold_le`: for centred priors with variances `v₁, v₂ > 0` the
+* `ProbabilityTheory.spikeWishartThreshold_le`: for priors with variances `v₁, v₂ > 0` the
   threshold is at most `1 / (v₁ v₂ √α)`, and `ProbabilityTheory.spikeWishartThreshold_gaussianReal`:
-  for Gaussian priors it is equal to this number.
+  for centred Gaussian priors it is equal to this number.
 * `ProbabilityTheory.spikeWishartThreshold_eq_zero`: the threshold is zero if one prior has a mean
   `≠ 0` and the other prior is not a Dirac measure.
-* `ProbabilityTheory.spikeWishartThreshold_lt_top`: the threshold is finite if no prior is a Dirac
-  measure.
 
 ## References
 
@@ -329,13 +327,22 @@ theorem spikeWishartRSFreeEntropy_pos (hlam : 0 < lam) (hα : 0 < α)
   refine lt_of_lt_of_le (half_pos hx) (le_trans (le_of_eq ?_) ((add_le_add_left b _).trans key))
   ring_nf
 
-/-- **The threshold is at most the spectral threshold**: for centred priors with variances
-`v₁, v₂ > 0` the information-theoretic threshold of the spiked Wishart model is at most
-`1 / (v₁ v₂ √α)`. -/
-theorem spikeWishartThreshold_le (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ₁])
+end Centred
+
+/-- **The threshold is at most the spectral threshold**: for priors with variances `v₁, v₂ > 0` the
+information-theoretic threshold of the spiked Wishart model is at most `1 / (v₁ v₂ √α)`. In
+particular it is finite. If a mean is not zero, then it is zero. -/
+theorem spikeWishartThreshold_le (h₁ : Integrable (fun x => x ^ 2) μ₁)
+    (h₂ : Integrable (fun x => x ^ 2) μ₂) (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ₁])
     (p₂ : 0 < Var[fun x => x; μ₂]) :
     spikeWishartThreshold μ₁ μ₂ α ≤
       ENNReal.ofReal (1 / (Var[fun x => x; μ₁] * Var[fun x => x; μ₂] * √α)) := by
+  by_cases m₁ : ∫ x, x ∂μ₁ = 0
+  swap
+  · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inl ⟨m₁, p₂⟩)).trans_le zero_le
+  by_cases m₂ : ∫ x, x ∂μ₂ = 0
+  swap
+  · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inr ⟨m₂, p₁⟩)).trans_le zero_le
   rw [spikeWishartThreshold_def]
   refine sSup_le (forall_mem_image.2 fun lam ⟨hlam, q₁, q₂, hq, e⟩ => ENNReal.ofReal_le_ofReal ?_)
   have hF : spikeWishartRSFreeEntropy μ₁ μ₂ lam α = 0 := by
@@ -349,18 +356,6 @@ theorem spikeWishartThreshold_le (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ�
   simp only [mul_pow, sq_sqrt hα.le]
   ring
 
-end Centred
-
-/-- **The threshold is finite** if both priors have positive variances. -/
-theorem spikeWishartThreshold_lt_top (h₁ : Integrable (fun x => x ^ 2) μ₁)
-    (h₂ : Integrable (fun x => x ^ 2) μ₂) (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ₁])
-    (p₂ : 0 < Var[fun x => x; μ₂]) : spikeWishartThreshold μ₁ μ₂ α < ∞ := by
-  by_cases m₁ : ∫ x, x ∂μ₁ = 0
-  · by_cases m₂ : ∫ x, x ∂μ₂ = 0
-    · exact (spikeWishartThreshold_le h₁ h₂ m₁ m₂ hα p₁ p₂).trans_lt ENNReal.ofReal_lt_top
-    · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inr ⟨m₂, p₁⟩)).trans_lt ENNReal.zero_lt_top
-  · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inl ⟨m₁, p₂⟩)).trans_lt ENNReal.zero_lt_top
-
 /-- **The threshold for centred Gaussian priors** with variances `v₁, v₂ > 0` is
 `1 / (v₁ v₂ √α)`. -/
 theorem spikeWishartThreshold_gaussianReal {v₁ v₂ : ℝ≥0} (p₁ : 0 < v₁) (p₂ : 0 < v₂) (hα : 0 < α) :
@@ -370,7 +365,7 @@ theorem spikeWishartThreshold_gaussianReal {v₁ v₂ : ℝ≥0} (p₁ : 0 < v�
     (memLp_id_gaussianReal 2).integrable_sq
   refine le_antisymm ?_ (le_of_not_gt fun hlt => ?_)
   · simpa only [variance_fun_id_gaussianReal] using spikeWishartThreshold_le (h v₁) (h v₂)
-      integral_id_gaussianReal integral_id_gaussianReal hα (by simpa using p₁) (by simpa using p₂)
+      hα (by simpa using p₁) (by simpa using p₂)
   obtain ⟨d, hd, hd'⟩ := exists_between hlt
   have hdt := hd'.ne_top
   have hlam : 0 < d.toReal := ENNReal.toReal_pos (zero_le.trans_lt hd).ne' hdt

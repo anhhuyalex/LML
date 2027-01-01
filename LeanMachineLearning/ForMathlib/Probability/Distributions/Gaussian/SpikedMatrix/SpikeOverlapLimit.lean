@@ -7,7 +7,9 @@ module
 
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import Mathlib.Topology.Algebra.Module.Cardinality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -36,6 +38,8 @@ replica-symmetric free entropy has a unique maximizer `m*`, and the second momen
 * `ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner`: the limit of the squared
   overlap where the variational free entropy is differentiable, for a prior with a finite fourth
   moment.
+* `ProbabilityTheory.eventually_lt_quenchedPosterior_sq_overlap_spikeWigner`: a lower bound of the
+  squared overlap at every `lam`, from a maximizer at a smaller signal-to-noise ratio.
 * `ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_spikeWigner`: for all but countably
   many `lam` with `lam v² > 1` the limit is positive, where `v` is the variance of the prior.
 * `ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner_gaussianReal`: for the
@@ -155,6 +159,51 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {K lam m₀ : ℝ} {μ 
   · refine (tendsto_integral_log_spikeWignerZ h4 hK hy.1.le).congr fun N => ?_
     rw [← separableFreeEntropy_pairs_eq, Fintype.card_fin, div_eq_inv_mul]
     simp only [← sqrt_mul hy.1.le, mul_one_div]
+
+/-- **A lower bound of the squared overlap at every signal-to-noise ratio.** Let `m ≥ 0` maximize
+the replica-symmetric free entropy at some `lam' ∈ (0, lam)`. Then for every `c < m²` the second
+moment of the overlap at `lam` is eventually larger than `c`. The supremum need not be
+differentiable at `lam` or at `lam'`. -/
+theorem eventually_lt_quenchedPosterior_sq_overlap_spikeWigner {lam lam' m c : ℝ} {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (h4 : Integrable (fun x => x ^ 4) μ) (hlam' : 0 < lam')
+    (h : lam' < lam) (hm : 0 ≤ m) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam') (Ici 0) m)
+    (hc : c < m ^ 2) :
+    ∀ᶠ N : ℕ in atTop, c < quenchedPosterior (Measure.pi fun _ : Fin (N + 1) => μ)
+      (fun _ => √(lam / (N + 1 : ℕ))) (fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2)
+      (fun p x => ((∑ i, p.1 i * x i) / (N + 1 : ℕ)) ^ 2) := by
+  have h2 := integrable_sq_of_integrable_pow_four h4
+  -- a signal-to-noise ratio between `lam'` and `lam` at which the limit is known
+  obtain ⟨y, hy, hy₁, hy₂⟩ := ((countable_not_differentiableAt_sSup_spikeRSFreeEntropy h2
+    (integral_nonneg (μ := μ) fun x => sq_nonneg x)).dense_compl ℝ).exists_between h
+  have hy0 := hlam'.trans hy₁
+  have hdiff := not_not.1 fun hd => hy ⟨hy0, hd⟩
+  obtain ⟨m', ⟨hm', hmax'⟩, -⟩ := (differentiableAt_sSup_spikeRSFreeEntropy_iff h2 le_rfl hy0).1
+    hdiff
+  have hle := le_of_isMaxOn_spikeRSFreeEntropy_of_lt h2 hlam' hy₁ hm hmax hm'.1
+    ((isMaxOn_Ici_spikeRSFreeEntropy_iff h2 le_rfl hy0).2 ⟨hm', hmax'⟩).2
+  have key := (tendsto_quenchedPosterior_sq_overlap_spikeWigner h4 le_rfl hy0 hdiff hm' hmax').sub
+    (tendsto_sum_integral_sq_diagMean_div_sq h4 fun N _ => √(lam / (N + 1 : ℕ)))
+  rw [sub_zero] at key
+  refine (key.eventually_const_lt (hc.trans_le (pow_le_pow_left₀ hm hle 2))).mono fun N hN =>
+    hN.trans_le (sub_le_iff_le_add.2 ?_)
+  have hmono := mul_le_mul_of_nonneg_left (Finset.sum_le_sum (s := Finset.univ)
+    fun (k : SymPairs (Fin (N + 1))) _ => integral_sq_separableMean_mono
+      (ν := Measure.pi fun _ : Fin (N + 1) => μ)
+      (u := fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2) (fun p => by fun_prop)
+      (a := fun _ => √(y / (N + 1 : ℕ))) (c := fun _ => √(lam / (N + 1 : ℕ)))
+      (fun _ => (abs_of_nonneg (sqrt_nonneg _)).trans_le (by gcongr)) (by fun_prop)
+      (memLp_two_mul_pi h4 k.val.1 k.val.2)) (zero_le_two (α := ℝ))
+  have e₁ := two_mul_sum_integral_sq_pairMean h4 fun _ : SymPairs (Fin (N + 1)) =>
+    √(y / (N + 1 : ℕ))
+  have e₂ := two_mul_sum_integral_sq_pairMean h4 fun _ : SymPairs (Fin (N + 1)) =>
+    √(lam / (N + 1 : ℕ))
+  simp only [separableMean_def] at e₁ e₂
+  rw [e₁, e₂] at hmono
+  have hd := (le_add_of_nonneg_right (Finset.sum_nonneg fun i _ =>
+    integral_nonneg fun p => sq_nonneg _)).trans hmono
+  simp only [quenchedPosterior_def, div_pow, integral_div] at hd ⊢
+  rw [← add_div]
+  exact div_le_div_of_nonneg_right hd (sq_nonneg _)
 
 /-- **A positive limit of the squared overlap above the spectral threshold.** Let the prior have the
 variance `v` and a finite fourth moment. There is a countable set of signal-to-noise ratios such

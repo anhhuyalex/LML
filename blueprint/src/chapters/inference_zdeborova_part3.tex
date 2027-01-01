@@ -1565,22 +1565,20 @@ most the error at $\lambda'$ by Theorem~\ref{thm:inference-zk:separable-mmse}.
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_pos,
         ProbabilityTheory.spikeWishartThreshold_le,
         ProbabilityTheory.spikeWishartThreshold_gaussianReal,
-        ProbabilityTheory.spikeWishartThreshold_eq_zero,
-        ProbabilityTheory.spikeWishartThreshold_lt_top}
+        ProbabilityTheory.spikeWishartThreshold_eq_zero}
   \leanok
   \uses{thm:inference-zk:spike-wishart-threshold, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
 \litsource{No source found for these statements in this form. For unit variances and $\alpha=1$ the bound is $\lambda=1$, the
 threshold of the top singular value given in the introduction of Miolane,
 \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}}
-Let the priors have mean zero and variances $v_1,v_2>0$. Then $\lambda_c(\alpha)\le1/(v_1v_2\sqrt\alpha)$. For the Gaussian priors
+Let the priors have the variances $v_1,v_2>0$. Then $\lambda_c(\alpha)\le1/(v_1v_2\sqrt\alpha)$. For the Gaussian priors
 $N(0,v_1)$ and $N(0,v_2)$ this is an equality.
 
-If one prior has a mean $\ne0$ and the other has a positive variance, then $\lambda_c(\alpha)=0$. So $\lambda_c(\alpha)<\infty$ whenever
-both variances are positive.
+If one prior has a mean $\ne0$ and the other has a positive variance, then $\lambda_c(\alpha)=0$.
 \end{theorem}
 \begin{proof}
   \leanok
-For $0<x<1$ use $q_2=v_2x$ in the lower bound of $\Phi(\alpha)$ for a fixed outer variable, and the lower bounds of $\psi_1,\psi_2$ from
+First let both means be zero. For $0<x<1$ use $q_2=v_2x$ in the lower bound of $\Phi(\alpha)$ for a fixed outer variable, and the lower bounds of $\psi_1,\psi_2$ from
 Theorem~\ref{thm:inference-zk:linear-estimator}. With $k=\lambda v_1v_2$ this gives
 \[
   2\Phi(\alpha)\ge\alpha\bigl(kx-\log(1+kx)\bigr)+\log(1-x)+x .

@@ -35,6 +35,8 @@ needed at the end points of the interval.
 * `ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn`,
   `ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn`: the self-consistent equation at every
   maximizer.
+* `ProbabilityTheory.le_of_isMaxOn_spikeRSFreeEntropy_of_lt`: the maximizers are nondecreasing in
+  the signal-to-noise ratio.
 * `ProbabilityTheory.hasDerivAt_sSup_spikeRSFreeEntropy`,
   `ProbabilityTheory.differentiableAt_sSup_spikeRSFreeEntropy_iff`: the supremum is differentiable
   in `lam` if and only if the maximizer is unique.
@@ -150,6 +152,41 @@ theorem scalarChannelOverlap_eq_self_of_isMaxOn {S : Set ℝ} (hlam : 0 < lam) (
     linarith only [spikeRSFreeEntropy_add_sq_le h2 hlam.le hm, isMaxOn_iff.1 hmax _ hS]
   have h0 := nonpos_of_mul_nonpos_right h (by positivity)
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (h0.antisymm (sq_nonneg _)))
+
+/-- **The maximizers over `[0, ∞)` are the maximizers over `[0, K]`** (for `lam > 0`) if
+`𝔼 X² ≤ K`. -/
+theorem isMaxOn_Ici_spikeRSFreeEntropy_iff (hK : ∫ x, x ^ 2 ∂μ ≤ K) (hlam : 0 < lam) :
+    m ∈ Ici 0 ∧ IsMaxOn (spikeRSFreeEntropy μ lam) (Ici 0) m ↔
+      m ∈ Icc 0 K ∧ IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 K) m := by
+  refine ⟨fun ⟨hm, h⟩ => ⟨?_, h.of_subset Icc_subset_Ici_self⟩, fun ⟨hm, h⟩ =>
+    ⟨hm.1, fun t ht => (spikeRSFreeEntropy_le_sSup h2 hK hlam.le ht).trans
+      (csSup_le ((nonempty_of_mem hm).image _) (forall_mem_image.2 h))⟩⟩
+  rw [← scalarChannelOverlap_eq_self_of_isMaxOn h2 hlam hm (scalarChannelOverlap_nonneg _ _) h]
+  exact scalarChannelOverlap_mem_Icc h2 hK (mul_nonneg hlam.le hm)
+
+/-- A maximizer `m` gives a supporting line with slope `m² / 4` of the replica-symmetric potential
+as a function of the signal-to-noise ratio. -/
+theorem spikeRSFreeEntropy_add_sq_mul_sub_le (hlam : 0 < lam) (hm : 0 ≤ m)
+    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Ici 0) m) {lam' : ℝ} (hlam' : 0 ≤ lam') :
+    spikeRSFreeEntropy μ lam m + m ^ 2 / 4 * (lam' - lam) ≤ spikeRSFreeEntropy μ lam' m := by
+  have h := scalarChannelFreeEntropy_add_mul_sub_le h2 (mul_nonneg hlam.le hm)
+    (mul_nonneg hlam' hm)
+  rw [scalarChannelOverlap_eq_self_of_isMaxOn h2 hlam hm (scalarChannelOverlap_nonneg _ _) hmax]
+    at h
+  simp only [spikeRSFreeEntropy_def]
+  linear_combination h
+
+/-- **The maximizers are nondecreasing in the signal-to-noise ratio.** This holds for all maximizers
+at two different signal-to-noise ratios, also where they are not unique. -/
+theorem le_of_isMaxOn_spikeRSFreeEntropy_of_lt {lam' m' : ℝ} (hlam : 0 < lam) (h : lam < lam')
+    (hm : 0 ≤ m) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Ici 0) m) (hm' : 0 ≤ m')
+    (hmax' : IsMaxOn (spikeRSFreeEntropy μ lam') (Ici 0) m') : m ≤ m' := by
+  have e := (spikeRSFreeEntropy_add_sq_mul_sub_le h2 hlam hm hmax (hlam.trans h).le).trans
+    (hmax' hm)
+  have e' := (spikeRSFreeEntropy_add_sq_mul_sub_le h2 (hlam.trans h) hm' hmax' hlam.le).trans
+    (hmax hm')
+  refine (sq_le_sq₀ hm hm').1 (le_of_mul_le_mul_left ?_ (sub_pos.2 h))
+  linear_combination 4 * e + 4 * e'
 
 /-- **The self-consistent equation (8.2) at every maximizer** (for `lam > 0`): in the situation of
 `scalarChannelOverlap_eq_self_of_isMaxOn`, `m = 𝔼[X²] - MMSE(lam m)`. -/

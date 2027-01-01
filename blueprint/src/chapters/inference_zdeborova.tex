@@ -8242,6 +8242,51 @@ Take for $S$ the set where $\Psi$ is not differentiable. For $\lambda v^2>1$ eve
 Theorem~\ref{thm:inference-zk:linear-estimator}.
 \end{proof}
 
+\begin{theorem}[The threshold of the spiked Wigner model]\label{thm:inference-zk:spike-wigner-threshold}
+  \lean{ProbabilityTheory.spikeWignerThreshold,
+        ProbabilityTheory.le_of_isMaxOn_spikeRSFreeEntropy_of_lt,
+        ProbabilityTheory.isMaxOn_Ici_spikeRSFreeEntropy_iff,
+        ProbabilityTheory.sq_integral_le_of_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.eq_sq_integral_of_isMaxOn_of_lt_spikeWignerThreshold,
+        ProbabilityTheory.sq_integral_lt_of_isMaxOn_of_spikeWignerThreshold_lt,
+        ProbabilityTheory.eventually_lt_quenchedPosterior_sq_overlap_spikeWigner,
+        ProbabilityTheory.tendsto_sq_overlap_of_lt_spikeWignerThreshold,
+        ProbabilityTheory.exists_lt_eventually_sq_overlap_of_spikeWignerThreshold_lt,
+        ProbabilityTheory.spikeWignerThreshold_le,
+        ProbabilityTheory.spikeWignerThreshold_eq_zero,
+        ProbabilityTheory.ofReal_le_spikeWignerThreshold,
+        ProbabilityTheory.spikeWignerThreshold_gaussianReal,
+        ProbabilityTheory.spikeWignerThreshold_rademacherMeasure}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
+\litsource{No source was checked for this form. The same statements for the spiked Wishart model are
+Theorems~\ref{thm:inference-zk:spike-wishart-threshold} and~\ref{thm:inference-zk:spike-wishart-threshold-centred}}
+Let the prior have a finite second moment. Let $\lambda_c$ be the supremum of the $\lambda>0$ for which $(\mathbb Ex)^2$ maximizes
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $m\ge0$. Below $\lambda_c$ this is the only maximizer, and above $\lambda_c$ every
+maximizer is larger.
+
+Let the prior also have a finite fourth moment. For every $\lambda<\lambda_c$ the numbers
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ tend to $(\mathbb Ex)^4$. For every $\lambda>\lambda_c$ there is $c>(\mathbb Ex)^4$ such
+that they are larger than $c$ for all large $N$.
+
+Let the prior have the variance $v>0$. Then $\lambda_c\le1/v^2$, and $\lambda_c=0$ if $\mathbb Ex\ne0$. For $N(0,v)$ and for the uniform
+law on $\{-1,1\}$, $\lambda_c=1/v^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
+A maximizer $m$ at $\lambda$ gives a supporting line with slope $m^2/4$ of the potential as a function of $\lambda$. Two such lines show that the
+maximizers are nondecreasing in $\lambda$. Every maximizer is an overlap of the scalar channel, so it is at least $(\mathbb Ex)^2$. This gives the
+statements about the maximizers, and the limit below $\lambda_c$ follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit}.
+
+Above $\lambda_c$ choose $\lambda'\in(\lambda_c,\lambda)$ at which the limit of the squared overlap is known. It is the square of a maximizer, so it
+is larger than $(\mathbb Ex)^4$. Up to the diagonal terms, which are of order $1/N$, the squared overlap is a sum of the numbers
+$\mathbb E\langle x_ix_j\rangle^2$, and these are nondecreasing in $\lambda$.
+
+The bound $1/v^2$ and the case $\mathbb Ex\ne0$ follow from Theorem~\ref{thm:inference-zk:linear-estimator}. For the two priors, zero is the only
+fixed point of $m\mapsto q(\lambda m)$ at $\lambda=1/v^2$.
+\end{proof}
+
 \begin{remark}[The exceptional signal-to-noise ratios]\label{rem:inference-zk:spike-overlap-exceptional}
   \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-overlap-positive}
 \emph{Extra hypothesis.} The notes state (9.13) for every $\lambda$. Theorem~\ref{thm:inference-zk:spike-overlap-limit} assumes that
