@@ -386,6 +386,26 @@ theorem exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ
       one_mul]
     simp only [hU, hV, hP, Matrix.smul_of]
 
+/-- The Gram matrix of a Gaussian product with positive limiting aspect ratios is bounded with
+probability tending to one. -/
+theorem exists_tendsto_measure_norm_gram_matrixProduct {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
+    ∃ s : ℝ, Tendsto (fun k => (Γ[n k, L])
+      {X | ‖(matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X‖ ≤ s}ᶜ) atTop (𝓝 0) := by
+  obtain ⟨C, hC, h⟩ := exists_tendsto_measureReal_opNorm_matrixProduct n L hc hn0 hratio
+  have h' := (ENNReal.tendsto_ofReal h).congr fun _ => ofReal_measureReal
+  rw [ENNReal.ofReal_zero] at h'
+  refine ⟨C ^ 2, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h'
+    (fun _ => zero_le) fun k => measure_mono fun X hX => ?_⟩
+  by_contra hcon
+  refine hX ?_
+  have e := l2_opNorm_conjTranspose_mul_self (matrixProduct (n k) L X)
+  rw [conjTranspose_eq_transpose_of_trivial] at e
+  change ‖(matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X‖ ≤ C ^ 2
+  rw [e, ← sq]
+  exact pow_le_pow_left₀ (norm_nonneg _) (not_lt.1 hcon) 2
+
 /-- `(B zᵢ)` with `B = Yᵀ` are the rows of the next layer times `Y = P H`. -/
 private lemma transpose_mul_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ)
     (X : ∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ)

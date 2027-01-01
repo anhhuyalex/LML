@@ -1686,3 +1686,18 @@ Teacher second moment `C ⪰ 0`, bounded. The ridge error is `λ² tr(P C Pᵀ) 
 * Then let `η ↓ 0` with Lipschitz bounds.
 * Missing for Gaussian products: the limit of `tr(C (K + ν)⁻²) / n` for a deterministic `C`.
   It is not in the library when `L ≥ 1`.
+
+## Fixed teacher on unstructured data (done)
+
+`tendsto_lintegral_ridge_bias_fixedInputTeacher` (`DoubleDescent/FixedTeacherRidge.lean`) gives the
+curve of Corollary 12.3.2 for every deterministic teacher, as the thesis states it. The tool is
+model independent: `tendsto_measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant`, any
+index types and filter. So the "general teacher" route above (two-resolvent equivalent) is only
+needed for structured data, where rotational invariance fails.
+
+Deduplicated: the Gram bound is now public, `exists_tendsto_measure_norm_gram_matrixProduct` in
+`GaussianProduct.lean` (to-do 4 of the input-teacher pass).
+
+To do: the same invariance argument for the variance and for a random teacher with bounded second
+moment; the norm bound of `StructuredFeatureRidge.lean` is the case `H` of the Gram bound and could
+use it.

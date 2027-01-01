@@ -21,17 +21,21 @@ forms.
 
 ## Main results
 
-* `ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi`: a contraction at a Gaussian direction.
+* `ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi`: a contraction at a Gaussian
+  direction.
 * `ProbabilityTheory.measureReal_le_abs_quadForm_sub_trace`: Chebyshev for a Gaussian quadratic
   form.
 * `ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant`: an
   orthogonally invariant random contraction at a fixed vector.
+* `ProbabilityTheory.tendsto_measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant`: the
+  limit for random matrices which are bounded with high probability.
 -/
 
 public section
 
 open MeasureTheory Matrix
-open scoped ENNReal
+open Filter
+open scoped ENNReal Topology
 open scoped Matrix.Norms.L2Operator
 
 namespace ProbabilityTheory
@@ -267,5 +271,108 @@ theorem measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant [Nonempty �
   · exact measurableSet_le (measurable_measure_prodMk_left hjoint) measurable_const
   · exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hb).2
       (measure_le_abs_quadForm_div_sub_trace_pi (hA ω) hε)
+
+/-- Truncating at norm `s` and rescaling keeps the law invariant under orthogonal conjugation. -/
+private lemma map_conj_truncate {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {A : Ω → ι → ι → ℝ} (hAm : Measurable A) {s : ℝ}
+    (hφ : Measurable fun M : ι → ι → ℝ => if ‖Matrix.of M‖ ≤ s then s⁻¹ • M else 0)
+    (hinv : ∀ Q : Matrix ι ι ℝ, Qᵀ * Q = 1 →
+      μ.map (fun ω i j => (Q * Matrix.of (A ω) * Qᵀ) i j) = μ.map A)
+    (Q : Matrix ι ι ℝ) (hQ : Qᵀ * Q = 1) :
+    μ.map (fun ω i j => (Q * Matrix.of
+        (if ‖Matrix.of (A ω)‖ ≤ s then s⁻¹ • A ω else 0) * Qᵀ) i j) =
+      μ.map (fun ω => if ‖Matrix.of (A ω)‖ ≤ s then s⁻¹ • A ω else 0) := by
+  set φ := fun M : ι → ι → ℝ => if ‖Matrix.of M‖ ≤ s then s⁻¹ • M else 0 with hφdef
+  set ψ := fun (M : ι → ι → ℝ) i j => (Q * Matrix.of M * Qᵀ) i j with hψdef
+  have hQu : Q ∈ unitary (Matrix ι ι ℝ) := by
+    refine Unitary.mem_iff.2 ?_
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+    exact ⟨hQ, mul_eq_one_comm.1 hQ⟩
+  have hnorm (M : ι → ι → ℝ) : ‖Matrix.of (ψ M)‖ = ‖Matrix.of M‖ := by
+    change ‖Q * Matrix.of M * Qᵀ‖ = _
+    have hQt : Qᵀ ∈ unitary (Matrix ι ι ℝ) := by
+      simpa [star_eq_conjTranspose] using Unitary.star_mem hQu
+    rw [CStarRing.norm_mul_mem_unitary _ hQt, CStarRing.norm_mem_unitary_mul _ hQu]
+  have hcomm (M : ι → ι → ℝ) : ψ (φ M) = φ (ψ M) := by
+    simp only [hφdef, hnorm]
+    split_ifs with h
+    · funext i j
+      change (Q * (s⁻¹ • Matrix.of M) * Qᵀ) i j = s⁻¹ * (Q * Matrix.of M * Qᵀ) i j
+      rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul]
+    · funext i j
+      change (Q * (0 : Matrix ι ι ℝ) * Qᵀ) i j = 0
+      rw [Matrix.mul_zero, Matrix.zero_mul, Matrix.zero_apply]
+  have hψ : Measurable ψ := by
+    refine measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun j => ?_
+    simp only [hψdef, Matrix.mul_apply, Matrix.of_apply]
+    fun_prop
+  change μ.map (fun ω => ψ (φ (A ω))) = μ.map (φ ∘ A)
+  simp only [hcomm]
+  rw [← Measure.map_map hφ hAm, ← hinv Q hQ]
+  exact (Measure.map_map hφ (hψ.comp hAm)).symm
+
+/-- **An orthogonally invariant random matrix looks the same in every direction.** For random
+matrices of growing dimension whose laws are invariant under orthogonal conjugation and whose norms
+are bounded with probability tending to one, the quadratic form `xᵀ A x / |x|²` at any
+deterministic `x ≠ 0` is close to the normalised trace of `A`. -/
+theorem tendsto_measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant {T : Type*}
+    {l : Filter T} {ι : T → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {Ω : T → Type*}
+    [∀ k, MeasurableSpace (Ω k)] {μ : ∀ k, Measure (Ω k)} [∀ k, IsProbabilityMeasure (μ k)]
+    {A : ∀ k, Ω k → ι k → ι k → ℝ} (hAm : ∀ k, Measurable (A k))
+    (hinv : ∀ k (Q : Matrix (ι k) (ι k) ℝ), Qᵀ * Q = 1 →
+      (μ k).map (fun ω i j => (Q * Matrix.of (A k ω) * Qᵀ) i j) = (μ k).map (A k))
+    {s : ℝ} (hA : Tendsto (fun k => μ k {ω | s < ‖Matrix.of (A k ω)‖}) l (𝓝 0))
+    (hι : Tendsto (fun k => Fintype.card (ι k)) l atTop)
+    {x : ∀ k, ι k → ℝ} (hx : ∀ᶠ k in l, x k ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => μ k {ω | ε ≤ |x k ⬝ᵥ (Matrix.of (A k ω) *ᵥ x k) / (x k ⬝ᵥ x k) -
+      (Matrix.of (A k ω)).trace / Fintype.card (ι k)|}) l (𝓝 0) := by
+  set r := max s 1 with hr
+  have hr0 : 0 < r := one_pos.trans_le (le_max_right _ _)
+  have hφ (k : T) : Measurable fun M : ι k → ι k → ℝ =>
+      if ‖Matrix.of M‖ ≤ r then r⁻¹ • M else 0 := by
+    have hc : Continuous fun M : ι k → ι k → ℝ => Matrix.of M :=
+      continuous_matrix fun i j => (continuous_apply j).comp (continuous_apply i)
+    have hn : Measurable fun M : ι k → ι k → ℝ => ‖Matrix.of M‖ := by exact hc.norm.measurable
+    have hsmul : Measurable fun M : ι k → ι k → ℝ => r⁻¹ • M :=
+      (continuous_const_smul r⁻¹).measurable
+    exact Measurable.ite (measurableSet_le hn measurable_const) hsmul measurable_const
+  set B := fun k ω => if ‖Matrix.of (A k ω)‖ ≤ r then r⁻¹ • A k ω else 0 with hB
+  have hbound : Tendsto (fun k => ENNReal.ofReal
+      ((8 / (ε / r) ^ 2 + 8) / Fintype.card (ι k))) l (𝓝 0) := by
+    have h : Tendsto (fun k => (8 / (ε / r) ^ 2 + 8) / (Fintype.card (ι k) : ℝ)) l (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp hι)
+    simpa using ENNReal.tendsto_ofReal h
+  have hsum := hA.add hbound
+  rw [add_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
+    (.of_forall fun _ => zero_le) ?_
+  filter_upwards [hx, hι.eventually_gt_atTop 0] with k hk hcard
+  have : Nonempty (ι k) := Fintype.card_pos_iff.1 hcard
+  have hnorm (ω) : ‖Matrix.of (B k ω)‖ ≤ 1 := by
+    simp only [hB]
+    split_ifs with h
+    · change ‖r⁻¹ • Matrix.of (A k ω)‖ ≤ 1
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr0.le), inv_mul_le_iff₀ hr0, mul_one]
+      exact h
+    · change ‖(0 : Matrix (ι k) (ι k) ℝ)‖ ≤ 1
+      simp
+  have h := measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant (μ := μ k) (A := B k)
+    ((hφ k).comp (hAm k)) hnorm (map_conj_truncate (hAm k) (hφ k) (hinv k)) hk (div_pos hε hr0)
+  refine (measure_mono fun ω hω => ?_).trans ((measure_union_le {ω | s < ‖Matrix.of (A k ω)‖}
+    {ω | ε / r ≤ |x k ⬝ᵥ (Matrix.of (B k ω) *ᵥ x k) / (x k ⬝ᵥ x k) -
+      (Matrix.of (B k ω)).trace / Fintype.card (ι k)|}).trans (add_le_add le_rfl ?_))
+  · by_cases hs : s < ‖Matrix.of (A k ω)‖
+    · exact Or.inl hs
+    have hBω : Matrix.of (B k ω) = r⁻¹ • Matrix.of (A k ω) := by
+      change Matrix.of (ite (‖Matrix.of (A k ω)‖ ≤ r) (r⁻¹ • A k ω) 0) = _
+      rw [ite_eq_left ((not_lt.1 hs).trans (le_max_left _ _))]
+      rfl
+    refine Or.inr ?_
+    rw [Set.mem_ofPred_eq, hBω, smul_mulVec, dotProduct_smul, trace_smul, smul_eq_mul,
+      smul_eq_mul, mul_div_assoc, mul_div_assoc, ← mul_sub, abs_mul,
+      abs_of_pos (inv_pos.2 hr0), div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left hω (inv_nonneg.2 hr0.le)
+  · rw [← ofReal_measureReal]
+    exact ENNReal.ofReal_le_ofReal h
 
 end ProbabilityTheory

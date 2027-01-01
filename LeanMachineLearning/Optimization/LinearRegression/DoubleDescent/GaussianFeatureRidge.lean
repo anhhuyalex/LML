@@ -126,24 +126,6 @@ private lemma tendsto_top_width_div_sq {n : ℕ → ℕ → ℕ} {L : ℕ} {c : 
   rw [mul_zero] at h
   exact h.congr fun k => by simp only [Function.comp_apply]; ring
 
-/-- The Gram matrix of a Gaussian product is bounded with probability tending to one. -/
-private lemma exists_tendsto_measure_norm_gram {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
-    (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
-    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
-    ∃ s : ℝ, Tendsto (fun k => (Γ[n k, L]) {X | ‖𝐊[n k, L, X]‖ ≤ s}ᶜ) atTop (𝓝 0) := by
-  obtain ⟨C, hC, h⟩ := exists_tendsto_measureReal_opNorm_matrixProduct n L hc hn0 hratio
-  have h' := (ENNReal.tendsto_ofReal h).congr fun _ => ofReal_measureReal
-  rw [ENNReal.ofReal_zero] at h'
-  refine ⟨C ^ 2, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h'
-    (fun _ => zero_le) fun k => measure_mono fun X hX => ?_⟩
-  by_contra hcon
-  refine hX ?_
-  have e := l2_opNorm_conjTranspose_mul_self (matrixProduct (n k) L X)
-  rw [conjTranspose_eq_transpose_of_trivial] at e
-  change ‖𝐊[n k, L, X]‖ ≤ C ^ 2
-  rw [e, ← sq]
-  exact pow_le_pow_left₀ (norm_nonneg _) (not_lt.1 hcon) 2
-
 /-- The limit of the second trace is smaller than that of the first. -/
 private lemma mul_secondTraceLimit_lt_one {L : ℕ} {c : ℕ → ℝ} {α m : ℝ} (hc : ∀ ℓ < L, 0 < c ℓ)
     (hα : 0 < α) (hm : 0 < m) (hm1 : m < 1) (hcm : ∀ ℓ < L, c ℓ * m < 1) (hαm : α * m < 1) :
@@ -168,7 +150,7 @@ private lemma tendsto_lintegral_ridge_variance_gaussianFeatures_of_pos {n : ℕ 
       α * σ[c, L, m] / (1 - α * σ[c, L, m])|} ∂Γ[n k, L]) atTop (𝓝 0) := by
   have (k : ℕ) : Nonempty (Fin (n k 0)) := Fin.pos_iff_nonempty.1 (hN k)
   have (k : ℕ) : Nonempty (Fin (p k)) := Fin.pos_iff_nonempty.1 (hp k)
-  obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_gram hc hn0 hratio
+  obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_gram_matrixProduct hc hn0 hratio
   have hpsd (k : ℕ) (X) : (𝐊[n k, L, X]).PosSemidef := by
     simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
   have hcond := tendsto_lintegral_ridge_variance_randomFeatures (μ := fun k => Γ[n k, L])
@@ -244,7 +226,7 @@ private lemma tendsto_lintegral_ridge_bias_gaussianFeatures_of_pos {n : ℕ → 
       ν * (m - σ[c, L, m]) / (1 - α * σ[c, L, m])|} ∂Γ[n k, L]) atTop (𝓝 0) := by
   have (k : ℕ) : Nonempty (Fin (n k 0)) := Fin.pos_iff_nonempty.1 (hN k)
   have (k : ℕ) : Nonempty (Fin (p k)) := Fin.pos_iff_nonempty.1 (hp k)
-  obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_gram hc hn0 hratio
+  obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_gram_matrixProduct hc hn0 hratio
   have hpsd (k : ℕ) (X) : (𝐊[n k, L, X]).PosSemidef := by
     simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
   have hcond := tendsto_lintegral_ridge_bias_randomFeatures (μ := fun k => Γ[n k, L])

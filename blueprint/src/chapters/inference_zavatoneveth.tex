@@ -1976,6 +1976,30 @@ with $m,\sigma$ as in Theorem~\ref{thm:zv:gaussianFeatureRidge}.
 Apply Theorem~\ref{thm:zv:latentTeacher} with $G=Y^\top Y$ and the limits of the two traces of $G$.
 \end{proof}
 
+\begin{theorem}[Learning curve for a fixed teacher on the inputs]
+\label{thm:zv:fixedTeacherRidge}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_fixedInputTeacher,
+  ProbabilityTheory.tendsto_measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant,
+  ProbabilityTheory.exists_tendsto_measure_norm_gram_matrixProduct}
+\leanok
+\uses{thm:zv:inputTeacherRidge}
+\litsource{Zavatone-Veth thesis, Proposition 12.3.1 and Corollary 12.3.2, equation (12.25), for
+unstructured data and features, derived there with replicas. The proof by rotational invariance is
+not taken from a source.}
+In the setting of Theorem~\ref{thm:zv:inputTeacherRidge} let $w\ne0$ be deterministic and let
+$B w=M^\top v-w$ be the error of ridge regression with the noiseless teacher $y=g\cdot w$. Then
+$|Bw|^2/|w|^2\to\dfrac{1-2m+\sigma}{1-\alpha\sigma}$ in probability.
+\end{theorem}
+\begin{proof}
+\leanok
+The joint law of the layers and the samples is invariant under rotations of the input space, which
+conjugate $B^\top B$. So the law of $B^\top B$ is orthogonally invariant; it is bounded with
+probability tending to one. An orthogonally invariant bounded random matrix $A$ satisfies
+$w^\top Aw/|w|^2-\operatorname{tr}A/n\to0$: move $w$ to a Gaussian direction by a reflection and use
+the variance of Gaussian quadratic forms. Apply Theorem~\ref{thm:zv:inputTeacherRidge} to
+$\operatorname{tr}(B^\top B)/n$.
+\end{proof}
+
 \begin{theorem}[Ridgeless limit of the learning curve on deep linear Gaussian features]
 \label{thm:zv:gaussianFeatureRidgeless}
 \lean{LinearRegression.DoubleDescent.exists_ridgeRoot_gaussianFeatures,
