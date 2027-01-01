@@ -51,7 +51,7 @@ theorem norm_half_smul_add_le {ε d : ℝ}
     exact this hv hu (by rwa [norm_sub_rev]) hb ha (le_of_not_ge hab)
   have hc0 : 0 ≤ b / a := div_nonneg hb.1.le ha.1.le
   have hc1 : b / a ≤ 1 := (div_le_one ha.1).2 hab
-  have h1 : ‖(b / a) • v‖ = b / a := by rw [norm_smul, hv, mul_one, norm_eq_abs, abs_of_nonneg hc0]
+  have h1 : ‖(b / a) • v‖ = b / a := by rw [norm_smul, hv, mul_one, norm_of_nonneg hc0]
   have h2 : ε / 2 ≤ ‖u - (b / a) • v‖ := by
     have h3 : ‖u - v‖ ≤ ‖u - (b / a) • v‖ + ‖(b / a) • v - v‖ :=
       norm_sub_le_norm_sub_add_norm_sub ..
