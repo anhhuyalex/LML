@@ -578,7 +578,8 @@ theorem integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq (hC : C.Coun
         ⨆ A : C, |(∑ i, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val| := by
     rw [Real.mul_iSup_of_nonneg hn0.le]
     refine iSup_congr fun A => ?_
-    rw [← abs_of_pos hn0, ← abs_mul, abs_of_pos hn0, mul_sub, mul_div_cancel₀ _ hn0.ne']
+    rw [← abs_of_pos hn0, ← abs_mul, abs_of_pos hn0]
+    rw [mul_sub, mul_div_cancel₀ _ hn0.ne']
     simp
   simp only [hsum, integral_const_mul]
   set Q := 60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹) with hQ

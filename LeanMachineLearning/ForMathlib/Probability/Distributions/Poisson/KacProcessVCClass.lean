@@ -164,8 +164,8 @@ theorem variance_iSup_sum_range_indicator_sub_le_of_vcDimSet_le (μ : Measure X)
       have h1 := integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq (ι := Fin k) μ hC hne
         hm hvc hσ h
       rwa [Fintype.card_fin] at h1
-  rw [integral_add (hNs.const_mul _) (integrable_const _), integral_const_mul, integral_const,
-    probReal_univ, one_smul] at hmean
+  rw [integral_add (hNs.const_mul _) (integrable_const _), integral_const_mul] at hmean
+  simp only [integral_const, probReal_univ, one_smul] at hmean
   have h1 := mul_le_mul_of_nonneg_left hsqrt (by positivity : 0 ≤ 36 * σ * √Q)
   linarith
 
@@ -248,7 +248,7 @@ private theorem lt_variance_iSup_sum_range_indicator_sub {m : ℕ} (hm : 8 ≤ m
     (fun _ _ ↦ measureReal_le_one) 1
   have hp0 : P.real {p | p.1 = 0} = exp (-1) := by
     have h : {p : ℕ × (ℕ → Fin m) | p.1 = 0} = {0} ×ˢ Set.univ := by ext; simp
-    rw [h, measureReal_def, Measure.prod_prod, measure_univ, mul_one, ← measureReal_def]
+    rw [h, measureReal_prod_prod]
     simp [poissonMeasure_real_singleton_zero]
   have hzero : exp (-1) ≤ P.real {p | ⨆ A : {s : Set (Fin m) | s.encard ≤ (1 : ℕ)},
       ∑ j ∈ range p.1, (A.val.indicator 1 (p.2 j) - μ.real A.val) = 0} :=
