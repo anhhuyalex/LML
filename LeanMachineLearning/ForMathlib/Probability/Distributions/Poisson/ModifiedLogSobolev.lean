@@ -168,9 +168,8 @@ theorem integrable_and_entropy_poissonMeasure_le_integral_mul (hf0 : ∀ n, 0 < 
   have h2 : f n * (f (n + 1) / f n) = f (n + 1) := mul_div_cancel₀ _ (hf0 n).ne'
   linarith
 
-/-- **The Poisson logarithmic Sobolev inequality** (Boucheron, Lugosi and Massart, Theorem 6.17,
-second inequality): `Ent f(X) ≤ r 𝔼 [(D f(X))² / f(X)]` with `D f n = f (n + 1) - f n`. -/
-theorem integrable_and_entropy_poissonMeasure_le_integral_sq_div (hf0 : ∀ n, 0 < f n)
+/-- The second Poisson logarithmic Sobolev inequality for a positive function. -/
+private theorem integrable_and_entropy_poissonMeasure_le_integral_sq_div_of_pos (hf0 : ∀ n, 0 < f n)
     (hi : Integrable (fun n ↦ (f (n + 1) - f n) ^ 2 / f n) (poissonMeasure r)) :
     Integrable f (poissonMeasure r) ∧ Integrable (fun n ↦ f n * log (f n)) (poissonMeasure r) ∧
       (poissonMeasure r).entropy f ≤
@@ -184,5 +183,35 @@ theorem integrable_and_entropy_poissonMeasure_le_integral_sq_div (hf0 : ∀ n, 0
     have := (hf0 n).ne'
     field_simp
   linarith
+
+/-- **The Poisson logarithmic Sobolev inequality** (Boucheron, Lugosi and Massart, Theorem 6.17,
+second inequality): `Ent f(X) ≤ r 𝔼 [(D f(X))² / f(X)]` with `D f n = f (n + 1) - f n`. The function
+may be `0`, as long as it stays `0` after that. Without this condition the quotient `x / 0 = 0`
+would hide the increment of `f` from `0` to a positive value. -/
+theorem integrable_and_entropy_poissonMeasure_le_integral_sq_div (hf0 : ∀ n, 0 ≤ f n)
+    (hf : ∀ n, f n = 0 → f (n + 1) = 0)
+    (hi : Integrable (fun n ↦ (f (n + 1) - f n) ^ 2 / f n) (poissonMeasure r)) :
+    Integrable f (poissonMeasure r) ∧ Integrable (fun n ↦ f n * log (f n)) (poissonMeasure r) ∧
+      (poissonMeasure r).entropy f ≤
+        r * ∫ n, (f (n + 1) - f n) ^ 2 / f n ∂poissonMeasure r := by
+  have hε (k : ℕ) : (0 : ℝ) < 1 / (k + 1) := by positivity
+  have hle (k n : ℕ) : (f (n + 1) + 1 / (k + 1) - (f n + 1 / (k + 1))) ^ 2 / (f n + 1 / (k + 1)) ≤
+      (f (n + 1) - f n) ^ 2 / f n := by
+    rw [add_sub_add_right_eq_sub]
+    rcases (hf0 n).eq_or_lt with h | h
+    · simp [hf n h.symm, ← h]
+    · exact div_le_div_of_nonneg_left (sq_nonneg _) h (le_add_of_nonneg_right (hε k).le)
+  have hi' (k : ℕ) := hi.mono' (g := fun n ↦ (f (n + 1) - f n) ^ 2 / f n) (f := fun n ↦
+    (f (n + 1) + 1 / (k + 1) - (f n + 1 / (k + 1))) ^ 2 / (f n + 1 / (k + 1))) .of_discrete
+    (ae_of_all _ fun n ↦ by
+      rw [norm_of_nonneg (div_nonneg (sq_nonneg _) (add_nonneg (hf0 n) (hε k).le))]
+      exact hle k n)
+  have key (k : ℕ) := integrable_and_entropy_poissonMeasure_le_integral_sq_div_of_pos
+    (f := fun n ↦ f n + 1 / (k + 1)) (fun n ↦ add_pos_of_nonneg_of_pos (hf0 n) (hε k)) (hi' k)
+  refine Measure.integrable_and_entropy_le_of_tendsto
+    (fun k ↦ ae_of_all _ fun n ↦ add_nonneg (hf0 n) (hε k).le) (fun k ↦ (key k).1)
+    (fun k ↦ (key k).2.1) (ae_of_all _ fun n ↦ ?_) fun k ↦ (key k).2.2.trans ?_
+  · simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_add (f n)
+  · exact mul_le_mul_of_nonneg_left (integral_mono (hi' k) hi (hle k)) r.coe_nonneg
 
 end ProbabilityTheory

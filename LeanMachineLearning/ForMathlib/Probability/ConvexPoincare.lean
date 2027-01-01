@@ -37,7 +37,7 @@ condition bounds it from above. Joint convexity is not needed.
 * `ProbabilityTheory.memLp_and_variance_pi_le_sum_integral_of_convexOn_update`: the convex Poincaré
   inequality `Var f ≤ ∑ i, (D i)² E ‖∂ᵢ f‖²`.
 * `ProbabilityTheory.entropy_exp_pi_le_of_convexOn_update`: the modified logarithmic Sobolev
-  inequality `Ent(exp (s f)) ≤ s² E[(∑ i, (D i ‖∂ᵢ f‖)²) exp (s f)]`.
+  inequality `Ent(exp (s f)) ≤ s² / 2 E[(∑ i, (D i ‖∂ᵢ f‖)²) exp (s f)]`.
 
 The exponential moments with the same constant `(D L)²` are in the files
 `Concentration/SeparatelyConvex.lean` (upper tail) and, for jointly convex functions of real
@@ -247,7 +247,7 @@ theorem ProbabilityTheory.memLp_and_variance_pi_le_sum_integral_of_convexOn_upda
 
 /-- **The modified logarithmic Sobolev inequality for convex functions.** In the setting of
 `ProbabilityTheory.memLp_and_variance_pi_le_sum_integral_of_convexOn_update`,
-`Ent(exp (s f)) ≤ s² E[(∑ i, (D i ‖∂ᵢ f‖)²) exp (s f)]` for `s ≥ 0`. -/
+`Ent(exp (s f)) ≤ s² / 2 E[(∑ i, (D i ‖∂ᵢ f‖)²) exp (s f)]` for `s ≥ 0`. -/
 theorem ProbabilityTheory.entropy_exp_pi_le_of_convexOn_update
     (hf : ∀ᵐ x ∂Measure.pi P, ∀ i, ConvexOn ℝ (K i) fun t ↦ f (update x i t))
     (hfm : Measurable f) (hP : ∀ i, ∀ᵐ t ∂P i, t ∈ K i) {D : ι → ℝ}
@@ -258,7 +258,7 @@ theorem ProbabilityTheory.entropy_exp_pi_le_of_convexOn_update
     (hfe' : Integrable (fun x ↦ (∑ i, (D i * ‖f' i x‖) ^ 2) * Real.exp (s * f x))
       (Measure.pi P)) :
     (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
-      s ^ 2 * ∫ x, (∑ i, (D i * ‖f' i x‖) ^ 2) * Real.exp (s * f x) ∂Measure.pi P := by
+      s ^ 2 / 2 * ∫ x, (∑ i, (D i * ‖f' i x‖) ^ 2) * Real.exp (s * f x) ∂Measure.pi P := by
   have hbox : ∀ᵐ x ∂Measure.pi P, ∀ i, x i ∈ K i := Measure.ae_pi_of_ae hP
   refine entropy_exp_pi_le_of_sum_sq_max_le hfm hs hfe hfe' ?_
   filter_upwards [hbox, hf, hf'] with x hx hxc hx'

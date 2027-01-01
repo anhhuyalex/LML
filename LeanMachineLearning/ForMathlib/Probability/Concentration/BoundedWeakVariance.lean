@@ -22,7 +22,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 Let `x i` be independent centered random vectors of a normed space, and let `∑ i, g (x i) ^ 2 ≤ s`
 almost surely, for all linear functionals `g` of norm at most `1` at the same time. Then the norm of
 `∑ i, x i` has variance at most `2 s`, and it exceeds its mean by `t` with probability at most
-`exp (-t² / (8 s))`. No dimension enters, and the vectors do not need a symmetric law.
+`exp (-t² / (4 s))`. No dimension enters, and the vectors do not need a symmetric law.
 
 The proof resamples one vector at a time. Let `g` be a functional of norm `1` with
 `g (∑ i, x i) = ‖∑ i, x i‖`. If `x i` is replaced by an independent copy `y`, then the norm drops by
@@ -147,13 +147,13 @@ omit [DecidableEq ι] in
 /-- **The upper tail of the norm of a sum of independent vectors** (Boucheron, Lugosi and Massart,
 Exercise 13.31, there for symmetric matrices). For independent centered vectors with
 `∑ i, g (x i) ^ 2 ≤ s` almost surely for all functionals `g` of norm at most `1`,
-`P (‖∑ i, x i‖ ≥ 𝔼 ‖∑ i, x i‖ + t) ≤ exp (-t² / (8 s))`. -/
+`P (‖∑ i, x i‖ ≥ 𝔼 ‖∑ i, x i‖ + t) ≤ exp (-t² / (4 s))`. -/
 theorem measureReal_integral_add_le_norm_sum_pi_le
     (h0 : ∀ i, ∀ g : StrongDual ℝ E, ∫ y, g y ∂μ i = 0)
     (hs : ∀ᵐ x ∂Measure.pi μ, ∀ g : StrongDual ℝ E, ‖g‖ ≤ 1 → ∑ i, g (x i) ^ 2 ≤ s) {t : ℝ}
     (ht : 0 ≤ t) :
     (Measure.pi μ).real {x | ∫ y, ‖∑ i, y i‖ ∂Measure.pi μ + t ≤ ‖∑ i, x i‖} ≤
-      Real.exp (-(t ^ 2 / (8 * s))) := by
+      Real.exp (-(t ^ 2 / (4 * s))) := by
   classical
   obtain ⟨x, hx⟩ := hs.exists
   have hs0 : 0 ≤ s := by simpa using hx 0 (by simp)
@@ -162,7 +162,7 @@ theorem measureReal_integral_add_le_norm_sum_pi_le
     (integrable_const _) (.of_forall fun _ => by positivity) (hs.mono fun x hx => by
       simpa only [neg_sub_neg] using
         sum_lintegral_sq_max_norm_sub_le h0 (fun g hg => hs.mono fun x hx => hx g hg) hx) ht
-  have h8 : 4 * (2 * s) = 8 * s := by ring
+  have h8 : 2 * (2 * s) = 4 * s := by ring
   simp only [integral_neg, integral_const, probReal_univ, one_smul, h8] at h
   refine (measureReal_mono fun x hx => ?_).trans h
   rw [Set.mem_ofPred_eq] at hx ⊢
@@ -204,12 +204,12 @@ omit [DecidableEq ι] in
 /-- **The upper tail of the norm of a sum of independent elements of a C⋆-algebra** (Boucheron,
 Lugosi and Massart, Exercise 13.31). If the `x i` are independent and centered and
 `‖∑ i, x i⋆ x i‖ ≤ s` almost surely, then
-`P (‖∑ i, x i‖ ≥ 𝔼 ‖∑ i, x i‖ + t) ≤ exp (-t² / (8 s))`. -/
+`P (‖∑ i, x i‖ ≥ 𝔼 ‖∑ i, x i‖ + t) ≤ exp (-t² / (4 s))`. -/
 theorem measureReal_integral_add_le_norm_sum_pi_le_of_norm_sum_star_mul_self_le
     (h0 : ∀ i, ∫ y, y ∂ν i = 0) (hs : ∀ᵐ x ∂Measure.pi ν, ‖∑ i, star (x i) * x i‖ ≤ s) {t : ℝ}
     (ht : 0 ≤ t) :
     (Measure.pi ν).real {x | ∫ y, ‖∑ i, y i‖ ∂Measure.pi ν + t ≤ ‖∑ i, x i‖} ≤
-      Real.exp (-(t ^ 2 / (8 * s))) :=
+      Real.exp (-(t ^ 2 / (4 * s))) :=
   measureReal_integral_add_le_norm_sum_pi_le (integral_strongDual_eq_zero h0 hs)
     (hs.mono fun x hx _ hg => (CStarAlgebra.sum_sq_apply_le hg x).trans hx) ht
 

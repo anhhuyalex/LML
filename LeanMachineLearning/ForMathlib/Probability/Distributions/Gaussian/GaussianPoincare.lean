@@ -102,9 +102,38 @@ theorem evariance_gaussianReal_le {f : ℝ → ℝ} (hf : LocallyLipschitz f) (m
     exact (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
       (ae_of_all _ fun x ↦ sq_nonneg _)).1 h
 
-/-- The Poincaré bound for an affine image of a standard Gaussian. The target may be an
-arbitrary real normed space. Almost-everywhere differentiability is measured under the image
-law, which may be singular. -/
+/-- **The Poincaré inequality for an affine image of a standard Gaussian**, with the gradient in the
+metric of the covariance: `Var f ≤ E ‖f'(Y) ∘ T‖²` for `Y = m + T X`. The target may be an arbitrary
+real normed space. Almost-everywhere differentiability is measured under the image law, which may be
+singular. -/
+theorem memLp_and_variance_le_integral_norm_fderiv_comp_sq_map_stdGaussian
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (m : F) (T : E →L[ℝ] F) {f : F → ℝ} (hf : LocallyLipschitz f)
+    (hd : ∀ᵐ y ∂(stdGaussian E).map (fun x => m + T x), DifferentiableAt ℝ f y)
+    (hi : Integrable (fun y => ‖(fderiv ℝ f y).comp T‖ ^ 2)
+      ((stdGaussian E).map (fun x => m + T x))) :
+    MemLp f 2 ((stdGaussian E).map fun x => m + T x) ∧
+      Var[f; (stdGaussian E).map fun x => m + T x] ≤
+        ∫ y, ‖(fderiv ℝ f y).comp T‖ ^ 2 ∂(stdGaussian E).map fun x => m + T x := by
+  have hY : LipschitzWith ‖T‖₊ fun x : E => m + T x := by
+    simpa only [zero_add] using (LipschitzWith.const m).add T.lipschitzWith
+  have hYm : Measurable fun x : E => m + T x := hY.continuous.measurable
+  have hgrad : (fun x => ‖(fderiv ℝ f (m + T x)).comp T‖ ^ 2) =ᵐ[stdGaussian E]
+      fun x => ‖fderiv ℝ (fun x => f (m + T x)) x‖ ^ 2 := by
+    filter_upwards [ae_of_ae_map hYm.aemeasurable hd] with x hx
+    rw [show fderiv ℝ (fun x => f (m + T x)) x = _ from
+      (hx.hasFDerivAt.comp x (T.hasFDerivAt.const_add m)).fderiv]
+  obtain ⟨hL, hv⟩ := memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian
+    (hf.comp hY.locallyLipschitz) ((hi.comp_measurable hYm).congr hgrad)
+  have hfM := hf.continuous.aestronglyMeasurable
+    (μ := (stdGaussian E).map fun x => m + T x)
+  refine ⟨(memLp_map_measure_iff hfM hYm.aemeasurable).2 hL, ?_⟩
+  rw [variance_map hfM.aemeasurable hYm.aemeasurable,
+    integral_map hYm.aemeasurable hi.aestronglyMeasurable, integral_congr_ae hgrad]
+  exact hv
+
+/-- The Poincaré bound for an affine image of a standard Gaussian, in terms of the operator norm of
+the linear part. -/
 theorem memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
     (m : F) (T : E →L[ℝ] F) {f : F → ℝ} (hf : LocallyLipschitz f)
@@ -113,36 +142,21 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian
     MemLp f 2 ((stdGaussian E).map fun x => m + T x) ∧
       Var[f; (stdGaussian E).map fun x => m + T x] ≤
         ‖T‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂(stdGaussian E).map fun x => m + T x := by
-  let Y (x : E) : F := m + T x
-  let X : E → ℝ := f ∘ Y
-  have hY : LipschitzWith ‖T‖₊ Y := by
-    simpa only [zero_add] using (LipschitzWith.const m).add T.lipschitzWith
-  have hYm : Measurable Y := hY.continuous.measurable
-  have hX : LocallyLipschitz X := hf.comp hY.locallyLipschitz
-  have hgrad : ∀ᵐ x ∂stdGaussian E,
-      ‖fderiv ℝ X x‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖fderiv ℝ f (Y x)‖ ^ 2 := by
-    filter_upwards [ae_of_ae_map hYm.aemeasurable hd] with x hx
-    have hy : HasFDerivAt Y T x := T.hasFDerivAt.const_add m
-    have heq : fderiv ℝ X x = (fderiv ℝ f (Y x)).comp T :=
-      (hx.hasFDerivAt.comp x hy).fderiv
-    rw [heq, ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      (by simpa only [mul_comm] using (fderiv ℝ f (Y x)).opNorm_comp_le T) 2
-  have hmajor : Integrable (fun x => ‖T‖ ^ 2 * ‖fderiv ℝ f (Y x)‖ ^ 2) (stdGaussian E) :=
-    (hi.comp_measurable hYm).const_mul _
-  have hmeas : Measurable (fun x => ‖fderiv ℝ X x‖ ^ 2) :=
-    (measurable_fderiv ℝ X).norm.pow_const 2
-  have hin : Integrable (fun x => ‖fderiv ℝ X x‖ ^ 2) (stdGaussian E) :=
-    hmajor.mono' hmeas.aestronglyMeasurable (hgrad.mono fun x hx => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ‖fderiv ℝ X x‖)]
-      exact hx)
-  obtain ⟨hL, hv⟩ := memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian hX hin
-  have hfM := hf.continuous.measurable.aestronglyMeasurable
-    (μ := (stdGaussian E).map Y)
-  refine ⟨(memLp_map_measure_iff hfM hYm.aemeasurable).mpr hL, ?_⟩
-  rw [variance_map hfM.aemeasurable hYm.aemeasurable,
-    integral_map hYm.aemeasurable hi.aestronglyMeasurable, ← integral_const_mul]
-  exact hv.trans (integral_mono_ae hin hmajor hgrad)
+  have hle (y : F) : ‖(fderiv ℝ f y).comp T‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖fderiv ℝ f y‖ ^ 2 := by
+    rw [← mul_pow, mul_comm]
+    exact pow_le_pow_left₀ (norm_nonneg _) ((fderiv ℝ f y).opNorm_comp_le T) 2
+  have hm : Measurable fun y => ‖(fderiv ℝ f y).comp T‖ :=
+    ((ContinuousLinearMap.compL ℝ E F ℝ).flip T).continuous.norm.measurable.comp
+      (measurable_fderiv ℝ f)
+  have hc : Integrable (fun y => ‖(fderiv ℝ f y).comp T‖ ^ 2)
+      ((stdGaussian E).map fun x => m + T x) :=
+    (hi.const_mul (‖T‖ ^ 2)).mono' (hm.pow_const 2).aestronglyMeasurable (.of_forall fun y => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact hle y)
+  obtain ⟨hL, hv⟩ := memLp_and_variance_le_integral_norm_fderiv_comp_sq_map_stdGaussian m T hf hd hc
+  refine ⟨hL, hv.trans ?_⟩
+  rw [← integral_const_mul]
+  exact integral_mono hc (hi.const_mul _) hle
 
 /-- The standard Gaussian is invariant under negation. -/
 private theorem measurePreserving_neg_stdGaussian :

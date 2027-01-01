@@ -26,6 +26,8 @@ of `L²`. Their composition over the coordinates in a finite set `s` is
 * `MeasureTheory.integral_sub_coordAverage_sq`: the distance to the average as a mean variance.
 * `MeasureTheory.integral_sub_coordAverage_sq_eq_integral_sq_max`: the same distance as the mean
   squared drop under resampling.
+* `MeasureTheory.integral_sub_coordAverage_sq_eq_half_integral_sq_sub`: the same distance as half
+  the mean squared change under resampling.
 * `MeasureTheory.integral_piecewise_insert`: the average over the coordinates in `insert i s`.
 * `MeasureTheory.integral_integral_piecewise_mul`: a function which does not depend on the
   coordinates in `s` has the same inner product with `f` and with the average of `f`.
@@ -187,6 +189,30 @@ theorem integral_sub_coordAverage_sq_eq_integral_sq_max (i : ι) (g : (∀ i, T 
   have h6 := integral_sq_eq_integral_coordAverage_sq_add π i g
   rw [h5] at h3
   linarith
+
+/-- **The two-sided form of the Dirichlet form**: the squared `L²` distance from `g` to its average
+over the coordinate `i` is half the mean squared change of `g` when this coordinate is
+resampled. -/
+theorem integral_sub_coordAverage_sq_eq_half_integral_sq_sub (i : ι) (g : (∀ i, T i) → ℝ) :
+    ∫ x, (g x - coordAverage π i g x) ^ 2 ∂Measure.pi π =
+      (∫ x, ∫ t, (g x - g (update x i t)) ^ 2 ∂π i ∂Measure.pi π) / 2 := by
+  have h1 := integral_sub_coordAverage_sq_eq_integral_sq_max π i g
+  have h2 := integral_integral_update_comm π i fun x y => max (g x - g y) 0 ^ 2
+  have h3 : ∫ x, ∫ t, (g x - g (update x i t)) ^ 2 ∂π i ∂Measure.pi π =
+      ∫ x, ∫ t, max (g x - g (update x i t)) 0 ^ 2 ∂π i ∂Measure.pi π +
+        ∫ x, ∫ t, max (g (update x i t) - g x) 0 ^ 2 ∂π i ∂Measure.pi π := by
+    rw [← integral_add Integrable.of_finite Integrable.of_finite]
+    refine integral_congr_ae (.of_forall fun x => ?_)
+    simp only
+    rw [← integral_add Integrable.of_finite Integrable.of_finite]
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    rcases le_total (g x) (g (update x i t)) with h | h
+    · simp only [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+      ring
+    · simp only [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+      ring
+  rw [h3, ← h2, ← h1]
+  ring
 
 /-- The average over the coordinates in `insert i s` is the average over the coordinate `i` of the
 average over the coordinates in `s`. -/

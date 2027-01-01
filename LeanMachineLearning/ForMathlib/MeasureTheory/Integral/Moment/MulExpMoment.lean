@@ -25,7 +25,9 @@ exponential moment `V = E e^{cS}`:
   measure; `e^{cS} ≤ e^{|c|} + S e^{cS}`);
 * `MeasureTheory.one_le_integral_exp_mul`: `1 ≤ V` when `c ≥ 0` (probability measure);
 * `MeasureTheory.integral_exp_mul_le_one_add_mul_integral_mul_exp`: `V ≤ 1 + c U`, from
-  `e^x ≤ 1 + x e^x` (probability measure; no sign condition on `S` or `c`).
+  `e^x ≤ 1 + x e^x` (probability measure; no sign condition on `S` or `c`);
+* `MeasureTheory.Integrable.mul_exp_mul_of_le`: `H e^{sY}` is integrable for an integrable `H` and a
+  variable `Y` that is bounded above.
 
 Talagrand's diluted model (Chapter 6) uses these with `c = 4`: the high-temperature condition
 (6.10) bounds `U`, and the proof of Proposition 6.2.6 uses `V ≤ 1 + 4U`.
@@ -129,5 +131,14 @@ theorem integral_exp_mul_le_one_add_mul_integral_mul_exp [IsProbabilityMeasure �
   simp only [Pi.add_apply] at h
   rwa [integral_add (integrable_const 1) (hU.const_mul c), integral_const_mul,
     integral_const, probReal_univ, one_smul] at h
+
+/-- If `H` is integrable and `Y ≤ M`, then `H exp (s Y)` is integrable for `s ≥ 0`. -/
+theorem Integrable.mul_exp_mul_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {H Y : Ω → ℝ} (hH : Integrable H μ) (hY : AEMeasurable Y μ) {M s : ℝ} (hs : 0 ≤ s)
+    (h : ∀ ω, Y ω ≤ M) : Integrable (fun ω ↦ H ω * exp (s * Y ω)) μ := by
+  refine hH.mul_bdd (c := exp (s * M)) (hY.const_mul s).exp.aestronglyMeasurable
+    (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_exp]
+  exact mul_le_mul_of_nonneg_left (h ω) hs
 
 end MeasureTheory

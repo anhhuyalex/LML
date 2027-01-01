@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothTruncation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
@@ -25,6 +26,8 @@ gradient, so that it also applies to discrete gradients
 ## Main results
 
 * `ProbabilityTheory.lpNorm_exp_sq_le_of_entropy_le`: moments from entropy bounds.
+* `ProbabilityTheory.memLp_two_and_variance_le_of_forall_bounded`: a Poincaré inequality for bounded
+  functions extends to all functions with a square-integrable gradient.
 * `MeasureTheory.Measure.PoincareInequality.memLp_two`: a smooth function with a square-integrable
   gradient is square-integrable.
 * `MeasureTheory.Measure.LogSobolevInequality.memLp_two_and_variance_le`: the logarithmic Sobolev
@@ -282,60 +285,23 @@ private theorem lpNorm_sq_le_of_bounded [IsProbabilityMeasure ν]
       exact exp_le_exp.2 ((le_abs_self _).trans (hB x)))) hfX
   linarith [pow_le_pow_left₀ lpNorm_nonneg h3 2]
 
-/-- Smooth bounded truncations `T n x = (n + 1) arctan (x / (n + 1))` of the identity. -/
-private theorem exists_seq_contDiff_truncation : ∃ T : ℕ → ℝ → ℝ, ∀ n,
-    ContDiff ℝ ∞ (T n) ∧ (∃ B, ∀ x, |T n x| ≤ B) ∧ (∀ x, ‖deriv (T n) x‖ ≤ 1) ∧
-      (∀ x, |T n x| ≤ |x|) ∧ ∀ x, Tendsto (fun n => T n x) atTop (𝓝 x) := by
-  let T : ℕ → ℝ → ℝ := fun n x => (n + 1) * arctan (x / (n + 1))
-  have hd (n : ℕ) (x : ℝ) : HasDerivAt (T n) (1 / (1 + (x / (n + 1)) ^ 2)) x := by
-    have hn : (n + 1 : ℝ) ≠ 0 := by positivity
-    refine (((hasDerivAt_id x).div_const (n + 1 : ℝ)).arctan.const_mul (n + 1 : ℝ)).congr_deriv ?_
-    simp only [id]
-    field_simp
-  have hd1 (n : ℕ) (x : ℝ) : ‖deriv (T n) x‖ ≤ 1 := by
-    rw [(hd n x).deriv, norm_of_nonneg (by positivity)]
-    exact div_le_one_of_le₀ (by linarith [sq_nonneg (x / (n + 1))]) (by positivity)
-  refine ⟨T, fun n => ⟨contDiff_const.mul (contDiff_arctan.comp (contDiff_id.div_const _)),
-    ⟨(n + 1) * (π / 2), fun x => ?_⟩, hd1 n, fun x => ?_,
-    fun x => ?_⟩⟩
-  · rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
-    exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨(neg_pi_div_two_lt_arctan _).le,
-      (arctan_lt_pi_div_two _).le⟩) (by positivity)
-  · simpa [T] using convex_univ.norm_image_sub_le_of_norm_deriv_le
-      (fun y _ => (hd n y).differentiableAt) (fun y _ => hd1 n y) (mem_univ 0) (mem_univ x)
-  · have h0 : HasDerivAt (fun t : ℝ => arctan (x * t)) x 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).const_mul x).arctan
-    have h1 := (hasDerivAt_iff_tendsto_slope_zero.1 h0).comp
-      (tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ),
-        .of_forall fun n => (by positivity : (1 / ((n : ℝ) + 1)) ≠ 0)⟩)
-    refine h1.congr fun n => ?_
-    simp [T, div_eq_mul_inv]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A smooth function composed with a smooth function whose derivative is at most one has a smaller
-gradient. -/
-private theorem norm_fderiv_comp_le {T : ℝ → ℝ} (hT : ContDiff ℝ ∞ T) (hT1 : ∀ x, ‖deriv T x‖ ≤ 1)
-    (hf : ContDiff ℝ ∞ f) (x : E) : ‖fderiv ℝ (fun x => T (f x)) x‖ ≤ ‖fderiv ℝ f x‖ := by
-  have h1 := ((hT.differentiable (by simp)) (f x)).hasDerivAt.comp_hasFDerivAt x
-    ((hf.differentiable (by simp)) x).hasFDerivAt
-  rw [show fderiv ℝ (fun x => T (f x)) x = _ from h1.fderiv, norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (hT1 _)
-
-/-- If the variance of bounded smooth functions is at most `C E ‖∇f‖²`, then every smooth function
-with a square-integrable gradient is square-integrable and satisfies this bound. -/
-private theorem memLp_two_and_variance_le_of_forall_bounded [IsProbabilityMeasure ν]
-    (h : ∀ g : E → ℝ, ContDiff ℝ ∞ g → (∃ B, ∀ x, |g x| ≤ B) →
+/-- If the variance of bounded `Cⁿ` functions, `1 ≤ n ≤ ∞`, is at most `C E ‖∇f‖²`, then every `Cⁿ`
+function with a square-integrable gradient is square-integrable and satisfies this bound. -/
+theorem memLp_two_and_variance_le_of_forall_bounded [IsProbabilityMeasure ν] {n : ℕ∞} (hn : n ≠ 0)
+    (h : ∀ g : E → ℝ, ContDiff ℝ n g → (∃ B, ∀ x, |g x| ≤ B) →
       MemLp (fun x => ‖fderiv ℝ g x‖) 2 ν → Var[g; ν] ≤ C * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂ν)
-    (hC : 0 ≤ C) (hf : ContDiff ℝ ∞ f) (hd : MemLp (fun x => ‖fderiv ℝ f x‖) 2 ν) :
+    (hC : 0 ≤ C) (hf : ContDiff ℝ n f) (hd : MemLp (fun x => ‖fderiv ℝ f x‖) 2 ν) :
     MemLp f 2 ν ∧ Var[f; ν] ≤ C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂ν := by
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := mod_cast hn
   obtain ⟨T, hT⟩ := exists_seq_contDiff_truncation
-  refine memLp_two_and_variance_le_of_ae_tendsto (l := atTop) (X := fun n x => T n (f x))
-    (.of_forall fun n => ?_) (ae_of_all _ fun x => (hT 0).2.2.2.2 (f x))
-  obtain ⟨hs, ⟨B, hB⟩, hT1, -, -⟩ := hT n
-  have hc : ContDiff ℝ ∞ fun x => T n (f x) := hs.comp hf
-  have hle (x : E) := norm_fderiv_comp_le hs hT1 hf x
-  have hdm : MemLp (fun x => ‖fderiv ℝ (fun x => T n (f x)) x‖) 2 ν :=
-    hd.mono (hc.continuous_fderiv (by simp)).norm.aestronglyMeasurable
+  refine memLp_two_and_variance_le_of_ae_tendsto (l := atTop) (X := fun k x => T k (f x))
+    (.of_forall fun k => ?_) (ae_of_all _ fun x => (hT 0).2.2.2.2 (f x))
+  obtain ⟨hs, ⟨B, hB⟩, hT1, -, -⟩ := hT k
+  have hc : ContDiff ℝ n fun x => T k (f x) := (hs.of_le (mod_cast le_top)).comp hf
+  have hle (x : E) := norm_fderiv_comp_le (hs.differentiable (by simp)) hT1
+    (hf.differentiable hn0) x
+  have hdm : MemLp (fun x => ‖fderiv ℝ (fun x => T k (f x)) x‖) 2 ν :=
+    hd.mono (hc.continuous_fderiv hn0).norm.aestronglyMeasurable
       (ae_of_all _ fun x => by simpa using hle x)
   refine ⟨.of_bound hc.continuous.aestronglyMeasurable B (ae_of_all _ fun x => hB _),
     (h _ hc ⟨B, fun x => hB _⟩ hdm).trans (mul_le_mul_of_nonneg_left ?_ hC)⟩
@@ -348,7 +314,7 @@ square integrability of the function is a hypothesis. -/
 theorem _root_.MeasureTheory.Measure.PoincareInequality.memLp_two [IsProbabilityMeasure ν]
     (h : ν.PoincareInequality C) (hf : ContDiff ℝ ∞ f)
     (hd : MemLp (fun x => ‖fderiv ℝ f x‖) 2 ν) : MemLp f 2 ν :=
-  (memLp_two_and_variance_le_of_forall_bounded (fun g hg ⟨B, hB⟩ hgd =>
+  (memLp_two_and_variance_le_of_forall_bounded (n := ⊤) (by simp) (fun g hg ⟨B, hB⟩ hgd =>
     (Measure.PoincareInequality_def ν _).1 (h.mono (le_abs_self C)) g hg
       (.of_bound hg.continuous.aestronglyMeasurable B (ae_of_all _ hB)) hgd)
     (abs_nonneg C) hf hd).1
@@ -360,7 +326,8 @@ theorem _root_.MeasureTheory.Measure.LogSobolevInequality.memLp_two_and_variance
     [IsProbabilityMeasure ν] (h : ν.LogSobolevInequality C) (hC : 0 ≤ C) (hf : ContDiff ℝ ∞ f)
     (hd : MemLp (fun x => ‖fderiv ℝ f x‖) 2 ν) :
     MemLp f 2 ν ∧ Var[f; ν] ≤ C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂ν := by
-  refine memLp_two_and_variance_le_of_forall_bounded (fun g hg ⟨B, hB⟩ hgd => ?_) hC hf hd
+  refine memLp_two_and_variance_le_of_forall_bounded (n := ⊤) (by simp)
+    (fun g hg ⟨B, hB⟩ hgd => ?_) hC hf hd
   have hg4 : MemLp g 4 ν := .of_bound hg.continuous.aestronglyMeasurable B (ae_of_all _ hB)
   refine le_of_mul_le_mul_left (le_of_tendsto (ν.tendsto_entropy_sq_affine_div_sq hg4)
     (eventually_nhdsWithin_of_forall fun t ht => ?_)) two_pos
@@ -404,7 +371,8 @@ theorem _root_.MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sq_le
     have hc : ContDiff ℝ ∞ fun x => T n (f x) := hs.comp hf
     have hm : MemLp (fun x => T n (f x)) (ENNReal.ofReal q) ν :=
       .of_bound hc.continuous.aestronglyMeasurable B (ae_of_all _ fun x => hB _)
-    have hg (x : E) := norm_fderiv_comp_le hs hT1 hf x
+    have hg (x : E) := norm_fderiv_comp_le (hs.differentiable (by simp)) hT1
+      (hf.differentiable (by simp)) x
     have h1 := lpNorm_sq_le_of_bounded h hC hq hc (fun x => hB _)
       (hd.mono (hc.continuous_fderiv (by simp)).norm.aestronglyMeasurable
         (ae_of_all _ fun x => by simpa using hg x))
