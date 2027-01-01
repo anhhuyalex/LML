@@ -123,14 +123,15 @@ theorem bipartiteFreeEntropy_zero (hf : Measurable f) (hμ₁ : ∀ᵐ x ∂μ�
 
 /-- The free entropy of `|ι|` independent scalar channels, for a feature `f` that is the identity on
 the support of the prior. -/
-private theorem separableFreeEntropy_comp_eval_eq_mul {ι : Type*} [Fintype ι] [Nonempty ι]
+private theorem separableFreeEntropy_comp_eval_eq_mul {ι : Type*} [Fintype ι]
     {μ : Measure ℝ} [IsProbabilityMeasure μ] {R s : ℝ} (hfb : ∀ x, |f x| ≤ R)
     (hμ : ∀ᵐ x ∂μ, f x = x) (hs : 0 ≤ s) :
     separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ => √s) (fun i x => f (x i)) =
       Fintype.card ι * scalarChannelFreeEntropy μ s := by
   rw [separableFreeEntropy_congr_ae (u' := fun i x => x i)
       (Measure.ae_pi_of_ae (p := fun _ x => f x = x) fun _ => hμ),
-    separableFreeEntropy_site_eq_mul μ (hμ.mono fun x hx => hx ▸ hfb x) hs]
+    separableFreeEntropy_site_eq_mul (.of_bound aestronglyMeasurable_id R
+      (hμ.mono fun x hx => (congrArg _ hx).symm.trans_le (hfb x))) hs]
 
 /-- **The end of the interpolation are independent scalar channels.** -/
 theorem bipartiteFreeEntropy_one [Nonempty ι₁] [Nonempty ι₂] {R : ℝ} (hf : Measurable f)
@@ -141,7 +142,6 @@ theorem bipartiteFreeEntropy_one [Nonempty ι₁] [Nonempty ι₂] {R : ℝ} (hf
       scalarChannelFreeEntropy μ₂ (lam * (Fintype.card ι₁ / Fintype.card ι₂) * a) +
         Fintype.card ι₁ / Fintype.card ι₂ * scalarChannelFreeEntropy μ₁ b := by
   have hn : (Fintype.card ι₂ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hR : 0 ≤ R := (abs_nonneg _).trans (hfb 0)
   have hT := (Measure.measurePreserving_swap.comp (measurePreserving_sumElim (ι₁ := ι₁)
     (ι₂ := ι₂) (μ₁ := μ₁) (μ₂ := μ₂)))
   have hm₂ (k : ι₁ × ι₂ ⊕ ι₂) : Measurable (Sum.elim (fun _ _ => 0) (fun i x => f (x i)) k :
@@ -154,7 +154,8 @@ theorem bipartiteFreeEntropy_one [Nonempty ι₁] [Nonempty ι₂] {R : ℝ} (hf
       fun j x => f (x.2 j)) (fun k => ?_)
     (Sum.elim (Sum.elim (fun _ => 0) fun _ =>
       √(lam * (Fintype.card ι₁ / Fintype.card ι₂) * a)) fun _ => √b)
-  · rw [separableFreeEntropy_prod hm₂ hm₁ (B := R) (fun k x => ?_) (fun j x => hfb _),
+  · rw [separableFreeEntropy_prod hm₂ hm₁ (fun k => ?_)
+      (fun j => .of_bound (hm₁ j).aestronglyMeasurable R (ae_of_all _ fun x => hfb _)),
       separableFreeEntropy_elim_zero_left (u₂ := fun i (x : ι₂ → ℝ) => f (x i))
         fun i => hf.comp (measurable_pi_apply i),
       separableFreeEntropy_comp_eval_eq_mul hfb hμ₂ (by positivity),
@@ -163,7 +164,7 @@ theorem bipartiteFreeEntropy_one [Nonempty ι₁] [Nonempty ι₂] {R : ℝ} (hf
       · field_simp
       · rcases k with (p | i) | j <;> simp [bipartiteRatio_def, bipartiteFeature_def]
     · rcases k with p | i
-      exacts [by simpa using hR, hfb _]
+      exacts [.zero, .of_bound (hm₂ (.inr i)).aestronglyMeasurable R (ae_of_all _ fun x => hfb _)]
   · rcases k with k | j
     exacts [(hm₂ k).comp measurable_fst, (hm₁ j).comp measurable_snd]
 

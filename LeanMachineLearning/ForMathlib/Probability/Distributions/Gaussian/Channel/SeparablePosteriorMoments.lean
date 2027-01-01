@@ -59,6 +59,16 @@ theorem sum_mul_sub_sq_div_two_le {K : Type*} (s : Finset K) (y w : K → ℝ) :
 
 variable {α K : Type*} [MeasurableSpace α] [Fintype K] {ν : Measure α} {u : K → α → ℝ} {g : α → ℝ}
 
+/-- The likelihood of a Gaussian channel with the measurable features `w k`, at the observation `y`,
+is integrable for every finite prior. -/
+theorem integrable_exp_sum_mul_sub_sq_div_two [IsFiniteMeasure ν] {w : K → α → ℝ}
+    (hw : ∀ k, Measurable (w k)) (y : K → ℝ) :
+    Integrable (fun x => exp (∑ k, (y k * w k x - w k x ^ 2 / 2))) ν :=
+  .of_bound (by fun_prop : Measurable _).aestronglyMeasurable (exp (∑ k, y k ^ 2 / 2))
+    (ae_of_all _ fun x => by
+      rw [norm_of_nonneg (exp_pos _).le]
+      exact exp_le_exp.2 (sum_mul_sub_sq_div_two_le _ _ _))
+
 /-- A function that is integrable for the prior is integrable for every posterior law of a separable
 channel. -/
 theorem integrable_separablePosterior_of_integrable [IsFiniteMeasure ν]
@@ -71,7 +81,7 @@ theorem integrable_separablePosterior_of_integrable [IsFiniteMeasure ν]
     rw [norm_of_nonneg (exp_pos _).le]
     exact exp_le_exp.2 (sum_mul_sub_sq_div_two_le _ _ _)
   rw [separablePosterior_def]
-  exact (integrable_tilted_iff (.of_bound hm.exp.aestronglyMeasurable _ (ae_of_all _ hb)) _).2
+  exact (integrable_tilted_iff (integrable_exp_sum_mul_sub_sq_div_two (by fun_prop) _) _).2
     (hg.bdd_smul _ hm.exp.aestronglyMeasurable (ae_of_all _ hb))
 
 variable [IsProbabilityMeasure ν]
@@ -107,15 +117,11 @@ theorem integrable_separableLogZ_of_memLp_two (hu : ∀ k, Measurable (u k))
       (((hyL k).integrable one_le_two).mul_const _).sub (integrable_const _)
   refine (hlow.abs.add hup).mono' (measurable_separableLogZ hu a).aestronglyMeasurable
     (ae_of_all _ fun p => ?_)
-  have hm : Measurable fun x => ∑ k, (y p k * (a k * u k x) - (a k * u k x) ^ 2 / 2) := by
-    fun_prop
   have hau (k : K) : MemLp (fun x => a k * u k x) 2 ν := (h2 k).const_mul _
   have hi (k : K) : Integrable (fun x => y p k * (a k * u k x) - (a k * u k x) ^ 2 / 2) ν :=
     (((hau k).integrable one_le_two).const_mul _).sub ((hau k).integrable_sq.div_const 2)
   have hexp : Integrable (fun x => exp (∑ k, (y p k * (a k * u k x) - (a k * u k x) ^ 2 / 2))) ν :=
-    .of_bound hm.exp.aestronglyMeasurable (exp (∑ k, y p k ^ 2 / 2)) (ae_of_all _ fun x => by
-      rw [norm_of_nonneg (exp_pos _).le]
-      exact exp_le_exp.2 (sum_mul_sub_sq_div_two_le _ _ _))
+    integrable_exp_sum_mul_sub_sq_div_two (by fun_prop) _
   have hpos := integral_exp_pos hexp
   have h1 : separableLogZ ν a u p.1 p.2 ≤ ∑ k, y p k ^ 2 / 2 := by
     rw [separableLogZ_def, log_le_iff_le_exp hpos]

@@ -8107,6 +8107,23 @@ $\langle g_n\rangle_n^2\le\langle g_n^2\rangle_n$, and $\mathbb E\langle g_n^2\r
 Nishimori identity. Pratt's lemma gives the limit.
 \end{proof}
 
+\begin{lemma}[The free entropy of independent channels]\label{lem:inference-zk:independent-channels}
+  \lean{ProbabilityTheory.separableFreeEntropy_prod,
+        ProbabilityTheory.separableFreeEntropy_pi}
+  \leanok
+  \uses{lem:inference-zk:posterior-second-moments}
+\litsource{No source found for this elementary statement}
+The free entropy of a Gaussian channel with square-integrable features is additive. If $x\sim\mu$ and $x'\sim\nu$ are
+independent, and every observation depends only on $x$ or only on $x'$, then the free entropy is the sum of the free entropies
+of the two channels. If the signals $x_i\sim\mu_i$, $i\in K$, are independent and $Y_i=a_iu_i(x_i)+z_i$, then the free entropy is
+the sum over $i$ of the free entropies of the channels with one observation.
+\end{lemma}
+\begin{proof}
+\leanok
+The likelihood is a product, so the log-partition function is a sum of functions of independent pairs of signal and noise. Each
+term is integrable by Lemma~\ref{lem:inference-zk:posterior-second-moments}.
+\end{proof}
+
 \begin{theorem}[Monotonicity of the error and convexity in the signal-to-noise ratio]\label{thm:inference-zk:separable-mmse}
   \lean{ProbabilityTheory.integral_sq_sub_separablePosterior_le,
         ProbabilityTheory.integral_sq_sub_separablePosterior_anti,
