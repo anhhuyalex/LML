@@ -235,4 +235,33 @@ theorem not_meromorphic_relation_log_torus_free_energy {d : ℕ} (hd : 2 ≤ d) 
   rw [aeval_map_algebraMap, show (f : ℚ⸨X⸩) = algebraMap ℚ⟦X⟧ ℚ⸨X⸩ f from rfl,
     aeval_algebraMap_apply, hQ, map_zero]
 
+/-- **The free energy per site is not algebraic over the meromorphic functions, if its reduction
+modulo two is transcendental** (towards Li–Li–Qi–Sun, Theorem 4.6, for `G`): in every dimension,
+transcendence of `G mod 2` over `𝔽₂[X]` excludes every relation with meromorphic coefficients.
+The transcendence is proved in the paper through modular forms and is not formalized. -/
+theorem not_meromorphic_relation_torus_free_energy_of_transcendental {d : ℕ} {G : ℤ⟦X⟧}
+    (hG0 : PowerSeries.constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → PowerSeries.X ^ N ∣
+      (∑ B : Finset ((Fin d → ZMod L) × Fin d) with
+        ∀ v, Even (#{e ∈ B | e.1 = v} + #{e ∈ B | e.1 + Pi.single e.2 1 = v}),
+          (PowerSeries.X : ℤ⟦X⟧) ^ #B) - G ^ (L ^ d))
+    (htr : Transcendental (ZMod 2)[X] (G.map (Int.castRingHom (ZMod 2))))
+    {P : (MeromorphicFunction ℂ)[X]} (hP : P ≠ 0) :
+    ¬∀ᶠ z in 𝓝[≠] 0, ∑ j ∈ range (P.natDegree + 1),
+      (P.coeff j).finitePart z *
+        PowerSeries.sumComplex (G.map (Int.castRingHom ℚ)) z ^ j = 0 := by
+  set g := G.map (Int.castRingHom ℚ) with hg
+  have hg0 : PowerSeries.constantCoeff g = 1 := by
+    rw [hg, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, hG0, map_one]
+  have hode : PowerSeries.derivative (R := ℚ) g =
+      g * PowerSeries.derivative (R := ℚ) (PowerSeries.logOf g) :=
+    PowerSeries.derivative_eq_mul_derivative_logOf hg0
+  obtain ⟨r, hr, C, hC⟩ := exists_norm_coeff_log_torus_free_energy_le d hG
+    (PowerSeries.constantCoeff_logOf hg0) hode
+  obtain ⟨s, hs, hsum⟩ := PowerSeries.exists_summable_norm_coeff_intCast_of_logOf hG0 hr
+    (.of_nonneg_of_le (fun n => by positivity) hC (summable_geometric_two.mul_left C))
+  exact PowerSeries.not_meromorphic_relation_of_transcendental_intCast hs hsum
+    (PowerSeries.transcendental_of_transcendental_map_zmod 2 htr) hP
+
 end Ising

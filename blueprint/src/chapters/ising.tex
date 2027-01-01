@@ -4553,6 +4553,32 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:log_free_energy_transcendental}.
 \end{proof}
 
+\begin{theorem}[Reduction of the partition function case to transcendence modulo two]
+  \label{thm:free_energy_meromorphic_of_transcendental}
+  \lean{PowerSeries.exists_summable_norm_coeff_of_derivative_eq_mul,
+    PowerSeries.transcendental_of_transcendental_map_zmod,
+    PowerSeries.not_meromorphic_relation_of_transcendental_intCast,
+    Ising.not_meromorphic_relation_torus_free_energy_of_transcendental}
+  \leanok
+  \uses{thm:arithmetic_algebraization, thm:log_free_energy_not_meromorphically_algebraic,
+    lem:series_independence_descent}
+  Let $G \in \mathbb{Z}[[z]]$ be the free energy per site of the high temperature expansion on
+  $\mathbb{Z}^d$. If $G \bmod 2$ is transcendental over $\mathbb{F}_2(z)$, then no nonzero
+  polynomial with coefficients meromorphic on $\mathbb{C}$ vanishes on the germ of $G$ at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The logarithm $\log G$ converges near $0$ (the zero free disk of the torus polynomials), and
+  $g' = g f'$ majorizes the coefficients of $g = \exp f$, so $G$ converges near $0$. A relation
+  would make $G$ algebraic over $\mathbb{Q}(z)$ by
+  Theorem~\ref{thm:arithmetic_algebraization}, since $G$ has integer coefficients. By
+  Lemma~\ref{lem:series_independence_descent}, applied to the powers of $G$ over $\mathbb{Z}_2$,
+  transcendence of $G \bmod 2$ excludes this.
+\end{proof}
+This is the part of Theorem~4.6 of Li, Li, Qi and Sun for $G$ that needs no modular forms. The
+hypothesis on $G \bmod 2$ is \emph{not} formalized: the paper obtains it from the stronger
+Theorem~4.1, through Bertin's identity and a tower of Igusa curves.
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,

@@ -161,6 +161,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLo
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.LogCoeffBound
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.LogDerivativeRadius
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.MeromorphicRelation
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PolydiscTaylor
@@ -2459,6 +2460,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogTranscendental
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.TranscendentalReduction
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Truncation
 public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow

@@ -1373,6 +1373,11 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Theorem 4.6 for `F = log G`, every `d ≥ 2`
   (`Ising.not_meromorphic_relation_log_torus_free_energy`), with convergence proved from the zero free disk of the
   torus polynomials. Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- [x] Theorem 4.6 for `G`, reduced to one statement (1 January 2027,
+  `Ising.not_meromorphic_relation_torus_free_energy_of_transcendental`): it follows from transcendence of
+  `G mod 2` over `𝔽₂(z)`, by `PowerSeries.not_meromorphic_relation_of_transcendental_intCast` (any integer series).
+- [ ] That statement itself. It is weaker than Theorem 4.1 (no derivatives), but no route without Bertin's
+  identity is known to us.
 - To generalize: `norm_coeff_le_of_zero_free_pow` to holomorphic `E` in place of polynomials (no caller);
   `norm_sum_pow_card_even_cayley` from Cayley multigraphs to every finite graph of maximal degree `Δ`.
 - Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over
