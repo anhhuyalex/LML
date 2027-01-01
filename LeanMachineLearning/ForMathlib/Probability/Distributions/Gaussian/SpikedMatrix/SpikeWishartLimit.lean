@@ -8,8 +8,6 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelEndpoints
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
@@ -17,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
 import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The free entropy of the spiked Wishart model
@@ -38,11 +37,9 @@ The proof is the adaptive interpolation method, with one adaptive and one consta
 
 * `ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap`: the formula with the supremum
   over the other overlap.
-* `ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart`: the free entropy minus the formula at
-  the aspect ratio `m / n` tends to zero, for bounded aspect ratios.
-* `ProbabilityTheory.tendsto_freeEntropy_spikeWishart`: the limit for `m / n → α`.
-* `ProbabilityTheory.tendsto_gaussianChannelMutualInfo_spikeWishart`: the limit of the mutual
-  information.
+* `ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart_of_ae_abs_le`: the free entropy
+  minus the formula at the aspect ratio `m / n` tends to zero, for bounded aspect ratios and bounded
+  priors. `SpikeWishartSecondMoment.lean` has the theorem for finite second moments.
 
 ## References
 
@@ -353,8 +350,8 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
 /-- **The free entropy of the spiked Wishart model.** Let `ι₁ i` and `ι₂ i` be finite index sets
 with `|ι₁ i| → ∞` and bounded aspect ratio `|ι₁ i| / |ι₂ i|`. For bounded priors the free entropy
 per `|ι₂ i|` minus the replica-symmetric formula at this aspect ratio tends to zero. -/
-theorem tendsto_freeEntropy_sub_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R)
-    (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 ≤ lam) {A : ℝ}
+theorem tendsto_freeEntropy_sub_spikeWishart_of_ae_abs_le [∀ i, Nonempty (ι₂ i)]
+    (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R) (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 ≤ lam) {A : ℝ}
     (hA : ∀ᶠ i in l, (Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i) ≤ A)
     (hcard : Tendsto (fun i => Fintype.card (ι₁ i)) l atTop) :
     Tendsto (fun i => separableFreeEntropy
@@ -378,31 +375,6 @@ theorem tendsto_freeEntropy_sub_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁
   refine congrArg (· / _ - _) (separableFreeEntropy_congr_mul _ fun k x => ?_)
   rw [spikeWishartSignal_def, one_mul, mul_assoc]
 
-/-- **The limit of the free entropy of the spiked Wishart model.** For bounded priors and index sets
-with `|ι₁ i| → ∞` and `|ι₁ i| / |ι₂ i| → α`, the free entropy per `|ι₂ i|` tends to
-`sup_{q₂} inf_{q₁} (ψ₂(lam α q₁) + α ψ₁(lam q₂) - lam α q₁ q₂ / 2)`. -/
-theorem tendsto_freeEntropy_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R)
-    (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 ≤ lam) {α : ℝ}
-    (hα : Tendsto (fun i => (Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) l (𝓝 α))
-    (hcard : Tendsto (fun i => Fintype.card (ι₁ i)) l atTop) :
-    Tendsto (fun i => separableFreeEntropy
-        ((Measure.pi fun _ : ι₁ i => μ₁).prod (Measure.pi fun _ : ι₂ i => μ₂)) (fun _ => 1)
-        (fun k x => spikeWishartSignal lam x k) / Fintype.card (ι₂ i)) l
-      (𝓝 (spikeWishartRSFreeEntropy μ₁ μ₂ lam α)) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact tendsto_bot
-  obtain ⟨C, hC⟩ := exists_forall_abs_spikeWishartRSFreeEntropy_sub_le
-    (integrable_sq_of_ae_abs_le hμ₁) (integrable_sq_of_ae_abs_le hμ₂) hlam
-  have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  have h1 := tendsto_freeEntropy_sub_spikeWishart hμ₁ hμ₂ hlam
-    (hα.eventually_le_const (lt_add_one α)) hcard
-  have h2 : Tendsto (fun i => spikeWishartRSFreeEntropy μ₁ μ₂ lam
-      (Fintype.card (ι₁ i) / Fintype.card (ι₂ i))) l (𝓝 (spikeWishartRSFreeEntropy μ₁ μ₂ lam α)) :=
-    tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg)
-      (fun i => hC _ (by positivity) α hα0)
-      (by simpa using ((hα.sub_const α).abs.const_mul C)))
-  simpa using h1.add h2
-
 /-- The second moment of a product of two independent coordinates. -/
 theorem integral_sq_mul_prod_pi {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] (j : ι₁) (k : ι₂) :
     ∫ x, (x.1 j * x.2 k) ^ 2 ∂(Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂) =
@@ -423,52 +395,5 @@ theorem ae_abs_mul_le_prod_pi {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι�
   have h₂ := (Measure.quasiMeasurePreserving_snd (μ := Measure.pi fun _ : ι₁ => μ₁)).ae
     (Measure.ae_pi_of_ae (ι := ι₂) fun _ => hμ₂)
   exact (h₁.and h₂).mono fun x hx p => abs_mul_le_mul_of_abs_le (hx.1 p.1) (hx.2 p.2)
-
-/-- The second moment of one entry of the rank-one signal. -/
-private theorem integral_sq_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
-    (p : ι₁ × ι₂) : ∫ x, spikeWishartSignal 1 x p ^ 2
-      ∂(Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂) =
-        (∫ x, x ^ 2 ∂μ₁) * (∫ x, x ^ 2 ∂μ₂) / Fintype.card ι₂ := by
-  simp only [spikeWishartSignal_def, mul_assoc, mul_pow (√_)]
-  rw [integral_const_mul, integral_sq_mul_prod_pi, sq_sqrt (by positivity), one_div_mul_eq_div]
-
-/-- The rank-one signal of bounded priors has second moments. -/
-private theorem memLp_two_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
-    (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R) (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (p : ι₁ × ι₂) :
-    MemLp (fun x => spikeWishartSignal 1 x p) 2
-      ((Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂)) := by
-  refine .of_bound (by simp only [spikeWishartSignal_def]; fun_prop)
-    (√(1 / Fintype.card ι₂) * (R * R)) ((ae_abs_mul_le_prod_pi hμ₁ hμ₂).mono fun x hx => ?_)
-  rw [spikeWishartSignal_def, mul_assoc, norm_mul, norm_of_nonneg (sqrt_nonneg _)]
-  exact mul_le_mul_of_nonneg_left (hx p) (sqrt_nonneg _)
-
-/-- **The limit of the mutual information of the spiked Wishart model.** The mutual information
-between the rank-one signal and the observation, per `|ι₂ i|`, tends to
-`lam α E[u²] E[v²] / 2` minus the limit of the free entropy. -/
-theorem tendsto_gaussianChannelMutualInfo_spikeWishart [∀ i, Nonempty (ι₂ i)]
-    [∀ i, DecidableEq (ι₁ i)] [∀ i, DecidableEq (ι₂ i)] (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R)
-    (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 < lam) {α : ℝ}
-    (hα : Tendsto (fun i => (Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) l (𝓝 α))
-    (hcard : Tendsto (fun i => Fintype.card (ι₁ i)) l atTop) :
-    Tendsto (fun i => gaussianChannelMutualInfo
-        (((Measure.pi fun _ : ι₁ i => μ₁).prod (Measure.pi fun _ : ι₂ i => μ₂)).map
-          fun x => WithLp.toLp 2 (spikeWishartSignal 1 x)) lam / Fintype.card (ι₂ i)) l
-      (𝓝 (lam * α * (∫ x, x ^ 2 ∂μ₁) * (∫ x, x ^ 2 ∂μ₂) / 2 -
-        spikeWishartRSFreeEntropy μ₁ μ₂ lam α)) := by
-  refine (((((hα.const_mul lam).mul_const _).mul_const _).div_const 2).sub
-    (tendsto_freeEntropy_spikeWishart hμ₁ hμ₂ hlam.le hα hcard)).congr fun i => Eq.symm ?_
-  have hn : (Fintype.card (ι₂ i) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  refine (congrArg (· / _) (gaussianChannelMutualInfo_map_toLp
-    (fun p => by simp only [spikeWishartSignal_def]; fun_prop)
-    (memLp_two_spikeWishartSignal hμ₁ hμ₂) hlam)).trans ?_
-  simp only [integral_sq_spikeWishartSignal, Finset.sum_const, Finset.card_univ,
-    Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
-  rw [sub_div, separableFreeEntropy_congr_mul _ (a' := fun _ => 1)
-    (u' := fun k x => spikeWishartSignal lam x k) fun k x => by
-      rw [spikeWishartSignal_def, spikeWishartSignal_def, div_eq_mul_one_div lam,
-        sqrt_mul hlam.le]
-      ring]
-  congr 1
-  field_simp
 
 end ProbabilityTheory
