@@ -202,8 +202,8 @@ Informal proof: start from Mathlib's `Real.tanh_eq`, multiply numerator and deno
 <https://en.wikipedia.org/wiki/Hyperbolic_functions#Exponential_definitions>. -/
 theorem tanh_eq_exp_two_mul (x : ℝ) :
     Real.tanh x = (Real.exp (2 * x) - 1) / (Real.exp (2 * x) + 1) := by
-  rw [Real.tanh_eq, Real.exp_neg, two_mul, Real.exp_add,
-    div_sub_inv_eq (Real.exp x) (Real.exp_ne_zero x)]
+  rw [two_mul, Real.exp_add, Real.tanh_eq, Real.exp_neg]
+  exact div_sub_inv_eq (Real.exp x) (Real.exp_ne_zero x)
 
 /-- The Real.sigmoid/tanh identity in the source.
 

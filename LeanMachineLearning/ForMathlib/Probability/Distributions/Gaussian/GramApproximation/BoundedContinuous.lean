@@ -62,13 +62,9 @@ theorem posSemidef_of_integral_mul_eq {ι Ω X : Type*} [MeasurableSpace Ω] {P 
     {z : ι → Ω → ℝ} (hz : IsGaussianProcess z P) {D : X → ℝ} {q : ι → ι → X}
     (hD : ∀ i j, ∫ ω, z i ω * z j ω ∂P = D (q i j)) {n : Type*} (j : n → ι) :
     (Matrix.of fun l l' => D (q (j l) (j l'))).PosSemidef := by
-  refine Matrix.posSemidef_iff_submatrix_finset.2 fun J => ?_
-  have hL : ∀ l, MemLp (z (j l)) 2 P := fun l => (hz.hasGaussianLaw_eval (j l)).memLp_two
-  have h := TauCeti.posSemidef_integral (μ := P)
-    (M := fun ω => Matrix.of fun l l' : J => z (j l) ω * z (j l') ω)
-    (ae_of_all _ fun ω => Matrix.posSemidef_vecMulVec_self_star fun l : J => z (j l) ω)
-    fun l l' => (hL l).integrable_mul (hL l')
-  simpa only [Matrix.of_apply, hD] using! h
+  have h := TauCeti.posSemidef_integral_mul_star (𝕜 := ℝ) fun l =>
+    (hz.hasGaussianLaw_eval (j l)).memLp_two
+  simpa only [star_trivial, hD] using h
 
 /-- **The free energy of one Gaussian process, with a bounded continuous function.** The function
 `F` of `exists_continuousOn_gram_approx_measure` can be taken bounded and continuous on the space of
