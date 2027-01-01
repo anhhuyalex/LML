@@ -41,6 +41,7 @@ public import TauCeti.Probability.RandomField.GaussianField.BorellTIS
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Measure
+public import TauCeti.Probability.RandomSums.TailContraction
 public import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Concentration
@@ -86,6 +87,8 @@ Lugosi and Massart:
   (Theorem 4.9);
 * `TauCeti.cubeNorm_noise_le`: hypercontractivity on the cube (Theorems 5.17 and 5.18, and
   Corollary 5.19);
+* `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le`: the contraction principle for tail
+  probabilities (Boucheron, Lugosi and Massart, Exercise 11.10).
 * `TauCeti.rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one`: Khinchine's inequality with
   the best constant (Theorem 5.20);
 * `MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded`: the Poincaré

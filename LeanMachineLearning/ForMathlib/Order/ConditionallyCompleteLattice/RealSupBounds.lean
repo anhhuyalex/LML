@@ -21,11 +21,19 @@ for all families and assume that the bound is nonnegative.
 * `abs_iSup_le`: a family bounded by `C` in absolute value has a supremum bounded by `C`.
 * `abs_iSup_sub_iSup_le`, `abs_iInf_sub_iInf_le`: suprema and infima are `1`-Lipschitz in the
   uniform distance.
+* `ciSup_bool_eq_sup`: a supremum over the two truth values.
 -/
 
 public section
 
 open Set
+
+/-- A supremum over the two truth values, in a conditionally complete lattice. For complete
+lattices, this is `iSup_bool_eq`. -/
+theorem ciSup_bool_eq_sup {α : Type*} [ConditionallyCompleteLattice α] (g : Bool → α) :
+    ⨆ t, g t = g true ⊔ g false :=
+  have hb : BddAbove (range g) := ⟨g true ⊔ g false, by rintro _ ⟨_ | _, rfl⟩ <;> simp⟩
+  le_antisymm (ciSup_le fun t => by cases t <;> simp) (sup_le (le_ciSup hb _) (le_ciSup hb _))
 
 /-- A uniformly bounded family of real numbers is bounded above. -/
 theorem bddAbove_range_of_abs_le {α : Type*} {f : α → ℝ} {C : ℝ} (h : ∀ a, |f a| ≤ C) :

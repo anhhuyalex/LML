@@ -105,6 +105,21 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 9.12 | done with half the constant: `Moments/CoordinateCovariance.lean` (any product space, any `f`) and `Combinatorics/DistanceToFamily.lean`. Kept: measurability of the distance as a hypothesis, because an infimum over an uncountable set need not be measurable |
 | Exercises 9.6, 9.11 | done for van Handel; see the blueprint remark |
 | Exercises 9.2, 9.3 | open: a second proof, and the constant 9/10 |
+| Exercise 11.1 | done: `Concentration/SupremumVarianceCounterexample.lean` |
+| Exercise 11.2 | done for the maximum of independent exponential variables, any rate and any finite index type: `Distributions/ExponentialMaximum.lean`. The hint contradicts the setting of the exercise (erratum) |
+| Exercises 11.3, 11.6 | done: separable families in `Concentration/SupremumVariance.lean`; 11.6 is the same remark |
+| Exercise 11.4 | done in a stronger form (one summand, any constant): `Moments/SymmetrizationCounterexamples.lean`. Open: the order `n log n / log log n` |
+| Exercise 11.5 | done: `Moments/Desymmetrization.lean` and `Moments/Symmetrization.lean`, for convex nondecreasing functions |
+| Exercise 11.7 | done: `Distributions/Gaussian/QuantileLogBounds.lean`, for `t > 1` and `t ≥ 2` |
+| Exercise 11.8 | done: `Concentration/Nemirovski.lean`, with the constant of the book, without moment assumptions |
+| Exercise 11.9 | done: `Moments/SymmetrizationCounterexamples.lean` |
+| Exercise 11.10 | in Tau Ceti: `iIndepFun.measure_lt_norm_sum_smul_le` |
+| Exercise 11.11 | done: `Moments/SymmetricContraction.lean`, for all independent symmetric coefficients |
+| Exercises 11.12–11.15 | done: `Moments/SymmetricSumComparison.lean`, in any normed space. 11.15 is false for `n = 1`; proved with `√(2 log n + 1)`. Open: the constant `√(2 log n)` for `n ≥ 2` |
+| Exercises 11.16, 11.19 | done: second moments suffice, `Moments/IndependentSum/WeightedSupremumMoments.lean`; last bound of 11.19 in `Concentration/SupremumVariance.lean` |
+| Exercise 11.17 | done: `Concentration/SupremumVariance.lean`, added to Theorem 11.10 |
+| Exercise 11.18 | done for centered variables with the constant `20 q`: `Moments/IndependentSum/AbsoluteSupremumMoments.lean` |
+| Exercise 11.20 | done: `Concentration/NormIndependentCoordinates.lean`; the variance of the norm is at most the mean of the largest squared coordinate, for blocks in normed spaces. Kept: bounded real coordinates in the tail bound, because the concentration theorem for convex functions needs them |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |

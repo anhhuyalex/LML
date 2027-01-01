@@ -1413,10 +1413,10 @@ Integrate $D^2-(a+b)D-\big(Y^2-(a+b)Y\big)=(D-Y)\big((D-b)+(Y-a)\big)\le0$, and 
 \begin{theorem}[Variance of the supremum of a bounded process]\label{thm:boucheron:bounded-supremum-variance}
   \lean{ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Theorem~11.10, for $|f_{t,i}|\le1$ and $\mathbb Ef_{t,i}(X_i)=0$, and the display below it for laws that are not identical}
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.10, for $|f_{t,i}|\le1$ and $\mathbb Ef_{t,i}(X_i)=0$, the display below it for laws that are not identical, and Exercise~11.17 for the term $-\frac1n(\mathbb EZ)^2$}
 Let $T\ne\emptyset$, $b\ge0$, $f_{t,i}(X_i)\le b$ and $\mathbb Ef_{t,i}(X_i)\ge0$, and let the $f_{t,i}(X_i)$ be square integrable. If $\mathbb Ef_{t,i}(X_i)^2\le v_i$ for all $t$, then
 \[
-\operatorname{Var}Z\le2b\,\mathbb EZ+\sum_iv_i .
+\operatorname{Var}Z\le\Big(2b-\frac{\mathbb EZ}n\Big)\mathbb EZ+\sum_iv_i .
 \]
 For identically distributed summands we can take $\sum_iv_i=\sigma^2$.
 \end{theorem}
@@ -1424,7 +1424,7 @@ For identically distributed summands we can take $\sum_iv_i=\sigma^2$.
   \leanok
   \uses{lem:boucheron:bounded-increment, thm:vanhandel:one-sided-efron-stein}
 Let $Z_i$ be as above and $D_i=Z-Z_i\le b$. Fix the other coordinates and $\delta>0$, and choose $t$ with $\sum_{j\ne i}f_{t,j}(x_j)\ge Z_i-\delta$. Then $f_{t,i}(X_i)\le D_i+\delta\le b+\delta$. By Lemma~\ref{lem:boucheron:bounded-increment} and
-$\delta\to0$, $\mathbb ED_i^2\le2b\,\mathbb ED_i+v_i$. A member $t$ with $\sum_if_{t,i}(x_i)\ge Z-\delta$ gives $\sum_iD_i\le Z+n\delta$, hence $\sum_iD_i\le Z$. The result follows from $\operatorname{Var}Z\le\sum_i\mathbb ED_i^2$.
+$\delta\to0$, $\mathbb ED_i^2\le2b\,\mathbb ED_i+v_i$. A member $t$ with $\sum_if_{t,i}(x_i)\ge Z-\delta$ gives $\sum_iD_i\le Z+n\delta$, hence $\sum_iD_i\le Z$. Let $e=\frac1n\mathbb EZ$. The functions $Z_i+e$ do not depend on $X_i$, so $\operatorname{Var}Z\le\sum_i\mathbb E(D_i-e)^2=\sum_i\mathbb ED_i^2-2e\sum_i\mathbb ED_i+ne^2$. Insert the bounds. Since $e\le b$, the factor of $\sum_i\mathbb ED_i$ is nonnegative.
 \end{proof}
 
 \begin{lemma}[Largest absolute value of independent Gaussians]\label{lem:boucheron:gaussian-maximum}
@@ -1458,19 +1458,19 @@ By the union bound, $\mathbb P(\max_jX_j^2>s)\le2d\,e^{-s/(2c)}$. Integrate this
 \begin{theorem}[Nemirovski's inequality]\label{thm:boucheron:nemirovski}
   \lean{ProbabilityTheory.lintegral_iSup_sq_sum_le_of_measurePreserving_zsmul, ProbabilityTheory.lintegral_iSup_sq_sum_pi_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Theorem~11.2, the upper bound for $C(n,d)$. Part (2) is not stated in the book}
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.2, the upper bound for $C(n,d)$, for (1), and Exercise~11.8 for (2)}
 Let $X_1,\dots,X_n$ be random vectors in $\mathbb R^d$, let $S_n=\sum_iX_i$ and $\Sigma^2=\mathbb E\max_j\sum_iX_{i,j}^2$.
 \begin{enumerate}
 \item If the joint law of the $X_i$ is invariant under changes of the signs of the vectors, for example if they are independent and symmetric, then $\mathbb E\|S_n\|_\infty^2\le2(1+\log(2d))\,\Sigma^2$.
-\item If the $X_i$ are independent and centered, then $\mathbb E\|S_n\|_\infty^2\le8(1+\log(2d))\,\Sigma^2$.
+\item If the $X_i$ are independent and centered, then $\mathbb E\|S_n\|_\infty^2\le2(1+4\log(2d))\,\Sigma^2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:boucheron:subgaussian-maximum, lem:boucheron:sign-averaging}
+  \uses{lem:boucheron:subgaussian-maximum, lem:boucheron:sign-averaging, thm:boucheron:supremum-variance}
 (1) $\mathbb E\|S_n\|_\infty^2$ does not change if $X_i$ is replaced by $\varepsilon_iX_i$ with independent random signs $\varepsilon_i$. For fixed $X$, the sums $\sum_i\varepsilon_iX_{i,j}$ are sub-Gaussian with variance proxy $\max_j\sum_iX_{i,j}^2$. Apply
 Lemma~\ref{lem:boucheron:subgaussian-maximum} and integrate over $X$. The book bounds the variance and the mean of $\|S_n\|_\infty$ separately and gets the same constant.
-(2) Let $X'$ be an independent copy of $X$. By Jensen's inequality $\mathbb E\|S_n\|_\infty^2\le\mathbb E\|S_n-S_n'\|_\infty^2$. The differences $X_i-X_i'$ are independent and symmetric, and their weak variance is at most $4\Sigma^2$. Apply (1).
+(2) By Theorem~\ref{thm:boucheron:supremum-variance}, $\operatorname{Var}\|S_n\|_\infty\le2\Sigma^2$. By symmetrization and the maximal inequality for sub-Gaussian variables, $\mathbb E\|S_n\|_\infty\le2\,\mathbb E\sqrt{2\log(2d)\max_j\sum_iX_{i,j}^2}\le2\sqrt{2\log(2d)}\,\Sigma$. Add the variance and the square of the mean.
 \end{proof}
 
 \begin{theorem}[The optimal constant]\label{thm:boucheron:nemirovski-optimal}
@@ -1593,18 +1593,19 @@ $\mathbb E\sup_t\sum_i\sigma_if_{t,i}(X_i)\le2\,\mathbb E\sup_t\sum_if_{t,i}(X_i
 \end{remark}
 
 \begin{theorem}[Contraction principle]\label{thm:boucheron:contraction}
-  \lean{ConvexOn.sum_comp_iSup_sum_labelSign_mul_le}
+  \lean{ConvexOn.sum_comp_iSup_sum_labelSign_mul_le, ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Theorems~11.5 and~11.6, first inequality, and Lemma~11.7}
+\litsource{Boucheron--Lugosi--Massart, Theorems~11.5 and~11.6, and Lemma~11.7}
 Let $\Phi:\mathbb R\to\mathbb R$ be convex and nondecreasing, let $\sup_t|v_{t,i}|<\infty$, and suppose that $|u_{s,i}-u_{t,i}|\le|v_{s,i}-v_{t,i}|$ and $|u_{t,i}|\le|v_{t,i}|$. For independent uniform signs $\sigma_i$,
 \[
-\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iu_{t,i}\Big)\le\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iv_{t,i}\Big) .
+\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iu_{t,i}\Big)\le\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iv_{t,i}\Big),\qquad
+\mathbb E\,\Phi\Big(\tfrac12\sup_t\Big|\sum_i\sigma_iu_{t,i}\Big|\Big)\le\mathbb E\,\Phi\Big(\sup_t\Big|\sum_i\sigma_iv_{t,i}\Big|\Big) .
 \]
 Theorem~11.5 is the case $u_{t,i}=\alpha_iv_{t,i}$ with $\alpha_i\in[0,1]$ and $\Phi(x)=x$. Theorem~11.6 is the case $u_{t,i}=\varphi_i(v_{t,i})$ with $1$-Lipschitz $\varphi_i$ and $\varphi_i(0)=0$.
 \end{theorem}
 \begin{proof}
   \leanok
-Change the coefficients for one sign at a time. This is Problem~7.4 of van Handel's notes, which this library proved before.
+First inequality: change the coefficients for one sign at a time. This is Problem~7.4 of van Handel's notes, which this library proved before. Second inequality: add the vector $v=0$ with $u=0$ to the family. The supremum of the absolute values is at most the sum of the suprema of $\sum_i\sigma_iu_{t,i}$ and of $-\sum_i\sigma_iu_{t,i}$, which are nonnegative and have the same law. Use that $\Phi$ is convex, and apply the first inequality.
 \end{proof}
 
 \begin{theorem}[L\'evy's maximal inequality]\label{thm:boucheron:levy}
@@ -5755,6 +5756,207 @@ Resampling the point $i$ changes $\mathbf 1_S$ if $i$ is pivotal and the two val
 \end{itemize}
 \end{remark}
 
+\section{The exercises of Chapter~11}\label{sec:boucheron:exercises-eleven}
+
+Here $T$ is the countable index set of the process, $\varepsilon_1,\varepsilon_2,\dots$ are independent uniform signs, and $Z=\sup_{t\in T}\sum_iX_{i,t}$ for independent families $(X_{i,t})_{t\in T}$, $i\le n$.
+
+\begin{remark}[The wimpy variance does not bound the variance]\label{rem:boucheron:wimpy-variance}
+  \lean{ProbabilityTheory.exists_forall_variance_lt_variance_iSup}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.1}
+There are two centered functions of one random variable such that the variance of their maximum is larger than both variances. The Lean proof has a random variable that is uniform on four points.
+\end{remark}
+
+\begin{theorem}[The maximum of exponential variables]\label{thm:boucheron:exponential-maximum}
+  \lean{ProbabilityTheory.iIndepFun.hasLaw_iSup_expMeasure,
+        ProbabilityTheory.iIndepFun.integral_and_variance_iSup_expMeasure,
+        ProbabilityTheory.cdf_hypoexponentialMeasure_add_one_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.2, hint, for the mean and the variance; the law of the maximum is due to R\'enyi (1953)}
+Let $E_1,\dots,E_n$ be independent exponential variables with rate $r>0$. Then $\max_iE_i$ has the same law as $\sum_{k\le n}E_k/k$. Hence
+\[\mathbb E\max_iE_i=\frac1r\sum_{k\le n}\frac1k,\qquad\operatorname{Var}\max_iE_i=\frac1{r^2}\sum_{k\le n}\frac1{k^2}.\]
+The hint of the exercise claims these formulas for the maximum $Z$ of $n$ sums of $n$ exponential variables with mean $1$. This is false for $n\ge2$: each sum has mean $n$, so that $\mathbb EZ\ge n>\sum_{k\le n}\frac1k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum of independent exponential variables with the rates $r,2r,\dots,nr$ has the distribution function $(1-e^{-rt})^n$ for $t\ge0$. This follows by induction on $n$. It is also the distribution function of the maximum.
+\end{proof}
+
+\begin{theorem}[Separable index sets]\label{thm:boucheron:separable-supremum}
+  \lean{ProbabilityTheory.evariance_iSup_sum_pi_le_of_mem_closure}
+  \leanok
+  \uses{thm:boucheron:supremum-variance}
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.3}
+Let $T$ be any set and $S\subseteq T$ countable. Suppose that almost surely every value $\sum_iX_{i,t}$, $t\in T$, is in the closure of the set of the values with $t\in S$. Then $\operatorname{Var}Z\le\sum_i\mathbb E\sup_{t\in T}X_{i,t}^2$.
+
+The same step gives Exercise~11.6, the symmetrization inequality for separable processes: almost surely the suprema over $T$ and over $S$ are equal.
+\end{theorem}
+\begin{proof}
+  \leanok
+A supremum of real numbers does not change if the set is replaced by a dense subset. Apply Theorem~\ref{thm:boucheron:supremum-variance} to the set $S$.
+\end{proof}
+
+\begin{remark}[Symmetrization needs absolute values]\label{rem:boucheron:symmetrization-asymmetric}
+  \lean{ProbabilityTheory.exists_mul_integral_iSup_lt_integral_iSup_labelSign_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.4, there for $C=2$ and $n$ summands}
+For every $C$ there are finitely many centered functions $f_t$ of one random variable $X$ with $\mathbb E\sup_t\varepsilon f_t(X)>C\,\mathbb E\sup_tf_t(X)$. Let $X$ be uniform on $m$ points, and let $f_t(x)=-(m-1)$ for $x=t$ and $f_t(x)=1$ otherwise. Then $\sup_tf_t=1$ and $\sup_t(-f_t)=m-1$. So the lower bound in Theorem~11.4 of the book needs the absolute values. The bound of order $n\log n/\log\log n$ in the exercise is not formalized.
+\end{remark}
+
+\begin{theorem}[Symmetrization for convex functions]\label{thm:boucheron:symmetrization-convex}
+  \lean{ProbabilityTheory.integral_comp_iSup_abs_sum_labelSign_mul_le,
+        ProbabilityTheory.integral_comp_iSup_abs_sum_sub_integral_le,
+        ProbabilityTheory.integrable_and_integral_comp_iSup_abs_sum_filter_le,
+        ProbabilityTheory.integrable_and_integral_comp_iSup_sum_filter_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.5}
+Let $\Phi$ be convex and nondecreasing, and let the $X_{i,t}$ be centered with $\sup_t|X_{i,t}|$ bounded by integrable variables $F_i$. If the variables on the right-hand sides are integrable, then
+\[\mathbb E\,\Phi\Big(\tfrac12\sup_t\Big|\sum_i\varepsilon_iX_{i,t}\Big|\Big)\le\mathbb E\,\Phi\Big(\sup_t\Big|\sum_iX_{i,t}\Big|\Big)\le\mathbb E\,\Phi\Big(2\sup_t\Big|\sum_i\varepsilon_iX_{i,t}\Big|\Big).\]
+The first inequality holds for every fixed choice of the signs.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first inequality let $I$ be a set of indices. By Jensen's inequality, $\mathbb E\,\Phi(\sup_t|\sum_{i\in I}X_{i,t}|)\le\mathbb E\,\Phi(\sup_t|\sum_iX_{i,t}|)$, because the omitted terms are independent and centered. Apply this to the indices with $\varepsilon_i=1$ and to those with $\varepsilon_i=-1$, and use that $\Phi$ is convex. The second inequality is the symmetrization by an independent copy.
+\end{proof}
+
+\begin{theorem}[The Gaussian quantile]\label{thm:boucheron:gaussian-quantile}
+  \lean{ProbabilityTheory.quantile_gaussianReal_one_sub_inv_le,
+        ProbabilityTheory.sqrt_le_quantile_gaussianReal_one_sub_inv}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.7, there for $t\ge2$ in the upper bound and $t\ge5$ in the lower bound}
+Let $\Phi$ be the standard Gaussian distribution function. Then
+\[\Phi^{-1}\Big(1-\frac1t\Big)\le\sqrt{2\log t-\log\log t-\log\pi}\quad(t>1),\qquad\Phi^{-1}\Big(1-\frac1t\Big)\ge\sqrt{2\log t-\log\log t-\log(4\pi)}\quad(t\ge2).\]
+In the second bound the square root is $0$ if its argument is negative.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x$ be the square root. The Gaussian density at $x$ is $\frac{\sqrt{\log t}\,e^{c/2}}{\sqrt{2\pi}\,t}$ with $c=\log\pi$ or $c=\log(4\pi)$. Compare $1-\Phi(x)$ with $\frac1t$ by bounds of Mills' ratio from above and below.
+\end{proof}
+
+\begin{remark}[Optimality of the contraction principle]\label{rem:boucheron:contraction-optimal}
+  \lean{ProbabilityTheory.exists_sum_iSup_abs_sum_labelSign_mul_eq_two_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.9}
+The factor $\frac12$ in the second part of Theorem~\ref{thm:boucheron:contraction} is optimal. Let $T=\{1,2\}$, $n=2$, $v_1=(1,1)$, $v_2=(-1,-1)$, $u_1=(1,-1)$ and $u_2=(-1,-1)$, which are the values of $\varphi_1(x)=x$ and $\varphi_2(x)=-|x|$. Then $\sum_\varepsilon\sup_t|\sum_i\varepsilon_iu_{t,i}|=2\sum_\varepsilon\sup_t|\sum_i\varepsilon_iv_{t,i}|>0$.
+\end{remark}
+
+\begin{theorem}[Contraction for symmetric coefficients]\label{thm:boucheron:symmetric-contraction}
+  \lean{ProbabilityTheory.iIndepFun.integral_comp_iSup_abs_sum_mul_le,
+        ProbabilityTheory.iIndepFun.integral_comp_le_of_sum_labelSign_mul_le,
+        ProbabilityTheory.iIndepFun.integral_comp_labelSign_mul}
+  \leanok
+  \uses{thm:boucheron:contraction}
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.11 for Gaussian coefficients, there with an additional factor $2$ on the right-hand side}
+Let $Y_1,\dots,Y_n$ be independent symmetric variables, and let $\Phi$, $u$ and $v$ be as in Theorem~\ref{thm:boucheron:contraction}. If the right-hand side is finite, then
+\[\mathbb E\,\Phi\Big(\tfrac12\sup_t\Big|\sum_iY_iu_{t,i}\Big|\Big)\le\mathbb E\,\Phi\Big(\sup_t\Big|\sum_iY_iv_{t,i}\Big|\Big).\]
+For random $v_{t,i}=X_{i,t}$ that are independent of the $Y_i$, apply this for fixed values of the $X_{i,t}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The joint law of the $Y_i$ does not change if they are multiplied by fixed signs. So an inequality between averages over the signs holds for the means. For fixed values of the $Y_i$ apply Theorem~\ref{thm:boucheron:contraction} to $Y_iu_{t,i}$ and $Y_iv_{t,i}$.
+\end{proof}
+
+\begin{theorem}[Comparison of sums of symmetric vectors]\label{thm:boucheron:symmetric-sums}
+  \lean{ProbabilityTheory.iIndepFun.eLpNorm_sum_le_mul_of_symmetricLaw,
+        ProbabilityTheory.iIndepFun.mul_lawNorm_rademacherMeasure_le_eLpNorm_sum,
+        ProbabilityTheory.iIndepFun.mul_eLpNorm_sum_smul_le_eLpNorm_sum_smul,
+        ProbabilityTheory.lawNorm_gaussianReal_le_mul_lawNorm_rademacherMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~11.12 to~11.15; the last one with a corrected constant}
+Let $p\ge1$, and let $\|W\|_p=(\mathbb E\|W\|^p)^{1/p}$ for random vectors $W$ in a normed space.
+\begin{enumerate}
+\item Let $X_1,\dots,X_n$ be independent symmetric random vectors, and the same for $Y_1,\dots,Y_n$. If almost surely $X_i=a_iY_i$ with a random $a_i\in[-M,M]$ for every $i$, then $\|\sum_iX_i\|_p\le M\,\|\sum_iY_i\|_p$.
+\item Let $Y_1,\dots,Y_n$ be independent symmetric real variables with $\mathbb E|Y_i|\ge c$, and let $v_1,\dots,v_n$ be vectors. Then $c\,\|\sum_i\varepsilon_iv_i\|_p\le\|\sum_iY_iv_i\|_p$. The same holds with independent symmetric variables $X_i$ with $|X_i|\le1$ in place of the $\varepsilon_i$, for example $X_i=\operatorname{sign}(Y_i)$.
+\item Let $g_1,\dots,g_n$ be independent standard Gaussians and $p\le2$. Then $\|\sum_ig_iv_i\|_p\le\sqrt{2\log n+1}\;\|\sum_i\varepsilon_iv_i\|_p$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum $\sum_iX_i$ has the same norm in $L^p$ as $\sum_i\varepsilon_iX_i$ with signs that are independent of the $X_i$. (1) Apply the contraction principle for random signs, for fixed values of the vectors. (2) By Jensen's inequality the norm of $\sum_i\varepsilon_i|Y_i|v_i$ is at least that of $\sum_i\varepsilon_i\,\mathbb E|Y_i|\,v_i$. Then use the contraction principle again. (3) By the contraction principle the left-hand side is at most $\|\max_i|g_i|\|_p\,\|\sum_i\varepsilon_iv_i\|_p$, and $\mathbb E\max_ig_i^2\le2\log n+1$.
+\end{proof}
+
+\begin{remark}[One Gaussian summand]\label{rem:boucheron:gaussian-rademacher}
+  \lean{ProbabilityTheory.exists_not_lawNorm_gaussianReal_le_sqrt_two_mul_log}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.15}
+The exercise has the constant $\sqrt{2\log n}$ in part~(3) of Theorem~\ref{thm:boucheron:symmetric-sums} with $p=1$. For $n=1$ this constant is $0$, but $\mathbb E|g_1|>0$. We have not proved or refuted the constant $\sqrt{2\log n}$ for $n\ge2$.
+\end{remark}
+
+\begin{theorem}[The symmetrized squares]\label{thm:boucheron:variance-symmetrized-squares}
+  \lean{ProbabilityTheory.variance_iSup_sum_pi_le_add_average_labelSign}
+  \leanok
+  \uses{thm:boucheron:supremum-variance}
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.19, last bound, there for $X_{i,t}=\alpha_{i,t}X_i$ with sub-gamma $X_i$}
+Let the $X_{i,t}$ be centered, let $\sup_t|X_{i,t}|$ be bounded by square integrable variables, and let $\sum_i\mathbb EX_{i,t}^2\le v$ for all $t$. Then
+\[\operatorname{Var}Z\le2v+2\,\mathbb E\sup_t\sum_i\varepsilon_iX_{i,t}^2.\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:boucheron:supremum-variance}, $\operatorname{Var}Z\le\mathbb E\sup_t\sum_iX_{i,t}^2+v$. Subtract the means $\mathbb EX_{i,t}^2$, which costs $v$, and symmetrize.
+\end{proof}
+
+\begin{theorem}[The norm of a vector with independent coordinates]\label{thm:boucheron:norm-independent-coordinates}
+  \lean{ProbabilityTheory.memLp_and_variance_sqrt_sum_sq_pi_le,
+        ProbabilityTheory.iIndepFun.memLp_and_variance_sqrt_sum_norm_sq_le,
+        ProbabilityTheory.iIndepFun.sqrt_sum_integral_sq_sub_le_integral_sqrt,
+        ProbabilityTheory.measureReal_le_sqrt_sum_sq_sub_integral_le,
+        ProbabilityTheory.integral_sqrt_sum_sq_pi_uniformMeasure_bounds}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.20 for (3) and~(4), there for uniform points of the cube $[-1,1]^n$; parts~(1) and~(2) are not in the book}
+Let $X_1,\dots,X_n$ be independent and square integrable with values in normed spaces. Let $|X|=(\sum_i\|X_i\|^2)^{1/2}$ and $m=\mathbb E|X|^2$.
+\begin{enumerate}
+\item $\operatorname{Var}|X|\le\mathbb E\max_i\|X_i\|^2$.
+\item $\sqrt m-\bigl(\mathbb E\max_i\|X_i\|^2\bigr)^{1/2}\le\mathbb E|X|\le\sqrt m$.
+\item If the $X_i$ are real and $|X_i|\le b$, then $\mathbb P(|X|\ge\mathbb E|X|+s)\le e^{-s^2/(8b^2)}$ for $s\ge0$.
+\item If $X$ is uniform in $[-1,1]^n$, then $\sqrt{n/3}-1\le\mathbb E|X|\le\sqrt{n/3}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $q=|X|^2$ and $q_i=q-\|X_i\|^2$, which does not depend on $X_i$. Then $\sum_i(q-q_i)^2=\sum_i\|X_i\|^4\le q\max_i\|X_i\|^2$. By the Efron--Stein inequality for square roots, $\operatorname{Var}\sqrt q\le\mathbb E\max_i\|X_i\|^2$. (2) By (1), $m\le(\mathbb E|X|)^2+\mathbb E\max_i\|X_i\|^2$. The upper bound is Jensen's inequality. (3) The norm is convex and $1$-Lipschitz. Use the concentration of such functions of independent bounded variables. (4) Here $m=\frac n3$ and $\max_i|X_i|\le1$.
+\end{proof}
+
+\begin{corollary}[Two moments of a sum]\label{cor:boucheron:two-moments}
+  \lean{ProbabilityTheory.iIndepFun.sqrt_sum_integral_norm_sq_le}
+  \leanok
+  \uses{thm:boucheron:norm-independent-coordinates}
+\litsource{Not in the book; used here for Exercise~11.18}
+Let $Y_1,\dots,Y_n$ be independent, centered and square integrable with values in a Hilbert space, and let $S=\sum_iY_i$. Then
+\[\bigl(\mathbb E\|S\|^2\bigr)^{1/2}\le2\sqrt2\,\mathbb E\|S\|+\bigl(\mathbb E\max_i\|Y_i\|^2\bigr)^{1/2}.\]
+\end{corollary}
+\begin{proof}
+  \leanok
+The left-hand side is $(\sum_i\mathbb E\|Y_i\|^2)^{1/2}$. By part~(2) of Theorem~\ref{thm:boucheron:norm-independent-coordinates} it is at most $\mathbb E(\sum_i\|Y_i\|^2)^{1/2}$ plus the last term. By Marcinkiewicz' inequality for the first moment, $\mathbb E(\sum_i\|Y_i\|^2)^{1/2}\le2\sqrt2\,\mathbb E\|S\|$.
+\end{proof}
+
+\begin{theorem}[The Hoffmann-J\o rgensen inequality for moments]\label{thm:boucheron:hoffmann-jorgensen-moments}
+  \lean{ProbabilityTheory.eLpNorm_iSup_abs_sum_le_mul}
+  \leanok
+  \uses{cor:boucheron:two-moments, thm:boucheron:absolute-supremum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~11.18, there for symmetric variables and with an unspecified constant}
+Let the $X_{i,t}$ be centered with $|X_{i,t}|\le F_i$, where the pairs of $(X_{i,t})_t$ and $F_i$ are independent for different $i$. Let $Z=\sup_t|\sum_iX_{i,t}|$ and $M=\max_iF_i$. For all real $q\ge2$,
+\[\|Z\|_q\le8q\,\mathbb EZ+20q\,\|M\|_q.\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\sigma^2=\sup_t\sum_i\mathbb EX_{i,t}^2$. By Corollary~\ref{cor:boucheron:two-moments}, $\sigma\le2\sqrt2\,\mathbb EZ+\|M\|_2$. Insert this into Theorem~\ref{thm:boucheron:absolute-supremum}.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~11]\label{rem:boucheron:exercises-eleven}
+  \lean{ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le,
+        ProbabilityTheory.evariance_iSup_sum_mul_le}
+  \leanok
+  \uses{thm:boucheron:nemirovski, thm:boucheron:supremum-variance, thm:boucheron:bounded-supremum-variance, thm:boucheron:weighted-suprema}
+\litsource{Boucheron--Lugosi--Massart, Exercises~11.8, 11.10, 11.16, 11.17 and the first two bounds of~11.19}
+\begin{itemize}
+\item Exercise~11.8 is part~(2) of Theorem~\ref{thm:boucheron:nemirovski}.
+\item Exercise~11.10 is in Tau Ceti: $\mathbb P(\|\sum_i\lambda_iX_i\|>t)\le2\,\mathbb P(\|\sum_iX_i\|>t)$ for independent symmetric random vectors $X_i$ and $|\lambda_i|\le1$. The book has $X_i=\varepsilon_iv_i$ and decreasing $\lambda_i\in[0,1]$.
+\item Exercise~11.16 and the first bound of Exercise~11.19: only the second moments are needed. If $|\alpha_{i,t}|\le1$ and $\mathbb EY_i^2\le\sigma^2$, then $\operatorname{Var}\sup_t\sum_i\alpha_{i,t}Y_i\le n\sigma^2$. This is the variance bound in Theorem~\ref{thm:boucheron:weighted-suprema}. The book has $n\sigma^2+2\,\mathbb EZ$ in the first exercise and twice this bound in the second one.
+\item The second bound of Exercise~11.19 is a case of Theorem~\ref{thm:boucheron:supremum-variance}.
+\item Exercise~11.17 is a case of Theorem~\ref{thm:boucheron:bounded-supremum-variance}.
+\end{itemize}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -6113,6 +6315,9 @@ See Tau~Ceti.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
 \item Section~11.2, Case~2 of the asymptotic regimes: $\sqrt{2\alpha}$ must be $2\sqrt\alpha$. The statement of the book is false for $0<\alpha\le\frac12$; see Remark~\ref{rem:boucheron:strong-weak-gaussian}.
+\item Exercise~11.2: the hint treats $Z$ as the maximum of $n$ exponential variables, but in the setting of the exercise it is the maximum of $n$ sums of $n$ exponential variables; see Theorem~\ref{thm:boucheron:exponential-maximum}.
+\item Exercise~11.11: the functions $\varphi_i$ must be $1$-Lipschitz, as in Theorem~11.6. For $\varphi_i(x)=Kx$ and $\Psi(x)=x$ the inequality is false if $K>4$ and the right-hand side is positive.
+\item Exercise~11.15 is false for $n=1$; see Remark~\ref{rem:boucheron:gaussian-rademacher}.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
