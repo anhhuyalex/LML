@@ -205,7 +205,7 @@ private theorem hasDerivAt_sSup_integral_isMinimizer
   refine (hasDerivAt_sSup_image (F' := fun y z => 2 * z.2.1 + 2 * (y - 1) * z.2.2) (t₀ := G p₀)
     hA ((show Continuous (F 1) by fun_prop).upperSemicontinuous.upperSemicontinuousOn _)
     (fun z _ => Continuous.continuousWithinAt (by fun_prop))
-    (fun y z _ => hasDerivAt_quadratic _ _ _ y) ⟨p₀, ⟨hp₀, hmin⟩, rfl⟩ ?_ ?_).congr_deriv
+    (.of_forall fun y z _ => hasDerivAt_quadratic _ _ _ y) ⟨p₀, ⟨hp₀, hmin⟩, rfl⟩ ?_ ?_).congr_deriv
       (by simp [G, k])
   · rintro _ ⟨p, ⟨hp, hpP⟩, rfl⟩
     simpa [F, G] using hmax p hp hpP

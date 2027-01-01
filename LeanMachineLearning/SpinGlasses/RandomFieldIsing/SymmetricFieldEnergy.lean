@@ -212,7 +212,8 @@ theorem differentiableAt_iSup_rfim_rs_potential (hμ : Integrable id μ) {β : �
       ∫ h, Real.log (2 * Real.cosh (b * (h + m))) ∂μ)
     (fun m _ => (hasDerivAt_rfim_rs_potential_comp_mul hμ β m).continuousAt.continuousWithinAt
       |>.upperSemicontinuousWithinAt) (fun m hm => hF' (β, m) ⟨trivial, hm⟩)
-    (fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) hm₀ (hmax₀.of_subset (subset_univ _))
+    (.of_forall fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) hm₀
+    (hmax₀.of_subset (subset_univ _))
     fun m hm hmax => by
       rw [huniq m hm m₀ hm₀ (fun x hx => (hmax₀ hx).trans (hmax hm₀)) hmax₀]
   refine (key.congr_of_eventuallyEq ((lt_mem_nhds hβ).mono fun b hb => ?_)).differentiableAt

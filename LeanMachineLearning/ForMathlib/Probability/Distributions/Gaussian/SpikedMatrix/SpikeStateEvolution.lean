@@ -142,10 +142,7 @@ theorem exists_tendsto_iterate_scalarChannelOverlap_from_top (hlam : 0 < lam) {m
   have hR2 : R ^ 2 ∈ Icc 0 (R ^ 2) := ⟨sq_nonneg R, le_rfl⟩
   obtain ⟨L, hL, hfix, hgreat, hlim⟩ := exists_tendsto_iterate_scalarChannelOverlap_of_apply_le hμ
     hlam.le hR2 (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hR2.1)).2
-  have hmfix : scalarChannelOverlap μ (lam * m) = m := by
-    have := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm hmax
-    rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1)] at this
-    linarith
+  have hmfix := scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax
   refine ⟨L, hL, ?_, hgreat m ⟨hm.1, hm.2⟩ hmfix, hlim⟩
   rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hL.1)]
   linarith
