@@ -91,8 +91,9 @@ theorem iIndepFun.cdf_map_hypoexponentialMeasure_le [Nonempty ι] (hX : iIndepFu
   have hp1 : p ≤ 1 := hp0 ▸ measureReal_le_one
   have hprod : (1 - p) ^ Fintype.card ι ≤ cdf (P.map fun ω ↦ ⨆ i, X i ω) x := by
     rw [cdf_eq_real, map_measureReal_apply_of_aemeasurable hM measurableSet_Iic, hpre,
-      measureReal_def, hX.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_Iic,
-      ENNReal.toReal_prod, ← Finset.card_univ, ← Finset.prod_const]
+      measureReal_def]
+    rw [hX.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_Iic, ENNReal.toReal_prod,
+      ← Finset.card_univ, ← Finset.prod_const]
     refine Finset.prod_le_prod₀ (fun _ _ ↦ sub_nonneg.2 hp1) fun i _ ↦ ?_
     rw [← measureReal_def, hp]
     exact sub_le_sub_left (hi₀ i) 1
