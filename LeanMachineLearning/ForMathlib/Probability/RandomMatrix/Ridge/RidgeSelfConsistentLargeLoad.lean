@@ -25,6 +25,8 @@ Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neur
 * `tendsto_sub_of_ridgeless_selfConsistent`: `κ - α m₁ → -m₂ / m₁` (G.174).
 * `tendsto_sq_mul_integral_of_ridgeless_selfConsistent`: `α² ∫ (s / (κ + s))² → m₂ / m₁²`
   (G.179).
+* `tendsto_mul_one_sub_div_of_ridgeless_selfConsistent`: `α (1 - μ) / μ → m₂ / m₁²`, where
+  `μ = 1 - α ∫ (ξ / (ξ + κ))²`: the width coefficient of Corollary 12.3.5, (12.28).
 * `abs_sub_add_div_le_of_ridgeless_selfConsistent`: `|κ - α m₁ + m₂ / m₁| ≤ α m₃ / κ²`.
 * `abs_mul_integral_sq_sub_div_le_of_ridgeless_selfConsistent`: (G.179) with a remainder.
 -/
@@ -169,6 +171,25 @@ theorem tendsto_sq_mul_integral_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] 
     exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; ring)
   rw [Function.comp_apply, hpull, inv_div, div_pow, ← mul_assoc, div_mul_cancel₀]
   exact pow_ne_zero 2 hi.ne'
+
+/-- **The width factor at large load** (Corollary 12.3.5, (12.28), of Zavatone-Veth's thesis).
+With `μ = 1 - α ∫ (ξ / (ξ + κ))²`, the factor `(1 - μ) / μ` that a layer of width `α` times the
+number of samples contributes to the learning curve is `(m₂ / m₁²) / α + o(1 / α)`. -/
+theorem tendsto_mul_one_sub_div_of_ridgeless_selfConsistent (hξ : 0 ≤ᵐ[μ] ξ)
+    (h1 : Integrable ξ μ) (h2 : MemLp ξ 2 μ) (hm : 0 < ∫ x, ξ x ∂μ) (hα : Tendsto α l atTop)
+    (hκ : ∀ᶠ i in l, 0 < κ i)
+    (h : ∀ᶠ i in l, α i * ∫ x, ξ x / (ξ x + κ i) ∂μ = 1) :
+    Tendsto (fun i => α i * (α i * (∫ x, (ξ x / (ξ x + κ i)) ^ 2 ∂μ) /
+        (1 - α i * ∫ x, (ξ x / (ξ x + κ i)) ^ 2 ∂μ))) l
+      (𝓝 ((∫ x, ξ x ^ 2 ∂μ) / (∫ x, ξ x ∂μ) ^ 2)) := by
+  have hsq := tendsto_sq_mul_integral_of_ridgeless_selfConsistent hξ h1 h2 hm hα hκ h
+  have hone : Tendsto (fun i => α i * ∫ x, (ξ x / (ξ x + κ i)) ^ 2 ∂μ) l (𝓝 0) := by
+    refine (hsq.div_atTop hα).congr' ?_
+    filter_upwards [hα.eventually_gt_atTop 0] with i hi
+    rw [sq, mul_assoc, mul_div_cancel_left₀ _ hi.ne']
+  have := hsq.div (tendsto_const_nhds.sub hone) (by norm_num : (1 : ℝ) - 0 ≠ 0)
+  rw [sub_zero, div_one] at this
+  exact this.congr fun i => by simp only [Pi.div_apply]; ring
 
 /-- `m₂² ≤ m₁ m₃` for a nonnegative variable with positive mean. -/
 private lemma sq_integral_sq_le_mul (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)

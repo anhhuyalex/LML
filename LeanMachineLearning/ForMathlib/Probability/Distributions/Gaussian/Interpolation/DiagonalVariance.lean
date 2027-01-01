@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzHessian
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiNormSum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPrice
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -34,18 +35,13 @@ namespace HasLipschitzHessian
 
 variable {J : Type*} [Fintype J] {U : (J → ℝ) → ℝ} {D D₂ K : ℝ≥0}
 
-/-- The supremum norm is at most the sum of the absolute values. -/
-private theorem norm_le_sum_abs (x : J → ℝ) : ‖x‖ ≤ ∑ a, |x a| :=
-  (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun a =>
-    Finset.single_le_sum (f := fun a => |x a|) (fun _ _ => abs_nonneg _) (Finset.mem_univ a)
-
 /-- A Lipschitz function grows at most linearly. -/
 private theorem abs_le_abs_add_mul_sum (hU : HasLipschitzHessian D D₂ K U) (x : J → ℝ) :
     |U x| ≤ |U 0| + D * ∑ a, |x a| := by
   have h := hU.lipschitzWith_self.dist_le_mul x 0
   rw [Real.dist_eq, dist_zero_right] at h
   linarith [abs_sub_abs_le_abs_sub (U x) (U 0),
-    mul_le_mul_of_nonneg_left (norm_le_sum_abs x) D.coe_nonneg]
+    mul_le_mul_of_nonneg_left (show ‖x‖ ≤ ∑ a, |x a| from Pi.norm_le_sum_norm x) D.coe_nonneg]
 
 /-- The square root of the variance on the segment from `a` to `b`. If `a = b = 0` it is constant.
 -/
@@ -89,25 +85,20 @@ theorem hasDerivAt_integral_sqrt_mul [DecidableEq J] (hU : HasLipschitzHessian D
       (2⁻¹ * ∑ a, (w₁ a - w₀ a) *
         ∫ z, fderiv ℝ (fderiv ℝ U) (fun b => √(w₀ b + t * (w₁ b - w₀ b)) * z b)
           (Pi.single a 1) (Pi.single a 1) ∂γ) t := by
-  set A : ℝ → Matrix J J ℝ := fun s => Matrix.diagonal fun a => √(w₀ a + s * (w₁ a - w₀ a)) with hA
-  set A' : ℝ → Matrix J J ℝ := fun s => Matrix.diagonal fun a =>
-    (w₁ a - w₀ a) / (2 * √(w₀ a + s * (w₁ a - w₀ a))) with hA'
-  have hAz (s : ℝ) (z : J → ℝ) :
-      (A s).mulVec z = fun a => √(w₀ a + s * (w₁ a - w₀ a)) * z a :=
-    funext fun a => Matrix.mulVec_diagonal _ _ _
   have hexp (B : ℝ) (hB : 0 ≤ B) (hB' : B ≤ |U 0| + D + D₂) (x : J → ℝ) :
       B ≤ (|U 0| + D + D₂) * Real.exp (1 * ∑ a, |x a|) :=
     hB'.trans (le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by positivity)))
   have hsingle (a : J) : ‖(Pi.single a 1 : J → ℝ)‖ = 1 := by rw [Pi.norm_single, norm_one]
-  simp only [← hAz]
   have hdd (l : J) (x : J → ℝ) : fderiv ℝ (fun y => fderiv ℝ U y (Pi.single l 1)) x =
       (fderiv ℝ (fderiv ℝ U) x).flip (Pi.single l 1) := by
     have := ((hU.differentiable_fderiv x).hasFDerivAt.clm_apply
       (hasFDerivAt_const (Pi.single l (1 : ℝ) : J → ℝ) x)).fderiv
     simpa using this
-  refine (hasDerivAt_integral_comp_mulVec_pi_gaussianReal hU.contDiff_two
+  refine (hasDerivAt_integral_comp_mul_pi_gaussianReal hU.contDiff_two
     (C := |U 0| + D + D₂) (c := 1) (fun x => ?_) (fun l x => ?_) (fun k l x => ?_)
-    (A := A) (A' := A') ?_ fun l i => ?_).congr_deriv ?_
+    (a := fun a s => √(w₀ a + s * (w₁ a - w₀ a)))
+    (a' := fun a s => (w₁ a - w₀ a) / (2 * √(w₀ a + s * (w₁ a - w₀ a)))) (fun a => ?_)
+    fun a => (hasDerivAt_sqrt_affine (h₀ a) (h₁ a) ht).2.1).congr_deriv ?_
   · refine (abs_le_abs_add_mul_sum hU x).trans ?_
     have h2 := Real.add_one_le_exp (1 * ∑ a, |x a|)
     have h3 : (0 : ℝ) ≤ ∑ a, |x a| := by positivity
@@ -123,20 +114,10 @@ theorem hasDerivAt_integral_sqrt_mul [DecidableEq J] (hU : HasLipschitzHessian D
     refine (hU.norm_fderiv_fderiv_apply_le x _ _).trans ?_
     rw [hsingle, hsingle, mul_one, mul_one]
     exact hexp _ D₂.coe_nonneg (by linarith [abs_nonneg (U 0), D.coe_nonneg]) x
-  · filter_upwards [isOpen_Ioo.mem_nhds ht] with s hs l i
-    rcases eq_or_ne l i with rfl | hli
-    · simpa [hA, hA'] using (hasDerivAt_sqrt_affine (h₀ l) (h₁ l) hs).1
-    · simpa [hA, hA', hli] using hasDerivAt_const s (0 : ℝ)
-  · rcases eq_or_ne l i with rfl | hli
-    · simpa [hA'] using (hasDerivAt_sqrt_affine (h₀ l) (h₁ l) ht).2.1
-    · simpa [hA', hli] using continuousAt_const
-  · simp only [hdd, ContinuousLinearMap.flip_apply]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_eq_single a, Finset.sum_eq_single a]
-    · simp only [hA, hA', Matrix.diagonal_apply_eq]
-      rw [(hasDerivAt_sqrt_affine (h₀ a) (h₁ a) ht).2.2, mul_assoc]
-    all_goals simp +contextual [hA, hA', Matrix.diagonal_apply]
+  · filter_upwards [isOpen_Ioo.mem_nhds ht] with s hs
+    exact (hasDerivAt_sqrt_affine (h₀ a) (h₁ a) hs).1
+  · simp only [hdd, ContinuousLinearMap.flip_apply, (hasDerivAt_sqrt_affine (h₀ _) (h₁ _) ht).2.2,
+      Finset.mul_sum, mul_assoc]
 
 /-- The mean of a Lipschitz function of independent Gaussian variables is continuous in the
 variances, including the end points of the segment. -/

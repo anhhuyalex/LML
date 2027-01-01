@@ -5,6 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.LocallyLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Primitive
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -27,6 +29,9 @@ even when `h a` and `h b` are perfectly correlated.
 
 ## Main results
 
+* `ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive`: for every
+  activation in `H¹ (γ)`.
+* `ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le`: the locally Lipschitz case.
 * `ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le`.
 * `ProbabilityTheory.lipschitzOnWith_integral_mul_gaussianReal_correlated`.
 * `ProbabilityTheory.exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le`.
@@ -45,24 +50,31 @@ open scoped RealInnerProductSpace Nat NNReal MatrixOrder
 
 namespace ProbabilityTheory
 
-/-- **Gaussian kernels are Lipschitz in the correlation**, with constant `‖f'‖₂ ‖g'‖₂`. -/
-theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
-    (hf : LocallyLipschitz f) (hf2 : MemLp f 2 (gaussianReal 0 1))
-    (hdf : MemLp (deriv f) 2 (gaussianReal 0 1)) (hg : LocallyLipschitz g)
-    (hg2 : MemLp g 2 (gaussianReal 0 1)) (hdg : MemLp (deriv g) 2 (gaussianReal 0 1))
+/-- **Gaussian kernels are Lipschitz in the correlation**, with constant `‖u‖₂ ‖w‖₂`, for
+primitives `f = c + ∫₀ u` and `g = d + ∫₀ w` of `u, w ∈ L²`. -/
+theorem abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive {u w f g : ℝ → ℝ} {c d : ℝ}
+    (hu : MemLp u 2 (gaussianReal 0 1)) (hw : MemLp w 2 (gaussianReal 0 1))
+    (hf : f = fun x => c + ∫ t in 0..x, u t) (hg : g = fun x => d + ∫ t in 0..x, w t)
     {ρ σ ρ' σ' : ℝ} (h : ρ ^ 2 + σ ^ 2 = 1) (h' : ρ' ^ 2 + σ' ^ 2 = 1) :
     |(∫ p, f p.1 * g (ρ * p.1 + σ * p.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1))
         - ∫ p, f p.1 * g (ρ' * p.1 + σ' * p.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1)|
-      ≤ |ρ - ρ'| * (√(∫ z, deriv f z ^ 2 ∂gaussianReal 0 1)
-        * √(∫ z, deriv g z ^ 2 ∂gaussianReal 0 1)) := by
-  set α : ℕ → ℝ := fun n => ∫ z, aeval z (hermite n) * deriv f z ∂gaussianReal 0 1 with hα
-  set β : ℕ → ℝ := fun n => ∫ z, aeval z (hermite n) * deriv g z ∂gaussianReal 0 1 with hβ
+      ≤ |ρ - ρ'| * (√(∫ z, u z ^ 2 ∂gaussianReal 0 1)
+        * √(∫ z, w z ^ 2 ∂gaussianReal 0 1)) := by
+  have hf2 : MemLp f 2 (gaussianReal 0 1) :=
+    hf ▸ memLp_two_add_intervalIntegral_gaussianReal one_ne_zero hu c
+  have hg2 : MemLp g 2 (gaussianReal 0 1) :=
+    hg ▸ memLp_two_add_intervalIntegral_gaussianReal one_ne_zero hw d
+  set α : ℕ → ℝ := fun n => ∫ z, aeval z (hermite n) * u z ∂gaussianReal 0 1 with hα
+  set β : ℕ → ℝ := fun n => ∫ z, aeval z (hermite n) * w z ∂gaussianReal 0 1 with hβ
+  have hfc (n : ℕ) : ∫ z, aeval z (hermite (n + 1)) * f z ∂gaussianReal 0 1 = α n :=
+    hf ▸ integral_hermite_succ_mul_gaussianReal_of_primitive hu c n
+  have hgc (n : ℕ) : ∫ z, aeval z (hermite (n + 1)) * g z ∂gaussianReal 0 1 = β n :=
+    hg ▸ integral_hermite_succ_mul_gaussianReal_of_primitive hw d n
   have hD := (hasSum_integral_mul_gaussianReal_correlated hf2 hg2 h).sub
     (hasSum_integral_mul_gaussianReal_correlated hf2 hg2 h')
   rw [← hasSum_nat_add_iff' 1] at hD
-  simp only [Finset.range_one, Finset.sum_singleton, pow_zero, sub_self, sub_zero,
-    integral_hermite_succ_mul_gaussianReal hf hf2 hdf,
-    integral_hermite_succ_mul_gaussianReal hg hg2 hdg] at hD
+  simp only [Finset.range_one, Finset.sum_singleton, pow_zero, sub_self, sub_zero, hfc,
+    hgc] at hD
   -- Cauchy-Schwarz for the two coefficient sequences of the derivatives
   have hsq : ∀ {k : ℝ → ℝ}, MemLp k 2 (gaussianReal 0 1) → HasSum
       (fun n : ℕ => (|∫ z, aeval z (hermite n) * k z ∂gaussianReal 0 1| / √(n ! : ℝ)) ^ (2 : ℝ))
@@ -72,7 +84,7 @@ theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
     rw [Real.rpow_two, div_pow, sq_abs, Real.sq_sqrt (Nat.cast_nonneg _)]
   obtain ⟨C, -, hCle, hC⟩ := Real.inner_le_Lp_mul_Lq_hasSum_of_nonneg Real.HolderConjugate.two_two
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (fun _ => by positivity) (fun _ => by positivity)
-    (hsq hdf) (hsq hdg)
+    (hsq hu) (hsq hw)
   have hρ : |ρ| ≤ 1 := abs_le_one_iff_mul_self_le_one.2 (by nlinarith [sq_nonneg σ])
   have hρ' : |ρ'| ≤ 1 := abs_le_one_iff_mul_self_le_one.2 (by nlinarith [sq_nonneg σ'])
   rw [← hD.tsum_eq, ← Real.norm_eq_abs]
@@ -89,11 +101,27 @@ theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
     rw [Nat.factorial_succ]
     push_cast
     ring
-  rw [e, Real.norm_eq_abs, abs_div, abs_mul, abs_mul (α n),
-    abs_of_pos (show (0 : ℝ) < (n + 1) * (n ! : ℝ) by positivity), div_mul_div_comm,
-    Real.mul_self_sqrt hfac.le, mul_div_assoc', div_le_div_iff₀ (by positivity) hfac]
+  rw [e, Real.norm_eq_abs, abs_div, abs_mul]
+  rw [abs_mul (α n), abs_of_pos (show (0 : ℝ) < (n + 1) * (n ! : ℝ) by positivity),
+    div_mul_div_comm, Real.mul_self_sqrt hfac.le]
+  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hfac]
   have h1 := mul_le_mul_of_nonneg_right hpow (mul_nonneg (abs_nonneg (α n)) (abs_nonneg (β n)))
   exact (mul_le_mul_of_nonneg_right h1 hfac.le).trans_eq (by simp only [hα, hβ]; ring)
+
+/-- **Gaussian kernels are Lipschitz in the correlation**, with constant `‖f'‖₂ ‖g'‖₂`, for
+locally Lipschitz activations. -/
+theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
+    (hf : LocallyLipschitz f) (hdf : MemLp (deriv f) 2 (gaussianReal 0 1))
+    (hg : LocallyLipschitz g) (hdg : MemLp (deriv g) 2 (gaussianReal 0 1))
+    {ρ σ ρ' σ' : ℝ} (h : ρ ^ 2 + σ ^ 2 = 1) (h' : ρ' ^ 2 + σ' ^ 2 = 1) :
+    |(∫ p, f p.1 * g (ρ * p.1 + σ * p.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1))
+        - ∫ p, f p.1 * g (ρ' * p.1 + σ' * p.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1)|
+      ≤ |ρ - ρ'| * (√(∫ z, deriv f z ^ 2 ∂gaussianReal 0 1)
+        * √(∫ z, deriv g z ^ 2 ∂gaussianReal 0 1)) :=
+  abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive (c := f 0) (d := g 0) hdf hdg
+    (funext fun x => by rw [hf.intervalIntegral_deriv, add_sub_cancel])
+    (funext fun x => by rw [hg.intervalIntegral_deriv, add_sub_cancel]) h h'
+
 
 /-- **Lipschitz functions of a Gaussian pair, as the correlation varies.** If `f` and `g` have the
 Lipschitz constants `L` and `M`, then `r ↦ E f(Z) g(r Z + √(1 - r²) Z')` has the Lipschitz constant
@@ -102,23 +130,22 @@ theorem lipschitzOnWith_integral_mul_gaussianReal_correlated {f g : ℝ → ℝ}
     (hf : LipschitzWith L f) (hg : LipschitzWith M g) :
     LipschitzOnWith (L * M) (fun r => ∫ p, f p.1 * g (r * p.1 + √(1 - r ^ 2) * p.2)
       ∂(gaussianReal 0 1).prod (gaussianReal 0 1)) (Set.Icc (-1) 1) := by
-  have hreg {k : ℝ → ℝ} {C : ℝ≥0} (hk : LipschitzWith C k) : MemLp k 2 (gaussianReal 0 1) ∧
+  have hreg {k : ℝ → ℝ} {C : ℝ≥0} (hk : LipschitzWith C k) :
       MemLp (deriv k) 2 (gaussianReal 0 1) ∧ √(∫ z, deriv k z ^ 2 ∂gaussianReal 0 1) ≤ C := by
     have hd (z : ℝ) : ‖deriv k z‖ ≤ C := norm_deriv_le_of_lipschitz hk
-    refine ⟨hk.comp_memLp_of_isFiniteMeasure (memLp_id_gaussianReal 2),
-      .of_bound (measurable_deriv k).aestronglyMeasurable C (ae_of_all _ hd),
+    refine ⟨.of_bound (measurable_deriv k).aestronglyMeasurable C (ae_of_all _ hd),
       (Real.sqrt_le_left C.coe_nonneg).2 ?_⟩
     refine (Real.le_norm_self _).trans (norm_integral_le_of_ae_norm_le (ae_of_all _ fun z => ?_))
     rw [norm_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (hd z) 2
-  obtain ⟨hf2, hdf, hfL⟩ := hreg hf
-  obtain ⟨hg2, hdg, hgM⟩ := hreg hg
+  obtain ⟨hdf, hfL⟩ := hreg hf
+  obtain ⟨hdg, hgM⟩ := hreg hg
   have hs {r : ℝ} (hr : r ∈ Set.Icc (-1 : ℝ) 1) : r ^ 2 + √(1 - r ^ 2) ^ 2 = 1 := by
     rw [Real.sq_sqrt (sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 (abs_le.2 hr))), add_sub_cancel]
   refine .of_dist_le_mul fun r hr r' hr' => ?_
   rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mul, mul_comm]
-  exact (abs_integral_mul_gaussianReal_correlated_sub_le hf.locallyLipschitz hf2 hdf
-    hg.locallyLipschitz hg2 hdg (hs hr) (hs hr')).trans (mul_le_mul_of_nonneg_left
+  exact (abs_integral_mul_gaussianReal_correlated_sub_le hf.locallyLipschitz hdf
+    hg.locallyLipschitz hdg (hs hr) (hs hr')).trans (mul_le_mul_of_nonneg_left
       (mul_le_mul hfL hgM (Real.sqrt_nonneg _) L.coe_nonneg) (abs_nonneg _))
 
 /-- The difference of two products of rescaled Lipschitz functions is at most a quadratic in the
@@ -176,10 +203,10 @@ private lemma integral_sq_linear_prod_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + �
   have h2 : MemLp (fun p : ℝ × ℝ => p.2) 2 γ :=
     (IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).comp_snd _
   have hsq1 : ∫ p, p.1 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   have hsq2 : ∫ p, p.2 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_snd (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_snd (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   have hcross : ∫ p, p.1 * p.2 ∂γ = 0 := by
     rw [hγ, integral_prod_mul (fun x => x) (fun x => x), integral_id_gaussianReal, zero_mul]
@@ -192,7 +219,7 @@ private lemma integral_sq_linear_prod_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + �
   have i12 : Integrable (fun p : ℝ × ℝ => ρ ^ 2 * p.1 ^ 2 + (2 * ρ * σ) * (p.1 * p.2)) γ :=
     i1.add i2
   simp only [e]
-  rw [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
+  simp only [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul,
     integral_const_mul, hsq1, hsq2, hcross]
   linarith
 
@@ -227,11 +254,11 @@ private lemma exists_abs_integral_scaled_sub_le {F G : ℝ → ℝ} {L : ℝ≥0
   refine (norm_integral_le_of_norm_le hbound (.of_forall fun p =>
     abs_mul_comp_sub_mul_comp_le hF hG hb ha' _ _)).trans_eq ?_
   have hsq1 : ∫ p, p.1 ^ 2 ∂γ = 1 := by
-    rw [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
+    simp only [hγ, integral_fun_fst (fun x => x ^ 2), probReal_univ, one_smul,
       integral_sq_gaussianReal_zero_one]
   rw [integral_const_mul, integral_add i1 hz.integrable_sq,
-    integral_add (integrable_const _) h1.integrable_sq, integral_const, probReal_univ, hsq1,
-    integral_sq_linear_prod_gaussianReal hσρ]
+    integral_add (integrable_const _) h1.integrable_sq, integral_const]
+  rw [probReal_univ, hsq1, integral_sq_linear_prod_gaussianReal hσρ]
   simp only [one_smul]
   ring
 
@@ -272,7 +299,7 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
     rw [← hinner i i, real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
   set w : κ → EuclideanSpace ℝ κ := fun i => (√(S i i))⁻¹ • u i with hw
   have hw1 : ∀ i, 0 < S i i → ‖w i‖ = 1 := fun i hi => by
-    rw [hw, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), hnorm i hi,
+    simp only [hw, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), hnorm i hi,
       inv_mul_cancel₀ (Real.sqrt_pos.2 hi).ne']
   have hwρ : ⟪w a, w b⟫ = ρ := by
     rw [hw, real_inner_smul_left, real_inner_smul_right, hinner]
@@ -285,7 +312,8 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
   refine ⟨hρ, ?_⟩
   have hcoord : ∀ (g : EuclideanSpace ℝ κ) (i : κ), 0 < S i i →
       toEuclideanCLM (𝕜 := ℝ) R g i = √(S i i) * ⟪w i, g⟫ := fun g i hi => by
-    rw [hw, real_inner_smul_left, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 hi).ne', one_mul]
+    simp only [hw, real_inner_smul_left, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 hi).ne',
+      one_mul]
     simp [hu, PiLp.inner_apply, Matrix.mulVec, dotProduct, mul_comm]
   have hlaw : ∫ h, F (h a) * G (h b) ∂multivariateGaussian 0 S
       = ∫ g, F (√(S a a) * ⟪w a, g⟫) * G (√(S b b) * ⟪w b, g⟫)
@@ -446,7 +474,7 @@ private lemma abs_integral_comp_mul_comp_multivariateGaussian_le {κ : Type*} [F
       (multivariateGaussian 0 S) := i1.add (hev b).1.integrable_sq
   rw [← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le (i2.const_mul K) (.of_forall hpt)).trans_eq ?_
-  rw [integral_const_mul, integral_add i1 (hev b).1.integrable_sq,
+  simp only [integral_const_mul, integral_add i1 (hev b).1.integrable_sq,
     integral_add (integrable_const _) (hev a).1.integrable_sq, integral_const, probReal_univ,
     (hev a).2, (hev b).2, one_smul]
 

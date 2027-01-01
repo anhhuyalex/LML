@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteRepli
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GaussianPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
@@ -31,6 +32,8 @@ Ghirlanda–Guerra identities for the overlap `C` on average over `t`, with an e
   function of `t`.
 * `ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance`: the bound for the
   average of the defect over `t ∈ [0, b]`.
+* `ProbabilityTheory.tendsto_intervalIntegral_abs_gibbs_replica_defect`: the limit for fields whose
+  variance tends to infinity.
 
 ## References
 
@@ -42,7 +45,7 @@ Ghirlanda–Guerra identities for the overlap `C` on average over `t`, with an e
 
 public section
 
-open MeasureTheory Finset
+open MeasureTheory Finset Filter Topology
 
 namespace ProbabilityTheory
 
@@ -81,16 +84,6 @@ theorem continuous_gibbs_replica_defect [IsFiniteMeasure P] (hg : ∀ a, AEMeasu
   exact (continuous_integral_integral_pi_gibbs hg _).add
     ((continuous_integral_integral_pi_gibbs hg _).mul (continuous_integral_integral_pi_gibbs hg _))
 
-omit [Fintype R] [DecidableEq R] in
-/-- The mean of a replica average has the bound of the function that is averaged. -/
-private theorem abs_integral_integral_pi_gibbs_le [IsProbabilityMeasure P] {S : Type*} [Fintype S]
-    (E : Ω → α → ℝ) {Θ : (S → α) → ℝ} {K : ℝ} (hΘ : ∀ σ, |Θ σ| ≤ K) :
-    |∫ ω, ∫ σ, Θ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω)) ∂P| ≤ K := by
-  have h := norm_integral_le_of_norm_le_const (μ := P) (C := K) (f := fun ω =>
-    ∫ σ, Θ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω))) (ae_of_all _ fun ω =>
-      abs_integral_pi_count_tilted_le (E ω) hΘ)
-  simpa using h
-
 /-- The defect in the identities for `n` replicas is at most `2 n` if the overlap and the function
 of the replicas are at most `1`. -/
 private theorem abs_gibbs_replica_defect_le_two_mul [IsProbabilityMeasure P]
@@ -103,23 +96,25 @@ private theorem abs_gibbs_replica_defect_le_two_mul [IsProbabilityMeasure P]
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) ∂P) *
         ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P| ≤ 2 * Fintype.card R := by
   obtain rfl := funext hG
+  have hprob (ω : Ω) : IsProbabilityMeasure (Measure.count.tilted (E ω)) :=
+    isProbabilityMeasure_tilted .of_finite
   have hsum (τ : Option R → α) : |∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r))| ≤
       Fintype.card R - 1 := by
     refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun r _ => hC _ _).trans_eq ?_)
     rw [sum_const, nsmul_one, card_erase_of_mem (mem_univ _)]
     exact Nat.cast_pred (Fintype.card_pos_iff.2 ⟨r₀⟩)
-  have h1 := abs_integral_integral_pi_gibbs_le (P := P) E (K := 2 * Fintype.card R - 1)
-    (Θ := fun τ => Φ (fun r => τ (some r)) * (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
-      Fintype.card R * C (τ (some r₀)) (τ none))) fun τ => by
+  have h1 := abs_integral_integral_pi_tilted_le (P := P) hprob (C := 2 * Fintype.card R - 1)
+    (G := fun _ τ => Φ (fun r => τ (some r)) * (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
+      Fintype.card R * C (τ (some r₀)) (τ none))) fun _ τ => by
     rw [abs_mul]
     refine (mul_le_of_le_one_left (abs_nonneg _) (hΦ _)).trans ((abs_sub _ _).trans ?_)
     rw [abs_mul, Nat.abs_cast]
     have := mul_le_of_le_one_right (Nat.cast_nonneg (α := ℝ) (Fintype.card R))
       (hC (τ (some r₀)) (τ none))
     linarith [hsum τ]
-  have h2 := mul_le_mul (abs_integral_integral_pi_gibbs_le (P := P) E hΦ)
-    (abs_integral_integral_pi_gibbs_le (P := P) E (S := Fin 2) (K := 1)
-      (Θ := fun τ => C (τ 0) (τ 1)) fun τ => hC _ _) (abs_nonneg _) zero_le_one
+  have h2 := mul_le_mul (abs_integral_integral_pi_tilted_le (P := P) hprob fun _ => hΦ)
+    (abs_integral_integral_pi_tilted_le (P := P) (ι := Fin 2) hprob (C := 1)
+      (G := fun _ τ => C (τ 0) (τ 1)) fun _ τ => hC _ _) (abs_nonneg _) zero_le_one
   rw [← abs_mul, one_mul] at h2
   refine (abs_add_le _ _).trans ?_
   linarith
@@ -237,5 +232,45 @@ theorem intervalIntegral_abs_gibbs_replica_defect_le_of_variance
   · rw [← Real.sqrt_eq_rpow]
     exact intervalIntegral_abs_gibbs_replica_defect_dyadic_le hg' hg0' hC' hC1 (fun _ _ => rfl) r₀
       hΦ hs
+
+/-- **The Ghirlanda–Guerra identities on average over the temperature, in the limit.** For every `i`
+let `g i` be a Gaussian field on a finite set `A i`, let `h i` be a fixed function, and let `G i t`
+be the Gibbs measure of the energy `h i + t g i`. Suppose that, eventually along the filter `l`, the
+field is centered with the variance `N i` and the normalized covariance `C i`, and that `N i` tends
+to infinity. Then the defect of `intervalIntegral_abs_gibbs_replica_defect_le_of_variance` for a
+function `|Φ i| ≤ 1` of the replicas, integrated in absolute value over `t ∈ [0, b]`, tends to
+`0`. -/
+theorem tendsto_intervalIntegral_abs_gibbs_replica_defect {ι : Type*} {l : Filter ι}
+    {A W : ι → Type*} [∀ i, Finite (A i)] [∀ i, Nonempty (A i)] [∀ i, MeasurableSpace (A i)]
+    [∀ i, MeasurableSingletonClass (A i)] [∀ i, MeasurableSpace (W i)] {P : ∀ i, Measure (W i)}
+    {g : ∀ i, A i → W i → ℝ} {C : ∀ i, A i → A i → ℝ} {h : ∀ i, A i → ℝ} {N : ι → ℝ}
+    (hN : Tendsto N l atTop) (hg : ∀ᶠ i in l, HasGaussianLaw (fun ω a => g i a ω) (P i))
+    (hg0 : ∀ᶠ i in l, ∀ a, ∫ ω, g i a ω ∂P i = 0)
+    (hC : ∀ᶠ i in l, ∀ a b, N i * C i a b = ∫ ω, g i a ω * g i b ω ∂P i)
+    (hC1 : ∀ᶠ i in l, ∀ a, C i a a = 1) {G : ∀ i, ℝ → W i → Measure (A i)}
+    (hG : ∀ i t ω, G i t ω = Measure.count.tilted fun a => h i a + t * g i a ω) (r₀ : R)
+    {Φ : ∀ i, (R → A i) → ℝ} (hΦ : ∀ i σ, |Φ i σ| ≤ 1) {b : ℝ} (hb : 0 ≤ b) :
+    Tendsto (fun i => ∫ t in (0 : ℝ)..b, |(∫ ω, ∫ τ, Φ i (fun r => τ (some r)) *
+          (∑ r ∈ univ.erase r₀, C i (τ (some r₀)) (τ (some r)) -
+            Fintype.card R * C i (τ (some r₀)) (τ none))
+              ∂(Measure.pi fun _ : Option R => G i t ω) ∂P i) +
+        (∫ ω, ∫ σ, Φ i σ ∂(Measure.pi fun _ : R => G i t ω) ∂P i) *
+        ∫ ω, ∫ τ, C i (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => G i t ω) ∂P i|) l (𝓝 0) := by
+  have hlim : Tendsto (fun x : ℝ => 20 * Fintype.card R * x⁻¹ + 80 * √b * (√x)⁻¹) atTop (𝓝 0) := by
+    simpa using (tendsto_inv_atTop_zero.const_mul (20 * (Fintype.card R : ℝ))).add
+      ((tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop).const_mul (80 * √b))
+  refine squeeze_zero' (.of_forall fun i => intervalIntegral.integral_nonneg hb fun t _ =>
+    abs_nonneg _) ?_ (hlim.comp (Real.tendsto_sqrt_atTop.comp hN))
+  filter_upwards [hN.eventually_gt_atTop 0, hg, hg0, hC, hC1] with i hi hg hg0 hC hC1
+  refine (intervalIntegral_abs_gibbs_replica_defect_le_of_variance hg hg0 hi hC hC1 (hG i) r₀
+    (hΦ i) hb).trans_eq ?_
+  have hx : 0 < √(N i) := Real.sqrt_pos.2 hi
+  have hx2 := Real.mul_self_sqrt hx.le
+  have hx3 := Real.sqrt_pos.2 hx
+  simp only [Function.comp_apply]
+  rw [Real.sqrt_mul hb, add_div, div_eq_mul_inv]
+  refine congrArg _ ?_
+  rw [← div_eq_mul_inv, div_eq_div_iff hx.ne' hx3.ne']
+  linear_combination 80 * √b * hx2
 
 end ProbabilityTheory

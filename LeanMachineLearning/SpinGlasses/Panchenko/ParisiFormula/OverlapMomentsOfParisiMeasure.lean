@@ -168,16 +168,32 @@ private theorem isLeast_parisiInfimum_pow (p : ℕ) (t : ℝ) :
     (fun x hx y _ hxy => mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hx.1 hxy _) p.cast_nonneg) (sq_nonneg t)) (by positivity)
 
+/-- The Parisi formula of a pure `p`-spin model is a convex and differentiable function of the
+parameter `t`. -/
+theorem convexOn_and_differentiable_parisiInfimum_pow (hp : p ≠ 0) :
+    ConvexOn ℝ univ (fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
+        fun x => t ^ 2 * ((p - 1) * x ^ p)) ∧
+      Differentiable ℝ fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
+        fun x => t ^ 2 * ((p - 1) * x ^ p) := by
+  have hb : (0 : ℕ → ℝ) ≤ Pi.single p 1 := Pi.single_nonneg.2 zero_le_one
+  have hb0 : (Pi.single p 1 : ℕ → ℝ) 0 = 0 := Pi.single_eq_of_ne hp.symm 1
+  have hbs : Summable fun q : ℕ => (q : ℝ) * (Pi.single p 1 : ℕ → ℝ) q :=
+    summable_of_ne_finset_zero (s := {p}) fun q hq => by
+      rw [Pi.single_eq_of_ne (by simpa using hq), mul_zero]
+  have h1 := convexOn_parisiInfimum_coeff (a := fun _ => 0) (b := Pi.single p 1)
+    (c := fun t q => 0 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q) (fun _ => le_rfl) hb rfl hb0
+    (by simp) hbs fun _ _ => rfl
+  have h2 := differentiable_parisiInfimum_coeff (a := fun _ => 0) (b := Pi.single p 1)
+    (c := fun t q => 0 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q) (fun _ => le_rfl) hb rfl hb0
+    (by simp) hbs fun _ _ => rfl
+  simp only [parisiInfimum_single_eq hp] at h1 h2
+  exact ⟨h1, h2⟩
+
 /-- The Parisi formula of a pure `p`-spin model is differentiable in the parameter `t`. -/
 theorem differentiable_parisiInfimum_pow (hp : p ≠ 0) :
     Differentiable ℝ fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
-      fun x => t ^ 2 * ((p - 1) * x ^ p) := by
-  have h := differentiable_parisiInfimum_coeff (a := fun _ => 0) (b := Pi.single p 1)
-    (c := fun t q => 0 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q) (fun _ => le_rfl)
-    (Pi.single_nonneg.2 zero_le_one) rfl (Pi.single_eq_of_ne hp.symm 1)
-    (by simp) (summable_of_ne_finset_zero (s := {p}) fun q hq => by
-      rw [Pi.single_eq_of_ne (by simpa using hq), mul_zero]) (fun _ _ => rfl)
-  simpa only [parisiInfimum_single_eq hp] using h
+      fun x => t ^ 2 * ((p - 1) * x ^ p) :=
+  (convexOn_and_differentiable_parisiInfimum_pow hp).2
 
 section Minimizer
 

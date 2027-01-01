@@ -103,6 +103,28 @@ theorem integral_mul_mul_integral_mul_le_integral_mul_integral_mul_mul {Ω : Typ
   simp only [integral_const, smul_eq_mul, mul_one] at e1
   rwa [e, e, e, e1] at key
 
+/-- **A weight that is ordered oppositely decreases the integral.** Let `f` and `g` be ordered
+oppositely, for example `f` antitone and `g` monotone, and let `h ≥ 0` with `∫ h f ≤ ∫ h`. If
+`∫ h g ≥ 0`, then `∫ h f g ≤ ∫ h g`. The last condition is missing in Exercise 2.26 of Boucheron,
+Lugosi and Massart, and `h = 1`, `f = 0`, `g = -1` is a counterexample without it. -/
+theorem integral_mul_mul_le_of_antivary {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    {h f g : Ω → ℝ} (hh : ∀ x, 0 ≤ h x) (hhi : Integrable h μ)
+    (hf : Integrable (fun x ↦ h x * f x) μ) (hg : Integrable (fun x ↦ h x * g x) μ)
+    (hfg : Integrable (fun x ↦ h x * (f x * g x)) μ)
+    (hanti : ∀ x y, (f x - f y) * (g x - g y) ≤ 0) (hle : ∫ x, h x * f x ∂μ ≤ ∫ x, h x ∂μ)
+    (h0 : 0 ≤ ∫ x, h x * g x ∂μ) :
+    ∫ x, h x * (f x * g x) ∂μ ≤ ∫ x, h x * g x ∂μ := by
+  have h1 := integral_mul_mul_integral_mul_le_integral_mul_integral_mul_mul (b := fun x ↦ -g x)
+    hh hhi hf (by simpa using hg.neg) (by simpa using hfg.neg) fun x y ↦ by
+      linarith [hanti x y]
+  simp only [mul_neg, integral_neg] at h1
+  rcases (integral_nonneg fun x ↦ hh x : 0 ≤ ∫ x, h x ∂μ).eq_or_lt with h2 | h2
+  · have h3 := (integral_eq_zero_iff_of_nonneg (fun x ↦ hh x) hhi).1 h2.symm
+    refine (integral_congr_ae (h3.mono fun x hx ↦ ?_)).le
+    simp only [hx, Pi.zero_apply, zero_mul]
+  · refine le_of_mul_le_mul_left ?_ h2
+    linarith [mul_le_mul_of_nonneg_right hle h0]
+
 /-- **Chebyshev's association inequality** on a probability space: similarly ordered integrable
 functions are nonnegatively correlated, `∫ a * ∫ b ≤ ∫ a * b`. -/
 theorem integral_mul_integral_le_integral_mul {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}

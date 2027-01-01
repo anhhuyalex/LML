@@ -959,9 +959,10 @@ Add $n$ levels of independent Gaussian fields with the variance $b^2$ for each c
 \end{proof}
 
 \begin{theorem}[Comparison for general variances]\label{thm:ea:variance-comparison}
-  \lean{SpinGlasses.abs_integral_log_sub_le_of_diagonalization}
+  \lean{SpinGlasses.abs_integral_log_sub_le_of_diagonalization,
+        SpinGlasses.abs_integral_log_sub_le_trace_pow}
   \leanok
-  \uses{thm:ea:overlap-interpolation,lem:ea:spectral-trace,lem:ea:matrix-facts}
+  \uses{thm:ea:overlap-interpolation,lem:ea:spectral-trace,lem:ea:matrix-facts,lem:ea:bounded-weights}
 \litsource{Marinari, Mourrat and Parisi, Proposition~4.2 and Lemmas~4.1, 4.3 and~5.1, there for the adjacency matrix of a graph}
 Let $w$ be a symmetric matrix with nonnegative entries on a set $V$ with $N$ elements. Let its rows have the sum $1$, and let the permutations of $V$ that preserve $w$ act transitively. Consider the spin glass with independent centred Gaussian couplings, one for each unordered pair $\{i,j\}$, $i=j$ included, with the variances $\beta^2w_{ij}$. Let $\eta>0$ and $K\ge1$, and let $B$ be a number with
 \[
@@ -971,10 +972,23 @@ where the $l_i$ are the eigenvalues of $w$. Then the mean of the logarithm of th
 \[
  N\Big(\eta+\frac{\beta^2}4\Big(\frac{13}K+B\Big)\Big).
 \]
+For every $k\ge1$ the number $B=\big(\frac{5K^2}{2\eta}\frac1N\operatorname{tr}w^{2k}\big)^{1/(2k)}$ is allowed.
 \end{theorem}
 \begin{proof}
   \leanok
 Apply Theorem~\ref{thm:ea:overlap-interpolation} to $\mathcal G=\{-1,1\}^V$, the interactions $\sigma_i\sigma_j$ and the characters $s_k=\sigma_k$, with $b^2=2\eta/n$. The rows of $w-\frac1N$ have the sum zero, so the constant $1$ and the numbers $q_i(\sigma_a)q_i(\sigma_b)$, which do not depend on $a$ and $b$ by transitivity, can be subtracted from the overlaps $q_i(\sigma_a\sigma_b)$. So the main term is $\frac{\beta^2}{4n}\big|\sum_i\operatorname{tr}((w-\Pi)W_i)\big|$, where $\Pi$ is the matrix with all entries equal to $\frac1N$. It commutes with $w$, and $w-\Pi=w(\mathrm{Id}-\Pi)$. Lemma~\ref{lem:ea:spectral-trace} bounds this by $\frac{\beta^2}4N\big(\frac{13q+10K^2}n+B\big)$. Let $q\to\infty$.
+\end{proof}
+
+\begin{theorem}[Many small variances]\label{thm:ea:small-variances}
+  \lean{SpinGlasses.abs_integral_log_sub_le_rpow_sum_sq}
+  \leanok
+  \uses{thm:ea:variance-comparison}
+\litsource{Marinari, Mourrat and Parisi, Theorem~1.2, there for the adjacency matrix of a graph; no source found for general variances}
+In the situation of Theorem~\ref{thm:ea:variance-comparison} let $\sum_jw_{ij}^2\le s$ for every $i$. Then the difference is at most $N(1+4\beta^2)s^{1/5}$, for every real $\beta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+We can assume $s\le1$, because $w_{ij}\le1$. Since $\frac1N\operatorname{tr}w^2\le s$, Theorem~\ref{thm:ea:variance-comparison} applies with $k=1$, $\eta=s^{1/5}$ and $K=\lceil s^{-1/5}\rceil$. With $r=K\eta\in[1,2]$ the bound is $\eta+\frac{\beta^2}4\big(\frac{13}r+\sqrt{\tfrac52}\,r\big)\eta$, and $\frac{13}r+\sqrt{\tfrac52}\,r\le16$.
 \end{proof}
 
 \begin{theorem}[Vertex-transitive graphs]\label{thm:ea:vertex-transitive}
@@ -984,7 +998,7 @@ Apply Theorem~\ref{thm:ea:overlap-interpolation} to $\mathcal G=\{-1,1\}^V$, the
         SpinGlasses.integral_log_eq_edwardsAndersonFreeEnergy,
         SpinGlasses.edwardsAndersonFreeEnergy_neg}
   \leanok
-  \uses{thm:ea:variance-comparison,lem:ea:bounded-weights,def:ea:free-energy}
+  \uses{thm:ea:variance-comparison,thm:ea:small-variances,def:ea:free-energy}
 \litsource{Marinari, Mourrat and Parisi, Theorem~1.2 and Proposition~5.2, there with $\frac32$ in place of $1$ in front of $\kappa=\eta$}
 Let $G$ be a vertex-transitive graph with $N$ vertices of the degree $z\ge1$. Then for all real $\beta$
 \[
@@ -997,7 +1011,7 @@ More generally let $p_{2k}$ be the probability that the simple random walk on $G
 \end{theorem}
 \begin{proof}
   \leanok
-Let $w$ be the adjacency matrix divided by $z$. In the complete graph the diagonal pairs have the variance $0$ instead of $\beta^2/N$, but they contribute only a constant with mean zero to the logarithm. So Theorem~\ref{thm:ea:variance-comparison} applies. With $p=2k$ in Lemma~\ref{lem:ea:bounded-weights}(b) one can take $B=\big(\frac{5K^2}{2\eta}\frac1N\operatorname{tr}w^{2k}\big)^{1/(2k)}$. Since $p_2=1/z$, the first bound follows with $k=1$, $\eta=z^{-1/5}$ and $K=\lceil z^{1/5}\rceil$.
+Let $w$ be the adjacency matrix divided by $z$. In the complete graph the diagonal pairs have the variance $0$ instead of $\beta^2/N$, but they contribute only a constant with mean zero to the logarithm. So Theorem~\ref{thm:ea:variance-comparison} applies, and $\frac1N\operatorname{tr}w^{2k}=p_{2k}$. The first bound is Theorem~\ref{thm:ea:small-variances} with $s=1/z$.
 \end{proof}
 
 \begin{definition}[Cartesian products]\label{def:ea:box-pi}
@@ -1084,6 +1098,137 @@ Apply Theorem~\ref{thm:ea:cartesian-product} to the torus of side $n$ and Lemma~
 
 \begin{remark}\label{rem:ea:sk-comparison-differences}
 The proofs follow the paper with these differences. The hierarchy of fields has finitely many levels, and the number of levels goes to infinity only at the end. The additional fields are treated as more coordinates of the Gaussian vector, so the paper's extra field for the convexity of the energy is not needed, and $\frac32\kappa$ becomes $\eta=\kappa$. Transitivity is used only to show that the mean overlap $q_i(\sigma_a)$ does not depend on the site $a$. The bounds do not say that the rates are optimal; the paper does not expect them to be.
+\end{remark}
+
+\section{Long-range interactions}\label{sec:ea:long-range}
+
+\begin{lemma}[Sums over a discrete torus]\label{lem:ea:torus-sum}
+  \lean{sum_pow_mul_le_sum_torus,
+        log_le_sum_torus_rpow_neg}
+  \leanok
+\litsource{Standard}
+On the torus $(\mathbb Z/L)^d$, $d\ge1$, let $|x|$ be the largest distance of a coordinate of $x$ to $0$. For $g\ge0$ and $M\le L/2$
+\[
+ \sum_{n=1}^Mn^{d-1}g(n)\le\sum_{x\ne0}g(|x|).
+\]
+In particular $\sum_{x\ne0}|x|^{-\alpha}\ge\log(\lfloor L/2\rfloor+1)$ for $\alpha\le d$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $1\le n\le L/2$ the points with the first coordinate $n$ and the other coordinates in $\{0,\dots,n-1\}$ satisfy $|x|=n$, and there are $n^{d-1}$ of them. For the second claim use $n^{d-1-\alpha}\ge n^{-1}$.
+\end{proof}
+
+\begin{theorem}[The Parisi formula for many small variances]\label{thm:ea:small-variances-parisi}
+  \lean{SpinGlasses.tendsto_inv_card_mul_integral_log_parisiInfimum}
+  \leanok
+  \uses{thm:ea:small-variances}
+\litsource{Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~3.1, under weaker assumptions}
+Consider a family of spin glasses as in Theorem~\ref{thm:ea:small-variances}, on finite sets $V_i$ and with the matrices $w_i$. Let $\sum_yw_i(x,y)^2\le s_i$ for all $x\in V_i$, with $s_i\to0$. Then for every real $\beta$ the mean of the logarithm of the partition function per spin, for the uniform probability measure on the configurations, converges to the minimum of the Parisi functional of the Sherrington--Kirkpatrick model at $\beta$, minus $\log2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality $1/|V_i|\le s_i$, so the number of spins tends to infinity. Use Theorem~\ref{thm:ea:small-variances} and the Parisi formula on the complete graph.
+\end{proof}
+
+\begin{theorem}[Translation-invariant variances]\label{thm:ea:translation-invariant}
+  \lean{SpinGlasses.translation_invariant_variances_properties,
+        SpinGlasses.abs_integral_log_sub_le_of_translation_invariant}
+  \leanok
+  \uses{thm:ea:small-variances}
+\litsource{No source found for the bound; for the limit without a rate Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~3.1}
+Let $V$ be a finite group with $N$ elements and let $f$ be an even function on $V$ with $0\le f\le M$ and $\sum f>0$. Consider the spin glass on $V$ with independent centred Gaussian couplings with the variances $\beta^2f(x-y)/\sum f$. The mean of the logarithm of its partition function, divided by $N$, differs from the one with all variances equal to $\beta^2/N$ by at most $(1+4\beta^2)\big(M/\sum f\big)^{1/5}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The translations act transitively. Apply Theorem~\ref{thm:ea:small-variances} with $\sum_yf(x-y)^2/(\sum f)^2\le M/\sum f$.
+\end{proof}
+
+\begin{theorem}[Power laws on a torus]\label{thm:ea:power-law}
+  \lean{SpinGlasses.abs_integral_log_torus_sub_le,
+        SpinGlasses.abs_integral_log_torus_euclidean_sub_le,
+        SpinGlasses.tendsto_integral_log_torus_parisiInfimum}
+  \leanok
+  \uses{thm:ea:translation-invariant,lem:ea:torus-sum,thm:ea:small-variances-parisi}
+\litsource{Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~3.1, for the limit without a rate; no source found for the bound. The limit was predicted by Mori, \emph{Instability of the mean-field states and generalization of phase separation in long-range interacting systems}, \href{https://arxiv.org/abs/1106.4920}{arXiv:1106.4920}, Section~VI, for an argument with the replica method; Okuyama and Ohzeki, \href{https://arxiv.org/abs/2301.13051}{arXiv:2301.13051}, Theorem~9, for high temperature and for dimension one}
+Let $d\ge1$, $\alpha\le d$ and $0<c\le M$. For every $L$ let $f$ be an even function on $(\mathbb Z/L)^d$ with $0\le f\le M$ and $f(x)\ge c|x|^{-\alpha}$ for $x\ne0$. For example, $f(x)=|x|^{-\alpha}$ for $x\ne0$ and $f(0)=0$, if $0\le\alpha\le d$. Consider the variances $\beta^2f(x-y)/\sum f$.
+\begin{enumerate}
+\item For $L\ge2$ the bound of Theorem~\ref{thm:ea:translation-invariant} is at most $(1+4\beta^2)\big(\frac M{c\log(\lfloor L/2\rfloor+1)}\big)^{1/5}$.
+\item As $L\to\infty$, the mean of the logarithm of the partition function per spin, for the uniform probability measure on the configurations, converges for every real $\beta$ to the minimum of the Parisi functional of the Sherrington--Kirkpatrick model at $\beta$, minus $\log2$.
+\item Let $0\le\alpha\le d$ and $f(x)=\|x\|_2^{-\alpha}$ for $x\ne0$, with the Euclidean distance $\|x\|_2$ of $x$ to $0$. For $L\ge2$ the bound in (a) is $(1+4\beta^2)\big(\frac{d^{d/2}}{\log(\lfloor L/2\rfloor+1)}\big)^{1/5}$, for every such $\alpha$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(a) By Lemma~\ref{lem:ea:torus-sum} $\sum f\ge c\log(\lfloor L/2\rfloor+1)$. (b) Since $\sum f\to\infty$, Theorem~\ref{thm:ea:small-variances-parisi} applies with $s=M/\sum f$. (c) If $x\ne0$ then $1\le\|x\|_2\le\sqrt d\,|x|$, so (a) applies with $M=1$ and $c=d^{-d/2}\le d^{-\alpha/2}$.
+\end{proof}
+
+\begin{remark}[Comparison with the sources]\label{rem:ea:long-range-sources}
+In Mori's paper the couplings, and not their variances, decay like $|x|^{-\alpha}$, so the condition there is $\alpha\le d/2$. The argument there uses the replica method and is not a proof. Okuyama and Ohzeki prove the statement for $\alpha<d$ on the Nishimori line, where the couplings are not centred. For symmetric couplings they prove it for high temperature and, for example, in dimension one, and they leave the case of low temperature in dimension two or more open. This case follows, without a rate, from Theorem~3.1 of Aronow, Lopatto, Marinari and Parisi (December 2026), who do not mention power laws. Their theorem needs no symmetry, and the conditions on the rows hold only in the mean. So only the rate in (a) is not in these papers. Theorem~\ref{thm:ea:power-law} is for centred Gaussian couplings on a torus. A bounded ratio between two norms changes only the constant $c$, so the Euclidean distance is allowed. For $\alpha>d$ the sum $\sum f$ is bounded, and the argument says nothing. The rate in (a) is not optimal for $\alpha<d$.
+\end{remark}
+
+\section{The spin overlap with a weak mean-field interaction}\label{sec:ea:spin-overlap}
+
+The free energies of the preceding sections, for all $\beta$, determine the mean of $\sum_ew_ex_ey_e$, which is the link overlap. In this section we add a weak interaction of all pairs, in order to reach the spin overlap $R=\frac1N\sum_vx_vy_v$ of two configurations.
+
+\begin{lemma}[General facts for the spin overlap]\label{lem:ea:spin-overlap-tools}
+  \lean{Sym2.two_nsmul_sum_eq,
+        Weights.inv_card_le_sum_sq,
+        ConvexOn.continuousAt_deriv,
+        ProbabilityTheory.integral_log_sum_exp_multivariateGaussian_eq}
+  \leanok
+\litsource{Standard}
+\begin{enumerate}
+\item Twice the sum of a function over the unordered pairs is the sum over the ordered pairs plus the sum over the diagonal.
+\item If $\sum_{a=1}^Nw_a=1$, then $\sum_aw_a^2\ge1/N$.
+\item The derivative of a differentiable convex function on an interval is continuous.
+\item The mean free energy of a centred Gaussian field on a finite set depends only on its covariance.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Each pair off the diagonal comes from two ordered pairs. (b) Use the Cauchy--Schwarz inequality. (c) The translated functions $f(\cdot+h)$ are convex and converge pointwise to $f$ as $h\to0$. So their derivatives converge at each point where $f$ is differentiable. (d) The covariance determines the law.
+\end{proof}
+
+\begin{theorem}[The free energy with a weak mean-field interaction]\label{thm:ea:weak-sk-free-energy}
+  \lean{SpinGlasses.tendsto_inv_card_mul_integral_log_add_sk_parisiInfimum}
+  \leanok
+  \uses{thm:ea:small-variances-parisi,lem:ea:spin-overlap-tools}
+\litsource{A case of Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~3.1}
+In the situation of Theorem~\ref{thm:ea:small-variances-parisi} let the variances be $\beta^2w_i(x,y)+t^2/|V_i|$, for real numbers $\beta$ and $t$. Then the mean of the logarithm of the partition function per spin, for the uniform probability measure on the configurations, converges to the minimum of the Parisi functional of the Sherrington--Kirkpatrick model at $\sqrt{\beta^2+t^2}$, minus $\log2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\beta^2+t^2>0$. The variances are $\beta^2+t^2$ times $w'=\theta w_i+(1-\theta)/|V_i|$ with $\theta=\beta^2/(\beta^2+t^2)$. The matrix $w'$ has the same symmetries as $w_i$, and its rows have the sum one. Since the square is convex and $1/|V_i|\le s_i$, the sums of the squares of its rows are at most $s_i$. Apply Theorem~\ref{thm:ea:small-variances-parisi} to $w'$.
+\end{proof}
+
+\begin{theorem}[The spin overlap with a weak mean-field interaction]\label{thm:ea:weak-sk-overlap}
+  \lean{SpinGlasses.tendsto_integral_sq_overlap_add_sk}
+  \leanok
+  \uses{thm:ea:weak-sk-free-energy,lem:ea:spin-overlap-tools}
+\litsource{No source found; the derivative of the Parisi formula is in Panchenko, Theorem~3.7}
+Let $t\ne0$ in Theorem~\ref{thm:ea:weak-sk-free-energy}, and let $R$ be the overlap of two independent configurations of the same Gibbs measure. Then $\mathbb E\langle R^2\rangle$ converges to $\int q^2\,\zeta(dq)$, where $\zeta$ is a Parisi measure of the Sherrington--Kirkpatrick model at $\sqrt{\beta^2+t^2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:spin-overlap-tools}(a) the additional interaction has the covariance $\frac{t^2N}2(R^2+\frac1N)$. So the free energy per spin is a convex function of $t$ with the derivative $\frac t2(1-\mathbb E\langle R^2\rangle)$. The limit is differentiable at $t$, with the derivative $\frac t2(1-\int q^2\,d\zeta)$. For convex functions the derivatives converge at such a point. Divide by $t/2$.
+\end{proof}
+
+\begin{theorem}[A vanishing mean-field interaction]\label{thm:ea:vanishing-sk-overlap}
+  \lean{SpinGlasses.tendsto_integral_sq_of_parisiFunctionalOfLaw_sk_eq,
+        SpinGlasses.exists_tendsto_integral_sq_overlap_add_sk}
+  \leanok
+  \uses{thm:ea:weak-sk-overlap,lem:ea:spin-overlap-tools}
+\litsource{No source found}
+Let $\beta\ne0$, and let $q(t)$ be the limit in Theorem~\ref{thm:ea:weak-sk-overlap}. Then $q(t)\to\int q^2\,\zeta(dq)$ as $t\to0$, where $\zeta$ is a Parisi measure at $\beta$. This number is positive if and only if $\beta^2>1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The minimum $P(\beta)$ of the Parisi functional is convex and differentiable in $\beta$, and $P'(\beta)=\frac\beta2(1-\int q^2\,d\zeta)$. By Lemma~\ref{lem:ea:spin-overlap-tools}(c) $P'$ is continuous. For the last claim use the theorem on the second moment of a Parisi measure without a field.
+\end{proof}
+
+\begin{remark}[The order of the limits]\label{rem:ea:spin-overlap-limits}
+First the variances $w_i$ become small, and then $t\to0$. The theorems say nothing about the overlap for $t=0$. For the Edwards--Anderson model on graphs, $w_i$ is the adjacency matrix divided by the degree, and the degree tends to infinity. So there is no statement about a fixed dimension.
+Aronow, Lopatto, Marinari and Parisi, \href{https://arxiv.org/abs/2612.47098}{arXiv:2612.47098}, Theorem~1.1 and Corollary~1.3, prove more in a Gaussian random field of fixed strength: there the overlaps in windows of bounded diameter converge in law, and nothing is added to the model.
 \end{remark}
 
 \section{The link overlap in large dimension}\label{sec:ea:link-overlap}
@@ -1181,7 +1326,8 @@ Halve $T$ until it is at most $2s_0$, and use $\frac1{2^r-1}(T/2)^r+(T/2)^r=\fra
 
 \begin{theorem}[The identities on average over the temperature]\label{thm:ea:gg-average}
   \lean{ProbabilityTheory.continuous_gibbs_replica_defect,
-        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance}
+        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance,
+        ProbabilityTheory.tendsto_intervalIntegral_abs_gibbs_replica_defect}
   \leanok
   \uses{lem:ea:dyadic-integral}
 \litsource{Contucci and Giardin\`a, \emph{The Ghirlanda--Guerra identities}, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), for the limit; no source found for the rate}
@@ -1193,6 +1339,7 @@ Then $D$ is continuous, and for every $b\ge0$
 \[
  \int_0^b|D(t)|\,dt\le\frac{20n+80\sqrt{b\sqrt N}}{\sqrt N}.
 \]
+In particular, for a family of such fields with $N\to\infty$ and a fixed $n$, the integral tends to $0$. The sets, the functions $h$ and the functions $\Phi$ can depend on the field.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1214,6 +1361,19 @@ In particular, $\int_0^b|D(t)|\,dt\to0$ along every family of finite graphs with
 \begin{proof}
   \leanok
 The energy $\sum_{\{v,w\}\in E}g_{vw}\sigma_v\sigma_w$ is a centered Gaussian field with the covariance $|E|\,C(\sigma,\tau)$, and $C(\sigma,\sigma)=1$.
+\end{proof}
+
+\begin{theorem}[The identities for $p$-spin models]\label{thm:ea:gg-p-spin}
+  \lean{SpinGlasses.intervalIntegral_abs_mixedPSpin_defect_le,
+        SpinGlasses.intervalIntegral_abs_sk_defect_le}
+  \leanok
+  \uses{thm:ea:gg-average}
+\litsource{Contucci and Giardin\`a, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), for the limit; no source found for the rate}
+Consider the mixed $p$-spin model on $N$ Ising spins with coefficients $\beta_p$, where $\beta_0=0$, $\sum_p|\beta_p|<\infty$ and $\sum_p\beta_p^2=1$. A fixed function $h$ can be added to the energy. Theorem~\ref{thm:ea:gg-average} holds with the number $N$ of spins and with $C(\sigma,\tau)=\sum_p\beta_p^2R(\sigma,\tau)^p$, where $R$ is the overlap. For the Sherrington--Kirkpatrick model it holds with $C=R^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The energy is a centered Gaussian field with the covariance $N\,C(\sigma,\tau)$, and $R(\sigma,\sigma)=1$.
 \end{proof}
 
 \begin{remark}[Comparison with the source]\label{rem:ea:gg-scope}

@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # The free entropy of a population, and why its stationary points solve the cavity recursion
@@ -211,10 +212,12 @@ theorem hasDerivWithinAt_populationFreeEntropy
   have hΦ0 n ω : Φ n 0 ω = ∫ y, F n ω y ∂Measure.pi fun _ => Q := by simp [hΦ]
   -- every term is integrable by the growth of `F`
   have hΦB n (ε : ℝ) (hε : ε ∈ Icc (0 : ℝ) 1) ω : |Φ n ε ω| ≤ A ω + C * n := by
-    have := isProbabilityMeasure_mixture (Q := Q) (Q' := Q') hε
+    have := TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      hε.1 hε.2 Q Q'
     exact abs_integral_le_of_forall_abs_le _ (hFA n ω)
   have hΦi n (ε : ℝ) (hε : ε ∈ Icc (0 : ℝ) 1) : Integrable (Φ n ε) ρ := by
-    have := isProbabilityMeasure_mixture (Q := Q) (Q' := Q') hε
+    have := TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      hε.1 hε.2 Q Q'
     exact (hA.add (integrable_const (C * n))).mono' ((hF n).stronglyMeasurable.integral_prod_right'
       (ν := Measure.pi fun _ : Fin n => _)).aestronglyMeasurable
         (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hΦB n ε hε ω))

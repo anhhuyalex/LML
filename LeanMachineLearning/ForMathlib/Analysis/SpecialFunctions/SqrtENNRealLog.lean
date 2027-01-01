@@ -23,6 +23,7 @@ and `∞` for `N = ∞`.
 * `ENNReal.monotone_sqrt_log` and `ENNReal.continuous_sqrt_log`.
 * `ENNReal.sqrt_log_mul_le`: `√(log (x y)) ≤ √(log x) + √(log y)`.
 * `ENNReal.sqrt_log_ofReal`: the value at a real number `x ≥ 1`.
+* `ENNReal.toENNReal_log_natCast`: the logarithm of a natural number, without the square root.
 -/
 
 open scoped ENNReal
@@ -52,6 +53,11 @@ theorem sqrt_log_ofReal {x : ℝ} (hx : 1 ≤ x) :
 theorem sqrt_log_natCast {n : ℕ} (hn : 0 < n) :
     (log (n : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) = ENNReal.ofReal √(Real.log n) := by
   rw [← ENNReal.ofReal_natCast, sqrt_log_ofReal (by exact_mod_cast hn)]
+
+/-- The logarithm of a natural number `n ≥ 1`, with values in `[0, ∞]`. -/
+theorem toENNReal_log_natCast {n : ℕ} (hn : 0 < n) :
+    (log (n : ℝ≥0∞)).toENNReal = ENNReal.ofReal (Real.log n) := by
+  rw [← ENNReal.ofReal_natCast, log_ofReal_of_pos (Nat.cast_pos.2 hn), EReal.real_coe_toENNReal]
 
 theorem sqrt_log_top : (log ∞).toENNReal ^ (2⁻¹ : ℝ) = ∞ := by
   simp

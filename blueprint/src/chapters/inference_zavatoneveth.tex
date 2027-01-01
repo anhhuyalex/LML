@@ -817,20 +817,39 @@ By Mehler's formula $K_f(q)=\sum_nq^nc_n^2/n!$; apply
 Lemma~\ref{lem:zv:powerSeriesLeftDerivative}.
 \end{proof}
 
+\begin{lemma}[Stein's identity for primitives]
+\label{lem:zv:steinPrimitive}
+\lean{MeasureTheory.integral_eq_zero_of_integrable_primitive,
+  MeasureTheory.mul_eq_add_intervalIntegral_of_primitive,
+  ProbabilityTheory.locallyIntegrable_of_integrable_gaussianReal,
+  ProbabilityTheory.integral_id_smul_gaussianReal_of_primitive,
+  ProbabilityTheory.integral_id_mul_gaussianReal_of_primitive}
+\leanok
+Let $g$ be locally integrable, $f(x)=f(0)+\int_0^xg$, $X\sim\mathcal N(0,v)$, and let $Xf(X)$,
+$f(X)$, $g(X)$ be integrable. Then $\mathbb E[Xf(X)]=v\,\mathbb Eg(X)$ (Stein, 1981, Lemma 1).
+\end{lemma}
+\begin{proof}
+\leanok
+The product of $f$ with the Gaussian density is again a primitive, by integration by parts for
+absolutely continuous functions. It is integrable with integrable derivative, so it has limits at
+$\pm\infty$, which vanish, and its derivative integrates to zero.
+\end{proof}
+
 \begin{lemma}[Stein's identity for locally Lipschitz functions]
 \label{lem:zv:steinLocallyLipschitz}
-\lean{MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
+\lean{LocallyLipschitz.intervalIntegral_deriv,
+  MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
   LocallyLipschitz.integral_id_mul_gaussianReal}
 \leanok
+\uses{lem:zv:steinPrimitive}
 Let $f$ be locally Lipschitz and $g\sim\mathcal N(0,v)$ with $gf(g)$ and $f'(g)$ integrable, $f'$
 being the almost everywhere derivative, which exists by Rademacher's theorem. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
 Lemma 1, for absolutely continuous $f$).
 \end{lemma}
 \begin{proof}
 \leanok
-The product of $f$ and the Gaussian density is locally Lipschitz, integrable, with integrable
-derivative. It therefore has limits at $\pm\infty$, which must vanish, and its derivative
-integrates to zero.
+A locally Lipschitz function is the primitive of its derivative, so
+Lemma~\ref{lem:zv:steinPrimitive} applies.
 \end{proof}
 
 \begin{theorem}[The left derivative is $\mathbb Ef'(Z)^2$]
@@ -853,13 +872,67 @@ $\mathrm{He}_{n+1}=x\,\mathrm{He}_n-\mathrm{He}_n'$. Then
 $\sum_nn\,c_n(f)^2/n!=\sum_mc_m(f')^2/m!=\mathbb Ef'(Z)^2$ by Parseval.
 \end{proof}
 
+\begin{lemma}[A Gaussian Hardy inequality]
+\label{lem:zv:gaussianHardy}
+\lean{ProbabilityTheory.lintegral_enorm_intervalIntegral_sq_gaussianReal_le,
+  ProbabilityTheory.memLp_two_add_intervalIntegral_gaussianReal}
+\leanok
+For $X\sim\mathcal N(0,v)$ and measurable $g$ with values in a normed space,
+\[
+ \mathbb E\Bigl\|\int_0^Xg\Bigr\|^2\le v\,\mathbb E\|g(X)\|^2 .
+\]
+This elementary case of the weighted Hardy inequality is not in the thesis.
+\end{lemma}
+\begin{proof}
+\leanok
+By Cauchy--Schwarz, $\|\int_0^xg\|^2\le|x|\,|\int_0^x\|g\|^2|$. Exchange the integrals and use
+$\int_t^\infty x\,\rho(x)\,dx=v\,\rho(t)$ for the density $\rho$ and $t>0$, and its mirror image.
+\end{proof}
+
+\begin{theorem}[Gaussian Sobolev criterion for the left derivative]
+\label{thm:zv:kernelSobolev}
+\lean{ProbabilityTheory.integral_hermite_succ_mul_gaussianReal_of_primitive,
+  ProbabilityTheory.ae_eq_integral_of_integral_hermite_succ_eq_zero,
+  ProbabilityTheory.exists_memLp_integral_hermite_mul_gaussianReal,
+  ProbabilityTheory.tsum_ofReal_sq_hermite_coeff_ne_top_iff,
+  ProbabilityTheory.tendsto_ofReal_gaussianKernel_leftDerivative_primitive}
+\leanok
+\uses{thm:zv:kernelLeftDerivative, lem:zv:steinPrimitive, lem:zv:gaussianHardy}
+Let $f\in L^2(\gamma)$. The left derivative (6.4) is finite if and only if
+$f=c+\int_0^{\cdot}g$ almost everywhere for a constant $c$ and some $g\in L^2(\gamma)$, that is,
+$f\in H^1(\gamma)$; its value is then $\mathbb Eg(Z)^2$. This is the statement of the thesis
+(Section 6.2); compare Bogachev, \emph{Gaussian Measures}, Chapter 1.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:steinPrimitive, lem:zv:gaussianHardy}
+For a primitive, Lemma~\ref{lem:zv:steinPrimitive} gives
+$\mathbb E[\mathrm{He}_{n+1}f]=\mathbb E[\mathrm{He}_ng]$, so Parseval gives the value. Conversely,
+if $\sum_nn\,c_n^2/n!<\infty$, the Riesz--Fischer theorem gives $g\in L^2(\gamma)$ with Hermite
+coefficients $c_{n+1}$. Its primitive lies in $L^2(\gamma)$ by Lemma~\ref{lem:zv:gaussianHardy} and
+has the coefficients of $f$ in every positive degree, so it differs from $f$ by a constant.
+\end{proof}
+
+\begin{theorem}[A jump makes the derivative infinite]
+\label{thm:zv:kernelJump}
+\lean{ProbabilityTheory.tendsto_gaussianKernel_leftDerivative_atTop_of_jump}
+\leanok
+\uses{thm:zv:kernelSobolev}
+If $f\in L^2(\gamma)$ has distinct one sided limits at some point, then
+$(K_f(1)-K_f(q))/(1-q)\to+\infty$ as $q\uparrow1$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelSobolev}
+A primitive is continuous, and a continuous function equal to $f$ almost everywhere would take both
+limits at the point.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis states that (6.4) is finite exactly when $f$ belongs to the Gaussian Sobolev space
-$H^1(\gamma)$. Theorem~\ref{thm:zv:kernelLeftDerivative} gives the criterion
-$\sum_nn\,c_n^2/n!<\infty$ for every square integrable $f$, and
-Theorem~\ref{thm:zv:kernelLeftDerivativeDeriv} identifies the value for locally Lipschitz $f$.
-The identification of the Hermite criterion with weak differentiability for discontinuous $f$
-is not proved here. The divergence for $f=\mathrm{sign}$ is Theorem~\ref{thm:zv:kernelSign}.
+$H^1(\gamma)$. This is Theorem~\ref{thm:zv:kernelSobolev}. For $f=\mathrm{sign}$,
+Theorem~\ref{thm:zv:kernelSign} also shows that the quotient grows at least like
+$(1-q)^{-1/2}$; for a general jump only the divergence is proved.
 
 \begin{theorem}[The kernel of $\mathrm{sign}$]
 \label{thm:zv:kernelSign}
@@ -979,6 +1052,136 @@ with $w=v/\sqrt K$ and $t=sh/\sqrt K$. The margin statement follows from the Por
 The signal is $\Delta_0=a\,\mathbb E[Zg(Z)]$, which equals $a\,\mathbb Eg'(Z)$ when $g$ is locally
 Lipschitz; no differentiability is used, so the sign activation is included. The internal field is
 centred by $\mathbb Eg$, which is the thesis' choice of threshold $\vartheta=\eta_0$.
+
+\begin{theorem}[Smooth functions of shifted Rademacher sums]
+\label{thm:zv:smoothRademacherShift}
+\lean{ProbabilityTheory.integral_pow_rademacherMeasure_eq_gaussianReal,
+  ProbabilityTheory.abs_integral_comp_sum_rademacher_sub_integral_gaussianReal_le,
+  ProbabilityTheory.tendsto_mul_integral_comp_add_gaussianReal_sub,
+  ProbabilityTheory.tendsto_mul_integral_comp_sum_rademacher_sub}
+\leanok
+Let $S_n$ be a sum of $n$ independent signs and $Z$ a standard Gaussian. If $g\in C^4$ has
+polynomial growth and $|g^{(4)}|\le M$, then
+\[
+ \Bigl|\mathbb E\,g\bigl(cS_n/\sqrt n+d\bigr)-\mathbb E\,g(cZ+d)\Bigr|\le\frac{Mc^4}{6n}.
+\]
+If moreover $g'$ has polynomial growth, $c\to1$, $d\to0$, $kd\to b$, $k(c-1)\to0$ and $k/n\to0$,
+then $k\bigl(\mathbb E\,g(cS_n/\sqrt n+d)-\mathbb E\,g(Z)\bigr)\to b\,\mathbb E\,g'(Z)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The signs and the Gaussians have the same moments up to order three, so Lindeberg's replacement
+method with a fourth order remainder gives the bound. For the limit, expand $g(cZ+d)-g(Z)$ to
+first order and use dominated convergence.
+\end{proof}
+
+\begin{theorem}[The joint limit of the Hebbian committee for smooth activations]
+\label{thm:zv:hebbianJointSmooth}
+\lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_joint,
+  ProbabilityTheory.tendsto_hebbianCommittee_signal_joint_readout}
+\leanok
+\uses{thm:zv:smoothRademacherShift}
+Let $g\in C^4$ with $|g^{(4)}|$ bounded and $g'$ of polynomial growth. Let $K\to\infty$, with
+$r=N/K\ge1$ inputs per branch, arbitrary otherwise, and $P/(Kr)\to\alpha>0$. Then
+\[
+ \sqrt K\,\Bigl(\mathbb E\,g\Bigl(\tfrac{S_{(P-1)r}}{\sqrt{Pr}}+y\sqrt{r/P}\Bigr)
+   -\mathbb E\,g(Z)\Bigr)\longrightarrow\frac{y}{\sqrt\alpha}\,\mathbb E\,g'(Z),
+\]
+and for bounded readouts the mean internal field satisfies (7.23),
+$\mathbb E\,m-m_0=y\,\|v\|_1\,\mathbb E\,g'(Z)/(K\sqrt\alpha)+o(1)$. This makes the thesis'
+statement on joint limits rigorous at the level of the mean.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:smoothRademacherShift}
+Theorem~\ref{thm:zv:smoothRademacherShift} with $k=\sqrt K$, $n=(P-1)r$, $c=\sqrt{(P-1)/P}$ and
+$d=y\sqrt{r/P}$; here $k/n\to0$ because $P$ is of order at least $K$.
+\end{proof}
+
+\begin{theorem}[The law of the internal field in the joint limit]
+\label{thm:zv:hebbianJointLaw}
+\lean{ProbabilityTheory.tendstoInDistribution_hebbianCommittee_joint}
+\leanok
+\uses{thm:zv:hebbianJointSmooth, thm:zv:localShiftCLT}
+Let the derivatives of $g$ up to order four be bounded, let $K\to\infty$ with $r=N/K\ge1$,
+$P/(Kr)\to\alpha>0$, bounded readouts with $\|v\|_1/K\to a$, $\|v\|_2^2/K\to\tau^2$ and
+$\tau^2\operatorname{Var}g(Z)>0$. Then
+\[
+ \sum_{j\le K}\frac{v_j}{\sqrt K}\Bigl(g\bigl(C_j+s_jy\sqrt{r/P}\bigr)-\mathbb Eg(Z)\Bigr)
+ \longrightarrow\mathcal N\Bigl(\frac{ya}{\sqrt\alpha}\,\mathbb Eg'(Z),\;
+   \tau^2\operatorname{Var}g(Z)\Bigr),
+\]
+where $s_j$ is the sign of $v_j$ and $C_j=S_{(P-1)r}/\sqrt{Pr}$ are independent. This is the
+thesis' claim on joint limits for this class of activations.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:hebbianJointSmooth, thm:zv:localShiftCLT}
+The central limit theorem for independent bounded summands with diverging variance, the limits
+(7.23) of the mean and (7.27) of the variance, and Slutsky's theorem for deterministic sequences.
+The variance of a branch converges by Theorem~\ref{thm:zv:hebbianJointSmooth} applied to $g$ and
+$g^2$.
+\end{proof}
+
+\begin{theorem}[Margin probability in the joint limit]
+\label{thm:zv:hebbianJointMargin}
+\lean{ProbabilityTheory.tendsto_measureReal_hebbianCommittee_margin_joint,
+  MeasureTheory.TendstoInDistribution.tendsto_measureReal_preimage_of_hasLaw}
+\leanok
+\uses{thm:zv:hebbianJointLaw}
+Under the hypotheses of Theorem~\ref{thm:zv:hebbianJointLaw}, for $y=\pm1$ and every $\kappa$, the
+probability that $y$ times the internal field is at least $\kappa$ tends to
+$\Pr[\mathcal N(a\alpha^{-1/2}\,\mathbb Eg',\tau\operatorname{Var}g)\ge\kappa]$. This is the thesis
+(7.9) in the joint limit; the limit does not depend on $y$. It is not stated in this joint form in
+the thesis.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:hebbianJointLaw}
+The limit law of $y$ times the field is that Gaussian because $y^2=1$. It is nondegenerate, so
+$\{\kappa\}$ is null and the Portmanteau theorem applies.
+\end{proof}
+
+\begin{theorem}[Joint width--load limits of the Hebbian committee need not exist]
+\label{thm:zv:hebbianJointLimit}
+\lean{ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul,
+  ProbabilityTheory.tendsto_hebbianCommittee_signal_two_mul_add_one,
+  ProbabilityTheory.not_exists_tendsto_hebbianCommittee_signal}
+\leanok
+Take $K=N=P$ (one input per branch, load $1$), $v_j=1$, the label $y=1$ and the Heaviside
+activation $g=1_{[0,\infty)}$. The preactivation of a branch is $(S_{P-1}+1)/\sqrt P$, where
+$S_n$ is a sum of $n$ independent signs, and the mean internal field minus its crosstalk-only value
+$m_0$ is $\sqrt P\,\bigl(\mathbb P(S_{P-1}\ge-1)-\tfrac12\bigr)$. It tends to
+$1/\sqrt{2\pi}$ along odd $P$ and to $\sqrt{2/\pi}$ along even $P$, so it has no limit. This
+theorem is not in the thesis.
+\end{theorem}
+\begin{proof}
+\leanok
+By symmetry of the signs, $\mathbb P(S_{2m}\ge-1)=\tfrac12+\binom{2m}{m}/(2\cdot4^m)$ and
+$\mathbb P(S_{2m+1}\ge-1)=\tfrac12+\binom{2m+2}{m+1}/4^{m+1}$. The de Moivre--Laplace theorem
+gives $\sqrt{\pi n}\,\binom{2n}{n}/4^n\to1$.
+\end{proof}
+
+\begin{remark}[Error in Zavatone-Veth, Section 7.3: the limits do not all coincide]
+\label{rem:zv:errorJointLimits}
+The thesis says that all limits with $N,P\to\infty$, $N/P=\alpha$ fixed and $K=\mathcal O(N)$
+coincide, for any activation $g\in L^2(\gamma)$ with a Hermite expansion.
+Theorem~\ref{thm:zv:hebbianJointLimit} contradicts this for $K=N$: convergence in distribution of
+each crosstalk does not control the shift $\sqrt K\,(\mathbb Eg-g_0)$ of order one, which depends
+on how the lattice of values of a finite sign sum meets the jumps of $g$. The equation (7.23)
+holds for exactly Gaussian crosstalks, and the odd-$P$ value agrees with it.
+
+\emph{Severity: moderate.} The sequential limit of Theorem~\ref{thm:zv:hebbianWidth}, and hence
+(7.9), is unaffected, but the extension to joint limits fails for discontinuous activations. For
+$\operatorname{sign}$ with $\operatorname{sign}0=0$ the two parities agree, so the failure depends on
+the value of $g$ on the lattice.
+
+\emph{Fix:} assume $g\in C^4$ with bounded fourth derivative; then the mean has the predicted limit
+for every $K\le N$ (Theorem~\ref{thm:zv:hebbianJointSmooth}), and if all derivatives up to order
+four are bounded, the law of the internal field has the predicted Gaussian limit
+(Theorem~\ref{thm:zv:hebbianJointLaw}). Not proved here: weaker smoothness or a fast growth of
+$N/K$.
+\end{remark}
 
 \section{Finite width corrections to the posterior (Chapter 8)}
 
@@ -1210,12 +1413,14 @@ Lipschitz (Lemma~\ref{lem:zv:activationCovariance}). Induct on the depth.
 
 \begin{lemma}[Correlated Gaussians: Lipschitz dependence on the correlation]
 \label{lem:zv:correlationLipschitz}
-\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le,
-ProbabilityTheory.lipschitzOnWith_integral_mul_gaussianReal_correlated}
+\lean{ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le_of_primitive,
+  ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le,
+  ProbabilityTheory.lipschitzOnWith_integral_mul_gaussianReal_correlated}
 \leanok
+\uses{thm:zv:kernelSobolev}
 \litsource{Price, \emph{A useful theorem for nonlinear devices having Gaussian inputs}, 1958,
 gives the derivative identity; this Lipschitz form is proved by the Hermite expansion}
-Let $f,g$ be Lipschitz, $z,w$ independent standard Gaussians and
+Let $f,g\in H^1(\gamma)$ (primitives of square integrable functions; for instance Lipschitz), $z,w$ independent standard Gaussians and
 $I(\rho)=\mathbb E\,f(z)\,g(\rho z+\sqrt{1-\rho^2}\,w)$. For $\rho,\rho'\in[-1,1]$,
 $|I(\rho)-I(\rho')|\le|\rho-\rho'|\,\big(\mathbb E f'(z)^2\big)^{1/2}
 \big(\mathbb E g'(z)^2\big)^{1/2}$.
@@ -1464,8 +1669,10 @@ $S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
 Lemma~\ref{lem:zv:chainRegroup} gives
 \[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
 so $\Psi$ is the normalized product of the layers, over widths that may vary.
-Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized in general; see
-Theorem~\ref{thm:zv:unstructuredCurves} for a rigorous special case.
+Propositions 12.3.1 and 12.3.2 are replica computations. Rigorous parts are
+Theorem~\ref{thm:zv:unstructuredCurves}, Theorem~\ref{thm:zv:lowRankLayers} and
+Theorem~\ref{thm:zv:structuredAnisotropic}; the ridge case $\lambda>0$ of Proposition 12.3.1 is not
+formalized in general.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}
@@ -1489,8 +1696,8 @@ $r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
 Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
 (12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
-are formalized; the formula (12.23) is not, apart from the unstructured case of
-Theorem~\ref{thm:zv:unstructuredCurves}.
+are formalized; the formula (12.23) is not, apart from the unstructured cases of
+Theorems~\ref{thm:zv:unstructuredCurves} and~\ref{thm:zv:deepUnstructured}.
 
 \begin{theorem}[Unstructured learning curves at depth one; Corollary 12.3.2, (12.25)]
 \label{thm:zv:unstructuredCurves}
@@ -1520,6 +1727,1489 @@ the three branches of (12.25).
 \uses{thm:dd:regimeRisks}
 In the double descent theorems put $\gamma=\alpha_0$, $\delta=\alpha_1$, $\theta=w_*/\sqrt{n_0}$,
 so that $\|\theta\|^2=1$. The dimension inequalities they assume hold eventually in each regime.
+\end{proof}
+
+\begin{lemma}[Column space of a product of Gaussian layers]
+\label{lem:zv:productColumnSpace}
+\lean{LinearRegression.DoubleDescent.lintegral_transpose_matrixProduct,
+  LinearRegression.DoubleDescent.ae_isUnit_det_gram_matrixProduct,
+  LinearRegression.DoubleDescent.ae_isUnit_det_gram_transpose_matrixProduct}
+\leanok
+\litsource{Not stated in the thesis; the argument is the rotation invariance of Gaussian matrices.}
+Let $A=W_1^\top\cdots W_l^\top$ be a product of independent Gaussian matrices whose narrowest width
+$r$ is attained at its last (output) side. Then $A$ has full column rank almost surely, and for every
+measurable $\varphi\ge0$ with $\varphi(QM)=\varphi(Q)$ for invertible $M$,
+$\mathbb E\,\varphi(A)=\mathbb E\,\varphi(G)$, where $G$ is a single $n_0\times r$ Gaussian matrix.
+\end{lemma}
+\begin{proof}
+\leanok
+Induction on $l$ for the more general statement $\mathbb E\,\varphi(A_lV)=\mathbb E\,\varphi(G)$,
+with $V$ of full column rank. Write $V=QR$ with $Q^\top Q=1$ and $R$ invertible. The last layer
+satisfies $W_l^\top V=(W_l^\top Q)R$, the factor $R$ drops out of $\varphi$, and $H=W_l^\top Q$ is
+again a Gaussian matrix, almost surely of full column rank. Apply the induction hypothesis with $V=H$.
+\end{proof}
+
+\begin{theorem}[Unstructured learning curves at every depth; (12.25), the cases $\alpha_{\min}<1$]
+\label{thm:zv:deepUnstructured}
+\lean{LinearRegression.DoubleDescent.mulVec_eq_of_isMinOn_leastSquaresLoss_mul,
+  LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep,
+  LinearRegression.DoubleDescent.measure_deepFeatureRisk_eq,
+  LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation}
+\leanok
+\uses{lem:zv:productColumnSpace, thm:zv:unstructuredCurves}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.2, derived there with the replica
+method (see also Zavatone-Veth, Tong and Pehlevan 2022). The proof here is rigorous and does not
+use replicas.}
+Take identity covariances, Gaussian layers of any depth, and let $n_{\min}$ be the smallest of the
+widths and the input dimension, with $p$ samples, $n_{\min}/p\to\alpha_{\min}<1$,
+$n_0/p\to\alpha_0>0$ and $\|w_*\|^2=n_0$. Then every least squares solution on the network features
+gives, almost surely, the same predictor, and its risk converges in probability to
+\[
+ \frac{1-\alpha_{\min}/\alpha_0}{1-\alpha_{\min}}+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2 .
+\]
+For $\alpha_{\min}=\alpha_0<1$ (the input is narrowest) this is $\alpha_0\eta^2/(1-\alpha_0)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:productColumnSpace, thm:zv:unstructuredCurves}
+Split the weight product at the narrowest layer, $S=AB$. The part $B$ has full row rank, so
+$\gamma=B\beta$ ranges over all of $\mathbb R^{n_{\min}}$: the predictor is that of least squares on
+the features $XA$. It depends on $A$ only through its column space, so by
+Lemma~\ref{lem:zv:productColumnSpace} the risk has the law of the depth-one risk with a Gaussian
+$n_0\times n_{\min}$ feature matrix. Apply Theorem~\ref{thm:zv:unstructuredCurves}.
+\end{proof}
+
+\begin{theorem}[Structured covariances, more samples than dimensions; third case of (12.23)]
+\label{thm:zv:structuredOLS}
+\lean{LinearRegression.DoubleDescent.mulVec_eq_of_isMinOn_leastSquaresLoss_structured,
+  LinearRegression.DoubleDescent.conditionalRisk_one,
+  LinearRegression.DoubleDescent.risk_structured_eq}
+\leanok
+\uses{thm:dd:regimeRisks, thm:zv:deepUnstructured}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, third case, derived there with
+the replica method. The exact finite-size identity used here is the classical reduction of least
+squares to whitened data.}
+Let the data be $X=ZR$ with $Z\in\mathbb R^{p\times n_0}$, $p\ge n_0$, $Z^\top Z$ and $R$ invertible,
+so the data covariance is $R^\top R$, and let $S$ be any feature matrix of full row rank, from any
+depth and any weight covariances. Every least squares solution $\beta$ on $XS$ satisfies
+$RS\beta=(Z^\top Z)^{-1}Z^\top y$, and for centred noise of covariance $\eta^2I$,
+\[
+ \mathbb E\,\|R(S\beta-\theta)\|^2=\eta^2\operatorname{tr}(Z^\top Z)^{-1}.
+\]
+For Gaussian $Z$ with $n_0/p\to\alpha_0<1$ this converges in probability to
+$\eta^2\alpha_0/(1-\alpha_0)$ (Theorem~\ref{thm:dd:regimeRisks} and the inverse Gram trace limit),
+independently of $\theta$, $R$ and $S$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepUnstructured}
+$S$ is surjective, so $\gamma=S\beta$ solves least squares on $X$; then $R\gamma$ solves least squares
+on $Z$ with teacher $R\theta$, which is unbiased with variance $\eta^2\operatorname{tr}(Z^\top Z)^{-1}$.
+\end{proof}
+
+\begin{theorem}[Ridgeless regression on random features of any law]
+\label{thm:zv:featureResidual}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_risk_deviation_of_residual}
+\leanok
+\uses{thm:dd:regimeRisks}
+\litsource{Not stated in this form in the thesis. The mechanism, that the part of the target outside
+the feature span acts as noise, is classical for misspecified least squares.}
+Let $X$ be a Gaussian $p\times n_0$ matrix, and let the target $\theta$ and the $n_0\times n$ matrix
+$S$ of full column rank have \emph{any} joint law, independent of $X$. If $n\to\infty$,
+$n/p\to\alpha<1$ and
+$\operatorname{dist}(\theta,\operatorname{col}S)^2\to a$ in probability, the risk of least squares on
+the features $XS$ converges in probability to
+\[
+ \frac{a}{1-\alpha}+\frac{\alpha}{1-\alpha}\eta^2 .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:dd:regimeRisks}
+Condition on $(\theta,S)$ and write $S=QR'$. The bias is $a_S+\|(G^\top G)^{-1}G^\top X\theta_\perp\|^2$ with $G=XQ$,
+$\theta_\perp$ the component of $\theta$ outside the span and $a_S=\|\theta_\perp\|^2$; here
+$X\theta_\perp$ is independent of $G$, so the second term concentrates at $a_S\,n/(p-n)$. The variance
+has the law of $\eta^2\operatorname{tr}(G_0^\top G_0)^{-1}$ for a $p\times n$ Gaussian $G_0$.
+\end{proof}
+
+\begin{lemma}[Least squares residual against ridge residual]
+\label{lem:zv:ridgeResidual}
+\lean{Matrix.PosDef.inv_sub_inv_posSemidef, Matrix.smul_inv_mul_transpose_add_smul_one,
+  Matrix.trace_mul_smul_inv_sub_trace_mul_one_sub_gramProjector_mem_Icc}
+\leanok
+\litsource{Elementary; not in the thesis. Antitonicity of the matrix inverse is classical.}
+Let $F$ have full column rank, $P$ the projector onto its column space, $0\preceq C\preceq h$ and
+$t>0$. Then
+\[
+ 0\le\operatorname{tr}\bigl(C\,t(FF^\top+t)^{-1}\bigr)-\operatorname{tr}\bigl(C(1-P)\bigr)
+  \le h\,t\operatorname{tr}(F^\top F)^{-1}.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+With $G=F^\top F$ one has $t(FF^\top+t)^{-1}=1-F(G+t)^{-1}F^\top$, so the middle term equals
+$\operatorname{tr}(F^\top CF\,D)$ with $D=G^{-1}-(G+t)^{-1}\succeq0$. Now
+\begin{align*}
+ 0\le\operatorname{tr}(F^\top CF\,D)&\le h\operatorname{tr}(GD)&&(F^\top CF\preceq hG)\\
+ &=h\,t\operatorname{tr}(G+t)^{-1}&&(GD=t(G+t)^{-1})\\
+ &\le h\,t\operatorname{tr}G^{-1}&&(D\succeq0).
+\end{align*}
+\end{proof}
+
+\begin{theorem}[Distance to the span of anisotropic Gaussian features]
+\label{thm:zv:anisotropicDistance}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equations (12.22)--(12.23), derived there by the
+replica method. The proof here is rigorous and is not in the thesis.}
+Let $G$ be a $d\times r$ standard Gaussian matrix, $F=\operatorname{diag}(\sqrt{s})\,G$ with
+$0<s_0\le s_i\le s_1$, $d\to\infty$, $r/d\to\rho<1$, $H$ a $d\times m$ matrix whose columns have
+norm at most $\sqrt h$, and let $\kappa>0$ solve $\sum_i s_i/(s_i+\kappa)=r$. If
+$\frac{\kappa}{m}\sum_i(HH^\top)_{ii}/(s_i+\kappa)\to a$, then
+\[
+ \frac1m\operatorname{tr}\bigl(H^\top(1-P_F)H\bigr)\to a\quad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+Apply Lemma~\ref{lem:zv:anisotropicProjector} to each column $h_j$ of $H$; its mean square bound is
+uniform over columns of bounded norm, and
+\[
+ \Bigl(\frac1m\sum_j Y_j\Bigr)^2\le\frac1m\sum_jY_j^2,\qquad
+ Y_j=h_j^\top(1-P_F)h_j-\sum_i h_{ij}^2\,\frac{\kappa}{s_i+\kappa}.
+\]
+\end{proof}
+
+\begin{theorem}[Distance to the span of Gaussian features of any covariance]
+\label{thm:zv:covarianceDistance}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_trace_residual_deviation_of_covariance}
+\leanok
+\uses{thm:zv:anisotropicDistance}
+\litsource{The thesis states its result for general covariances; the reduction by rotation
+invariance is standard.}
+Let $G$ be $d\times r$ standard Gaussian, $s_0\preceq MM^\top\preceq s_1$ with $s_0>0$,
+$d\to\infty$, $r/d\to\rho<1$, $H$ a $d\times m$ matrix with columns of bounded norm, and let
+$\kappa>0$ solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=r$. If
+$\frac{\kappa}{m}\operatorname{tr}HH^\top(MM^\top+\kappa)^{-1}\to a$, then
+$\frac1m\operatorname{tr}\bigl(H^\top(1-P_{MG})H\bigr)\to a$ in probability.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:anisotropicDistance}
+Write $MM^\top=U\operatorname{diag}(s)U^\top$ and $M=U\operatorname{diag}(\sqrt s)V$ with $V$
+orthogonal. Then $P_{MG}=U\,P_{\operatorname{diag}(\sqrt s)VG}\,U^\top$ and $VG$ has the law of $G$;
+apply Theorem~\ref{thm:zv:anisotropicDistance} to $U^\top H$.
+\end{proof}
+
+\begin{theorem}[Ridgeless regression on Gaussian features of any covariance]
+\label{thm:zv:anisotropicRisk}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_deviation,
+  ProbabilityTheory.measure_abs_quadForm_sub_trace_ge_le_pi}
+\leanok
+\uses{thm:zv:covarianceDistance, thm:zv:featureResidual}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case. Proved here for one
+feature matrix and a Gaussian random target.}
+In the setting of Theorem~\ref{thm:zv:covarianceDistance}, take the target $\theta=Hg/\sqrt d$
+with $g$ standard Gaussian, the features $MG$ with $n=r$, and $p$ samples with $n/p\to\alpha<1$. The
+risk converges in probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:covarianceDistance, thm:zv:featureResidual}
+The squared distance is $g^\top Qg/d$ with $Q=H^\top(1-P_{MG})H$, and $\|Q\|\le h$. By Chebyshev it
+is within $o(1)$ of $\operatorname{tr}Q/d$; apply Theorems~\ref{thm:zv:covarianceDistance}
+and~\ref{thm:zv:featureResidual}.
+\end{proof}
+
+\begin{theorem}[Structured covariances below the sample size; second case of (12.23)]
+\label{thm:zv:structuredDeep}
+\lean{LinearRegression.DoubleDescent.lintegral_gaussianLayer_transpose_mul,
+  LinearRegression.DoubleDescent.lintegral_transpose_matrixProduct_structured,
+  LinearRegression.DoubleDescent.measure_structuredDeepFeatureRisk_eq,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFeatureRisk_deviation_of_residual}
+\leanok
+\uses{thm:zv:deepUnstructured, thm:zv:featureResidual}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. The proof here is rigorous; the column space identity is not stated in the
+thesis.}
+Let the layers be $B_\ell W_\ell C_\ell$ with $W_\ell$ standard Gaussian and $B_\ell,C_\ell$
+invertible, and let the data be $ZR$. Then:
+\begin{enumerate}
+\item the column space of the product of the layers up to the narrowest one has the law of the column
+space of $C_0^\top G$, $G$ Gaussian: \emph{no other covariance affects the learning curve};
+\item if moreover $RC_0^\top$ is a multiple of an orthogonal matrix, $\|R\theta\|^2\to\rho$,
+$n_{\min}/p\to\alpha_{\min}<1$, $n_0/p\to\alpha_0>0$ and the narrowest layer is not the input, the risk
+converges in probability to
+\[
+ \frac{1-\alpha_{\min}/\alpha_0}{1-\alpha_{\min}}\,\rho+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepUnstructured}
+Peel one layer at a time: with $B^\top V=QR'$ and $Q^\top Q=1$, one has
+$(BWCM)^\top V=M^\top C^\top (W^\top Q)R'$, the factor $R'$ does not change the column space, and
+$H=W^\top Q$ is Gaussian. Induction ends at $C_0^\top H$. For (2), $RC_0^\top=\sqrt\kappa\,O$ with $O$
+orthogonal and $OG$ has the law of $G$; apply the depth-one theorem. Without the condition on
+$RC_0^\top$, Theorem~\ref{thm:zv:featureResidual} applies with $S=RC_0^\top G$: the risk tends to
+$\frac{a}{1-\alpha_{\min}}+\frac{\alpha_{\min}}{1-\alpha_{\min}}\eta^2$ whenever
+$\operatorname{dist}(R\theta,\operatorname{col}RC_0^\top G)^2\to a$.
+\end{proof}
+
+\begin{theorem}[Smallest singular value of a tall Gaussian matrix]
+\label{thm:zv:gramSmallest}
+\lean{LinearRegression.DoubleDescent.measureReal_le_quadForm_inv_gram,
+  LinearRegression.DoubleDescent.measure_le_norm_inv_gram_le,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_norm_inv_gram}
+\leanok
+\litsource{K.~Davidson and S.~Szarek, \emph{Local operator theory, random matrices and Banach
+spaces} (2001), Theorem~II.13 gives the sharp constant; R.~Vershynin, \emph{High-dimensional
+probability}, Section~4.6, the net argument. A weaker constant is proved here.}
+Let $W\in\mathbb R^{p\times r}$ have independent standard Gaussian entries and $r/p\to\rho<1$. There is
+$C>0$ with $\Pr\bigl(\|(W^\top W)^{-1}\|>C/p\bigr)\to0$.
+\end{theorem}
+\begin{proof}
+\leanok
+For a unit vector $u$, $1/u^\top(W^\top W)^{-1}u$ has the chi-squared law with $p-r+1$ degrees of
+freedom, so its lower tail is exponentially small in $p-r$. A $1/2$-net of the unit ball has at most
+$5^r$ points, and the quadratic form of a positive semidefinite matrix on the midpoints of the net
+controls its norm. The union bound costs $2\cdot25^r$, which the exponent beats for $\beta$ small in
+the threshold $8/(\beta(p-r))$.
+\end{proof}
+
+\begin{theorem}[Products of Gaussian layers do not collapse a fixed range]
+\label{thm:zv:productExpansion}
+\lean{LinearRegression.DoubleDescent.measure_not_forall_le_mulVec_gaussian,
+  LinearRegression.DoubleDescent.measure_not_forall_le_transpose_mulVec_gaussian,
+  LinearRegression.DoubleDescent.measure_not_forall_le_matrixProduct_mulVec,
+  LinearRegression.DoubleDescent.measure_not_forall_le_matrixProduct_transpose_mulVec}
+\leanok
+\uses{thm:zv:gramSmallest}
+\litsource{K.~Davidson and S.~Szarek (2001), Theorem~II.13, for one tall Gaussian matrix. The
+statement for products is an elementary consequence and is not taken from a source.}
+Let $M_L$ be the product of $L$ independent Gaussian layers $W_{j+1}/\sqrt{n_{j+1}}$, let $V$ have
+full column rank $r\ge1$, let $0<\beta\le1$, and let $\varepsilon(w)=2\cdot25^r
+e^{-(w-r+1)(\beta-1-\log\beta)/2}$. If $n_1,\dots,n_L\ge r$, then
+$|M_LVx|^2\ge\prod_{j=1}^L\frac{\beta(n_j-r+1)}{8n_j}\,|Vx|^2$ for every $x$, except with
+probability at most $\sum_{j=1}^L\varepsilon(n_j)$. If $n_0,\dots,n_{L-1}\ge r$, then
+$|M_L^\top Vx|^2\ge\prod_{j=0}^{L-1}\frac{\beta(n_j-r+1)}{8n_{j+1}}\,|Vx|^2$ for every $x$, except
+with probability at most $\sum_{j=0}^{L-1}\varepsilon(n_j)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gramSmallest}
+Peel one layer. Conditionally on the other layers it acts on an $r$-dimensional range $V'$ of full
+rank; with $V'=QR$ and $Q^\top Q=1$, the matrix $WQ$ is again Gaussian with $r$ columns, and
+Theorem~\ref{thm:zv:gramSmallest} applies to it. The bounds compose along the layers.
+\end{proof}
+
+\begin{theorem}[Rank deficient features reduce to regression on the column space]
+\label{thm:zv:lowRankReduction}
+\lean{LinearRegression.DoubleDescent.map_frame_gaussianMatrix,
+  LinearRegression.DoubleDescent.minNormOperator_lowRank,
+  LinearRegression.DoubleDescent.conditionalRisk_lowRank}
+\leanok
+\litsource{Not stated in the thesis or in Hastie--Montanari--Rosset--Tibshirani.}
+Let $Z\in\mathbb R^{p\times d}$ be the data, $M$ the matrix of the features, and
+$MM^\top=U\operatorname{diag}(s)U^\top$ with $U^\top U=1_r$, $s_i>0$ and $p<r$. Put
+$F=\operatorname{diag}(\sqrt s)(ZU)^\top$, $a=U^\top\theta$ and $c=\theta-Ua$. If $F^\top F$ is
+invertible, the minimum norm estimator depends on $M$ only through $(U,s)$, and its risk at noise
+variance $\sigma^2$ is exactly
+\[
+ |b+BZc|^2+|c|^2+\sigma^2\operatorname{tr}B^\top B,\qquad
+ B=\operatorname{diag}(\sqrt s)F(F^\top F)^{-1},\quad
+ b=BF^\top\operatorname{diag}(s)^{-1/2}a-a .
+\]
+If $Z$ is standard Gaussian, $(ZU)^\top$ and $Zc$ are independent Gaussians, the second with
+covariance $|c|^2 1_p$.
+\end{theorem}
+\begin{proof}
+\leanok
+The columns of $Z^\top$ outside the column space of $M$ do not enter the estimator. The part $c$ of
+the target that the features cannot represent contributes $Zc$ to the labels, which is independent
+of $ZU$ by Gaussianity: it acts as additional label noise.
+\end{proof}
+
+\begin{theorem}[First case of (12.23): minimum norm regression on rank deficient features]
+\label{thm:zv:lowRankRisk}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_lowRankRisk_sub_equivalent}
+\leanok
+\uses{thm:zv:gramSmallest, thm:zv:lowRankReduction, thm:zv:anisotropicRisk,
+  thm:zv:fixedTargetRisk}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, first case of (12.23), derived
+there with the replica method; T.~Hastie, A.~Montanari, S.~Rosset and R.~Tibshirani,
+arXiv:1903.08560, Theorem~2, for the full rank case. The statement below is rigorous for any
+deterministic features.}
+Let $Z$ be standard Gaussian, and along a sequence let $MM^\top=U\operatorname{diag}(s)U^\top$ with
+$U^\top U=1_r$, $s_i\in[s_0,s_1]$, $s_0>0$, $r\to\infty$, $p/r\to\rho<1$, $|\theta|^2\le h$. Let
+$\kappa>0$ solve $\sum_i s_i/(s_i+\kappa)=p$ and put $S=\sum_i s_i^2/(s_i+\kappa)^2$. Then in
+probability the risk minus
+\[
+ \frac{p}{p-S}\Bigl(\kappa^2\sum_i\frac{a_i^2}{(s_i+\kappa)^2}+|\theta|^2-|a|^2\Bigr)
+ +\sigma^2\frac{S}{p-S}
+\]
+converges to $0$, where $a=U^\top\theta$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gramSmallest, thm:zv:lowRankReduction}
+By Theorem~\ref{thm:zv:lowRankReduction} the risk is $|b|^2+\sigma^2\operatorname{tr}B^\top B$ of a
+full rank anisotropic problem, plus $|c|^2$, plus
+$2b\cdot BZc+|BZc|^2$. The first part has the deterministic equivalents of
+Theorems~\ref{thm:zv:anisotropicRisk} and~\ref{thm:zv:fixedTargetRisk}. Conditionally on $ZU$, $Zc$
+is Gaussian, and $\operatorname{tr}B^\top B=O(1)$, $\|B\|^2=O(1/p)$ by
+Theorem~\ref{thm:zv:gramSmallest}; hence the cross term concentrates around
+$|c|^2\operatorname{tr}B^\top B$. Summing gives the factor $p/(p-S)$ on $|c|^2$.
+\end{proof}
+
+\begin{theorem}[First case of (12.23) in terms of the feature covariance]
+\label{thm:zv:lowRankResolvent}
+\lean{Matrix.smul_inv_frame_diagonal_add_smul_one,
+  LinearRegression.DoubleDescent.tendsto_measure_lowRankRisk_sub_resolvent}
+\leanok
+\uses{thm:zv:lowRankRisk}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, first case of (12.23). The
+basis-free form is not taken from a source.}
+In the setting of Theorem~\ref{thm:zv:lowRankRisk} put $K=MM^\top$, $T=K(K+\kappa)^{-1}$, with
+$\kappa>0$ solving $\operatorname{tr}T=p$, and $S=\operatorname{tr}T^2$. Then in probability the risk
+minus
+\[
+ \frac{p}{p-S}\,\bigl|\kappa(K+\kappa)^{-1}\theta\bigr|^2+\sigma^2\frac{S}{p-S}
+\]
+converges to $0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:lowRankRisk}
+If $K=U\operatorname{diag}(s)U^\top$ with $U^\top U=1$, the push-through identity gives
+$\kappa(K+\kappa)^{-1}=1-U\operatorname{diag}(s/(s+\kappa))U^\top$.
+\end{proof}
+
+\begin{theorem}[First case of (12.23) for deep Gaussian layers]
+\label{thm:zv:lowRankLayers}
+\lean{Matrix.exists_frame_diagonal_of_le, Matrix.exists_frame_diagonal_mul_of_le,
+  ENNReal.tendsto_biSup_of_forall_tendsto,
+  ProbabilityTheory.exists_tendsto_measureReal_opNorm_matrixProduct,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_forall_le_matrixProduct_mulVec,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_forall_le_matrixProduct_transpose_mulVec,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_not_frame_layers,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_lowRankRisk_layers}
+\leanok
+\uses{thm:zv:lowRankResolvent, thm:zv:productExpansion}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, first case of (12.23), derived
+there with the replica method. Proved here rigorously, in the form before the limits of the
+spectral quantities are evaluated.}
+Let the layers be independent standard Gaussian with widths $n_0,\dots,n_L$, let $p\to\infty$,
+$n_j/p\to\alpha_j$, and let $\alpha_l=\min_j\alpha_j$ be attained only at $j=l$, with $\alpha_l>1$.
+Let $M$ be the transpose of the normalised product of the layers, $K=MM^\top$, and
+$|\theta|^2\le h$. Then there are $0<s_0\le s_1$ such that with probability tending to one
+$K=U\operatorname{diag}(s)U^\top$ with $U^\top U=1_{n_l}$ and $s_i\in[s_0,s_1]$. Moreover there are
+sets $G$ of layers, of probability tending to one, such that for every $\varepsilon>0$ the
+probability over the data that the risk differs by $\varepsilon$ or more from
+\[
+ \frac{p}{p-S}\,\bigl|\kappa(K+\kappa)^{-1}\theta\bigr|^2+\sigma^2\frac{S}{p-S}
+\]
+tends to zero uniformly over $G$, where $\operatorname{tr}K(K+\kappa)^{-1}=p$ and
+$S=\operatorname{tr}\bigl(K(K+\kappa)^{-1}\bigr)^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:lowRankResolvent, thm:zv:productExpansion}
+Split the product at the narrowest width. Theorem~\ref{thm:zv:productExpansion} and the norm bound
+for Gaussian products show that both halves have singular values bounded above and below on the
+$n_l$-dimensional middle space, which gives the decomposition of $K$. For layers in this good set
+Theorem~\ref{thm:zv:lowRankResolvent} applies along every sequence, so the convergence is uniform
+over the set.
+\end{proof}
+
+\begin{remark}[What is left of (12.23) and (12.25)]
+For the first case of (12.23) it remains to evaluate the limits of $\kappa$, $S/p$ and
+$|\kappa(K+\kappa)^{-1}\theta|^2$ for the product of Gaussian layers, which involve products of
+Wishart matrices (Theorem~\ref{thm:zv:wishartProduct}). The thesis states no hypothesis separating
+the narrowest width from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level
+attains the minimum, because the lower bound on the spectrum fails to follow from this argument when
+two layers are asymptotically equally narrow. The second case of (12.23) with a general spectrum is
+Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
+Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
+\end{remark}
+
+\begin{theorem}[Posterior of a Gaussian linear model]
+\label{thm:zv:gaussianPosterior}
+\lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
+  ProbabilityTheory.integral_sq_mulVec_sub_multivariateGaussian,
+  ProbabilityTheory.integral_sq_sub_mulVec_multivariateGaussian}
+\leanok
+\litsource{Classical Gaussian conditioning.}
+For a standard Gaussian prior on $u$, the Gibbs measure with weight
+$\exp(-\tfrac\beta2|y-Au|^2)$ is Gaussian with covariance $\Sigma=(1+\beta A^\top A)^{-1}$ and mean
+$m=\beta\Sigma A^\top y$, and
+$\mathbb E|\theta-Mu|^2=|\theta-Mm|^2+\operatorname{tr}(M\Sigma M^\top)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Complete the square.
+\end{proof}
+
+\begin{theorem}[The Gibbs estimator at zero temperature]
+\label{thm:zv:thermalZeroTemp}
+\lean{Matrix.inv_one_add_smul_transpose_mul_self,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_tilted_linearModel,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_error_tilted_linearModel,
+  LinearRegression.DoubleDescent.tendsto_integral_sq_tilted_linearModel_zero,
+  LinearRegression.DoubleDescent.ae_tendsto_integral_sq_tilted_linearModel_zero}
+\leanok
+\uses{thm:zv:gaussianPosterior, thm:zv:lowRankReduction}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1 and Appendix G.1, derived there
+with the replica method. The finite-size statements here are elementary.}
+Let $A=G^\top M$ and $K=MM^\top$. If $G^\top KG$ is invertible, then as $\beta\to\infty$ the mean
+error $\mathbb E|\theta-Mu|^2$ of a posterior sample tends to
+\[
+ \bigl|\theta-MA^\top(AA^\top)^{-1}y\bigr|^2
+ +\operatorname{tr}\bigl(K-KG(G^\top KG)^{-1}G^\top K\bigr),
+\]
+the error of the minimum norm interpolator plus the \emph{thermal variance}. If $K$ has rank $r$ at
+most the number $p$ of samples, the thermal variance tends to zero for almost every Gaussian
+design; this is the second case of (12.34).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior, thm:zv:lowRankReduction}
+The push-through identity $(1+\beta A^\top A)^{-1}=1-A^\top(\beta^{-1}+AA^\top)^{-1}A$ and continuity
+of the inverse.
+\end{proof}
+
+\begin{theorem}[The thermal variance in the proportional regime]
+\label{thm:zv:thermalLimit}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_thermalVariance_sub,
+  LinearRegression.DoubleDescent.exists_tendsto_measure_thermalVariance_layers}
+\leanok
+\uses{thm:zv:thermalZeroTemp, thm:zv:anisotropicDistance, thm:zv:lowRankReduction,
+  thm:zv:lowRankLayers, lem:zv:anisotropicTrace}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, first case of (12.34), derived
+there with the replica method. Proved here rigorously, before the limit of $\kappa$ is evaluated.}
+Let $K$ have rank $r$, spectrum on its range in $[s_0,s_1]$, $p/r\to\rho\in(0,1)$, and let
+$\operatorname{tr}K(K+\kappa)^{-1}=p$. Then the thermal variance divided by $p$ is $\kappa+o(1)$ in
+probability over the Gaussian design. For independent Gaussian layers in the regime of
+Theorem~\ref{thm:zv:lowRankLayers} this holds uniformly over sets of layers of probability tending
+to one.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:thermalZeroTemp, thm:zv:anisotropicDistance, thm:zv:lowRankReduction,
+  thm:zv:lowRankLayers, lem:zv:anisotropicTrace}
+Writing $K=U\operatorname{diag}(s)U^\top$, the thermal variance is the squared distance of
+$\operatorname{diag}(\sqrt s)$ to the span of the Gaussian features
+$\operatorname{diag}(\sqrt s)\,U^\top G$, to which Theorem~\ref{thm:zv:anisotropicDistance}
+applies; $\kappa p/r\le s_1$, so convergence along subsequences suffices.
+\end{proof}
+
+\begin{theorem}[The ridge parameter of a product of Gaussian matrices]
+\label{thm:zv:productRidgeParameter}
+\lean{ProbabilityTheory.exists_measurePreserving_join_matrixProduct,
+  ProbabilityTheory.tendsto_measureReal_ridgeParameter_gaussianProduct}
+\leanok
+\uses{thm:zv:wishartProduct}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equation (12.20) with unstructured weights, derived
+there with replicas.}
+Let $Y$ be the normalised product of Gaussian layers of widths $n_0,\dots,n_L$, let $p\to\infty$
+with $n_j/p\to\alpha_j>1$, and $K=Y^\top Y$. Every $t>0$ with
+$\operatorname{tr}K(K+t)^{-1}=p$ converges in probability to
+$\alpha_0\prod_{j=0}^L(1-\alpha_j^{-1})$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:wishartProduct}
+In the limit, $m=\lim\operatorname{tr}K(K+\lambda)^{-1}/n_0$ solves
+$\lambda m=(1-m)\prod_{\ell=1}^{L}(1-c_\ell m)$ with $c_\ell=\alpha_0/\alpha_\ell$. At $m=1/\alpha_0$
+this gives $\lambda$ explicitly, and monotonicity of the trace in $\lambda$ traps the finite-size
+solutions.
+\end{proof}
+
+\begin{theorem}[The thermal term of (12.34) for unstructured weights]
+\label{thm:zv:thermalProduct}
+\lean{LinearRegression.DoubleDescent.exists_tendsto_measure_thermalVariance_div_layers}
+\leanok
+\uses{thm:zv:thermalLimit, thm:zv:productRidgeParameter, thm:zv:lowRankLayers}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, first case of (12.34) with
+identity weight covariances, derived there with replicas. Proved here rigorously.}
+Under the assumptions of Theorem~\ref{thm:zv:lowRankLayers}, with all $\alpha_j>1$, the thermal
+variance divided by $n_0$ tends to $\prod_{j=0}^{L}(1-\alpha_j^{-1})$ in probability over the layers
+and the data.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:thermalLimit, thm:zv:productRidgeParameter, thm:zv:lowRankLayers}
+Combine $\text{thermal}/p=\kappa+o(1)$ with the limit of $\kappa$ and $p/n_0\to1/\alpha_0$.
+\end{proof}
+
+\begin{theorem}[Proposition 12.6.1 for unstructured weights]
+\label{thm:zv:gibbsProduct}
+\lean{LinearRegression.DoubleDescent.exists_tendsto_measure_gibbsRisk_sub_limit}
+\leanok
+\uses{thm:zv:deepRidgelessLimit, thm:zv:thermalProduct}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.6.1, equation (12.34) with identity
+weight covariances, derived there with replicas. Proved here rigorously.}
+In the setting of Theorem~\ref{thm:zv:deepRidgelessLimit}, the risk of minimum norm least squares
+plus the thermal variance divided by $n_0$ is
+\[
+  |\theta|^2\Big(1-\frac1{\alpha_0}\Big)\Big(1+\sum_{j=1}^L\frac1{\alpha_j-1}\Big)
+  +\sigma^2\sum_{j=0}^L\frac1{\alpha_j-1}+\prod_{j=0}^{L}\Big(1-\frac1{\alpha_j}\Big)
+  +o_{\mathbb P}(1).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepRidgelessLimit, thm:zv:thermalProduct}
+Add the two limits on the intersection of the two sets of layers.
+\end{proof}
+
+\begin{remark}[What differs from Proposition 12.6.1]
+Theorem~\ref{thm:zv:thermalLimit} takes $\beta\to\infty$ at finite size and then the proportional
+limit; the thesis evaluates the replica free energy in the opposite order, and we do not show that
+the limits commute. With the thesis normalisation the thermal term is the thermal variance divided
+by $n_0$, and for identity weight covariances $\kappa_\ell=\alpha_\ell-1$, so
+$\prod_\ell\kappa_\ell/\alpha_\ell$ of (12.34) is the limit of
+Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covariances, and several
+levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
+\end{remark}
+
+\begin{lemma}[Lemma 12.6.1: large weight scales]
+\label{lem:zv:largeWeightScale}
+\lean{MeasureTheory.integral_comp_div_add_map_const_mul,
+MeasureTheory.eq_const_mul_of_integral_div_add_map_eq,
+MeasureTheory.tendsto_add_prod_ridgeless_div_prod_scale,
+MeasureTheory.ridgeless_div_le_one_sub_inv_mul_mean}
+\leanok
+\uses{lem:zv:spectrumInequalities}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Lemma 12.6.1, with the bound on $\kappa_\ell$ from
+Appendix G.2.}
+Let $\kappa_\ell>0$ solve $\mathbb E\frac{\sigma_\ell}{\sigma_\ell+\kappa_\ell}=1/\alpha_\ell$. If
+the spectrum $\sigma_\ell$ is multiplied by $\tau_\ell$, then $\kappa_\ell$ is multiplied by
+$\tau_\ell$. Hence, for all constants $\varepsilon_0$ and $a$, as all $\tau_\ell\to\infty$,
+\[
+ \frac{\varepsilon_0+a\prod_\ell\kappa_\ell(\tau_\ell)/\alpha_\ell}{\prod_\ell\tau_\ell}
+ \to a\prod_\ell\frac{\kappa_\ell}{\alpha_\ell},
+\]
+and each factor satisfies $\kappa_\ell/\alpha_\ell\le(1-\alpha_\ell^{-1})\,\mathbb E\sigma_\ell$
+when the mean is finite and $\sigma_\ell$ is a probability spectrum.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:spectrumInequalities}
+The filter factor $\sigma/(\sigma+\kappa)$ is unchanged when both are scaled, and the solution is
+unique because the effective dimension decreases strictly. The bound is
+Lemma~\ref{lem:zv:spectrumInequalities}.
+\end{proof}
+
+\begin{remark}[Scope of Lemma~\ref{lem:zv:largeWeightScale}]
+The lemma is about the formula (12.34) of the thesis, with $\varepsilon_0$ the ridgeless error,
+which does not depend on the scales, and $a=\kappa_0/\alpha_0$. That (12.34) is the error of the
+Gibbs estimator is proved only for identity weight covariances
+(Theorem~\ref{thm:zv:gibbsProduct}).
+\end{remark}
+
+\begin{lemma}[Lemma 13.1.1, Bayesian network: large weight scales]
+\label{lem:zv:bnnLargeWeightScale}
+\lean{MeasureTheory.le_and_mul_le_mul_of_integral_div_add_le,
+MeasureTheory.continuousOn_of_integral_div_add_eq,
+MeasureTheory.tendsto_selfConsistentVariance_div_prod_scale,
+MeasureTheory.exists_selfConsistentVariance}
+\leanok
+\uses{lem:zv:largeWeightScale}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Lemma 13.1.1 and equation (13.2). The thesis states
+no existence result for (13.2); that statement and its proof are ours.}
+Let the spectra $\mu_\ell$ be finite measures on $[0,\infty)$, let $\kappa_\ell>0$ solve
+$\int\frac{\sigma}{\sigma+\kappa_\ell}\,d\mu_\ell=1/\alpha_\ell$, let $a>0$, $c\ge0$, and let
+$\mu_\ell^{\tau}$ be $\mu_\ell$ with the spectrum multiplied by $\tau_\ell>0$. Consider the system
+\[
+ \int\frac{\sigma}{\sigma+\nu_\ell}\,d\mu^\tau_\ell=\frac{1-c/q}{\alpha_\ell},
+ \qquad q=a\prod_\ell\frac{1-c/q}{\alpha_\ell}\,\nu_\ell,\qquad q>c,\ \nu_\ell>0.
+\]
+\begin{enumerate}
+\item If $c<a\prod_\ell\tau_\ell\kappa_\ell/\alpha_\ell$, the system has a solution.
+\item For any choice of solutions, as all $\tau_\ell\to\infty$,
+$q/\prod_\ell\tau_\ell\to a\prod_\ell\kappa_\ell/\alpha_\ell$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:largeWeightScale}
+The filter factor is decreasing in $\nu$, and $x\mapsto x\,\nu(x)$ is increasing, where $\nu(x)$
+solves $\int\sigma/(\sigma+\nu)\,d\mu_\ell=x$; the inverse $\nu(\cdot)$ is continuous. Rescaling
+gives $\nu_\ell=\tau_\ell\,\nu((1-c/q)/\alpha_\ell)$, so $q=F(q)$ with $F$ continuous and
+decreasing on $(c,\infty)$ and bounded below by $q_1=a\prod_\ell\tau_\ell\kappa_\ell/\alpha_\ell$.
+The intermediate value theorem on $[q_1,F(q_1)]$ gives (1). For (2), $q\ge q_1\to\infty$, so
+$1-c/q\to1$ and $\nu((1-c/q)/\alpha_\ell)\to\kappa_\ell$.
+\end{proof}
+
+\begin{remark}[Scope of Lemma~\ref{lem:zv:bnnLargeWeightScale}]
+With $M_\Sigma(z)=\mathbb E\frac{\sigma}{z-\sigma}$ as in (3.28) and $A=c/q-1<0$,
+$c=\kappa_0\psi(\kappa_0)+\eta^2$, $a=\kappa_0/\alpha_0$, the system above is equation (13.2) with
+$\nu_\ell=-M_{\Sigma_\ell}^{-1}(A/\alpha_\ell)$. The lemma concerns that equation only: that (13.2)
+gives the generalization error of the Bayesian network (Proposition 13.1.1) is a replica prediction
+and is not proved here. Solutions with $q\le c$ are excluded, and uniqueness of $q$ is not claimed.
+\end{remark}
+
+\begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]
+\label{thm:zv:bnnLargeWidth}
+\lean{exists_abs_mul_sub_le_of_integral_div_add_eq,
+isBigO_sub_of_selfConsistentVariance,
+isBigO_selfConsistentVariance_sub_gibbs}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale, thm:zv:largeLoad, thm:zv:largeLoadRate,
+lem:dln:finiteProductExpansion}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.3 and Corollary 13.1.1. The thesis
+expands $M_{\Sigma}^{-1}$ formally; the uniform remainder is ours.}
+Let the spectra be bounded, $0\le\sigma_\ell\le B_\ell$, with $m_\ell=\mathbb E\sigma_\ell>0$, and
+put $r_\ell=\mathbb E\sigma_\ell^2/m_\ell^2$, $P=a\prod_\ell m_\ell$ and
+$w^{-2}=\max_\ell\alpha_\ell^{-2}$. Let $q$ and $\nu_\ell$ solve the system of
+Lemma~\ref{lem:zv:bnnLargeWeightScale} with $c$ real and $|\nu_\ell|\ge2B_\ell$, where $\nu_\ell$
+may have either sign. As all $\alpha_\ell\to\infty$,
+\[q=P+(c-P)\sum_\ell\frac{r_\ell}{\alpha_\ell}+O(w^{-2}).\]
+If moreover $\kappa_\ell>0$ solves $\alpha_\ell\,\mathbb E\frac{\sigma_\ell}{\sigma_\ell+
+\kappa_\ell}=1$ and $\mu_\ell=1-\alpha_\ell\,\mathbb E\big(\frac{\sigma_\ell}{\sigma_\ell+
+\kappa_\ell}\big)^2$, then
+\[q-\Big(a\prod_\ell\frac{\kappa_\ell}{\alpha_\ell}+c\sum_\ell\frac{1-\mu_\ell}{\mu_\ell}\Big)
+=O(w^{-2}).\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale, thm:zv:largeLoad, thm:zv:largeLoadRate,
+lem:dln:finiteProductExpansion}
+If $\int\sigma/(\sigma+\nu)=y$ and $|\nu|\ge2B$, then with $D=\mathbb E\frac{\sigma^2}{\sigma+\nu}$
+one has $y\nu=m-D$ and $D=m_2/\nu+O(\nu^{-2})$, while $y\nu\ge2m/3$; hence
+$y\nu=m-(m_2/m)y+O(y^2)$ for either sign. The lower bound keeps $q$ away from $0$, so
+$t=1-c/q$ is bounded and $y=t/\alpha_\ell=O(1/\alpha_\ell)$. Lemma~\ref{lem:dln:finiteProductExpansion}
+gives $q=P\big(1-t\sum_\ell r_\ell/\alpha_\ell\big)+O(w^{-2})$, so $q\to P$, and substituting
+$t=1-c/P+O(w^{-1})$ gives the first display. The same expansion at $t=1$ gives
+$a\prod_\ell\kappa_\ell/\alpha_\ell=P-P\sum_\ell r_\ell/\alpha_\ell+O(w^{-2})$, and
+Theorem~\ref{thm:zv:largeLoadRate} gives $(1-\mu_\ell)/\mu_\ell=r_\ell/\alpha_\ell+O(w^{-2})$.
+\end{proof}
+
+\begin{remark}[Reading and gaps of Corollary 13.1.1]
+\label{rem:zv:errorBnnWidth}
+With $a=\kappa_0/\alpha_0$ and $c=\kappa_0\psi(\kappa_0)+\eta^2$ the last display is
+$\varepsilon_{\rm BNN}-\varepsilon_{\rm BRF}$, the formulas (13.1) and (12.34) with (12.23). Those
+two formulas are replica predictions and are not proved here. Two points concern the thesis.
+\emph{Serious for unbounded spectra:} if $c>P$, that is
+$\kappa_0\psi(\kappa_0)+\eta^2>\frac{\kappa_0}{\alpha_0}\prod_\ell\mathbb E\tilde\sigma_\ell$, then
+$A=c/q-1>0$ for large width and $\nu_\ell<0$ in (13.2). A negative root need not exist when
+$\tilde\sigma_\ell$ is unbounded, while the thesis only assumes finite moments. A fix is to assume
+bounded spectra, as above, or $c<P$; we have not proved the case $c<P$ with unbounded spectra.
+The theorem takes the roots $\nu_\ell$ and the solution $q$ as given; their existence at large
+width is not proved here.
+\emph{Minor typos:} the coefficients in (13.93) and (13.97) should be
+$\mathbb E\tilde\sigma^2/\mathbb E[\tilde\sigma]^2$, as in (13.99).
+\end{remark}
+
+\begin{theorem}[The network variance at small prior scale; Section 13.2.2]
+\label{thm:zv:bnnSmallScale}
+\lean{pow_selfConsistentVariance_le_prod_scale,
+le_mul_of_neg_root_of_integral_div_sub}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.2.2, (13.82)--(13.89). The thesis argues
+that $q\downarrow0$ is self-consistent; the bound on every solution and the non-existence statement
+are ours.}
+Let $0\le\sigma_\ell\le B_\ell$, and let the weight spectrum of layer $\ell$ be scaled by
+$\tau_\ell>0$. Consider solutions $q>0$ of the system of
+Lemma~\ref{lem:zv:bnnLargeWeightScale} with $\nu_\ell>0$ or $\nu_\ell<-\tau_\ell B_\ell$.
+\begin{enumerate}
+\item If $a\prod_\ell\tau_\ell\,\mathbb E\sigma_\ell<c$, then $q<c$ and
+\[q^{L+1}\le a\prod_{\ell=1}^L\tau_\ell\,c\Big(\mathbb E\sigma_\ell+\frac{B_\ell}{\alpha_\ell}\Big),\]
+so $q\to0$ as $\prod_\ell\tau_\ell\to0$.
+\item If $\sigma_\ell<B_\ell$ almost surely, $G_\ell=\mathbb E\frac{\sigma_\ell}{B_\ell-\sigma_\ell}
+<\infty$ and $\nu_\ell<-\tau_\ell B_\ell$, then $c\le q(1+\alpha_\ell G_\ell)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:bnnLargeWeightScale}
+Put $y_\ell=(1-c/q)/\alpha_\ell$. A positive root has $y_\ell\ge0$ and
+$y_\ell\nu_\ell\le\tau_\ell\mathbb E\sigma_\ell$; a root below the spectrum has $y_\ell\le0$ and,
+by (13.86)--(13.89), $y_\ell\nu_\ell\le\tau_\ell(\mathbb E\sigma_\ell+B_\ell|y_\ell|)$. If $q\ge c$
+the first bound applies to every layer and gives $q\le a\prod\tau_\ell\mathbb E\sigma_\ell<c$,
+a contradiction. Hence $q<c$, every root is negative, $|y_\ell|\le c/(q\alpha_\ell)$, and
+multiplying the bounds gives (1). For (2),
+$|y_\ell|\le\int\frac{\tau_\ell\sigma}{-\nu_\ell-\tau_\ell\sigma}\le G_\ell$.
+\end{proof}
+
+\begin{remark}[Missing hypothesis in Section 13.2.2: serious for small prior scale]
+\label{rem:zv:errorSmallScale}
+The thesis concludes from (13.89) that a bounded spectrum is enough for $q_0\downarrow0$. A bounded
+inverse $M^{-1}_{\tilde\Sigma_\ell}$ does not make it defined at every argument: if
+$G_\ell<\infty$, for instance when the density vanishes linearly at the upper edge, then
+$M_{\tilde\Sigma_\ell}(z)\le G_\ell$ for $z$ beyond the edge, and (1) and (2) together show that
+(13.2) has \emph{no} solution on these branches once $\prod_\ell\tau_\ell$ is small. A fix is to
+assume $\mathbb E\frac{\sigma_\ell}{B_\ell-\sigma_\ell}=\infty$, for instance an atom at $B_\ell$,
+as holds for the unstructured case $\sigma_\ell=1$. We have not proved existence under that
+assumption.
+\end{remark}
+
+\begin{theorem}[The second trace at the ridge parameter]
+\label{thm:zv:secondTrace}
+\lean{ProbabilityTheory.tendsto_measureReal_secondTrace_gaussianProduct,
+Matrix.PosSemidef.trace_sq_mul_inv_add_smul_one_mem,
+Matrix.IsHermitian.trace_mul_inv_add_smul_one_pow}
+\leanok
+\uses{thm:zv:productRidgeParameter}
+This statement is in no source; it is the input needed for equation (12.25) of J.~Zavatone-Veth,
+PhD thesis (2024), at every depth. Let $K$ be the Gram matrix of a product of $L$ Gaussian layers
+with widths $n_j/p\to\alpha_j>1$, let $\kappa$ solve $\operatorname{tr}K(K+\kappa)^{-1}=p$, and set
+$D=\sum_{j=0}^L(\alpha_j-1)^{-1}$. Then
+\[
+  \frac1p\operatorname{tr}\big(K(K+\kappa)^{-1}\big)^2\to\frac{D}{1+D}
+  \quad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:productRidgeParameter}
+On the event $\operatorname{tr}K(K+\kappa)^{-1}=p$ the second trace is
+$p-\kappa\sum_i s_i/(s_i+\kappa)^2$ over the eigenvalues $s_i$ of $K$, and the sum lies between two
+difference quotients of $t\mapsto\operatorname{tr}K(K+t)^{-1}$ on either side of $\kappa$. These
+converge to difference quotients of the inverse of
+$\Phi(m)=(1-m)\prod_{\ell}(1-\alpha_0m/\alpha_\ell)/m$, and
+$\Phi'(1/\alpha_0)=-\kappa\,\alpha_0(1+D)$.
+\end{proof}
+
+\begin{theorem}[The shrunk signal at the ridge parameter]
+\label{thm:zv:ridgeBias}
+\lean{ProbabilityTheory.exists_measurePreserving_matrixProduct_mul_orthogonal,
+ProbabilityTheory.tendsto_measureReal_ridgeBias_gaussianProduct}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:orthogonalInvariance}
+This statement is in no source; it is the bias term of equation (12.25) of J.~Zavatone-Veth, PhD
+thesis (2024), at every depth. In the setting of Theorem~\ref{thm:zv:secondTrace}, for vectors
+$\theta$ of bounded norm,
+\[
+  \big|\kappa(K+\kappa)^{-1}\theta\big|^2
+  =|\theta|^2\Big(1-\frac{2+D}{\alpha_0(1+D)}\Big)+o_{\mathbb P}(1).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:orthogonalInvariance}
+Rotating the first layer shows that the law of $K$ is invariant under orthogonal conjugation. So the
+quadratic form of $(\lambda(K+\lambda)^{-1})^2$ at $\theta$ is close to $|\theta|^2$ times its
+normalised trace, at the limit $\lambda$ of $\kappa$; no measurability of $\kappa$ in $K$ is needed.
+The trace is $n_0-2p+\operatorname{tr}(K(K+\lambda)^{-1})^2$ up to an error controlled by
+$|\kappa-\lambda|$.
+\end{proof}
+
+\begin{theorem}[Equation (12.25) at every depth, unstructured weights]
+\label{thm:zv:deepRidgelessLimit}
+\lean{LinearRegression.DoubleDescent.exists_ridgeParameter_layers,
+LinearRegression.DoubleDescent.exists_tendsto_measure_lowRankRisk_sub_limit,
+MeasureTheory.MeasurePreserving.tendsto_measure_preimage_zero}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:ridgeBias}
+J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.2, equation (12.25), derived there with the
+replica method. Take deep linear features through widths $n_0,\dots,n_L$ with independent
+standard Gaussian layers and $p$ samples, with $n_j/p\to\alpha_j>1$ and one ratio $\alpha_l$
+strictly smallest. Then for vectors $\theta$ of bounded norm and noise variance $\sigma^2$, the
+risk of minimum norm least squares is
+\[
+  |\theta|^2\Big(1-\frac1{\alpha_0}\Big)\Big(1+\sum_{j=1}^L\frac1{\alpha_j-1}\Big)
+  +\sigma^2\sum_{j=0}^L\frac1{\alpha_j-1}+o_{\mathbb P}(1),
+\]
+in probability over the data, outside a set of layers of vanishing probability.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:secondTrace, thm:zv:ridgeBias}
+The risk is close to $\frac{p}{p-S}|\kappa(K+\kappa)^{-1}\theta|^2+\sigma^2\frac{S}{p-S}$ with
+$S=\operatorname{tr}(K(K+\kappa)^{-1})^2$. With $D=\sum_{j=0}^L(\alpha_j-1)^{-1}$,
+Theorem~\ref{thm:zv:secondTrace} gives $S/p\to D/(1+D)$, and Theorem~\ref{thm:zv:ridgeBias} gives
+the limit of the squared bias. Both are transferred to the two groups of layers on either side of
+the narrowest width by a measure-preserving map.
+\end{proof}
+
+\begin{theorem}[A fixed vector under an orthogonally invariant matrix]
+\label{thm:zv:orthogonalInvariance}
+\lean{ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_pi,
+ProbabilityTheory.measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant}
+\leanok
+This statement is in no source; the thesis uses rotation invariance without stating it. Let $A$ be a
+random $n\times n$ matrix with $\|A\|_{\rm op}\le1$ such that $QAQ^\top$ has the law of $A$ for every
+orthogonal $Q$. Then for every $x\ne0$ and $\varepsilon>0$,
+\[
+  \mathbb P\Big(\Big|\frac{x^\top Ax}{|x|^2}-\frac{\operatorname{tr}A}{n}\Big|\ge\varepsilon\Big)
+  \le\frac{8/\varepsilon^2+8}{n}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+A reflection moves $x$ to the direction of an independent standard Gaussian vector $g$, so the
+probability is unchanged when $x$ is replaced by $g$. For fixed $A$, apply Chebyshev's inequality to
+$g^\top(A-\tfrac{\operatorname{tr}A}{n})g$ and to $|g|^2-n$, and use Fubini.
+\end{proof}
+
+\begin{theorem}[Structured covariances below the sample size, general spectrum]
+\label{thm:zv:structuredAnisotropic}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_deviation}
+\leanok
+\uses{thm:zv:structuredDeep, thm:zv:anisotropicRisk}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. Proved here rigorously for a Gaussian random target.}
+In the setting of Theorem~\ref{thm:zv:structuredDeep} let $M=RC_0^\top$ with
+$s_0\preceq MM^\top\preceq s_1$, $s_0>0$, the narrowest layer (not the input) of width $n$,
+$n/p\to\alpha<1$, $n/d\to\rho<1$, and the target $\theta=Hg/\sqrt d$ with $g$ standard Gaussian
+and $\|RH(RH)^\top\|$ bounded. Let $\kappa>0$ solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=n$
+and $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}\to a$. Then the risk converges in
+probability to $\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:structuredDeep, thm:zv:anisotropicRisk}
+Conditionally on $g$ the risk has the law of the risk on the features $MG$, $G$ Gaussian
+(Theorem~\ref{thm:zv:structuredDeep}); integrate over $g$ and apply
+Theorem~\ref{thm:zv:anisotropicRisk}.
+\end{proof}
+
+\begin{lemma}[A projector off anisotropic features, in any direction]
+\label{lem:zv:anisotropicProjector}
+\lean{LinearRegression.DoubleDescent.integral_sq_projector_quadForm_sub_le,
+  LinearRegression.DoubleDescent.tendsto_measure_projector_quadForm_deviation,
+  Matrix.inv_add_vecMulVec_mulVec, TauCeti.Probability.measureReal_minimalStretch_le_sqrt_sub_sqrt_sub_le}
+\leanok
+\uses{lem:zv:anisotropicRidge}
+\litsource{Not in the thesis, nor taken from another source; it replaces the replica computation of
+equations (12.22)--(12.23) for a fixed target.}
+Let $F=\operatorname{diag}(\sqrt s)\,G$ with $G$ a $d\times r$ standard Gaussian matrix,
+$s_i\in[s_0,s_1]$, $s_0>0$, $P$ the projector on the columns of $F$, and $\kappa>0$ with
+$\sum_i s_i/(s_i+\kappa)=r$. If $d\to\infty$ and $r/d\to\rho<1$ then, for vectors $u$ of bounded
+norm, $u^\top(1-P)u-\sum_i u_i^2\,\kappa/(s_i+\kappa)\to0$ in probability.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $Q=1-P$, let $f_i$ be row $i$ of $F$ and $N_i=F^\top F-f_if_i^\top$. By the
+Sherman--Morrison formula,
+\begin{align*}
+ Q_{ii} &= \bigl(1+f_i^\top N_i^{-1}f_i\bigr)^{-1} &&\text{(Sherman--Morrison)}\\
+ &\approx \bigl(1+s_i\operatorname{tr}N_i^{-1}\bigr)^{-1}
+   &&\text{(row $i$ is independent of $N_i$; Chebyshev)}\\
+ &\approx \bigl(1+s_i\operatorname{tr}(F^\top F)^{-1}\bigr)^{-1}
+   &&\text{(one row changes the trace by $O(1/d)$).}
+\end{align*}
+Here $N_i\ge c\,d$ outside an event of exponentially small probability (Gordon's comparison theorem
+and Gaussian concentration). The identity $\operatorname{tr}Q=d-r$ then forces
+$\operatorname{tr}(F^\top F)^{-1}\approx1/\kappa$, so $Q_{ii}\approx\kappa/(s_i+\kappa)$. Changing
+the sign of a row of $G$ shows that the off-diagonal part
+$\sum_{i\ne j}u_iu_jQ_{ij}$ has second moment
+$2\sum_{i\ne j}u_i^2u_j^2\,\mathbb E\,Q_{ij}^2$, and the row sum $\sum_{j\ne i}Q_{ij}^2\,u_j^2$
+is of order $1/d$. No delocalisation of $u$ is used.
+\end{proof}
+
+\begin{theorem}[Structured covariances, fixed target; second case of (12.23)]
+\label{thm:zv:fixedTargetRisk}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_residual_quadForm_of_covariance,
+  LinearRegression.DoubleDescent.tendsto_measure_fixedTargetRisk_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFixedTargetRisk_deviation}
+\leanok
+\uses{lem:zv:anisotropicProjector, thm:zv:featureResidual, thm:zv:structuredDeep}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 12.3.2, second case, derived there with
+the replica method. The proof here is rigorous and for a deterministic target.}
+In the setting of Theorem~\ref{thm:zv:structuredDeep} let $M=RC_0^\top$ with
+$s_0\preceq MM^\top\preceq s_1$, $s_0>0$, the narrowest layer (not the input) of width $n$,
+$n/p\to\alpha<1$, $n/d\to\rho<1$, and a fixed target with $\|R\theta\|$ bounded. Let $\kappa>0$
+solve $\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=n$ and
+$\kappa\,(R\theta)^\top(MM^\top+\kappa)^{-1}R\theta\to a$. Then the risk converges in probability to
+$\dfrac{a}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector, thm:zv:featureResidual, thm:zv:structuredDeep}
+By the spectral theorem and rotation invariance of $G$ reduce $M$ to a diagonal matrix and apply
+Lemma~\ref{lem:zv:anisotropicProjector}; then Theorem~\ref{thm:zv:featureResidual} gives the risk on
+the features $MG$, and the column space identity of Theorem~\ref{thm:zv:structuredDeep} the risk of
+the network.
+\end{proof}
+
+\begin{corollary}[The anisotropic ridgeless risk at finite size]
+\label{cor:zv:anisotropicEquivalent}
+\lean{MeasureTheory.tendsto_measure_le_dist_of_forall_subseq,
+  LinearRegression.DoubleDescent.tendsto_measure_anisotropicRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_fixedTargetRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepAnisotropicRisk_sub_equivalent,
+  LinearRegression.DoubleDescent.tendsto_measure_structuredDeepFixedTargetRisk_sub_equivalent}
+\leanok
+\uses{thm:zv:fixedTargetRisk}
+The limit theorems for anisotropic features hold without assuming that the deterministic
+expression for the residual converges: at each size $k$ the risk is within $o(1)$, in probability,
+of $c_k/(1-\delta)+\sigma^2\delta/(1-\delta)$, where $c_k$ is that expression. The thesis states
+(12.22)--(12.23) as limits; this covers spectra with no limit.
+\end{corollary}
+\begin{proof}
+\leanok
+\uses{thm:zv:fixedTargetRisk}
+The expression $c_k$ lies in $[0,h]$, since $\kappa\,x^\top(K+\kappa)^{-1}x\le\|x\|^2$ for
+$K\succeq0$. If the claim failed, Bolzano--Weierstrass would give a subsequence on which the
+probability stays away from $0$ and $c_k$ converges, contradicting the limit theorem applied to
+that subsequence.
+\end{proof}
+
+\begin{lemma}[Inverse trace of an anisotropic Wishart matrix]
+\label{lem:zv:anisotropicTrace}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_trace_inv_anisotropicGram_deviation,
+  MeasureTheory.existsUnique_sum_div_add_eq}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+Let $F=\operatorname{diag}(\sqrt s)\,G$ with $G$ a $d\times r$ standard Gaussian matrix,
+$s_i\in[s_0,s_1]$, $s_0>0$, $d\to\infty$ and $r/d\to\rho<1$, $r>0$. The equation
+$\sum_is_i/(s_i+\kappa)=r$ has exactly one solution $\kappa>0$, and
+$\operatorname{tr}(F^\top F)^{-1}-\kappa^{-1}\to0$ in probability. No limit of the spectrum of $s$
+is assumed.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector}
+By the Sherman--Morrison formula the diagonal entry $Q_{ii}$ of the projector off the columns of $F$
+is close to $(1+s_i\operatorname{tr}(F^\top F)^{-1})^{-1}$, and by
+Lemma~\ref{lem:zv:anisotropicProjector} it is close to $\kappa/(s_i+\kappa)$. The map
+$T\mapsto(1+s_iT)^{-1}$ has a continuous inverse near these values.
+\end{proof}
+
+\begin{theorem}[Bias and variance of anisotropic minimum norm interpolation]
+\label{thm:zv:interpolationBias}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_interpolationBias_deviation,
+  LinearRegression.DoubleDescent.tendsto_measure_interpolationVariance_deviation,
+  Matrix.dotProduct_one_sub_gramProjector_mulVec_le,
+  Matrix.trace_inv_sub_mul_le_trace_inv_add}
+\leanok
+\uses{lem:zv:anisotropicProjector, lem:zv:anisotropicTrace}
+\litsource{T.~Hastie, A.~Montanari, S.~Rosset and R.~J.~Tibshirani, arXiv:1903.08560, Theorem~2,
+here for Gaussian covariates with diagonal covariance. The proof by concavity is not in that paper.}
+In the setting of Lemma~\ref{lem:zv:anisotropicTrace}, let $\|u\|$ be bounded,
+\[
+ S=\sum_i\frac{s_i^2}{(s_i+\kappa)^2},\qquad v=\frac{S}{r-S}.
+\]
+Then the two parts of the excess risk of the minimum norm interpolator of $r$ samples satisfy, in
+probability,
+\begin{align*}
+ \sum_is_i\,(Qu)_i^2-(1+v)\,\kappa^2\sum_i\frac{u_i^2s_i}{(s_i+\kappa)^2}&\to0
+   &&\text{(bias, $Q=1-P_F$),}\\
+ \operatorname{tr}\big((F^\top F)^{-1}F^\top\operatorname{diag}(s)\,F\,(F^\top F)^{-1}\big)-v&\to0
+   &&\text{(variance, per unit of noise).}
+\end{align*}
+Neither a limiting spectral measure nor any differentiability is assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicProjector, lem:zv:anisotropicTrace}
+Replace $s_i$ by $s_i(1+ts_i)$, let $\kappa_t$ solve the equation for these variances and put
+$l_t=\kappa_t^{-1}$, $D_{t,i}=(1+s_i(1+ts_i)\,l_t)(1+s_il_0)$. Subtracting the two equations gives
+the exact identity
+\[
+ l_0-l_t=t\,l_0\,\frac{\sum_is_i^2/D_{t,i}}{\sum_is_i(1+ts_i)/D_{t,i}},
+\]
+so the difference quotients are within $C|t|$ of their value at $t=0$, with $C$ independent of the
+size. That value is $l_0\sum_is_i^2(1+s_il_0)^{-2}/\sum_is_i(1+s_il_0)^{-2}=v$.
+
+\emph{Variance.} $h(t)=\operatorname{tr}(F_t^\top F_t)^{-1}$, where
+$F_t^\top F_t=F^\top F+t\,F^\top\operatorname{diag}(s)F$, lies above its tangent at $t=0$, so with
+$V$ the variance term
+\[
+ \frac{h(0)-h(\tau)}{\tau}\le V\le\frac{h(-\tau)-h(0)}{\tau},
+\]
+and $h(t)$ is close to $l_t$ by Lemma~\ref{lem:zv:anisotropicTrace}.
+
+\emph{Bias.} $g(t)=u_t^\top Q_tu_t$, with $u_{t,i}=u_i\sqrt{1+ts_i}$, equals
+$\min_z\sum_i(1+ts_i)\,(u_i-(Fz)_i)^2$. The minimiser at $t=0$ gives
+\[
+ \frac{g(\tau)-g(0)}{\tau}\le\sum_is_i\,(Qu)_i^2\le\frac{g(0)-g(-\tau)}{\tau},
+\]
+and by Lemma~\ref{lem:zv:anisotropicProjector} $g(t)$ is close to
+$\sum_iu_i^2(1+ts_i)/(1+s_i(1+ts_i)\,l_t)$. Its difference quotients are within $C|t|$ of
+$(1+v)\sum_iu_i^2s_i(1+s_il_0)^{-2}$.
+\end{proof}
+
+\begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]
+\label{thm:zv:matchedTeacher}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepMatchedRisk_deviation}
+\leanok
+\uses{thm:zv:structuredAnisotropic}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.4, derived there with the replica
+method.}
+In the setting of Theorem~\ref{thm:zv:structuredAnisotropic} suppose that $RH(RH)^\top=MM^\top$, as for
+an isotropic teacher behind structured data with orthogonal $C_0$, and that $\kappa\to\kappa_\infty$.
+Then the risk converges in probability to
+$\dfrac{\rho\,\kappa_\infty}{1-\alpha}+\dfrac{\alpha}{1-\alpha}\eta^2$, $\rho=\lim n/d$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:structuredAnisotropic}
+Here $\frac\kappa d\operatorname{tr}RH(RH)^\top(MM^\top+\kappa)^{-1}
+=\frac\kappa d\operatorname{tr}MM^\top(MM^\top+\kappa)^{-1}=\kappa n/d$.
+\end{proof}
+
+\section{Depth induces scale-averaging in linear Bayesian networks (Chapter 10)}
+
+Conditionally on the layers after the first, the outputs of a deep linear network are linear in the
+first layer $u$, say $f=A_\theta u$ on the training inputs and $\hat f=B_\theta u$ on further
+inputs, where $\theta$ collects the later layers. For the network of Chapter 10 with first layer
+$W_1$ and product $M$ of the later weights, $A_\theta=X\otimes M^\top$, so
+$A_\theta A_\theta^\top=G_{xx}\otimes L$ with $L=M^\top M$. The statements below hold for any
+measurable designs $A_\theta,B_\theta$ and any finite law $\nu$ of $\theta$. In particular the
+joint train--test Gram matrix is not assumed invertible, as it is in the thesis (below (10.12)).
+Write $W_\theta=(\beta^{-1}+A_\theta A_\theta^\top)^{-1}$ and
+\[
+  \mu_\theta=B_\theta A_\theta^\top W_\theta y,\qquad
+  \Sigma_\theta=B_\theta B_\theta^\top-B_\theta A_\theta^\top W_\theta A_\theta B_\theta^\top .
+\]
+
+\begin{theorem}[Posterior of a Gaussian linear model in dual form]
+\label{thm:zv:dualPosterior}
+\lean{ProbabilityTheory.smul_inv_one_add_mulVec_transpose_mulVec,
+ProbabilityTheory.posSemidef_mul_transpose_sub_dual,
+ProbabilityTheory.map_mulVec_tilted_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_mul_mulVec_tilted_stdGaussian_sq_residual,
+ProbabilityTheory.integral_exp_inner_mul_I_tilted_stdGaussian_sq_residual}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equations (10.14)--(10.15), at a fixed scale.}
+For a fixed design the posterior law of $\hat f$ is $\mathcal N(\mu_\theta,\Sigma_\theta)$, and
+\[
+  \mathbb E\,\hat f_a\hat f_b=\big(B B^\top+BA^\top(Wyy^\top W-W)AB^\top\big)_{ab}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+The posterior of $u$ has mean $\beta(1+\beta A^\top A)^{-1}A^\top y=A^\top Wy$ and covariance
+$(1+\beta A^\top A)^{-1}=1-A^\top WA$. Apply $B$.
+\end{proof}
+
+\begin{theorem}[The posterior predictive is a scale mixture, (10.16)--(10.19)]
+\label{thm:zv:scaleAverage}
+\lean{MeasureTheory.integral_tilted_prod,
+ProbabilityTheory.integrable_exp_neg_sq_residual_prod,
+ProbabilityTheory.integral_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_mulVec_mul_mulVec_tilted_prod_stdGaussian_sq_residual,
+ProbabilityTheory.integral_exp_inner_mul_I_tilted_prod_stdGaussian_sq_residual}
+\leanok
+\uses{thm:zv:dualPosterior, thm:zv:mixtureEvidence}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 10.3.2 and Section 10.4.}
+Let $\rho$ be $\nu$ reweighted by the evidence
+$\det(1+\beta A_\theta A_\theta^\top)^{-1/2}
+e^{-\frac\beta2y^\top(1+\beta A_\theta A_\theta^\top)^{-1}y}$. Under the posterior of $(\theta,u)$
+the marginal law of $\theta$ is $\rho$ and $u$ given $\theta$ is Gaussian. Hence
+\[
+  \mathbb E\,e^{i\langle j,\hat f\rangle}
+  =\mathbb E_\rho\, e^{i\langle\mu_\theta,j\rangle-\frac12j^\top\Sigma_\theta j},
+\]
+and, when $(B_\theta B_\theta^\top)_{aa}$ is $\nu$-integrable,
+$\mathbb E\hat f_a=\mathbb E_\rho\mu_{\theta,a}$ and
+$\mathbb E\hat f_a\hat f_b
+=\mathbb E_\rho(\Sigma_\theta+\mu_\theta\mu_\theta^\top)_{ab}$.
+Taking $B_\theta$ to be the first layer features gives the average kernel (10.37).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:dualPosterior, thm:zv:mixtureEvidence}
+Disintegrate the tilted product measure: the tilt of each fibre is the Gaussian posterior and the
+fibre normalizer is the evidence. The likelihood is at most $1$, so it is integrable.
+\end{proof}
+
+\begin{theorem}[A depth-three linear network has no moment generating function]
+\label{thm:zv:productNoMGF}
+\lean{ProbabilityTheory.not_integrable_exp_mul_mul_mul_gaussianReal}
+\leanok
+\litsource{Ours; it shows the gap in (10.9).}
+For independent standard Gaussians $w_1,w_2,w_3$ and every $t\neq0$,
+$\mathbb E\,e^{t\,w_1w_2w_3}=\infty$.
+\end{theorem}
+\begin{proof}
+\leanok
+Integrating over $w_1$ gives $\mathbb E e^{t^2w_2^2w_3^2/2}$. Given $w_2$ this is finite only if
+$|tw_2|<1$, which fails with positive probability.
+\end{proof}
+
+\begin{remark}[Error: the generating function (10.9) need not exist]
+\label{rem:zv:errorScaleMGF}
+The thesis defines $Z(\beta,J)=\mathbb E\,e^{\operatorname{tr}J^\top\hat F}$ and writes it as the
+scale average (10.17), (10.24). By Theorem~\ref{thm:zv:productNoMGF} this expectation is infinite
+for a depth-three, width-one network with no data, which is the case $p=0$. \emph{Severity:} the
+identity (10.17) holds in $[0,\infty]$, but for depth at least three the two sides are typically
+$+\infty$ for test directions not spanned by the training inputs, so $Z$ is not a generating
+function there and cannot be differentiated at $J=0$. The formulas for the mean and covariance,
+(10.18), (10.19), (10.25) and (10.26), are correct, since all polynomial moments are finite.
+\emph{Fix:} use the characteristic function, as in Theorem~\ref{thm:zv:scaleAverage}, which always
+exists; or restrict $J$ to directions on which $\Sigma_L$ stays bounded in $L$.
+\end{remark}
+
+\begin{theorem}[Uniform bound on the rescaled evidence]
+\label{thm:zv:evidenceBound}
+\lean{ProbabilityTheory.exists_evidence_kronecker_le}
+\leanok
+Let $G$ be positive definite on the training indices and let $Y$ have full column rank. There is
+$C$ with $\det(b+G\otimes L)^{-1/2}\exp\bigl(-\tfrac12 y^\top(b+G\otimes L)^{-1}y\bigr)\le C$ for
+every $b>0$ and every positive semidefinite $L$, where $y=\operatorname{vec}Y$. This is not in the
+thesis.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Diagonalizing $G$ and $L$, the expression factorizes over the eigendirections of $L$. In each
+direction the eigenvalues $b+g_al$ are all comparable to $t=b+l$, and the full column rank of $Y$
+bounds the projected labels away from zero, so the factor is at most $C't^{-p/2}e^{-c/t}$.
+\end{proof}
+
+\begin{theorem}[Zero temperature limit of a scale average; (10.31)]
+\label{thm:zv:zeroTemperatureAverage}
+\lean{ProbabilityTheory.tendsto_integral_tilted_evidence}
+\leanok
+\uses{thm:zv:scaleAverage}
+\litsource{Zavatone-Veth thesis, Section 10.3.3}
+Let $A(\theta)$ be a random design with $A A^\top$ invertible almost surely, and assume the bound of
+Theorem~\ref{thm:zv:evidenceBound} on the evidence rescaled by $\beta^{p/2}$. If $h_\beta$ is
+dominated by an integrable function and $h_\beta\to h$ almost surely, the averages of $h_\beta$
+under the posterior law of $\theta$ converge as $\beta\to\infty$ to the average of $h$ under the
+density proportional to
+$\det(AA^\top)^{-1/2}\exp\bigl(-\tfrac12 y^\top(AA^\top)^{-1}y\bigr)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The posterior density is the rescaled evidence up to a factor independent of $\theta$. It is
+bounded and converges, so dominated convergence applies to the numerator and the denominator,
+whose limit is positive.
+\end{proof}
+
+\begin{theorem}[The deep linear predictor at zero temperature; (10.29), (10.30)]
+\label{thm:zv:zeroTemperaturePredictor}
+\lean{ProbabilityTheory.tendsto_posteriorMean_kroneckerDesign,
+ProbabilityTheory.tendsto_posteriorSecondMoment_kroneckerDesign,
+Matrix.PosSemidef.abs_apply_le_add_div_two,
+Matrix.PosSemidef.abs_smul_inv_add_smul_one_mulVec_apply_le}
+\leanok
+\uses{thm:zv:evidenceBound, thm:zv:zeroTemperatureAverage, thm:zv:dualPosterior}
+\litsource{Zavatone-Veth thesis, Section 10.3.3, (10.29)--(10.31)}
+Let the design be $X\otimes M^\top$, with $M$ the random product of the layers after the first and
+$L=M^\top M$ almost surely positive definite with integrable diagonal. Let $XX^\top$ be positive
+definite and $Y$ have full column rank. As $\beta\to\infty$,
+\[ \langle\hat F\rangle\to\hat XX^\top(XX^\top)^{-1}Y, \]
+and the second moments tend to the squared limit of the mean plus
+\[ \bigl(\hat X\hat X^\top-\hat XX^\top(XX^\top)^{-1}X\hat X^\top\bigr)\otimes\mathbb E_\rho L, \]
+where $d\rho/d\nu\propto\det(L)^{-p/2}
+\exp\bigl(-\tfrac12\operatorname{tr}(Y^\top(XX^\top)^{-1}YL^{-1})\bigr)$ and $\nu$ is the prior law.
+No moment of $L^{-1}$ is assumed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:evidenceBound, thm:zv:zeroTemperatureAverage, thm:zv:dualPosterior}
+Conditionally on $M$ the dual formulas of Theorem~\ref{thm:zv:dualPosterior} apply. The conditional
+mean factors through $AA^\top$, so it is bounded uniformly in $\beta$ and $M$; the conditional
+covariance is dominated by the prior one. Apply
+Theorem~\ref{thm:zv:zeroTemperatureAverage}.
+\end{proof}
+
+\begin{remark}
+The thesis \emph{expects} that the limit in $\beta$ can be taken inside the expectation over $L$,
+assuming only that the training data are linearly interpolatable and $XX^\top$ is invertible.
+Theorem~\ref{thm:zv:zeroTemperaturePredictor} proves the interchange under two explicit conditions:
+$Y$ has full column rank (which requires $n_d\le p$) and the diagonal of $L$ is integrable. The
+rank condition is what makes the evidence bounded near $L=0$. \emph{Severity:} the formulas are
+correct under these conditions; without the rank condition the argument here does not apply, and no
+counterexample is claimed.
+\end{remark}
+
+\begin{theorem}[The zero temperature law of the output coupling; (10.32), (10.33)]
+\label{thm:zv:matrixGIG}
+\lean{TauCeti.Probability.nonsingularWishartMeasure_eq_tilted,
+ProbabilityTheory.tilted_nonsingularWishartMeasure_evidence}
+\leanok
+\uses{thm:zv:zeroTemperatureAverage}
+\litsource{Zavatone-Veth thesis, Section 10.3.3, (10.32)--(10.33)}
+Let $L$ have the Wishart law of degree $n>n_d-1$ and positive definite scale $S$, and let $G$ be
+positive definite on $p$ training indices. Tilting this law by
+$\det(G\otimes L)^{-1/2}\exp\bigl(-\tfrac12y^\top(G\otimes L)^{-1}y\bigr)$, the density of
+(10.31), gives the law on the positive definite cone with density proportional to
+\[ \det(L)^{(n-p-n_d-1)/2}\exp\Bigl(-\tfrac12\operatorname{tr}\bigl(S^{-1}L
++Y^\top G^{-1}Y\,L^{-1}\bigr)\Bigr). \]
+The thesis has $S=I/n_1$ and $n=n_1$, which gives (10.32).
+\end{theorem}
+
+\begin{proof}
+\leanok
+A Wishart law is an exponential tilt of Lebesgue measure on the cone, and two tilts compose. The
+Kronecker determinant and quadratic form reduce to $\det L^{p}$ and
+$\operatorname{tr}(Y^\top G^{-1}YL^{-1})$.
+\end{proof}
+
+\begin{theorem}[The kernel correction at zero temperature; (10.39)]
+\label{thm:zv:kernelCorrection}
+\lean{ProbabilityTheory.tendsto_kernelCorrection_kronecker}
+\leanok
+\litsource{Zavatone-Veth thesis, Section 10.4, (10.36), (10.39)}
+Let $G$ and $L$ be positive definite and $\Gamma=I+\beta\,G\otimes L$. As $\beta\to\infty$ the
+matrix $\Delta_L$ of (10.36),
+$[\Delta_L]_{\mu\nu}=\beta^2y^\top\Gamma^{-1}(G\chi_{\mu\nu}G\otimes L)\Gamma^{-1}y
+-\beta\operatorname{tr}\bigl[\Gamma^{-1}(G\chi_{\mu\nu}G\otimes L)\bigr]$,
+tends to $(YL^{-1}Y^\top)_{\mu\nu}-n_dG_{\nu\mu}$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With $K=\beta^{-1}+G\otimes L$ one has $\beta\Gamma^{-1}=K^{-1}\to G^{-1}\otimes L^{-1}$, and the
+Kronecker factors cancel.
+\end{proof}
+
+\begin{theorem}[The quadratic equation for the mode; (10.42)]
+\label{thm:zv:modeEquation}
+\lean{Matrix.one_sub_inv_mul_mul_inv_sub_smul_inv_eq_zero_iff,
+Matrix.PosDef.existsUnique_posDef_mul_self_sub_smul_eq}
+\leanok
+\litsource{Zavatone-Veth thesis, Section 10.5.3, (10.42)}
+For invertible $L$, the equation $I-L^{-1}CL^{-1}-aL^{-1}=0$ is equivalent to $L^2-aL=C$. For $C$
+positive definite and any real $a$ there is exactly one positive definite solution,
+$L=\tfrac a2 I+(C+\tfrac{a^2}4I)^{1/2}$. In particular every solution commutes with $C$; the thesis
+cites Butler and Wood for this.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Multiply by $L$ on both sides. A symmetric solution has eigenvalues $t$ with $t(t-a)>0$, so it is
+positive definite exactly when $L-\tfrac a2I$ is positive semidefinite, and then
+$L-\tfrac a2I$ is the square root of $C+\tfrac{a^2}4I$.
+\end{proof}
+
+\begin{theorem}[Push-through for the kernel at the mode; (10.43), (10.44)]
+\label{thm:zv:modeKernel}
+\lean{Matrix.mul_inv_mul_sq_add_smul_eq}
+\leanok
+\uses{thm:zv:modeEquation}
+\litsource{Zavatone-Veth thesis, Section 10.5.3, (10.43)}
+If $L$ is invertible and $L^2-aL=C'B$, then $T=BL^{-1}C'$ satisfies $T^2+aT=BC'$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeEquation}
+$T^2=B\,L^{-1}(C'B)L^{-1}\,C'=B(I-aL^{-1})C'$.
+\end{proof}
+
+\begin{remark}
+Take $B=G^{-1}Y$, $C'=Y^\top/n_1$ and $a=1-\alpha$ with $G=XX^\top$, $\alpha=p/n_1$,
+$\gamma=n_d/n_1$. Then $C'B=Y^\top G^{-1}Y/n_1$, and the kernel (10.37) at the mode, with
+$\Delta_L$ at zero temperature (10.39), is $G+(YL^{-1}Y^\top-n_dG)/n_1=G(S+\alpha-\gamma)$, where
+$S=T+1-\alpha$. By Theorem~\ref{thm:zv:modeKernel},
+$(2S-(1-\alpha))^2=(1-\alpha)^2+4\gamma G^{-1}G_{yy}$ with $G_{yy}=YY^\top/n_d$. So the kernel is
+$\tfrac12G\bigl[(1+\alpha-2\gamma)I+((1-\alpha)^2I+4\gamma G^{-1}G_{yy})^{1/2}\bigr]$. The thesis
+(10.43) has $(1+\alpha)$ in place of $(1+\alpha-2\gamma)$. \emph{Severity:} none for the stated
+regime, where $n_d$ is fixed, so $\gamma\to0$ outside the square root; the term $\gamma G^{-1}G_{yy}$
+inside is of order one because $G_{yy}$ has eigenvalues of order $p/n_d$. That the posterior of
+$L$ concentrates at its mode, when $C$ and $\alpha$ are fixed, is
+Theorem~\ref{thm:zv:modeConcentration}.
+\end{remark}
+
+\begin{theorem}[Concentration at the mode; the saddle points of (10.40), (10.41), (10.43)]
+\label{thm:zv:modeConcentration}
+\lean{Matrix.isCompact_setOf_posDef_and_trace_sub_log_det_le,
+Matrix.trace_sub_log_det_lt_of_quadratic_eq,
+Matrix.tendsto_integral_tilted_trace_sub_log_det}
+\leanok
+\uses{thm:zv:modeEquation}
+\litsource{Zavatone-Veth thesis, Section 10.5}
+Let $F(L)=b\operatorname{tr}L+\operatorname{tr}(CL^{-1})-a\log\det L$ on positive definite
+matrices, with $b\ge0$, with $b>0$ or $a<0$, and with $C$ positive definite, or $C=0$ and $a>0$.
+\begin{enumerate}
+\item The sublevel sets of $F$ are compact.
+\item A positive definite $L_*$ with $bL_*^2-aL_*=C$ is the unique minimizer of $F$.
+\item Let $\mu$ be a measure on the positive definite cone whose support contains $L_*$, let $g$ be
+continuous at $L_*$, and let $e^{-\beta_0F}$ and $e^{-\beta_0F}g$ be $\mu$-integrable for some
+$\beta_0$. Then $\int g\,d\mu_\beta\to g(L_*)$ as $\beta\to\infty$, where
+$d\mu_\beta\propto e^{-\beta F}d\mu$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeEquation}
+$F$ is at least the sum of $bt+c/t-a\log t$ over the eigenvalues $t$ of $L$, where $C\ge cI$, and
+this scalar function is coercive. So $F$ has a minimizer. A minimizer is stationary in every
+symmetric direction, which is the quadratic equation, and that equation has one positive definite
+solution. Compactness of the sublevel sets then separates $F(L_*)$ from the values of $F$ outside a
+neighbourhood of $L_*$, and the Laplace concentration theorem applies.
+\end{proof}
+
+\begin{theorem}[Concentration with converging parameters]
+\label{thm:zv:modeConcentrationConverging}
+\lean{Matrix.exists_pos_forall_add_le_trace_sub_log_det,
+Matrix.measurable_trace_sub_log_det,
+Matrix.tendsto_integral_tilted_trace_sub_log_det_of_tendsto,
+Matrix.PosSemidef.abs_trace_mul_le_sum_abs_mul_trace,
+Matrix.integrable_exp_neg_trace_sub_log_det_smul}
+\leanok
+\uses{thm:zv:modeConcentration,thm:inference-zk:zero-temperature-converging}
+\litsource{No source found for this form}
+In Theorem~\ref{thm:zv:modeConcentration}(3), let $b>0$ and $C$ be positive definite, and let the
+exponent have parameters $b_q\to b$, $C_q\to C$, $a_q\to a$ at inverse temperatures
+$\beta_q\to\infty$. Then the averages still tend to $g(L_*)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:modeConcentration,thm:inference-zk:zero-temperature-converging}
+Comparing $F$ with the exponent for $(b/2,C/2,a)$, which is bounded below, shows that
+$\operatorname{tr}L+\operatorname{tr}L^{-1}\le K(F(L)-m)$. Also
+$|\log\det L|\le\operatorname{tr}L+\operatorname{tr}L^{-1}$. Hence the perturbed exponent differs
+from $F$ by at most $\eta_q(1+F-F(L_*))$ with $\eta_q\to0$, and
+Theorem~\ref{thm:inference-zk:zero-temperature-converging} applies.
+\end{proof}
+
+\begin{theorem}[The output coupling of a wide network concentrates]
+\label{thm:zv:wideConcentration}
+\lean{ProbabilityTheory.tendsto_integral_tilted_nonsingularWishartMeasure_evidence}
+\leanok
+\uses{thm:zv:matrixGIG,thm:zv:modeConcentrationConverging}
+\litsource{Zavatone-Veth thesis, Section 10.5}
+Let the widths $n_q\to\infty$, with $p_q$ training inputs, positive definite $G_q$ and outputs
+$Y_q$, such that $p_q/n_q\to\alpha$ and $Y_q^\top G_q^{-1}Y_q/n_q\to C$ positive definite. Let $L_*$
+be the positive definite solution of $L^2-(1-\alpha)L=C$, and let $g$ be measurable, continuous at
+$L_*$, with $\|g(L)\|\le B(1+\operatorname{tr}L+\operatorname{tr}L^{-1})$, as for the entries of $L$
+and of $L^{-1}$. Then the zero temperature posterior average of $g(L)$, for the Wishart prior
+of degree $n_q$ and scale $I/n_q$, tends to $g(L_*)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:matrixGIG,thm:zv:modeConcentrationConverging}
+By Theorem~\ref{thm:zv:matrixGIG} the posterior is the Boltzmann measure at inverse temperature
+$n_q/2$ with $b=1$, $C_q=Y_q^\top G_q^{-1}Y_q/n_q$ and $a_q=(n_q-p_q-n_d-1)/n_q\to1-\alpha$. Lebesgue
+measure on the cone charges every neighbourhood of $L_*$, integrability of the weight at a small
+inverse temperature follows from the Wishart tilt, and
+$\operatorname{tr}L+\operatorname{tr}L^{-1}\le K(F(L)-m)$ gives integrability of $g$.
+\end{proof}
+
+\begin{remark}
+The three regimes of Section 10.5 are cases of Theorem~\ref{thm:zv:modeConcentration} with
+$\beta=n_1/2$ or $p/2$ and the remaining factors of the density (10.32) absorbed into $\mu$ and $g$:
+$(b,a,C)=(1,1,0)$ with mode $I$ for (10.40); $(0,-1,C)$ with mode $C=Y^\top G^{-1}Y/p$ for (10.41);
+and $(1,1-\alpha,C)$ for (10.43), where Theorem~\ref{thm:zv:wideConcentration} gives the limit at
+finite widths with full rank $C$. \emph{Severity:} the thesis states these as saddle point
+approximations without proof. Converging parameters are covered for $b>0$ and $C$ positive definite,
+so not for (10.40) or (10.41), where they are proved only for constant parameters. The
+$O(\gamma^{-2})$ error term of (10.40) is not proved.
+\end{remark}
+
+\section{Zero-temperature posterior of deep linear Bayesian networks (Section 13.4)}
+
+Conditionally on the layers after the first, the end-to-end weight of a deep linear network with
+Gaussian priors is Gaussian with a random variance. So the statements are made for the prior
+$w=\sqrt s\,u$, with $u$ standard Gaussian and $s>0$ of any finite law $\nu\ne0$ with a first
+moment.
+
+\begin{theorem}[The end-to-end weight is a Gaussian scale mixture; (13.102)]
+\label{thm:zv:endToEndMixture}
+\lean{ProbabilityTheory.map_gaussianMatrix_mulVec,
+ProbabilityTheory.map_prod_gaussianMatrix_mulVec}
+\leanok
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.4.}
+Let $U$ be a matrix with independent standard Gaussian entries, independent of a random vector $f$
+of any law, and let $u$ be a standard Gaussian vector independent of $s=\|f\|^2$. Then $Uf$ has the
+law of $\sqrt s\,u$. Hence in a deep linear network, whose end-to-end weight is the first layer
+applied to the product $f$ of the later ones, the weight is a Gaussian scale mixture with $\nu$ the
+law of $\|f\|^2$, up to the normalization and covariance of the first layer.
+\end{theorem}
+\begin{proof}
+\leanok
+For fixed $f$ the rows of $U$ are independent and each $\langle U_i,f\rangle$ is a centred Gaussian
+of variance $\|f\|^2$. Integrate over the law of $f$.
+\end{proof}
+
+\begin{theorem}[Evidence of a Gaussian linear model]
+\label{thm:zv:mixtureEvidence}
+\lean{ProbabilityTheory.integral_exp_sq_residual_stdGaussian,
+ProbabilityTheory.integral_mul_exp_sq_residual_stdGaussian}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+J.~Zavatone-Veth, PhD thesis (2024), equation (13.108). For $\beta>0$ and $u$ standard Gaussian,
+\[
+  \mathbb E\,e^{-\frac\beta2|y-Au|^2}
+  =\det(1+\beta AA^\top)^{-1/2}e^{-\frac\beta2y^\top(1+\beta AA^\top)^{-1}y},
+\]
+and the evidence-weighted expectation of $f(u)$ is the evidence times the expectation of $f$ under
+the Gaussian posterior.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gaussianPosterior}
+The Gaussian integral of a quadratic exponential, and the identity
+$\beta A(1+\beta A^\top A)^{-1}A^\top=1-(1+\beta AA^\top)^{-1}$.
+\end{proof}
+
+\begin{theorem}[The posterior at zero temperature]
+\label{thm:zv:mixtureZeroTemperature}
+\lean{ProbabilityTheory.tendsto_posteriorMean_gaussianScaleMixture,
+ProbabilityTheory.tendsto_posteriorSqError_gaussianScaleMixture}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+J.~Zavatone-Veth, PhD thesis (2024), equations (13.110)--(13.113), here at finite size and for any
+law of the variance. Let $AA^\top$ be positive definite, $y\ne0$, $w_0=A^\top(AA^\top)^{-1}y$, and
+let $p$ be the number of observations. As $\beta\to\infty$ the posterior mean of $a^\top w$ tends
+to $a^\top w_0$, and the posterior mean of $|\theta-Mw|^2$ tends to
+\[
+  |\theta-Mw_0|^2+\bar s\,\operatorname{tr}\big(M(1-A^\top(AA^\top)^{-1}A)M^\top\big),
+\]
+where $\bar s$ is the mean of $s$ under the density proportional to
+$s^{-p/2}e^{-y^\top(AA^\top)^{-1}y/(2s)}$ against $\nu$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+Given $s$ the posterior is Gaussian. After multiplying by $\beta^{p/2}$ the evidence is bounded
+uniformly in $\beta\ge1$ and $s>0$, because $y\ne0$, so no negative moment of $s$ is needed.
+Dominated convergence applies to numerator and denominator.
+\end{proof}
+
+\begin{remark}[Error in equation (13.113)]
+The thesis writes the thermal variance as $(1-1/\alpha_0)\,n_0$ times the posterior mean of
+$\|f\|^2$. In the notation of Theorem~\ref{thm:zv:mixtureZeroTemperature} the variance is
+$\bar s\,\operatorname{tr}\big(\tilde\Sigma_0(1-P)\big)$, with $P$ the projector on the row space of
+the whitened design and $\tilde\Sigma_0$ the effective data covariance (the prior covariance of the
+first layer composed with the data covariance). This trace equals $n_0-p$ when
+$\tilde\Sigma_0=1$, but not in general. \emph{Severity:} (13.113) is correct for isotropic
+$\tilde\Sigma_0$ only, which is the unstructured case the computation was adapted from.
+\emph{Fix:} keep the trace; its proportional limit at deterministic $\tilde\Sigma_0$ is given by
+Theorem~\ref{thm:zv:thermalLimit} as $p\,\kappa_0$, with $\kappa_0$ the solution of
+$\operatorname{tr}\tilde\Sigma_0(\tilde\Sigma_0+\kappa_0)^{-1}=p$. This agrees with the factor
+$\kappa_0$ in the self-consistent equation (13.2).
+\end{remark}
+
+\begin{theorem}[Zero-temperature posterior with more observations than weights, (13.110)--(13.111)]
+\label{thm:zv:mixtureZeroTemperatureOver}
+\lean{ProbabilityTheory.tendsto_posteriorMean_of_posDef_transpose_mul,
+ProbabilityTheory.tendsto_posteriorSqError_of_posDef_transpose_mul,
+MeasureTheory.tendsto_integral_mul_div_integral}
+\leanok
+\uses{thm:zv:mixtureEvidence, thm:zv:mixtureZeroTemperature}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Section 13.4, (13.110)--(13.111), where they are
+deduced from the unstructured case. The statement for an arbitrary law of the variance is ours.}
+Let $w=\sqrt su$ with $u$ standard Gaussian and $s>0$ of finite nonzero law $\nu$, and let
+$y=Aw+\text{noise}$ with noise variance $1/\beta$. If $A^\top A$ is positive definite and
+$A^\top y\neq0$, then as $\beta\to\infty$ the posterior mean of every linear functional of $w$
+tends to its value at $w_{\rm LS}=(A^\top A)^{-1}A^\top y$, and the posterior mean of
+$\|\theta-Mw\|^2$ tends to $\|\theta-Mw_{\rm LS}\|^2$. Hence the posterior variance of $Mw$
+tends to $0$. No moment of $\nu$ is assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:mixtureEvidence}
+In an eigenbasis of $A^\top A$ with eigenvalues $\lambda_i$, the evidence at variance $s$ is
+$e^{-\beta\,\mathrm{RSS}/2}\beta^{-d/2}$ times the rescaled evidence with eigenvalues $\lambda_i$
+and coordinates $z_i/\sqrt{\lambda_i}$, where $z$ is $A^\top y$ in that basis and
+$\mathrm{RSS}$ is the residual of least squares. The first factor does not depend on $s$ and
+cancels in every posterior expectation. Given $s$, the conditional mean of $w$ is
+$(A^\top A+(\beta s)^{-1})^{-1}A^\top y\to w_{\rm LS}$ and its covariance is
+$\beta^{-1}(A^\top A+(\beta s)^{-1})^{-1}\to0$. Dominated convergence of the weighted average
+over $s$ concludes.
 \end{proof}
 
 \section{Kernels of common activation functions (Appendix C.6)}
@@ -1772,6 +3462,27 @@ skew part of $D+S$ does not see the symmetric Hessian.
 (NeurIPS 2015), Theorem 1, stated there for smooth potentials; the extension to locally Lipschitz
 potentials on an open set is by Rademacher's theorem.}
 
+\begin{theorem}[The sampler exists, path by path]
+\label{thm:zv:additiveNoiseExistence}
+\lean{ODE.existsUnique_eq_forcing_add_integral, ODE.norm_sub_le_of_eq_forcing_add_integral,
+  ODE.measurable_of_eq_forcing_add_integral}
+\leanok
+\litsource{H.~Doss, \emph{Ann. Inst. H. Poincar\'e} \textbf{13} (1977), the substitution $y=x-w$.}
+Let $b$ be a $K$-Lipschitz drift on a Banach space and $w$ a continuous path. There is exactly one
+continuous $x$ on $\mathbb R$ with $x(t)=w(t)+\int_0^tb(x(u))\,du$; two such solutions satisfy
+$\|x(t)-x'(t)\|\le\sup_{[0,t]}\|w-w'\|\,e^{K|t|}$; and if $w$ is random then $x(t)$ is measurable.
+With $w(t)=z_0+\sqrt2\,W(t)$ and $b=-\nabla U$ this is (14.11), and with
+$w(t)=z_0+\sqrt2\,B\,W(t)$ and $b=-(D+S)\nabla U$ it is (14.12) for constant matrices, whenever
+$\nabla U$ is Lipschitz.
+\end{theorem}
+\begin{proof}
+\leanok
+The function $y=x-w$ solves $y'=b(y+w(t))$, $y(0)=0$, a differential equation whose right-hand side
+is Lipschitz in $y$ and continuous in $t$; no derivative of $w$ is needed. Apply the global
+existence and uniqueness theorem. Stability is Gr\"onwall's inequality for the difference of the
+two functions $y$, and measurability follows since the solution depends continuously on the path.
+\end{proof}
+
 \paragraph{(14.12) of the thesis.}
 The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
 density $e^{-U}$ is infinitesimally invariant. The sign of the correction matters: the drift is
@@ -1825,6 +3536,30 @@ Take $A=(D+S)\Sigma^{-1}$, $D=B_mB_m^\top$, $S^\top=-S$ and $C=\Sigma$ invertibl
 $A\Sigma+\Sigma A^\top=(D+S)+(D+S)^\top=2D$, so the two theorems apply: started from
 $z_0\in\mathbb R^n$, the variable $\mu+e^{-tA}(z_0-\mu)+x_t$ has covariance
 $\Sigma-e^{-tA}\Sigma e^{-tA^\top}$, and $\mathcal N(\mu,\Sigma)$ is invariant.
+
+\begin{theorem}[When the linear sampler converges]
+\label{thm:zv:langevinConverges}
+\uses{thm:zv:langevinLaw}
+\lean{Matrix.tendsto_exp_smul_neg_of_isObservable, Matrix.tendsto_exp_smul_neg_completeRecipe}
+\leanok
+Let $C\succ0$ and $AC+CA^\top=C_m^\top C_m$. If the pair $(-A^\top,C_m)$ is observable, then
+$e^{-tA}\to0$. In particular, for $A=(D+S)\Sigma^{-1}$ with $\Sigma\succ0$, $S^\top=-S$ and
+$D\succ0$, $e^{-tA}\to0$.
+\end{theorem}
+\begin{proof}
+\leanok
+Lyapunov's criteria (Tau Ceti) show that $-A^\top$, hence $-A$, is Hurwitz; in the second case
+$A\Sigma+\Sigma A^\top=2D\succ0$.
+\end{proof}
+
+\begin{remark}[H.3.3: positive semidefinite $D$ does not suffice]
+\label{rem:zv:errorSemidefiniteD}
+\textbf{Severity: moderate.} H.3.3 asserts that (H.73) converges to $\mathcal N(\mu,\Sigma)$ for
+every positive semidefinite $D$ and antisymmetric $S$. With $D=S=0$ the state does not move. What
+holds for every such pair is that $\mathcal N(\mu,\Sigma)$ is invariant. Fix: assume $D\succ0$, or,
+for degenerate noise, observability of $(-A^\top,\sqrt2B_m^\top)$
+(Theorem~\ref{thm:zv:langevinConverges}); H.4 assumes stability of $A$ directly.
+\end{remark}
 
 
 \section{Concavity of the Poisson compressed sensing posterior (Chapter 15)}
@@ -3944,6 +5679,34 @@ limits above need neither that ansatz nor moments beyond the second; an $\mathca
 remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\kappa_\ell))^2$
 the last limit is $\alpha_\ell(1-\mu_\ell)\to m_2/m_1^2$, the coefficient of the width terms in
 (G.180).
+
+\begin{theorem}[The width coefficient of the large width expansion; Corollary 12.3.5, (12.28)]
+\label{thm:zv:widthCoefficient}
+\uses{thm:zv:largeLoad}
+\lean{tendsto_mul_one_sub_div_of_ridgeless_selfConsistent}
+\leanok
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.3.5 and Appendix G.5}
+In the setting of Theorem~\ref{thm:zv:largeLoad} put
+$\mu(\alpha)=1-\alpha\int\big(\frac{\xi}{\xi+\kappa}\big)^2$. Then
+\[\alpha\,\frac{1-\mu(\alpha)}{\mu(\alpha)}\to\frac{m_2}{m_1^2}\qquad(\alpha\to\infty).\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:largeLoad}
+\begin{align*}
+\alpha\,\frac{1-\mu}{\mu}
+ &=\frac{\alpha^2\int(\xi/(\xi+\kappa))^2}{1-\alpha\int(\xi/(\xi+\kappa))^2}
+   &&\text{(definition of $\mu$)},
+\end{align*}
+where the numerator tends to $m_2/m_1^2$ by Theorem~\ref{thm:zv:largeLoad}, and so the
+denominator tends to $1$.
+\end{proof}
+
+In (12.23), case $\alpha_0,\alpha_{\min}>1$, the widths $\alpha_\ell$, $\ell\ge1$, enter only through
+the factors $(1-\mu_\ell)/\mu_\ell$. Replacing each by $(m_2/m_1^2)_\ell/\alpha_\ell+o(1/\alpha_\ell)$
+gives the expansion (12.28). The thesis states the remainder as $\mathcal O(\alpha_\ell^{-2})$,
+which needs a third moment; only $o(1/\alpha_\ell)$ is proved here. The formula (12.23) itself is a
+replica result and is not formalized in general.
 
 \begin{theorem}[(G.179) with a remainder]
 \label{thm:zv:largeLoadRate}

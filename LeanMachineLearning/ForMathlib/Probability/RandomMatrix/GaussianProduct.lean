@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Complex.RealIdentity
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -140,7 +141,8 @@ theorem existsUnique_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ <
     exact (mul_lt_mul_of_pos_left hxy hlam).not_ge h
   exact le_antisymm (not_lt.1 (key m m' hm hm')) (not_lt.1 (key m' m hm' hm))
 
-private lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProduct n L)
+/-- The product of the normalised layers depends continuously on the layers. -/
+lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProduct n L)
   | 0 => continuous_const
   | L + 1 => by
     have h1 : Continuous fun X : (∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
@@ -152,8 +154,13 @@ private lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (ma
           (ℓ : Fin L) => X ℓ.castSucc from continuous_pi fun ℓ => continuous_apply ℓ.castSucc)
     exact (h1.matrix_mul h2).fun_const_smul _
 
+/-- The product of the normalised layers is measurable in the layers. -/
+lemma measurable_matrixProduct (n : ℕ → ℕ) (L : ℕ) : Measurable (matrixProduct n L) :=
+  Measurable.of_eval_matrix _ fun i j =>
+    ((continuous_matrixProduct n L).matrix_elem i j).measurable
+
 /-- The law of `L + 1` layers is that of the last layer times that of the first `L`. -/
-private lemma measurePreserving_split_last (n : ℕ → ℕ) (L : ℕ) :
+lemma measurePreserving_split_last (n : ℕ → ℕ) (L : ℕ) :
     MeasurePreserving
       (fun X : (∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) =>
         ((show Fin (n (L + 1)) → Fin (n L) → ℝ from X (Fin.last L)), fun ℓ : Fin L => X ℓ.castSucc))
@@ -229,8 +236,9 @@ private lemma exists_tendsto_measureReal_opNorm_layer (n : ℕ → ℕ → ℕ) 
   rw [div_lt_iff₀ hm] at h2
   linarith
 
-/-- The norm of the product is bounded with high probability. -/
-private lemma exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ) (L : ℕ)
+/-- **The norm of a product of Gaussian layers is bounded with high probability** in the
+proportional regime. -/
+theorem exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ) (L : ℕ)
     {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
     (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
     ∃ C : ℝ, 0 ≤ C ∧ Tendsto (fun k => (Γ[n k, L]).real

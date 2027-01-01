@@ -786,32 +786,35 @@ This is the entropy bound under resampling of Tau~Ceti (\texttt{TauCeti.entropy\
 \end{proof}
 
 \begin{lemma}[Squared drops of a convex Lipschitz function]\label{lem:vanhandel:convex-drops}
-  \lean{ConvexOn.sum_mul_sub_update_le, ConvexOn.sum_sq_max_sub_update_le}
+  \lean{sum_mul_sub_update_le_of_convexOn_update, sum_sq_max_sub_update_le_of_convexOn_update}
   \leanok
 \litsource{not in van Handel, whose Problem~2.5 differentiates $f$}
-Let $K_i$ be subsets of normed spaces $E_i$ and let $f$ be convex on $K=\prod_iK_i$. Let $x,y\in K$.
+Let $K_i$ be subsets of normed spaces $E_i$. Let $f$ be convex in each variable on $K=\prod_iK_i$, and let
+$f(x)-f(z)\le L\bigl(\sum_i\|x_i-z_i\|^2\bigr)^{1/2}$ for all $x,z\in K$. Let $x,y\in K$.
 \begin{enumerate}
-\item If $c_i\ge0$ and $\sum_ic_i\le1$, the point $z$ with $z_i=x_i+c_i(y_i-x_i)$ is in $K$ and
-$\sum_ic_i\bigl(f(x)-f(x^{i\to y_i})\bigr)\le f(x)-f(z)$.
-\item If $f(x)-f(z)\le L\bigl(\sum_i\|x_i-z_i\|^2\bigr)^{1/2}$ for all $z\in K$ and $\|x_i-y_i\|\le D$ for all $i$, then
+\item If $c_i\ge0$, then $\sum_ic_i\bigl(f(x)-f(x^{i\to y_i})\bigr)\le L\bigl(\sum_ic_i^2\|x_i-y_i\|^2\bigr)^{1/2}$.
+\item If $\|x_i-y_i\|\le D$ for all $i$, then
 $\sum_i(f(x)-f(x^{i\to y_i}))_+^2\le D^2L^2$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The point $z$ is the convex combination of $x$ and the points $x^{i\to y_i}$ with weights $1-\sum_ic_i$ and $c_i$.
-(2) Let $d_i=(f(x)-f(x^{i\to y_i}))_+$ and take $c_i=td_i$ with a small $t>0$. By (1) and the Lipschitz condition,
-$t\sum_id_i^2\le f(x)-f(z)\le LtD\bigl(\sum_id_i^2\bigr)^{1/2}$.
+(1) For small $t>0$ replace the coordinates $x_i$ one after the other by $x_i+tc_i(y_i-x_i)$. Let $w$ be the point before the step $i$. By
+convexity in the variable $i$ this step decreases $f$ by at least $tc_i(f(w)-f(w^{i\to y_i}))$. By the Lipschitz condition this number differs from
+$tc_i(f(x)-f(x^{i\to y_i}))$ by $O(t^2)$. So the total decrease is at least $t\sum_ic_i(f(x)-f(x^{i\to y_i}))-O(t^2)$. By the Lipschitz condition it
+is at most $tL\bigl(\sum_ic_i^2\|x_i-y_i\|^2\bigr)^{1/2}$. Divide by $t$ and let $t\to0$.
+(2) Take $c_i=(f(x)-f(x^{i\to y_i}))_+$ in (1).
 \end{proof}
 
 \begin{theorem}[Convex Poincar\'e inequality]\label{thm:vanhandel:convex-poincare}
-  \lean{ConvexOn.memLp_and_variance_pi_le_sum_integral, ConvexOn.memLp_and_variance_pi_le,
-    ConvexOn.entropy_exp_pi_le}
+  \lean{ProbabilityTheory.memLp_and_variance_pi_le_sum_integral_of_convexOn_update,
+    ProbabilityTheory.memLp_and_variance_pi_le_of_convexOn_update,
+    ProbabilityTheory.entropy_exp_pi_le_of_convexOn_update}
   \leanok
   \uses{thm:vanhandel:one-sided-efron-stein, thm:vanhandel:one-sided-entropy, lem:vanhandel:convex-drops}
 \litsource{van Handel, Problem~2.5(b), (c) and Problem~3.15, for real variables with values in $[a,b]$}
-Let $X_i$ have values in a subset $K_i$ of a normed space, of diameter at most $D_i$. Let $f$ be measurable, and convex on
-$K=\prod_iK_i$.
+Let $X_i$ have values in a subset $K_i$ of a normed space, of diameter at most $D_i$. Let $f$ be measurable, and convex
+in each variable on $K=\prod_iK_i$.
 \begin{enumerate}
 \item If $f$ is differentiable within $K$ at $X$ almost surely, with square integrable partial derivatives, then
 $\mathrm{Var}f(X)\le\sum_iD_i^2\,\mathbf E\|\partial_if(X)\|^2$.
@@ -2414,7 +2417,7 @@ Cauchy--Schwarz inequality.
         ProbabilityTheory.measureReal_le_integral_sub_pi, ProbabilityTheory.integrable_pi_of_sub_le_sum_indicator}
   \leanok
   \uses{thm:vanhandel:asymmetric-marton, lem:vanhandel:weak-duality}
-\litsource{van Handel, Theorem~4.20 and Remark~4.25}
+\litsource{van Handel, Theorem~4.20, with the improvements of Remark~4.21, and Remark~4.25}
 Let $X_1,\dots,X_n$ be independent with values in standard Borel spaces, and let $f$ be measurable with
 $f(x)-f(y)\le\sum_ic_i(x)\mathbf 1_{x_i\ne y_i}$ for almost every $x$ and every $y$.
 \begin{enumerate}

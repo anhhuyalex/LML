@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.MeasureTheory.Integral.Entropy.Pi
@@ -33,6 +33,7 @@ coordinates; the variance is the case of all coordinates.
 ## Main results
 
 * `MeasureTheory.integral_sq_mul_log_le_entropy_sq`: the lower bound for the entropy.
+* `ProbabilityTheory.mul_entropy_sq_pi_le`: the logarithmic Sobolev inequality of a product.
 * `ProbabilityTheory.mul_integral_sq_mul_log_le_sum_integral_sq`: the inequality for the average
   over some of the coordinates.
 * `ProbabilityTheory.mul_variance_mul_log_le_sum_integral_sq`: the inequality for the variance.
@@ -85,8 +86,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : ι → Type*} [∀ i, M
   [∀ i, MeasurableSingletonClass (T i)] [∀ i, Finite (T i)]
   (π : ∀ i, Measure (T i)) [∀ i, IsProbabilityMeasure (π i)]
 
-/-- The logarithmic Sobolev inequality of a product. -/
-private theorem mul_entropy_sq_pi_le {α : ℝ} (hα : 0 ≤ α)
+/-- **The logarithmic Sobolev inequality of a product.** If every factor satisfies
+`α Ent (g²) ≤ Var g`, then `α Ent (g²)` for the product is at most the sum of the squared `L²`
+distances from `g` to its averages over the single coordinates. -/
+theorem mul_entropy_sq_pi_le {α : ℝ} (hα : 0 ≤ α)
     (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
     (g : (∀ i, T i) → ℝ) :
     α * (Measure.pi π).entropy (fun x => g x ^ 2) ≤

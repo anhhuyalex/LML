@@ -48,6 +48,8 @@ explicit constants independent of `p`:
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard`: the
   inequality for families with many symmetries;
   `ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet`: the transitive case.
+* `IsUpperSet.sub_mul_log_le_of_mul_pivotalSet_le_sum`,
+  `IsUpperSet.sub_mul_log_card_le_of_pivotalSet_eq`: sharp thresholds for small or equal influences.
 * `IsUpperSet.sub_mul_log_le_of_setBernoulli_real_mem_Icc`,
   `IsUpperSet.sub_mul_log_card_le_of_setBernoulli_real_mem_Icc`: the sharp threshold theorem.
 
@@ -55,6 +57,8 @@ explicit constants independent of `p`:
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Corollary 8.19,
   Theorem 8.24 and Corollary 8.25, and Problems 8.8, 8.10 and 8.12(e).
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Corollary 9.18.
 * E. Friedgut and G. Kalai, *Every monotone graph property has a sharp threshold*, Proceedings of
   the American Mathematical Society 124 (1996), 2993-3002.
 -/
@@ -222,6 +226,35 @@ theorem setBernoulli_real_mul_one_sub_le_sum_div_log (u : Finset ι) (S : Set (S
     rw [sq, ← mul_assoc, div_mul_cancel_right₀ h0]
   rw [e, Real.log_inv, neg_div, ← sub_eq_add_neg]
 
+/-- **The total influence is large if all influences are small** (Boucheron, Lugosi and Massart,
+Theorem 9.17, for families that need not be increasing). If every influence is at most `δ ≤ 1`, then
+`ℙ(S) (1 - ℙ(S)) c(p) (2 + log (1 / (4 p (1 - p) δ))) ≤ 4 p (1 - p) ∑ Iᵢ`, where `c(p)` is the
+two-point logarithmic Sobolev constant. -/
+theorem setBernoulli_real_mul_one_sub_mul_two_sub_log_le (u : Finset ι) (S : Set (Set ι)) {p : I}
+    (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
+    (hδ : ∀ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤ δ) :
+    setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) *
+        (Real.twoPointConstant p * (2 - Real.log (4 * p * (1 - p) * δ))) ≤
+      4 * (p * (1 - p) * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) := by
+  have hq : (0 : ℝ) < p * (1 - p) := mul_pos hp.1 (sub_pos.2 hp.2)
+  have hq1 : 4 * (p : ℝ) * (1 - p) ≤ 1 := by nlinarith [sq_nonneg (2 * (p : ℝ) - 1)]
+  have hlog : Real.log (4 * p * (1 - p) * δ) ≤ 0 :=
+    Real.log_nonpos (by nlinarith) (by nlinarith)
+  have hc := Real.twoPointConstant_pos hp.1 hp.2
+  have hD : 0 < 1 - Real.log (4 * p * (1 - p) * δ) / 2 := by linarith
+  have h := (setBernoulli_real_mul_one_sub_le_sum_div_log u S hp).trans
+    (mul_le_mul_of_nonneg_left (sum_le_sum fun i hi =>
+      (?_ : _ ≤ p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) /
+        (1 - Real.log (4 * p * (1 - p) * δ) / 2))) (by positivity))
+  · rw [← sum_div, ← mul_sum, div_mul_div_comm, le_div_iff₀ (by positivity)] at h
+    linarith
+  · rcases (measureReal_nonneg : 0 ≤ setBer((u : Set ι), p).real (pivotalSet S i)).eq_or_lt
+      with h0 | h0
+    · simp [← h0]
+    · have h1 := Real.log_le_log (by nlinarith) (mul_le_mul_of_nonneg_left (hδ i hi)
+        (by nlinarith : (0 : ℝ) ≤ 4 * p * (1 - p)))
+      exact div_le_div_of_nonneg_left (by positivity) hD (by linarith)
+
 /-- At `p = 0` and `p = 1` the random subset is constant, so every family has probability `0`
 or `1`. -/
 private theorem setBernoulli_real_mul_one_sub_eq_zero (u : Set ι) (S : Set (Set ι)) {p : I}
@@ -351,15 +384,18 @@ theorem integral_variance_indicator_update [DecidableEq ι] (u : Finset ι) (S :
   rfl
 
 /-- **The logarithmic gain from many equal influences**: if `A` is at least the sum of the
-influences and each influence is at most `A / m`, then `ℙ(S) (1 - ℙ(S)) log m ≤ A`. -/
+influences and `m ≥ 0` times each influence is at most `A`, then `ℙ(S) (1 - ℙ(S)) log m ≤ A`. -/
 theorem setBernoulli_real_mul_one_sub_mul_log_le (u : Finset ι) (S : Set (Set ι)) (p : I)
-    {m A : ℝ} (hm : 1 ≤ m) (hA : ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤ A)
+    {m A : ℝ} (hm : 0 ≤ m) (hA : ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤ A)
     (h : ∀ i ∈ u, m * setBer((u : Set ι), p).real (pivotalSet S i) ≤ A) :
     setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) * Real.log m ≤ A := by
   classical
   obtain ⟨α, hα, hpα, hLS⟩ := exists_mul_entropy_sq_bernoulli_le_variance p
   have hpq : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg p.property.1 (sub_nonneg.2 p.property.2)
   have hA0 : 0 ≤ A := (sum_nonneg fun i _ => measureReal_nonneg).trans hA
+  rcases le_total m 1 with hm1 | hm
+  · exact (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg measureReal_nonneg
+      (sub_nonneg.2 measureReal_le_one)) (Real.log_nonpos hm hm1)).trans hA0
   have h1 := mul_integral_indicator_sub_sq_mul_log_le (fun _ : u => Ber(true, false, p)) hα.le
     (fun _ => hLS) {q | Subtype.val '' {j | q j = true} ∈ S} (s := Finset.univ)
     (a := p * (1 - p) * A) hm ?_ fun i _ => ?_
@@ -388,7 +424,7 @@ theorem exists_setBernoulli_real_mul_log_card_le {u : Finset ι} (hu : u.Nonempt
   obtain ⟨i, hi, hmax⟩ :=
     u.exists_max_image (fun i => setBer((u : Set ι), p).real (pivotalSet S i)) hu
   refine ⟨i, hi, ?_⟩
-  refine setBernoulli_real_mul_one_sub_mul_log_le u S p (Nat.one_le_cast.2 hu.card_pos) ?_
+  refine setBernoulli_real_mul_one_sub_mul_log_le u S p (Nat.cast_nonneg _) ?_
     fun j hj => mul_le_mul_of_nonneg_left (hmax j hj) (Nat.cast_nonneg _)
   exact (sum_le_card_nsmul u _ _ hmax).trans_eq (nsmul_eq_mul _ _)
 
@@ -396,18 +432,14 @@ section Invariant
 
 variable {S : Set (Set ι)} {m : ℕ}
 
-/-- **Families with symmetries** (van Handel, Problem 8.8): if every point can be
-moved to at least `m` points by permutations which preserve `S`, then
-`ℙ(S) (1 - ℙ(S)) log m ≤ ∑ ℙ(i is pivotal)`. -/
-theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard [Fintype ι]
+/-- If every point can be moved to at least `m` points by permutations which preserve `S`, then the
+influence of every point is at most the part `1 / m` of the total influence. -/
+private theorem mul_setBernoulli_real_pivotalSet_le_sum_of_le_ncard [Fintype ι]
     (hS : ∀ i : ι, m ≤ {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S}.ncard)
-    (p : I) :
-    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, p).real S) * Real.log m ≤
+    (p : I) (i : ι) : (m : ℝ) * setBer(Set.univ, p).real (pivotalSet S i) ≤
       ∑ i, setBer(Set.univ, p).real (pivotalSet S i) := by
   classical
   have hJ0 (i : ι) : 0 ≤ setBer(Set.univ, p).real (pivotalSet S i) := measureReal_nonneg
-  rcases m.eq_zero_or_pos with rfl | hm
-  · simpa using sum_nonneg fun i _ => hJ0 i
   have heq (i : ι) (e : Equiv.Perm ι) (heS : ∀ s, e '' s ∈ S ↔ s ∈ S) :
       setBer(Set.univ, p).real (pivotalSet S (e i)) =
         setBer(Set.univ, p).real (pivotalSet S i) := by
@@ -421,10 +453,6 @@ theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard [Fin
     have h0 : e '' s \ {e i} = e '' (s \ {i}) := by
       rw [image_sdiff e.injective, image_singleton]
     simp only [Set.mem_preimage, mem_pivotalSet, h1, h0, heS]
-  have h := setBernoulli_real_mul_one_sub_mul_log_le Finset.univ S p
-    (Nat.one_le_cast.2 hm) le_rfl fun i _ => ?_
-  · simpa only [coe_univ] using h
-  rw [coe_univ]
   set O := {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S} with hO
   calc (m : ℝ) * setBer(Set.univ, p).real (pivotalSet S i) ≤
       #O.toFinset * setBer(Set.univ, p).real (pivotalSet S i) := by
@@ -435,6 +463,18 @@ theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard [Fin
         obtain ⟨e, rfl, heS⟩ := Set.mem_toFinset.1 hj
         exact heq i e heS
     _ ≤ _ := sum_le_univ_sum_of_nonneg hJ0
+
+/-- **Families with symmetries** (van Handel, Problem 8.8): if every point can be
+moved to at least `m` points by permutations which preserve `S`, then
+`ℙ(S) (1 - ℙ(S)) log m ≤ ∑ ℙ(i is pivotal)`. -/
+theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard [Fintype ι]
+    (hS : ∀ i : ι, m ≤ {j | ∃ e : Equiv.Perm ι, e i = j ∧ ∀ s, e '' s ∈ S ↔ s ∈ S}.ncard)
+    (p : I) :
+    setBer(Set.univ, p).real S * (1 - setBer(Set.univ, p).real S) * Real.log m ≤
+      ∑ i, setBer(Set.univ, p).real (pivotalSet S i) := by
+  simpa only [coe_univ] using setBernoulli_real_mul_one_sub_mul_log_le Finset.univ S p
+    (Nat.cast_nonneg m) le_rfl fun i _ => by
+      simpa only [coe_univ] using mul_setBernoulli_real_pivotalSet_le_sum_of_le_ncard hS p i
 
 omit [Countable ι] in
 /-- For a transitive family of permutations, every point can be moved to all points. -/
@@ -454,6 +494,32 @@ theorem setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet [Fintype ι]
   setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard
     (card_le_ncard_of_transitive hS) p
 
+/-- **Sharp thresholds from small influences.** Let `S` be an increasing family. If between `p` and
+`q` every influence is at most the part `1 / m` of the total influence, `ℙ_p(S) ≥ ε` and
+`ℙ_q(S) ≤ 1 - ε`, then `(q - p) log m ≤ 2 log ((1 - ε) / ε)`. -/
+theorem _root_.IsUpperSet.sub_mul_log_le_of_mul_pivotalSet_le_sum (hS : IsUpperSet S)
+    (u : Finset ι) {m : ℝ} (hm : 0 ≤ m) {p q : I} (hpq : p ≤ q)
+    (h : ∀ t ∈ Set.Icc p q, ∀ i ∈ u, m * setBer((u : Set ι), t).real (pivotalSet S i) ≤
+      ∑ j ∈ u, setBer((u : Set ι), t).real (pivotalSet S j))
+    {ε : ℝ} (hε : 0 < ε) (hp : ε ≤ setBer((u : Set ι), p).real S)
+    (hq : setBer((u : Set ι), q).real S ≤ 1 - ε) :
+    ((q : ℝ) - p) * Real.log m ≤ 2 * Real.log ((1 - ε) / ε) :=
+  hS.sub_mul_le_of_le_sum_pivotalSet u hpq (fun t ht _ => by
+    linear_combination setBernoulli_real_mul_one_sub_mul_log_le u S t hm le_rfl (h t ht)) hε hp hq
+
+/-- **Sharp thresholds from equal influences** (Boucheron, Lugosi and Massart, Corollary 9.18, with
+a better constant). Let `S` be an increasing family. If between `p` and `q` all `n` points have the
+same influence, `ℙ_p(S) ≥ ε` and `ℙ_q(S) ≤ 1 - ε`, then `(q - p) log n ≤ 2 log ((1 - ε) / ε)`. -/
+theorem _root_.IsUpperSet.sub_mul_log_card_le_of_pivotalSet_eq (hS : IsUpperSet S)
+    (u : Finset ι) {p q : I} (hpq : p ≤ q)
+    (h : ∀ t ∈ Set.Icc p q, ∀ i ∈ u, ∀ j ∈ u, setBer((u : Set ι), t).real (pivotalSet S i) =
+      setBer((u : Set ι), t).real (pivotalSet S j))
+    {ε : ℝ} (hε : 0 < ε) (hp : ε ≤ setBer((u : Set ι), p).real S)
+    (hq : setBer((u : Set ι), q).real S ≤ 1 - ε) :
+    ((q : ℝ) - p) * Real.log #u ≤ 2 * Real.log ((1 - ε) / ε) :=
+  hS.sub_mul_log_le_of_mul_pivotalSet_le_sum u (Nat.cast_nonneg _) hpq (fun t ht i hi => by
+    rw [← sum_congr rfl fun j hj => h t ht i hi j hj, sum_const, nsmul_eq_mul]) hε hp hq
+
 /-- **Sharp thresholds from symmetries** (van Handel, Problem 8.8): for an increasing family such
 that every point can be moved to at least `m` points by permutations which preserve the family, if
 `ℙ_p(S) ≥ ε` and `ℙ_q(S) ≤ 1 - ε`, then `(q - p) log m ≤ 2 log ((1 - ε) / ε)`. -/
@@ -465,12 +531,10 @@ theorem _root_.IsUpperSet.sub_mul_log_le_of_setBernoulli_real_mem_Icc [Finite ι
     ((q : ℝ) - p) * Real.log m ≤ 2 * Real.log ((1 - ε) / ε) := by
   have := Fintype.ofFinite ι
   rw [← coe_univ] at hp hq
-  have h := hS.sub_mul_le_of_le_sum_pivotalSet Finset.univ hpq (c := Real.log m)
-    (fun t _ _ => ?_) hε hp hq
-  · linarith only [h]
-  · rw [coe_univ]
-    linear_combination
-      setBernoulli_real_mul_one_sub_mul_log_le_sum_pivotalSet_of_le_ncard hinv t
+  exact hS.sub_mul_log_le_of_mul_pivotalSet_le_sum Finset.univ (Nat.cast_nonneg m) hpq
+    (fun t _ i _ => by
+      simpa only [coe_univ] using mul_setBernoulli_real_pivotalSet_le_sum_of_le_ncard hinv t i)
+    hε hp hq
 
 /-- **The Friedgut-Kalai sharp threshold theorem** (van Handel, Corollary 8.25): for an
 increasing family invariant under a transitive family of permutations, if `ℙ_p(S) ≥ ε` and

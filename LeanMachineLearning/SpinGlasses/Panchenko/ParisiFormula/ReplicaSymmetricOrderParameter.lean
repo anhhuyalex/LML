@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # When is a replica-symmetric order parameter a minimizer?
@@ -151,7 +152,8 @@ theorem tendsto_integral_parisiFunctionalOfLaw_mix_sub_div (hzm : MonotoneOn Cz 
     (fun θ => (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) hzm hz0 hCy
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) : IsProbabilityMeasure
       (ENNReal.ofReal (1 - e) • Measure.dirac c + ENNReal.ofReal e • Measure.dirac v) :=
-    isProbabilityMeasure_mixture ⟨he.1.le, he.2.le⟩
+    TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul
+      he.1.le he.2.le _ _
   have h := tendsto_integral_filter_of_dominated_convergence (μ := ν) (l := 𝓝[>] (0 : ℝ))
     (fun _ => (D ^ 2 * |Cz v - Cz c| + |Cy v - Cy c|) / 2)
     (F := fun e θ => (parisiFunctionalOfLaw (f θ) Cz Cy

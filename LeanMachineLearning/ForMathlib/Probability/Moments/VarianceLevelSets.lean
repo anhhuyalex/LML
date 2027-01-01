@@ -16,7 +16,10 @@ and `b`.
 
 ## Main results
 
-* `ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le`.
+* `ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le`: the bound for `X`.
+* `ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min`: for a probability
+  measure, `p q (b - a)²` is also a lower bound for the variance of `X` cut off at `a` and `b`. This
+  variable is bounded, so `X` need not be integrable.
 -/
 
 public section
@@ -72,5 +75,30 @@ theorem measureReal_mul_measureReal_mul_sq_sub_le [IsFiniteMeasure μ] {X : Ω �
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sub_nonneg.2 hab.le) hst 2) (mul_nonneg hp hq)
     _ ≤ (p + q) * (p * s ^ 2 + q * t ^ 2) := by linarith [sq_nonneg (p * s - q * t)]
     _ ≤ _ := mul_le_mul_of_nonneg_left h (add_nonneg hp hq)
+
+/-- **A lower bound for the variance after a cut-off:** the variable `f` cut off at the levels
+`a < b` has at least the variance `μ {f ≤ a} μ {b ≤ f} (b - a)²`. -/
+theorem measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min [IsProbabilityMeasure μ]
+    {f : Ω → ℝ} (hf : AEMeasurable f μ) {a b : ℝ} (hab : a < b) :
+    μ.real {ω | f ω ≤ a} * μ.real {ω | b ≤ f ω} * (b - a) ^ 2 ≤
+      Var[fun ω ↦ max (min (f ω) b) a; μ] := by
+  have hm : AEMeasurable (fun ω ↦ max (min (f ω) b) a) μ :=
+    (hf.min aemeasurable_const).max aemeasurable_const
+  have hL : MemLp (fun ω ↦ max (min (f ω) b) a) 2 μ :=
+    memLp_of_bounded (a := a) (b := b) (ae_of_all _ fun ω ↦
+      ⟨le_max_right _ _, max_le (min_le_right _ _) hab.le⟩) hm.aestronglyMeasurable 2
+  have h1 := measureReal_mul_measureReal_mul_sq_sub_le hL hab
+  have ha : {ω | max (min (f ω) b) a ≤ a} = {ω | f ω ≤ a} := by
+    ext ω
+    simp [hab.not_ge]
+  have hb : {ω | b ≤ max (min (f ω) b) a} = {ω | b ≤ f ω} := by
+    ext ω
+    simp [hab.not_ge]
+  have hsum : μ.real {ω | f ω ≤ a} + μ.real {ω | b ≤ f ω} ≤ 1 := by
+    rw [← measureReal_union₀ (nullMeasurableSet_le aemeasurable_const hf)
+      (disjoint_left.2 fun ω h2 h3 ↦ (hab.trans_le h3).not_ge h2).aedisjoint]
+    exact measureReal_le_one
+  rw [ha, hb] at h1
+  exact h1.trans (mul_le_of_le_one_left (variance_nonneg _ _) hsum)
 
 end ProbabilityTheory

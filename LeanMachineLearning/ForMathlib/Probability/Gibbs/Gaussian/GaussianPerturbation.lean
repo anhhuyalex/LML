@@ -15,6 +15,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # A Gaussian perturbation of the Hamiltonian forces the Ghirlanda–Guerra identities
@@ -120,12 +121,8 @@ theorem intervalIntegral_integral_abs_sub_gaussian_le [Fintype α]
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => abs_nonneg _).trans (hv 0 (by simp))
   set q : ℝ → ℝ := fun x => ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 =>
     Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P) with hqdef
-  have hq : ∀ x, |q x| ≤ 1 := fun x => by
-    have := norm_integral_le_of_norm_le_const (μ := P₀.prod P) (C := 1)
-      (f := fun ω => ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 =>
-        Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)))
-      (ae_of_all _ fun ω => abs_integral_pi_count_tilted_le _ fun τ => hCle _ _)
-    simpa using this
+  have hq : ∀ x, |q x| ≤ 1 := fun x => abs_integral_integral_pi_tilted_le
+    (fun _ => isProbabilityMeasure_tilted .of_finite) fun _ _ => hCle _ _
   -- the general theorem for the observable `s g`
   obtain ⟨hKi, hK⟩ := intervalIntegral_integral_abs_sub_count_tilted_le (P := P₀.prod P)
     (X := fun ω => X ω.1) (b := fun ω a => s * g a ω.2) (fun a => (hX a).comp_fst)
