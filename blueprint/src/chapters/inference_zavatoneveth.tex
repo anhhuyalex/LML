@@ -2184,6 +2184,25 @@ Lemma~\ref{lem:zv:linearImageQuadForm} gives the moment conditions of the determ
 with variance constant $2ks^2=o(d^2)$. Mean square convergence implies convergence in probability.
 \end{proof}
 
+\begin{lemma}[Stability of the ridge equation]
+\label{lem:zv:ridgeEquationStability}
+\lean{MeasureTheory.exists_sum_div_add_eq_of_abs_sub_le,
+  MeasureTheory.abs_sum_sq_div_add_sub_le}
+\leanok
+\litsource{Elementary; in no source.}
+Let $x_i\in[x_0,x_1]$, $i\le r$, with $x_0>0$, and suppose
+$|\sum_ix_i/(x_i+1)-p|\le r\delta$ with $\delta(x_1+2)^2/x_0\le1/2$. Then
+$\sum_ix_i/(x_i+\kappa)=p$ for some $\kappa$ with $|\kappa-1|\le\delta(x_1+2)^2/x_0$. Moreover, for
+every $\kappa>0$,
+$\bigl|\sum_i\bigl(\tfrac{x_i}{x_i+\kappa}\bigr)^2-\sum_i\bigl(\tfrac{x_i}{x_i+1}\bigr)^2\bigr|
+\le2r|\kappa-1|$.
+\end{lemma}
+\begin{proof}
+\leanok
+The map $\kappa\mapsto\sum_ix_i/(x_i+\kappa)$ decreases with slope of order $r$ near $1$; apply the
+intermediate value theorem. The second bound is termwise.
+\end{proof}
+
 \begin{theorem}[Posterior of a Gaussian linear model]
 \label{thm:zv:gaussianPosterior}
 \lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
