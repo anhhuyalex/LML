@@ -394,7 +394,8 @@ private theorem sampleCovariance_mul_resolvent (z : ι → d → ℝ) {l : ℝ} 
   rw [add_mul, Matrix.smul_mul l, Matrix.one_mul] at hu
   exact eq_sub_of_add_eq hu
 
-private theorem sampleCovariance_mul_resolvent_sq (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
+/-- `S_hat G² = G - λ G²` for the sample covariance `S_hat` and its resolvent `G`. -/
+theorem sampleCovariance_mul_resolvent_sq (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
     𝐒[z] * 𝐆[z, l] ^ 2 = 𝐆[z, l] - l • 𝐆[z, l] ^ 2 := by
   rw [sq, ← Matrix.mul_assoc, sampleCovariance_mul_resolvent z hl, Matrix.sub_mul,
     Matrix.one_mul, Matrix.smul_mul]
@@ -408,7 +409,7 @@ private theorem sampleCovariance_sq_mul_resolvent_sq (z : ι → d → ℝ) {l :
 
 /-- A continuous function of the resolvent is integrable, since the resolvent stays in a ball of a
 finite-dimensional space. -/
-private theorem integrable_comp_resolvent {ρ : ι → Measure (d → ℝ)}
+theorem integrable_comp_resolvent {ρ : ι → Measure (d → ℝ)}
     [∀ i, IsProbabilityMeasure (ρ i)] {l : ℝ} (hl : 0 < l) {Φ : Matrix d d ℝ → ℝ}
     (hΦ : Continuous Φ) : Integrable (fun z => Φ 𝐆[z, l]) (Measure.pi ρ) := by
   have hres : Continuous fun z : ι → d → ℝ => 𝐆[z, l] :=

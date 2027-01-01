@@ -1453,3 +1453,8 @@ Progress and two simplifications found for the route to (12.27):
   `tr T²` and the bias are Lipschitz in `λ` with constants of order `r`.
 Next: the three statistics at `λ = 1`, then the trap, then
 `tendsto_measure_lowRankRisk_sub_resolvent`.
+
+Done (2027-01-01): the three statistics at a fixed ridge, for Gaussian samples `M g` with general
+`M`, in `DoubleDescent/GaussianSamplesStatistics.lean`. `integrable_comp_resolvent` and
+`sampleCovariance_mul_resolvent_sq` are now public, to be reused there. Next: the trap in the ridge
+`λ`, then `tendsto_measure_lowRankRisk_sub_resolvent`.

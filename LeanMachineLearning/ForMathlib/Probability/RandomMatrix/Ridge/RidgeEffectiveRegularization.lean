@@ -660,6 +660,70 @@ theorem existsUnique_sum_div_add_eq {ι : Type*} [Fintype ι] {ξ : ι → ℝ} 
   refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1 h
   rw [integral_div_add_count (fun i => (hξ i).le) hsum hν, tsum_fintype, zero_div, add_zero]
 
+/-- **Stability of the ridge equation near penalty `1`.** For eigenvalues in `[x₀, x₁]`, if
+`∑ i, x i / (x i + 1)` is within `δ` per eigenvalue of `p`, then `∑ i, x i / (x i + κ) = p` has a
+solution with `|κ - 1| ≤ δ (x₁ + 2)² / x₀`, provided this bound is at most `1 / 2`. -/
+theorem exists_sum_div_add_eq_of_abs_sub_le {ι : Type*} [Fintype ι] [Nonempty ι] {x : ι → ℝ}
+    {x0 x1 p δ : ℝ} (hx0 : 0 < x0) (hx : ∀ i, x i ∈ Set.Icc x0 x1)
+    (h : |∑ i, x i / (x i + 1) - p| ≤ Fintype.card ι * δ) (hδ : δ * (x1 + 2) ^ 2 / x0 ≤ 1 / 2) :
+    ∃ κ : ℝ, |κ - 1| ≤ δ * (x1 + 2) ^ 2 / x0 ∧ ∑ i, x i / (x i + κ) = p := by
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have hx1 : 0 < x1 := hx0.trans_le ((hx i₀).1.trans (hx i₀).2)
+  have hδ0 : 0 ≤ δ :=
+    nonneg_of_mul_nonneg_right ((abs_nonneg _).trans h) (Nat.cast_pos.2 Fintype.card_pos)
+  set η := δ * (x1 + 2) ^ 2 / x0 with hη
+  have hη0 : 0 ≤ η := by positivity
+  have hxpos (i : ι) : 0 < x i := hx0.trans_le (hx i).1
+  have hgap {a b : ℝ} (ha : 1 / 2 ≤ a) (hab : b = a + η) (hb : b ≤ 3 / 2) :
+      ∑ i, x i / (x i + b) + Fintype.card ι * δ ≤ ∑ i, x i / (x i + a) := by
+    rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have ha' : 0 < x i + a := by linarith [hxpos i]
+    have hb' : 0 < x i + b := by linarith [hxpos i]
+    rw [← le_sub_iff_add_le', div_sub_div _ _ ha'.ne' hb'.ne', le_div_iff₀ (mul_pos ha' hb')]
+    have hprod : (x i + a) * (x i + b) ≤ (x1 + 2) ^ 2 := by
+      rw [sq]
+      exact mul_le_mul (by linarith [(hx i).2]) (by linarith [(hx i).2]) hb'.le (by linarith)
+    have hx0η : δ * (x1 + 2) ^ 2 = x0 * η := by rw [hη, mul_div_cancel₀ _ hx0.ne']
+    refine (mul_le_mul_of_nonneg_left hprod hδ0).trans (hx0η.trans_le ?_)
+    rw [hab]
+    exact (mul_le_mul_of_nonneg_right (hx i).1 hη0).trans_eq (by ring)
+  have hcont : ContinuousOn (fun κ => ∑ i, x i / (x i + κ)) (Set.Icc (1 - η) (1 + η)) :=
+    continuousOn_finsetSum _ fun i _ => continuousOn_const.div (by fun_prop)
+      fun κ hκ => by linarith [hκ.1, hxpos i]
+  have hlo := hgap (a := 1 - η) (b := 1) (by linarith) (by ring) (by norm_num)
+  have hhi := hgap (a := 1) (b := 1 + η) (by norm_num) rfl (by linarith)
+  rw [abs_le] at h
+  obtain ⟨κ, hκ, hκp⟩ := intermediate_value_Icc' (by linarith : 1 - η ≤ 1 + η) hcont
+    (show p ∈ Set.Icc _ _ from ⟨by linarith [h.1], by linarith [h.2]⟩)
+  exact ⟨κ, abs_sub_le_iff.2 ⟨by linarith [hκ.2], by linarith [hκ.1]⟩, hκp⟩
+
+/-- The sum `∑ i, (x i / (x i + κ))²` is Lipschitz in the penalty at `κ = 1`. -/
+theorem abs_sum_sq_div_add_sub_le {ι : Type*} [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i) {κ : ℝ}
+    (hκ : 0 < κ) :
+    |∑ i, (x i / (x i + κ)) ^ 2 - ∑ i, (x i / (x i + 1)) ^ 2| ≤
+      Fintype.card ι * (2 * |κ - 1|) := by
+  rw [← Finset.sum_sub_distrib, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  have h0 := hx i
+  have hk : 0 < x i + κ := by linarith
+  have h1 : 0 < x i + 1 := by linarith
+  set a := x i / (x i + κ) with ha
+  set b := x i / (x i + 1) with hb
+  have ha01 : a ∈ Set.Icc 0 1 := ⟨by positivity, (div_le_one hk).2 (by linarith)⟩
+  have hb01 : b ∈ Set.Icc 0 1 := ⟨by positivity, (div_le_one h1).2 (by linarith)⟩
+  have hab : a - b = a * (1 - κ) / (x i + 1) := by
+    rw [ha, hb]
+    field_simp
+    ring
+  have hle : |a - b| ≤ |κ - 1| := by
+    rw [hab, abs_div, abs_mul, abs_of_nonneg ha01.1, abs_of_pos h1, abs_sub_comm,
+      div_le_iff₀ h1]
+    refine (mul_le_of_le_one_left (abs_nonneg _) ha01.2).trans ?_
+    exact le_mul_of_one_le_right (abs_nonneg _) (by linarith)
+  rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg ha01.1 hb01.1)]
+  exact mul_le_mul (by linarith [ha01.2, hb01.2]) hle (abs_nonneg _) zero_le_two
+
 /-- Zero eigenvalues do not change the effective regularization: a spectrum `ξ` on `ι` and its
 extension by zero along an injective map `e` have the same one. So a finite spectrum may be extended
 by zeros to a sequence. -/
