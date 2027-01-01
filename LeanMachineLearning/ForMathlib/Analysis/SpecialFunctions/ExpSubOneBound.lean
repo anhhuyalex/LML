@@ -80,4 +80,21 @@ theorem sum_sum_exp_sub_one_mul_le {J L I : Type*} [Fintype J] [Fintype L] [Deci
         rw [sum_fiberwise]
         simp [ite_mul, sum_ite_mem, mul_sum]
 
+/-- **The second-order remainder of the exponential function is at least quadratic in the scale:**
+for `|l| ≤ 1`, `exp (l x) ≤ 1 + l x + l² (exp |x| - 1 - |x|)`. -/
+theorem exp_mul_le_one_add_add_sq_mul_exp_abs {l : ℝ} (hl : |l| ≤ 1) (x : ℝ) :
+    exp (l * x) ≤ 1 + l * x + l ^ 2 * (exp |x| - 1 - |x|) := by
+  have h (y : ℝ) : HasSum (fun k : ℕ ↦ y ^ (k + 2) / (k + 2).factorial) (exp y - 1 - y) := by
+    have := (hasSum_nat_add_iff' 2).2 (NormedSpace.expSeries_div_hasSum_exp y)
+    rw [← Real.exp_eq_exp_ℝ] at this
+    simpa [Finset.sum_range_succ, sub_sub] using this
+  have h1 := hasSum_le (fun k ↦ ?_) (h (l * x)) ((h |x|).mul_left (l ^ 2))
+  · linarith
+  rw [← mul_div_assoc]
+  gcongr
+  refine (le_abs_self _).trans ?_
+  rw [abs_pow, abs_mul, mul_pow, ← sq_abs l]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  exact pow_le_pow_of_le_one (abs_nonneg l) hl (Nat.le_add_left 2 k)
+
 end Real

@@ -4819,6 +4819,33 @@ Let $f$ and $g$ satisfy $(f(x)-f(y))(g(x)-g(y))\le0$ for all $x,y$, for example 
 Chebyshev's association inequality with the weight $h$ gives $\mathbb E[h]\,\mathbb E[hfg]\le\mathbb E[hf]\,\mathbb E[hg]\le\mathbb E[h]\,\mathbb E[hg]$.
 \end{proof}
 
+\begin{theorem}[Sums of variables with tails between exponential and Gaussian]\label{thm:boucheron:power-exponential-tail}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_of_tail_le,
+        ProbabilityTheory.mgf_le_exp_max_of_tail_le,
+        ProbabilityTheory.measureReal_ge_le_exp_neg_min,
+        ProbabilityTheory.hasSubexponentialMGF_of_integral_exp_mul_abs_le,
+        ProbabilityTheory.hasSubexponentialMGF_of_measureReal_abs_ge_le,
+        ProbabilityTheory.HasSubexponentialMGF.fun_sum_mul_of_iIndepFun,
+        ProbabilityTheory.HasSubexponentialMGF.measure_ge_le,
+        ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le,
+        Real.exp_mul_le_one_add_add_sq_mul_exp_abs}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.27, corrected: the condition $\mathbb EX_i=0$ is missing there. The book has $\kappa=1$, variables with the same law, and an unspecified constant}
+Let $X_1,\dots,X_n$ be independent with $\mathbb EX_i=0$ and $\mathbb P(|X_i|\ge u)\le\kappa e^{-u^p}$ for all $u>0$. Let $s\in\mathbb R^n$, $Z=\sum_is_iX_i$ and $t\ge0$.
+\begin{enumerate}
+\item Let $1<p\le2$ and $\frac1p+\frac1q=1$. Then
+\[
+\mathbb P(Z\ge t)\le\exp\Bigl(-\frac1L\min\Bigl(\frac{t^2}{\|s\|_2^2},\frac{t^p}{\|s\|_q^p}\Bigr)\Bigr),\qquad L=8(1+\kappa)e^{2^{q-2}}.
+\]
+\item For $p=1$ each $X_i$ is sub-exponential with the parameters $8(1+\kappa)$ and $2$, and Bernstein's inequality gives a bound of the same form with $\|s\|_\infty$ in place of $\|s\|_q$.
+\item For $p\ge2$ the tail is at most $\kappa e\,e^{-u^2}$. So the $X_i$ are sub-Gaussian, and $Z$ has the tail $\exp(-ct^2/\|s\|_2^2)$. This is stronger than the bound of the exercise.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By the layer cake formula, $\mathbb Ee^{|X_i|^p/2}\le1+\kappa$. Young's inequality gives $\lambda|x|\le\frac12|x|^p+2^{q-2}\lambda^q$ for $\lambda\ge0$, so $\mathbb Ee^{\lambda|X_i|}\le(1+\kappa)e^{2^{q-2}\lambda^q}$. For $|\lambda|\le1$ a comparison of power series gives $e^{\lambda x}\le1+\lambda x+\lambda^2e^{|x|}$, and the linear term has mean zero. Together, $\log\mathbb Ee^{\lambda X_i}\le C\max(\lambda^2,|\lambda|^q)$ with $C=(1+\kappa)e^{2^{q-2}}$. Hence $\log\mathbb Ee^{\lambda Z}\le A\lambda^2+B\lambda^q$ with $A=C\|s\|_2^2$ and $B=C\|s\|_q^q$. Choose $\lambda=\min\bigl(\frac t{4A},(\frac t{4B})^{p-1}\bigr)$. Each of the two terms is then at most $\frac{\lambda t}4$, and the exponent in Chernoff's bound is at most $-\frac{\lambda t}2$.
+\end{proof}
+
 \begin{theorem}[The Gumbel distribution is sub-gamma]\label{thm:boucheron:gumbel}
   \lean{TauCeti.Probability.hasSubgammaMGF_sub_gumbelMeasure,
         ProbabilityTheory.HasLaw.integral_gumbelMeasure,
@@ -4851,7 +4878,7 @@ For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. 
 \item The Paley--Zygmund inequality (Exercise~2.4), the lower tail for nonnegative variables (2.9), the bounds for the binomial distribution (2.11) are in Tau~Ceti, and the bound $\sum_{j\le D}\binom nj\le(en/D)^D$ (2.14) is in Mathlib. Exercise~2.16, $\operatorname{Var}X\le v$ for a sub-Gaussian variable, is proved in this library.
 \item Exercise~2.8: the first inequality is a part of Theorem~\ref{thm:boucheron:gumbel}. The second one, $(1+u)\log(1+u)-u\ge\frac{u^2}{2(1+u/3)}$, is in Tau~Ceti for $u\ge-1$. The third one, $1+u-\sqrt{1+2u}\ge\frac{u^2}{2(1+u)}$, is proved here for $u\ge-\frac12$: with $r=\sqrt{1+2u}$ it says that $(1+u-r)^2\ge0$.
 \item Exercise~2.10: for Bernoulli variables with $\mathbb ES=np$ the book states $\mathbb P(S\ge np+n\varepsilon)\le e^{-np\varepsilon^2/3}$ and $\mathbb P(S\le np-n\varepsilon)\le e^{-np\varepsilon^2/2}$. These bounds are true, but weaker than Hoeffding's bound $e^{-2n\varepsilon^2}$. The result of Angluin and Valiant has the deviation $np\,\varepsilon$ in place of $n\varepsilon$, for $\varepsilon\le1$. This form is in Tau~Ceti.
-\item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is not formalized.
+\item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is Theorem~\ref{thm:boucheron:power-exponential-tail}.
 \end{enumerate}
 \end{remark}
 

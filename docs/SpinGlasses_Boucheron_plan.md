@@ -44,7 +44,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.24 | done: `Moments/StopLossTail.lean` |
 | Exercise 2.25 | done: `Distributions/Gaussian/StandardVector/QuadraticFormLpNorm.lean`, constants `1/16` and `4`. The upper bound holds for every matrix; the lower bound for symmetric matrices and every centring constant. Symmetry is needed there: the form of an antisymmetric matrix is zero. The decoupling step is stated for operators on any Euclidean space |
 | Exercise 2.26 | done, corrected (`E h g ≥ 0` is needed): `ChebyshevAssociation.lean`. Kept: the variation hypothesis for all pairs, as in the association inequality |
-| Exercise 2.27 | false without `E X_i = 0`. Open: the corrected form (`ψ(λ) ≤ C (λ² + |λ|^q)` for `p < 2`, then Chernoff) |
+| Exercise 2.27 | done, corrected (`E X_i = 0` is needed): `Moments/PowerExponentialTail.lean`, different laws, tails `κ exp (-u^p)`, constant `8 (1 + κ) exp (2^(q-2))`. The case `p = 1` is a new criterion in `Moments/SubExponentialCriterion.lean`; `p ≥ 2` was there (`SubGaussian/GaussianTail.lean`). Kept: `p ≤ 2` in the sum, because the bound for `p > 2` is weaker than the Gaussian one |
 | Exercise 2.28 | done for any location and scale: `Distributions/GumbelSubGamma.lean`; mean and variance in Tau Ceti |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |

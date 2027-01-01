@@ -2332,6 +2332,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareExponen
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonFarTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PowerExponentialTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
