@@ -2128,14 +2128,18 @@ over the set.
 \end{proof}
 
 \begin{remark}[What is left of (12.23) and (12.25)]
-For the first case of (12.23) it remains to evaluate the limits of $\kappa$, $S/p$ and
-$|\kappa(K+\kappa)^{-1}\theta|^2$ for the product of Gaussian layers, which involve products of
-Wishart matrices (Theorem~\ref{thm:zv:wishartProduct}). The thesis states no hypothesis separating
-the narrowest width from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level
-attains the minimum, because the lower bound on the spectrum fails to follow from this argument when
-two layers are asymptotically equally narrow. The second case of (12.23) with a general spectrum is
-Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
-Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
+For identity covariances all three cases are proved (Theorem~\ref{thm:zv:deepUnstructured} for the
+cases $\alpha_{\min}<1$, and (12.25) at every depth for the first). For structured covariances the
+third case is Theorem~\ref{thm:zv:structuredOLS},
+and the second is Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
+Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target; so these two cases of Corollary 12.3.3
+(unstructured weights, structured data) hold as well. What remains is the first case with a
+structured covariance, including (12.26): one needs the limits of $\kappa$, $S/p$ and
+$|\kappa(K+\kappa)^{-1}\theta|^2$ when the layers have a population covariance, so that the law of
+$K$ is no longer rotation invariant. The thesis states no hypothesis separating the narrowest width
+from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level attains the minimum,
+because the lower bound on the spectrum fails to follow from this argument when two layers are
+asymptotically equally narrow.
 \end{remark}
 
 \begin{theorem}[Posterior of a Gaussian linear model]
