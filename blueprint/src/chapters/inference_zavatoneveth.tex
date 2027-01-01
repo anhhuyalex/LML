@@ -2142,6 +2142,23 @@ because the lower bound on the spectrum fails to follow from this argument when 
 asymptotically equally narrow.
 \end{remark}
 
+\begin{lemma}[Quadratic forms of a linear image of a Gaussian vector]
+\label{lem:zv:linearImageQuadForm}
+\lean{ProbabilityTheory.memLp_dotProduct_self_map_mulVec,
+  ProbabilityTheory.integral_quadForm_map_mulVec,
+  ProbabilityTheory.integral_sq_quadForm_sub_trace_map_mulVec_le}
+\leanok
+\litsource{Standard Gaussian moment identities.}
+Let $g\sim\mathcal N(0,I_k)$ and $w=Mg$, $S=MM^\top$. Then $\mathbb E\|w\|^4<\infty$,
+$\mathbb E\,w^\top Cw=\operatorname{tr}(CS)$ and
+$\mathbb E\bigl(w^\top Cw-\operatorname{tr}(CS)\bigr)^2\le 2k\,\|M\|^4\|C\|^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $w^\top Cw=g^\top Bg$ with $B=M^\top CM$. The mean is $\operatorname{tr}B$ and the variance is
+$\|B+B^\top\|_F^2/2$, and $\|\cdot\|_F^2\le k\|\cdot\|^2$.
+\end{proof}
+
 \begin{theorem}[Posterior of a Gaussian linear model]
 \label{thm:zv:gaussianPosterior}
 \lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
