@@ -251,3 +251,8 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
 - `ProbabilityTheory.measureReal_le_abs_quadForm_sub_trace`
   (`ForMathlib/Probability/RandomMatrix/OrthogonalInvariance.lean`): Chebyshev bound for `wᵀ B w / d`
   around `tr B / d` at a standard Gaussian vector, with constant `2 ‖B‖² / (d δ²)`.
+## Level-raised E2 combinations (2027-01-01)
+
+`EisensteinSeries.exists_modularForm_sum_divisors_correctedE2`: every `sum_{t | N} w t (E2 - t E2(t .))` is a weight two
+form on `Gamma0 N`, with its Fourier expansion. It belongs next to `correctedE2`, and `oddSigmaForm` is the case
+`N = 4`.

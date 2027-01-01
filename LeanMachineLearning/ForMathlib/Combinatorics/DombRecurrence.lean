@@ -117,4 +117,52 @@ theorem sum_choose_sq_mul_centralBinom_recurrence (n : ℕ) :
     linear_combination htel
   exact_mod_cast h
 
+/-- **The Picard–Fuchs recurrence of the cubic lattice**: the recurrence of
+`W n = (2n choose n) b n`, the number of closed walks of length `2n`. -/
+theorem centralBinom_mul_sum_choose_sq_recurrence {W : ℕ → ℕ}
+    (hW : ∀ n, W n = n.centralBinom * ∑ k ∈ range (n + 1), n.choose k ^ 2 * k.centralBinom)
+    (n : ℕ) :
+    (n + 2) ^ 3 * W (n + 2) + 36 * (n + 1) * (2 * n + 1) * (2 * n + 3) * W n =
+      2 * (2 * n + 3) * (10 * n ^ 2 + 30 * n + 23) * W (n + 1) := by
+  have h1 := Nat.succ_mul_centralBinom_succ n
+  have h2 : (n + 2) * (n + 2).centralBinom = 2 * (2 * n + 3) * (n + 1).centralBinom :=
+    Nat.succ_mul_centralBinom_succ (n + 1)
+  have hb := sum_choose_sq_mul_centralBinom_recurrence n
+  simp only [hW, show n + 2 + 1 = n + 3 from rfl, show n + 1 + 1 = n + 2 from rfl]
+  set A := ∑ k ∈ range (n + 3), (n + 2).choose k ^ 2 * k.centralBinom
+  set B := ∑ k ∈ range (n + 2), (n + 1).choose k ^ 2 * k.centralBinom
+  set C := ∑ k ∈ range (n + 1), n.choose k ^ 2 * k.centralBinom
+  calc (n + 2) ^ 3 * ((n + 2).centralBinom * A) +
+        36 * (n + 1) * (2 * n + 1) * (2 * n + 3) * (n.centralBinom * C)
+      = (n + 2) ^ 2 * ((n + 2) * (n + 2).centralBinom) * A +
+          18 * (n + 1) * (2 * n + 3) * (2 * (2 * n + 1) * n.centralBinom) * C := by ring
+    _ = 2 * (2 * n + 3) * (n + 1).centralBinom * ((n + 2) ^ 2 * A + 9 * (n + 1) ^ 2 * C) := by
+        rw [h2, ← h1]
+        ring
+    _ = 2 * (2 * n + 3) * (10 * n ^ 2 + 30 * n + 23) * ((n + 1).centralBinom * B) := by
+        rw [hb]
+        ring
+
+/-- A sequence with the first two values and the recurrence of the cubic lattice walk numbers
+consists of the walk numbers. -/
+theorem eq_of_cubicWalk_recurrence {R : Type*} [Field R] [CharZero R] {c : ℕ → R} (h0 : c 0 = 1)
+    (h1 : c 1 = 6)
+    (h : ∀ n : ℕ, (n + 2 : R) ^ 3 * c (n + 2) + 36 * (n + 1) * (2 * n + 1) * (2 * n + 3) * c n =
+      2 * (2 * n + 3) * (10 * n ^ 2 + 30 * n + 23) * c (n + 1)) (n : ℕ) :
+    c n = (n.centralBinom * ∑ k ∈ range (n + 1), n.choose k ^ 2 * k.centralBinom : ℕ) := by
+  set W : ℕ → ℕ := fun n ↦
+    n.centralBinom * ∑ k ∈ range (n + 1), n.choose k ^ 2 * k.centralBinom with hW
+  change c n = (W n : R)
+  induction n using Nat.twoStepInduction with
+  | zero => simp [hW, h0]
+  | one => simp [hW, h1, sum_range_succ, Nat.centralBinom_eq_two_mul_choose]
+  | more n ih0 ih1 =>
+    have hrec := congrArg (fun x : ℕ ↦ (x : R))
+      (centralBinom_mul_sum_choose_sq_recurrence (W := W) (fun _ ↦ rfl) n)
+    push_cast at hrec
+    have h' := h n
+    rw [ih0, ih1, ← hrec] at h'
+    have hne : (n + 2 : R) ^ 3 ≠ 0 := pow_ne_zero _ (mod_cast (n + 1).succ_ne_zero)
+    exact mul_left_cancel₀ hne (add_right_cancel h')
+
 end Nat

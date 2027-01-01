@@ -1388,10 +1388,16 @@ That claim was wrong for the modular tools: Tau Ceti has the Sturm bound for fin
 - [x] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`
   (`Combinatorics/ClosedWalkCount.lean`), from `Nat.card_words_sum_eq_sumElim`: words with a given sum on
   `α ⊕ β` in `G × H` are a binomial convolution.
+- [x] The right side of the identity is a modular form of weight 2 on Gamma0(12)
+  (`EisensteinSeries.exists_modularForm_gamma0_twelve`).
 - [ ] Duplicate: the walk count macro `𝔚` is declared in both `IsingEvenSubgraphCluster.lean` and
   `IsingEvenSubgraphLimit.lean`; share one notation.
 - [ ] Generalize `sum_range_two_mul_add_one` (a sum with vanishing odd terms) to a `Finset.sum_image` form in
   ForMathlib if a second caller appears.
+- [x] Recurrence of the walk numbers and its uniqueness (`Nat.eq_of_cubicWalk_recurrence`).
+- [x] Identified numerically (to order 60, not a proof): with `t = v / (1 + v ^ 2)`,
+  `∑ W_n t^{2n} = -(E₂(2τ) - 2 E₂(4τ) + 3 E₂(6τ) - 6 E₂(12τ)) / 4`. So the weight 2 side needs only `E₂`,
+  not further eta quotients.
 - [ ] Bertin's eta quotients as modular forms of level 12 (eta quotient criterion).
 - [ ] The Picard-Fuchs equation as a modular identity, by the Sturm bound.
 - [ ] Integrate, reduce modulo two; then the cyclic Igusa tower and pole orders (not in any library).
