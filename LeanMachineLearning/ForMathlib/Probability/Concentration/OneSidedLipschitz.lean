@@ -13,6 +13,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Concentration.EntropyMethod.Transportation
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CumulantLegendreTransform
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
 import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 
@@ -38,10 +39,14 @@ weights need not be measurable or nonnegative, and `f` need not be assumed integ
 * `ProbabilityTheory.hasSubgaussianMGF_sub_integral_pi`: Talagrand's inequality.
 * `ProbabilityTheory.measureReal_integral_add_le_pi` and
   `ProbabilityTheory.measureReal_le_integral_sub_pi`: the two tail bounds.
+* `ProbabilityTheory.measureReal_le_integral_sub_pi_of_sub_le`: a lower tail for two functions,
+  which allows an additive error in the Lipschitz condition.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Theorem 4.20 and Remark 4.25.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 8.6 and Example 8.9.
 * K. Marton, *A measure concentration inequality for contracting Markov chains*, Geom. Funct.
   Anal. 6 (1996).
 -/
@@ -100,18 +105,19 @@ section Pi
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {f : (∀ i, α i) → ℝ} {c : ι → (∀ i, α i) → ℝ}
 
-/-- The one-sided Lipschitz property controls the difference to the mean under any law. -/
+/-- The one-sided Lipschitz property controls the difference to the mean of a second function under
+any law. -/
 private lemma sq_ofReal_sub_integral_le [∀ i, MeasurableSingletonClass (α i)] {x : ∀ i, α i}
-    (hx : ∀ y, f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i) {v : ℝ}
+    {a : ℝ} (hx : ∀ y, a - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i) {v : ℝ}
     (hv : ∑ i, c i x ^ 2 ≤ v) (ρ : Measure (∀ i, α i)) [IsProbabilityMeasure ρ]
     (hρ : Integrable f ρ) :
-    ENNReal.ofReal (f x - ∫ y, f y ∂ρ) ^ 2 ≤ ENNReal.ofReal v * ∑ i, ρ {y | y i ≠ x i} ^ 2 := by
+    ENNReal.ofReal (a - ∫ y, f y ∂ρ) ^ 2 ≤ ENNReal.ofReal v * ∑ i, ρ {y | y i ≠ x i} ^ 2 := by
   have hs (i : ι) : MeasurableSet {y : ∀ i, α i | y i ≠ x i} :=
     measurable_pi_apply i (measurableSet_singleton (x i)).compl
-  have hmean : f x - ∫ y, f y ∂ρ ≤ ∑ i, c i x * ρ.real {y | y i ≠ x i} := by
+  have hmean : a - ∫ y, f y ∂ρ ≤ ∑ i, c i x * ρ.real {y | y i ≠ x i} := by
     have hint (i : ι) : Integrable ({y : ∀ i, α i | y i ≠ x i}.indicator fun _ => c i x) ρ :=
       (integrable_const _).indicator (hs i)
-    calc f x - ∫ y, f y ∂ρ = ∫ y, (f x - f y) ∂ρ := by
+    calc a - ∫ y, f y ∂ρ = ∫ y, (a - f y) ∂ρ := by
           rw [integral_sub (integrable_const _) hρ, integral_const, probReal_univ, one_smul]
       _ ≤ ∫ y, ∑ i, {y : ∀ i, α i | y i ≠ x i}.indicator (fun _ => c i x) y ∂ρ := by
           refine integral_mono ((integrable_const _).sub hρ)
@@ -127,7 +133,7 @@ private lemma sq_ofReal_sub_integral_le [∀ i, MeasurableSingletonClass (α i)]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [ENNReal.ofReal_pow measureReal_nonneg, ofReal_measureReal]
   have hv0 : 0 ≤ v := (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hv
-  rcases le_total (f x - ∫ y, f y ∂ρ) 0 with h0 | h0
+  rcases le_total (a - ∫ y, f y ∂ρ) 0 with h0 | h0
   · simp [ENNReal.ofReal_of_nonpos h0]
   rw [hsum, ← ENNReal.ofReal_pow h0, ← ENNReal.ofReal_mul hv0]
   refine ENNReal.ofReal_le_ofReal ((pow_le_pow_left₀ h0 hmean 2).trans ?_)
@@ -252,6 +258,53 @@ theorem measureReal_le_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasu
     (hc.mono fun x hx => (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hx)
   have h := (hasSubgammaMGF_integral_sub_pi hf hV hfc hc).measureReal_ge_le ht
   simpa [Real.coe_toNNReal _ hV0, le_sub_comm, neg_div] using h
+
+/-- **Lower tail for two functions**: if `f x - g y ≤ ∑ i, c i x * 1_{x i ≠ y i}` and the mean of
+`V ≥ ∑ i, c i x ^ 2` is `v`, then `g` is below the mean of `f` by `t` with probability at most
+`exp (-t ^ 2 / (2 v))`. With `f = g - b` this is a lower tail for a function that is one-sided
+Lipschitz up to the additive error `b`. -/
+theorem measureReal_le_integral_sub_pi_of_sub_le {g V : (∀ i, α i) → ℝ}
+    (hf : Integrable f (Measure.pi P)) (hg : Integrable g (Measure.pi P))
+    (hV : Integrable V (Measure.pi P))
+    (hfg : ∀ᵐ x ∂Measure.pi P, ∀ y,
+      f x - g y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+    (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ V x) {t : ℝ} (ht : 0 ≤ t) :
+    (Measure.pi P).real {x | g x ≤ ∫ y, f y ∂Measure.pi P - t} ≤
+      Real.exp (-t ^ 2 / (2 * ∫ x, V x ∂Measure.pi P)) := by
+  set A : Set (∀ i, α i) := {x | g x ≤ ∫ y, f y ∂Measure.pi P - t}
+  have hA : NullMeasurableSet A (Measure.pi P) :=
+    nullMeasurableSet_le hg.aemeasurable aemeasurable_const
+  rcases eq_or_ne (Measure.pi P A) 0 with h0 | h0
+  · simp [measureReal_def, h0, Real.exp_nonneg]
+  have := cond_isProbabilityMeasure h0
+  have hV0 : 0 ≤ᵐ[Measure.pi P] V :=
+    hc.mono fun x hx => (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hx
+  have hgν : Integrable g (Measure.pi P)[|A] := hg.restrict.smul_measure (by simpa using h0)
+  have hmean : ∫ y, g y ∂(Measure.pi P)[|A] ≤ ∫ y, f y ∂Measure.pi P - t := by
+    simpa using integral_mono_ae hgν (integrable_const _) (ae_cond_mem₀ hA)
+  -- Conditioning on the event costs the relative entropy `L`, the negative logarithm of its
+  -- probability.
+  set L := -Real.log ((Measure.pi P).real A)
+  have hL : 0 ≤ L := neg_nonneg.2 (Real.log_nonpos measureReal_nonneg measureReal_le_one)
+  have hent : klDiv (Measure.pi P)[|A] (Measure.pi P) = ENNReal.ofReal L := klDiv_cond_eq hA h0
+  have key := le_sqrt_of_sq_ofReal_le (a := t) (D := ENNReal.ofReal L)
+    (integral_nonneg_of_ae hV0) ENNReal.ofReal_ne_top
+    ((weakTransportCost_pi_ne_sq_le P (Measure.pi P)[|A]).trans_eq (by rw [hent])) ?_
+  · rw [ENNReal.toReal_ofReal hL] at key
+    have hpos : 0 < (Measure.pi P).real A := ENNReal.toReal_pos h0 (measure_ne_top _ _)
+    rcases (integral_nonneg_of_ae hV0).eq_or_lt with h1 | h1
+    · simp [← h1]
+    · rw [← Real.log_le_iff_le_exp hpos, le_div_iff₀ (by positivity)]
+      have h2 := pow_le_pow_left₀ ht key 2
+      rw [Real.sq_sqrt (by positivity)] at h2
+      linarith
+  rw [ofReal_integral_eq_lintegral_ofReal hV hV0]
+  refine (pow_le_pow_left (ENNReal.ofReal_le_ofReal (le_sub_comm.1 hmean)) 2).trans ?_
+  refine sq_ofReal_integral_sub_le_mul_weakTransportCost hf hgν hV.aemeasurable.ennreal_ofReal
+    hV.lintegral_lt_top.ne (Finset.measurable_sum _ fun i _ =>
+      (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2) ?_
+  filter_upwards [hfg, hc] with x hx hcx ρ _ hρ
+  exact sq_ofReal_sub_integral_le hx hcx ρ hρ
 
 end Pi
 

@@ -91,6 +91,11 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 7.10 | done: `MeasureTheory/Measure/UnitSphereIsoperimetry.lean`, for any Haar measure, without the factor 2. The modulus of convexity is a hypothesis on one number `d`, so no definition is needed |
 | Exercises 7.15–7.17 | done: `Concentration/ConvexDistance/{LargestConfiguration,Median}.lean`, `Probability/Moments/PoissonFarTail.lean` |
 | Exercises 7.4, 7.6–7.8, 7.11–7.14 | in LML, Tau Ceti or Mathlib; see the blueprint remark |
+| Exercise 8.1 | done: `Concentration/TransportSeparatedSets.lean`, for any cost with the triangle inequality and for weighted Hamming distances, with the blow-up lemma. Kept: standard Borel factors, because couplings are glued |
+| Exercise 8.2 | done: `Combinatorics/BinPacking.lean`, from a lower tail for two functions (`Concentration/OneSidedLipschitz.lean`). Kept: `f` and `g` integrable, because their means occur and differ |
+| Exercise 8.3 | done: `Analysis/SpecialFunctions/SqrtAddSq.lean`, without signs of `x` and `y` |
+| Exercise 8.6 | done: `Probability/Moments/CovarianceMixing.lean`; only half-lines in the mixing condition, and no second moments for the extended form |
+| Exercises 8.4, 8.5, Fréchet's inequality in 8.6 | Tau Ceti; see the blueprint remark |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |

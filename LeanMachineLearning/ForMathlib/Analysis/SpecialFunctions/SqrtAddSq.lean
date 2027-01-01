@@ -20,6 +20,7 @@ Mathlib's `eLpNorm_add_le` does not apply directly.
 * `le_sq_sqrt_add_sqrt_of_forall_pos`: the optimisation over `θ`, the case of two terms;
 * `le_sqrt_of_forall_pos_le_half_mul_add_inv`: the same for `x ≤ (θ A + θ⁻¹) / 2`, the
   Cauchy–Schwarz bound `E|f| ≤ (E f²)^{1/2}` of a probability measure;
+* `le_add_mul_sqrt_add_sq_of_sub_mul_sqrt_le`: a bound for `y` from a bound for `y - a √y`;
 * `sq_div_le_one_add_sub_sqrt`: the second-order term of `√(1 + 2 u)`, from the bound
   `√(1 + 2 u) ≤ 1 + u`.
 -/
@@ -92,6 +93,21 @@ theorem le_sqrt_of_forall_pos_le_half_mul_add_inv {x A : ℝ} (hA : 0 ≤ A)
       nlinarith [this]
     rw [e1, inv_inv] at this
     linarith
+
+/-- **Solving for `y`**: if `y - a √y ≤ x` with `0 ≤ a`, then `y ≤ x + a √x + a ^ 2`. Neither `x`
+nor `y` needs to be nonnegative. -/
+theorem le_add_mul_sqrt_add_sq_of_sub_mul_sqrt_le {a x y : ℝ} (ha : 0 ≤ a)
+    (h : y - a * √y ≤ x) : y ≤ x + a * √x + a ^ 2 := by
+  have hx : x ≤ √x ^ 2 := by
+    rcases le_total 0 x with h0 | h0
+    · exact (Real.sq_sqrt h0).ge
+    · exact h0.trans (sq_nonneg _)
+  have hr := Real.sqrt_nonneg x
+  have h1 : √y ≤ √x + a := by
+    by_contra! hlt
+    have hy : √y ^ 2 = y := Real.sq_sqrt (Real.sqrt_pos.1 (by linarith)).le
+    nlinarith [mul_lt_mul'' (show √x < √y - a by linarith) (show √x < √y by linarith) hr hr]
+  nlinarith [mul_le_mul_of_nonneg_left h1 ha]
 
 /-- The function `1 + u - √(1 + 2 u)`, whose inverse is `t ↦ t + √(2 t)`, is at least
 `u² / (2 (1 + u))` (Boucheron, Lugosi and Massart, *Concentration Inequalities*, Oxford University

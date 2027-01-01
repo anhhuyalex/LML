@@ -725,6 +725,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperb
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HalfLineFolding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HomogeneousFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
@@ -1191,6 +1192,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumO
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVarianceCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.TauCetiResults
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.TransportSeparatedSets
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.UnboundedSupremumTail
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.UnitIntervalSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
@@ -2095,6 +2097,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSuprem
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBessel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBlocks
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceMixing
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral

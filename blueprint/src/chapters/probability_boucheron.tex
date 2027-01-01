@@ -5501,6 +5501,98 @@ For $Y_i=X_i^2$ part~(2) is the bound of the book for $\bigl(\sum_iX_i^2\bigr)^{
 \end{itemize}
 \end{remark}
 
+\section{The exercises of Chapter~8}\label{sec:boucheron:exercises-eight}
+
+\begin{theorem}[The distance of two sets under a transport inequality]\label{thm:boucheron:transport-separated-sets}
+  \lean{MeasureTheory.le_sqrt_add_sqrt_of_forall_transportCost_sq_le,
+        MeasureTheory.le_sqrt_add_sqrt_of_forall_le_sum_ne,
+        MeasureTheory.measureReal_le_exp_of_forall_le_sum_ne,
+        TauCeti.SatisfiesT1.le_sqrt_add_sqrt}
+  \leanok
+  \uses{thm:vanhandel:marton}
+\litsource{Boucheron--Lugosi--Massart, Exercise~8.1; the argument is due to Marton}
+Let $P$ be a probability measure on a standard Borel space, and let $A$ and $B$ be sets with positive probabilities.
+\begin{enumerate}
+\item Let $c$ be a symmetric measurable cost with $c(x,z)\le c(x,y)+c(y,z)$, and let $T_c(Q,P)^2\le K\,D(Q\|P)$ for every probability measure $Q$, where $T_c$ is the least mean cost of a coupling. If $c(x,y)\ge t$ for all $x\in A$ and $y\in B$, then
+\[t\le\sqrt{K\log\tfrac1{P(A)}}+\sqrt{K\log\tfrac1{P(B)}}.\]
+\item Let $P=P_1\otimes\dots\otimes P_n$ and $S=\sum_ic_i^2$ for numbers $c_i\ge0$. If $\sum_ic_i\mathbf 1_{x_i\ne y_i}\ge t$ for all $x\in A$ and $y\in B$, then the bound of (1) holds with $K=S/2$. For $c_i=1$ this is the bound of the book, with $S=n$.
+\item Let $t\ge0$. In the setting of (2), if $\sum_ic_i\mathbf 1_{x_i\ne y_i}\ge\sqrt{\frac S2\log\frac1{P(A)}}+t$ for all $x\in A$ and $y\in B$, then $P(B)\le e^{-2t^2/S}$. This answers the question at the end of the exercise.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The relative entropy of the conditional measure $P(\cdot\mid A)$ with respect to $P$ is $\log\frac1{P(A)}$. By the hypothesis and the triangle inequality for transport costs, $T_c(P(\cdot\mid A),P(\cdot\mid B))$ is at most the right-hand side of (1). It is at least $t$, because every coupling of the two measures is carried by $A\times B$. Marton's inequality, Theorem~\ref{thm:vanhandel:marton}, and the Cauchy--Schwarz inequality give the hypothesis of (1) for the cost in (2). In (3) the first root cancels, and $t\le\sqrt{\frac S2\log\frac1{P(B)}}$ is the claim.
+\end{proof}
+
+\begin{theorem}[Lower tails for two functions, and bin packing]\label{thm:boucheron:bin-packing-lower-tail}
+  \lean{ProbabilityTheory.measureReal_le_integral_sub_pi_of_sub_le,
+        ProbabilityTheory.measureReal_binPackingNumber_le_integral_sub_le}
+  \leanok
+  \uses{thm:vanhandel:talagrand, thm:vanhandel:asymmetric-marton}
+\litsource{Boucheron--Lugosi--Massart, Exercise~8.2, for Example~8.9; the form for two functions is not in the book}
+Let $X$ have independent components.
+\begin{enumerate}
+\item Let $f(X)$, $g(X)$ and $V(X)$ be integrable, with $f(x)-g(y)\le\sum_ic_i(x)\mathbf 1_{x_i\ne y_i}$ for almost every $x$ and every $y$, and $\sum_ic_i^2\le V$ almost surely. Then $\mathbb P(g(X)\le\mathbb Ef(X)-t)\le\exp\bigl(-\frac{t^2}{2\,\mathbb EV(X)}\bigr)$ for $t\ge0$.
+\item Let $X_i\in[0,1]$, and let $B(x)$ be the least number of bins of size $1$ for objects of the sizes $x_i$. Then
+\[\mathbb P(B(X)\le\mathbb EB(X)-1-t)\le\exp\Bigl(-\frac{t^2}{8\sum_i\mathbb EX_i^2}\Bigr)\qquad(t\ge0).\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For a law $Q$ with $D=D(Q\|P)<\infty$, the weak transport inequality gives $\int f\,dP-\int g\,dQ\le\sqrt{2\,\mathbb EV\,D}$ as in the proof of Theorem~\ref{thm:vanhandel:talagrand}. Take $Q=P(\cdot\mid g\le\mathbb Ef-t)$, for which $D$ is the logarithm of the inverse probability of this event. (2) One has $B(x)-1-B(y)\le2\sum_ix_i\mathbf 1_{x_i\ne y_i}$: pack the objects with $x_i=y_i$ as for $y$, and the others into at most $1+2\sum_ix_i\mathbf 1_{x_i\ne y_i}$ further bins. Apply (1) with $f=B-1$, $g=B$ and $c_i(x)=2x_i$.
+\end{proof}
+
+\begin{lemma}[Solving for the larger number]\label{lem:boucheron:solve-sqrt}
+  \lean{le_add_mul_sqrt_add_sq_of_sub_mul_sqrt_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~8.3}
+Let $a\ge0$ and let $x,y$ be real numbers with $y-a\sqrt y\le x$, where the root of a negative number is $0$. Then $y\le x+a\sqrt x+a^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $\sqrt y>\sqrt x+a$, then $\sqrt y(\sqrt y-a)>\sqrt x\sqrt x\ge x$, which contradicts the hypothesis. So $\sqrt y\le\sqrt x+a$, and $y\le x+a\sqrt y\le x+a\sqrt x+a^2$.
+\end{proof}
+
+\begin{theorem}[Rio's covariance inequality]\label{thm:boucheron:rio-covariance}
+  \lean{ProbabilityTheory.abs_covariance_le_two_mul_integral_quantile,
+        ProbabilityTheory.abs_covariance_le_integral_quantile_of_nonneg,
+        ProbabilityTheory.ofReal_abs_covariance_le_two_mul_lintegral_quantile,
+        ProbabilityTheory.ofReal_abs_covariance_le_lintegral_quantile_of_nonneg}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~8.6; due to Rio (1993)}
+Let $X$ and $Y$ be real random variables with $|\mathbb P(X\le x,\,Y\le y)-\mathbb P(X\le x)\,\mathbb P(Y\le y)|\le\alpha$ for all $x$ and $y$. Let $Q_Z$ be the quantile function of $Z$.
+\begin{enumerate}
+\item If $X$ and $Y$ are square integrable, then $|\operatorname{Cov}(X,Y)|\le2\int_0^{2\alpha}Q_{|X|}(1-t)\,Q_{|Y|}(1-t)\,dt$.
+\item If moreover $X\ge0$ and $Y\ge0$, then $|\operatorname{Cov}(X,Y)|\le\int_0^{\alpha}Q_X(1-t)\,Q_Y(1-t)\,dt$.
+\item If only $X$, $Y$ and $XY$ are integrable, then (1) and (2) hold with integrals that may be infinite.
+\end{enumerate}
+The quantile functions are taken to be $0$ at negative levels. The book assumes that $\alpha$ is the strong mixing coefficient, the supremum of $|\mathbb P(X\in A,\,Y\in B)-\mathbb P(X\in A)\,\mathbb P(Y\in B)|$ over all Borel sets. Only half-lines are used here.
+\end{theorem}
+\begin{proof}
+  \leanok
+Hoeffding's identity gives $\operatorname{Cov}(X,Y)=\iint\operatorname{Cov}(\mathbf 1_{X\le x},\mathbf 1_{Y\le y})\,dx\,dy$. Fold this integral onto $u,v>0$. The integrand becomes the covariance of $\mathbf 1_{X\le u}+\mathbf 1_{X\le-u}$ and $\mathbf 1_{Y\le v}+\mathbf 1_{Y\le-v}$. It is at most $4\alpha$. It is also at most $2\,\mathbb P(|X|\ge u)$, because the first sum is $1$ for $|X|<u$ and differs from $1$ by at most $1$ otherwise, and the second sum has values in $[0,2]$. The same holds for $Y$, so the integrand is at most $2\min\bigl(2\alpha,\mathbb P(|X|\ge u),\mathbb P(|Y|\ge v)\bigr)$. For nonnegative variables the terms with $-u$ and $-v$ vanish almost surely, and the bound is $\min\bigl(\alpha,\mathbb P(X\ge u),\mathbb P(Y\ge v)\bigr)$. Finally
+\[\int_0^\infty\!\!\int_0^\infty\min\bigl(a,\mathbb P(|X|\ge u),\mathbb P(|Y|\ge v)\bigr)\,du\,dv\le\int_0^{a}Q_{|X|}(1-t)\,Q_{|Y|}(1-t)\,dt,\]
+because $t<\mathbb P(|X|\ge u)$ implies $u\le Q_{|X|}(1-t)$.
+\end{proof}
+
+\begin{remark}[Exercises on the line in Tau~Ceti]\label{rem:boucheron:exercises-eight}
+  \lean{TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub,
+        TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub,
+        TauCeti.lintegral_enorm_quantile_sub_eq_lintegral_enorm_cdf_sub,
+        ProbabilityTheory.HasLaw.covariance_le_covariance_comonotoneLaw,
+        TauCeti.covariance_comonotoneLaw,
+        MeasureTheory.integral_eq_setIntegral_Ioi_add_neg}
+  \leanok
+  \uses{thm:boucheron:rio-covariance}
+\litsource{Boucheron--Lugosi--Massart, Exercises~8.4, 8.5 and the first part of~8.6}
+\begin{itemize}
+\item Exercise~8.4: the Wasserstein distance of order $p$ of two laws on the line is the $L^p$ distance of their quantile functions, for all $1\le p\le\infty$. The exercise is the case $p=1$.
+\item Exercise~8.5: the $L^1$ distance of two quantile functions is the $L^1$ distance of the distribution functions.
+\item Fr\'echet's inequality in Exercise~8.6: among all pairs with given square integrable marginal laws, the covariance is largest for the pair of quantiles at one uniform level. The variables need not be nonnegative.
+\item The folding of an integral over the line onto the positive half-line, used for Theorem~\ref{thm:boucheron:rio-covariance}, holds for every symmetric measure without an atom at $0$: $\int f\,d\mu=\int_{(0,\infty)}\bigl(f(x)+f(-x)\bigr)\,\mu(dx)$. It is not in the book.
+\end{itemize}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.

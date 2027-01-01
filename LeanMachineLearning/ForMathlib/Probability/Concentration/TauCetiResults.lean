@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
 public import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
 public import TauCeti.Probability.Approximation.Poisson.LeCam
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ConnectivityThreshold
@@ -26,6 +27,7 @@ public import TauCeti.Probability.Concentration.EntropyMethod.Marton
 public import TauCeti.Probability.Concentration.Poincare.CompactSupport
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.Concentration.Poincare.Linearization
+public import TauCeti.Probability.Copula.Covariance
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gumbel.Moments
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
@@ -117,7 +119,11 @@ Lugosi and Massart:
 * `MeasureTheory.Measure.marton` and `TauCeti.sum_sq_transport_pi_le`: Marton's transport inequality
   and its tensorization (Theorem 8.2 and Lemma 8.13);
 * `TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub`: optimal transport on the line by quantile
-  functions (Lemma 8.11);
+  functions (Lemma 8.11 and Exercise 8.4);
+* `TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub`: the same distance by distribution
+  functions (Exercise 8.5);
+* `ProbabilityTheory.HasLaw.covariance_le_covariance_comonotoneLaw`: Fréchet's inequality
+  (Exercise 8.6);
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_concentration` and
   `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`: restricted isometries
   (Theorem 13.14).

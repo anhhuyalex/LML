@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Quantile.Median
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Product
+import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
@@ -37,6 +38,8 @@ about a median in terms of the sum of the second moments of the sizes.
 * `ProbabilityTheory.hasSubgaussianMGF_binPackingNumber`,
   `ProbabilityTheory.variance_binPackingNumber_le`: concentration.
 * `ProbabilityTheory.sum_integral_le_integral_binPackingNumber`: the lower bound of the mean.
+* `ProbabilityTheory.measureReal_binPackingNumber_le_integral_sub_le`: the lower tail about the
+  mean, with the sum of the second moments.
 * `ProbabilityTheory.measureReal_abs_binPackingNumber_sub_median_ge_le`: concentration about a
   median, with the sum of the second moments in place of the number of items.
 
@@ -44,7 +47,7 @@ about a median in terms of the sum of the second moments of the sizes.
 
 * R. van Handel, *Probability in High Dimension*, Problems 2.3 and 3.6.
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Section 7.6 and Corollary 7.13.
+  (2013), Section 7.6, Corollary 7.13 and Example 8.9.
 -/
 
 open Finset Function MeasureTheory
@@ -286,6 +289,62 @@ theorem sum_integral_le_integral_binPackingNumber (hP : ∀ i, ∀ᵐ x ∂P i, 
             (Fintype.card ι) (h01.mono fun x hx ↦ ?_))
           (h01.mono fun x hx ↦ sum_le_binPackingNumber fun i ↦ (hx i).2)
         simpa using binPackingNumber_le_card fun i ↦ (hx i).2
+
+/-- **Lower tail of the number of bins about the mean.** For independent sizes with values in
+`[0, 1]` whose second moments have the sum `S`, the number of bins is below its mean by `1 + t` with
+probability at most `exp (-t ^ 2 / (8 S))`. -/
+theorem measureReal_binPackingNumber_le_integral_sub_le (hP : ∀ i, ∀ᵐ x ∂P i, x ∈ Set.Icc 0 1)
+    {t : ℝ} (ht : 0 ≤ t) :
+    (Measure.pi P).real {x | (binPackingNumber x : ℝ) ≤
+        ∫ y, (binPackingNumber y : ℝ) ∂Measure.pi P - 1 - t} ≤
+      Real.exp (-t ^ 2 / (8 * ∑ i, ∫ x, x ^ 2 ∂P i)) := by
+  classical
+  have h01 : ∀ᵐ x ∂Measure.pi P, ∀ i, x i ∈ Set.Icc (0 : ℝ) 1 :=
+    ae_all_iff.2 fun i ↦ (measurePreserving_eval P i).quasiMeasurePreserving.ae (hP i)
+  -- Move the sizes into `[0, 1]`, so that the comparison holds for all families of sizes.
+  let q (x : ι → ℝ) (i : ι) : ℝ := max 0 (min 1 (x i))
+  have hq (x : ι → ℝ) (i : ι) : q x i ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+  have hqx {x : ι → ℝ} {i : ι} (hx : x i ∈ Set.Icc (0 : ℝ) 1) : q x i = x i := by
+    simp [q, hx.1, hx.2]
+  have hqae : (fun x ↦ (binPackingNumber (q x) : ℝ)) =ᵐ[Measure.pi P]
+      fun x ↦ (binPackingNumber x : ℝ) :=
+    h01.mono fun x hx ↦ congrArg (fun z ↦ (binPackingNumber z : ℝ)) (funext fun i ↦ hqx (hx i))
+  have hint : Integrable (fun x ↦ (binPackingNumber x : ℝ)) (Measure.pi P) :=
+    .of_bound (measurable_from_top.comp measurable_binPackingNumber).aestronglyMeasurable
+      (Fintype.card ι) (h01.mono fun x hx ↦ by
+        simpa using binPackingNumber_le_card fun i ↦ (hx i).2)
+  have hsq (i : ι) : Integrable (fun x : ι → ℝ ↦ x i ^ 2) (Measure.pi P) :=
+    .of_bound ((measurable_pi_apply i).pow_const 2).aestronglyMeasurable 1 (h01.mono fun x hx ↦ by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact pow_le_one₀ (hx i).1 (hx i).2)
+  have hV : ∫ x : ι → ℝ, ∑ i, (2 * x i) ^ 2 ∂Measure.pi P = 4 * ∑ i, ∫ x, x ^ 2 ∂P i := by
+    simp only [mul_pow]
+    rw [integral_finsetSum _ fun i _ ↦ (hsq i).const_mul _, mul_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [integral_const_mul, integral_comp_eval (μ := P) (f := fun x : ℝ ↦ x ^ 2) (by fun_prop)]
+    norm_num
+  have key := measureReal_le_integral_sub_pi_of_sub_le (P := P) (c := fun i x ↦ 2 * x i)
+    (f := fun x ↦ (binPackingNumber x : ℝ) - 1) (g := fun x ↦ (binPackingNumber (q x) : ℝ))
+    (V := fun x ↦ ∑ i, (2 * x i) ^ 2) (hint.sub (integrable_const 1)) (hint.congr hqae.symm)
+    (integrable_finsetSum _ fun i _ ↦ by simpa only [mul_pow] using (hsq i).const_mul _)
+    (h01.mono fun x hx y ↦ ?_) (.of_forall fun x ↦ le_rfl) ht
+  · rw [hV, integral_sub hint (integrable_const 1), integral_const, probReal_univ, one_smul] at key
+    refine (measureReal_congr ?_).trans_le (key.trans_eq (by ring_nf))
+    filter_upwards [hqae] with x hx
+    exact iff_of_eq (congrArg (· ≤ ∫ y, (binPackingNumber y : ℝ) ∂Measure.pi P - 1 - t) hx.symm)
+  · have h1 := binPackingNumber_le_add_two_mul_sum hx (hq y)
+    have h2 : ∑ i with x i ≠ q y i, 2 * x i ≤
+        ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ 2 * x i) i := by
+      rw [sum_filter]
+      refine sum_le_sum fun i _ ↦ ?_
+      by_cases h3 : x i = y i
+      · simp [h3, hqx (i := i) (h3 ▸ hx i)]
+      · rw [Set.indicator_of_mem h3]
+        split_ifs
+        · exact le_rfl
+        · exact mul_nonneg zero_le_two (hx i).1
+    linarith
 
 /-- **Lower and upper tails of the number of bins.** Let the sizes be independent with values in
 `[0, 1]`, and let `S` be the sum of their second moments. Then

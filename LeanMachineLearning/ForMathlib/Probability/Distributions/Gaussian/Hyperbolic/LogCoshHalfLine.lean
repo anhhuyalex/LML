@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HalfLineFolding
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -23,25 +23,12 @@ convenient for numerical bounds.
 
 ## Main results
 
-* `integral_eq_two_mul_setIntegral_Ioi_of_even`: an even function and a symmetric measure.
 * `integral_log_two_mul_cosh_mul_gaussianReal`: the formula above.
 -/
 
 public section
 
 open MeasureTheory Real Set
-
-/-- The integral of an even function for a symmetric measure without an atom at `0` is twice the
-integral over the positive half-line. -/
-theorem integral_eq_two_mul_setIntegral_Ioi_of_even {μ : Measure ℝ} [μ.IsNegInvariant]
-    (h0 : μ {0} = 0) {f : ℝ → ℝ} (hf : f.Even) (hi : Integrable f μ) :
-    ∫ x, f x ∂μ = 2 * ∫ x in Ioi 0, f x ∂μ := by
-  have e : ∫ x in Iic 0, f x ∂μ = ∫ x in Ioi 0, f x ∂μ := by
-    rw [setIntegral_congr_set (Iio_ae_eq_Iic' h0).symm,
-      ← (Measure.measurePreserving_neg μ).setIntegral_preimage_emb
-        (MeasurableEquiv.neg ℝ).measurableEmbedding f (Iio 0)]
-    simp only [neg_preimage, Set.neg_Iio, neg_zero, hf _]
-  rw [← integral_add_compl measurableSet_Iic hi (s := Iic 0), compl_Iic, e, two_mul]
 
 namespace ProbabilityTheory
 
