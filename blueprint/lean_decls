@@ -19296,3 +19296,5 @@ Matrix.discr_ne_zero_iff
 Matrix.exists_eval_eq_linearMap_discr
 MeasureTheory.Measure.ae_discr_ne_zero
 TauCeti.HasSubgammaMGF.measureReal_exists_sqrt_add_le
+Set.card_le_of_vcDimSet_le_of_separated
+Finset.sum_sum_min_insert_le_mul_sum

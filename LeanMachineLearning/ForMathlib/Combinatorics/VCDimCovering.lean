@@ -5,249 +5,359 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Basic.Real.ENatENNReal
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
+import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.CubeEdges
+import LeanMachineLearning.ForMathlib.Combinatorics.VCDimImage
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
-import LeanMachineLearning.ForMathlib.Probability.PiHitting
-import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Combinatorics.SetFamily.Shatter
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
-# Covering numbers of a VC class with exponent close to twice the dimension
+# Haussler's bound for the packing numbers of a VC class
 
-Let `C` be a class of measurable sets of VC dimension at most `d`, and let `μ` be a probability
-measure. For every `δ > 0`, the class has an `ε`-net in `L²(μ)` with at most
-`(2 √(1 + 2 / δ) / ε) ^ ((2 + δ) d)` elements.
+Let `C` be a class of sets of VC dimension at most `d`, and let `μ` be a probability measure. If
+finitely many sets of `C` have symmetric differences of measure at least `ρ`, then there are at most
+`e (d + 1) (2 e / ρ) ^ d` of them. So `C` has an `ε`-net in `L²(μ)` with at most `(2 e / ε) ^ (2 d)`
+elements. The exponent `2 d` is the best possible; see `Combinatorics/SmallSetsCovering.lean`.
 
-If the sets of a finite subclass have pairwise distance at least `ε` in `L²(μ)`, their pairwise
-symmetric differences have measure at least `ε ^ 2`, and a random sample of size
-`2 ε ^ (-2) log m`, where `m` is the number of the sets, meets all these differences with positive
-probability. Then the sets have distinct traces on the sample, and the Sauer–Shelah lemma bounds
-the number of traces. Only the distinctness of the traces is needed here; the extraction for
-classes of functions keeps the distances, needs a sample of order `ε ^ (-4) log m`, and gives a
-larger exponent (`FunctionClass.exists_finset_cover_of_shatters_card_le`).
+The proof is the one of Haussler in the form of Chazelle, for independent points of law `μ` in
+place of a random subset of a finite set. Let `m` sets `A k` be given, and let `x 1, …, x n` be
+independent points of law `μ`. Give each set `t` of indices the weight `w t`, the number of the sets
+`A k` with the trace `t`, and give each edge of the cube the smaller weight of its two ends. The
+weight of all edges is at most `d m`, by the bound for the density of a one-inclusion graph. For a
+lower bound fix all points but `x i`. The sets with a common trace on the other points are split by
+`x i`, and since their distances are at least `ρ`, the smaller part has on average at least
+`ρ (b - 1) / 2` elements if there are `b` of these sets. By the Sauer–Shelah lemma there are at most
+`M = ∑ k ≤ d, (n - 1).choose k` traces on the other points. So `n ρ (m - M) / 2 ≤ d m`, and the
+result follows with `n` about `2 (d + 1) / ρ`.
 
 ## Main results
 
-* `Set.card_traceFinset_le_of_vcDimSet_le`: the Sauer–Shelah lemma for the traces on a finite set.
-* `Set.encard_image_preimage_le_of_vcDimSet_le`: the same for a sample with repeated points.
-* `Set.exists_forall_exists_mem_symmDiff_of_separated`: a sample which distinguishes separated
-  sets.
-* `Set.log_card_le_of_vcDimSet_le_of_separated`: packing numbers.
+* `Set.card_le_of_vcDimSet_le_of_separated`: Haussler's packing lemma.
+* `Set.log_card_le_of_vcDimSet_le_of_separated`: the bound `(2 e / ε) ^ (2 d)` for `ρ = ε ^ 2`.
 * `Set.exists_finset_cover_of_vcDimSet_le`: covering numbers.
 
 ## References
 
+* D. Haussler, *Sphere packing numbers for subsets of the Boolean `n`-cube with bounded
+  Vapnik–Chervonenkis dimension*, Journal of Combinatorial Theory, Series A 69 (1995), 217–232.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Lemma 13.6.
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Theorem 7.16 and
-  Problem 7.6(a)–(c).
+  Problem 7.6(c).
 -/
 
 public section
 
 open Finset MeasureTheory Real
-open scoped ENNReal
+open scoped symmDiff
+
+variable {X κ ι : Type*} {mX : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ] {ρ : ℝ}
+  {A : κ → Set X}
+
+omit [IsProbabilityMeasure μ] in
+private theorem nullMeasurableSet_symmDiff {s t : Set X} (hs : NullMeasurableSet s μ)
+    (ht : NullMeasurableSet t μ) : NullMeasurableSet (s ∆ t) μ :=
+  (hs.diff ht).union (ht.diff hs)
+
+/-- A function of the truth of finitely many statements `y ∈ A k` is integrable. -/
+private theorem integrable_comp_mem [Finite κ] (hA : ∀ k, NullMeasurableSet (A k) μ)
+    (F : (κ → Prop) → ℝ) : Integrable (fun y ↦ F fun k ↦ y ∈ A k) μ :=
+  Integrable.of_finite.comp_aemeasurable (.of_eval fun k ↦ (hA k).mem)
+
+private theorem integrable_min_card_filter [Finite κ] (hA : ∀ k, NullMeasurableSet (A k) μ)
+    (C : Finset κ) [∀ y k, Decidable (y ∈ A k)] :
+    Integrable (fun y ↦ ((min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} : ℕ) : ℝ)) μ := by
+  classical
+  convert integrable_comp_mem hA fun p ↦ ((min #{k ∈ C | ¬p k} #{k ∈ C | p k} : ℕ) : ℝ)
+
+/-- Of `b` sets with pairwise distances at least `ρ`, a random point separates on average at least
+`ρ (b - 1) / 2` from the others. -/
+private theorem mul_card_sub_one_le_integral_min [Finite κ]
+    (hA : ∀ k, NullMeasurableSet (A k) μ) (hsep : Pairwise fun k l ↦ ρ ≤ μ.real (A k ∆ A l))
+    [∀ y k, Decidable (y ∈ A k)] {C : Finset κ} (hC : C.Nonempty) :
+    ρ / 2 * (#C - 1) ≤
+      ∫ y, ((min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} : ℕ) : ℝ) ∂μ := by
+  classical
+  have hb : (0 : ℝ) < #C := Nat.cast_pos.2 hC.card_pos
+  have hind (k l : κ) : Integrable ((A k ∆ A l).indicator fun _ ↦ (1 : ℝ)) μ :=
+    (integrable_const _).indicator₀ (nullMeasurableSet_symmDiff (hA k) (hA l))
+  have hpt (y : X) : ∑ k ∈ C, ∑ l ∈ C, (A k ∆ A l).indicator (fun _ ↦ (1 : ℝ)) y =
+      2 * (#{k ∈ C | y ∉ A k} * #{k ∈ C | y ∈ A k}) := by
+    have h (k l : κ) : (A k ∆ A l).indicator (fun _ ↦ (1 : ℝ)) y =
+        (if y ∈ A k then 1 else 0) * (if y ∉ A l then 1 else 0) +
+          (if y ∉ A k then 1 else 0) * (if y ∈ A l then 1 else 0) := by
+      by_cases h1 : y ∈ A k <;> by_cases h2 : y ∈ A l <;>
+        simp [Set.indicator, Set.mem_symmDiff, h1, h2]
+    simp_rw [h, sum_add_distrib, ← mul_sum, ← sum_mul, sum_boole]
+    ring
+  have hle (y : X) : 2 * ((#{k ∈ C | y ∉ A k} : ℝ) * #{k ∈ C | y ∈ A k}) ≤
+      2 * #C * (min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} : ℕ) := by
+    have h : #{k ∈ C | y ∈ A k} + #{k ∈ C | y ∉ A k} = #C := card_filter_add_card_filter_not _
+    have h1 : #{k ∈ C | y ∉ A k} * #{k ∈ C | y ∈ A k} ≤
+        #C * min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} := by
+      rw [← min_mul_max, mul_comm]
+      exact Nat.mul_le_mul_right _ (max_le (by omega) (by omega))
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast h1) zero_le_two
+  have hmeas := integrable_min_card_filter hA C
+  have hind' (k : κ) : Integrable (fun y ↦ ∑ l ∈ C, (A k ∆ A l).indicator (fun _ ↦ (1 : ℝ)) y) μ :=
+    integrable_finsetSum _ fun l _ ↦ hind k l
+  have hint := integral_mono (integrable_finsetSum _ fun k _ ↦ hind' k)
+    (hmeas.const_mul (2 * #C)) fun y ↦ (hpt y).trans_le (hle y)
+  rw [integral_const_mul, integral_finsetSum _ fun k _ ↦ hind' k] at hint
+  have hlow : ρ * (#C * (#C - 1)) ≤ ∑ k ∈ C, ∫ y, ∑ l ∈ C, (A k ∆ A l).indicator (fun _ ↦ 1) y ∂μ :=
+    calc ρ * (#C * (#C - 1)) = ∑ k ∈ C, ∑ l ∈ C.erase k, ρ := by
+          have h (k) (hk : k ∈ C) : ∑ l ∈ C.erase k, ρ = (#C - 1) * ρ := by
+            rw [sum_const, card_erase_of_mem hk, nsmul_eq_mul, Nat.cast_pred hC.card_pos]
+          rw [sum_congr rfl h, sum_const, nsmul_eq_mul]
+          ring
+      _ ≤ _ := by
+          refine sum_le_sum fun k hk ↦ ?_
+          rw [integral_finsetSum _ fun l _ ↦ hind k l]
+          refine (sum_le_sum fun l hl ↦ ?_).trans
+            (sum_le_sum_of_subset_of_nonneg (erase_subset k C) fun l hl _ ↦
+              integral_nonneg fun y ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) y)
+          rw [integral_indicator₀ (nullMeasurableSet_symmDiff (hA k) (hA l)), setIntegral_const,
+            smul_eq_mul, mul_one]
+          exact hsep (ne_of_mem_erase hl).symm
+  have h := hlow.trans hint
+  have h' : #C * (ρ / 2 * (#C - 1)) ≤
+      #C * ∫ y, ((min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} : ℕ) : ℝ) ∂μ := by linarith
+  exact le_of_mul_le_mul_left h' hb
+
+/-- The average weight of the edges in the direction of one sample point `y`: the sets `A k` are
+divided into classes by a label `e k`, and `y` splits each class. -/
+private theorem mul_card_sub_card_image_le_integral_sum_min [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [∀ y k, Decidable (y ∈ A k)]
+    (hA : ∀ k, NullMeasurableSet (A k) μ) (hsep : Pairwise fun k l ↦ ρ ≤ μ.real (A k ∆ A l))
+    {i : ι} {e : κ → Finset ι} (he : ∀ k, i ∉ e k) :
+    ρ / 2 * (Fintype.card κ - #(univ.image e)) ≤ ∫ y, ((∑ t with i ∉ t,
+      min #{k ∈ ({k | e k = t} : Finset κ) | y ∉ A k}
+        #{k ∈ ({k | e k = t} : Finset κ) | y ∈ A k} : ℕ) : ℝ) ∂μ := by
+  simp_rw [Nat.cast_sum]
+  rw [integral_finsetSum _ fun t _ ↦ integrable_min_card_filter hA _]
+  have hsub : univ.image e ⊆ ({t | i ∉ t} : Finset (Finset ι)) := by
+    intro t ht
+    obtain ⟨k, -, rfl⟩ := mem_image.1 ht
+    simp [he]
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun t _ _ ↦
+    integral_nonneg fun y ↦ Nat.cast_nonneg _)
+  refine le_trans ?_ (sum_le_sum fun t ht ↦ mul_card_sub_one_le_integral_min hA hsep ?_)
+  · rw [← mul_sum, sum_sub_distrib, ← Nat.cast_sum, sum_const, nsmul_eq_mul, mul_one,
+      ← card_eq_sum_card_image e univ, card_univ]
+  · obtain ⟨k, -, rfl⟩ := mem_image.1 ht
+    exact ⟨k, by simp⟩
+
+/-- The numbers of the sets `A k` with the traces `t` and `insert i t` on a sample `x`, in terms of
+the traces on the other points and of the point `x i = y`. -/
+private theorem card_filter_trace_update [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [∀ y k, Decidable (y ∈ A k)] (x : ι → X) {i : ι} (y : X) {t : Finset ι} (hi : i ∉ t) :
+    #{k | ({j | Function.update x i y j ∈ A k} : Finset ι) = t} =
+        #{k ∈ ({k | ({j ∈ univ.erase i | x j ∈ A k} : Finset ι) = t} : Finset κ) | y ∉ A k} ∧
+      #{k | ({j | Function.update x i y j ∈ A k} : Finset ι) = insert i t} =
+        #{k ∈ ({k | ({j ∈ univ.erase i | x j ∈ A k} : Finset ι) = t} : Finset κ) | y ∈ A k} := by
+  set e : κ → Finset ι := fun k ↦ {j ∈ univ.erase i | x j ∈ A k}
+  have hie (k) : i ∉ e k := by simp [e]
+  have hu (k) : ({j | Function.update x i y j ∈ A k} : Finset ι) =
+      if y ∈ A k then insert i (e k) else e k := by
+    ext j
+    by_cases hk : y ∈ A k <;> rcases eq_or_ne j i with rfl | hj <;> simp [e, *]
+  have h1 (k) : insert i (e k) ≠ t := fun h ↦ hi (h ▸ mem_insert_self i _)
+  have h2 (k) : e k ≠ insert i t := fun h ↦ hie k (h ▸ mem_insert_self i _)
+  have h3 (k) : insert i (e k) = insert i t ↔ e k = t :=
+    ⟨fun h ↦ by rw [← erase_insert (hie k), h, erase_insert hi], fun h ↦ h ▸ rfl⟩
+  simp only [hu, filter_filter]
+  constructor <;> congr 1 <;> ext k <;> by_cases hk : y ∈ A k <;>
+    simp [hk, h1, h2, h3] <;> rfl
+
+/-- The traces `{j ∈ I | x j ∈ A k}` are traces of the class of the sets `x ⁻¹' A k`. -/
+private theorem image_trace_subset_traceFinset [Fintype κ] [DecidableEq ι]
+    [∀ y k, Decidable (y ∈ A k)] (x : ι → X) (I : Finset ι) :
+    univ.image (fun k ↦ ({j ∈ I | x j ∈ A k} : Finset ι)) ⊆
+      ((fun A : Set X ↦ x ⁻¹' A) '' Set.range A).traceFinset I := by
+  intro t ht
+  obtain ⟨k, -, rfl⟩ := mem_image.1 ht
+  exact Set.mem_traceFinset.2 ⟨filter_subset _ _, _, ⟨_, ⟨k, rfl⟩, rfl⟩, fun j hj ↦ by simp [hj]⟩
+
+/-- **The double count behind Haussler's packing lemma**, for a sample of `n = card ι` points. -/
+private theorem card_mul_card_sub_le [Fintype ι] [Fintype κ]
+    (hA : ∀ k, NullMeasurableSet (A k) μ) (hρ : 0 ≤ ρ)
+    (hsep : Pairwise fun k l ↦ ρ ≤ μ.real (A k ∆ A l)) {d : ℕ}
+    (hd : (Set.range A).vcDimSet ≤ d) :
+    Fintype.card ι * (ρ / 2 * (Fintype.card κ -
+      (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ))) ≤ d * Fintype.card κ := by
+  classical
+  have hvc (x : ι → X) : ((fun A : Set X ↦ x ⁻¹' A) '' Set.range A).vcDimSet ≤ d :=
+    (Set.vcDimSet_image_setOf_le x (fun _ p ↦ p) _).trans hd
+  -- The number of sets with a given trace on a sample, and the weight of the edges in a direction.
+  let w (x : ι → X) (t : Finset ι) : ℕ := #{k | ({j | x j ∈ A k} : Finset ι) = t}
+  let F (i : ι) (x : ι → X) : ℕ := ∑ t with i ∉ t, min (w x t) (w x (insert i t))
+  have hup (x) : ∑ i, F i x ≤ d * Fintype.card κ := by
+    have hw : ∑ t, w x t = Fintype.card κ :=
+      (card_eq_sum_card_fiberwise fun _ _ ↦ mem_coe.2 (mem_univ _)).symm
+    rw [← hw]
+    refine sum_sum_min_insert_le_mul_sum (w x) fun s hs ↦ ?_
+    have hs' := hs.mono_left (ℬ := ((fun A : Set X ↦ x ⁻¹' A) '' Set.range A).traceFinset univ)
+      fun t ht ↦ image_trace_subset_traceFinset x univ <| by
+        simp only [mem_filter, mem_univ, true_and, w, Finset.card_ne_zero] at ht
+        obtain ⟨k, hk⟩ := ht
+        exact mem_image.2 ⟨k, mem_univ k, (mem_filter.1 hk).2⟩
+    exact Nat.cast_le.1 ((Nat.cast_le.2 hs'.card_le_vcDim).trans
+      ((Set.vcDim_traceFinset_le _ _).trans (hvc x)))
+  have hint (i) : Integrable (fun x ↦ (F i x : ℝ)) (Measure.pi fun _ : ι ↦ μ) := by
+    have hZ : AEMeasurable (fun (x : ι → X) j k ↦ x j ∈ A k) (Measure.pi fun _ : ι ↦ μ) :=
+      .of_eval fun j ↦ .of_eval fun k ↦
+        (hA k).mem.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval _ j)
+    exact (Integrable.of_finite (f := fun z : ι → κ → Prop ↦ ((∑ t with i ∉ t,
+      min #{k | ({j | z j k} : Finset ι) = t} #{k | ({j | z j k} : Finset ι) = insert i t} : ℕ) :
+        ℝ))).comp_aemeasurable hZ
+  have hlow (i) : ρ / 2 * (Fintype.card κ -
+      (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ)) ≤ ∫ x, (F i x : ℝ) ∂Measure.pi fun _ : ι ↦ μ := by
+    rw [← TauCeti.integral_integral_update_pi (fun _ : ι ↦ μ) i (hint i)]
+    have h := integral_mono (integrable_const (ρ / 2 * (Fintype.card κ -
+      (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ))))
+      (TauCeti.integrable_comp_update_prod (fun _ : ι ↦ μ) i (hint i)).integral_prod_left fun x ↦ ?_
+    · simpa using h
+    have hF (y) : F i (Function.update x i y) = _ := sum_congr rfl fun t ht ↦ by
+      have h := card_filter_trace_update (A := A) x y (mem_filter.1 ht).2
+      exact congrArg₂ min h.1 h.2
+    simp_rw [hF]
+    refine le_trans ?_ (mul_card_sub_card_image_le_integral_sum_min hA hsep fun k ↦ by simp)
+    refine mul_le_mul_of_nonneg_left (sub_le_sub_left (Nat.cast_le.2 ?_) _) (by positivity)
+    refine (card_le_card (image_trace_subset_traceFinset x _)).trans
+      ((Set.card_traceFinset_le (hvc x) _).trans_eq ?_)
+    rw [card_erase_of_mem (mem_univ i), card_univ]
+  have h := integral_mono (integrable_finsetSum univ fun i _ ↦ hint i)
+    (integrable_const (d * Fintype.card κ : ℝ)) fun x ↦ by exact_mod_cast hup x
+  rw [integral_finsetSum _ fun i _ ↦ hint i] at h
+  have h' := (sum_le_sum fun i (_ : i ∈ univ) ↦ hlow i).trans h
+  simpa using h'
 
 namespace Set
 
-variable {X : Type*} {C : Set (Set X)} {d : ℕ}
+variable {C : Set (Set X)} {d : ℕ}
 
-/-- **The Sauer–Shelah lemma for traces**: a class of VC dimension at most `d` has at most
-`(e r / d) ^ d` traces on a set of at most `r ≥ d` points. -/
-theorem card_traceFinset_le_of_vcDimSet_le (hvc : C.vcDimSet ≤ d) {I : Finset X} {r : ℕ}
-    (hI : #I ≤ r) (hdr : d ≤ r) : (#(C.traceFinset I) : ℝ) ≤ (exp 1 / d * r) ^ d := by
+/-- Haussler's packing lemma before the estimate of the number of traces. -/
+private theorem exists_card_le_mul_sum_choose (hvc : C.vcDimSet ≤ d) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
+    {G : Finset (Set X)} (hG : (G : Set (Set X)) ⊆ C) (hm : ∀ A ∈ G, NullMeasurableSet A μ)
+    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ρ ≤ μ.real (A ∆ B)) :
+    ∃ n : ℕ, d ≤ n ∧ n < 2 * (d + 1) / ρ ∧
+      #G ≤ (d + 1) * ∑ k ∈ Finset.range (d + 1), n.choose k := by
   classical
-  have hd : (C.traceFinset I).vcDim ≤ d :=
-    Nat.cast_le.1 ((vcDim_traceFinset_le C I).trans hvc)
-  refine le_trans ?_ (sum_choose_le_exp_pow hdr)
-  have h := (card_le_card_shatterer (C.traceFinset I)).trans
-    (card_shatterer_le_sum_vcDim_of_forall_subset fun t ht ↦ (mem_traceFinset.1 ht).1)
-  refine (Nat.cast_le.2 (h.trans ((sum_le_sum_of_subset fun k hk ↦ ?_).trans
-    (sum_le_sum fun k _ ↦ Nat.choose_le_choose k hI)))).trans_eq (Nat.cast_sum _ _)
-  exact Finset.mem_range.2 (Nat.lt_succ_of_le ((Finset.mem_Iic.1 hk).trans hd))
+  have hx0 : 0 < 2 * (d + 1) / ρ := by positivity
+  obtain ⟨n, hn⟩ : ∃ n, ⌈2 * (d + 1) / ρ⌉₊ = n + 1 :=
+    Nat.exists_eq_succ_of_ne_zero (Nat.ceil_pos.2 hx0).ne'
+  have hn1 : 2 * (d + 1) / ρ ≤ (n + 1 : ℕ) := hn ▸ Nat.le_ceil _
+  have hn2 := Nat.ceil_lt_add_one hx0.le
+  rw [hn, Nat.cast_add_one, add_lt_add_iff_right] at hn2
+  refine ⟨n, ?_, hn2, ?_⟩
+  · have h : (2 * (d + 1) : ℝ) ≤ 2 * (d + 1) / ρ := le_div_self (by positivity) hρ hρ1
+    have h' := h.trans hn1
+    push_cast at h'
+    exact_mod_cast (by linarith [d.cast_nonneg (α := ℝ)] : (d : ℝ) ≤ n)
+  have h := card_mul_card_sub_le (ι := Fin (n + 1)) (μ := μ) (A := fun A : G ↦ A.val)
+    (fun A ↦ hm A A.property) hρ.le
+    (fun A B hAB ↦ hsep A.property B.property (Subtype.coe_injective.ne hAB))
+    ((Set.vcDimSet_mono (by rintro _ ⟨A, rfl⟩; exact hG A.property)).trans hvc)
+  rw [Fintype.card_fin, Fintype.card_coe, Nat.add_sub_cancel] at h
+  set M := ∑ k ∈ Finset.range (d + 1), n.choose k
+  have hnρ : 2 * (d + 1) ≤ (n + 1 : ℕ) * ρ := (div_le_iff₀ hρ).1 hn1
+  by_contra! hlt
+  have hlt' : (d + 1 : ℝ) * M < #G := by exact_mod_cast hlt
+  have h1 : 0 < (#G : ℝ) - M := by nlinarith [M.cast_nonneg (α := ℝ), d.cast_nonneg (α := ℝ)]
+  have h2 := mul_le_mul_of_nonneg_right hnρ h1.le
+  nlinarith
 
-/-- The traces `z ⁻¹' A` of a class on a sample `z`, which can have repeated points, are not more
-than the traces on the set of the sample points. -/
-theorem encard_image_preimage_le_card_traceFinset {κ : Type*} [Fintype κ] [DecidableEq X]
-    (C : Set (Set X)) (z : κ → X) :
-    ((fun A : Set X ↦ z ⁻¹' A) '' C).encard ≤ (C.traceFinset (Finset.univ.image z)).card := by
-  classical
-  rw [← encard_coe_eq_coe_finsetCard]
-  refine le_trans (encard_le_encard ?_) (encard_image_le (fun t : Finset X ↦ z ⁻¹' t) _)
-  rintro _ ⟨A, hA, rfl⟩
-  refine ⟨(Finset.univ.image z).filter (· ∈ A), ?_, ?_⟩
-  · exact mem_traceFinset.2 ⟨Finset.filter_subset _ _, A, hA, fun x hx ↦ by simp [hx]⟩
-  · ext k
-    simp
+/-- **Haussler's packing lemma**: let `C` be a class of VC dimension at most `d`. At most
+`e (d + 1) (2 e / ρ) ^ d` sets of `C` have pairwise symmetric differences of measure at least
+`ρ`. -/
+theorem card_le_of_vcDimSet_le_of_separated (hvc : C.vcDimSet ≤ d) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
+    {G : Finset (Set X)} (hG : (G : Set (Set X)) ⊆ C) (hm : ∀ A ∈ G, NullMeasurableSet A μ)
+    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ρ ≤ μ.real (A ∆ B)) :
+    (#G : ℝ) ≤ exp 1 * (d + 1) * (2 * exp 1 / ρ) ^ d := by
+  obtain ⟨n, hdn, hn, hGM⟩ := exists_card_le_mul_sum_choose hvc hρ hρ1 hG hm hsep
+  have hM : ((∑ k ∈ Finset.range (d + 1), n.choose k : ℕ) : ℝ) ≤ exp 1 * (2 * exp 1 / ρ) ^ d := by
+    rw [Nat.cast_sum]
+    refine (sum_choose_le_exp_pow hdn).trans ?_
+    rcases d.eq_zero_or_pos with rfl | hd
+    · simp
+    have hd' : (0 : ℝ) < d := Nat.cast_pos.2 hd
+    calc (exp 1 / d * n) ^ d ≤ (exp 1 / d * (2 * (d + 1) / ρ)) ^ d := by gcongr
+      _ = ((d : ℝ)⁻¹ + 1) ^ d * (2 * exp 1 / ρ) ^ d := by
+          rw [← mul_pow]
+          congr 1
+          field_simp
+          ring
+      _ ≤ exp (d : ℝ)⁻¹ ^ d * (2 * exp 1 / ρ) ^ d := by
+          gcongr
+          exact add_one_le_exp _
+      _ = exp 1 * (2 * exp 1 / ρ) ^ d := by
+          rw [← exp_natCast_mul, mul_inv_cancel₀ hd'.ne']
+  calc (#G : ℝ) ≤ (d + 1) * (exp 1 * (2 * exp 1 / ρ) ^ d) := by
+        refine (Nat.cast_le.2 hGM).trans ?_
+        rw [Nat.cast_mul, Nat.cast_add_one]
+        gcongr
+    _ = _ := by ring
 
-/-- **The Sauer–Shelah lemma for samples**: a class of VC dimension at most `d` has at most
-`(e n / d) ^ d` traces on a sample of `n ≥ d` points. -/
-theorem encard_image_preimage_le_of_vcDimSet_le {κ : Type*} [Fintype κ]
-    (hvc : C.vcDimSet ≤ d) (hd : d ≤ Fintype.card κ) (z : κ → X) :
-    (((fun A : Set X ↦ z ⁻¹' A) '' C).encard : ℝ≥0∞) ≤
-      ENNReal.ofReal ((exp 1 / d * Fintype.card κ) ^ d) := by
-  classical
-  refine (ENat.toENNReal_le.2 (encard_image_preimage_le_card_traceFinset C z)).trans ?_
-  rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-  exact ENNReal.ofReal_le_ofReal (card_traceFinset_le_of_vcDimSet_le hvc
-    (Finset.card_image_le.trans_eq Finset.card_univ) hd)
+variable {ε : ℝ}
 
-/-- Sets whose pairwise symmetric differences meet a finite set have distinct traces on it, so the
-Sauer–Shelah lemma bounds their number. -/
-theorem card_le_of_vcDimSet_le_of_forall_exists_mem_symmDiff (hvc : C.vcDimSet ≤ d)
-    {G : Finset (Set X)} (hG : (G : Set (Set X)) ⊆ C) {r : ℕ} (hdr : d ≤ r) {x : Fin r → X}
-    (hx : ∀ A ∈ G, ∀ B ∈ G, A ≠ B → ∃ k, x k ∈ symmDiff A B) :
-    (#G : ℝ) ≤ (exp 1 / d * r) ^ d := by
-  classical
-  let I : Finset X := Finset.univ.image x
-  refine le_trans (Nat.cast_le.2 ?_) (card_traceFinset_le_of_vcDimSet_le hvc (I := I)
-    (card_image_le.trans_eq (card_fin r)) hdr)
-  refine card_le_card_of_injOn (fun A ↦ I.filter (· ∈ A)) (fun A hA ↦ ?_) fun A hA B hB hAB ↦ ?_
-  · exact mem_traceFinset.2 ⟨filter_subset _ _, A, hG hA, fun x hx ↦ by simp [hx]⟩
-  · by_contra hne
-    obtain ⟨k, hk⟩ := hx A hA B hB hne
-    have h : x k ∈ A ↔ x k ∈ B := by simpa [I] using Finset.ext_iff.1 hAB (x k)
-    simp [mem_symmDiff, h] at hk
-
-/-- The inequality which the packing argument gives for the logarithm `l` of the packing number,
-divided by the dimension, is solved with the exponent `2 + δ`. -/
-private lemma le_of_le_one_add_log {ε δ l : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hδ : 0 < δ)
-    (hl : 0 ≤ l) (h : l ≤ 1 + log (1 + 2 * l / ε ^ 2)) :
-    l ≤ (2 + δ) * log (2 * √(1 + 2 / δ) / ε) := by
-  have h1 : log (1 + 2 * l / ε ^ 2) ≤ log (1 + 2 * l) - 2 * log ε := by
-    have hle : 1 + 2 * l / ε ^ 2 ≤ (1 + 2 * l) / ε ^ 2 := by
-      rw [add_div]
-      gcongr
-      exact (one_le_div (by positivity)).2 (pow_le_one₀ hε.le hε1)
-    refine (log_le_log (by positivity) hle).trans_eq ?_
-    rw [log_div (by positivity) (by positivity), log_pow, Nat.cast_ofNat]
-  have hη : 0 < δ / (2 * (2 + δ)) := by positivity
-  have h2 := log_le_sub_one_of_pos (mul_pos hη (by positivity : 0 < 1 + 2 * l))
-  rw [log_mul hη.ne' (by positivity)] at h2
-  have h3 : log (δ / (2 * (2 + δ))) = -(log 2 + log (1 + 2 / δ)) := by
-    rw [← log_mul (by positivity) (by positivity), ← log_inv]
-    congr 1
-    field_simp
-    ring
-  have h4 : log (2 * √(1 + 2 / δ) / ε) = log 2 + log (1 + 2 / δ) / 2 - log ε := by
-    rw [log_div (by positivity) hε.ne', log_mul (by positivity) (by positivity),
-      log_sqrt (by positivity)]
-  have h5 : δ / (2 * (2 + δ)) ≤ log 2 :=
-    ((div_le_iff₀ (by positivity)).2 (by linarith)).trans (by linarith [log_two_gt_d9] :
-      (1 / 2 : ℝ) ≤ log 2)
-  have h6 : l * (2 / (2 + δ)) ≤ 2 * log 2 + log (1 + 2 / δ) - 2 * log ε := by
-    have : l * (2 / (2 + δ)) = l - δ / (2 * (2 + δ)) * (2 * l) := by
-      field_simp
-      ring
-    linarith
-  rw [mul_div_assoc', div_le_iff₀ (by positivity)] at h6
-  rw [h4]
-  linarith
-
-variable {mX : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ] {ε δ : ℝ}
-
-/-- **Distinct traces on a sample** (van Handel, Problem 7.6(b)). If finitely many sets have
-pairwise distances at least `ε` in `L²(μ)`, then `r > 2 ε ^ (-2) log #G` suitable points distinguish
-them. -/
-theorem exists_forall_exists_mem_symmDiff_of_separated (hε : 0 < ε) (hε1 : ε ≤ 1)
-    {G : Finset (Set X)} (hm : ∀ A ∈ G, NullMeasurableSet A μ)
-    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ε ^ 2 ≤ μ.real (symmDiff A B)) {r : ℕ}
-    (hr : 2 * log #G < r * ε ^ 2) :
-    ∃ x : Fin r → X, ∀ A ∈ G, ∀ B ∈ G, A ≠ B → ∃ k, x k ∈ symmDiff A B := by
-  rcases G.eq_empty_or_nonempty with rfl | hne
-  · have hr0 : r ≠ 0 := fun h ↦ by simp [h] at hr
-    have : Nonempty X := nonempty_of_isProbabilityMeasure μ
-    exact ⟨fun _ ↦ Classical.arbitrary X, by simp⟩
-  have hG1 : (0 : ℝ) < #G := by exact_mod_cast hne.card_pos
-  have h1 : (1 - ε ^ 2) ^ r ≤ exp (-(r * ε ^ 2)) := by
-    rw [← mul_neg, exp_natCast_mul]
-    exact pow_le_pow_left₀ (sub_nonneg.2 (pow_le_one₀ hε.le hε1)) (one_sub_le_exp_neg _) _
-  have h2 : (#G.offDiag : ℝ) ≤ exp (2 * log #G) := by
-    rw [two_mul, exp_add, exp_log hG1, Finset.offDiag_card]
-    exact_mod_cast Nat.sub_le _ _
-  have h3 : #G.offDiag * (1 - ε ^ 2) ^ r < 1 := by
-    refine (mul_le_mul h2 h1 (pow_nonneg (sub_nonneg.2 (pow_le_one₀ hε.le hε1)) _)
-      (exp_nonneg _)).trans_lt ?_
-    rw [← exp_add, exp_lt_one_iff]
-    linarith
-  have h4 : ∑ p ∈ G.offDiag, ∏ _k : Fin r, μ.real (symmDiff p.1 p.2)ᶜ ≤
-      #G.offDiag * (1 - ε ^ 2) ^ r := by
-    refine (sum_le_card_nsmul _ _ _ fun p hp ↦ ?_).trans_eq (nsmul_eq_mul _ _)
-    obtain ⟨hA, hB, hAB⟩ := Finset.mem_offDiag.1 hp
-    have hD : NullMeasurableSet (symmDiff p.1 p.2) μ :=
-      ((hm _ hA).diff (hm _ hB)).union ((hm _ hB).diff (hm _ hA))
-    rw [prod_const, card_fin, probReal_compl_eq_one_sub₀ hD]
-    exact pow_le_pow_left₀ (sub_nonneg.2 measureReal_le_one) (by linarith [hsep hA hB hAB]) _
-  obtain ⟨x, hx⟩ := exists_forall_exists_mem_of_sum_prod_lt_one _ (h4.trans_lt h3)
-  exact ⟨x, fun A hA B hB hAB ↦ hx (A, B) (Finset.mem_offDiag.2 ⟨hA, hB, hAB⟩)⟩
-
-/-- The bound for the logarithm of the covering number is not negative. -/
-private lemma log_const_nonneg (hε : 0 < ε) (hε2 : ε ≤ 2) (hδ : 0 < δ) (d : ℕ) :
-    0 ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / ε) := by
-  have h := one_le_sqrt.2 (le_add_of_nonneg_right (a := (1 : ℝ)) (by positivity : 0 ≤ 2 / δ))
-  exact mul_nonneg (by positivity) (log_nonneg ((one_le_div hε).2 (by linarith)))
-
-/-- **Packing numbers of a VC class** (van Handel, Problem 7.6(b), (c)). Finitely many sets of a
-class of VC dimension at most `d`, with pairwise distances at least `ε` in `L²(μ)`, are at most
-`(2 √(1 + 2 / δ) / ε) ^ ((2 + δ) d)`. -/
+/-- **Packing numbers of a VC class in `L²(μ)`**: finitely many sets of a class of VC dimension at
+most `d`, with pairwise distances at least `ε` in `L²(μ)`, are at most `(2 e / ε) ^ (2 d)`. -/
 theorem log_card_le_of_vcDimSet_le_of_separated (hvc : C.vcDimSet ≤ d) (hε : 0 < ε) (hε1 : ε ≤ 1)
-    (hδ : 0 < δ) {G : Finset (Set X)} (hG : (G : Set (Set X)) ⊆ C)
-    (hm : ∀ A ∈ G, NullMeasurableSet A μ)
-    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ε ^ 2 ≤ μ.real (symmDiff A B)) :
-    log #G ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / ε) := by
+    {G : Finset (Set X)} (hG : (G : Set (Set X)) ⊆ C) (hm : ∀ A ∈ G, NullMeasurableSet A μ)
+    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ε ^ 2 ≤ μ.real (A ∆ B)) :
+    log #G ≤ 2 * d * log (2 * exp 1 / ε) := by
+  have hε2 : ε ^ 2 ≤ 1 := pow_le_one₀ hε.le hε1
+  rcases d.eq_zero_or_pos with rfl | hd
+  · obtain ⟨n, -, -, h⟩ := exists_card_le_mul_sum_choose hvc (by positivity) hε2 hG hm hsep
+    have h1 : (#G : ℝ) ≤ 1 := by exact_mod_cast (by simpa using h : #G ≤ 1)
+    simpa using log_nonpos (Nat.cast_nonneg _) h1
+  have h := card_le_of_vcDimSet_le_of_separated hvc (by positivity) hε2 hG hm hsep
+  have hd1 : exp 1 * (d + 1) ≤ (2 * exp 1) ^ d := by
+    have h2 : (d + 1 : ℝ) ≤ 2 ^ d := by exact_mod_cast Nat.lt_two_pow_self
+    have h3 : exp 1 ≤ exp 1 ^ d := le_self_pow₀ (one_le_exp zero_le_one) hd.ne'
+    rw [mul_pow, mul_comm]
+    gcongr
+  have h4 : (#G : ℝ) ≤ (2 * exp 1 / ε) ^ (2 * d) := by
+    refine h.trans ((mul_le_mul_of_nonneg_right hd1 (by positivity)).trans_eq ?_)
+    rw [← mul_pow, pow_mul]
+    congr 1
+    ring
   rcases G.eq_empty_or_nonempty with rfl | hne
-  · simpa using log_const_nonneg hε (hε1.trans one_le_two) hδ d
-  have hG1 : (1 : ℝ) ≤ #G := by exact_mod_cast hne.card_pos
-  have hL : 0 ≤ log #G := log_nonneg hG1
-  let r := max d (⌊2 * log #G / ε ^ 2⌋₊ + 1)
-  obtain ⟨x, hx⟩ := exists_forall_exists_mem_symmDiff_of_separated (r := r) hε hε1 hm hsep (by
-    rw [← div_lt_iff₀ (by positivity)]
-    refine (Nat.lt_floor_add_one _).trans_le ?_
-    exact_mod_cast le_max_right d _)
-  have hcard := card_le_of_vcDimSet_le_of_forall_exists_mem_symmDiff hvc hG (le_max_left d _) hx
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rw [pow_zero] at hcard
-    simpa using log_nonpos (by linarith) hcard
-  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have hrd : (r : ℝ) / d ≤ 1 + 2 * (log #G / d) / ε ^ 2 := by
-    rw [div_le_iff₀ (by positivity)]
-    have h1 := Nat.floor_le (by positivity : 0 ≤ 2 * log #G / ε ^ 2)
-    have h2 : (1 + 2 * (log #G / d) / ε ^ 2) * d = d + 2 * log #G / ε ^ 2 := by field_simp
-    rw [h2, Nat.cast_max]
-    refine max_le (le_add_of_nonneg_right (by positivity)) ?_
+  · have : 1 ≤ 2 * exp 1 / ε := by
+      rw [one_le_div hε]
+      linarith [one_le_exp (zero_le_one (α := ℝ))]
+    simpa using mul_nonneg (by positivity) (log_nonneg this)
+  · refine (log_le_log (Nat.cast_pos.2 hne.card_pos) h4).trans_eq ?_
+    rw [log_pow]
     push_cast
-    linarith
-  have hr0 : (0 : ℝ) < r := by exact_mod_cast hd.trans_le (le_max_left d _)
-  have h := le_of_le_one_add_log hε hε1 hδ (l := log #G / d) (by positivity) (by
-    rw [div_le_iff₀ (by positivity)]
-    refine (log_le_log (by positivity) hcard).trans ?_
-    rw [log_pow, mul_comm, div_mul_eq_mul_div]
-    rw [mul_div_assoc, log_mul (exp_ne_zero 1) (by positivity), log_exp]
-    gcongr)
-  rw [div_le_iff₀ (by positivity)] at h
-  linarith
+    rfl
 
-/-- **Covering numbers of a VC class** (Dudley; van Handel, Theorem 7.16), with an exponent close to
-`2 d` and an explicit constant (Problem 7.6(c)). For every `δ > 0`, a class `C` of sets of VC
-dimension at most `d` has, for each probability measure `μ`, an `ε`-net in `L²(μ)` of at most
-`(2 √(1 + 2 / δ) / ε) ^ ((2 + δ) d)` of its elements. -/
+/-- **Covering numbers of a VC class** (Dudley; van Handel, Theorem 7.16), with the optimal exponent
+`2 d` of Haussler: for every probability measure `μ` and `0 < ε ≤ 2`, a class `C` of sets of VC
+dimension at most `d` has an `ε`-net in `L²(μ)` of at most `(2 e / ε) ^ (2 d)` of its elements. -/
 theorem exists_finset_cover_of_vcDimSet_le (hC : ∀ s ∈ C, NullMeasurableSet s μ)
-    (hvc : C.vcDimSet ≤ d) (hε : 0 < ε) (hε2 : ε ≤ 2) (hδ : 0 < δ) :
-    ∃ G : Finset (Set X), (G : Set (Set X)) ⊆ C ∧
-      log #G ≤ (2 + δ) * d * log (2 * √(1 + 2 / δ) / ε) ∧
-      ∀ s ∈ C, ∃ t ∈ G, μ.real (symmDiff s t) < ε ^ 2 := by
+    (hvc : C.vcDimSet ≤ d) (hε : 0 < ε) (hε2 : ε ≤ 2) :
+    ∃ G : Finset (Set X), (G : Set (Set X)) ⊆ C ∧ log #G ≤ 2 * d * log (2 * exp 1 / ε) ∧
+      ∀ s ∈ C, ∃ t ∈ G, μ.real (s ∆ t) < ε ^ 2 := by
+  have hlog : 0 ≤ 2 * d * log (2 * exp 1 / ε) := by
+    refine mul_nonneg (by positivity) (log_nonneg ((one_le_div hε).2 ?_))
+    linarith [one_le_exp (zero_le_one (α := ℝ))]
   rcases lt_or_ge 1 ε with hε1 | hε1
   · -- one set is a net
     rcases C.eq_empty_or_nonempty with rfl | ⟨t, ht⟩
-    · exact ⟨∅, by simp, by simpa using log_const_nonneg hε hε2 hδ d, by simp⟩
-    refine ⟨{t}, by simpa using ht, by simpa using log_const_nonneg hε hε2 hδ d, fun s _ ↦
+    · exact ⟨∅, by simp, by simpa using hlog, by simp⟩
+    refine ⟨{t}, by simpa using ht, by simpa using hlog, fun s _ ↦
       ⟨t, Finset.mem_singleton_self t, measureReal_le_one.trans_lt ?_⟩⟩
     exact one_lt_pow₀ hε1 two_ne_zero
   obtain ⟨G, hGC, hcard, hcov⟩ := exists_finset_cover_of_log_card_le (F := C)
-    (R := fun s t ↦ ε ^ 2 ≤ μ.real (symmDiff s t)) (fun s t h ↦ by rwa [symmDiff_comm])
+    (R := fun s t ↦ ε ^ 2 ≤ μ.real (s ∆ t)) (fun s t h ↦ by rwa [symmDiff_comm])
     (fun s ↦ by simp [symmDiff_self, hε.ne']) fun G hG hsep ↦
-      log_card_le_of_vcDimSet_le_of_separated hvc hε hε1 hδ hG (fun A hA ↦ hC A (hG hA)) hsep
+      log_card_le_of_vcDimSet_le_of_separated hvc hε hε1 hG (fun A hA ↦ hC A (hG hA)) hsep
   exact ⟨G, hGC, hcard, fun s hs ↦ (hcov s hs).imp fun t ht ↦ ⟨ht.1, not_le.1 ht.2⟩⟩
 
 end Set

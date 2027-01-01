@@ -8976,22 +8976,21 @@ Sauer--Shelah lemma the class has at most $\sum_{k\le d}\binom rk\le(er/d)^d$ tr
 \begin{theorem}[Covering numbers of VC classes]\label{thm:vanhandel:vc-covering}
   \lean{Set.exists_finset_cover_of_vcDimSet_le, Set.log_card_le_of_vcDimSet_le_of_separated}
   \leanok
-\litsource{van Handel, Theorem~7.16 (Dudley) and Problem~7.6(c)}
-Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure,
-$0<\varepsilon\le2$ and $\delta>0$. There is a finite $G\subseteq C$ with
+\litsource{van Handel, Theorem~7.16 (Dudley) and Problem~7.6(c), there with the exponent $(2+\delta)d$; for the exponent $2d$ Haussler (1995)}
+Let $C$ be a class of measurable sets of VC dimension at most $d$, $\mu$ a probability measure and
+$0<\varepsilon\le2$. There is a finite $G\subseteq C$ with
 \[
-|G|\le\Bigl(\frac{2\sqrt{1+2/\delta}}\varepsilon\Bigr)^{(2+\delta)d}
+|G|\le\Bigl(\frac{2e}\varepsilon\Bigr)^{2d}
 \]
 such that every $s\in C$ has $t\in G$ with $\mu(s\triangle t)<\varepsilon^2$. For $\varepsilon\le1$ the same bound holds for the number of sets of $C$
 whose pairwise distances $\mu(s\triangle t)$ are at least $\varepsilon^2$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:vc-distinct-traces}
-Let $G\subseteq C$ be finite with pairwise distances at least $\varepsilon^2$ and $L=\log|G|$. Take $r$ just above
-$\max(d,2L/\varepsilon^2)$ in Theorem~\ref{thm:vanhandel:vc-distinct-traces}. Then $L\le d\log(er/d)$, and since
-$\log u\le\eta u+\log(1/\eta)-1$ for every $\eta>0$, a suitable $\eta$ moves the term with $L$ to the left side with a factor $\delta/(2+\delta)$. This
-bounds $L$. A set $G$ of the largest size is a net; for $\varepsilon>1$ one set suffices.
+  \uses{thm:boucheron:haussler}
+The second statement is Theorem~\ref{thm:boucheron:haussler} with $\rho=\varepsilon^2$, since $e(d+1)\le(2e)^d$ for $d\ge1$. For $d=0$ the class has at most one set.
+A set $G$ of the largest size is a net; for $\varepsilon>1$ one set suffices. The notes use the sample of Theorem~\ref{thm:vanhandel:vc-distinct-traces}: the sets of $G$ have distinct
+traces on it, and the Sauer--Shelah lemma gives the exponent $(2+\delta)d$ for every $\delta>0$.
 \end{proof}
 
 \begin{theorem}[The exponent is optimal]\label{thm:vanhandel:vc-covering-lower}
@@ -9357,13 +9356,13 @@ positive ones among the numbers $f(x)-h(x)$ have a positive minimum $2\varepsilo
   \leanok
 \litsource{van Handel, Problem~7.12(a), there for $p=2$, and~(b)}
 Let $\mathcal F$ be a class of measurable functions with $|f|\le1$ and pseudodimension at most $d$, $\mu$ a probability measure, $p\ge1$ and $0<\varepsilon\le2$. There is a finite
-$G\subseteq\mathcal F$ with $|G|\le(2\sqrt2(2/\varepsilon)^{p/2})^{4d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu\le\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
+$G\subseteq\mathcal F$ with $|G|\le(2e(2/\varepsilon)^{p/2})^{2d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu\le\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
 On an infinite linear order the functions of total variation at most $V>0$ have infinite pseudodimension, although their combinatorial dimension at every scale is finite.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:pseudodimension, thm:boucheron:vc-subgraph, thm:vanhandel:shatter-linear, thm:vanhandel:shatter-bv}
-The first statement is Theorem~\ref{thm:boucheron:vc-subgraph} with the envelope $1$ and $\delta=2$: the bound for
+The first statement is Theorem~\ref{thm:boucheron:vc-subgraph} with the envelope $1$: the bound for
 VC classes is applied to the subgraphs under the product of $\mu$ and the uniform law, as in the notes. By Theorem~\ref{thm:vanhandel:pseudodimension} the others follow
 from the values of the combinatorial dimension in Theorems~\ref{thm:vanhandel:shatter-linear} and~\ref{thm:vanhandel:shatter-bv}.
 \end{proof}

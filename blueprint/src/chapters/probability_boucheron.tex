@@ -3324,7 +3324,7 @@ This is the case of indicators in Theorem~\ref{thm:boucheron:localized-entropy},
 \end{proof}
 
 \begin{remark}
-The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the exponent $V$. The book cites this lemma without a proof. The bound here uses the covering numbers of Theorem~\ref{thm:vanhandel:vc-uniform-law}. This changes the constants, and $V$ becomes $d+1$.
+The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the exponent $V$. The book cites this lemma without a proof; it is Theorem~\ref{thm:boucheron:haussler}. The bound here uses the covering numbers of Theorem~\ref{thm:vanhandel:vc-uniform-law}. This changes the constants, and $V$ becomes $d+1$.
 \end{remark}
 
 \begin{lemma}[Increments near a set]\label{lem:boucheron:vc-increments}
@@ -6969,17 +6969,17 @@ By symmetrization the left side is at most $2\,\mathbb E\sup_t|\sum_{i:X_i\in A_
         MeasureTheory.Measure.prod_volume_symmDiff_subgraph,
         MeasureTheory.Measure.withDensity_prod_volume_symmDiff_subgraph}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Exercise~13.13, there for $p=2$ and with the exponent $2V$; van der Vaart and Wellner (1996), Theorem~2.6.7}
-Let $\mathcal F$ be a class of measurable functions whose subgraphs $\{(x,t):t<f(x)\}$ have VC dimension at most $V$, let $\mu$ be any measure, and let $|f|\le F$ almost everywhere for every $f\in\mathcal F$. Let $1\le p<\infty$, $0<\varepsilon\le2$ and $\delta>0$. There is a finite $G\subseteq\mathcal F$ with
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.13, there for $p=2$; van der Vaart and Wellner (1996), Theorem~2.6.7}
+Let $\mathcal F$ be a class of measurable functions whose subgraphs $\{(x,t):t<f(x)\}$ have VC dimension at most $V$, let $\mu$ be any measure, and let $|f|\le F$ almost everywhere for every $f\in\mathcal F$. Let $1\le p<\infty$ and $0<\varepsilon\le2$. There is a finite $G\subseteq\mathcal F$ with
 \[
-|G|\le\Bigl(2\sqrt{1+\tfrac2\delta}\,\Bigl(\frac2\varepsilon\Bigr)^{p/2}\Bigr)^{(2+\delta)V}
+|G|\le\Bigl(2e\,\Bigl(\frac2\varepsilon\Bigr)^{p/2}\Bigr)^{2V}
 \]
 such that every $f\in\mathcal F$ has $g\in G$ with $\|f-g\|_{L^p(\mu)}\le\varepsilon\|F\|_{L^p(\mu)}$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:vc-covering}
-The cases $\|F\|_p\in\{0,\infty\}$ are trivial. The product of $w\,d\mu$ and Lebesgue measure gives the symmetric difference of the subgraphs of $f$ and $g$ the mass $\int w|f-g|\,d\mu$. Take $w=F^{p-1}$, and let $\nu$ be this product, conditioned on $B=\{(x,t):|t|\le F(x)\}$, which has the mass $2\int F^pd\mu$. The subgraphs differ only in $B$. Since $|f-g|^p\le(2F)^{p-1}|f-g|$, the integral $\int|f-g|^pd\mu$ is at most $2^p\int F^pd\mu$ times the $\nu$-measure of this symmetric difference. Apply Theorem~\ref{thm:vanhandel:vc-covering} to $\nu$ with the radius $(\varepsilon/2)^{p/2}$. The exact exponent $2V$ of the exercise for $p=2$ needs Haussler's sharper packing bound (Theorem~13.6 of the book).
+The cases $\|F\|_p\in\{0,\infty\}$ are trivial. The product of $w\,d\mu$ and Lebesgue measure gives the symmetric difference of the subgraphs of $f$ and $g$ the mass $\int w|f-g|\,d\mu$. Take $w=F^{p-1}$, and let $\nu$ be this product, conditioned on $B=\{(x,t):|t|\le F(x)\}$, which has the mass $2\int F^pd\mu$. The subgraphs differ only in $B$. Since $|f-g|^p\le(2F)^{p-1}|f-g|$, the integral $\int|f-g|^pd\mu$ is at most $2^p\int F^pd\mu$ times the $\nu$-measure of this symmetric difference. Apply Theorem~\ref{thm:vanhandel:vc-covering} to $\nu$ with the radius $(\varepsilon/2)^{p/2}$. For $p=2$ the bound is $(4e/\varepsilon)^{2V}$, with the exponent of the exercise.
 \end{proof}
 
 \begin{theorem}[Bounded functions and their superlevel sets]\label{thm:boucheron:superlevel-hull}
@@ -7085,12 +7085,13 @@ These exercises follow from results proved elsewhere.
 \begin{remark}[The constant in Exercise 13.11]\label{rem:boucheron:vc-entropy-suboptimal}
   \uses{thm:vanhandel:vc-covering}
 \litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.11}
-The exercise claims $H(\delta,\mathcal T)\le\frac\kappa{\kappa-1}V\log\frac{2\kappa}{V\delta^2}$ for $\kappa>1$. This is false. Let $Q$ be the uniform law on a set $\mathcal X$ of $V$ points, and let $\mathcal T$ consist of all subsets of $\mathcal X$. The sets $\emptyset$ and $\mathcal X$ have the distance $1$ in $L_2(Q)$, so $H(\delta,\mathcal T)\ge\log2$ for $\delta<1$. For $V\delta^2>2\kappa$, for example $V=100$, $\delta=\frac12$ and $\kappa=2$, the right side is negative. Theorem~\ref{thm:vanhandel:vc-covering}, with $2+\frac2{\kappa-1}$ in place of the exponent $2+\delta$ there, gives the corrected bound $H(\delta,\mathcal T)\le\frac\kappa{\kappa-1}V\log\frac{4\kappa}{\delta^2}$ for $0<\delta\le1$.
+The exercise claims $H(\delta,\mathcal T)\le\frac\kappa{\kappa-1}V\log\frac{2\kappa}{V\delta^2}$ for $\kappa>1$. This is false. Let $Q$ be the uniform law on a set $\mathcal X$ of $V$ points, and let $\mathcal T$ consist of all subsets of $\mathcal X$. The sets $\emptyset$ and $\mathcal X$ have the distance $1$ in $L_2(Q)$, so $H(\delta,\mathcal T)\ge\log2$ for $\delta<1$. For $V\delta^2>2\kappa$, for example $V=100$, $\delta=\frac12$ and $\kappa=2$, the right side is negative. Theorem~\ref{thm:vanhandel:vc-covering} gives the bound $H(\delta,\mathcal T)\le V\log\frac{4e^2}{\delta^2}$ for $0<\delta\le1$, without a factor $\frac\kappa{\kappa-1}$.
 \end{remark}
 
 \begin{theorem}[The density of one-inclusion graphs]\label{thm:boucheron:one-inclusion}
   \lean{Finset.card_covBy_eq_add,
         Finset.card_covBy_le_mul_card,
+        Finset.sum_sum_min_insert_le_mul_sum,
         Finset.two_mul_card_covBy_mul_log_le,
         Finset.card_filter_product_add_card_filter_product_le,
         Finset.Shatters.of_memberSubfamily_union,
@@ -7102,12 +7103,33 @@ Let $\mathcal A$ be a finite family of finite sets, and let $e(\mathcal A)$ be t
 \begin{enumerate}
 \item $e(\mathcal A)\le\frac12|\mathcal A|\log_2|\mathcal A|$.
 \item If $\mathcal A$ shatters no set with more than $V$ elements, then $e(\mathcal A)\le V|\mathcal A|$.
+\item Let each subset $A$ of a finite set have a weight $w(A)\in\mathbb N$, and let the sets of positive weight shatter no set with more than $V$ elements. Then $\sum_{(A,B)}\min(w(A),w(B))\le V\sum_Aw(A)$, where the first sum is over the pairs such that $B$ has exactly one element more than $A$ and contains $A$. This is not in the book.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 Fix an element $a$, and let $\mathcal A_1$ and $\mathcal A_0$ be the sections of $\mathcal A$: the sets of $\mathcal A$ that contain $a$, with $a$ removed, and the sets that do not. Then $e(\mathcal A)=e(\mathcal A_1)+e(\mathcal A_0)+|\mathcal A_1\cap\mathcal A_0|$. For (1) use induction and
-$m\log m+n\log n+2m\log2\le(m+n)\log(m+n)$ for $0\le m\le n$. For (2), the number of edges is supermodular, so $e(\mathcal A_1)+e(\mathcal A_0)\le e(\mathcal A_1\cup\mathcal A_0)+e(\mathcal A_1\cap\mathcal A_0)$. The union shatters no set with more than $V$ elements, and the intersection shatters no set with more than $V-1$ elements. Since $|\mathcal A_1\cup\mathcal A_0|+|\mathcal A_1\cap\mathcal A_0|=|\mathcal A|$, the induction closes.
+$m\log m+n\log n+2m\log2\le(m+n)\log(m+n)$ for $0\le m\le n$. For (2), the number of edges is supermodular, so $e(\mathcal A_1)+e(\mathcal A_0)\le e(\mathcal A_1\cup\mathcal A_0)+e(\mathcal A_1\cap\mathcal A_0)$. The union shatters no set with more than $V$ elements, and the intersection shatters no set with more than $V-1$ elements. Since $|\mathcal A_1\cup\mathcal A_0|+|\mathcal A_1\cap\mathcal A_0|=|\mathcal A|$, the induction closes. For (3) apply (2) to the families $\{A:w(A)>r\}$ and sum over $r\ge0$.
+\end{proof}
+
+\begin{theorem}[Haussler's packing lemma]\label{thm:boucheron:haussler}
+  \lean{Set.card_le_of_vcDimSet_le_of_separated}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.6, there without a proof; Haussler (1995)}
+Let $\mathcal A$ be a class of sets of VC dimension at most $V$, $\mu$ a probability measure and $0<\rho\le1$. If $G\subseteq\mathcal A$ is a finite set of measurable sets with $\mu(A\triangle B)\ge\rho$ for distinct $A,B\in G$, then
+\[
+|G|\le e(V+1)\Bigl(\frac{2e}\rho\Bigr)^V .
+\]
+With $\rho=\delta^2$ this is $\log|G|\le V\log(2e/\delta^2)+\log(e(V+1))$, and $2e\le e^2$ gives the first bound of Lemma~13.6.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:one-inclusion, thm:vanhandel:vc-distinct-traces}
+Let $m=|G|$, and let $x_1,\dots,x_n$ be independent points of law $\mu$. Let $w(t)$ be the number of sets in $G$ with the trace $t\subseteq\{1,\dots,n\}$ on the sample. Give each edge of the cube the smaller weight of its two ends, and let $W$ be the sum over all edges. By Theorem~\ref{thm:boucheron:one-inclusion}(3), $W\le Vm$.
+
+For a lower bound let $W_i$ be the sum over the edges in the direction $i$, and fix all points but $x_i$. The sets of $G$ with a common trace on the other points form a class. If a class has $b$ sets, and $b_1$ of them contain $x_i$, its contribution to $W_i$ is $\min(b_1,b-b_1)\ge b_1(b-b_1)/b$. The number $2b_1(b-b_1)$ counts the ordered pairs of sets of the class that $x_i$ separates, so its mean is at least $\rho b(b-1)$. Hence the mean contribution is at least $\rho(b-1)/2$. By the Sauer--Shelah lemma there are at most $M=\sum_{k\le V}\binom{n-1}k$ classes, so $\mathbb EW_i\ge\rho(m-M)/2$.
+
+Together $n\rho(m-M)\le2Vm$. Take $n=\lceil2(V+1)/\rho\rceil$. Then $m\le(V+1)M$, and $M\le(e(n-1)/V)^V\le(1+1/V)^V(2e/\rho)^V\le e(2e/\rho)^V$.
 \end{proof}
 
 \begin{remark}[Two claims of Exercise 13.12 are false]\label{rem:boucheron:one-inclusion-counterexample}

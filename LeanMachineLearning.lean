@@ -511,6 +511,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimHalfPlaneInterse
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimImage
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimPolygons
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimTraces
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm

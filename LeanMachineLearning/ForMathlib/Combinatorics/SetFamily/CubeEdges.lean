@@ -21,6 +21,7 @@ one-inclusion graph of Haussler, Littlestone and Warmuth.
 
 * `Finset.card_covBy_le_mul_card`: a family that shatters no set with more than `V` elements has at
   most `V * #𝒜` edges.
+* `Finset.sum_sum_min_insert_le_mul_sum`: the same with weights for the sets.
 * `Finset.two_mul_card_covBy_mul_log_le`: **the edge isoperimetric inequality of the cube**: there
   are at most `#𝒜 * log₂ #𝒜 / 2` edges.
 * `Finset.exists_vcDim_mul_card_lt_two_mul_card_covBy`: the bound `V * #𝒜 / 2` is false.
@@ -230,6 +231,57 @@ theorem card_covBy_le_mul_card {V : ℕ} (hV : ∀ s, 𝒜.Shatters s → #s ≤
       rw [← mul_add, card_union_add_card_inter, card_memberSubfamily_add_card_nonMemberSubfamily]
     rw [card_covBy_eq_add a, hc]
     lia
+
+omit [DecidableRel ((· ⋖ ·) : Finset α → Finset α → Prop)] in
+/-- **The density of a one-inclusion graph, with weights**: give each subset `t` of a finite type
+the weight `w t`, and each edge of the cube the smaller weight of its two ends. If the sets of
+positive weight shatter no set with more than `V` elements, then the weight of all edges is at most
+`V` times the weight of all sets. -/
+theorem sum_sum_min_insert_le_mul_sum [Fintype α] {V : ℕ} (w : Finset α → ℕ)
+    (hV : ∀ s, Shatters {t | w t ≠ 0} s → #s ≤ V) :
+    ∑ i, ∑ t with i ∉ t, min (w t) (w (insert i t)) ≤ V * ∑ t, w t := by
+  classical
+  set N := ∑ t, w t
+  have hN (t) : w t ≤ N := single_le_sum (f := w) (fun _ _ ↦ Nat.zero_le _) (mem_univ t)
+  -- The layers of the weight.
+  have hlayer {m : ℕ} (hm : m ≤ N) : m = ∑ r ∈ range N, if r < m then 1 else 0 := by
+    rw [sum_boole, show {r ∈ range N | r < m} = range m by ext; simp; omega]
+    simp
+  have hedge (r : ℕ) : ∑ i, ∑ t with i ∉ t, (if r < min (w t) (w (insert i t)) then 1 else 0) =
+      #{p ∈ ({t | r < w t} : Finset (Finset α)) ×ˢ ({t | r < w t} : Finset (Finset α)) |
+        p.1 ⋖ p.2} := by
+    simp_rw [sum_boole, filter_filter, Nat.cast_id]
+    rw [← card_sigma]
+    refine card_bij (fun p _ ↦ (p.2, insert p.1 p.2)) ?_ ?_ ?_
+    · rintro ⟨i, t⟩ h
+      simp only [mem_sigma, mem_univ, mem_filter, true_and, lt_min_iff] at h
+      simp [h.2.1, h.2.2, covBy_insert h.1]
+    · rintro ⟨i, t⟩ h ⟨j, u⟩ h' heq
+      simp only [mem_sigma, mem_univ, mem_filter, true_and, lt_min_iff] at h h'
+      obtain ⟨rfl, h2⟩ := Prod.mk.inj heq
+      have : i ∈ insert j t := h2 ▸ mem_insert_self i t
+      obtain rfl := (mem_insert.1 this).resolve_right h.1
+      rfl
+    · rintro ⟨t, u⟩ h
+      simp only [mem_filter, mem_product, mem_univ, true_and] at h
+      obtain ⟨i, hi, rfl⟩ := covBy_iff_exists_insert.1 h.2
+      exact ⟨⟨i, t⟩, by simp [hi, h.1.1, h.1.2], rfl⟩
+  calc ∑ i, ∑ t with i ∉ t, min (w t) (w (insert i t))
+      = ∑ i, ∑ t with i ∉ t, ∑ r ∈ range N, if r < min (w t) (w (insert i t)) then 1 else 0 :=
+        sum_congr rfl fun i _ ↦ sum_congr rfl fun t _ ↦ hlayer ((min_le_left _ _).trans (hN t))
+    _ = ∑ r ∈ range N, ∑ i, ∑ t with i ∉ t,
+          if r < min (w t) (w (insert i t)) then 1 else 0 := by
+        rw [sum_comm]
+        exact sum_congr rfl fun i _ ↦ sum_comm
+    _ ≤ ∑ r ∈ range N, V * #({t | r < w t} : Finset (Finset α)) := by
+        refine sum_le_sum fun r _ ↦ (hedge r).trans_le (card_covBy_le_mul_card fun s hs ↦ ?_)
+        exact hV s (hs.mono_left fun t ht ↦ by simp at ht ⊢; omega)
+    _ = V * N := by
+        rw [← mul_sum]
+        congr 1
+        calc ∑ r ∈ range N, #({t | r < w t} : Finset (Finset α)) =
+              ∑ r ∈ range N, ∑ t, if r < w t then 1 else 0 := by simp
+          _ = N := by rw [sum_comm]; exact sum_congr rfl fun t _ ↦ (hlayer (hN t)).symm
 
 omit [DecidableEq α] in
 /-- **The edge isoperimetric inequality of the cube**: a family `𝒜` of finite sets has at most
