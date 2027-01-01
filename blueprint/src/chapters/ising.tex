@@ -835,6 +835,29 @@ $\sigma \in \{-1, 1\}^\iota$.
   height of the cylinder tend to infinity, then its width, then $N$, then $r$.
 \end{proof}
 
+\begin{theorem}[Yang's spontaneous magnetization for unequal couplings]
+  \label{thm:ising_yang_anisotropic}
+  \lean{TauCeti.squareBoxMagnetization, TauCeti.tendsto_sq_squareBoxMagnetization,
+    TauCeti.integral_spin_plus_anti, TauCeti.integral_spin_plus_translate}
+  \leanok
+  \uses{thm:ising_yang_lower_bound, thm:ising_free_eq_plus}
+  Let $m_r$ be the magnetization at the origin of the box of radius $r$ of $\mathbb{Z}^2$ with plus
+  boundary condition and couplings $K_0, K_1 > 0$ in the two directions. If
+  $\sinh 2K_0 \sinh 2K_1 > 1$, then
+  \[
+    \lim_{r \to \infty} m_r^2 = \big(1 - (\sinh 2K_0 \sinh 2K_1)^{-2}\big)^{1/4} .
+  \]
+  (The value is Yang's (1952); for unequal couplings it is due to Chang (1952).)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The row correlations $D_N$ of wide cylinders tend to the right side. For the lower bound, two
+  separated boxes of the cylinder give $D_N \le m_r^2$ for large $N$ (Griffiths). For the upper bound,
+  $D_N$ is at least the free correlation of two sites of a large box, which is within $\varepsilon$ of
+  the plus correlation (Onsager and Lebowitz), and this is at least $m_s^2$ for $s \ge r + N$, since
+  plus magnetizations decrease when the volume grows.
+\end{proof}
+
 \begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
   \label{thm:ising_free_eq_plus}
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,

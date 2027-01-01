@@ -951,16 +951,17 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
     (`tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt`, 1 January 2027). 
   - [x] Square lattice with `K₁ ≠ K₂ > 0`: free = plus off the line `sinh 2K₁ sinh 2K₂ = 1`
     (`tendsto_sub_integral_spin_mul_spin_square_anisotropic`, 1 January 2027).
-  - [ ] Yang with `K₁ ≠ K₂`: the two-region lower bound of `IsingYang.lean` with direction couplings, then the
-    formula for the square of the plus-box magnetization.
+  - [x] Yang with `K₁ ≠ K₂ > 0`, `sinh 2K₁ sinh 2K₂ > 1`: the squared plus magnetization of large boxes
+    (`tendsto_sq_squareBoxMagnetization`, 1 January 2027). The equal-coupling theorem is now its corollary.
   - [ ] It takes the volumes to be finite subsets of `ℤ^d`. The argument uses a graph with a free-of-boundary vertex
     set, translations and bounded degree: state it for a Cayley graph of an amenable group when a second lattice is needed.
   - [ ] `IsingRandomClusterInfinite.lean` has its own `monotone_box`; compare with Tau Ceti's box lemmas.
   - [ ] The graph isomorphism `Δ ≃g Δ + u` of the lattice is written where it is used; name it if a third user appears.
   - [ ] `IsingEnergy.lean` is near 850 lines: split the comparison inequalities from the relabelling lemmas when next extended.
 - To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
-  - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
-    critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.
+  - [ ] Unequal couplings: identify the limit with the magnetization of an infinite-volume plus state. Kept as a limit
+    of boxes: `IsPlusState` takes one `β`. `K₁ < 0` or `K₂ < 0` follows by flipping a sublattice; not formalized.
+  - [ ] `IsingYang.lean` is near 860 lines: split the cylinder geometry from the theorem when next extended.
   - [ ] The identification of a box inside a finite graph with the lattice box (`integral_spin_plus_eq_lattice_box`) holds
     for every `d`; make it public when a second caller appears.
   - [ ] The cylinder graph is given by its set of bonds; it is the box product of a cycle and a path. Restate with
