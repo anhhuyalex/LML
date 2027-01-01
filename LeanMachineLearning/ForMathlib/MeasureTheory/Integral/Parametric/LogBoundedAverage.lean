@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiff
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogBoundedMixture
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Averages of functions with logarithmically bounded derivatives
@@ -23,6 +24,9 @@ radius one.
 ## Main results
 
 * `HasLogBoundedDerivs.integral`
+* `HasLogBoundedDerivs.differentiable_log_integral_comp_mul_add_and_abs_deriv_le`: the logarithm of
+  an average of `h (u * a + r)` over `a` and `r` has a derivative of size at most `A * C` for
+  `|a| ≤ A`.
 * `HasLogBoundedDerivs.integral_real`: the case of functions on `ℝ`, where the measurability of the
   derivatives is automatic.
 
@@ -89,3 +93,55 @@ theorem HasLogBoundedDerivs.integral_real {X : Type*}
     fun u => (hi u).aestronglyMeasurable
   exact .integral hf hi hm1
     (aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable_fderiv) hm1)
+
+/-- **The logarithm of an average over random slopes.** The derivatives of `h` are at most `C * h`,
+and the slopes `a` are at most `A` in absolute value. Then the logarithm of the average of
+`h (u * a + r)` is differentiable in `u`, and its derivative is at most `A * C`. -/
+theorem HasLogBoundedDerivs.differentiable_log_integral_comp_mul_add_and_abs_deriv_le {X : Type*}
+    [MeasurableSpace X] {P : Measure X} [NeZero P] {h : ℝ → ℝ} {C A : ℝ}
+    (hh : HasLogBoundedDerivs h C) {a r : X → ℝ} (ha : ∀ᵐ ξ ∂P, |a ξ| ≤ A)
+    (hi : ∀ u, Integrable (fun ξ => h (u * a ξ + r ξ)) P) :
+    Differentiable ℝ (fun u => log (∫ ξ, h (u * a ξ + r ξ) ∂P)) ∧
+      ∀ u, |deriv (fun u => log (∫ ξ, h (u * a ξ + r ξ) ∂P)) u| ≤ A * C := by
+  obtain ⟨ξ₀, hξ₀⟩ := ha.exists
+  have hA : 0 ≤ A := (abs_nonneg _).trans hξ₀
+  rcases hA.eq_or_lt with rfl | hA
+  · have h0 : (fun u => log (∫ ξ, h (u * a ξ + r ξ) ∂P)) = fun _ => log (∫ ξ, h (r ξ) ∂P) :=
+      funext fun u => congrArg log (integral_congr_ae (ha.mono fun ξ hξ => by
+        beta_reduce
+        rw [abs_nonpos_iff.1 hξ, mul_zero, zero_add]))
+    rw [h0]
+    exact ⟨differentiable_const _, fun u => by simp⟩
+  -- the slopes `a / A`, cut off at one, have the norm at most one
+  set b : X → ℝ := fun ξ => max (-1) (min 1 (a ξ / A))
+  have hb (ξ : X) : |b ξ| ≤ 1 :=
+    abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  have hab : ∀ᵐ ξ ∂P, ∀ u, h (u * b ξ + r ξ) = h (A⁻¹ * u * a ξ + r ξ) := by
+    filter_upwards [ha] with ξ hξ u
+    have h1 : |a ξ / A| ≤ 1 := by rwa [abs_div, abs_of_pos hA, div_le_one hA]
+    simp only [b]
+    rw [min_eq_right (abs_le.1 h1).2, max_eq_right (abs_le.1 h1).1]
+    congr 2
+    ring
+  have hH (ξ : X) : HasLogBoundedDerivs (fun u => h (u * b ξ + r ξ)) C := by
+    have h1 : ‖(b ξ) • ContinuousLinearMap.id ℝ ℝ‖ ≤ 1 := by
+      simpa [norm_smul] using hb ξ
+    simpa [mul_comm] using (hh.comp_add_const (r ξ)).comp_clm_of_le
+      ((b ξ) • ContinuousLinearMap.id ℝ ℝ) h1 (pow_le_one₀ (norm_nonneg _) h1)
+  have hJ := HasLogBoundedDerivs.integral_real (P := P) hH fun u =>
+    (hi (A⁻¹ * u)).congr (hab.mono fun ξ hξ => (hξ u).symm)
+  set J : ℝ → ℝ := fun u => ∫ ξ, h (u * b ξ + r ξ) ∂P
+  have hJe : (fun u => log (∫ ξ, h (u * a ξ + r ξ) ∂P)) = fun u => log (J (A * u)) :=
+    funext fun u => congrArg log (integral_congr_ae (hab.mono fun ξ hξ => by
+      beta_reduce
+      rw [hξ, inv_mul_cancel_left₀ hA.ne']))
+  have hd (u : ℝ) : HasDerivAt (fun u => log (J (A * u))) (A * deriv J (A * u) / J (A * u)) u := by
+    have h1 := ((hJ.differentiable (A * u)).hasDerivAt.comp u ((hasDerivAt_id u).const_mul A)).log
+      (hJ.pos _).ne'
+    simpa [mul_comm] using h1
+  rw [hJe]
+  refine ⟨fun u => (hd u).differentiableAt, fun u => ?_⟩
+  rw [(hd u).deriv, abs_div, abs_of_pos (hJ.pos _), div_le_iff₀ (hJ.pos _)]
+  calc |A * deriv J (A * u)| = A * |deriv J (A * u)| := by rw [abs_mul, abs_of_pos hA]
+    _ ≤ A * (C * J (A * u)) := mul_le_mul_of_nonneg_left (hJ.abs_deriv_le _) hA.le
+    _ = A * C * J (A * u) := (mul_assoc _ _ _).symm
