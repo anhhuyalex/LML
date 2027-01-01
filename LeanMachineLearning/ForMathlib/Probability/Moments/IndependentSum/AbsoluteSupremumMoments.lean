@@ -396,8 +396,8 @@ theorem eLpNorm_iSup_abs_sum_le_mul (hf : ∀ i t, Measurable (f i t))
           ENNReal.ofReal_mul (p := 2.4 * q) (by positivity)]
         gcongr
     _ ≤ _ := by
-        rw [add_assoc, add_assoc, ← add_mul, ← add_mul,
-          ← ENNReal.ofReal_add (by positivity) (by positivity),
+        simp only [add_assoc, ← add_mul]
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity),
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
         gcongr
         linarith

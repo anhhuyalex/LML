@@ -215,8 +215,9 @@ theorem exists_not_lawNorm_gaussianReal_le_sqrt_two_mul_log :
   have hm : AEStronglyMeasurable (fun z : Unit → ℝ ↦ ∑ i, z i • (1 : ℝ))
       (Measure.pi fun _ ↦ gaussianReal 0 1) := by
     simpa using (measurable_pi_apply ()).aestronglyMeasurable
-  rw [Fintype.card_unit, Nat.cast_one, Real.log_one, mul_zero, Real.sqrt_zero, ENNReal.ofReal_zero,
-    zero_mul, nonpos_iff_eq_zero, lawNorm_def, eLpNorm_eq_zero_iff one_ne_zero] at h
+  simp only [Fintype.card_unit, Nat.cast_one, Real.log_one, mul_zero, Real.sqrt_zero,
+    ENNReal.ofReal_zero, zero_mul, nonpos_iff_eq_zero] at h
+  rw [lawNorm_def, eLpNorm_eq_zero_iff one_ne_zero] at h
   have h0 : ∀ᵐ x ∂gaussianReal 0 1, x = 0 := by
     have hp := measurePreserving_eval (fun _ : Unit ↦ gaussianReal 0 1) ()
     rw [← hp.map_eq, ae_map_iff hp.aemeasurable (measurableSet_singleton 0)]

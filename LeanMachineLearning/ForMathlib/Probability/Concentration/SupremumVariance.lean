@@ -474,8 +474,8 @@ theorem memLp_and_variance_iSup_sum_pi_le (hf : ∀ t i, Measurable (f t i)) (hb
       (congrArg (· ^ 2) (sub_sub _ _ _).symm).le)).2.trans ?_
   rw [integral_finsetSum _ fun i _ ↦ hDc i]
   refine (Finset.sum_le_sum fun i _ ↦ (integral_sub_const_sq_le (hD i) c (hDi i))).trans ?_
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-    nsmul_eq_mul, Finset.card_univ]
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul,
+    Finset.card_univ]
   have hcm : Fintype.card ι * c ^ 2 = c * m := by
     rcases eq_or_ne (Fintype.card ι : ℝ) 0 with h | h
     · simp [hc, h]

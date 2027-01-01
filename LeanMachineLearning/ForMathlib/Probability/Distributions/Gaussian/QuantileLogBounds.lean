@@ -34,6 +34,10 @@ public section
 
 namespace ProbabilityTheory
 
+/-- The exponential of half a logarithm is a square root. -/
+private theorem exp_half_log {y : ℝ} (hy : 0 < y) : exp (log y / 2) = √y := by
+  rw [← log_sqrt hy.le, exp_log (sqrt_pos.2 hy)]
+
 /-- The standard Gaussian density at `√(2 log t - log (log t) - c)`. -/
 private theorem gaussianPDFReal_sqrt_eq {t c : ℝ} (ht : 1 < t)
     (h : 0 ≤ 2 * log t - log (log t) - c) :
@@ -43,8 +47,7 @@ private theorem gaussianPDFReal_sqrt_eq {t c : ℝ} (ht : 1 < t)
   rw [gaussianPDFReal]
   simp only [sub_zero, NNReal.coe_one, mul_one, sq_sqrt h]
   have h : -(2 * log t - log (log t) - c) / 2 = log (log t) / 2 + c / 2 - log t := by ring
-  rw [h,
-    exp_sub, exp_add, exp_log (by linarith), ← log_sqrt hl.le, exp_log (sqrt_pos.2 hl)]
+  rw [h, exp_sub, exp_add, exp_half_log hl, exp_log (by linarith)]
   field_simp
 
 /-- **The Gaussian quantile from above** (Boucheron, Lugosi and Massart, Exercise 11.7): for every
@@ -63,14 +66,13 @@ theorem quantile_gaussianReal_one_sub_inv_le {t : ℝ} (ht : 1 < t) :
   set x := √(2 * log t - log (log t) - log π) with hx
   have hx0 : √(log t / 2) < x := sqrt_lt_sqrt (by positivity) hr
   have hs : 0 < √(log t / 2) := sqrt_pos.2 (by positivity)
-  rw [Measure.quantile_le_iff _ (sub_pos.2 (inv_lt_one_of_one_lt₀ ht))
-    (sub_lt_self _ (inv_pos.2 ht0)), sub_le_comm, ← millsRatio_mul_gaussianPDFReal, hx,
-    gaussianPDFReal_sqrt_eq ht (by linarith), ← hx, ← log_sqrt pi_pos.le,
-    exp_log (sqrt_pos.2 pi_pos)]
-  have h1 : √(log t) * √π / (√(2 * π) * t) = √(log t / 2) * t⁻¹ := by
-    rw [sqrt_mul zero_le_two, sqrt_div hl.le]
+  have hpdf : gaussianPDFReal 0 1 x = √(log t / 2) * t⁻¹ := by
+    rw [hx, gaussianPDFReal_sqrt_eq ht (by linarith), exp_half_log pi_pos,
+      sqrt_mul zero_le_two, sqrt_div hl.le]
     field_simp
-  rw [h1, ← mul_assoc]
+  rw [Measure.quantile_le_iff _ (sub_pos.2 (inv_lt_one_of_one_lt₀ ht))
+    (sub_lt_self _ (inv_pos.2 ht0)), sub_le_comm, ← millsRatio_mul_gaussianPDFReal]
+  rw [hpdf, ← mul_assoc]
   refine mul_le_of_le_one_left (inv_nonneg.2 ht0.le) ?_
   have h2 := mul_millsRatio_lt_one x
   nlinarith [millsRatio_pos x]
@@ -105,9 +107,11 @@ theorem sqrt_le_quantile_gaussianReal_one_sub_inv {t : ℝ} (ht : 2 ≤ t) :
   refine ((Measure.lt_quantile_one_sub_iff _ (inv_pos.2 ht0) hti).2 ?_).le
   rw [Measure.measureReal_Ioi_eq_one_sub_cdf, ← millsRatio_mul_gaussianPDFReal]
   have hpdf : gaussianPDFReal 0 1 x = √(2 * log t) * t⁻¹ := by
-    rw [hx, gaussianPDFReal_sqrt_eq ht1 hr.le, ← log_sqrt (by positivity),
-      exp_log (sqrt_pos.2 (by positivity)), sqrt_mul zero_le_two π, sqrt_mul zero_le_two,
-      show 4 * π = 2 ^ 2 * π by ring, sqrt_mul (by positivity), sqrt_sq zero_le_two]
+    have h4 : √(4 * π) = 2 * √π := by
+      rw [sqrt_mul (by norm_num), (sqrt_eq_iff_mul_self_eq (by norm_num) zero_le_two).2]
+      norm_num
+    rw [hx, gaussianPDFReal_sqrt_eq ht1 hr.le, exp_half_log (by positivity), h4]
+    simp only [sqrt_mul zero_le_two]
     have : √2 ^ 2 = 2 := sq_sqrt zero_le_two
     field_simp
     nlinarith

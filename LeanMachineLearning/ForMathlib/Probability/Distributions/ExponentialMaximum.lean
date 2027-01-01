@@ -126,9 +126,11 @@ theorem iIndepFun.hasLaw_iSup_expMeasure {Ω ι : Type*} {mΩ : MeasurableSpace 
   rw [hpre, measureReal_def, hX.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_Iic,
     ENNReal.toReal_prod]
   have hi (i : ι) : (P (X i ⁻¹' Iic t)).toReal = if 0 ≤ t then 1 - exp (-(r * t)) else 0 := by
-    rw [← cdf_expMeasure_eq hr, ← (hlaw i).map_eq, cdf_eq_real,
-      map_measureReal_apply_of_aemeasurable (hlaw i).aemeasurable measurableSet_Iic,
-      measureReal_def]
+    have := isProbabilityMeasure_expMeasure hr
+    have h1 := map_measureReal_apply_of_aemeasurable (hlaw i).aemeasurable
+      (measurableSet_Iic (a := t))
+    rw [(hlaw i).map_eq, ← cdf_eq_real, cdf_expMeasure_eq hr] at h1
+    exact h1.symm
   simp only [hi, Finset.prod_const, Finset.card_univ]
   split_ifs
   · rfl

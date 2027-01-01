@@ -166,7 +166,7 @@ private theorem integral_iSup_abs_sum_pi_le [Nonempty κ] (hL : ∀ i j, MemLp (
       (fun j ↦ ⟨j, Finset.mem_univ j, by simp⟩) fun j _ ↦ by
         rw [Real.coe_toNNReal _ (sqrt_nonneg _), sq_sqrt h0']
         exact le_ciSup (f := fun j ↦ ∑ i, x i j ^ 2) (Set.finite_range _).bddAbove j
-    rw [Real.coe_toNNReal _ (sqrt_nonneg _), sq_sqrt h0', mul_zero, zero_add,
+    simp only [Real.coe_toNNReal _ (sqrt_nonneg _), sq_sqrt h0', mul_zero, zero_add,
       Finset.card_univ] at h
     exact h.trans_eq (by rw [mul_right_comm])
   have h0' : 0 ≤ᵐ[Measure.pi μ] fun x ↦ 2 * log (2 * Fintype.card κ) * ⨆ j, ∑ i, x i j ^ 2 :=
