@@ -58,7 +58,10 @@ theorem measureReal_le_mul_measureReal_add_le_of_isGreatest (hQm : ∀ s, Measur
     (measurableSet_le (by fun_prop) measurable_const).nullMeasurableSet
     (c := fun x i ↦ if i ∈ s x then (√(N x))⁻¹ else 0) (s := t / √(a + t)) (v := 1)
     (by positivity) one_pos (fun x hx ↦ ?_) fun x hx y hy ↦ ?_
-  · rwa [div_pow, Real.sq_sqrt hat.le, mul_one, ← neg_div, div_div, mul_comm (a + t)] at h
+  · have h1 : -(t / √(a + t)) ^ 2 / (4 * 1) = -t ^ 2 / (4 * (a + t)) := by
+      rw [div_pow, Real.sq_sqrt hat.le]
+      field
+    rwa [h1] at h
   · have h0 : (0 : ℝ) < N x := hat.trans_le hx
     simp only [ite_pow, inv_pow, Real.sq_sqrt h0.le, zero_pow two_ne_zero, sum_ite_mem,
       univ_inter, sum_const, hs, nsmul_eq_mul, mul_inv_cancel₀ h0.ne', le_refl]

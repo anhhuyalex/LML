@@ -57,7 +57,8 @@ theorem norm_half_smul_add_le {ε d : ℝ}
       norm_sub_le_norm_sub_add_norm_sub ..
     have h4 : ‖(b / a) • v - v‖ = 1 - b / a := by
       have : (b / a) • v - v = (b / a - 1) • v := by rw [sub_smul, one_smul]
-      rw [this, norm_smul, hv, mul_one, norm_eq_abs, abs_sub_comm, abs_of_nonneg (by linarith)]
+      rw [this, norm_smul, hv, mul_one]
+      rw [norm_eq_abs, abs_sub_comm, abs_of_nonneg (by linarith)]
     have h5 := norm_sub_norm_le u ((b / a) • v)
     rw [hu, h1] at h5
     linarith
@@ -121,8 +122,8 @@ theorem toSphere_real_mul_toSphere_real_le {ε d : ℝ}
     simpa [measureReal_def, ENNReal.toReal_mul, h1d] using h
   have h7 (C : Set (sphere (0 : E) 1)) (hC : MeasurableSet C) :
       μ.toSphere.real C = finrank ℝ E * μ.real (Ioo (0 : ℝ) 1 • ((↑) '' C : Set E)) := by
-    rw [measureReal_def, Measure.toSphere_apply' μ hC, ENNReal.toReal_mul, ENNReal.toReal_natCast,
-      measureReal_def]
+    simp only [measureReal_def, Measure.toSphere_apply' μ hC, ENNReal.toReal_mul,
+      ENNReal.toReal_natCast]
   rw [h7 A hA, h7 B hB, Measure.toSphere_real_apply_univ, mul_mul_mul_comm]
   refine (mul_le_mul_of_nonneg_left h6 (by positivity)).trans_eq ?_
   ring

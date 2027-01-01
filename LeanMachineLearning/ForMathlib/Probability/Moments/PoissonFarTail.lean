@@ -56,7 +56,8 @@ theorem TauCeti.Probability.HasPoissonUpperMGF.measureReal_one_add_mul_add_le {S
   have h4 : (t / m / (c + t / m)) • (1 : ℝ) + (c / (c + t / m)) • (1 + (c + t / m)) = 1 + c := by
     simp only [smul_eq_mul]
     field
-  rw [h4, klFun_one, smul_zero, zero_add, smul_eq_mul] at h3
+  rw [h4] at h3
+  simp only [klFun_one, smul_zero, zero_add, smul_eq_mul] at h3
   calc klFun (1 + c) / c * (c * m + t)
       ≤ c / (c + t / m) * klFun (1 + (c + t / m)) / c * (c * m + t) := by gcongr
     _ = m * klFun (1 + (c + t / m)) := by field

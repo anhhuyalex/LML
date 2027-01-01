@@ -64,7 +64,8 @@ theorem sqrt_le_polarConstant {n : ℕ} (hn : 2 ≤ n) : √((n - 2) / (2 * π))
     ring_nf
   have hG : 0 < Gamma (((n : ℝ) - 1) / 2) := Gamma_pos_of_pos (by linarith)
   rw [h2, ← sqrt_eq_rpow] at h1
-  rw [polarConstant_def, le_div_iff₀ (by positivity), h3, sqrt_div h0.le, h4]
+  rw [h3, sqrt_div h0.le, polarConstant_def, le_div_iff₀ (by positivity)]
+  rw [h4]
   calc √(((n : ℝ) - 2) / 2) / √π * (√π * Gamma (((n : ℝ) - 1) / 2))
       = √(((n : ℝ) - 2) / 2) * Gamma (((n : ℝ) - 1) / 2) := by field
     _ ≤ √(((n : ℝ) - 2) / 2) * (√(((n : ℝ) - 2) / 2) * Gamma (((n : ℝ) - 2) / 2)) := by gcongr
