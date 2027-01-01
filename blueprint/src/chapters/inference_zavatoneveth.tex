@@ -2642,10 +2642,36 @@ Given $R$ the model is Gaussian linear regression, so the zero-temperature limit
 applies with the design $\sqrt R\,X$, whose evidence is proportional to $w$.
 \end{proof}
 
-\begin{remark}[What remains of Proposition 13.1.1]
-The limits are iterated: $\beta\to\infty$ first, then $p\to\infty$. Not yet proved: that the
-end-to-end weights of a deep linear network with Gaussian layers have the law of $\sqrt R\,g$, and
-the limit of $s$ for random designs and targets.
+\begin{theorem}[Proposition 13.1.1 for unstructured weights: the posterior of the deep network]
+\label{thm:zv:deepLinearPosterior}
+\lean{ProbabilityTheory.map_inv_sqrt_smul_transpose_mulVec_gaussian,
+ProbabilityTheory.map_transpose_matrixProduct_mulVec,
+ProbabilityTheory.tendsto_posteriorSecondMoment_deepLinear}
+\leanok
+\uses{thm:zv:productScalePosterior}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 13.1.1, obtained there with the replica
+method. The formulation and proof are ours.}
+Let the layers $X_\ell\in\mathbb R^{n_\ell\times n_{\ell-1}}$, $\ell=1,\dots,L$, and the readout
+$w\in\mathbb R^{n_L}$ be independent standard Gaussian, and
+$f=(X_1/\sqrt{n_1})^{\top}\cdots(X_L/\sqrt{n_L})^{\top}w$. Then $f$ has the law of $\sqrt R\,g$ with
+$g$ standard Gaussian in $\mathbb R^{n_0}$ and $R=\prod_{\ell\le L}\chi_\ell$, the $\chi_\ell$
+independent of law $\chi^2_{n_\ell}/n_\ell$. Consequently the zero-temperature posterior second
+moments of $x\cdot f$, given a full-row-rank design, are those of
+Theorem~\ref{thm:zv:productScalePosterior}, for every depth and all positive widths.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:productScalePosterior}
+By induction on the depth: for one layer, $X^{\top}w/\sqrt m$ is Gaussian given $\|w\|$, with
+variance $\|w\|^2/m$ per coordinate, and $\|w\|^2\sim\chi^2_m$. The posterior depends on the weights
+only through $f$.
+\end{proof}
+
+\begin{remark}[Status of Proposition 13.1.1]
+Proved for unstructured weights at every depth, with two differences from the thesis. The limits are
+iterated ($\beta\to\infty$ first, then $p,n_\ell\to\infty$), and the design and targets are
+deterministic, with $s=y^{\top}(XX^{\top})^{-1}y/p\to\sigma$ assumed. The limit of $s$ for Gaussian
+data and a linear teacher, and structured weight covariances, are not proved here.
 \end{remark}
 
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]

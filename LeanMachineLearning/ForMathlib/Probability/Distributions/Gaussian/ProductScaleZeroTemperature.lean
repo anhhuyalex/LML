@@ -6,6 +6,7 @@ Authors: Anh H. Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaProductTilt
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductVector
 public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureZeroTemperature
 
@@ -22,6 +23,8 @@ law of the end-to-end weights of a deep linear network with Gaussian layers of w
   second moments are those of the minimum norm interpolator plus the residual covariance times the
   mean of `R` weighted by `R ^ (-p / 2) exp (-p s / (2 R))`, where `p` is the number of examples
   and `s = yᵀ (X Xᵀ)⁻¹ y / p`.
+* `ProbabilityTheory.tendsto_posteriorSecondMoment_deepLinear`: the same for the end-to-end
+  weights of a deep linear network with Gaussian layers.
 * `ProbabilityTheory.tendsto_evidenceMean_of_widths`: as `p` and the widths grow proportionally,
   that mean tends to the root of `R = ∏ ℓ, (1 + (σ / R - 1) / α ℓ)`.
 
@@ -185,6 +188,61 @@ private lemma integral_tilted_kronecker_scalar {ν : Measure (κ → ℝ)} [SFin
     rw [hexp z]
   simp only [kronecker_scalar_transpose_mulVec, hew]
 
+omit [DecidableEq p] [Finite q] in
+/-- The posterior moment of the deep network is that of the product-scale model. -/
+private lemma integral_tilted_deepLinear (n : ℕ → ℕ) (L : ℕ) (hn : ∀ ℓ < L, 0 < n (ℓ + 1))
+    {X : Matrix p (Fin (n 0)) ℝ} {X' : Matrix q (Fin (n 0)) ℝ} (y : p → ℝ) (i j : q) (β : ℝ) :
+    let b : Fin L → ℝ := fun ℓ => (n (ℓ.val + 1) : ℝ) / 2
+    (∫ z, (X' *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) i *
+          (X' *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) j
+        ∂((Measure.pi fun ℓ : Fin L => Measure.pi fun _ : Fin (n (ℓ.val + 1)) =>
+            Measure.pi fun _ : Fin (n ℓ.val) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (n L) => gaussianReal 0 1)).tilted (fun z =>
+          -(β / 2) * ((y - X *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) ⬝ᵥ
+            (y - X *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2))))) =
+      ∫ z, √(∏ ℓ, z.1 ℓ) * (X' *ᵥ z.2.ofLp) i * (√(∏ ℓ, z.1 ℓ) * (X' *ᵥ z.2.ofLp) j)
+        ∂(Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0))))).tilted (fun z =>
+          -(β / 2) * ((y - √(∏ ℓ, z.1 ℓ) • X *ᵥ z.2.ofLp) ⬝ᵥ
+            (y - √(∏ ℓ, z.1 ℓ) • X *ᵥ z.2.ofLp))) := by
+  intro b
+  have hb (ℓ : Fin L) : 0 < b ℓ := half_pos (by exact_mod_cast hn _ ℓ.isLt)
+  have := fun ℓ => isProbabilityMeasure_gammaMeasure (hb ℓ) (hb ℓ)
+  set μ := (Measure.pi fun ℓ : Fin L => Measure.pi fun _ : Fin (n (ℓ.val + 1)) =>
+    Measure.pi fun _ : Fin (n ℓ.val) => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin (n L) => gaussianReal 0 1) with hμ
+  set N := Measure.pi fun _ : Fin (n 0) => gaussianReal 0 1 with hN
+  set F : (∀ ℓ : Fin L, Fin (n (ℓ.val + 1)) → Fin (n ℓ.val) → ℝ) × (Fin (n L) → ℝ) →
+      Fin (n 0) → ℝ := fun z => (matrixProduct n L z.1)ᵀ *ᵥ z.2 with hF
+  set S : (Fin L → ℝ) × (Fin (n 0) → ℝ) → Fin (n 0) → ℝ := fun q => √(∏ ℓ, q.1 ℓ) • q.2 with hS
+  have hFm : Measurable F := by
+    refine Measurable.of_eval fun k => ?_
+    simp only [hF, mulVec, dotProduct, transpose_apply]
+    exact Finset.measurable_sum _ fun l _ =>
+      (((measurable_matrixProduct n L).comp measurable_fst).eval_matrix).mul (by fun_prop)
+  have hSm : Measurable S := by fun_prop
+  have hlaw : μ.map F = (Γ[b].prod N).map S := map_transpose_matrixProduct_mulVec n L hn
+  have htr (φ : (Fin (n 0) → ℝ) → ℝ) (hφ : Measurable φ) :
+      ∫ z, φ (F z) ∂μ = ∫ z, φ (√(∏ ℓ, z.1 ℓ) • z.2.ofLp)
+        ∂Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0)))) := by
+    have hmp : MeasurePreserving (Prod.map id (WithLp.toLp 2))
+        (Γ[b].prod N) (Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0))))) :=
+      (MeasurePreserving.id _).prod ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+    have hemb : MeasurableEmbedding (Prod.map (id : (Fin L → ℝ) → Fin L → ℝ)
+        (WithLp.toLp 2 : (Fin (n 0) → ℝ) → EuclideanSpace ℝ (Fin (n 0)))) :=
+      (MeasurableEquiv.prodCongr (.refl _) (MeasurableEquiv.toLp 2 _)).measurableEmbedding
+    rw [← integral_map hFm.aemeasurable hφ.aestronglyMeasurable, hlaw,
+      integral_map hSm.aemeasurable hφ.aestronglyMeasurable, ← hmp.integral_comp hemb]
+    rfl
+  rw [integral_tilted, integral_tilted]
+  simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div]
+  congr 1
+  · refine (htr (fun f => exp (-(β / 2) * ((y - X *ᵥ f) ⬝ᵥ (y - X *ᵥ f))) *
+      ((X' *ᵥ f) i * (X' *ᵥ f) j)) (by unfold mulVec dotProduct; fun_prop)).trans ?_
+    simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  · refine (htr (fun f => exp (-(β / 2) * ((y - X *ᵥ f) ⬝ᵥ (y - X *ᵥ f))))
+      (by unfold mulVec dotProduct; fun_prop)).trans ?_
+    simp only [mulVec_smul]
+
 omit [DecidableEq n] in
 /-- **Posterior second moments at zero temperature** when the weights are `√R • g` with `R` a
 product of gamma averages: the minimum norm interpolator, plus the residual covariance times the
@@ -248,6 +306,29 @@ theorem tendsto_posteriorSecondMoment_productScale (hb : ∀ ℓ, 0 < b ℓ) (hG
     simp [Matrix.mul_apply, mulVec, dotProduct, hY]
   simp only [hTY] at h
   exact h.congr fun β => integral_tilted_kronecker_scalar y i j β
+
+/-- **Posterior second moments of a deep linear network at zero temperature**: standard Gaussian
+layers of widths `n ℓ` and readout `w`, with end-to-end weights `(matrixProduct n L X)ᵀ *ᵥ w`. -/
+theorem tendsto_posteriorSecondMoment_deepLinear (n : ℕ → ℕ) (L : ℕ)
+    (hn : ∀ ℓ < L, 0 < n (ℓ + 1)) {X : Matrix p (Fin (n 0)) ℝ} {X' : Matrix q (Fin (n 0)) ℝ}
+    (hG : (X * Xᵀ).PosDef) {y : p → ℝ} (hy : y ≠ 0) (i j : q) :
+    let b : Fin L → ℝ := fun ℓ => (n (ℓ.val + 1) : ℝ) / 2
+    let s := y ⬝ᵥ (X * Xᵀ)⁻¹ *ᵥ y / Fintype.card p
+    let m := (X' * Xᵀ * (X * Xᵀ)⁻¹) *ᵥ y
+    Tendsto (fun β => ∫ z, (X' *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) i *
+          (X' *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) j
+        ∂((Measure.pi fun ℓ : Fin L => Measure.pi fun _ : Fin (n (ℓ.val + 1)) =>
+            Measure.pi fun _ : Fin (n ℓ.val) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (n L) => gaussianReal 0 1)).tilted (fun z =>
+          -(β / 2) * ((y - X *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)) ⬝ᵥ
+            (y - X *ᵥ ((matrixProduct n L z.1)ᵀ *ᵥ z.2)))))
+      atTop (𝓝 (m i * m j + (X' * X'ᵀ - X' * Xᵀ * (X * Xᵀ)⁻¹ * (X * X'ᵀ)) i j *
+        ((∫ x, (∏ ℓ, x ℓ) * ω[Fintype.card p, s, ∏ ℓ, x ℓ] ∂Γ[b]) /
+          ∫ x, ω[Fintype.card p, s, ∏ ℓ, x ℓ] ∂Γ[b]))) := by
+  intro b s m
+  have hb (ℓ : Fin L) : 0 < b ℓ := half_pos (by exact_mod_cast hn _ ℓ.isLt)
+  refine (tendsto_posteriorSecondMoment_productScale (X' := X') hb hG hy i j).congr fun β => ?_
+  exact (integral_tilted_deepLinear n L hn y i j β).symm
 
 /-- **The network variance at large width**: with `P` examples and layer widths `w ℓ`,
 `w ℓ / P → α ℓ` and `s → σ`, the factor multiplying the residual covariance at zero temperature

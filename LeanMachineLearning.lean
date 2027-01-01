@@ -2381,6 +2381,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianPr
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductLowerEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductVector
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianRIP
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSetEmbedding
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSingularValues

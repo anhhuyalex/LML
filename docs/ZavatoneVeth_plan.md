@@ -1524,3 +1524,7 @@ network has the law of the product (induct with `map_prod_gaussianMatrix_mulVec`
 Done (`ProductScaleZeroTemperature`): zero-temperature second moments for weights `√R g` and
 their large-width limit. Remaining: law of the end-to-end weights (`map_prod_gaussianMatrix_mulVec`,
 `map_sum_sq_pi_gaussianReal`); limit of `s = yᵀ(XXᵀ)⁻¹y/p` for Gaussian designs.
+
+Done (`GaussianProductVector`, `tendsto_posteriorSecondMoment_deepLinear`): the end-to-end weights
+have the law of `√R g`, so Proposition 13.1.1 holds for unstructured weights with deterministic
+design. Next: limit of `yᵀ(XXᵀ)⁻¹y/p` for Gaussian designs with a linear teacher; Proposition 12.3.1.
