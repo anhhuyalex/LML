@@ -91,6 +91,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Barbalat
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.EulerIdentity
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.FlowConservation
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.MinimumNormFlow
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.PathDifferentiable
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ConstantOnHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
@@ -2824,6 +2826,11 @@ public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 public import LeanMachineLearning.Optimization.Depth.Separation
 public import LeanMachineLearning.Optimization.Depth.Sobolev
 public import LeanMachineLearning.Optimization.Depth.SquareApprox
+public import LeanMachineLearning.Optimization.ImplicitBias.EqualExamples
+public import LeanMachineLearning.Optimization.ImplicitBias.HomogeneousFlow
+public import LeanMachineLearning.Optimization.ImplicitBias.HomogeneousNetwork
+public import LeanMachineLearning.Optimization.ImplicitBias.LinearSeparable
+public import LeanMachineLearning.Optimization.ImplicitBias.SmoothedMargin
 public import LeanMachineLearning.Optimization.Lasso
 public import LeanMachineLearning.Optimization.Lasso.Basic
 public import LeanMachineLearning.Optimization.Lasso.Bounds.Delta

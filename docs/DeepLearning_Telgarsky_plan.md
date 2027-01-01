@@ -17,7 +17,10 @@ the blueprint gets a short description with the equation of the source and a lin
 | 9 | Lemma 9.2 (l. 2774) | done | `Clarke/EulerIdentity.lean`; any normed space, any real degree, no Rademacher theorem. Lemma 9.1 is Jensen's inequality, Mathlib `ConvexOn.map_integral_le` |
 | 9 | Lemma 9.3 (l. 2803) | done | `Clarke/FlowConservation.lean`; only invariance under opposite scaling of two layers, no chain rule |
 | 9 | Lemma 9.4 (l. 2864) | done | `ConvexOpt/HomogeneousModel.lean`; convex loss with `(ℓ')² ≤ ℓ`, any generalized gradients and step sizes |
-| 10 | Propositions 10.1, 10.2, Lemma 10.1, Theorem 10.1, 10.2, Lemma 10.2, Theorem 10.3 | open | misprints, see below |
+| 9 | Chain rule, minimum norm path, stationary points (l. 2652–2675) | done | `Clarke/{PathDifferentiable,MinimumNormFlow}.lean`; stated without proof in the source |
+| 10 | Propositions 10.1, 10.2 | done | `ImplicitBias/SmoothedMargin.lean` |
+| 10 | Lemma 10.1, Theorems 10.1, 10.2 | done | `ImplicitBias/LinearSeparable.lean`, better bounds for all positive times; `EqualExamples.lean`: sharpness and counterexamples to the printed bounds |
+| 10 | Lemma 10.2, Theorem 10.3 | done | `ImplicitBias/{HomogeneousFlow,HomogeneousNetwork}.lean`; no chain rule assumed, applied to deep ReLU networks |
 | 12 | Theorems 12.1–12.3, Corollary 12.1 | link | Mathlib, `concentration.tex`, `probability_boucheron.tex` |
 | 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | link | Tau Ceti `Statistics/Learning/Rademacher`, `Risk`; LML `RademacherGeneralization.lean` |
 | 14 | Lemma 14.1 | partly link | convex hull and union rules for the complexity to be written |
@@ -37,11 +40,7 @@ Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
 
 ## Suspected errors of the source (each needs a counterexample before it becomes an erratum)
 
-- Proposition 10.1 (l. 2942): the proof writes `ℓ(-m_i)` where `ℓ(m_i)` is meant.
-- Lemma 10.1 (l. 3000): the proof gives `1 + ln(2 t n γ²)²`, the statement has no square.
-- Theorem 10.1: `γ(w_t) ≥ …` needs `t` so large that the denominator is positive.
-- Theorem 10.2: "logistic loss" although the proof uses the exponential loss; the same condition on `t`.
-- Theorem 10.3: `w_0 = 0` is harmless only because the margin is considered from `t_0` on.
+- Section 10: settled, see the errata section of `optimization.tex` and `rem:marginErrata`.
 - Theorem 14.1: the class must contain `0`, and for `d = 1` the bound would be `0`.
 - Theorem 17.1: `ln Sh ≤ VC · ln(n + 1)`.
 
@@ -63,3 +62,15 @@ every family of maps with a velocity, and Lemma 9.3 is the case of two projectio
 the linear model at `w i` does not have the value `m k (w i)`. Q3: `ForMathlib` for the general parts. Q4: the
 squared-distance identity `norm_sub_sq_eq_add_sum_of_step` is shared with `sum_sub_le_of_approxGD`, whose
 induction was removed. Q5: Euler's identity is used in Lemma 9.3, Lemma 9.4 and is needed again in Section 10.
+
+**Sections 9 (introduction) and 10 (2027-01-01).** Q1: Octo searches for the length of a gradient flow, for
+monotone absolutely continuous functions and for the smooth minimum found no equivalent. Two duplicates were
+removed: `bound_of_deriv_bound` (Lasso) follows from `AbsolutelyContinuousOnInterval.monotoneOn_of_ae_nonneg`,
+and `inner_apply_self` was replaced by `absolutelyContinuousOnInterval_inner`. Q2: Euler's identity now covers
+smooth functions of a homogeneous vector-valued map, so Lemma 10.2 needs no chain rule. The distance bound
+`mul_norm_sub_le_sub_of_flow` holds for every speed factor, so it serves both flows. The network may depend
+linearly on the parameters (shared weights). Kept: gradient flow from `0` in Theorems 10.1 and 10.2, because the
+constant `log n` is the logarithm of the loss at `0`; the exponential loss, because its logarithm is used. Q3:
+the general parts are in `ForMathlib/Analysis/Calculus/Clarke` and in the namespace `ConvexOpt`. Q4: all proofs
+have at most 45 lines. Q5: path differentiability is used in Theorem 10.3 and in the theorem on networks.
+Possible addition: continuous convex functions are path differentiable. No result here needs it.

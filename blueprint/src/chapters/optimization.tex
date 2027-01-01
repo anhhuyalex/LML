@@ -655,4 +655,7 @@ Earlier versions of four Lean statements used in this section lacked a hypothesi
 \begin{itemize}
   \item Theorem~7.8 (Azuma--Hoeffding) is false as printed. It assumes only $\mathbb E|Z_i|\le R$ instead of $|Z_i|\le R$ almost surely. Remark~\ref{rem:opt:azuma-hypothesis} has a counterexample; Theorem~\ref{thm:azumaHoeffding} is the corrected statement.
   \item The statement of Theorem~7.5 is missing in the copy of the notes used here; see Remark~\ref{rem:opt:missing-statement}.
+  \item Lemma~10.1, Theorem~10.1 and Theorem~10.2 (margins of linear predictors) are false at small times. Remark~\ref{rem:marginErrata} has counterexamples, which are proved in Lean. Theorems~\ref{thm:separableFlowLoss}, \ref{thm:flowMaximizesMargin} and~\ref{thm:logFlowMaximizesMargin} are the corrected statements.
+  \item The chain rule in the introduction of Section~9 has the wrong sign; see Remark~\ref{rem:chainRuleSign}.
+  \item The proof of Proposition~10.1 writes $\ell(-m_i)$ for $\ell(m_i)$, and Theorem~10.2 names the logistic loss where the exponential loss is used; see Remarks~\ref{rem:separableInfimum} and~\ref{rem:marginErrata}.
 \end{itemize}

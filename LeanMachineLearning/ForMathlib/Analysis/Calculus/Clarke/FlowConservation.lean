@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.EulerIdentity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -45,28 +46,6 @@ open scoped NNReal RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {w : ℝ → E} {a b : ℝ}
 
-/-- The quadratic form of a bounded operator is absolutely continuous along an absolutely continuous
-curve. -/
-theorem AbsolutelyContinuousOnInterval.inner_apply_self (hw : AbsolutelyContinuousOnInterval w a b)
-    (A : E →L[ℝ] E) : AbsolutelyContinuousOnInterval (fun t ↦ ⟪w t, A (w t)⟫) a b := by
-  obtain ⟨C, hC⟩ := hw.exists_bound
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC a left_mem_uIcc)
-  have hlip : LipschitzOnWith (2 * C * ‖A‖).toNNReal (fun x ↦ ⟪x, A x⟫)
-      (Metric.closedBall (0 : E) C) := by
-    refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-    rw [mem_closedBall_zero_iff] at hx hy
-    rw [Real.coe_toNNReal _ (by positivity), Real.dist_eq, dist_eq_norm]
-    have h : ⟪x, A x⟫ - ⟪y, A y⟫ = ⟪x - y, A x⟫ + ⟪y, A (x - y)⟫ := by
-      simp only [inner_sub_left, map_sub, inner_sub_right]
-      ring
-    have h₁ : |⟪x - y, A x⟫| ≤ ‖x - y‖ * (‖A‖ * C) := (abs_real_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_left (A.le_opNorm_of_le hx) (norm_nonneg _))
-    have h₂ : |⟪y, A (x - y)⟫| ≤ C * (‖A‖ * ‖x - y‖) := (abs_real_inner_le_norm _ _).trans
-      (mul_le_mul hy (A.le_opNorm _) (norm_nonneg _) hC0)
-    rw [h]
-    linarith [abs_add_le ⟪x - y, A x⟫ ⟪y, A (x - y)⟫]
-  exact hlip.comp_absolutelyContinuousOnInterval (fun t ht ↦ mem_closedBall_zero_iff.2 (hC t ht)) hw
-
 /-- **A conserved quadratic form.** Let `w` be an absolutely continuous curve and `A` a bounded
 symmetric operator. If `w'(t)` is orthogonal to `A (w t)` for almost every `t`, then `⟪w, A w⟫` has
 the same value at both ends. -/
@@ -74,14 +53,15 @@ theorem AbsolutelyContinuousOnInterval.inner_apply_self_eq
     (hw : AbsolutelyContinuousOnInterval w a b) {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric)
     (h : ∀ᵐ t, t ∈ uIcc a b → ∃ v, HasDerivAt w v t ∧ ⟪v, A (w t)⟫ = 0) :
     ⟪w b, A (w b)⟫ = ⟪w a, A (w a)⟫ := by
-  obtain ⟨C, hC⟩ := (hw.inner_apply_self A).const_of_ae_hasDerivAt_zero (by
+  obtain ⟨C, hC⟩ := (absolutelyContinuousOnInterval_inner hw
+    (A.lipschitzWith.comp_absolutelyContinuousOnInterval hw)).const_of_ae_hasDerivAt_zero (by
     filter_upwards [h] with t ht hmem
     obtain ⟨v, hv, hv0⟩ := ht hmem
     refine (hv.inner ℝ (A.hasFDerivAt.comp_hasDerivAt t hv)).congr_deriv ?_
     have hs : ⟪w t, A v⟫ = ⟪A (w t), v⟫ := (hA (w t) v).symm
     change ⟪w t, A v⟫ + ⟪v, A (w t)⟫ = 0
     rw [hs, real_inner_comm, hv0, add_zero])
-  rw [hC b right_mem_uIcc, hC a left_mem_uIcc]
+  exact (hC b right_mem_uIcc).trans (hC a left_mem_uIcc).symm
 
 namespace TauCeti
 
@@ -111,9 +91,9 @@ theorem norm_sq_sub_norm_sq_eq_of_clarke_flow (hw : AbsolutelyContinuousOnInterv
     obtain ⟨ζ, hζ, hd⟩ := ht hmem
     obtain ⟨K, U, hU, hK⟩ := hf t hmem
     refine ⟨_, hd, ?_⟩
-    have h := apply_eq_of_mem_clarkeSubdiff_of_map_eq_mul (φ := fun _ ↦ 1) hK hU (hΨ t hmem)
-      (hasDerivAt_const _ _) rfl (by simpa using hinv t hmem) hζ
-    rw [zero_mul] at h
+    have h := apply_eq_of_mem_clarkeSubdiff_of_tendsto_slope_comp hK hU (hΨ t hmem)
+      (d := 0) (tendsto_const_nhds.congr' ((hinv t hmem).mono fun p hp ↦ by
+        simp only [hp, sub_self, zero_div])) hζ
     change ⟪-(InnerProductSpace.toDual ℝ E).symm ζ, P.adjoint (P (w t)) - Q.adjoint (Q (w t))⟫ = 0
     rw [inner_neg_left, InnerProductSpace.toDual_symm_apply, h, neg_zero]
 
