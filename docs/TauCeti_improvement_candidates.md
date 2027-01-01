@@ -228,3 +228,8 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
   (`MeromorphicRelation`): joint evaluation of finitely many meromorphic functions off their poles, and `CharZero`.
 - `Complex.natCast_le_analyticOrderAt_of_norm_le_pow` (`RootBranches`): a converse to Tau Ceti's Schwarz lemma at
   higher order.
+- `Complex.norm_iteratedDeriv_div_factorial_le_of_re_le` (`LogCoeffBound`): all Taylor coefficients from a bound on
+  the real part, combining Borel–Carathéodory with Cauchy's estimate.
+- `PowerSeries.norm_coeff_le_of_zero_free_pow` (`LogCoeffBound`): radius of convergence of a free energy from zero
+  free finite volume polynomials.
+

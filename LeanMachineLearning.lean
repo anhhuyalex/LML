@@ -160,6 +160,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Complex.AlgebraizationEsti
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.LogCoeffBound
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.MeromorphicRelation
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PolydiscTaylor
@@ -2006,6 +2007,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFirstResidue
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreeEnergyMeromorphic
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFugacitySeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities

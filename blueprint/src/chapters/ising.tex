@@ -4481,6 +4481,47 @@ $\sigma \in \{-1, 1\}^\iota$.
   uses no Riemann surface theory beyond the field of meromorphic functions.
 \end{proof}
 
+\begin{lemma}[Convergence of the logarithm from zero free polynomials]
+  \label{lem:log_coeff_zero_free}
+  \lean{Complex.norm_iteratedDeriv_div_factorial_le_of_re_le,
+    PowerSeries.norm_coeff_le_of_zero_free_pow}
+  \leanok
+  Let $g \in \mathbb{C}[[z]]$ with $g(0) = 1$ and $f = \log g$. Suppose that for every $N$ there are
+  $V \ge 1$ and a polynomial $E$ with $E(0) = 1$, without zeros and with $|E| \le e^{aV}$ on
+  $|z| < t$, such that $E = g^V$ below degree $N$. Then $|f_n| \le 2 a (2/t)^n$. This is the usual way
+  in which a free energy inherits a radius of convergence from finite volume; we took the statement
+  from no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Let $\ell$ be the analytic logarithm of $E$. Its real part is at most $aV$, so by
+  Borel--Carath\'eodory $|\ell| \le 2aV$ on $|z| = t/2$, and Cauchy's estimate bounds its Taylor
+  coefficients. The $n$-th of them is $V f_n$ for $n < N$.
+\end{proof}
+
+\begin{theorem}[The logarithm of the free energy is not algebraic over meromorphic functions]
+  \label{thm:log_free_energy_not_meromorphically_algebraic}
+  \lean{Ising.norm_sum_pow_card_even_cayley,
+    Ising.exists_norm_coeff_log_torus_free_energy_le,
+    Ising.exists_intCast_eq_lcmUpto_mul_coeff_log,
+    Ising.not_meromorphic_relation_log_torus_free_energy}
+  \leanok
+  \uses{thm:arithmetic_algebraization, lem:log_coeff_zero_free, thm:log_free_energy_transcendental,
+    thm:torus_free_energy}
+  Let $d \ge 2$, let $G$ be the series of Theorem~\ref{thm:torus_free_energy} and $f = \log G$. Then
+  $f$ has a positive radius of convergence, and no nonzero polynomial whose coefficients are
+  meromorphic functions on $\mathbb{C}$ vanishes on the germ of $f$ at $0$. This is Theorem~4.6 of Li,
+  Li, Qi and Sun (arXiv:2612.02396) for $\log G$; its statements for $G$ and $H$ are not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The even subgraphs of the torus are the sets of edges even at every vertex star, so by the polymer
+  representation and Dobrushin's criterion their generating polynomial has no zeros, and is at most
+  $e^{4 t d L^d}$, on a disk whose radius does not depend on $L$. Apply
+  Lemma~\ref{lem:log_coeff_zero_free}. Since $f' = G'/G$ is an integer series,
+  $\operatorname{lcm}(1, \dots, N) \le 4^N$ clears $f_1, \dots, f_N$. So
+  Theorem~\ref{thm:arithmetic_algebraization} would make $f$ algebraic over $\mathbb{Q}(z)$, against
+  Theorem~\ref{thm:log_free_energy_transcendental}.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,

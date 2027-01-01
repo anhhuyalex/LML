@@ -1364,9 +1364,11 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Proposition E.7, arithmetic algebraization (`ForMathlib/Analysis/Complex/Algebraization.lean`,
   `PowerSeries.isAlgebraic_of_meromorphic_relation`), by a route without Riemann surfaces: a Schwarz lemma for the
   product of the branches over a connected component, three circles and Siegel's lemma.
-- [ ] Theorem 4.6 for `F = log G`: E.7 and the transcendence of `F` over `ℚ(z)` are done; left are convergence of
-  `F` near `0` (a geometric bound on the coefficients of `G`) and denominators bounded by `lcm (1, …, N)`.
-  Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- [x] Theorem 4.6 for `F = log G`, every `d ≥ 2`
+  (`Ising.not_meromorphic_relation_log_torus_free_energy`), with convergence proved from the zero free disk of the
+  torus polynomials. Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- To generalize: `norm_coeff_le_of_zero_free_pow` to holomorphic `E` in place of polynomials (no caller);
+  `norm_sum_pow_card_even_cayley` from Cayley multigraphs to every finite graph of maximal degree `Δ`.
 - Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over
   any connected Riemann surface; `natCast_le_analyticOrderAt_of_norm_le_pow` for normed-space-valued functions.
 - [x] Theorem 4.4, the step from `(F', F'')` to `(F, F', F'')`, for any set of derivatives and `d ≥ 2`
