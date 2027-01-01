@@ -858,6 +858,34 @@ $\sigma \in \{-1, 1\}^\iota$.
   plus magnetizations decrease when the volume grows.
 \end{proof}
 
+\begin{theorem}[The magnetization is the right derivative of the pressure]
+  \label{thm:ising_pressure_plus_magnetization}
+  \lean{TauCeti.hasDerivWithinAt_pressure_of_tendsto_plus_magnetization,
+    TauCeti.exists_hasDerivWithinAt_pressure_nearestNeighbour,
+    TauCeti.exists_hasDerivWithinAt_pressure_square}
+  \leanok
+  \uses{thm:ising_yang_anisotropic}
+  Let $J \ge 0$ be translation invariant couplings on the bonds of $\mathbb{Z}^d$, let $p(h)$ be the
+  limit of $\log Z/|\Lambda|$ along cubes with free boundary condition and field $h \ge 0$, and let
+  $m_r$ be the magnetization at the origin of the box of radius $r$ with plus boundary condition and
+  no field. If $m_r \to m$ then $p$ has right derivative $m$ at $0$. For nearest-neighbour couplings,
+  possibly different in each direction, both limits exist. In particular, on the square lattice with
+  $\sinh 2K_0 \sinh 2K_1 > 1$,
+  \[
+    p'(0^+) = \big(1 - (\sinh 2K_0 \sinh 2K_1)^{-2}\big)^{1/8} .
+  \]
+  (For the method see Lebowitz and Martin-L\"of (1972) and Friedli and Velenik, Section 3.7.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Convexity of $\log Z$ in the field bounds $p(h) - p(0)$ below by $h$ times the plus magnetization per
+  site at zero field and above by $h$ times the one at field $h$; boundary terms are negligible. Plus
+  magnetizations decrease with the volume and are translation invariant, so the first is at least $m$
+  and the second is at most $m_r$ at field $h$, up to sites near the boundary. Let $h \to 0$, then
+  $r \to \infty$. The existence of $p$ comes from the high-field series, and the value on the square
+  lattice from Theorem~\ref{thm:ising_yang_anisotropic}.
+\end{proof}
+
 \begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
   \label{thm:ising_free_eq_plus}
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,

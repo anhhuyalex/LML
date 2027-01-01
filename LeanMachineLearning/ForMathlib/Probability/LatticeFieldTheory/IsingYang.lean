@@ -177,6 +177,14 @@ noncomputable def squareBoxMagnetization (K : Fin 2 → ℝ) (r : ℕ) : ℝ :=
         LatticeFieldTheory.nearestNeighbourCoupling K s(v.val, w))
       fun f ↦ LatticeFieldTheory.nearestNeighbourCoupling K (f.map Subtype.val))
 
+theorem squareBoxMagnetization_def (K : Fin 2 → ℝ) (r : ℕ) :
+    squareBoxMagnetization K r =
+      ∫ σ, (((σ ⟨0, Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)⟩ : ℤˣ) : ℤ) : ℝ)
+        ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Λ[r] → Site 2)).isingEnergy
+          (fun v ↦ ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Λ[r],
+            LatticeFieldTheory.nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ LatticeFieldTheory.nearestNeighbourCoupling K (f.map Subtype.val)) := (rfl)
+
 end TauCeti
 
 local notation "m[" K ", " r "]" => TauCeti.squareBoxMagnetization K r
@@ -713,8 +721,8 @@ private lemma integral_spin_box_plus_nonneg_and_anti {K : Fin 2 → ℝ} (hK : �
   · exact integral_tilted_isingEnergy_nonneg _ (fun _ ↦ sum_nonneg fun _ _ ↦ hJ _)
       (fun _ _ ↦ hJ _) (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩)
   · have h := integral_spin_plus_anti (d := 2) (β := 1) (J := nearestNeighbourCoupling K)
-      zero_le_one hJ hS a
-    simpa only [one_mul] using h
+      zero_le_one hJ le_rfl hS a
+    simpa only [one_mul, add_zero] using h
 
 /-- In a box containing `0` and `y`, the plus correlation is at least the square of the plus
 magnetization of any box that contains this box and its translate to `y`. -/
@@ -751,8 +759,8 @@ private lemma sq_squareBoxMagnetization_le_correlation {K : Fin 2 → ℝ} (hK :
     have h := (integral_spin_box_plus_nonneg_and_anti hK hrU ⟨_, hy⟩).2
     refine le_trans (le_of_eq ?_) h
     have ht := integral_spin_plus_translate (d := 2) (β := 1) (J := nearestNeighbourCoupling K)
-      ![(N : ℤ), 0] (nearestNeighbourCoupling_map_add_right K _) ⟨0, h0s⟩
-    simp only [one_mul, zero_add] at ht
+      ![(N : ℤ), 0] (nearestNeighbourCoupling_map_add_right K _) 0 ⟨0, h0s⟩
+    simp only [one_mul, zero_add, add_zero] at ht
     rw [squareBoxMagnetization_eq K s h0s, ht]
   rw [sq]
   refine (mul_le_mul (hms.trans_eq (squareBoxMagnetization_eq K r h0)) hmr hms0

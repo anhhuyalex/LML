@@ -151,27 +151,29 @@ theorem integral_spin_mul_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f
     (mem_subtype.2 b.property) b.property]
     rfl
 
-/-- **Plus magnetizations decrease with the volume.** -/
-theorem integral_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {S Δ : Finset (Site d)}
-    (hS : S ⊆ Δ) (a : S) :
-    ∫ σ, s[σ, ⟨a, hS a.property⟩] ∂Measure.count.tilted H⁺[Δ, J, β] ≤
-      ∫ σ, s[σ, a] ∂Measure.count.tilted H⁺[S, J, β] := by
+/-- **Plus magnetizations decrease with the volume**, in a uniform field `g ≥ 0`. -/
+theorem integral_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {g : ℝ} (hg : 0 ≤ g)
+    {S Δ : Finset (Site d)} (hS : S ⊆ Δ) (a : S) :
+    ∫ σ, s[σ, ⟨a, hS a.property⟩] ∂Measure.count.tilted
+        (𝔾[Δ].isingEnergy (fun v ↦ β * ∂J[Δ, J, v.val] + g) 𝕁[Δ, J, β]) ≤
+      ∫ σ, s[σ, a] ∂Measure.count.tilted
+        (𝔾[S].isingEnergy (fun v ↦ β * ∂J[S, J, v.val] + g) 𝕁[S, J, β]) := by
   classical
   set S' := S.subtype (· ∈ Δ) with hS'
   have hmap : S'.map (Embedding.subtype _) = S := subtype_map_of_mem fun x hx ↦ hS hx
   have hdep : DependsOn (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩) S' :=
     fun σ τ h ↦ h _ (mem_subtype.2 a.property)
-  have h := 𝔾[Δ].integral_tilted_isingEnergy_le_plus (h := fun v ↦ β * ∂J[Δ, J, v.val])
-    (J := 𝕁[Δ, J, β]) (fun v ↦ mul_nonneg hβ (sum_nonneg fun _ _ ↦ hJ _))
+  have h := 𝔾[Δ].integral_tilted_isingEnergy_le_plus (h := fun v ↦ β * ∂J[Δ, J, v.val] + g)
+    (J := 𝕁[Δ, J, β]) (fun v ↦ add_nonneg (mul_nonneg hβ (sum_nonneg fun _ _ ↦ hJ _)) hg)
     (fun _ _ ↦ mul_nonneg hβ (hJ _)) S' hdep
   simp only [Pi.evalMonoidHom_apply] at h
   refine h.trans_eq (𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap S' (latticeGraph d)
     (Embedding.subtype _) (fun _ _ _ _ ↦ Iff.rfl) hmap
-    (h' := fun w ↦ β * ∂J[S, J, w]) (J' := fun f ↦ β * J f) (fun v _ ↦ ?_)
+    (h' := fun w ↦ β * ∂J[S, J, w] + g) (J' := fun f ↦ β * J f) (fun v _ ↦ ?_)
     (fun _ _ ↦ rfl) _ (fun σ ↦ s[σ, a]) fun x y hxy ↦ ?_)
   · rw [Embedding.subtype_apply, sum_sdiff_subtype hS v fun w ↦ J s(v.val, w), mul_add]
     simp only [Finset.mul_sum]
-    rfl
+    exact add_right_comm _ _ _
   · rw [← hxy ⟨a, hS a.property⟩ (mem_subtype.2 a.property) a.property]
     rfl
 
@@ -244,17 +246,20 @@ private lemma integral_spin_mul_spin_translate (u : Site d)
 /-- **Translating the volume translates the plus magnetizations**, for translation invariant
 couplings. -/
 theorem integral_spin_plus_translate (u : Site d)
-    (hJu : ∀ f : Sym2 (Site d), J (f.map (· + u)) = J f) {Δ : Finset (Site d)} (x : Δ) :
-    ∫ σ, s[σ, x] ∂Measure.count.tilted H⁺[Δ, J, β] =
+    (hJu : ∀ f : Sym2 (Site d), J (f.map (· + u)) = J f) (g : ℝ) {Δ : Finset (Site d)} (x : Δ) :
+    ∫ σ, s[σ, x] ∂Measure.count.tilted
+        (𝔾[Δ].isingEnergy (fun v ↦ β * ∂J[Δ, J, v.val] + g) 𝕁[Δ, J, β]) =
       ∫ σ, s[σ, ⟨x.val + u, mem_map_of_mem (addRightEmbedding u) x.property⟩]
-        ∂Measure.count.tilted H⁺[Δ.map (addRightEmbedding u), J, β] := by
+        ∂Measure.count.tilted (𝔾[Δ.map (addRightEmbedding u)].isingEnergy
+          (fun v ↦ β * ∂J[Δ.map (addRightEmbedding u), J, v.val] + g)
+          𝕁[Δ.map (addRightEmbedding u), J, β]) := by
   classical
   have key := 𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap univ (latticeGraph d)
     ((Embedding.subtype _).trans (addRightEmbedding u))
     (fun v _ w _ ↦ by simp [latticeGraph_adj])
     (T := Δ.map (addRightEmbedding u)) (by rw [← Finset.map_map, univ_eq_attach, attach_map_val])
-    (h := fun v ↦ β * ∂J[Δ, J, v.val]) (J := 𝕁[Δ, J, β])
-    (h' := fun v ↦ β * ∂J[Δ.map (addRightEmbedding u), J, v]) (J' := fun f ↦ β * J f)
+    (h := fun v ↦ β * ∂J[Δ, J, v.val] + g) (J := 𝕁[Δ, J, β])
+    (h' := fun v ↦ β * ∂J[Δ.map (addRightEmbedding u), J, v] + g) (J' := fun f ↦ β * J f)
     (fun v _ ↦ by
       have hN : (latticeGraph d).neighborFinset (v.val + u) =
           ((latticeGraph d).neighborFinset v.val).map (addRightEmbedding u) := by
@@ -263,7 +268,8 @@ theorem integral_spin_plus_translate (u : Site d)
         refine ⟨fun hw ↦ ⟨w - u, ?_, sub_add_cancel _ _⟩, fun ⟨a, ha, haw⟩ ↦ ?_⟩
         · simpa [latticeGraph_adj, sub_sub_eq_add_sub] using hw
         · simpa [← haw, latticeGraph_adj] using ha
-      change β * ∂J[Δ.map (addRightEmbedding u), J, v.val + u] = β * ∂J[Δ, J, v.val]
+      change β * ∂J[Δ.map (addRightEmbedding u), J, v.val + u] + g = β * ∂J[Δ, J, v.val] + g
+      refine congrArg (· + g) ?_
       rw [hN, ← Finset.map_sdiff, sum_map]
       exact congrArg (β * ·) (sum_congr rfl fun w _ ↦ hJu s(v.val, w)))
     (fun f _ ↦ by
@@ -335,7 +341,7 @@ private lemma isingEnergy_plus_eq (Δ : Finset (Site d)) (b : ℝ) :
   rw [← mul_sum, mul_assoc]
 
 /-- The total coupling across the boundary of `Δ`, split by the direction of the bond. -/
-private lemma sum_sum_sdiff_eq (hJu : ∀ (u : Site d) (f : Sym2 (Site d)), J (f.map (· + u)) = J f)
+lemma sum_sum_sdiff_eq (hJu : ∀ (u : Site d) (f : Sym2 (Site d)), J (f.map (· + u)) = J f)
     (Δ : Finset (Site d)) :
     ∑ v ∈ Δ, ∂J[Δ, J, v] =
       ∑ a ∈ (latticeGraph d).neighborFinset 0, J s(0, a) * #{x ∈ Δ | x + a ∉ Δ} := by

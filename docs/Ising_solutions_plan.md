@@ -1441,3 +1441,9 @@ Generalizations to do or record:
   spins in `S`.
 - [ ] Yang's theorem keeps `K₀, K₁ > 0` and the square lattice: the transfer matrix and Szegő's theorem need a
   one dimensional row.
+- [x] Yang with unequal couplings is now intrinsic: `exists_hasDerivWithinAt_pressure_square`
+  (`IsingPlusPressure.lean`) says the right derivative of the pressure at zero field is Yang's value.
+- [ ] `IsPlusState.mul_integral_spin_le_pressure_sub`, `IsPlusState.hasDerivWithinAt_pressure_Ioi`,
+  `abs_logZ_plus_sub_free_le` and `sum_card_neighbors_sdiff_le` (`IsingPressureDerivative.lean`, equal
+  couplings) overlap with `IsingPlusPressure.lean` (general couplings). Derive the former from the latter
+  once the isotropic pressure along boxes is matched with the one along cubes.
