@@ -1441,3 +1441,15 @@ To do:
 * `exists_forall_nonneg_hasDerivAt_of_forall_isCompact`: maximal time for a field on an open subset
   of `ℝ × E` (not a product); no caller.
 * `ODE.existsUnique_forward_eq_forcing_add_integral`: a Hilbert space with `b` Lipschitz on balls.
+
+Progress and two simplifications found for the route to (12.27):
+* Done: the sample moment conditions for `w = M g`
+  (`Gaussian/StandardVector/LinearImageQuadForm.lean`, any rectangular `M`).
+* No subsequence is needed: rescale the samples by `1/√λ_k`, `λ_k = ν_k (1 - p/r)`. Then the ridge
+  is the constant `1` and the equivalent `ν' = 1 / (1 - p/r)` exactly, for a size dependent `S'`,
+  which the theorems allow.
+* No second ridge is needed to trap the random `κ`: on the event that the nonzero spectrum of `Ĉ'`
+  lies in `[x0, x1]`, `tr Ĉ' (Ĉ' + λ)⁻¹` decreases in `λ` with slope of order `r`, and
+  `tr T²` and the bias are Lipschitz in `λ` with constants of order `r`.
+Next: the three statistics at `λ = 1`, then the trap, then
+`tendsto_measure_lowRankRisk_sub_resolvent`.
