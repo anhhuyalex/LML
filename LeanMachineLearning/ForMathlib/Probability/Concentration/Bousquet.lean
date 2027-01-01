@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Concentration.RefinedBousquet
@@ -17,6 +18,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SupremumOfBoundedSums
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Concentration.EntropyMethod.BoundedProcess
+import TauCeti.Probability.Moments.Poisson.Chernoff
 
 /-!
 # Bernstein's and Bousquet's inequalities for countable families
@@ -31,6 +33,8 @@ law; here are its forms for functions with an arbitrary upper bound.
 
 * `ProbabilityTheory.hasSubgammaMGF_iSup_sum_of_abs_le`: a Bernstein-type inequality with the weak
   variance, for variables that need not have the same law.
+* `ProbabilityTheory.measureReal_integral_add_le_iSup_sum_le_bennett`: Bousquet's inequality in
+  Bennett's form, for functions with any upper bound `b > 0`.
 * `ProbabilityTheory.hasSubgammaMGF_iSup_sum_sub_integral`: Bousquet's inequality in Bernstein's
   form, for functions with any upper bound `b > 0`.
 * `ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_sum_le`: the tail relative to the
@@ -159,6 +163,67 @@ section Bousquet
 variable {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {P : ∀ i, Measure (β i)}
   [∀ i, IsProbabilityMeasure (P i)] {f : T → ∀ i, β i → ℝ}
 
+/-- **Bousquet's inequality for functions with an arbitrary upper bound**: if `f t i ≤ b` in place
+of `f t i ≤ 1`, then for `s ≥ 0` the exponential moment `𝔼 exp (s (Z - 𝔼 Z))` is at most
+`exp ((v + 2 b 𝔼 Z) / b ^ 2 * (exp (b s) - b s - 1))`. The variables need not have the same law. -/
+theorem integrable_exp_and_mgf_iSup_sum_sub_integral_le (hfm : ∀ t i, Measurable (f t i))
+    (hmean : ∀ t i, 0 ≤ ∫ x, f t i x ∂P i) {b : ℝ} (hb : 0 < b)
+    (hle : ∀ i, ∀ᵐ x ∂P i, ∀ t, f t i x ≤ b) (hL : ∀ t i, MemLp (f t i) 2 (P i)) {v : ℝ}
+    (hv0 : 0 ≤ v) (hv : ∀ t i, Fintype.card ι * ∫ x, f t i x ^ 2 ∂P i ≤ v) {s : ℝ} (hs : 0 ≤ s) :
+    Integrable (fun x ↦ exp (s * ((⨆ t, ∑ i, f t i (x i)) -
+        ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P))) (Measure.pi P) ∧
+      mgf (fun x ↦ (⨆ t, ∑ i, f t i (x i)) - ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P)
+        (Measure.pi P) s ≤
+      exp ((v + 2 * b * ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P) / b ^ 2 *
+        (exp (b * s) - b * s - 1)) := by
+  set m := ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P with hmdef
+  refine ⟨by simpa only [mul_sub, exp_sub] using
+    (integrable_exp_mul_iSup_sum (P := P) hfm hle Finset.univ hs).div_const _, ?_⟩
+  -- Apply the bound for `b = 1` to `f / b` at the rate `b s`.
+  have h := mgf_iSup_sum_sub_integral_le (P := P) (f := fun t i x ↦ b⁻¹ * f t i x)
+    (fun t i ↦ (hfm t i).const_mul _)
+    (fun t i ↦ by rw [integral_const_mul]; exact mul_nonneg (by positivity) (hmean t i))
+    (fun i ↦ (hle i).mono fun x hx t ↦ by rw [inv_mul_le_iff₀ hb, mul_one]; exact hx t)
+    (fun t i ↦ (hL t i).const_mul _) (v := v / b ^ 2) (by positivity) (fun t i ↦ ?_)
+    (mul_nonneg hb.le hs)
+  · have hZ (x : ∀ i, β i) : ⨆ t, ∑ i, b⁻¹ * f t i (x i) = b⁻¹ * ⨆ t, ∑ i, f t i (x i) := by
+      rw [Real.mul_iSup_of_nonneg (by positivity)]
+      simp only [Finset.mul_sum]
+    simp only [hZ, integral_const_mul, ← hmdef, ← mul_sub, mgf_const_mul] at h
+    rw [inv_mul_cancel_left₀ hb.ne'] at h
+    have hw : 2 * (b⁻¹ * m) + v / b ^ 2 = (v + 2 * b * m) / b ^ 2 := by
+      field_simp
+      ring
+    rwa [hw] at h
+  · simp only [mul_pow, integral_const_mul]
+    rw [mul_left_comm, inv_pow, inv_mul_eq_div]
+    gcongr
+    exact hv t i
+
+/-- **Bousquet's inequality in Bennett's form**: for `f t i ≤ b`, `Z` exceeds its mean by `t ≥ 0`
+with probability at most `exp (-(w / b ^ 2) h (b t / w))`. Here `w = v + 2 b 𝔼 Z`, and
+`h u = (1 + u) log (1 + u) - u` is Bennett's function. -/
+theorem measureReal_integral_add_le_iSup_sum_le_bennett (hfm : ∀ t i, Measurable (f t i))
+    (hmean : ∀ t i, 0 ≤ ∫ x, f t i x ∂P i) {b : ℝ} (hb : 0 < b)
+    (hle : ∀ i, ∀ᵐ x ∂P i, ∀ t, f t i x ≤ b) (hL : ∀ t i, MemLp (f t i) 2 (P i)) {v : ℝ}
+    (hv0 : 0 ≤ v) (hv : ∀ t i, Fintype.card ι * ∫ x, f t i x ^ 2 ∂P i ≤ v) {w : ℝ}
+    (hw : v + 2 * b * ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P = w) {t : ℝ} (ht : 0 ≤ t) :
+    (Measure.pi P).real {x | (∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P) + t ≤
+        ⨆ t, ∑ i, f t i (x i)} ≤ exp (-(w / b ^ 2 * bennettH (b * t / w))) := by
+  set m := ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P with hm
+  have hM (s : ℝ) (hs : 0 ≤ s) := integrable_exp_and_mgf_iSup_sum_sub_integral_le hfm hmean hb hle
+    hL hv0 hv (mul_nonneg (inv_nonneg.2 hb.le) hs)
+  have h := TauCeti.Probability.measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le
+    (μ := Measure.pi P) (X := fun x ↦ b⁻¹ * ((⨆ t, ∑ i, f t i (x i)) - m)) (m := w / b ^ 2)
+    (mul_nonneg (inv_nonneg.2 hb.le) ht)
+    (fun s hs ↦ by simpa only [mul_comm b⁻¹ s, mul_assoc] using (hM s hs).1)
+    (fun s hs ↦ by
+      simpa only [mgf_const_mul, mul_inv_cancel_left₀ hb.ne', ← hm, hw] using (hM s hs).2)
+  have harg : b⁻¹ * t / (w / b ^ 2) = b * t / w := by field_simp
+  rw [harg] at h
+  refine (measureReal_mono fun x hx ↦ ?_).trans h
+  exact mul_le_mul_of_nonneg_left (le_sub_iff_add_le'.2 hx) (inv_nonneg.2 hb.le)
+
 /-- **Bousquet's inequality in Bernstein's form**: if `f t i ≤ b` in place of `f t i ≤ 1`, then the
 centered supremum `Z - 𝔼 Z` is sub-gamma on the right with the variance factor `v + 2 b 𝔼 Z` and the
 scale parameter `b / 3`. The variables need not have the same law. -/
@@ -170,44 +235,25 @@ theorem hasSubgammaMGF_iSup_sum_sub_integral (hfm : ∀ t i, Measurable (f t i))
       (v + 2 * b * (∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P).toNNReal) (b / 3)
       (Measure.pi P) := by
   have hb' : (0 : ℝ) < b := hb
-  obtain ⟨-, hm0⟩ := integrable_and_integral_iSup_sum_nonneg (P := P) hfm hle hmean
-    fun t i ↦ (hL t i).integrable one_le_two
-  set m := ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P with hmdef
-  refine ⟨fun s hs _ ↦ ?_, fun s hs hs1 ↦ ?_⟩
-  · simpa only [mul_sub, exp_sub] using
-      (integrable_exp_mul_iSup_sum (P := P) hfm hle Finset.univ hs).div_const _
-  -- Apply the bound for `b = 1` to `f / b` at the rate `b s`.
-  have h := mgf_iSup_sum_sub_integral_le (P := P) (f := fun t i x ↦ (b : ℝ)⁻¹ * f t i x)
-    (fun t i ↦ (hfm t i).const_mul _)
-    (fun t i ↦ by rw [integral_const_mul]; exact mul_nonneg (by positivity) (hmean t i))
-    (fun i ↦ (hle i).mono fun x hx t ↦ by rw [inv_mul_le_iff₀ hb', mul_one]; exact hx t)
-    (fun t i ↦ (hL t i).const_mul _) (v := v / b ^ 2) (by positivity) (fun t i ↦ ?_)
-    (mul_nonneg hb'.le hs)
-  · have hZ (x : ∀ i, β i) :
-        ⨆ t, ∑ i, (b : ℝ)⁻¹ * f t i (x i) = (b : ℝ)⁻¹ * ⨆ t, ∑ i, f t i (x i) := by
-      rw [Real.mul_iSup_of_nonneg (by positivity)]
-      simp only [Finset.mul_sum]
-    simp only [hZ, integral_const_mul, ← hmdef, ← mul_sub, mgf_const_mul] at h
-    rw [inv_mul_cancel_left₀ hb'.ne'] at h
-    refine h.trans (exp_le_exp.2 ?_)
-    push_cast [Real.coe_toNNReal _ hm0] at hs1 ⊢
-    have hexp := exp_mul_le_one_add_mul_add_mul_sq_of_le (x := (b : ℝ)) le_rfl hs
-      (by linarith only [hs1])
-    have h1 : 0 < 1 - s * b / 3 := by linarith only [hs1]
-    calc (2 * ((b : ℝ)⁻¹ * m) + v / b ^ 2) * (exp (b * s) - b * s - 1)
-        ≤ (2 * ((b : ℝ)⁻¹ * m) + v / b ^ 2) * (s ^ 2 / (2 * (1 - s * b / 3)) * b ^ 2) := by
-          gcongr
-          rw [mul_comm (b : ℝ) s]
-          linarith only [hexp]
-      _ = _ := by
-          have hbs : (b : ℝ) / 3 * s = s * b / 3 := by ring
-          rw [hbs]
-          field_simp
-          ring
-  · simp only [mul_pow, integral_const_mul]
-    rw [mul_left_comm, inv_pow, inv_mul_eq_div]
-    gcongr
-    exact hv t i
+  have hm0 := (integrable_and_integral_iSup_sum_nonneg (P := P) hfm hle hmean
+    fun t i ↦ (hL t i).integrable one_le_two).2
+  have hM (s : ℝ) (hs : 0 ≤ s) :=
+    integrable_exp_and_mgf_iSup_sum_sub_integral_le hfm hmean hb' hle hL v.coe_nonneg hv hs
+  set m := ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P
+  refine ⟨fun s hs _ ↦ (hM s hs).1, fun s hs hs1 ↦ (hM s hs).2.trans (exp_le_exp.2 ?_)⟩
+  push_cast [Real.coe_toNNReal _ hm0] at hs1 ⊢
+  have hexp := exp_mul_le_one_add_mul_add_mul_sq_of_le (x := (b : ℝ)) le_rfl hs
+    (by linarith only [hs1])
+  have h1 : 0 < 1 - s * b / 3 := by linarith only [hs1]
+  calc (v + 2 * b * m) / b ^ 2 * (exp (b * s) - b * s - 1)
+      ≤ (v + 2 * b * m) / b ^ 2 * (s ^ 2 / (2 * (1 - s * b / 3)) * b ^ 2) := by
+        gcongr
+        rw [mul_comm (b : ℝ) s]
+        linarith only [hexp]
+    _ = _ := by
+        have hbs : (b : ℝ) / 3 * s = s * b / 3 := by ring
+        rw [hbs]
+        field_simp
 
 /-- **Deviations of the supremum relative to its mean** (Boucheron, Lugosi and Massart,
 Exercise 15.9, for the supremum `Z` in Bousquet's inequality). For `θ > 0`, `t ≥ 0` and

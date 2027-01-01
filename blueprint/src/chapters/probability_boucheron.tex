@@ -1770,7 +1770,7 @@ For finite $T$ this is in Tau Ceti. The variance factor of a finite subfamily is
 \end{proof}
 
 \begin{theorem}[Bousquet's inequality]\label{thm:boucheron:bousquet}
-  \lean{ProbabilityTheory.mgf_iSup_sum_sub_integral_le, ProbabilityTheory.hasSubgammaMGF_iSup_sum_sub_integral}
+  \lean{ProbabilityTheory.mgf_iSup_sum_sub_integral_le, ProbabilityTheory.integrable_exp_and_mgf_iSup_sum_sub_integral_le, ProbabilityTheory.measureReal_integral_add_le_iSup_sum_le_bennett, ProbabilityTheory.hasSubgammaMGF_iSup_sum_sub_integral}
   \leanok
   \uses{lem:boucheron:countable-supremum}
 \litsource{Boucheron--Lugosi--Massart, Theorem~12.5 and the upper bounds of Corollary~12.12; the case of finite $T$ is \texttt{TauCeti.bousquet\_mgf\_le}}
@@ -1778,11 +1778,12 @@ Let $\mathbb Ef_{t,i}(X_i)\ge0$, let $f_{t,i}(X_i)$ be square integrable, and le
 \begin{enumerate}
 \item If $f_{t,i}\le1$ almost surely, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(2\,\mathbb EZ+\sigma^2)(e^\lambda-\lambda-1)$ for $\lambda\ge0$.
 \item If $f_{t,i}\le b$ almost surely with $b>0$, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{(\sigma^2+2b\,\mathbb EZ)\lambda^2}{2(1-b\lambda/3)}$ for $0\le\lambda<\frac3b$.
+\item In the situation of (2) let $w=\sigma^2+2b\,\mathbb EZ$ and $h(u)=(1+u)\log(1+u)-u$. Then $\mathbb P(Z\ge\mathbb EZ+t)\le\exp\big(-\frac w{b^2}h(\frac{bt}w)\big)$ for $t\ge0$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-For finite $T$ and identical laws, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). The same steps work for different laws, because $\mathbb Ef_{t,i}(X_i)^2\le\frac{\sigma^2}n$ is used for each $i$ separately. Lemma~\ref{lem:boucheron:countable-supremum} extends the result to countable $T$. For (2) apply (1) to $f_{t,i}/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$.
+For finite $T$ and identical laws, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). The same steps work for different laws, because $\mathbb Ef_{t,i}(X_i)^2\le\frac{\sigma^2}n$ is used for each $i$ separately. Lemma~\ref{lem:boucheron:countable-supremum} extends the result to countable $T$. For (2) apply (1) to $f_{t,i}/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$. For (3) apply (1) to $f_{t,i}/b$ and use Chernoff's bound for an exponential moment of Poisson type, which is in Tau Ceti.
 \end{proof}
 
 \begin{theorem}[Deviations relative to the mean]\label{thm:boucheron:relative-deviation}
@@ -1866,18 +1867,23 @@ For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability 
 \end{proof}
 
 \begin{theorem}[Bousquet's inequality for norms]\label{thm:boucheron:bousquet-norm}
-  \lean{ProbabilityTheory.hasSubgammaMGF_norm_sum_sub_integral}
+  \lean{NormedSpace.exists_countable_isLUB_apply_eq_norm, ProbabilityTheory.hasSubgammaMGF_norm_sum_sub_integral, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le_bennett, ProbabilityTheory.variance_norm_sum_pi_le_add}
   \leanok
-  \uses{thm:boucheron:bousquet}
+  \uses{thm:boucheron:bousquet, thm:boucheron:bounded-supremum-variance}
 \litsource{Boucheron--Lugosi--Massart, Section~12.6, there for the Euclidean norm of the vector of Pearson's statistic}
 Let $X_1,\dots,X_n$ be independent in a separable normed space, let $\|X_i\|\le b$ almost surely with $b>0$, and let $\mathbb E\varphi(X_i)=0$ for all continuous linear functionals $\varphi$. Let $n\,\mathbb E\varphi(X_i)^2\le\sigma^2$ whenever $\|\varphi\|\le1$. With $S=\sum_iX_i$, for $0\le\lambda<\frac3b$,
 \[
 \log\mathbb Ee^{\lambda(\|S\|-\mathbb E\|S\|)}\le\frac{(\sigma^2+2b\,\mathbb E\|S\|)\lambda^2}{2(1-b\lambda/3)} .
 \]
+With $w=\sigma^2+2b\,\mathbb E\|S\|$ and $h(u)=(1+u)\log(1+u)-u$, for $t\ge0$,
+\[
+\mathbb P(\|S\|\ge\mathbb E\|S\|+t)\le\exp\Big(-\frac w{b^2}\,h\Big(\frac{bt}w\Big)\Big).
+\]
+If $\mathbb E\varphi(X_i)^2\le v_i$ whenever $\|\varphi\|\le1$, then $\operatorname{Var}\|S\|\le\sum_iv_i+\big(2b-\frac1n\mathbb E\|S\|\big)\mathbb E\|S\|$.
 \end{theorem}
 \begin{proof}
   \leanok
-There is a countable set $D$ of functionals of norm at most $1$ with $\|x\|=\sup_{\varphi\in D}|\varphi(x)|$ for all $x$. Apply Theorem~\ref{thm:boucheron:bousquet} to the functionals $\pm\varphi$ with $\varphi\in D$.
+There is a countable set $D$ of functionals of norm at most $1$ with $\|x\|=\sup_{\varphi\in D}\varphi(x)$ for all $x$: take a countable norming set and add the functionals $-\varphi$. Apply Theorem~\ref{thm:boucheron:bousquet} and the variance bound of Theorem~\ref{thm:boucheron:bounded-supremum-variance} to the functionals in $D$.
 \end{proof}
 
 \begin{theorem}[Pearson's chi-square statistic]\label{thm:boucheron:pearson}
@@ -2098,6 +2104,61 @@ Z=12+\max_j\sum_{i\neq j}\varepsilon_i,\qquad\operatorname{Var}(Z)=4-\Bigl(\frac
 \]
 The purpose of the $y_l$ is to make the largest entry positive, so that the absolute value in the norm has no effect. Without them the sum is an even function of the signs, and Theorem~\ref{thm:boucheron:rudelson-signs} applies. We do not know the best constant, which lies between $1$ and $2$.
 \end{enumerate}
+\end{remark}
+
+\begin{lemma}[The Cauchy--Schwarz inequality for integrals in a $C^*$-algebra]\label{lem:boucheron:cstar-cauchy-schwarz}
+  \lean{CStarAlgebra.integral_star_sub_smul_mul_self, CStarAlgebra.norm_integral_smul_sq_le, CStarAlgebra.integral_sq_apply_le, CStarAlgebra.sum_sq_apply_le}
+  \leanok
+\litsource{This lemma is not in the book. We use it for Boucheron--Lugosi--Massart, Exercise~13.33}
+Let $\mu$ be a measure, let $\xi$ be a real function and let $X$ have values in a unital $C^*$-algebra, both square integrable. Then
+\[
+\Big\|\int\xi X\,d\mu\Big\|^2\le\int\xi^2\,d\mu\;\Big\|\int X^*X\,d\mu\Big\| .
+\]
+Hence $\int g(X)^2\,d\mu\le\big\|\int X^*X\,d\mu\big\|$ for every real linear functional $g$ with $\|g\|\le1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $c=\int\xi^2\,d\mu$ and $B=\int\xi X\,d\mu$. If $c=0$, then $\xi=0$ almost everywhere and $B=0$. Otherwise
+\[
+0\le\int\Big(X-\frac{\xi}cB\Big)^*\Big(X-\frac{\xi}cB\Big)d\mu=\int X^*X\,d\mu-\frac1cB^*B ,
+\]
+and the norm is monotone on positive elements, so $\frac1c\|B\|^2\le\big\|\int X^*X\,d\mu\big\|$. For the second claim take $\xi=g(X)$. Then $\int\xi^2\,d\mu=g(B)\le\|B\|$.
+\end{proof}
+
+\begin{theorem}[Positive semidefinite summands]\label{thm:boucheron:positive-sum-mean}
+  \lean{ProbabilityTheory.integral_exp_mul_norm_sum_le_of_nonneg, Real.sqrt_le_sqrt_add_sqrt_of_forall_mul_le, ProbabilityTheory.sqrt_integral_norm_sum_le_of_nonneg, ProbabilityTheory.integral_norm_sum_le_of_nonneg}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.32, the bounds for $\mathbb EZ$, there with $a=1$ and the larger constants $2\sqrt{2\log d}$ and $8$}
+Let $X_1,\dots,X_n$ be independent random positive semidefinite $d\times d$ matrices with $\|X_i\|\le a$, and let $Z=\big\|\sum_iX_i\big\|$ and $m=\big\|\mathbb E\sum_iX_i\big\|$. Then $\sqrt{\mathbb EZ}\le\sqrt m+\sqrt{\frac12a\log d}$. Hence
+\[
+\mathbb EZ\le m+\sqrt{2a\log d}\,\sqrt{\mathbb EZ},\qquad\mathbb EZ\le2m+a\log d .
+\]
+The variance and the two tail bounds of the exercise are Corollary~\ref{cor:boucheron:positive-operators}(1).
+\end{theorem}
+\begin{proof}
+  \leanok
+The matrix Chernoff bound, which is in Tau Ceti, gives $\mathbb Ee^{\theta Z}\le d\exp\big(\frac ma(e^{a\theta}-1)\big)$ for $\theta\ge0$. By Jensen's inequality $\theta\,\mathbb EZ\le\log d+\frac ma(e^{a\theta}-1)$. For $z=\mathbb EZ\ge m>0$ take $e^{a\theta}=z/m$. With $h(u)=(1+u)\log(1+u)-u$ this reads $\frac ma\,h\big(\frac zm-1\big)\le\log d$. Since $h(u)\ge2(\sqrt{1+u}-1)^2$ for $u\ge0$, we obtain $2(\sqrt z-\sqrt m)^2\le a\log d$. The other two bounds follow by squaring.
+\end{proof}
+
+\begin{theorem}[Bennett's and Bernstein's inequalities for matrices]\label{thm:boucheron:matrix-bousquet}
+  \lean{ProbabilityTheory.variance_norm_sum_pi_le_of_cstarAlgebra, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le_bennett_of_cstarAlgebra, ProbabilityTheory.hasSubgammaMGF_norm_sum_of_cstarAlgebra}
+  \leanok
+  \uses{lem:boucheron:cstar-cauchy-schwarz, thm:boucheron:bousquet-norm}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.33, there for symmetric matrices and $b=1$; see Remark~\ref{rem:boucheron:matrix-bousquet} for summands with different laws}
+Let $X_1,\dots,X_n$ be independent centered random elements of a separable unital $C^*$-algebra, for example square matrices, with $\|X_i\|\le b$. Let $Z=\big\|\sum_iX_i\big\|$. Then
+\[
+\operatorname{Var}(Z)\le\sum_i\big\|\mathbb EX_i^*X_i\big\|+2b\,\mathbb EZ .
+\]
+Let $n\|\mathbb EX_i^*X_i\|\le\sigma^2$ for all $i$, and let $w=\sigma^2+2b\,\mathbb EZ$ with $b>0$. Then $Z-\mathbb EZ$ is sub-gamma on the right with the variance factor $w$ and the scale parameter $\frac b3$, and $\mathbb P(Z\ge\mathbb EZ+t)\le\exp\big(-\frac w{b^2}h(\frac{bt}w)\big)$ for $t\ge0$, where $h(u)=(1+u)\log(1+u)-u$. If the $X_i$ have the same law, then in both bounds we can take $\sigma^2=\big\|\mathbb E\sum_iX_i^*X_i\big\|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:boucheron:cstar-cauchy-schwarz}, $\mathbb Eg(X_i)^2\le\|\mathbb EX_i^*X_i\|$ for every functional $g$ of norm at most $1$. Apply Theorem~\ref{thm:boucheron:bousquet-norm}.
+\end{proof}
+
+\begin{remark}[Summands with different laws in Exercise~13.33]\label{rem:boucheron:matrix-bousquet}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.33 and Theorem~12.9}
+The exercise has $\big\|\mathbb E\sum_iX_i^2\big\|$ in place of $\sigma^2$ also if the $X_i$ have different laws. This number can be smaller than $\sum_i\|\mathbb EX_i^2\|$ and than $n\max_i\|\mathbb EX_i^2\|$. Bousquet's inequality, to which the hint refers, assumes identical laws in the book. For different laws the book states a bound of this kind, the theorem of Klein and Rio (Theorem~12.9), without a proof. It is not formalized, so the general case of the exercise is open here.
 \end{remark}
 
 \begin{lemma}[John's theorem in terms of functionals]\label{lem:boucheron:john-functionals}
@@ -6089,11 +6150,12 @@ If one summand is left out, $F$ does not increase, because the additive function
 
 \begin{corollary}[Norms and eigenvalues of sums of positive operators]\label{cor:boucheron:positive-operators}
   \lean{ProbabilityTheory.variance_norm_sum_le_and_mgf_le,
+        ProbabilityTheory.measureReal_norm_sum_le_exp_bennett,
         ProbabilityTheory.variance_kyFanSum_sum_le_and_measureReal_le,
         ProbabilityTheory.variance_kyFanSum_gram_le_and_measureReal_le}
   \leanok
   \uses{thm:boucheron:cone-self-bounding}
-\litsource{Boucheron--Lugosi--Massart, Exercises~12.11 and~12.12, there for matrices and, in the second one, for identical laws}
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.11 and~12.12, there for matrices and, in the second one, for identical laws; the first part is also the bound for the variance and the tails in Exercise~13.32}
 \begin{enumerate}
 \item Let $X_1,\dots,X_n$ be independent positive bounded operators of a real or complex inner product space with $\|X_i\|\le a$. Theorem~\ref{thm:boucheron:cone-self-bounding} holds for $Z=\|\sum_iX_i\|$.
 \item In a space of finite dimension it holds if $Z$ is the sum of the $k$ largest eigenvalues of $\sum_iX_i$, and $a$ is a bound for the sum of the $k$ largest eigenvalues of every $X_i$.

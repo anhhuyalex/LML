@@ -21,6 +21,8 @@ of independent bounded vectors.
 
 * `ProbabilityTheory.variance_norm_sum_le_and_mgf_le`: the norm of the sum. The space may have
   infinite dimension.
+* `ProbabilityTheory.measureReal_norm_sum_le_exp_bennett`: Bennett's inequality for both tails of
+  the norm.
 * `ProbabilityTheory.variance_kyFanSum_sum_le_and_measureReal_le`: the largest eigenvalues of the
   sum.
 * `ProbabilityTheory.variance_kyFanSum_gram_le_and_measureReal_le`: the largest eigenvalues of a
@@ -29,7 +31,7 @@ of independent bounded vectors.
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Exercises 12.11 and 12.12.
+  (2013), Exercises 12.11, 12.12 and 13.32.
 -/
 
 public section
@@ -49,6 +51,16 @@ private noncomputable def rayleighHom (v : E) : (E →L[𝕜] E) →+ ℝ where
   map_zero' := ContinuousLinearMap.rayleighQuotient_zero_apply v
   map_add' A B := A.rayleighQuotient_add B
 
+private theorem rayleighHom_nonneg (v : E) (A : E →L[𝕜] E)
+    (hA : A ∈ AddSubmonoid.nonneg (E →L[𝕜] E)) : 0 ≤ rayleighHom v A :=
+  div_nonneg ((ContinuousLinearMap.nonneg_iff_isPositive.1 hA).re_inner_nonneg_left v)
+    (sq_nonneg _)
+
+/-- The norm of a positive operator as a supremum of additive functions. -/
+private theorem isLUB_rayleighHom (A : E →L[𝕜] E) (hA : A ∈ AddSubmonoid.nonneg (E →L[𝕜] E)) :
+    IsLUB (range fun v ↦ rayleighHom v A) ‖A‖ :=
+  (ContinuousLinearMap.nonneg_iff_isPositive.1 hA).isLUB_rayleighQuotient
+
 /-- **The norm of a sum of independent positive operators** (Boucheron, Lugosi and Massart, Exercise
 12.11). Let the independent operators `X i` be positive with `‖X i‖ ≤ a`, and let `m` be the mean of
 `Z = ‖∑ i, X i‖`. Then the variance of `Z` is at most `a m`, and
@@ -60,17 +72,25 @@ theorem variance_norm_sum_le_and_mgf_le (ha : 0 < a) {X : ∀ i, β i → E →L
       ∀ s, mgf (fun x ↦ ‖∑ i, X i (x i)‖ - ∫ y, ‖∑ i, X i (y i)‖ ∂Measure.pi P)
         (Measure.pi P) s ≤
           exp ((∫ y, ‖∑ i, X i (y i)‖ ∂Measure.pi P) / a * (exp (a * s) - a * s - 1)) := by
-  have hF (A : E →L[𝕜] E) (hA : A ∈ AddSubmonoid.nonneg (E →L[𝕜] E)) :
-      IsLUB (range fun v ↦ rayleighHom v A) ‖A‖ :=
-    (ContinuousLinearMap.nonneg_iff_isPositive.1 hA).isLUB_rayleighQuotient
-  have hℓ (v : E) (A : E →L[𝕜] E) (hA : A ∈ AddSubmonoid.nonneg (E →L[𝕜] E)) :
-      0 ≤ rayleighHom v A :=
-    div_nonneg ((ContinuousLinearMap.nonneg_iff_isPositive.1 hA).re_inner_nonneg_left v)
-      (sq_nonneg _)
   have hX' (i : ι) : ∀ᵐ y ∂P i, X i y ∈ AddSubmonoid.nonneg (E →L[𝕜] E) :=
     (hX i).mono fun y hy ↦ ContinuousLinearMap.nonneg_iff_isPositive.2 hy
-  exact ⟨variance_le_mul_integral_of_isLUB hF hℓ continuous_norm ha hXm hX' hXa, fun s ↦
-    (integrable_exp_and_mgf_le_of_isLUB hF hℓ continuous_norm ha hXm hX' hXa s).2⟩
+  exact ⟨variance_le_mul_integral_of_isLUB isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha
+    hXm hX' hXa, fun s ↦ (integrable_exp_and_mgf_le_of_isLUB isLUB_rayleighHom rayleighHom_nonneg
+      continuous_norm ha hXm hX' hXa s).2⟩
+
+/-- **Bennett's inequality for the norm of a sum of independent positive operators** (Boucheron,
+Lugosi and Massart, Exercise 13.32, there for matrices and `a = 1`), for both tails. Let the
+independent operators `X i` be positive with `‖X i‖ ≤ a`, let `m` be the mean of `Z = ‖∑ i, X i‖`,
+and let `h u = (1 + u) log (1 + u) - u`. For `r ≥ 0` the probabilities of `Z ≥ m + r` and of
+`Z ≤ m - r` are at most `exp (-(m / a) h (r / m))` and `exp (-(m / a) h (-r / m))`. -/
+theorem measureReal_norm_sum_le_exp_bennett (ha : 0 < a) {X : ∀ i, β i → E →L[𝕜] E}
+    (hXm : ∀ i, AEStronglyMeasurable (X i) (P i)) (hX : ∀ i, ∀ᵐ y ∂P i, (X i y).IsPositive)
+    (hXa : ∀ i, ∀ᵐ y ∂P i, ‖X i y‖ ≤ a) {m : ℝ}
+    (hm : ∫ y, ‖∑ i, X i (y i)‖ ∂Measure.pi P = m) {r : ℝ} (hr : 0 ≤ r) :
+    (Measure.pi P).real {x | m + r ≤ ‖∑ i, X i (x i)‖} ≤ exp (-(m / a * bennettH (r / m))) ∧
+      (Measure.pi P).real {x | ‖∑ i, X i (x i)‖ ≤ m - r} ≤ exp (-(m / a * bennettH (-(r / m)))) :=
+  measureReal_le_exp_bennett_of_isLUB isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha hXm
+    (fun i ↦ (hX i).mono fun _ hy ↦ ContinuousLinearMap.nonneg_iff_isPositive.2 hy) hXa hm hr
 
 /-- The sum `∑ i, ⟪v i, A (v i)⟫`, as an additive function of the operator `A`. -/
 private noncomputable def traceHom {n : ℕ} (v : Fin n → E) : (E →L[𝕜] E) →+ ℝ where

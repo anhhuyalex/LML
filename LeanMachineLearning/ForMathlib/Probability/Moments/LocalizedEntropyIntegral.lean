@@ -95,8 +95,8 @@ private lemma inv_two_pow_mul_sum_ofReal_iSup_abs [DecidableEq ι] (v : T → ι
         ENNReal.ofReal (((2 : ℝ) ^ Fintype.card ι)⁻¹ *
           ∑ σ : ι → Bool, ⨆ t, |∑ i, labelSign (σ i) * v t i|) := by
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
     ENNReal.ofReal_sum_of_nonneg fun σ _ => Real.iSup_nonneg fun t => abs_nonneg _]
+  rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
 
 /-- **The Rademacher sums on a fixed sample**, for vectors `v t` with the envelope `w`. The bound is
 linear in the norm of the envelope and the radius of the class. -/
