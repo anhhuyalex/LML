@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SqrtAffine
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -82,33 +83,6 @@ private theorem sum_increment_mul (c H : ℕ → ℝ) (hc : c 0 = 0) : ∀ k : �
     rw [Finset.sum_range_succ, Finset.sum_range_succ]
     linarith
 
-/-- The standard deviation `√(c + b (c' - c))` with `0 ≤ c, c'` is continuously differentiable in
-`b` on `(0, 1)`: either it is `0` for all `b`, or the variance is positive inside the interval. -/
-private theorem hasDerivAt_sqrt_segment {c c' : ℝ} (hc : 0 ≤ c) (hc' : 0 ≤ c') :
-    (∀ b ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun b => √(c + b * (c' - c)))
-        ((c' - c) / (2 * √(c + b * (c' - c)))) b) ∧
-      ContinuousOn (fun b => (c' - c) / (2 * √(c + b * (c' - c)))) (Ioo 0 1) ∧
-      ∀ b ∈ Ioo (0 : ℝ) 1,
-        √(c + b * (c' - c)) * ((c' - c) / (2 * √(c + b * (c' - c)))) = (c' - c) / 2 := by
-  have hpos : (c = 0 ∧ c' = 0) ∨ ∀ b ∈ Ioo (0 : ℝ) 1, 0 < c + b * (c' - c) := by
-    rcases hc.eq_or_lt with h1 | h1
-    · rcases hc'.eq_or_lt with h2 | h2
-      · exact .inl ⟨h1.symm, h2.symm⟩
-      · exact .inr fun b hb => by rw [← h1]; simpa using mul_pos hb.1 h2
-    · exact .inr fun b hb => by
-        nlinarith [mul_pos (sub_pos.2 hb.2) h1, mul_nonneg hb.1.le hc']
-  rcases hpos with ⟨rfl, rfl⟩ | h1
-  · exact ⟨fun b _ => by simpa using hasDerivAt_const b (0 : ℝ), by simpa using continuousOn_const,
-      fun b _ => by simp⟩
-  · refine ⟨fun b hb => ?_, ?_, fun b hb => ?_⟩
-    · have h3 : HasDerivAt (fun b => c + b * (c' - c)) (c' - c) b := by
-        simpa using ((hasDerivAt_id b).mul_const (c' - c)).const_add c
-      exact h3.sqrt (h1 b hb).ne'
-    · exact ContinuousOn.div (by fun_prop) (by fun_prop) fun b hb =>
-        (mul_pos two_pos (Real.sqrt_pos.2 (h1 b hb))).ne'
-    · have := (Real.sqrt_pos.2 (h1 b hb)).ne'
-      field_simp
-
 /-- **The first variation inside the segment.** -/
 private theorem hasDerivAt_stepPathRecursion_segment (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
@@ -119,14 +93,15 @@ private theorem hasDerivAt_stepPathRecursion_segment (hf : Differentiable ℝ f)
         stepPathDerivSecondMoment f T k ζ (fun p => q p + a * (q' p - q p)) (p + 1)) / 2) a := by
   set s : ℕ → ℝ := fun p => Function.update q (k + 1) T (p + 1) - q p with hs
   set s' : ℕ → ℝ := fun p => Function.update q' (k + 1) T (p + 1) - q' p with hs'
-  have hδ := fun p (hp : p < k + 1) =>
-    hasDerivAt_sqrt_segment (h.increment_nonneg hT hp) (h'.increment_nonneg hT' hp)
+  have hδ := fun p (hp : p < k + 1) b (hb : b ∈ Ioo (0 : ℝ) 1) =>
+    Real.hasDerivAt_sqrt_segment (h.increment_nonneg hT hp) (h'.increment_nonneg hT' hp) hb
   have key := hasDerivAt_parisiRecursion_path hf hD hf' hD₂ isOpen_Ioo ζ
-    (fun p hp => (hδ p hp).1) (fun p hp => (hδ p hp).2.1) ha 0
+    (fun p hp b hb => (hδ p hp b hb).1.self_of_nhds)
+    (fun p hp b hb => (hδ p hp b hb).2.1.self_of_nhds.continuousWithinAt) ha 0
   simp only [stepPathRecursion_def, update_segment_sub]
   refine key.congr_deriv ?_
   rw [Finset.sum_congr rfl fun p hp => by
-      rw [(hδ p (Finset.mem_range.1 hp)).2.2 a ha],
+      rw [mul_comm √_, (hδ p (Finset.mem_range.1 hp) a ha).2.2],
     Finset.sum_range_succ]
   set H : ℕ → ℝ := fun p => parisiRecursionMean (parisiRecursion f (k + 1 - p)
     (fun j => ζ (p + j)) fun j => √(s (p + j) + a * (s' (p + j) - s (p + j))))

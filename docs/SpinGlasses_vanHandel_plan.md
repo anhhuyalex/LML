@@ -582,8 +582,8 @@ LML: the mean form with the empirical Rademacher complexity
   classes one still has to construct a Brownian bridge with bounded paths. The finite sets of part (d)
   are inside the proof. The claim of part (d) for every law is false (`not_tendstoInDistribution_sqrt_mul_ksStatistic_dirac`).
   The constants are `42 √3` and `42` (Haussler's covering numbers, 2027-01-01).
-* `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept beside the version for a.e. strongly
-  measurable functions, because it has 13 callers. The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
+* `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept, because it has 13 callers. The
+  version for a.e. strongly measurable functions was the same as a lemma of Tau Ceti and was removed (2027-01-01). The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
   and `CombinatorialExpectedSup.lean` are kept apart: a common form would double a constant.
 
 * Problem 8.2(a): Tau Ceti's `integral_le_integral_thresholdTest_of_monotone_likelihood_ratio` is more general than the

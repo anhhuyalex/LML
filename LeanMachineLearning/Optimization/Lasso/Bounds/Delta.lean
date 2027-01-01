@@ -101,23 +101,6 @@ Bounds the inner product of `x^\varepsilon` and `w^\varepsilon`.
    uniform constant $C > 0$.
 6. Thus the term is $\leq C / \log(1/\varepsilon)$.
 -/
--- Bounds the function f(t) = -t * log(t) for t ≥ 0.
--- For t = 0, f(0) = 0 ≤ 1. For t > 0, use log(1/t) ≤ 1/t - 1 to get -t log t ≤ 1 - t ≤ 1.
-private lemma neg_mul_log_le_one (t : ℝ) (ht : 0 ≤ t) : -t * Real.log t ≤ 1 := by
-  by_cases ht0 : t = 0
-  · rw [ht0]; simp
-  · have ht_pos : 0 < t := lt_of_le_of_ne ht (Ne.symm ht0)
-    have hlog := Real.log_le_sub_one_of_pos (one_div_pos.mpr ht_pos)
-    rw [one_div, Real.log_inv] at hlog
-    -- hlog : -Real.log t ≤ t⁻¹ - 1
-    have h_mul : -t * Real.log t ≤ 1 - t := by
-      calc
-        -t * Real.log t = t * (-Real.log t) := by ring
-        _ ≤ t * (t⁻¹ - 1) := mul_le_mul_of_nonneg_left hlog (by linarith)
-        _ = t * t⁻¹ - t := by ring
-        _ = 1 - t := by field_simp [ht0]
-    nlinarith
-
 lemma pos_delta_bound_1
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
@@ -159,7 +142,8 @@ lemma pos_delta_bound_1
   have h_sum_bound : (∑ i : ι, (-(x i) * Real.log (x i))) ≤ C := by
     calc
       (∑ i : ι, (-(x i) * Real.log (x i))) ≤ (∑ i : ι, (1 : ℝ)) :=
-        Finset.sum_le_sum (fun i _ => neg_mul_log_le_one (x i) (hx_nonneg i))
+        Finset.sum_le_sum (fun i _ =>
+          (Real.negMulLog_le_one_sub_self (hx_nonneg i)).trans (sub_le_self 1 (hx_nonneg i)))
       _ = (Fintype.card ι : ℝ) := by simp
       _ ≤ C := le_max_right _ _
   -- Final: divide by log(1/ε) > 0

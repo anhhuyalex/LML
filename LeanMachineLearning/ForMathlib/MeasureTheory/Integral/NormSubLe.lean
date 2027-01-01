@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 
 /-!
 # Integrals of functions at a bounded distance
@@ -16,9 +17,8 @@ variable are close.
 
 ## Main declarations
 
-* `MeasureTheory.norm_integral_sub_integral_le_of_ae_norm_sub_le`: the bound for one variable,
-  whether or not the functions are integrable.
-* `MeasureTheory.norm_integral_sub_integral_le_of_norm_sub_le`: the case of integrable functions.
+* `MeasureTheory.norm_integral_sub_integral_le_of_norm_sub_le`: the bound for integrable functions.
+  Tau Ceti has it for almost everywhere strongly measurable functions.
 * `MeasureTheory.norm_integral_sub_le_of_norm_sub_le`: the case where one function is constant.
 * `MeasureTheory.norm_integral_integral_sub_le_of_forall_norm_sub_le`: the bound for iterated
   integrals.
@@ -33,23 +33,6 @@ namespace MeasureTheory
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E]
   [NormedSpace ℝ E] {μ : Measure α} {ν : Measure β}
 
-/-- Two integrals differ by at most the integral of an integrable bound for the difference. The
-functions need not be integrable: if one of them is not, then neither is the other, and both
-integrals are `0`. -/
-theorem norm_integral_sub_integral_le_of_ae_norm_sub_le {f g : α → E}
-    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) {ε : α → ℝ}
-    (hε : Integrable ε μ) (h : ∀ᵐ x ∂μ, ‖f x - g x‖ ≤ ε x) :
-    ‖∫ x, f x ∂μ - ∫ x, g x ∂μ‖ ≤ ∫ x, ε x ∂μ := by
-  have hsub : Integrable (fun x => f x - g x) μ := hε.mono' (hf.sub hg) h
-  by_cases hgi : Integrable g μ
-  · have hfi : Integrable f μ := (hsub.add hgi).congr (.of_forall fun x => sub_add_cancel _ _)
-    rw [← integral_sub hfi hgi]
-    exact norm_integral_le_of_norm_le hε h
-  · have hfi : ¬ Integrable f μ := fun hfi =>
-      hgi ((hfi.sub hsub).congr (.of_forall fun x => sub_sub_cancel _ _))
-    rw [integral_undef hfi, integral_undef hgi, sub_zero, norm_zero]
-    exact integral_nonneg_of_ae (h.mono fun x hx => (norm_nonneg _).trans hx)
-
 /-- Two integrable functions at the distance `ε x` have integrals at a distance of at most `∫ ε`. -/
 theorem norm_integral_sub_integral_le_of_norm_sub_le {f g : α → E} (hf : Integrable f μ)
     (hg : Integrable g μ) {ε : α → ℝ} (hε : Integrable ε μ) (h : ∀ᵐ x ∂μ, ‖f x - g x‖ ≤ ε x) :
@@ -61,7 +44,7 @@ theorem norm_integral_sub_integral_le_of_norm_sub_le {f g : α → E} (hf : Inte
 theorem norm_integral_sub_le_of_norm_sub_le [CompleteSpace E] [IsProbabilityMeasure μ] {f : α → E}
     {c : E} (hf : AEStronglyMeasurable f μ) {ε : α → ℝ} (hε : Integrable ε μ)
     (h : ∀ᵐ x ∂μ, ‖f x - c‖ ≤ ε x) : ‖∫ x, f x ∂μ - c‖ ≤ ∫ x, ε x ∂μ := by
-  simpa using norm_integral_sub_integral_le_of_ae_norm_sub_le hf aestronglyMeasurable_const hε h
+  simpa using hf.norm_integral_sub_integral_le_of_norm_sub_le aestronglyMeasurable_const hε h
 
 /-- If the partial integrals of `F` and `G` over the second variable are at the distance `ε x`, then
 the iterated integrals are at a distance of at most `∫ ε`. -/

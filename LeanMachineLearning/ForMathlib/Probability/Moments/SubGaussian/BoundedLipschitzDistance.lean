@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumSec
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzNetRealLine
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 
 /-!
 # The bounded Lipschitz distance of a random measure to its mean
@@ -48,9 +49,8 @@ private theorem abs_integral_sub_integral_le {α : Type*} [MeasurableSpace α] {
   have h1 : ∫ x, (s + 2 * s * h x) ∂ν = s + 2 * s * ∫ x, h x ∂ν := by
     rw [integral_add (integrable_const _) (hh.const_mul _), integral_const_mul]
     simp
-  rw [← integral_sub hf hg, ← h1, ← Real.norm_eq_abs]
-  exact norm_integral_le_of_norm_le ((integrable_const _).add (hh.const_mul _))
-    (by simpa only [Real.norm_eq_abs] using hfg)
+  exact (hf.aestronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le
+    hg.aestronglyMeasurable ((integrable_const _).add (hh.const_mul _)) hfg).trans_eq h1
 
 /-- The integral of a function with values in `[-1, 1]`. -/
 private theorem abs_integral_le_one {α : Type*} [MeasurableSpace α] {ν : Measure α}
