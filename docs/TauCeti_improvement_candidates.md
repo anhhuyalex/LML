@@ -243,3 +243,11 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
   prescribed sum for steps on `α ⊕ β` in `G × H` is the binomial convolution of the two numbers; any additive
   commutative monoids. Gives the closed walks of `ℤ^2`, `ℤ^3`.
 - `Nat.sum_choose_sq_mul_centralBinom_recurrence`: the Apéry-like recurrence of case C of Zagier's list.
+
+## Resolvents of positive semidefinite matrices (2027-01-01)
+
+- `Matrix.PosSemidef.abs_ridge_bias_sub_le` (`ForMathlib/LinearAlgebra/Matrix/RidgeResolvent.lean`):
+  Lipschitz dependence of the ridge bias `|κ (M + κ)⁻¹ θ|²` on the penalty, dimension free.
+- `ProbabilityTheory.measureReal_le_abs_quadForm_sub_trace`
+  (`ForMathlib/Probability/RandomMatrix/OrthogonalInvariance.lean`): Chebyshev bound for `wᵀ B w / d`
+  around `tr B / d` at a standard Gaussian vector, with constant `2 ‖B‖² / (d δ²)`.

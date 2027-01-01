@@ -18772,3 +18772,4 @@ Nat.card_closedWalks_succ
 Nat.card_closedWalks_one
 Nat.card_closedWalks_two
 Nat.card_closedWalks_three
+LinearRegression.DoubleDescent.exists_tendsto_measure_structuredLowRankRisk
