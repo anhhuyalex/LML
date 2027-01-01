@@ -39,6 +39,8 @@ of the overlap.
   be random, independent of the two fields.
 * `ProbabilityTheory.integral_log_sum_exp_sub_le_half_of_covariance`: the case of a constant bound
   `δ`.
+* `ProbabilityTheory.integral_log_sum_exp_eq_of_covariance_sub_eq`: the free energy depends only on
+  the variances of the increments.
 * `ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance`: if the covariances differ by at
   most `δ`, the free energies differ by at most `δ`.
 * `ProbabilityTheory.integral_log_sum_exp_multivariateGaussian_eq`: the free energy is determined by
@@ -188,6 +190,23 @@ theorem integral_log_sum_exp_sub_le_half_of_covariance
     integral_fun_snd fun ω => Real.log (∑ a, Real.exp (X a ω + h a)), probReal_univ, one_smul,
     one_smul] at key
 
+/-- **The free energy of a Gaussian field depends only on the variances of the increments.** Let `X`
+and `Y` be centered Gaussian fields on a finite set, possibly on different probability spaces. If
+`𝔼 Y(a)² - 𝔼 Y(a) Y(b) = 𝔼 X(a)² - 𝔼 X(a) X(b)` for all `a, b`, then the two free energies are
+equal, for every bias `h`. The condition holds if the covariances differ by a constant. -/
+theorem integral_log_sum_exp_eq_of_covariance_sub_eq
+    (hX : HasGaussianLaw (fun ω a => X a ω) P₁) (hY : HasGaussianLaw (fun ω a => Y a ω) P₂)
+    (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hY0 : ∀ a, ∫ ω, Y a ω ∂P₂ = 0)
+    (hc : ∀ a b, (∫ ω, Y a ω * Y a ω ∂P₂) - ∫ ω, Y a ω * Y b ω ∂P₂ =
+      (∫ ω, X a ω * X a ω ∂P₁) - ∫ ω, X a ω * X b ω ∂P₁) (h : α → ℝ) :
+    ∫ ω, Real.log (∑ a, Real.exp (Y a ω + h a)) ∂P₂ =
+      ∫ ω, Real.log (∑ a, Real.exp (X a ω + h a)) ∂P₁ := by
+  have h1 := integral_log_sum_exp_sub_le_half_of_covariance (δ := 0) hX hY hX0 hY0
+    (fun a b => by linarith [hc a b]) h
+  have h2 := integral_log_sum_exp_sub_le_half_of_covariance (δ := 0) hY hX hY0 hX0
+    (fun a b => by linarith [hc a b]) h
+  linarith
+
 /-- **The free energy of a Gaussian field is Lipschitz in the covariance.**  Let `X` and `Y` be
 centered Gaussian fields on a finite set, possibly on different probability spaces.  If their
 covariances differ by at most `δ`, then their free energies differ by at most `δ`, for every bias
@@ -211,12 +230,10 @@ theorem integral_log_sum_exp_multivariateGaussian_eq [DecidableEq α] {M : Matri
     (hX0 : ∀ a, ∫ ω, X a ω ∂P₁ = 0) (hXM : ∀ a b, ∫ ω, X a ω * X b ω ∂P₁ = M a b) :
     ∫ ω, Real.log (∑ a, Real.exp (ω a)) ∂multivariateGaussian 0 M =
       ∫ ω, Real.log (∑ a, Real.exp (X a ω)) ∂P₁ := by
-  have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
+  simpa only [add_zero] using integral_log_sum_exp_eq_of_covariance_sub_eq
     (Y := fun a (ω : EuclideanSpace ℝ α) => ω a) hX (hasGaussianLaw_ofLp_multivariateGaussian M)
-    hX0 (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun a b => by
-      rw [hXM, integral_mul_eval_multivariateGaussian hM, sub_self, abs_zero]) fun _ => 0
-  simp only [add_zero] at h
-  exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
+    hX0 (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (fun a b => by simp only [hXM, integral_mul_eval_multivariateGaussian hM]) fun _ => 0
 
 /-- **The free energy of a Gaussian field is Lipschitz in the covariance and in the bias.** If the
 covariances of `X` and `Y` differ by at most `δ` and the biases `h` and `h'` by at most `ε`, then

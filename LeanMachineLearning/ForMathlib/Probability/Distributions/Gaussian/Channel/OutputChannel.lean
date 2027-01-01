@@ -134,7 +134,8 @@ private theorem exponent_mem_Icc {y t : ℝ} (ht : |t| ≤ B) :
   have h2 : t ^ 2 ≤ B ^ 2 := sq_abs t ▸ pow_le_pow_left₀ (abs_nonneg t) ht 2
   exact ⟨by linarith [(abs_le.1 h1).1], by linarith [(abs_le.1 h1).2, sq_nonneg t]⟩
 
-private theorem integrable_nonlinearKernel (hφ : Measurable (Function.uncurry φ))
+/-- The integrand in the definition of `nonlinearKernel` is integrable. -/
+theorem integrable_nonlinearKernel (hφ : Measurable (Function.uncurry φ))
     (hB : ∀ s a, |φ s a| ≤ B) (y s : ℝ) :
     Integrable (fun a => exp (y * φ s a - φ s a ^ 2 / 2)) P := by
   have h : Measurable (φ s) := hφ.comp measurable_prodMk_left

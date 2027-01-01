@@ -1,0 +1,143 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+
+/-!
+# Scores of product densities
+
+Let `f k` be positive probability densities and let the functions `g k` have the integral zero, for
+example derivatives of `f k` in a parameter. Under the product density the scores `g k / f k` are
+independent and have the mean zero. So their sum has the mean zero, and its second moment is the sum
+of the numbers `∫ g k ^ 2 / f k`. For first derivatives this is the additivity of the Fisher
+information.
+
+## Main results
+
+* `MeasureTheory.integral_deriv_eq_zero_of_integral_eq_const`: the derivative of a family with a
+  constant integral has the integral zero.
+* `MeasureTheory.integral_sum_div_mul_prod_eq_zero`: the mean of the sum of the scores.
+* `MeasureTheory.integral_sq_sum_div_mul_prod_eq`: its second moment.
+-/
+
+public section
+
+open ProbabilityTheory
+
+namespace MeasureTheory
+
+/-- If the integrals of the functions `f · s` do not depend on `s` and the derivatives in `s` have
+an integrable bound, then the derivative has the integral zero. -/
+theorem integral_deriv_eq_zero_of_integral_eq_const {Y E : Type*} [MeasurableSpace Y]
+    {ν : Measure Y} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Y → ℝ → E} {c : E} {b : Y → ℝ}
+    (hi : ∀ s, Integrable (fun y => f y s) ν) (hc : ∀ s, ∫ y, f y s ∂ν = c)
+    (hd : ∀ y, Differentiable ℝ (f y)) (hb : ∀ y s, ‖deriv (f y) s‖ ≤ b y) (hbi : Integrable b ν)
+    (s : ℝ) : ∫ y, deriv (f y) s ∂ν = 0 := by
+  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := fun s y => f y s)
+    (F' := fun s y => deriv (f y) s) (x₀ := s) Filter.univ_mem
+    (.of_forall fun s => (hi s).aestronglyMeasurable) (hi s)
+    (aestronglyMeasurable_of_hasDerivAt_param (.of_forall fun y => (hd y s).hasDerivAt)
+      fun s => (hi s).aestronglyMeasurable)
+    (.of_forall fun y s _ => hb y s) hbi (.of_forall fun y s _ => (hd y s).hasDerivAt)).2
+  simp only [hc] at h
+  exact h.unique (hasDerivAt_const s c)
+
+variable {ι : Type*} [Fintype ι] {Y : ι → Type*} [∀ k, MeasurableSpace (Y k)]
+  {ν : ∀ k, Measure (Y k)} [∀ k, SigmaFinite (ν k)] {f g : ∀ k, Y k → ℝ}
+
+/-- An integral with a product density is an integral for the product of the measures. -/
+private theorem integral_mul_prod_eq (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, Measurable (f k))
+    (F : (∀ k, Y k) → ℝ) : ∫ y, F y * ∏ k, f k (y k) ∂Measure.pi ν =
+      ∫ y, F y ∂Measure.pi fun k => (ν k).withDensity fun y => ENNReal.ofReal (f k y) := by
+  have h : Measurable fun y : ∀ k, Y k => ∏ k, f k (y k) :=
+    Finset.measurable_prod _ fun k _ => (hfm k).comp (measurable_pi_apply k)
+  rw [TauCeti.pi_withDensity ν fun k => (hfm k).ennreal_ofReal]
+  simp only [← ENNReal.ofReal_prod_of_nonneg fun k _ => (hf k _).le]
+  rw [integral_withDensity_eq_integral_toReal_smul h.ennreal_ofReal
+    (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  simp [ENNReal.toReal_ofReal (Finset.prod_nonneg fun k _ => (hf k (y k)).le), mul_comm]
+
+/-- The moments of one score. -/
+private theorem score_facts {Y : Type*} [MeasurableSpace Y] {ν : Measure Y} {f g : Y → ℝ}
+    (hf : ∀ y, 0 < f y) (hfm : Measurable f) (h1 : ∫ y, f y ∂ν = 1)
+    (hgm : AEMeasurable g ν) (h0 : ∫ y, g y ∂ν = 0) (h2 : Integrable (fun y => g y ^ 2 / f y) ν) :
+    IsProbabilityMeasure (ν.withDensity fun y => ENNReal.ofReal (f y)) ∧
+      MemLp (fun y => g y / f y) 2 (ν.withDensity fun y => ENNReal.ofReal (f y)) ∧
+      ∫ y, g y / f y ∂(ν.withDensity fun y => ENNReal.ofReal (f y)) = 0 ∧
+      ∫ y, (g y / f y) ^ 2 ∂(ν.withDensity fun y => ENNReal.ofReal (f y)) =
+        ∫ y, g y ^ 2 / f y ∂ν := by
+  have hint (F : Y → ℝ) : ∫ y, F y ∂(ν.withDensity fun y => ENNReal.ofReal (f y)) =
+      ∫ y, f y * F y ∂ν := by
+    rw [integral_withDensity_eq_integral_toReal_smul hfm.ennreal_ofReal
+      (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+    simp [ENNReal.toReal_ofReal (hf _).le]
+  have e2 (y : Y) : f y * (g y / f y) ^ 2 = g y ^ 2 / f y := by
+    have := (hf y).ne'
+    field_simp
+  refine ⟨⟨?_⟩, ?_, ?_, ?_⟩
+  · have hi : Integrable f ν := .of_integral_ne_zero (by simp [h1])
+    rw [withDensity_apply _ .univ, setLIntegral_univ,
+      ← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun y => (hf y).le)]
+    rw [h1, ENNReal.ofReal_one]
+  · rw [memLp_two_iff_integrable_sq ((hgm.mono_ac (withDensity_absolutelyContinuous _ _)).fun_div
+      hfm.aemeasurable).aestronglyMeasurable,
+      integrable_withDensity_iff hfm.ennreal_ofReal (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+    refine h2.congr (.of_forall fun y => ?_)
+    beta_reduce
+    rw [ENNReal.toReal_ofReal (hf y).le, ← e2, mul_comm]
+  · rw [hint, ← h0]
+    exact integral_congr_ae (.of_forall fun y => mul_div_cancel₀ _ (hf y).ne')
+  · simp only [hint, e2]
+
+/-- **The sum of the scores of a product density has the mean zero.** The functions `f k` are
+positive probability densities, `g k` has the integral zero, and `g k ^ 2 / f k` is integrable. -/
+theorem integral_sum_div_mul_prod_eq_zero (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, Measurable (f k))
+    (h1 : ∀ k, ∫ y, f k y ∂ν k = 1) (hgm : ∀ k, AEMeasurable (g k) (ν k))
+    (h0 : ∀ k, ∫ y, g k y ∂ν k = 0)
+    (h2 : ∀ k, Integrable (fun y => g k y ^ 2 / f k y) (ν k)) :
+    ∫ y, (∑ k, g k (y k) / f k (y k)) * ∏ k, f k (y k) ∂Measure.pi ν = 0 := by
+  have h (k : ι) := score_facts (hf k) (hfm k) (h1 k) (hgm k) (h0 k) (h2 k)
+  have _ (k : ι) := (h k).1
+  rw [integral_mul_prod_eq hf hfm, integral_finsetSum _ fun k _ =>
+    integrable_comp_eval (i := k) ((h k).2.1.integrable one_le_two)]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  rw [integral_comp_eval (i := k) (f := fun y => g k y / f k y) (h k).2.1.aestronglyMeasurable]
+  exact (h k).2.2.1
+
+/-- **The second moment of the sum of the scores of a product density** is the sum of the integrals
+of `g k ^ 2 / f k`. The functions `f k` are positive probability densities, `g k` has the integral
+zero, and `g k ^ 2 / f k` is integrable. -/
+theorem integral_sq_sum_div_mul_prod_eq (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, Measurable (f k))
+    (h1 : ∀ k, ∫ y, f k y ∂ν k = 1) (hgm : ∀ k, AEMeasurable (g k) (ν k))
+    (h0 : ∀ k, ∫ y, g k y ∂ν k = 0)
+    (h2 : ∀ k, Integrable (fun y => g k y ^ 2 / f k y) (ν k)) :
+    ∫ y, (∑ k, g k (y k) / f k (y k)) ^ 2 * ∏ k, f k (y k) ∂Measure.pi ν =
+      ∑ k, ∫ y, g k y ^ 2 / f k y ∂ν k := by
+  have h (k : ι) := score_facts (hf k) (hfm k) (h1 k) (hgm k) (h0 k) (h2 k)
+  have _ (k : ι) := (h k).1
+  have h3 := integral_sum_div_mul_prod_eq_zero hf hfm h1 hgm h0 h2
+  rw [integral_mul_prod_eq hf hfm] at h3 ⊢
+  have hm : AEMeasurable (fun y : ∀ k, Y k => ∑ k, g k (y k) / f k (y k))
+      (Measure.pi fun k => (ν k).withDensity fun y => ENNReal.ofReal (f k y)) :=
+    Finset.aemeasurable_fun_sum _ fun k _ => (h k).2.1.aestronglyMeasurable.aemeasurable
+      |>.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval _ k)
+  rw [← variance_of_integral_eq_zero hm h3]
+  have h4 := variance_sum_pi fun k => (h k).2.1
+  rw [Finset.sum_fn] at h4
+  refine h4.trans (Finset.sum_congr rfl fun k _ => ?_)
+  rw [variance_of_integral_eq_zero (h k).2.1.aestronglyMeasurable.aemeasurable (h k).2.2.1,
+    (h k).2.2.2]
+
+end MeasureTheory
