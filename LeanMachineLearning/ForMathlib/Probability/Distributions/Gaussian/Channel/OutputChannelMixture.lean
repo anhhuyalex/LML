@@ -99,11 +99,8 @@ theorem sumElim (hf : IsRegularOutputChannel ν f C m M) (hg : IsRegularOutputCh
     · exact ⟨mul_le_mul_of_nonneg_left (hg.mem_Icc y s).1 hb.le,
         mul_le_mul_of_nonneg_left (hg.mem_Icc y s).2 hb.le⟩
   integral_eq_one s := by
-    have h₁ : Integrable (fun y => f y s) ν :=
-      .of_integral_ne_zero ((hf.integral_eq_one s).trans_ne one_ne_zero)
-    have h₂ : Integrable (fun y => g y s) ν' :=
-      .of_integral_ne_zero ((hg.integral_eq_one s).trans_ne one_ne_zero)
-    rw [integral_map_inl_add_map_inr (h₁.const_mul a) (h₂.const_mul b)]
+    rw [integral_map_inl_add_map_inr ((hf.integrable_density s).const_mul a)
+      ((hg.integrable_density s).const_mul b)]
     simp only [Sum.elim_inl, Sum.elim_inr, integral_const_mul, hf.integral_eq_one,
       hg.integral_eq_one, mul_one, hab]
   integrable_bound := integrable_map_inl_add_map_inr_iff.2
@@ -119,7 +116,7 @@ private theorem integrable_and_integral_splitIntegral_id [SFinite ν]
     hf.measurable_density.comp (f := fun z : Y × ℝ × ℝ => (z.1, z.2.1 + z.2.2)) (by fun_prop)
   have hi : Integrable (fun z : Y × ℝ × ℝ => f z.1 (z.2.1 + z.2.2)) (ν.prod (κ.prod ρ)) :=
     (hf.integrable_upper.comp_fst _).mono' hm.aestronglyMeasurable (ae_of_all _ fun z => by
-      rw [norm_of_nonneg ((hf.lower_pos _).le.trans (hf.mem_Icc _ _).1)]
+      rw [norm_of_nonneg (hf.density_pos _ _).le]
       exact (hf.mem_Icc _ _).2)
   have h (y : Y) : ∫ p, f y (p.1 + p.2) ∂κ.prod ρ = splitIntegral id (f y) κ ρ := by
     have hy : Measurable fun p : ℝ × ℝ => f y (p.1 + p.2) := hm.comp measurable_prodMk_left

@@ -136,7 +136,7 @@ private theorem isProbabilityMeasure_glmPosterior (y : κ → Y)
 theorem isProbabilityMeasure_glmOverlapLaw (φ c d σ : ℝ) :
     IsProbabilityMeasure (glmOverlapLaw κ ι μ ν f φ c d σ) := by
   have := isProbabilityMeasure_glmJointLaw (κ := κ) (ι := ι) (μ := μ) hf.measurable_density
-    (fun y s => (hf.lower_pos y).le.trans (hf.mem_Icc y s).1) hf.integral_eq_one φ c d σ
+    (fun y s => (hf.density_pos y s).le) hf.integral_eq_one φ c d σ
   rw [glmOverlapLaw_def]
   refine isProbabilityMeasure_bind (Measure.measurable_map_of_measurable_of_measurable_uncurry
     (hf.measurable_glmPosterior φ c d σ) measurable_overlap).aemeasurable (.of_forall fun z => ?_)
@@ -185,7 +185,7 @@ theorem integral_pow_glmOverlapLaw_nonneg_and_mono (φ c σ : ℝ) {d e : ℝ} (
         ∫ x, x ^ k ∂glmOverlapLaw κ ι μ ν f φ c e σ := by
   obtain ⟨h1, h2⟩ := integral_integral_tilted_glm_overlap_pow_nonneg_and_mono (κ := κ) (ι := ι)
     (hB.exists.elim fun x hx => (abs_nonneg x).trans hx) hB hf.measurable_density
-    (fun y s => (hf.lower_pos y).trans_le (hf.mem_Icc y s).1) (fun y s => (hf.mem_Icc y s).2)
+    hf.density_pos (fun y s => (hf.mem_Icc y s).2)
     hf.integral_eq_one φ c σ hde k
   simp only [hf.integral_pow_glmOverlapLaw hB]
   exact ⟨mul_nonneg (by positivity) h1, mul_le_mul_of_nonneg_left h2 (by positivity)⟩

@@ -38,6 +38,18 @@ theorem negMulLog_le_two_mul_sqrt_sub {x : ℝ} (hx : 0 ≤ x) : negMulLog x ≤
   rw [negMulLog]
   linarith
 
+/-- The entropy of a sign with the mean `t`. -/
+theorem binEntropy_one_add_div_two (t : ℝ) : binEntropy ((1 + t) / 2) =
+    log 2 - ((1 + t) * log (1 + t) + (1 - t) * log (1 - t)) / 2 := by
+  have h (x : ℝ) : negMulLog (x / 2) = x / 2 * log 2 - x * log x / 2 := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · rw [negMulLog, log_div hx two_ne_zero]
+      ring
+  rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, show 1 - (1 + t) / 2 = (1 - t) / 2 by ring,
+    h, h]
+  ring
+
 /-- **The binary entropy is at most twice the standard deviation** `√(p (1 - p))` of a Bernoulli
 variable. No condition on `p` is needed: outside `[0, 1]` the binary entropy is not positive. -/
 theorem binEntropy_le_two_mul_sqrt (p : ℝ) : binEntropy p ≤ 2 * √(p * (1 - p)) := by

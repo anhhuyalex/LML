@@ -2771,6 +2771,54 @@ Let $f$ and $g$ be regular output channels on the spaces $Y$ and $Y'$, and let $
 The density of the mixture is $af$ on $Y$ and $bg$ on $Y'$. A positive factor does not change the logarithmic derivatives, and it changes the logarithms of the bounds by a constant. For the free entropy use $au\log(au)=a\,u\log u+a\log a\cdot u$, and that the mean density has total mass one.
 \end{proof}
 
+\begin{theorem}[Garbled output channels]\label{thm:inference-zk:garbled-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.garble,
+        HasLogBoundedDerivs.integral_of_dominated,
+        HasLogBoundedDerivs.integral_real_of_dominated}
+  \leanok
+  \uses{lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:log-bounded-stability}
+\litsource{No source found for this statement}
+Let $f$ be a regular output channel on $Y$. Replace the observation $y$ by a random variable $z$ with the density $g(z,y)$ given $y$ with respect to a finite measure, where $0<a\le g\le b$. The new channel has the density $\int g(z,y)f(y,s)\,d\nu(y)$, and it is a regular output channel.
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of $z$ is between $a$ and $b$. Its first two derivatives in $s$ are at most $\int g(z,y)C(y)f(y,s)\,d\nu(y)\le b\int CM\,d\nu$, where $C$ is the bound of the logarithmic derivatives of $f$ and $M$ is its upper bound. This is at most a constant times the density, since the density is at least $a$.
+\end{proof}
+
+\begin{theorem}[The observation of a random sign]\label{thm:inference-zk:sign-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.sign,
+        ProbabilityTheory.outputFreeEntropy_sign,
+        Real.binEntropy_one_add_div_two}
+  \leanok
+  \uses{thm:inference-zk:garbled-channel}
+\litsource{No source found for this statement}
+Let $f$ be a regular output channel, let $|h|\le1$ and $|\delta|<1$, and let $k(s)=\int h(y)f(y,s)\,d\nu(y)$. A random sign $u$ with the density $1+\delta u h(y)$ given $y$, with respect to the uniform law on the signs, has the density $1+\delta u k(s)$ given $s$. This is a regular output channel. Its free entropy for a Gaussian input of variance $c$ with a known part of variance $q$ is
+\[
+  \mathbb E\Bigl[\log2-H\Bigl(\frac{1+\delta\,\mathbb E[k\mid\text{known part}]}2\Bigr)\Bigr],
+\]
+where $H$ is the binary entropy.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:garbled-channel} with $a=1-|\delta|$ and $b=1+|\delta|$. For the free entropy use $\log2-H((1+t)/2)=\frac12\bigl((1+t)\log(1+t)+(1-t)\log(1-t)\bigr)$.
+\end{proof}
+
+\begin{theorem}[Posterior means under a loss of information]\label{thm:inference-zk:posterior-mean-garbling}
+  \lean{ProbabilityTheory.integral_convex_posteriorMean_comp_le,
+        ProbabilityTheory.integral_convex_integral_kernel_comp_le,
+        ProbabilityTheory.integral_convex_integral_kernel_le}
+  \leanok
+\litsource{D.~Blackwell, \emph{Equivalent comparisons of experiments}, Ann. Math. Statist. 24 (1953), for the comparison of experiments by convex functions of the posterior law}
+Let the data $x$ have a law that depends on $\omega$, and let the data $y$ be obtained from $x$ by a Markov kernel. Let $\varphi$ be continuous and convex on a closed convex set that contains the values of $g$. Then, if the two averages exist,
+\[
+  \mathbb E\,\varphi\bigl(\mathbb E[g(\omega)\mid y]\bigr)\le\mathbb E\,\varphi\bigl(\mathbb E[g(\omega)\mid x]\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The posterior law given $y$ is the mixture of the posterior laws given $x$ over the conditional law of $x$ given $y$. Now use the inequality of Jensen.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok

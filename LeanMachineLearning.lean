@@ -1118,6 +1118,7 @@ public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.PosteriorMeanGarbling
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.TwoSampleDensity
 public import LeanMachineLearning.ForMathlib.Probability.BobkovLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.BobkovTypeInequality
@@ -1326,6 +1327,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.DensityOverlapConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GarbledOutputChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelAveragedError
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBlocks
@@ -1385,6 +1387,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentrationLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelVariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignOutputChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
