@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import LeanMachineLearning.ForMathlib.Analysis.RiemannSumAntitone
+import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 
 /-!
@@ -352,17 +353,8 @@ theorem tendsto_powerLaw_ridgeParameter_finite {p ζ α κ : ℝ} (hp : 0 ≤ p)
   have huniq {b : ℝ} (hb : 0 < b) (h : F[p, b / ζ] = α⁻¹) : b = κ :=
     (existsUnique_powerLaw_ridgeParameter (p := p) hζ hα).unique
       ⟨hb, integral_powerLaw_div hζ ▸ h⟩ ⟨hκ, hκeq⟩
-  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
-  · rcases le_or_gt b 0 with h0 | h0
-    · filter_upwards [hκn] with n hn using h0.trans_lt hn.1
-    have h1 : α⁻¹ < F[p, b / ζ] :=
-      (hκF ▸ hanti h0 hb.le).lt_of_ne fun h => hb.ne (huniq h0 h.symm)
-    filter_upwards [hκn, hF.eventually_lt_const h1] with n hn h
-    exact lt_of_not_ge fun hle => h.not_ge (hanti hn.1 hle)
-  · have h0 : 0 < b := hκ.trans hb
-    have h1 : F[p, b / ζ] < α⁻¹ :=
-      (hκF ▸ hanti hκ hb.le).lt_of_ne fun h => hb.ne' (huniq h0 h)
-    filter_upwards [hκn, hF.eventually_const_lt h1] with n hn h
-    exact lt_of_not_ge fun hle => h.not_ge (hanti h0 hle)
+  exact AntitoneOn.tendsto_of_tendsto_comp (f := fun x => F[p, x / ζ]) (s := Ioi 0)
+    (fun a ha b _ hab => hanti ha hab) ordConnected_Ioi hκ
+    (fun b hb h => huniq hb (h.trans hκF)) (hκn.mono fun n hn => hn.1) (hκF ▸ hF)
 
 end MeasureTheory

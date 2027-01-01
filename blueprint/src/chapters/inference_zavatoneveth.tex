@@ -2128,14 +2128,18 @@ over the set.
 \end{proof}
 
 \begin{remark}[What is left of (12.23) and (12.25)]
-For the first case of (12.23) it remains to evaluate the limits of $\kappa$, $S/p$ and
-$|\kappa(K+\kappa)^{-1}\theta|^2$ for the product of Gaussian layers, which involve products of
-Wishart matrices (Theorem~\ref{thm:zv:wishartProduct}). The thesis states no hypothesis separating
-the narrowest width from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level
-attains the minimum, because the lower bound on the spectrum fails to follow from this argument when
-two layers are asymptotically equally narrow. The second case of (12.23) with a general spectrum is
-Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
-Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target.
+For identity covariances all three cases are proved (Theorem~\ref{thm:zv:deepUnstructured} for the
+cases $\alpha_{\min}<1$, and (12.25) at every depth for the first). For structured covariances the
+third case is Theorem~\ref{thm:zv:structuredOLS},
+and the second is Theorem~\ref{thm:zv:structuredAnisotropic} for a Gaussian random target and
+Theorem~\ref{thm:zv:fixedTargetRisk} for a fixed target; so these two cases of Corollary 12.3.3
+(unstructured weights, structured data) hold as well. What remains is the first case with a
+structured covariance, including (12.26): one needs the limits of $\kappa$, $S/p$ and
+$|\kappa(K+\kappa)^{-1}\theta|^2$ when the layers have a population covariance, so that the law of
+$K$ is no longer rotation invariant. The thesis states no hypothesis separating the narrowest width
+from the others; Theorem~\ref{thm:zv:lowRankLayers} assumes that only one level attains the minimum,
+because the lower bound on the spectrum fails to follow from this argument when two layers are
+asymptotically equally narrow.
 \end{remark}
 
 \begin{theorem}[Posterior of a Gaussian linear model]
@@ -2342,7 +2346,7 @@ first give $c\to0$ and then $c/(1-1/\alpha)\to p+1$.
 
 \begin{theorem}[Corollary 12.5.1 at finite size]
 \label{thm:zv:powerLawFinite}
-\lean{AntitoneOn.sum_div_mem_Icc_integral,
+\lean{AntitoneOn.sum_div_mem_Icc_integral, AntitoneOn.tendsto_of_tendsto_comp,
   MeasureTheory.existsUnique_powerLaw_ridgeParameter_finite,
   MeasureTheory.tendsto_powerLaw_ridgeParameter_finite}
 \leanok
@@ -2854,6 +2858,18 @@ and by Lemma~\ref{lem:zv:anisotropicProjector} $g(t)$ is close to
 $\sum_iu_i^2(1+ts_i)/(1+s_i(1+ts_i)\,l_t)$. Its difference quotients are within $C|t|$ of
 $(1+v)\sum_iu_i^2s_i(1+s_il_0)^{-2}$.
 \end{proof}
+
+\begin{remark}[Corollary 12.3.1: the case $\alpha_0>1$ of (12.24)]
+For linear regression ($L=0$) with noise variance $\eta^2$ the excess risk of the interpolator,
+averaged over the noise, is the bias plus $\eta^2$ times the variance term, so by
+Theorem~\ref{thm:zv:interpolationBias} it differs by $o(1)$ in probability from
+\[
+  (1+v)\,\kappa^2\sum_i\frac{u_i^2s_i}{(s_i+\kappa)^2}+v\,\eta^2 .
+\]
+With $\mu=1-S/r$ one has $1+v=1/\mu$ and $v=(1-\mu)/\mu$, and with $\psi(z)=\sum_iu_i^2s_i/(z+s_i)$
+the sum is $-\psi'(\kappa)$. This is the first case of (12.24), in the un-normalised units of this
+theorem, at finite size and without the replica method.
+\end{remark}
 
 \begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]
 \label{thm:zv:matchedTeacher}

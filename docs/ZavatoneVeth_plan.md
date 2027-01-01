@@ -1403,3 +1403,41 @@ Done (`ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean`): existence and 
 ridge parameter of the spectrum `zeta u^(-p)`, both ends of the approximation (12.32), and the
 convergence of the ridge parameters of the finite spectra `zeta (n/j)^p`. Open: any error bound for
 (12.32) between the ends. The integral `∫ x^q / (1 + x^p)` is a candidate for Mathlib.
+
+## Route to (12.27), first case, with structured data at depth one (next)
+
+With `x ~ N(0, Σ)`, `s0 ≤ Σ ≤ s1`, and one unstructured Gaussian layer of width `r < d`, `p < r`
+samples, the features in whitened coordinates are `M = Σ^{1/2} G / √r` (the risk depends only on
+their column space), so `K = M Mᵀ = Ĉ` is the sample covariance of `r` samples from `N(0, Σ)`.
+
+Derivation, checked by hand against the thesis. Let `df(ν) = tr Σ (Σ + ν)⁻¹`, `T = (Σ + ν)⁻¹`,
+`Υ = tr (Σ T Σ T) / r`.
+* At a fixed ridge `λ`, `tr Ĉ (Ĉ + λ)⁻¹ ≈ df(ν)` with `λ = ν (1 - df(ν) / r)`.
+* So the `κ` with `p` degrees of freedom is `≈ ν (1 - p / r)`, `df(ν) = p`.
+* `S = tr (Ĉ (Ĉ + λ)⁻¹)² ≈ p - (1 - p/r) ν tr (Σ T²) / (1 - Υ)`.
+* Bias, averaged over `θ = Σ^{1/2} w`: `κ² tr (R Σ R) ≈ ν² tr (Σ T²) / (1 - Υ)`.
+* Hence `p / (p - S) * bias ≈ p ν / (1 - p/r)`, and `p / (p - S) - 1 = (1 - μ0)/μ0 + 1/(α1 - 1)`,
+  `μ0 = 1 - tr (Σ T Σ T) / p`, `α1 = r / p`. This is (12.27), first case, exactly.
+
+Ingredients: `integral_sq_trace_resolvent_add_sub_le` (`P = 0`),
+`tendsto_integral_sq_trace_cov_resolvent_sq_sub` (`A = 1`), `tendsto_integral_abs_ridge_bias_sub`
+(`A = 1`), `tendsto_measure_lowRankRisk_sub_resolvent`. The equivalents need a fixed `λ`, while
+`ν (1 - p/r)` moves with the size: pass to a convergent subsequence and use the Lipschitz dependence
+on `λ`; then trap the random `κ` by monotonicity. A fixed target is out of reach of these tools: it
+needs a quadratic form `θᵀ R θ`, that is `A` of rank one and norm `d`.
+
+## Duplicate and generalization pass after the power law and forward existence results
+
+Searched Octo (reflection of limits by a monotone function; Riemann sums of monotone functions).
+Done: the trap argument for a solution of `F x = y_k` is now `AntitoneOn.tendsto_of_tendsto_comp`
+(`Topology/Order/ParametricRoot.lean`), linear orders, no continuity.
+To do:
+* `exists_ridgeParameter_layers` and the trap in `GaussianProductRidge.lean` trap random roots with
+  a probability bound; see whether a version of the lemma for a filter on the product serves them.
+* `AntitoneOn.sum_div_mem_Icc_integral`: on `[a, b]`, for monotone `f`, and with values in an ordered
+  Banach space; no caller yet.
+* `integral_rpow_div_one_add_rpow`: complex exponents (the Mellin transform of `1 / (1 + x)`); no
+  caller.
+* `exists_forall_nonneg_hasDerivAt_of_forall_isCompact`: maximal time for a field on an open subset
+  of `ℝ × E` (not a product); no caller.
+* `ODE.existsUnique_forward_eq_forcing_add_integral`: a Hilbert space with `b` Lipschitz on balls.
