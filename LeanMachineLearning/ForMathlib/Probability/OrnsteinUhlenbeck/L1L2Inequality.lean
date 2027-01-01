@@ -16,9 +16,9 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 # Talagrand's `L¹`–`L²` inequality for the Gaussian law
 
 For a Lipschitz function `f` of a standard Gaussian vector,
-`Var f ≤ 2 ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. The bound improves the Poincaré inequality
-`Var f ≤ ∑ᵢ ‖∂ᵢ f‖₂²` when each partial derivative is concentrated on a small set. The proof writes
-the variance as an integral along the Ornstein–Uhlenbeck semigroup and bounds
+`Var f ≤ (6 / 5) ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. The bound improves the Poincaré
+inequality `Var f ≤ ∑ᵢ ‖∂ᵢ f‖₂²` when each partial derivative is concentrated on a small set. The
+proof writes the variance as an integral along the Ornstein–Uhlenbeck semigroup and bounds
 `‖P_t (∂ᵢ f)‖₂` by `‖∂ᵢ f‖_{1 + e^(-2t)}`, by Nelson's theorem.
 
 ## Main results
@@ -60,9 +60,9 @@ private theorem measurable_sq_lpNorm_ouSemigroup (hg : Measurable g) :
 /-- **Talagrand's `L¹`–`L²` inequality for the Gaussian law** (van Handel, Corollary 8.18, with the
 constant `2`): for a Lipschitz function `f`, with `∂ᵢ f` the derivative along the `i`-th coordinate,
 which exists almost everywhere,
-`Var f ≤ 2 ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. -/
+`Var f ≤ (6 / 5) ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. -/
 theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : LipschitzWith K f) :
-    Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤ 2 * ∑ i,
+    Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤ 6 / 5 * ∑ i,
       lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
           (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 /
         (1 + log (lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
@@ -119,19 +119,19 @@ theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : Lip
   ring
 
 /-- **When the Poincaré inequality can be improved** (van Handel, Problem 8.11(b), with the constant
-`2`): if `A = ∑ᵢ ‖∂ᵢ f‖₁²` is much smaller than `B = ∑ᵢ ‖∂ᵢ f‖₂²`, then the bound
-`Var f ≤ 2 B / (1 + log (B / A) / 2)` improves on the Poincaré inequality `Var f ≤ B`. -/
+`6 / 5`): if `A = ∑ᵢ ‖∂ᵢ f‖₁²` is much smaller than `B = ∑ᵢ ‖∂ᵢ f‖₂²`, then the bound
+`Var f ≤ (6 / 5) B / (1 + log (B / A) / 2)` improves on the Poincaré inequality `Var f ≤ B`. -/
 theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum [DecidableEq ι]
     (hf : LipschitzWith K f) :
     Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤
-      2 * ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
+      6 / 5 * ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
           (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
         (1 + log ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
             (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
           ∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 1
             (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) / 2)) := by
   refine (variance_stdGaussian_le_sum_lpNorm_sq_div_log hf).trans
-    (mul_le_mul_of_nonneg_left (sum_sq_lpNorm_two_div_log_le _ fun i _ ↦ ?_) zero_le_two)
+    (mul_le_mul_of_nonneg_left (sum_sq_lpNorm_two_div_log_le _ fun i _ ↦ ?_) (by norm_num))
   refine .of_bound (measurable_fderiv_apply_const ℝ f _).aestronglyMeasurable K (.of_forall
     fun x ↦ ((fderiv ℝ f x).le_opNorm _).trans ?_)
   simpa using norm_fderiv_le_of_lipschitz ℝ hf

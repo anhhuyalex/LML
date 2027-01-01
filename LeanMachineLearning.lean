@@ -232,6 +232,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodul
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoUniformlySmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.CubeL1L2Inequality
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.HomogeneousWalsh
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol

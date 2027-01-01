@@ -21,7 +21,7 @@ This event has the small probability `1 / n`, and the `L¹`–`L²` inequality g
 
 ## Main results
 
-* `ProbabilityTheory.variance_iSup_stdGaussian_le`: `Var (maxᵢ Xᵢ) ≤ 4 / (2 + log n)`.
+* `ProbabilityTheory.variance_iSup_stdGaussian_le`: `Var (maxᵢ Xᵢ) ≤ 12 / (5 (2 + log n))`.
 
 ## References
 
@@ -127,10 +127,10 @@ private theorem fderiv_iSup_coord_ae_eq [Nonempty ι] [DecidableEq ι] (j : ι) 
   · simp [Set.disjoint_left.1 (disjoint_strictMaxAt hij) hi, hij]
 
 /-- **The variance of the maximum of Gaussian variables** (van Handel, Example 8.20): the maximum of
-`n` independent standard Gaussian variables has variance at most `4 / (2 + log n)`. -/
+`n` independent standard Gaussian variables has variance at most `12 / (5 (2 + log n))`. -/
 theorem variance_iSup_stdGaussian_le [Nonempty ι] :
     Var[fun x ↦ ⨆ i, x i; stdGaussian (EuclideanSpace ℝ ι)] ≤
-      4 / (2 + log (Fintype.card ι)) := by
+      12 / (5 * (2 + log (Fintype.card ι))) := by
   classical
   set γ := stdGaussian (EuclideanSpace ℝ ι) with hγ
   set n : ℝ := (Fintype.card ι : ℝ) with hn

@@ -4514,7 +4514,7 @@ $p(1-p)I_i$ is the covariance of $x_i$ and $\mathbf 1_A$. The second bound follo
 Let $I_i^p$ be the influences of $A\subset\{0,1\}^n$ under $P_p$, and let $c(p)=\frac1{1-2p}\log\frac{1-p}p$, with $c(\frac12)=2$.
 \begin{enumerate}
 \item Let $0<p<1$ and let $I_i^p\le\delta\le1$ for all $i$, with $\delta>0$. Then
-\[ P_p(A)(1-P_p(A))\Bigl(2+\log\frac1{4p(1-p)\delta}\Bigr)\le4\,c(p)\,p(1-p)\sum_iI_i^p . \]
+\[ P_p(A)(1-P_p(A))\Bigl(2+\log\frac1{4p(1-p)\delta}\Bigr)\le\frac{12}5\,c(p)\,p(1-p)\sum_iI_i^p . \]
 \item Let $A$ be increasing, $p\le q$, $P_p(A)\ge\varepsilon>0$, $P_q(A)\le1-\varepsilon$ and $m\ge0$. If $mI_i^t\le\sum_jI_j^t$ for all $i$ and all $t\in[p,q]$, then $(q-p)\log m\le2\log\frac{1-\varepsilon}\varepsilon$.
 \item In particular, if $I_1^t=\dots=I_n^t$ for all $t\in[p,q]$, then $(q-p)\log n\le2\log\frac{1-\varepsilon}\varepsilon$.
 \end{enumerate}
@@ -6111,7 +6111,8 @@ Resampling the point $i$ changes $\mathbf 1_S$ if $i$ is pivotal and the two val
 \item Exercise~9.11 is a case of Theorem~\ref{thm:vanhandel:russo-general}, which holds for functions with values in a Banach space and different parameters for the coordinates.
 \item The bound for the largest influence in Exercise~9.8 is Theorem~\ref{thm:vanhandel:large-influence}, with the factor $1$ in place of $2-\varepsilon$.
 \item The first part of Exercise~9.9 is Theorem~\ref{thm:boucheron:friedgut-real}, with a different constant.
-\item Exercise~9.2 asks for a second proof of a theorem, and Exercise~9.3 for the constant $\frac9{10}$ in Theorem~9.9 of the book. They are not formalized.
+\item Exercise~9.2 asks for a second proof of Theorem~9.5 of the book, from Theorem~9.9. It is not formalized. Theorem~9.5 itself is Theorem~\ref{thm:boucheron:squared-influences}.
+\item Exercise~9.3 is Theorem~\ref{thm:boucheron:l1-l2-uniform}, with the constant $\frac3{10}$ in place of $\frac9{10}$.
 \end{itemize}
 \end{remark}
 
@@ -7487,11 +7488,32 @@ In Lemma~8.13 the book asks only that $\phi$ is convex and finite on $[0,\infty)
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Theorem~9.9, there with other constants}
 Let $0<p<1$, let $c(p)$ be as in Theorem~\ref{thm:boucheron:sharp-threshold}, and let $D_if$ be the difference of the two values of $f$ along the $i$-th coordinate. Under $P_p$,
-\[ \operatorname{Var}f\le2c(p)\sum_i\frac{p(1-p)\,\mathbb E|D_if|^2}{1+\frac12\log\frac{\mathbb E|D_if|^2}{4p(1-p)(\mathbb E|D_if|)^2}} . \]
+\[ \operatorname{Var}f\le\tfrac65\,c(p)\sum_i\frac{p(1-p)\,\mathbb E|D_if|^2}{1+\frac12\log\frac{\mathbb E|D_if|^2}{4p(1-p)(\mathbb E|D_if|)^2}} . \]
 \end{theorem}
 \begin{proof}
   \leanok
 See the chapter on the notes of van Handel, Theorem~\ref{thm:vanhandel:l1l2-cube}.
+\end{proof}
+
+\begin{theorem}[Talagrand's variance inequality on the uniform cube]\label{thm:boucheron:l1-l2-uniform}
+  \lean{TauCeti.noiseStability_le_cubeNorm_sq,
+        TauCeti.variance_eq_sum_integral_noiseStability,
+        TauCeti.variance_le_sum_cubeNorm_sq_div_log,
+        TauCeti.variance_le_sum_expect_sq_div_log}
+  \leanok
+  \uses{lem:vanhandel:time-integral}
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.9 and Exercise~9.3, there with the constants $3.3$ and $\frac9{10}$; the method is due to Benjamini, Kalai and Schramm (2003). The constant $\frac3{10}$ is not in the book}
+Let $X$ be uniform on $\{-1,1\}^n$, and let $\overline X^{(i)}$ be $X$ with the sign of the $i$-th coordinate changed. For $f:\{-1,1\}^n\to\mathbb R$ let $D_if=f(X)-f(\overline X^{(i)})$. Then
+\[ \operatorname{Var}f(X)\le\frac3{10}\sum_{i=1}^n\frac{\mathbb E(D_if)^2}{1+\log\frac{\sqrt{\mathbb E(D_if)^2}}{\mathbb E|D_if|}} . \]
+The function $f(x)=x_1$ shows that no constant below $\frac14$ is possible.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\partial_if$ be half of the difference of the values of $f$ for $x_i=1$ and $x_i=-1$. It does not depend on $x_i$, $|\partial_if|=\frac12|D_if|$, and $\widehat{\partial_if}(S\setminus\{i\})=\hat f(S)$ for $i\in S$. Since $\frac1{|S|}=\int_0^1\rho^{|S|-1}\,d\rho$,
+\[ \operatorname{Var}f=\sum_{S\ne\emptyset}\hat f(S)^2=\sum_i\sum_{S\ni i}\frac{\hat f(S)^2}{|S|}=\sum_i\int_0^1\sum_T\rho^{|T|}\,\widehat{\partial_if}(T)^2\,d\rho . \]
+By the inequality of Bonami and Beckner the sum over $T$ is at most $\|\partial_if\|_{1+\rho}^2$. Lemma~\ref{lem:vanhandel:time-integral}, with $\alpha=\frac12$ and $\rho=e^{-t}$, bounds the integral by $\frac65\|\partial_if\|_2^2/\bigl(1+\log(\|\partial_if\|_2/\|\partial_if\|_1)\bigr)$.
+
+The book uses $g_i=\frac12D_if$ in place of $\partial_if$. Then the weight $\frac1{|S|}$ has to be bounded by $\frac3{2|S|+1}$, which costs a factor of up to $\frac32$, and the estimate of the integral there is less precise.
 \end{proof}
 
 \begin{theorem}[The formula of Margulis and Russo]\label{thm:boucheron:russo}

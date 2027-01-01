@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -31,10 +33,10 @@ Talagrand's `L¹`–`L²` inequality.
 * `MeasureTheory.sum_sq_lpNorm_two_div_log_le`: Jensen's inequality for the sums in Talagrand's
   `L¹`–`L²` inequality.
 * `MeasureTheory.sq_lpNorm_le_sq_lpNorm_two_mul_exp`: on a probability space,
-  `‖f‖_p² ≤ ‖f‖₂² exp (-(2 - p) log (‖f‖₂ / ‖f‖₁))` for `p ∈ [1, 2]`.
+  `‖f‖_p² ≤ ‖f‖₂² exp (-2 (2 / p - 1) log (‖f‖₂ / ‖f‖₁))` for `p ∈ [1, 2]`.
 * `MeasureTheory.integral_Ioi_le_lpNorm_two_sq_div_log`: if
   `F t ≤ exp (-t) ‖g‖²_{1 + exp (-2 α t)}` with `α ∈ (0, 1/2]`, then
-  `∫ F ≤ ‖g‖₂² / (α (1 + log (‖g‖₂ / ‖g‖₁)))`.
+  `∫ F ≤ 3 ‖g‖₂² / (5 α (1 + log (‖g‖₂ / ‖g‖₁)))`.
 * `MeasureTheory.integral_Ioc_le_lpNorm_two_sq_div_log`: the same over a bounded interval, without
   the factor `exp (-t)`.
 
@@ -166,12 +168,12 @@ theorem sum_sq_lpNorm_two_div_log_le [IsProbabilityMeasure μ] {ι : Type*} (s :
   exact (lpNorm_eq_zero ((hg i hi).mono_exponent one_le_two) one_ne_zero).1 h
 
 /-- **The gain of an `Lᵖ` norm over the `L²` norm** on a probability space: for `p ∈ [1, 2]`,
-`‖f‖_p² ≤ ‖f‖₂² exp (-(2 - p) log (‖f‖₂ / ‖f‖₁))`. -/
+`‖f‖_p² ≤ ‖f‖₂² exp (-2 (2 / p - 1) log (‖f‖₂ / ‖f‖₁))`. The factor `2 (2 / p - 1)` is at least
+`2 - p`. -/
 theorem sq_lpNorm_le_sq_lpNorm_two_mul_exp [IsProbabilityMeasure μ] {f : Ω → F}
     (hf : MemLp f 2 μ) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
     lpNorm f (ENNReal.ofReal p) μ ^ 2 ≤
-      lpNorm f 2 μ ^ 2 * exp (-((2 - p) * log (lpNorm f 2 μ / lpNorm f 1 μ))) := by
-  have hL := log_lpNorm_two_div_lpNorm_one_nonneg hf
+      lpNorm f 2 μ ^ 2 * exp (-(2 * (2 / p - 1) * log (lpNorm f 2 μ / lpNorm f 1 μ))) := by
   have h := lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow hf hp1 hp2
   set A := lpNorm f 1 μ with hA
   set B := lpNorm f 2 μ with hB
@@ -190,94 +192,118 @@ theorem sq_lpNorm_le_sq_lpNorm_two_mul_exp [IsProbabilityMeasure μ] {f : Ω →
   have hbound : A ^ (2 / p - 1) * B ^ (2 - 2 / p) = B * exp (-(L * (2 / p - 1))) := by
     rw [hAeq, mul_rpow hBpos.le (exp_pos _).le, ← exp_mul, mul_right_comm]
     rw [← rpow_add hBpos, show 2 / p - 1 + (2 - 2 / p) = 1 by ring, rpow_one, neg_mul]
-  have hθ : 2 - p ≤ 2 * (2 / p - 1) := by
-    have hp : 0 < p := by linarith
-    rw [show 2 * (2 / p - 1) = (2 - p) * (2 / p) by field_simp]
-    exact le_mul_of_one_le_right (by linarith) ((one_le_div hp).2 hp2)
-  refine (pow_le_pow_left₀ lpNorm_nonneg (h.trans_eq hbound) 2).trans ?_
+  refine (pow_le_pow_left₀ lpNorm_nonneg (h.trans_eq hbound) 2).trans_eq ?_
   rw [mul_pow, ← exp_natCast_mul]
-  refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (sq_nonneg B)
-  have := mul_le_mul_of_nonneg_left hθ hL
   push_cast
-  linarith
+  ring_nf
 
-/-- `∫₀^∞ exp (-b t) exp (-L (1 - exp (-b t))) dt = (1 - exp (-L)) / (b L)`, with its
-integrability. -/
-private theorem integral_exp_mul_exp_one_sub_exp {b L : ℝ} (hb : 0 < b) (hL : 0 < L) :
-    IntegrableOn (fun t => exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t)))))) (Ioi 0) ∧
-      ∫ t in Ioi 0, exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t))))) =
-        (1 - exp (-L)) / (b * L) := by
-  set G : ℝ → ℝ := fun t => -exp (-(L * (1 - exp (-(b * t))))) / (b * L) with hG
-  have hderiv (t : ℝ) :
-      HasDerivAt G (exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t)))))) t := by
-    have h1 : HasDerivAt (fun s => exp (-(b * s))) (exp (-(b * t)) * -b) t := by
+/-- The function `exp (-2 M (2 / (1 + exp (-b t)) - 1)) / (b M)` is an antiderivative up to the
+sign, which gives the value of this integral, with the integrability. -/
+private theorem integral_sq_mul_exp_mul_exp {b M : ℝ} (hb : 0 < b) (hM : 0 < M) :
+    IntegrableOn (fun t ↦ (2 / (1 + exp (-(b * t)))) ^ 2 * exp (-(b * t)) *
+      exp (-(2 * (2 / (1 + exp (-(b * t))) - 1) * M))) (Ioi 0) ∧
+    ∫ t in Ioi 0, (2 / (1 + exp (-(b * t)))) ^ 2 * exp (-(b * t)) *
+      exp (-(2 * (2 / (1 + exp (-(b * t))) - 1) * M)) = (1 - exp (-(2 * M))) / (b * M) := by
+  set s : ℝ → ℝ := fun t ↦ 2 / (1 + exp (-(b * t))) - 1 with hs
+  set G : ℝ → ℝ := fun t ↦ -exp (-(2 * s t * M)) / (b * M) with hG
+  have hderiv (t : ℝ) : HasDerivAt G ((2 / (1 + exp (-(b * t)))) ^ 2 * exp (-(b * t)) *
+      exp (-(2 * s t * M))) t := by
+    have h1 : HasDerivAt (fun u ↦ exp (-(b * u))) (exp (-(b * t)) * -b) t := by
       simpa using ((hasDerivAt_id t).const_mul b).fun_neg.exp
-    have h2 := (((h1.const_sub 1).const_mul L).fun_neg.exp).fun_neg.div_const (b * L)
-    refine h2.congr_deriv ?_
+    have h0 : 1 + exp (-(b * t)) ≠ 0 := by positivity
+    have h2 : HasDerivAt s (2 * b * exp (-(b * t)) / (1 + exp (-(b * t))) ^ 2) t := by
+      refine (((h1.const_add 1).fun_inv h0).const_mul 2 |>.sub_const 1).congr_deriv ?_
+      ring
+    refine ((((h2.const_mul 2).mul_const M).fun_neg.exp).fun_neg.div_const (b * M)).congr_deriv ?_
     field_simp
-  have hlim : Tendsto G atTop (𝓝 (-exp (-L) / (b * L))) := by
-    have h0 : Tendsto (fun t => exp (-(b * t))) atTop (𝓝 0) :=
+  have hpos (t : ℝ) : 0 ≤ (2 / (1 + exp (-(b * t)))) ^ 2 * exp (-(b * t)) *
+    exp (-(2 * s t * M)) := by positivity
+  have hlim : Tendsto G atTop (𝓝 (-exp (-(2 * 1 * M)) / (b * M))) := by
+    have h0 : Tendsto (fun t ↦ exp (-(b * t))) atTop (𝓝 0) :=
       tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hb)
-    have h1 : Tendsto (fun t => -(L * (1 - exp (-(b * t))))) atTop (𝓝 (-L)) := by
-      simpa using ((h0.const_sub 1).const_mul L).neg
-    exact (h1.rexp.neg).div_const _
-  have hpos (t : ℝ) : 0 ≤ exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t))))) := by positivity
-  have hint := integrableOn_Ioi_deriv_of_nonneg' (a := (0 : ℝ))
-    (fun t _ => hderiv t) (fun t _ => hpos t) hlim
-  refine ⟨hint, ?_⟩
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg' (fun t _ => hderiv t) (fun t _ => hpos t) hlim, hG]
-  simp only [mul_zero, neg_zero, exp_zero, sub_self]
+    have h1 : Tendsto s atTop (𝓝 1) := by
+      have h := ((h0.const_add 1).inv₀ (by norm_num)).const_mul 2 |>.sub_const 1
+      norm_num at h
+      exact h
+    exact (((h1.const_mul 2).mul_const _).neg.rexp.neg).div_const _
+  refine ⟨integrableOn_Ioi_deriv_of_nonneg' (fun t _ ↦ hderiv t) (fun t _ ↦ hpos t) hlim, ?_⟩
+  rw [integral_Ioi_of_hasDerivAt_of_nonneg' (fun t _ ↦ hderiv t) (fun t _ ↦ hpos t) hlim]
+  have hG0 : G 0 = -1 / (b * M) := by simp [hG, hs, one_add_one_eq_two]
+  rw [hG0, mul_one]
   ring
 
-/-- The elementary bound `(1 - exp (-L)) (1 + L) ≤ 2 L` for `L ≥ 0`. -/
-private theorem one_sub_exp_neg_mul_one_add_le {L : ℝ} (hL : 0 ≤ L) :
-    (1 - exp (-L)) * (1 + L) ≤ 2 * L := by
-  have h1 : 1 - exp (-L) ≤ L := by linarith [add_one_le_exp (-L)]
-  have h2 : 1 - exp (-L) ≤ 1 := by linarith [exp_pos (-L)]
-  have h3 : 0 ≤ 1 - exp (-L) := by
-    linarith [exp_le_one_iff.2 (neg_nonpos.2 hL)]
-  rcases le_total L 1 with h | h
-  · exact (mul_le_mul h1 (by linarith : 1 + L ≤ 2) (by linarith) hL).trans_eq (by ring)
-  · exact (mul_le_mul h2 le_rfl (by linarith) zero_le_one).trans (by linarith)
+/-- The elementary bound `(1 - exp (-2 L) / 4) (1 + L) ≤ (6 / 5) (L + log 2)` for `L ≥ 0`. -/
+private theorem one_sub_exp_neg_sq_div_four_mul_one_add_le {L : ℝ} (hL : 0 ≤ L) :
+    (1 - exp (-L) ^ 2 / 4) * (1 + L) ≤ 6 / 5 * (L + log 2) := by
+  have hlog := log_two_gt_d9
+  rcases le_total L 1 with h1 | h1
+  · have h4 := pow_le_pow_left₀ (sub_nonneg.2 h1) (one_sub_le_exp_neg L) 2
+    nlinarith [mul_nonneg hL (sq_nonneg (L - 3 / 4)), sq_nonneg (L - 3 / 4)]
+  · nlinarith [sq_nonneg (exp (-L)), mul_nonneg hL (sq_nonneg (exp (-L)))]
 
-/-- The integral of `c exp (-b t) exp (-L (1 - exp (-b t)))` is at most `2 c / (b (1 + L))`. -/
-private theorem integral_Ioi_le_of_le_exp_one_sub_exp {b L c : ℝ} (hb : 0 < b) (hL : 0 ≤ L)
-    (hc : 0 ≤ c) {F : ℝ → ℝ} (hF0 : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ F t)
+/-- The pointwise step: `2 ^ s ≤ 1 + s` for `s = 2 / (1 + ρ) - 1 ∈ [0, 1]`. So the factor
+`(1 + s) ^ 2` can be added to the integrand if `L` is replaced by `L + log 2`. -/
+private theorem exp_neg_mul_le_sq_mul_exp_neg {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (L : ℝ) :
+    exp (-(2 * (2 / (1 + ρ) - 1) * L)) ≤
+      (2 / (1 + ρ)) ^ 2 * exp (-(2 * (2 / (1 + ρ) - 1) * (L + log 2))) := by
+  set s := 2 / (1 + ρ) - 1 with hs
+  have hs0 : 0 ≤ s := sub_nonneg.2 ((one_le_div (by positivity)).2 (by linarith))
+  have hs1 : s ≤ 1 := by
+    rw [hs, sub_le_iff_le_add, div_le_iff₀ (by positivity)]
+    linarith
+  have h2 : exp (s * log 2) ≤ 2 / (1 + ρ) := by
+    have h := rpow_one_add_le_one_add_mul_self (s := 1) (by norm_num) hs0 hs1
+    rw [one_add_one_eq_two, rpow_def_of_pos two_pos, mul_comm (log 2)] at h
+    exact h.trans_eq (by rw [hs]; ring)
+  refine le_trans (le_of_eq ?_)
+    (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (exp_pos _).le h2 2) (exp_pos _).le)
+  rw [← exp_natCast_mul, ← exp_add]
+  congr 1
+  push_cast
+  ring
+
+/-- The integral of `c exp (-b t) exp (-2 L (2 / (1 + exp (-b t)) - 1))` is at most
+`6 c / (5 b (1 + L))`. -/
+private theorem integral_Ioi_le_of_le_exp_two_div_one_add_exp {b L c : ℝ} (hb : 0 < b)
+    (hL : 0 ≤ L) (hc : 0 ≤ c) {F : ℝ → ℝ} (hF0 : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ F t)
     (hF : ∀ t ∈ Ioi (0 : ℝ),
-      F t ≤ c * (exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t))))))) :
-    ∫ t in Ioi 0, F t ≤ 2 * c / (b * (1 + L)) := by
-  have hint : IntegrableOn (fun t => exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t))))))
-        (Ioi 0) ∧
-      ∫ t in Ioi 0, exp (-(b * t)) * exp (-(L * (1 - exp (-(b * t))))) ≤ 2 / (b * (1 + L)) := by
-    rcases hL.eq_or_lt with rfl | hL'
-    · simp only [zero_mul, neg_zero, exp_zero, mul_one, add_zero, ← neg_mul]
-      refine ⟨integrableOn_exp_mul_Ioi (neg_neg_of_pos hb) 0, ?_⟩
-      rw [integral_exp_mul_Ioi (neg_neg_of_pos hb), mul_zero, exp_zero, neg_div_neg_eq]
-      exact div_le_div_of_nonneg_right one_le_two hb.le
-    · obtain ⟨h1, h2⟩ := integral_exp_mul_exp_one_sub_exp hb hL'
-      refine ⟨h1, h2.le.trans ?_⟩
-      rw [div_le_div_iff₀ (mul_pos hb hL') (mul_pos hb (by linarith))]
-      have := mul_le_mul_of_nonneg_left (one_sub_exp_neg_mul_one_add_le hL) hb.le
-      linear_combination this
+      F t ≤ c * (exp (-(b * t)) * exp (-(2 * (2 / (1 + exp (-(b * t))) - 1) * L)))) :
+    ∫ t in Ioi 0, F t ≤ 6 / 5 * c / (b * (1 + L)) := by
+  have hM : 0 < L + log 2 := by positivity
+  obtain ⟨hint, hval⟩ := integral_sq_mul_exp_mul_exp hb hM
   refine (integral_mono_of_nonneg ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall hF0))
-    (hint.1.const_mul c) ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall hF))).trans ?_
-  rw [integral_const_mul]
-  exact (mul_le_mul_of_nonneg_left hint.2 hc).trans_eq (by ring)
+    (hint.const_mul c) ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦
+      (hF t ht).trans (mul_le_mul_of_nonneg_left ?_ hc)))).trans ?_
+  · exact (mul_le_mul_of_nonneg_left (exp_neg_mul_le_sq_mul_exp_neg (exp_pos _)
+      (exp_le_one_iff.2 (neg_nonpos.2 (mul_pos hb ht).le)) L) (exp_pos (-(b * t))).le).trans_eq
+      (by ring)
+  · have he : exp (-(2 * (L + log 2))) = exp (-L) ^ 2 / 4 := by
+      have h : -(2 * (L + log 2)) = (2 : ℕ) * -L - (2 : ℕ) * log 2 := by
+        push_cast
+        ring
+      rw [h, exp_sub, exp_natCast_mul, exp_natCast_mul, exp_log two_pos]
+      norm_num
+    rw [integral_const_mul, hval, he, mul_div_assoc', div_le_div_iff₀ (by positivity)
+      (by positivity)]
+    have h := mul_le_mul_of_nonneg_left (one_sub_exp_neg_sq_div_four_mul_one_add_le hL)
+      (mul_nonneg hc hb.le)
+    linear_combination h
 
 /-- **The time integral of hypercontractive bounds**: if `α ∈ (0, 1/2]` and
 `0 ≤ F t ≤ exp (-t) ‖g‖²_{1 + exp (-2 α t)}` for `t > 0`, then
-`∫₀^∞ F ≤ ‖g‖₂² / (α (1 + log (‖g‖₂ / ‖g‖₁)))`. -/
+`∫₀^∞ F ≤ 3 ‖g‖₂² / (5 α (1 + log (‖g‖₂ / ‖g‖₁)))`. -/
 theorem integral_Ioi_le_lpNorm_two_sq_div_log [IsProbabilityMeasure μ] {g : Ω → F}
     (hg : MemLp g 2 μ) {α : ℝ} (hα : 0 < α) (hα2 : α ≤ 1 / 2) {G : ℝ → ℝ}
     (hG0 : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ G t)
     (hG : ∀ t ∈ Ioi (0 : ℝ),
       G t ≤ exp (-t) * lpNorm g (ENNReal.ofReal (1 + exp (-(2 * α * t)))) μ ^ 2) :
-    ∫ t in Ioi 0, G t ≤ lpNorm g 2 μ ^ 2 / (α * (1 + log (lpNorm g 2 μ / lpNorm g 1 μ))) := by
-  refine (integral_Ioi_le_of_le_exp_one_sub_exp (b := 2 * α) (c := lpNorm g 2 μ ^ 2)
+    ∫ t in Ioi 0, G t ≤
+      3 / 5 * lpNorm g 2 μ ^ 2 / (α * (1 + log (lpNorm g 2 μ / lpNorm g 1 μ))) := by
+  refine (integral_Ioi_le_of_le_exp_two_div_one_add_exp (b := 2 * α) (c := lpNorm g 2 μ ^ 2)
     (L := log (lpNorm g 2 μ / lpNorm g 1 μ)) (by positivity)
     (log_lpNorm_two_div_lpNorm_one_nonneg hg) (sq_nonneg _) hG0
     fun t ht => (hG t ht).trans ?_).trans_eq
-      (by rw [mul_assoc 2 α, mul_div_mul_left _ _ two_ne_zero])
+      (by rw [mul_assoc 2 α, ← mul_div_mul_left _ (α * _) two_ne_zero]; ring)
   have he1 : exp (-(2 * α * t)) ≤ 1 :=
     exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg (by positivity) (le_of_lt ht)))
   have h := sq_lpNorm_le_sq_lpNorm_two_mul_exp hg
@@ -287,19 +313,17 @@ theorem integral_Ioi_le_lpNorm_two_sq_div_log [IsProbabilityMeasure μ] {g : Ω 
     exact (mul_le_mul_of_nonneg_right (by linarith : 2 * α ≤ 1) (le_of_lt ht)).trans_eq
       (one_mul t)
   refine (mul_le_mul hexp h (sq_nonneg _) (exp_pos _).le).trans_eq ?_
-  rw [show 2 - (1 + exp (-(2 * α * t))) = 1 - exp (-(2 * α * t)) by ring,
-    mul_comm (1 - exp (-(2 * α * t)))]
   ring
 
 /-- **The time integral of hypercontractive bounds over a bounded interval**: if `b > 0` and
 `0 ≤ G t ≤ ‖g‖²_{1 + exp (-b t)}` for `t ∈ (0, T]`, then
-`∫₀ᵀ G ≤ (2 exp (b T) / b) ‖g‖₂² / (1 + log (‖g‖₂ / ‖g‖₁))`. -/
+`∫₀ᵀ G ≤ (6 exp (b T) / (5 b)) ‖g‖₂² / (1 + log (‖g‖₂ / ‖g‖₁))`. -/
 theorem integral_Ioc_le_lpNorm_two_sq_div_log [IsProbabilityMeasure μ] {g : Ω → F}
     (hg : MemLp g 2 μ) {b T : ℝ} (hb : 0 < b) {G : ℝ → ℝ} (hGi : IntegrableOn G (Ioc 0 T))
     (hG0 : ∀ t ∈ Ioc 0 T, 0 ≤ G t)
     (hG : ∀ t ∈ Ioc 0 T, G t ≤ lpNorm g (ENNReal.ofReal (1 + exp (-(b * t)))) μ ^ 2) :
     ∫ t in Ioc 0 T, G t ≤
-      2 * exp (b * T) / b * (lpNorm g 2 μ ^ 2 / (1 + log (lpNorm g 2 μ / lpNorm g 1 μ))) := by
+      6 / 5 * exp (b * T) / b * (lpNorm g 2 μ ^ 2 / (1 + log (lpNorm g 2 μ / lpNorm g 1 μ))) := by
   -- the function `exp (-b t) G t` on `(0, T]`, in the time `s = b t`
   set H : ℝ → ℝ := fun s ↦ (Ioc 0 T).indicator (fun t ↦ exp (-(b * t)) * G t) (s / b) with hH
   have h := integral_Ioi_le_lpNorm_two_sq_div_log (G := H) hg one_half_pos le_rfl

@@ -105,7 +105,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 9.10 | done: `Combinatorics/ThresholdWidth.lean`, from an arcsine bound for any family and all `p ≤ q` |
 | Exercise 9.12 | done with half the constant: `Moments/CoordinateCovariance.lean` (any product space, any `f`) and `Combinatorics/DistanceToFamily.lean`. Kept: measurability of the distance as a hypothesis, because an infimum over an uncountable set need not be measurable |
 | Exercises 9.6, 9.11 | done for van Handel; see the blueprint remark |
-| Exercises 9.2, 9.3 | open: a second proof, and the constant 9/10 |
+| Exercise 9.2 | kept: a second proof of Theorem 9.5, which is done |
+| Exercise 9.3 | done with the constant 3/10 in place of 9/10 (at least 1/4 is necessary): `Analysis/Fourier/CubeL1L2Inequality.lean`. The sharper time integral (`LpNormInterpolation.lean`) also gives 6/5 in place of 2 for the Gaussian law, `6 / (5 α)` for products and `12 / (5 c)` for reversible chains |
 | Exercise 11.1 | done: `Concentration/SupremumVarianceCounterexample.lean` |
 | Exercise 11.2 | done for the maximum of independent exponential variables, any rate and any finite index type: `Distributions/ExponentialMaximum.lean`. The hint contradicts the setting of the exercise (erratum) |
 | Exercises 11.3, 11.6 | done: separable families in `Concentration/SupremumVariance.lean`; 11.6 is the same remark |

@@ -105,13 +105,13 @@ theorem integral_norm_sub_integral_update_pow_bernoulli {κ E : Type*} [Fintype 
   ring
 
 /-- **Talagrand's `L¹`-`L²` inequality on the biased cube** (van Handel, Corollary 8.19): for
-`p ∈ (0, 1)`, with `c p` the two-point logarithmic Sobolev constant and `Dᵢ f` the difference of
-the two values of `f` along the coordinate `i`,
-`Var f ≤ (2 / c p) ∑ p (1 - p) E (Dᵢ f)² / (1 + log (E (Dᵢ f)² / (4 p (1 - p) (E |Dᵢ f|)²)) / 2)`.
--/
+`p ∈ (0, 1)`, with `c p` the two-point logarithmic Sobolev constant and `Dᵢ f` the difference of the
+two values of `f` along the coordinate `i`,
+`Var f ≤ (6 / (5 c p)) ∑ᵢ p (1 - p) Sᵢ / (1 + log (Sᵢ / (4 p (1 - p) Tᵢ²)) / 2)`, where
+`Sᵢ = E (Dᵢ f)²` and `Tᵢ = E |Dᵢ f|`. -/
 theorem variance_pi_bernoulli_le_sum_div_log {κ : Type*} [Fintype κ] [DecidableEq κ] {p : I}
     (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) (f : (κ → Bool) → ℝ) :
-    Var[f; Measure.pi fun _ => Ber(true, false, p)] ≤ 2 / Real.twoPointConstant p * ∑ i,
+    Var[f; Measure.pi fun _ => Ber(true, false, p)] ≤ 6 / (5 * Real.twoPointConstant p) * ∑ i,
       p * (1 - p) * (∫ q, |f (update q i true) - f (update q i false)| ^ 2
           ∂Measure.pi fun _ => Ber(true, false, p)) /
         (1 + Real.log ((∫ q, |f (update q i true) - f (update q i false)| ^ 2
@@ -204,11 +204,11 @@ private theorem variance_indicator_image_val (u : Finset ι) (S : Set (Set ι)) 
 
 /-- **Talagrand's `L¹`-`L²` inequality for influences** (van Handel, Corollary 8.19): for
 `p ∈ (0, 1)`, with `c p` the two-point logarithmic Sobolev constant and `Iᵢ` the influence,
-`ℙ(S) (1 - ℙ(S)) ≤ (2 / c p) ∑ p (1 - p) Iᵢ / (1 - log (4 p (1 - p) Iᵢ) / 2)`. -/
+`ℙ(S) (1 - ℙ(S)) ≤ (6 / (5 c p)) ∑ p (1 - p) Iᵢ / (1 - log (4 p (1 - p) Iᵢ) / 2)`. -/
 theorem setBernoulli_real_mul_one_sub_le_sum_div_log (u : Finset ι) (S : Set (Set ι)) {p : I}
     (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) :
     setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) ≤
-      2 / Real.twoPointConstant p * ∑ i ∈ u,
+      6 / (5 * Real.twoPointConstant p) * ∑ i ∈ u,
         p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) /
           (1 - Real.log (4 * p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i)) / 2) := by
   classical
@@ -230,14 +230,14 @@ theorem setBernoulli_real_mul_one_sub_le_sum_div_log (u : Finset ι) (S : Set (S
 
 /-- **The total influence is large if all influences are small** (Boucheron, Lugosi and Massart,
 Theorem 9.17, for families that need not be increasing). If every influence is at most `δ ≤ 1`, then
-`ℙ(S) (1 - ℙ(S)) c(p) (2 + log (1 / (4 p (1 - p) δ))) ≤ 4 p (1 - p) ∑ Iᵢ`, where `c(p)` is the
-two-point logarithmic Sobolev constant. -/
+`ℙ(S) (1 - ℙ(S)) c(p) (2 + log (1 / (4 p (1 - p) δ))) ≤ (12 / 5) p (1 - p) ∑ Iᵢ`, where `c(p)` is
+the two-point logarithmic Sobolev constant. -/
 theorem setBernoulli_real_mul_one_sub_mul_two_sub_log_le (u : Finset ι) (S : Set (Set ι)) {p : I}
     (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
     (hδ : ∀ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤ δ) :
     setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) *
         (Real.twoPointConstant p * (2 - Real.log (4 * p * (1 - p) * δ))) ≤
-      4 * (p * (1 - p) * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) := by
+      12 / 5 * (p * (1 - p) * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) := by
   have hq : (0 : ℝ) < p * (1 - p) := mul_pos hp.1 (sub_pos.2 hp.2)
   have hq1 : 4 * (p : ℝ) * (1 - p) ≤ 1 := by nlinarith [sq_nonneg (2 * (p : ℝ) - 1)]
   have hlog : Real.log (4 * p * (1 - p) * δ) ≤ 0 :=
@@ -285,21 +285,21 @@ private theorem mul_one_sub_div_twoPointConstant_le {p : ℝ} (hp0 : 0 < p) (hp1
   linarith
 
 /-- **The `L¹`-`L²` inequality for small influences**: if `f` depends on each coordinate with
-probability at most `q ≤ 1`, then `Var f ≤ ∑ E (Dᵢ f)² / (1 + log (1 / q) / 2)`. The Poincaré
-inequality has no logarithm. -/
+probability at most `q ≤ 1`, then `Var f ≤ (3 / 5) ∑ E (Dᵢ f)² / (1 + log (1 / q) / 2)`. The
+Poincaré inequality has no logarithm. -/
 theorem variance_pi_bernoulli_le_sum_div_one_add_log {κ : Type*} [Fintype κ] [DecidableEq κ] {p : I}
     (hp : (p : ℝ) ∈ Ioo (0 : ℝ) 1) (f : (κ → Bool) → ℝ) {q : ℝ} (hq : 0 < q) (hq1 : q ≤ 1)
     (h : ∀ i, (Measure.pi fun _ : κ => Ber(true, false, p)).real
       {x | f (update x i true) ≠ f (update x i false)} ≤ q) :
     Var[f; Measure.pi fun _ => Ber(true, false, p)] ≤
-      (∑ i, ∫ x, |f (update x i true) - f (update x i false)| ^ 2
+      3 / 5 * (∑ i, ∫ x, |f (update x i true) - f (update x i false)| ^ 2
         ∂Measure.pi fun _ => Ber(true, false, p)) / (1 + Real.log (1 / q) / 2) := by
   set μ : Measure (κ → Bool) := Measure.pi fun _ => Ber(true, false, p)
   have hc := Real.twoPointConstant_pos hp.1 hp.2
   have hpq : 0 < (p : ℝ) * (1 - p) := mul_pos hp.1 (sub_pos.2 hp.2)
   have hlog : 0 ≤ Real.log (1 / q) := Real.log_nonneg (by rwa [le_div_iff₀ hq, one_mul])
   refine (variance_pi_bernoulli_le_sum_div_log hp f).trans ?_
-  rw [mul_sum, sum_div]
+  rw [mul_sum, mul_sum, sum_div]
   refine sum_le_sum fun i _ => ?_
   set A : Set (κ → Bool) := {x | f (update x i true) ≠ f (update x i false)}
   set S := ∫ x, |f (update x i true) - f (update x i false)| ^ 2 ∂μ
@@ -333,14 +333,14 @@ theorem variance_pi_bernoulli_le_sum_div_one_add_log {κ : Type*} [Fintype κ] [
     rw [div_le_div_iff₀ hq (by nlinarith only [mul_pos hpq (pow_pos hT2 2)]), one_mul]
     exact hT1
   have h2 := mul_one_sub_div_twoPointConstant_le hp.1 hp.2
-  calc 2 / Real.twoPointConstant p *
+  calc 6 / (5 * Real.twoPointConstant p) *
         (p * (1 - p) * S / (1 + Real.log (S / (4 * p * (1 - p) * T ^ 2)) / 2))
-      = 2 * (p * (1 - p) / Real.twoPointConstant p) *
+      = 6 / 5 * (p * (1 - p) / Real.twoPointConstant p) *
           (S / (1 + Real.log (S / (4 * p * (1 - p) * T ^ 2)) / 2)) := by ring
-    _ ≤ 1 * (S / (1 + Real.log (1 / q) / 2)) :=
+    _ ≤ 3 / 5 * (S / (1 + Real.log (1 / q) / 2)) :=
         mul_le_mul (by linarith) (div_le_div_of_nonneg_left hS (by linarith) (by linarith))
-          (div_nonneg hS (by linarith)) zero_le_one
-    _ = _ := one_mul _
+          (div_nonneg hS (by linarith)) (by norm_num)
+    _ = _ := by ring
 
 /-- The two-point logarithmic Sobolev inequality with a constant `α ≥ 2 p (1 - p)`, for every
 `p ∈ [0, 1]`. -/
