@@ -78,6 +78,16 @@ theorem abs_iSup_iInf_sub_iSup_iInf_le {α β : Type*} [Nonempty α] [Nonempty �
     |(⨆ a, ⨅ b, Φ a b) - ⨆ a, ⨅ b, Ψ a b| ≤ ε :=
   abs_iSup_sub_iSup_le fun a => abs_iInf_sub_iInf_le (h a)
 
+/-- **A constant can be taken out of a sup-inf value**, if the infima and their supremum are finite.
+For real numbers the boundedness is needed, because an unbounded supremum is zero by convention. -/
+theorem ciSup_ciInf_add_const {α β : Type*} [Nonempty α] [Nonempty β] {Φ : α → β → ℝ}
+    (h : ∀ a, BddBelow (range (Φ a))) (h' : BddAbove (range fun a => ⨅ b, Φ a b)) (c : ℝ) :
+    ⨆ a, ⨅ b, (Φ a b + c) = (⨆ a, ⨅ b, Φ a b) + c := by
+  have h1 (a : α) : ⨅ b, (Φ a b + c) = (⨅ b, Φ a b) + c :=
+    ((OrderIso.addRight c).map_ciInf (h a)).symm
+  simp only [h1]
+  exact ((OrderIso.addRight c).map_ciSup h').symm
+
 /-- **Large slopes do not contribute to a sup-inf value.** Let `x` range over `[0, X]`. If
 `A X - A x ≤ c R (X - x)` for all `x`, then for `r ≥ R` the infimum of `A x + B r - c r x` is
 attained at `x = X`. If also `B` increases on `[R, ∞)` with slope at most `c X`, then this infimum

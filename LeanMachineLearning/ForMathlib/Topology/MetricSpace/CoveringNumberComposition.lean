@@ -64,8 +64,8 @@ theorem externalCoveringNumber_image2_le {E Y : Type*} [NormedAddCommGroup E]
   have hgw' : edist (g (metricProj K v)) w ≤ δ := hgw
   have hproj : edist u (metricProj K v) ≤ r := by
     refine le_trans ?_ huv'
-    rw [edist_comm, edist_comm u v, edist_dist, edist_dist, dist_eq_norm, dist_eq_norm]
-    exact ENNReal.ofReal_le_ofReal (norm_metricProj_sub_le hK hKc v (hU hu))
+    rw [edist_comm, edist_comm u v, edist_eq_enorm_sub, edist_eq_enorm_sub]
+    exact enorm_le_iff_norm_le.2 (norm_metricProj_sub_le hK hKc v (hU hu))
   calc edist (g u) w ≤ edist (g u) (g (metricProj K v)) + edist (g (metricProj K v)) w :=
         edist_triangle _ _ _
     _ ≤ s * r + δ := add_le_add ((hF g hg (hU hu) (hp v)).trans (by gcongr)) hgw'

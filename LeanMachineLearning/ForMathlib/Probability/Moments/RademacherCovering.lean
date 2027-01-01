@@ -222,8 +222,8 @@ theorem empiricalRademacherComplexity_le_of_externalCoveringNumber {R : ℝ} {ε
     _ ≤ ((R * √(2 * Real.log (Fintype.card C)) / n : ℝ) : EReal) + ((ε * √n / n : ℝ) : EReal) :=
         add_le_add_left (empiricalRademacherComplexity_le_massart g id R hg) _
     _ ≤ _ := by
-        rw [← EReal.coe_add, EReal.coe_le_coe_iff, ← add_div, add_comm, Fintype.card_coe]
-        gcongr
+        rw [← EReal.coe_add, ← add_div, add_comm, Fintype.card_coe]
+        exact EReal.coe_le_coe_iff.2 (by gcongr)
 
 /-- **Dyadic scales.** Let the set `U` of the vectors of values be in a ball of radius `R`. In other
 words, its external covering number at the scale `R` is at most `1`. Then for every `N`

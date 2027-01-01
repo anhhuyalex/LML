@@ -11,7 +11,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelAveragedError
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelEndValues
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannelLogBounded
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannelFreeEntropy
 
 /-!
@@ -43,8 +42,6 @@ this ratio does not converge.
   free entropy and the replica-symmetric formula tends to zero.
 * `ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy`: the limit for a converging
   ratio.
-* `ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel`: the case of a nonlinear function of
-  the input with Gaussian noise.
 
 ## References
 
@@ -332,24 +329,5 @@ theorem tendsto_glmFreeEntropy {T : Type*} {l : Filter T} {κ ι : T → Type*}
     using hf.tendsto_glmSideFreeEntropy hB le_rfl hlim hcard
 
 end IsRegularOutputChannel
-
-/-- **The replica-symmetric formula for a nonlinear output with Gaussian noise.** The observations
-are `φ (s, a) + z`, where `s` is the normalized product of a row of the design with the signal, the
-variable `a` has the law `P`, and `z` is standard Gaussian. The function `φ` is bounded, and its
-first two derivatives in `s` are continuous and bounded. -/
-theorem tendsto_glmFreeEntropy_nonlinearKernel {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {μ : Measure ℝ} [IsProbabilityMeasure μ] {φ : ℝ → Ω → ℝ}
-    {B B₀ B' : ℝ} (hφ : Measurable (Function.uncurry φ)) (hB₀ : ∀ s a, |φ s a| ≤ B₀)
-    (hc : ∀ a, ContDiff ℝ 2 fun s => φ s a) (h1 : ∀ s a, |deriv (fun s => φ s a) s| ≤ B')
-    (h2 : ∀ s a, |deriv (deriv fun s => φ s a) s| ≤ B') {T : Type*} {l : Filter T}
-    {κ ι : T → Type*} [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)] [∀ i, Nonempty (ι i)]
-    (hB : ∀ᵐ x ∂μ, |x| ≤ B) {α : ℝ}
-    (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
-    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
-    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ *
-      glmFreeEntropy (κ i) (ι i) μ (gaussianReal 0 1) (nonlinearKernel P φ)) l
-        (𝓝 (glmRSFreeEntropy μ (gaussianReal 0 1) (nonlinearKernel P φ) α)) := by
-  obtain ⟨C, m, M, hf⟩ := exists_isRegularOutputChannel_nonlinearKernel (P := P) hφ hB₀ hc h1 h2
-  exact hf.tendsto_glmFreeEntropy hB hlim hcard
 
 end ProbabilityTheory

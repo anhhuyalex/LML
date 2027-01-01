@@ -126,7 +126,9 @@ theorem exists_norm_sub_inv_succ_smul_sum_sq_le {G : Set E} {b : ℝ} (hG : ∀ 
   have hbound : ‖f + (k • f - ∑ l, z (j l))‖ ^ 2 ≤ (k + 1) * b ^ 2 := by
     nlinarith [mul_le_mul_of_nonneg_left hV (Nat.cast_nonneg (α := ℝ) k),
       mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (sq_nonneg ‖f‖)]
-  rw [hsmul, norm_smul, mul_pow, Real.norm_of_nonneg (inv_pos.2 hk).le, le_div_iff₀ hk]
+  have hk' : ‖((k : ℝ) + 1)⁻¹‖ = ((k : ℝ) + 1)⁻¹ := Real.norm_of_nonneg (inv_pos.2 hk).le
+  rw [hsmul, norm_smul, mul_pow, hk']
+  refine (le_div_iff₀ hk).2 ?_
   calc ((k : ℝ) + 1)⁻¹ ^ 2 * ‖f + (k • f - ∑ l, z (j l))‖ ^ 2 * (k + 1)
       ≤ ((k : ℝ) + 1)⁻¹ ^ 2 * ((k + 1) * b ^ 2) * (k + 1) := by gcongr
     _ = b ^ 2 := by field_simp
