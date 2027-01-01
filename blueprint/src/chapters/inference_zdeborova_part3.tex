@@ -1844,6 +1844,62 @@ Let the prior be bounded and let the likelihood $h_y(u)$ lie between $m(y)e^{u_2
 Let $c^2\le c'^2$ and $d^2\le d'^2$. Split the observed parameters for $(c',d')$ into the ones for $(c,d)$ and an independent Gaussian part. If the likelihood for $(c',d')$ is averaged over this part, then the variances of the two parts of the noise add up to $\sigma^2$, and the factor $e^{u_2}$ of the side channel averages to the one with the strength $d^2$. So Lemma~\ref{lem:inference-zk:sq-div-average} applies to $U=\int x_ih$ and $V=\int h$. The upper bound is Jensen's inequality for the posterior law, and the continuity is dominated convergence as in Theorem~\ref{thm:inference-zk:glm-continuity}.
 \end{proof}
 
+\begin{lemma}[The density of two samples of a posterior law]\label{lem:inference-zk:two-sample-density}
+  \lean{ProbabilityTheory.twoSampleDensity,
+        ProbabilityTheory.integrable_and_integral_mul_twoSampleDensity,
+        ProbabilityTheory.integral_integral_tilted_log_eq,
+        ProbabilityTheory.sq_integral_integral_mul_div_le,
+        MeasureTheory.integrable_and_norm_integral_sq_le_of_ae_norm_sq_le_mul}
+  \leanok
+\zksource{Theorem~13, for posterior laws given by a density; the Cauchy--Schwarz inequality is standard}
+Let $\rho$ and $\mu$ be s-finite measures, let $L(\omega,\xi)\ge0$ be jointly measurable and integrable in $\xi$, and let $Z(\omega)=\int L(\omega,\xi)\,d\mu(\xi)$. Put $T(\omega,\xi,\xi')=L(\omega,\xi)L(\omega,\xi')/Z(\omega)$.
+\begin{enumerate}
+\item $\int\Psi(\omega)\,T\,d(\rho\otimes\mu\otimes\mu)=\int\Psi Z\,d\rho$ if $\Psi Z$ is integrable.
+\item (Nishimori identity) Let $L>0$, let $(\omega,\xi)$ have the density $L$ with respect to $\rho\otimes\mu$, and let $\xi'$ be a sample of the posterior law $L(\omega,\cdot)\,\mu/Z(\omega)$. Then $(\omega,\xi,\xi')$ has the density $T$, which is symmetric in $\xi$ and $\xi'$.
+\item If $|D(\omega,\xi,\xi')|\le|W(\omega)|\,L(\omega,\xi)L(\omega,\xi')$ and the right-hand side is finite, then
+\[
+  \Bigl(\int\frac{\int XD\,d(\mu\otimes\mu)}{Z}\,d\rho\Bigr)^2\le\int X^2\,T\,d(\rho\otimes\mu\otimes\mu)\int W^2Z\,d\rho .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The first two parts are Fubini's theorem. For the third part, the integrand satisfies $(XD/Z)^2\le(X^2T)(W^2T)$. Apply the Cauchy--Schwarz inequality and the first part with $\Psi=W^2$.
+\end{proof}
+
+\begin{theorem}[The overlap term of the derivative]\label{thm:inference-zk:glm-overlap-term}
+  \lean{ProbabilityTheory.sq_integral_overlap_sub_mul_le,
+        ProbabilityTheory.integral_mul_integral_glmPartition_le,
+        ProbabilityTheory.integrable_mul_glmPartition_glmParam,
+        ProbabilityTheory.integrable_twoSampleDensity_glmParam}
+  \leanok
+  \uses{lem:inference-zk:two-sample-density,thm:inference-zk:glm-continuity}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, proof of Proposition~5 (the Cauchy--Schwarz inequality for the overlap term)}
+Let the prior be bounded and let the likelihood $h_y(u)$ lie between $m(y)e^{u_2}$ and $M(y)e^{u_2}$ with $m>0$ and $\int M\,d\nu<\infty$. Let $\bigl|\sum_k\partial_kh_y(u)\,\partial_kh_y(u')\bigr|\le c(y)\,h_y(u)h_y(u')$, and let $\int(c(y)+n|r|)^2h_y(u)\,d\nu(y)\le K\,e^{u_2}$ for all $u$. Then, with the overlap $R=\frac1n\sum_ix_ix_i'$ of two samples and for all $q$ and $r$,
+\[
+  \Bigl(\mathbb E\int\frac{\int(R-q)\bigl(\sum_k\partial_kh\,\partial_kh'-nr\,hh'\bigr)}{Z}\,d\nu\Bigr)^2\le K\;\mathbb E\bigl\langle(R-q)^2\bigr\rangle .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+This is the third part of Lemma~\ref{lem:inference-zk:two-sample-density} with $W=c(y)+n|r|$. The mean of $W^2$ with respect to the law of the observations is at most $K$, since this holds for every value of the statistics and the factor $e^{u_2}$ has the mean one over the Gaussian parameters.
+\end{proof}
+
+\begin{theorem}[Overlap concentration for two samples]\label{thm:inference-zk:glm-two-samples}
+  \lean{ProbabilityTheory.intervalIntegral_integral_sq_overlap_sub_mul_twoSampleDensity_le,
+        ProbabilityTheory.integral_sq_overlap_sub_mul_twoSampleDensity_eq,
+        ProbabilityTheory.integral_twoSampleDensity_mul_overlap_eq,
+        ProbabilityTheory.integral_integral_tilted_glmJointLaw_eq}
+  \leanok
+  \uses{lem:inference-zk:two-sample-density,thm:inference-zk:glm-overlap-monotone,thm:inference-zk:glm-overlap}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Proposition~4; the constants are ours}
+Under the joint law of the model, the hidden variables and a sample of their posterior law have the density of two samples of the posterior law. In particular, for the mean overlap $q=\mathbb E\langle R\rangle$ of Theorem~\ref{thm:inference-zk:glm-overlap-monotone}, the factor $\mathbb E\langle(R-q)^2\rangle$ in Theorem~\ref{thm:inference-zk:glm-overlap-term} is $n^{-2}$ times the variance of $\sum_ix_ix_i'$ in Theorem~\ref{thm:inference-zk:glm-overlap}. So it is small on average over the strength of the side channel.
+\end{theorem}
+\begin{proof}
+  \leanok
+Lemma~\ref{lem:inference-zk:two-sample-density} for the product of the likelihoods, and a reordering of the variables.
+\end{proof}
+
 \begin{lemma}[The second-order scores of the channel]\label{lem:inference-zk:glm-second-score}
   \lean{ProbabilityTheory.fderiv_fderiv_glmProductLikelihood_single,
         ProbabilityTheory.integral_sum_score_mul_prod_eq_zero,

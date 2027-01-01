@@ -130,7 +130,7 @@ theorem glmEntropyDeriv_eq_integral_prod [DecidableEq κ] (hB : ∀ᵐ x ∂μ, 
   rw [glmEntropyDeriv_def, key]
 
 /-- The difference between the overlap of two bounded signals and a number is bounded. -/
-private theorem ae_abs_overlap_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (q : ℝ) :
+theorem ae_abs_overlap_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (q : ℝ) :
     ∀ᵐ v ∂Measure.prod 𝒫 𝒫, ‖(Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1.1 i * v.2.1 i - q‖ ≤
       |(Fintype.card ι : ℝ)⁻¹| * ∑ _i : ι, B * B + |q| := by
   have hx : ∀ᵐ ξ ∂𝒫, ∀ i, |ξ.1 i| ≤ B := ae_forall_abs_eval_fst_le hB
