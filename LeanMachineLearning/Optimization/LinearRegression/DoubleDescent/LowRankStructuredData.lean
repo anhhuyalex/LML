@@ -23,7 +23,7 @@ import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMat
 
 The data have covariance `S = M²`, with `M` symmetric and `s₀ ≤ S ≤ s₁`, and the features are
 `A = M G / √r`, with `G` a `d × r` standard Gaussian matrix. The target is `θ = M w / √d` with `w`
-standard Gaussian. In the proportional regime `p / r → q < 1`, `d / r → β > 1`, the risk of the
+standard Gaussian. In the proportional regime `p / r → q < 1`, `d / r → β ≠ 1`, the risk of the
 minimum
 norm interpolant converges in probability to
 `p ν / (d (1 - p / r)) + σ² ((1 - μ₀) / μ₀ + (p / r) / (1 - p / r))`,
@@ -214,10 +214,10 @@ private lemma rescaled_values {d : ℕ} {S S' T' Q : Matrix (Fin d) (Fin d) ℝ}
 /-- **The two traces at one point.** Let `K' = U diag(x) Uᵀ` be the rescaled feature covariance and
 `R` its resolvent at ridge `1`. If `tr R / d` and `tr (K' R²) / d` are within `e` of their
 deterministic values, then `tr (K' R)` and `tr ((K' R)²)` are close to their limits. -/
-private lemma statistics_trace_bounds {d r p : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} {ν q e : ℝ}
+private lemma statistics_trace_bounds {d m r p : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} {ν q e : ℝ}
     (hM : Mᵀ = M) (hd : 0 < d) (hν : 0 < ν) (hq : q < 1)
-    (htr : (M * M * (M * M + ν • 1)⁻¹).trace = p) {x : Fin r → ℝ} (hx : ∀ i, 0 < x i)
-    {U : Matrix (Fin d) (Fin r) ℝ} (hU : Uᵀ * U = 1)
+    (htr : (M * M * (M * M + ν • 1)⁻¹).trace = p) {x : Fin m → ℝ} (hx : ∀ i, 0 < x i)
+    {U : Matrix (Fin d) (Fin m) ℝ} (hU : Uᵀ * U = 1)
     {S' T' K R : Matrix (Fin d) (Fin d) ℝ} (hS' : S' = (ν * (1 - q))⁻¹ • (M * M))
     (hT' : T' = (S' + (1 - q)⁻¹ • 1)⁻¹) (hK : K = U * diagonal x * Uᵀ) (hR : R = (K + 1)⁻¹)
     (h1 : |R.trace / d - (1 - q)⁻¹ * T'.trace / d| ≤ e)
@@ -438,7 +438,7 @@ private lemma tendsto_bias_sub {d : ℕ → ℕ} {h ν1 : ℝ} {e κ ν q b : �
 /-- Bounds on the limits `a' = 1 - (1 - q) (1 - t) / (1 - q t)` and
 `b' = ν (p - τ) / (d (1 - τ / r))`, where `q = p / r` and `t = τ / p`. -/
 private lemma limit_bounds {d r p : ℕ} {ρ c ν ν1 τ : ℝ} (hρ : ρ < 1) (hc : 0 < c) (hp : 0 < p)
-    (hpr : (p : ℝ) ≤ ρ * r) (hr : 0 < r) (hrd : r ≤ d) (hν : 0 < ν) (hν1 : ν ≤ ν1) (hτ0 : 0 ≤ τ)
+    (hpr : (p : ℝ) ≤ ρ * r) (hr : 0 < r) (hpd : p ≤ d) (hν : 0 < ν) (hν1 : ν ≤ ν1) (hτ0 : 0 ≤ τ)
     (hτ : τ ≤ (1 - c) * p) :
     1 - (1 - (p : ℝ) / r) * (1 - τ / p) / (1 - τ / r) ≤ 1 - (1 - ρ) * c ∧
       0 ≤ 1 - (1 - (p : ℝ) / r) * (1 - τ / p) / (1 - τ / r) ∧
@@ -446,7 +446,7 @@ private lemma limit_bounds {d r p : ℕ} {ρ c ν ν1 τ : ℝ} (hρ : ρ < 1) (
       1 - τ / p ≠ 0 ∧ 1 - τ / r ≠ 0 := by
   have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 hp
   have hr0 : (0 : ℝ) < r := Nat.cast_pos.2 hr
-  have hd0 : (0 : ℝ) < d := hr0.trans_le (Nat.cast_le.2 hrd)
+  have hd0 : (0 : ℝ) < d := hp0.trans_le (Nat.cast_le.2 hpd)
   have h1 : (p : ℝ) / r ≤ ρ := (div_le_iff₀ hr0).2 hpr
   have h2 : 0 ≤ (p : ℝ) / r := by positivity
   have h3 : τ / p ≤ 1 - c := (div_le_iff₀ hp0).2 hτ
@@ -468,9 +468,7 @@ private lemma limit_bounds {d r p : ℕ} {ρ c ν ν1 τ : ℝ} (hρ : ρ < 1) (
     have hq1 : (p : ℝ) / r ≤ 1 := h1.trans hρ.le
     nlinarith [mul_nonneg h2 (sub_nonneg.2 (h3.trans (by linarith : 1 - c ≤ 1))),
       mul_nonneg h4 (sub_nonneg.2 hq1)]
-  · have h8 : (p : ℝ) - τ ≤ d := by
-      have h9 : (p : ℝ) ≤ r := hpr.trans (mul_le_of_le_one_left hr0.le hρ.le)
-      linarith [(Nat.cast_le (α := ℝ)).2 hrd]
+  · have h8 : (p : ℝ) - τ ≤ d := by linarith [(Nat.cast_le (α := ℝ)).2 hpd]
     rw [abs_of_nonneg (div_nonneg (mul_nonneg hν.le (sub_nonneg.2 hτp)) (mul_nonneg hd0.le hD0.le)),
       div_le_div_iff₀ (mul_pos hd0 hD0) (sub_pos.2 hρ), mul_assoc]
     exact mul_le_mul hν1 (mul_le_mul h8 h5 (sub_pos.2 hρ).le hd0.le)
@@ -515,12 +513,13 @@ private lemma equivalent_eq {d r p : ℕ} {σ_sq ν τ S b : ℝ} (hd : 0 < d) (
 covariance `K' = U diag(x) Uᵀ` are within `e → 0` of their limits. Then the penalty `κ` with
 `tr (K' (K' + κ)⁻¹) = p` exists for large `k`, and the risk equivalent at `κ` tends to
 `p ν / (d (1 - p / r)) + σ² ((1 - μ₀) / μ₀ + (p / r) / (1 - p / r))`. -/
-private lemma tendsto_equivalent_of_statistics {d r p : ℕ → ℕ} (σ_sq : ℝ)
+private lemma tendsto_equivalent_of_statistics {d m r p : ℕ → ℕ} (σ_sq : ℝ)
     {a0 a1 ρ ν1 c D h : ℝ} (ha0 : 0 < a0) (hρ : ρ < 1) (hc : 0 < c) {ν e τ : ℕ → ℝ}
-    (x : ∀ k, Fin (r k) → ℝ) (hx : ∀ k i, x k i ∈ Icc a0 a1)
+    (x : ∀ k, Fin (m k) → ℝ) (hx : ∀ k i, x k i ∈ Icc a0 a1)
     (K : ∀ k, Matrix (Fin (d k)) (Fin (d k)) ℝ) (hK : ∀ k, (K k).PosSemidef)
     (θ : ∀ k, Fin (d k) → ℝ) (hθ : ∀ k, θ k ⬝ᵥ θ k ≤ h)
-    (hp : ∀ k, 0 < p k) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hrd : ∀ k, r k ≤ d k)
+    (hp : ∀ k, 0 < p k) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hpm : ∀ k, p k ≤ m k)
+    (hmd : ∀ k, m k ≤ d k)
     (hdp : ∀ k, (d k : ℝ) ≤ D * p k) (he : Tendsto e atTop (𝓝 0))
     (hν : ∀ k, 0 < ν k) (hν1 : ∀ k, ν k ≤ ν1) (hτ0 : ∀ k, 0 ≤ τ k)
     (hτ : ∀ k, τ k ≤ (1 - c) * p k)
@@ -543,21 +542,23 @@ private lemma tendsto_equivalent_of_statistics {d r p : ℕ → ℕ} (σ_sq : �
     rw [h0, Nat.cast_zero, mul_zero] at this
     exact absurd this (not_le.2 (Nat.cast_pos.2 (hp k)))
   have hp0 (k : ℕ) : (0 : ℝ) < p k := Nat.cast_pos.2 (hp k)
-  have hd0 (k : ℕ) : 0 < d k := (hr0 k).trans_le (hrd k)
+  have hm0 (k : ℕ) : 0 < m k := (hp k).trans_le (hpm k)
+  have hpd (k : ℕ) : p k ≤ d k := (hpm k).trans (hmd k)
+  have hd0 (k : ℕ) : 0 < d k := (hp k).trans_le (hpd k)
   have hpr' (k : ℕ) : (p k : ℝ) ≤ r k :=
     (hpr k).trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ.le)
   have hD0 : 0 ≤ D :=
     nonneg_of_mul_nonneg_left ((Nat.cast_nonneg (d 0)).trans (hdp 0)) (hp0 0)
-  have hdr (k : ℕ) : (d k : ℝ) / r k ≤ D := by
-    rw [div_le_iff₀ (Nat.cast_pos.2 (hr0 k))]
-    exact (hdp k).trans (mul_le_mul_of_nonneg_left (hpr' k) hD0)
-  obtain ⟨κ, hκ, hκ1⟩ := exists_penalty_tendsto_one ha0 x hx hr0 hdr he hA
+  have hdm (k : ℕ) : (d k : ℝ) / m k ≤ D := by
+    rw [div_le_iff₀ (Nat.cast_pos.2 (hm0 k))]
+    exact (hdp k).trans (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (hpm k)) hD0)
+  obtain ⟨κ, hκ, hκ1⟩ := exists_penalty_tendsto_one ha0 x hx hm0 hdm he hA
   have hκpos : ∀ᶠ k in atTop, 0 < κ k := hκ.mono fun k hk => hk.1
   refine ⟨κ, hκ, ?_⟩
-  have hfacts (k : ℕ) := limit_bounds hρ hc (hp k) (hpr k) (hr0 k) (hrd k) (hν k) (hν1 k) (hτ0 k)
+  have hfacts (k : ℕ) := limit_bounds hρ hc (hp k) (hpr k) (hr0 k) (hpd k) (hν k) (hν1 k) (hτ0 k)
     (hτ k)
   have haa := tendsto_second_sub (c := fun k => (1 - (p k : ℝ) / r k) * (p k - τ k) /
-      (1 - τ k / r k)) ha0.le x (fun k i => (hx k i).1) hp hrd
+      (1 - τ k / r k)) ha0.le x (fun k i => (hx k i).1) hp hmd
     (fun k => (div_le_iff₀ (hp0 k)).2 (hdp k)) he hκpos hκ1 hB
   have haa' : Tendsto (fun k => (∑ i, (x k i / (x k i + κ k)) ^ 2) / p k -
       (1 - (1 - (p k : ℝ) / r k) * (1 - τ k / p k) / (1 - τ k / r k))) atTop (𝓝 0) := by
@@ -601,7 +602,7 @@ private lemma measurePreserving_mulVec_col {d r : ℕ} (B : Matrix (Fin d) (Fin 
 to one. -/
 private lemma exists_tendsto_measure_not_singularBounds {d r : ℕ → ℕ} {ρ c0 : ℝ} (hρ0 : 0 < ρ)
     (hρ1 : ρ < 1) (hc0 : 0 < c0) (hr : Tendsto r atTop atTop)
-    (hrd : ∀ k, (r k : ℝ) ≤ ρ * d k)
+    (hrd : ∀ᶠ k in atTop, (r k : ℝ) ≤ ρ * d k)
     (hratio : Tendsto (fun k => (r k : ℝ) / d k) atTop (𝓝 c0)) :
     ∃ c C : ℝ, 0 < c ∧ 0 ≤ C ∧ Tendsto (fun k => γ[d k, r k] {G |
       ¬ ((∀ x : Fin (r k) → ℝ, c * (x ⬝ᵥ x) ≤
@@ -610,9 +611,9 @@ private lemma exists_tendsto_measure_not_singularBounds {d r : ℕ → ℕ} {ρ 
   set n : ℕ → ℕ → ℕ := fun k j => Nat.casesOn j (r k) fun _ => d k with hn
   obtain ⟨c, hc, hlo⟩ := exists_tendsto_measure_not_forall_le_matrixProduct_mulVec n 1 hρ0 hρ1 hr
     (fun k => (1 : Matrix (Fin (r k)) (Fin (r k)) ℝ)) (fun k => by simp)
-    (.of_forall fun k j hj => by
+    (hrd.mono fun k h j hj => by
       obtain rfl : j = 0 := by omega
-      exact hrd k)
+      exact h)
   obtain ⟨C, hC, hhi⟩ := exists_tendsto_measureReal_opNorm_matrixProduct n 1 (c := fun _ => c0)
     (fun _ _ => hc0) hr fun j hj => by
       obtain rfl : j = 0 := by omega
@@ -675,16 +676,19 @@ local notation "𝐭₃[" k ", " G "]" => (Matrix.trace (𝐑[k, G] * 𝐒'[k] *
 local notation "𝐭₄[" k ", " y "]" => ((Prod.snd y ⬝ᵥ (𝐁[k, Prod.fst y] *ᵥ Prod.snd y) -
   Matrix.trace 𝐁[k, Prod.fst y]) / (d k : ℝ))
 
-set_option quotPrecheck false in
-/-- The layer divided by `√d` is bounded below by `c` and above by `C`. -/
-local notation "𝐇[" k ", " c ", " C ", " G "]" => ((∀ x : Fin (r k) → ℝ, c * (x ⬝ᵥ x) ≤
-    (((√(d k))⁻¹ • Matrix.of G) *ᵥ x) ⬝ᵥ (((√(d k))⁻¹ • Matrix.of G) *ᵥ x)) ∧
-  ‖(√(d k))⁻¹ • Matrix.of G‖ ≤ C)
+/-- The feature matrix. -/
+local notation "𝐀[" k ", " G "]" => ((√(r k))⁻¹ • (M k * Matrix.of G))
 
 set_option quotPrecheck false in
-/-- The good set: bounded layer, the four statistics within `e` and `|w|² < 2 d`. -/
-local notation "𝐅[" k ", " c ", " C ", " e "]" => {y : (Fin (d k) → Fin (r k) → ℝ) ×
-    (Fin (d k) → ℝ) | 𝐇[k, c, C, Prod.fst y] ∧ |𝐭₁[k, Prod.fst y]| < e ∧
+/-- The layers whose features have a frame of rank `min r d` with spectrum in `[a, b]`. -/
+local notation "𝐇[" k ", " a ", " b "]" => {G : Fin (d k) → Fin (r k) → ℝ |
+  ∃ (U : Matrix (Fin (d k)) (Fin (min (r k) (d k))) ℝ) (s : Fin (min (r k) (d k)) → ℝ),
+    Uᵀ * U = 1 ∧ (∀ i, s i ∈ Icc a b) ∧ 𝐀[k, G] * (𝐀[k, G])ᵀ = U * diagonal s * Uᵀ}
+
+set_option quotPrecheck false in
+/-- The good set: a layer in `H`, the four statistics within `e` and `|w|² < 2 d`. -/
+local notation "𝐅[" k ", " H ", " e "]" => {y : (Fin (d k) → Fin (r k) → ℝ) ×
+    (Fin (d k) → ℝ) | Prod.fst y ∈ H ∧ |𝐭₁[k, Prod.fst y]| < e ∧
   |𝐭₂[k, Prod.fst y]| < e ∧ |𝐭₃[k, Prod.fst y]| < e ∧ |𝐭₄[k, y]| < e ∧
   |(Prod.snd y ⬝ᵥ Prod.snd y - d k) / d k| < 1}
 
@@ -809,10 +813,10 @@ private lemma prod_measure_quad_le {k : ℕ} {s1 δ : ℝ} (hd : 0 < d k) (hM : 
 
 /-- The complement of the good set has probability at most the sum of the five failure
 probabilities. -/
-private lemma prod_measure_compl_good_le {k : ℕ} {c C s1 e : ℝ} (hd : 0 < d k)
-    (hM : ‖M k‖ ^ 2 ≤ s1) (he : 0 < e) :
-    ((γ[d k, r k]).prod (γ[d k])) (𝐅[k, c, C, e])ᶜ ≤
-      γ[d k, r k] {G | ¬ 𝐇[k, c, C, G]} + (γ[d k, r k] {G | e ≤ |𝐭₁[k, G]|} +
+private lemma prod_measure_compl_good_le {k : ℕ} {s1 e : ℝ} (hd : 0 < d k)
+    (hM : ‖M k‖ ^ 2 ≤ s1) (he : 0 < e) (H : Set (Fin (d k) → Fin (r k) → ℝ)) :
+    ((γ[d k, r k]).prod (γ[d k])) (𝐅[k, H, e])ᶜ ≤
+      γ[d k, r k] Hᶜ + (γ[d k, r k] {G | e ≤ |𝐭₁[k, G]|} +
         γ[d k, r k] {G | e ≤ |𝐭₂[k, G]|} + γ[d k, r k] {G | e ≤ |𝐭₃[k, G]|} +
           ENNReal.ofReal (2 * s1 ^ 2 / (d k * e ^ 2))) +
         ENNReal.ofReal (2 * 1 ^ 2 / (d k * 1 ^ 2)) := by
@@ -826,14 +830,14 @@ private lemma prod_measure_compl_good_le {k : ℕ} {c C s1 e : ℝ} (hd : 0 < d 
   have hsnd (A : Set (Fin (d k) → ℝ)) :
       ((γ[d k, r k]).prod (γ[d k])) (Prod.snd ⁻¹' A) = γ[d k] A := by
     rw [← Set.univ_prod, Measure.prod_prod, measure_univ, one_mul]
-  have hsub : (𝐅[k, c, C, e])ᶜ ⊆ Prod.fst ⁻¹' {G | ¬ 𝐇[k, c, C, G]} ∪
+  have hsub : (𝐅[k, H, e])ᶜ ⊆ Prod.fst ⁻¹' Hᶜ ∪
       (Prod.fst ⁻¹' {G | e ≤ |𝐭₁[k, G]|} ∪ Prod.fst ⁻¹' {G | e ≤ |𝐭₂[k, G]|} ∪
         Prod.fst ⁻¹' {G | e ≤ |𝐭₃[k, G]|} ∪ {y | e ≤ |𝐭₄[k, y]|}) ∪
       Prod.snd ⁻¹' {w | 1 ≤ |(w ⬝ᵥ w - d k) / d k|} := by
     intro y hy
     by_contra h
-    simp only [Set.mem_union, Set.mem_preimage, Set.mem_ofPred_eq, not_or, not_le,
-      not_not] at h
+    simp only [Set.mem_union, Set.mem_preimage, Set.mem_compl_iff, Set.mem_ofPred_eq, not_or,
+      not_le, not_not] at h
     exact hy ⟨h.1.1, h.1.2.1.1.1, h.1.2.1.1.2, h.1.2.1.2, h.1.2.2, h.2⟩
   refine (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add
     ((measure_union_le _ _).trans (add_le_add (hfst _).le ?_)) ((hsnd _).le.trans hw)))
@@ -851,42 +855,29 @@ local notation "𝐑∞[" k ", " σ "]" => ((p k : ℝ) * ν k / ((d k : ℝ) * 
   σ * ((𝛕[k] / (p k : ℝ)) / (1 - 𝛕[k] / (p k : ℝ)) +
     ((p k : ℝ) / r k) / (1 - (p k : ℝ) / r k)))
 
-private lemma exists_size_bounds {q β ρ ρ' : ℝ} (hp0 : ∀ k, 0 < p k)
-    (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hρ' : ρ' < 1) (hrd : ∀ k, (r k : ℝ) ≤ ρ' * d k)
+private lemma exists_size_bounds {q β : ℝ} (hp0 : ∀ k, 0 < p k) (hpr : ∀ k, p k ≤ r k)
     (hr : Tendsto r atTop atTop) (hq0 : 0 < q)
     (hq : Tendsto (fun k => (p k : ℝ) / r k) atTop (𝓝 q))
-    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) :
-    (∀ k, 0 < r k) ∧ (∀ k, r k ≤ d k) ∧ (∀ k, (p k : ℝ) / r k ≤ ρ) ∧ 0 < ρ ∧ 0 < ρ' ∧ 0 < β ∧
-      Tendsto d atTop atTop ∧ ∃ D : ℝ, 0 < D ∧ ∀ k, (d k : ℝ) ≤ D * p k := by
+    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) (hpd : ∀ k, p k ≤ d k) :
+    0 < β ∧ Tendsto p atTop atTop ∧ Tendsto d atTop atTop ∧
+      ∃ D : ℝ, 0 < D ∧ ∀ k, (d k : ℝ) ≤ D * p k := by
   have hp0' (k : ℕ) : (0 : ℝ) < p k := Nat.cast_pos.2 (hp0 k)
-  have hr0 (k : ℕ) : (0 : ℝ) < r k := by
-    refine lt_of_le_of_ne (Nat.cast_nonneg _) fun h0 => ?_
-    have := hpr k
-    rw [← h0, mul_zero] at this
-    exact absurd this (not_le.2 (hp0' k))
-  have hρ0 : 0 < ρ := pos_of_mul_pos_left ((hp0' 0).trans_le (hpr 0)) (hr0 0).le
-  have hd0 (k : ℕ) : (0 : ℝ) < d k := by
-    refine lt_of_le_of_ne (Nat.cast_nonneg _) fun h0 => ?_
-    have := hrd k
-    rw [← h0, mul_zero] at this
-    exact absurd this (not_le.2 (hr0 k))
-  have hρ'0 : 0 < ρ' := pos_of_mul_pos_left ((hr0 0).trans_le (hrd 0)) (hd0 0).le
-  have hrd' (k : ℕ) : r k ≤ d k := by
-    have h := (hrd k).trans (mul_le_of_le_one_left (hd0 k).le hρ'.le)
-    exact_mod_cast h
-  have hβ0 : 0 < β := by
-    refine one_pos.trans_le (ge_of_tendsto' hβ fun k => ?_)
-    rw [one_le_div (hr0 k)]
-    exact_mod_cast hrd' k
+  have hr0 (k : ℕ) : (0 : ℝ) < r k := Nat.cast_pos.2 ((hp0 k).trans_le (hpr k))
+  have hptop : Tendsto p atTop atTop := by
+    rw [← tendsto_natCast_atTop_iff (R := ℝ)]
+    exact (hq.pos_mul_atTop hq0 (tendsto_natCast_atTop_atTop.comp hr)).congr fun k =>
+      div_mul_cancel₀ _ (hr0 k).ne'
+  have hβq : q ≤ β := le_of_tendsto_of_tendsto' hq hβ fun k =>
+    div_le_div_of_nonneg_right (Nat.cast_le.2 (hpd k)) (hr0 k).le
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ k, (d k : ℝ) / p k ≤ D := by
     have h : Tendsto (fun k => (d k : ℝ) / p k) atTop (𝓝 (β / q)) :=
       (hβ.div hq hq0.ne').congr fun k => div_div_div_cancel_right₀ (hr0 k).ne' _ _
     obtain ⟨D, hD⟩ := h.bddAbove_range
     exact ⟨D, fun k => hD ⟨k, rfl⟩⟩
   replace hD (k : ℕ) : (d k : ℝ) ≤ D * p k := (div_le_iff₀ (hp0' k)).1 (hD k)
-  exact ⟨fun k => Nat.cast_pos.1 (hr0 k), hrd', fun k => (div_le_iff₀ (hr0 k)).2 (hpr k), hρ0,
-    hρ'0, hβ0, tendsto_atTop_mono hrd' hr, D,
-    pos_of_mul_pos_left ((hd0 0).trans_le (hD 0)) (hp0' 0).le, hD⟩
+  exact ⟨hq0.trans_le hβq, hptop, tendsto_atTop_mono hpd hptop, D,
+    pos_of_mul_pos_left ((Nat.cast_pos.2 ((hp0 0).trans_le (hpd 0))).trans_le (hD 0)) (hp0' 0).le,
+    hD⟩
 
 private lemma pos_of_covariance_bounds {n : ℕ} {B : Matrix (Fin n) (Fin n) ℝ} {s0 s1 : ℝ}
     (hn : 0 < n) (hs0 : 0 < s0) (hlo : ∀ y, s0 * (y ⬝ᵥ y) ≤ (B *ᵥ y) ⬝ᵥ (B *ᵥ y))
@@ -905,35 +896,27 @@ private lemma trace_sq_shrinkage_nonneg {k : ℕ} (hM : (M k)ᵀ = M k) (hν : 0
       (fun i => (add_pos_of_nonneg_of_pos (hS.eigenvalues_nonneg i) hν).ne') 2).symm
 
 /-- The effective penalties are bounded above and below, and `tr Q²` stays away from `p`. -/
-private lemma exists_penalty_bounds {s0 s1 ρ ρ' D : ℝ} (hM : ∀ k, (M k)ᵀ = M k) (hs0 : 0 < s0)
+private lemma exists_penalty_bounds {s0 s1 ρ D : ℝ} (hM : ∀ k, (M k)ᵀ = M k) (hs0 : 0 < s0)
     (hs1 : 0 < s1) (hlo : ∀ k y, s0 * (y ⬝ᵥ y) ≤ (M k *ᵥ y) ⬝ᵥ (M k *ᵥ y))
     (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1) (hp0 : ∀ k, 0 < p k) (hρ0 : 0 < ρ) (hρ : ρ < 1)
-    (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hρ'0 : 0 < ρ') (hρ' : ρ' < 1)
-    (hrd : ∀ k, (r k : ℝ) ≤ ρ' * d k) (hν : ∀ k, 0 < ν k) (hD0 : 0 < D)
+    (hpd : ∀ k, (p k : ℝ) ≤ ρ * d k) (hν : ∀ k, 0 < ν k) (hD0 : 0 < D)
     (hD : ∀ k, (d k : ℝ) ≤ D * p k)
     (htr : ∀ k, (M k * M k * (M k * M k + ν k • 1)⁻¹).trace = (p k : ℝ)) :
     ∃ ν0 ν1 c : ℝ, 0 < ν0 ∧ 0 < ν1 ∧ 0 < c ∧
       ∀ k, ν0 ≤ ν k ∧ ν k ≤ ν1 ∧ 𝛕[k] ≤ (1 - c) * p k := by
-  have hρ20 : 0 < ρ * ρ' := mul_pos hρ0 hρ'0
-  have hρ21 : ρ * ρ' < 1 := (mul_le_of_le_one_right hρ0.le hρ'.le).trans_lt hρ
-  have hpd (k : ℕ) : (p k : ℝ) ≤ ρ * ρ' * d k := by
-    rw [mul_assoc]
-    exact (hpr k).trans (mul_le_mul_of_nonneg_left (hrd k) hρ0.le)
-  have hbnd (k : ℕ) := bounds_of_trace_eq (hM k) hs0 (hlo k) (hhi k) (hp0 k) hρ20 (hpd k) (hν k)
+  have hbnd (k : ℕ) := bounds_of_trace_eq (hM k) hs0 (hlo k) (hhi k) (hp0 k) hρ0 (hpd k) (hν k)
     (htr k)
-  set ν0 := s0 * (1 - ρ * ρ') / (ρ * ρ') with hν0
-  have hν00 : 0 < ν0 := div_pos (mul_pos hs0 (sub_pos.2 hρ21)) hρ20
-  refine ⟨ν0, s1 * D, s1⁻¹ * 0 + ν0 / (s1 + ν0), hν00, mul_pos hs1 hD0, ?_, fun k => ?_⟩
-  · rw [mul_zero, zero_add]
-    exact div_pos hν00 (add_pos hs1 hν00)
+  set ν0 := s0 * (1 - ρ) / (ρ) with hν0
+  have hν00 : 0 < ν0 := div_pos (mul_pos hs0 (sub_pos.2 hρ)) hρ0
+  refine ⟨ν0, s1 * D, ν0 / (s1 + ν0), hν00, mul_pos hs1 hD0, ?_, fun k => ?_⟩
+  · exact div_pos hν00 (add_pos hs1 hν00)
   have hp0' : (0 : ℝ) < p k := Nat.cast_pos.2 (hp0 k)
   refine ⟨(hbnd k).1, (hbnd k).2.1.trans ?_, (hbnd k).2.2.trans
     (mul_le_mul_of_nonneg_right ?_ hp0'.le)⟩
   · rw [div_le_iff₀ hp0', mul_assoc]
     exact mul_le_mul_of_nonneg_left (hD k) hs1.le
-  have e1 : 1 - (s1⁻¹ * 0 + ν0 / (s1 + ν0)) = s1 / (s1 + ν0) := by
+  have e1 : 1 - ν0 / (s1 + ν0) = s1 / (s1 + ν0) := by
     have := (add_pos hs1 hν00).ne'
-    rw [mul_zero, zero_add]
     field_simp
     ring
   rw [e1]
@@ -949,20 +932,17 @@ private lemma norm_rescaled_le {k : ℕ} {s1 l0 : ℝ} (hM : (M k)ᵀ = M k) (hl
   rwa [← sq]
 
 /-- A vanishing tolerance for which the good set has probability close to one. -/
-private lemma exists_tolerance_good_set {s s1 β ρ' : ℝ} (hM : ∀ k, (M k)ᵀ = M k)
+private lemma exists_tolerance_good_set {s s1 β : ℝ} (hM : ∀ k, (M k)ᵀ = M k)
     (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1) (hlam : ∀ k, 0 < 𝛌[k]) (hs : ∀ k, ‖𝐌'[k] * (𝐌'[k])ᵀ‖ ≤ s)
     (hq : ∀ k, (p k : ℝ) / r k < 1) (hν : ∀ k, 0 < ν k)
     (hr0 : ∀ k, 0 < r k) (hd0 : ∀ k, 0 < d k)
     (htr : ∀ k, (M k * M k * (M k * M k + ν k • 1)⁻¹).trace = (p k : ℝ)) (hβ0 : 0 < β)
     (hr : Tendsto r atTop atTop) (hd : Tendsto d atTop atTop)
-    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) (hρ'0 : 0 < ρ') (hρ' : ρ' < 1)
-    (hrd : ∀ k, (r k : ℝ) ≤ ρ' * d k) :
-    ∃ (c C : ℝ) (e : ℕ → ℝ), 0 < c ∧ Tendsto e atTop (𝓝 0) ∧
-      Tendsto (fun k => ((γ[d k, r k]).prod (γ[d k])) (𝐅[k, c, C, e k])ᶜ) atTop (𝓝 0) := by
-  have hc0 : Tendsto (fun k => (r k : ℝ) / d k) atTop (𝓝 β⁻¹) := by
-    simpa only [inv_div] using hβ.inv₀ hβ0.ne'
-  obtain ⟨c, C, hc, _, hG⟩ := exists_tendsto_measure_not_singularBounds hρ'0 hρ'
-    (inv_pos.2 hβ0) hr hrd hc0
+    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β))
+    (H : ∀ k, Set (Fin (d k) → Fin (r k) → ℝ))
+    (hG : Tendsto (fun k => γ[d k, r k] (H k)ᶜ) atTop (𝓝 0)) :
+    ∃ e : ℕ → ℝ, Tendsto e atTop (𝓝 0) ∧
+      Tendsto (fun k => ((γ[d k, r k]).prod (γ[d k])) (𝐅[k, H k, e k])ᶜ) atTop (𝓝 0) := by
   set Fδ : ℝ → ℕ → ℝ≥0∞ := fun δ k => γ[d k, r k] {G | δ ≤ |𝐭₁[k, G]|} +
     γ[d k, r k] {G | δ ≤ |𝐭₂[k, G]|} + γ[d k, r k] {G | δ ≤ |𝐭₃[k, G]|} +
       ENNReal.ofReal (2 * s1 ^ 2 / (d k * δ ^ 2)) with hFδ
@@ -981,27 +961,29 @@ private lemma exists_tolerance_good_set {s s1 β ρ' : ℝ} (hM : ∀ k, (M k)�
     simp only [add_zero] at h
     exact h ht
   obtain ⟨e, he, heF⟩ := hcur.exists_seq_tendsto_of_curry
-  refine ⟨c, C, e, hc, he.mono_right nhdsWithin_le_nhds, ?_⟩
+  refine ⟨e, he.mono_right nhdsWithin_le_nhds, ?_⟩
   have hsum := (hG.add heF).add (hdiv (a := 2 * 1 ^ 2) one_pos)
   simp only [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
     (.of_forall fun _ => zero_le)
     ((he.eventually self_mem_nhdsWithin).mono fun k hk => ?_)
-  exact prod_measure_compl_good_le (hd0 k) (hhi k) hk
+  exact prod_measure_compl_good_le (hd0 k) (hhi k) hk (H k)
 
 /-! ### Frames, the equivalent and the transfer to the risk -/
 
-/-- A layer with bounded singular values gives a frame of the feature matrix. -/
-private lemma exists_frame_features {n m : ℕ} {B : Matrix (Fin n) (Fin n) ℝ}
+/-- A layer narrower than the input, with bounded singular values, gives a frame of the feature
+matrix. -/
+private lemma exists_frame_narrow {n m l : ℕ} (hl : l = m) {B : Matrix (Fin n) (Fin n) ℝ}
     {G : Fin n → Fin m → ℝ} {s0 s1 c C D : ℝ} (hm : 0 < m) (hmn : m ≤ n) (hD : (n : ℝ) ≤ D * m)
     (hs0 : 0 < s0) (hc : 0 < c) (hlo : ∀ y, s0 * (y ⬝ᵥ y) ≤ (B *ᵥ y) ⬝ᵥ (B *ᵥ y))
     (hhi : ‖B‖ ^ 2 ≤ s1)
     (hG : ∀ x : Fin m → ℝ, c * (x ⬝ᵥ x) ≤
       (((√n)⁻¹ • Matrix.of G) *ᵥ x) ⬝ᵥ (((√n)⁻¹ • Matrix.of G) *ᵥ x))
     (hGn : ‖(√n)⁻¹ • Matrix.of G‖ ≤ C) :
-    ∃ (U : Matrix (Fin n) (Fin m) ℝ) (s : Fin m → ℝ), Uᵀ * U = 1 ∧
+    ∃ (U : Matrix (Fin n) (Fin l) ℝ) (s : Fin l → ℝ), Uᵀ * U = 1 ∧
       (∀ i, s i ∈ Icc (s0 * c) ((√D * √s1 * C) ^ 2)) ∧
       ((√m)⁻¹ • (B * Matrix.of G)) * ((√m)⁻¹ • (B * Matrix.of G))ᵀ = U * diagonal s * Uᵀ := by
+  subst l
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (hm.trans_le hmn)
   set A := (√m)⁻¹ • (B * Matrix.of G) with hA
@@ -1039,6 +1021,106 @@ private lemma exists_frame_features {n m : ℕ} {B : Matrix (Fin n) (Fin n) ℝ}
   · simpa only [mul_one, one_pow] using hs i
   · simpa only [transpose_transpose, transpose_one, Matrix.mul_one] using hUs
 
+/-- A layer wider than the input, with bounded singular values, gives a frame of the feature
+matrix. -/
+private lemma exists_frame_wide {n m l : ℕ} (hl : l = n) {B : Matrix (Fin n) (Fin n) ℝ}
+    {G : Fin n → Fin m → ℝ} {s0 s1 c C : ℝ} (hs0 : 0 < s0) (hs1 : 0 ≤ s1)
+    (hc : 0 < c) (hlo : ∀ y, s0 * (y ⬝ᵥ y) ≤ (B *ᵥ y) ⬝ᵥ (B *ᵥ y)) (hhi : ‖B‖ ^ 2 ≤ s1)
+    (hG : ∀ x : Fin n → ℝ, c * (x ⬝ᵥ x) ≤
+      (((√m)⁻¹ • Matrix.of fun j i => G i j) *ᵥ x) ⬝ᵥ
+        (((√m)⁻¹ • Matrix.of fun j i => G i j) *ᵥ x))
+    (hGn : ‖(√m)⁻¹ • Matrix.of fun j i => G i j‖ ≤ C) :
+    ∃ (U : Matrix (Fin n) (Fin l) ℝ) (s : Fin l → ℝ), Uᵀ * U = 1 ∧
+      (∀ i, s i ∈ Icc (s0 * c) (s1 * C ^ 2)) ∧
+      ((√m)⁻¹ • (B * Matrix.of G)) * ((√m)⁻¹ • (B * Matrix.of G))ᵀ = U * diagonal s * Uᵀ := by
+  subst l
+  set H := (√m)⁻¹ • Matrix.of G with hH
+  have hHt : Hᵀ = (√m)⁻¹ • Matrix.of fun j i => G i j := rfl
+  have hBup (x : Fin n → ℝ) : (B *ᵥ x) ⬝ᵥ (B *ᵥ x) ≤ s1 * (x ⬝ᵥ x) :=
+    (B.mulVec_dotProduct_mulVec_self_le x).trans (mul_le_mul_of_nonneg_right hhi
+      (Finset.sum_nonneg fun i _ => mul_self_nonneg _))
+  have hHup (x : Fin n → ℝ) : (Hᵀ *ᵥ x) ⬝ᵥ (Hᵀ *ᵥ x) ≤ C ^ 2 * (x ⬝ᵥ x) := by
+    refine (Hᵀ.mulVec_dotProduct_mulVec_self_le x).trans (mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (norm_nonneg _) (hHt ▸ hGn) 2)
+      (Finset.sum_nonneg fun i _ => mul_self_nonneg _))
+  obtain ⟨U, s, hU, hs, hUs⟩ := exists_frame_diagonal_mul_of_le B H hc hs0 hs1 hlo hBup
+    (hHt ▸ hG) hHup
+  refine ⟨U, s, hU, hs, ?_⟩
+  rw [← Matrix.mul_smul]
+  exact hUs
+
+/-- The singular value bounds for a layer wider than the input, by transposition. -/
+private lemma exists_tendsto_measure_not_wideBounds {d r : ℕ → ℕ} {ρ c0 : ℝ} (hρ0 : 0 < ρ)
+    (hρ1 : ρ < 1) (hc0 : 0 < c0) (hd : Tendsto d atTop atTop)
+    (hdr : ∀ᶠ k in atTop, (d k : ℝ) ≤ ρ * r k)
+    (hratio : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 c0)) :
+    ∃ c C : ℝ, 0 < c ∧ 0 ≤ C ∧ Tendsto (fun k => γ[d k, r k] {G |
+      ¬ ((∀ x : Fin (d k) → ℝ, c * (x ⬝ᵥ x) ≤
+          (((√(r k))⁻¹ • Matrix.of fun j i => G i j) *ᵥ x) ⬝ᵥ
+            (((√(r k))⁻¹ • Matrix.of fun j i => G i j) *ᵥ x)) ∧
+        ‖(√(r k))⁻¹ • Matrix.of fun j i => G i j‖ ≤ C)}) atTop (𝓝 0) := by
+  obtain ⟨c, C, hc, hC, h⟩ := exists_tendsto_measure_not_singularBounds (d := r) (r := d) hρ0 hρ1
+    hc0 hd hdr hratio
+  refine ⟨c, C, hc, hC, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
+    (fun _ => zero_le) fun k => ?_⟩
+  exact measure_preimage_transpose_le (gaussianReal 0 1) {H : Fin (r k) → Fin (d k) → ℝ |
+    ¬ ((∀ x : Fin (d k) → ℝ, c * (x ⬝ᵥ x) ≤
+        (((√(r k))⁻¹ • Matrix.of H) *ᵥ x) ⬝ᵥ (((√(r k))⁻¹ • Matrix.of H) *ᵥ x)) ∧
+      ‖(√(r k))⁻¹ • Matrix.of H‖ ≤ C)}
+
+/-- The layers have a frame of rank `min r d` with probability close to one, whether the width is
+below or above the input dimension. -/
+private lemma exists_tendsto_measure_not_frame {s0 s1 q β D : ℝ} (hs0 : 0 < s0) (hs1 : 0 ≤ s1)
+    (hlo : ∀ k y, s0 * (y ⬝ᵥ y) ≤ (M k *ᵥ y) ⬝ᵥ (M k *ᵥ y))
+    (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1) (hp0 : ∀ k, 0 < p k) (hr : Tendsto r atTop atTop)
+    (hd : Tendsto d atTop atTop)
+    (hq : Tendsto (fun k => (p k : ℝ) / r k) atTop (𝓝 q)) (hβ0 : 0 < β) (hβ1 : β ≠ 1)
+    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) (hD0 : 0 < D)
+    (hD : ∀ k, (d k : ℝ) ≤ D * p k) (hpr : ∀ k, p k ≤ r k) :
+    ∃ a b qm : ℝ, 0 < a ∧
+      Tendsto (fun k => (p k : ℝ) / (min (r k) (d k) : ℕ)) atTop (𝓝 qm) ∧
+      Tendsto (fun k => γ[d k, r k] (𝐇[k, a, b])ᶜ) atTop (𝓝 0) := by
+  have hr0 (k : ℕ) : 0 < r k := (hp0 k).trans_le (hpr k)
+  have hr0' (k : ℕ) : (0 : ℝ) < r k := Nat.cast_pos.2 (hr0 k)
+  rcases lt_or_gt_of_ne hβ1 with h | h
+  · obtain ⟨ρ', hρ', h1⟩ := exists_between h
+    have hev : ∀ᶠ k in atTop, (d k : ℝ) ≤ ρ' * r k := (hβ.eventually_le_const hρ').mono
+      fun k hk => (div_le_iff₀ (hr0' k)).1 hk
+    have hmin : ∀ᶠ k in atTop, min (r k) (d k) = d k := hev.mono fun k hk => by
+      refine min_eq_right ?_
+      exact_mod_cast hk.trans (mul_le_of_le_one_left (hr0' k).le h1.le)
+    obtain ⟨c, C, hc, _, hG⟩ := exists_tendsto_measure_not_wideBounds (hβ0.trans hρ') h1 hβ0 hd
+      hev hβ
+    refine ⟨s0 * c, s1 * C ^ 2, q / β, mul_pos hs0 hc, ?_, ?_⟩
+    · refine (hq.div hβ hβ0.ne').congr' (hmin.mono fun k hk => ?_)
+      change (p k : ℝ) / r k / ((d k : ℝ) / r k) = (p k : ℝ) / (min (r k) (d k) : ℕ)
+      rw [hk, div_div_div_cancel_right₀ (hr0' k).ne']
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hG
+      (.of_forall fun _ => zero_le) (hmin.mono fun k hk => measure_mono ?_)
+    exact Set.compl_subset_comm.1 fun G hG' => exists_frame_wide (by rw [hk]) hs0 hs1 hc
+      (hlo k) (hhi k) (not_not.1 hG').1 (not_not.1 hG').2
+  · obtain ⟨ρ', h1, hρ'⟩ := exists_between (inv_lt_one_of_one_lt₀ h)
+    have hratio : Tendsto (fun k => (r k : ℝ) / d k) atTop (𝓝 β⁻¹) := by
+      simpa only [inv_div] using hβ.inv₀ hβ0.ne'
+    have hd0 : ∀ᶠ k in atTop, (0 : ℝ) < d k :=
+      (hd.eventually_gt_atTop 0).mono fun k hk => Nat.cast_pos.2 hk
+    have hev : ∀ᶠ k in atTop, (r k : ℝ) ≤ ρ' * d k :=
+      ((hratio.eventually_le_const h1).and hd0).mono fun k hk => (div_le_iff₀ hk.2).1 hk.1
+    have hmin : ∀ᶠ k in atTop, min (r k) (d k) = r k := (hev.and hd0).mono fun k hk => by
+      refine min_eq_left ?_
+      exact_mod_cast hk.1.trans (mul_le_of_le_one_left hk.2.le hρ'.le)
+    obtain ⟨c, C, hc, _, hG⟩ := exists_tendsto_measure_not_singularBounds
+      ((inv_pos.2 hβ0).trans h1) hρ' (inv_pos.2 hβ0) hr hev hratio
+    refine ⟨s0 * c, (√D * √s1 * C) ^ 2, q, mul_pos hs0 hc, ?_, ?_⟩
+    · exact hq.congr' (hmin.mono fun k hk => by simp only [hk])
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hG
+      (.of_forall fun _ => zero_le) ((hmin.and hev).mono fun k hk => measure_mono ?_)
+    have hrd : r k ≤ d k := by
+      exact_mod_cast hk.2.trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ'.le)
+    exact Set.compl_subset_comm.1 fun G hG' => exists_frame_narrow (by rw [hk.1]) (hr0 k) hrd
+      ((hD k).trans (mul_le_mul_of_nonneg_left (Nat.cast_le.2 (hpr k)) hD0.le)) hs0 hc (hlo k)
+      (hhi k) (not_not.1 hG').1 (not_not.1 hG').2
+
 /-- The rescaled covariance in terms of the feature matrix. -/
 private lemma rescaled_cov_eq {k : ℕ} (hlam : 0 < 𝛌[k]) (G : Fin (d k) → Fin (r k) → ℝ) :
     𝐊[k, G] = (𝛌[k])⁻¹ • (((√(r k))⁻¹ • (M k * Matrix.of G)) *
@@ -1073,16 +1155,19 @@ private lemma dotProduct_target_le {n : ℕ} {B : Matrix (Fin n) (Fin n) ℝ} {w
   exact h1.trans_eq (by ring)
 
 /-- Along good points the equivalent of the risk at the rescaled spectrum approaches the limit. -/
-private lemma exists_penalty_equivalent_of_good {s1 ρ c D cF CF σ0 σ1 l0 ν1 : ℝ} (σ_sq : ℝ)
+private lemma exists_penalty_equivalent_of_good {s1 ρ c D σ0 σ1 l0 ν1 : ℝ} (σ_sq : ℝ)
+    {m : ℕ → ℕ}
     (hM : ∀ k, (M k)ᵀ = M k) (hs1 : 0 ≤ s1) (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1) (hp0 : ∀ k, 0 < p k)
-    (hρ : ρ < 1) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hrd : ∀ k, r k ≤ d k) (hd0 : ∀ k, 0 < d k)
+    (hρ : ρ < 1) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hpm : ∀ k, p k ≤ m k)
+    (hmd : ∀ k, m k ≤ d k) (hd0 : ∀ k, 0 < d k)
     (hD : ∀ k, (d k : ℝ) ≤ D * p k) (hq : ∀ k, (p k : ℝ) / r k < 1) (hν : ∀ k, 0 < ν k)
     (hν1 : ∀ k, ν k ≤ ν1) (hc : 0 < c) (hτ : ∀ k, 𝛕[k] ≤ (1 - c) * p k)
     (htr : ∀ k, (M k * M k * (M k * M k + ν k • 1)⁻¹).trace = (p k : ℝ))
     (hσ0 : 0 < σ0) (hl0 : 0 < l0) (hl : ∀ k, l0 ≤ 𝛌[k]) (hl1 : ∀ k, 𝛌[k] ≤ ν1) {e : ℕ → ℝ}
     (he : Tendsto e atTop (𝓝 0)) (y : ∀ k, (Fin (d k) → Fin (r k) → ℝ) × (Fin (d k) → ℝ))
-    (hy : ∀ k, y k ∈ 𝐅[k, cF, CF, e k]) (U : ∀ k, Matrix (Fin (d k)) (Fin (r k)) ℝ)
-    (s : ∀ k, Fin (r k) → ℝ) (hU : ∀ k, (U k)ᵀ * U k = 1) (hs : ∀ k i, s k i ∈ Icc σ0 σ1)
+    {H : ∀ k, Set (Fin (d k) → Fin (r k) → ℝ)} (hy : ∀ k, y k ∈ 𝐅[k, H k, e k])
+    (U : ∀ k, Matrix (Fin (d k)) (Fin (m k)) ℝ) (s : ∀ k, Fin (m k) → ℝ)
+    (hU : ∀ k, (U k)ᵀ * U k = 1) (hs : ∀ k i, s k i ∈ Icc σ0 σ1)
     (hK : ∀ k, 𝐊[k, (y k).1] = U k * diagonal (fun i => s k i / 𝛌[k]) * (U k)ᵀ) :
     ∃ κ : ℕ → ℝ, (∀ᶠ k in atTop, 0 < κ k ∧
         ∑ i, s k i / 𝛌[k] / (s k i / 𝛌[k] + κ k) = p k) ∧
@@ -1093,7 +1178,7 @@ private lemma exists_penalty_equivalent_of_good {s1 ρ c D cF CF σ0 σ1 l0 ν1 
             (p k - ∑ i, (s k i / 𝛌[k] / (s k i / 𝛌[k] + κ k)) ^ 2)) - 𝐑∞[k, σ_sq])
         atTop (𝓝 0) := by
   have hlam (k : ℕ) : 0 < 𝛌[k] := hl0.trans_le (hl k)
-  have hx (k : ℕ) (i : Fin (r k)) : s k i / 𝛌[k] ∈ Icc (σ0 / ν1) (σ1 / l0) :=
+  have hx (k : ℕ) (i : Fin (m k)) : s k i / 𝛌[k] ∈ Icc (σ0 / ν1) (σ1 / l0) :=
     ⟨div_le_div₀ (hσ0.le.trans (hs k i).1) (hs k i).1 (hlam k) (hl1 k),
       div_le_div₀ (hσ0.le.trans ((hs k i).1.trans (hs k i).2)) (hs k i).2 hl0 (hl k)⟩
   have hν10 : 0 < ν1 := (hν 0).trans_le (hν1 0)
@@ -1105,11 +1190,12 @@ private lemma exists_penalty_equivalent_of_good {s1 ρ c D cF CF σ0 σ1 l0 ν1 
     have h := (posSemidef_rescaled (M := M) (ν := ν) (p := p) (y k).1).transpose_inv_add_smul_one
       one_pos
     rwa [one_smul] at h
-  exact tendsto_equivalent_of_statistics (d := d) (r := r) (p := p) σ_sq (a0 := σ0 / ν1)
+  exact tendsto_equivalent_of_statistics (d := d) (m := m) (r := r) (p := p) σ_sq (a0 := σ0 / ν1)
     (a1 := σ1 / l0) (h := 2 * s1) (D := D) (ν1 := ν1) (div_pos hσ0 hν10) hρ hc (ν := ν)
     (e := e) (τ := fun k => 𝛕[k]) (fun k i => s k i / 𝛌[k]) hx (fun k => 𝐊[k, (y k).1])
     (fun k => posSemidef_rescaled _) (fun k => (√(d k))⁻¹ • (M k *ᵥ (y k).2))
-    (fun k => dotProduct_target_le (hd0 k) hs1 (hhi k) (hy k).2.2.2.2.2) hp0 hpr hrd hD he hν hν1
+    (fun k => dotProduct_target_le (hd0 k) hs1 (hhi k) (hy k).2.2.2.2.2) hp0 hpr hpm hmd hD he hν
+    hν1
     (fun k => trace_sq_shrinkage_nonneg (hM k) (hν k)) hτ (fun k => (hstat k).1)
     (fun k => (hstat k).2)
     (fun k => statistics_bias_bound (hM k) (hd0 k) (hν k) (hq k) (htr k) (y k).2 (S' := 𝐒'[k])
@@ -1117,7 +1203,8 @@ private lemma exists_penalty_equivalent_of_good {s1 ρ c D cF CF σ0 σ1 l0 ν1 
 
 /-- The resolvent statistics of a matrix with a frame, read off its rescaling `K = λ⁻¹ W` at the
 rescaled ridge `κ`. -/
-private lemma lowRank_rescaled_statistics {n r : ℕ} {U A : Matrix (Fin n) (Fin r) ℝ}
+private lemma lowRank_rescaled_statistics {n r w : ℕ} {U : Matrix (Fin n) (Fin r) ℝ}
+    {A : Matrix (Fin n) (Fin w) ℝ}
     {s : Fin r → ℝ} (hU : Uᵀ * U = 1) (hs : ∀ i, 0 < s i) (hA : A * Aᵀ = U * diagonal s * Uᵀ)
     {lam κ : ℝ} (hlam : 0 < lam) {K : Matrix (Fin n) (Fin n) ℝ} (hK : K.PosSemidef)
     (hKA : K = lam⁻¹ • (A * Aᵀ)) (hκ : 0 < κ) (θ : Fin n → ℝ) :
@@ -1147,10 +1234,10 @@ private lemma lowRank_rescaled_statistics {n r : ℕ} {U A : Matrix (Fin n) (Fin
 /-- **From the rescaled equivalent to the risk**: if `M_k M_kᵀ` has a frame with spectrum in
 `[σ₀, σ₁]`, `K_k` is its multiple by `λ_k⁻¹` and the equivalent of `K_k` approaches `T_k`, then the
 risk of the features `M_k` approaches `T_k` with probability close to one. -/
-private lemma tendsto_measure_lowRankRisk_sub_of_rescaled {p n r : ℕ → ℕ} {ρ h σ0 σ1 : ℝ}
+private lemma tendsto_measure_lowRankRisk_sub_of_rescaled {p n r w : ℕ → ℕ} {ρ h σ0 σ1 : ℝ}
     (σ_sq : ℝ) (hρ1 : ρ < 1) (hp0 : ∀ k, 0 < p k) (hr : Tendsto r atTop atTop)
     (hratio : Tendsto (fun k => (p k : ℝ) / (r k : ℝ)) atTop (𝓝 ρ)) (hσ0 : 0 < σ0)
-    (A : ∀ k, Matrix (Fin (n k)) (Fin (r k)) ℝ) (U : ∀ k, Matrix (Fin (n k)) (Fin (r k)) ℝ)
+    (A : ∀ k, Matrix (Fin (n k)) (Fin (w k)) ℝ) (U : ∀ k, Matrix (Fin (n k)) (Fin (r k)) ℝ)
     (s : ∀ k, Fin (r k) → ℝ) (hU : ∀ k, (U k)ᵀ * U k = 1) (hs : ∀ k i, s k i ∈ Icc σ0 σ1)
     (hA : ∀ k, A k * (A k)ᵀ = U k * diagonal (s k) * (U k)ᵀ) (lam : ℕ → ℝ) (hlam : ∀ k, 0 < lam k)
     (K : ∀ k, Matrix (Fin (n k)) (Fin (n k)) ℝ) (hK : ∀ k, (K k).PosSemidef)
@@ -1175,7 +1262,7 @@ private lemma tendsto_measure_lowRankRisk_sub_of_rescaled {p n r : ℕ → ℕ} 
     (hKA (k + N)) (hκ' k).1 (θ (k + N))
   have hsum1 (k : ℕ) := (hres k).1.trans (hκ' k).2
   have hlow := tendsto_measure_lowRankRisk_sub_resolvent σ_sq (ρ := ρ)
-    (p := fun k => p (k + N)) (n := fun k => n (k + N)) (m := fun k => r (k + N))
+    (p := fun k => p (k + N)) (n := fun k => n (k + N)) (m := fun k => w (k + N))
     (r := fun k => r (k + N)) (s0 := σ0) (s1 := σ1) (h := h) hρ1 (fun k => hp0 _) (hr.comp hsh)
     (hratio.comp hsh) hσ0 (fun k => A (k + N))
     (fun k => ⟨U (k + N), s (k + N), hU _, hs _, hA _⟩) (fun k => θ (k + N)) (fun k => hθ _)
@@ -1199,31 +1286,68 @@ private lemma tendsto_measure_lowRankRisk_sub_of_rescaled {p n r : ℕ → ℕ} 
           (s (k + N) i / lam (k + N) + κ (k + N))) ^ 2))) _)
   linarith
 
+/-- Along points of the good sets the risk approaches its limit. -/
+private lemma tendsto_measure_risk_of_good {s1 ρ qm c D a b l0 ν1 : ℝ} (σ_sq : ℝ)
+    (hM : ∀ k, (M k)ᵀ = M k) (hs1 : 0 ≤ s1) (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1) (hp0 : ∀ k, 0 < p k)
+    (hρ : ρ < 1) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hpm : ∀ k, p k ≤ min (r k) (d k))
+    (hd0 : ∀ k, 0 < d k) (hD : ∀ k, (d k : ℝ) ≤ D * p k) (hq : ∀ k, (p k : ℝ) / r k < 1)
+    (hν : ∀ k, 0 < ν k) (hν1 : ∀ k, ν k ≤ ν1) (hc : 0 < c) (hτ : ∀ k, 𝛕[k] ≤ (1 - c) * p k)
+    (htr : ∀ k, (M k * M k * (M k * M k + ν k • 1)⁻¹).trace = (p k : ℝ)) (ha : 0 < a)
+    (hl0 : 0 < l0) (hl : ∀ k, l0 ≤ 𝛌[k]) (hl1 : ∀ k, 𝛌[k] ≤ ν1) {e : ℕ → ℝ}
+    (he : Tendsto e atTop (𝓝 0)) (hptop : Tendsto p atTop atTop)
+    (hqm : Tendsto (fun k => (p k : ℝ) / (min (r k) (d k) : ℕ)) atTop (𝓝 qm)) (hqmρ : qm ≤ ρ)
+    (y : ∀ k, (Fin (d k) → Fin (r k) → ℝ) × (Fin (d k) → ℝ))
+    (hy : ∀ k, y k ∈ 𝐅[k, 𝐇[k, a, b], e k]) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun k => γ[p k, d k] {Z | ε ≤
+      |conditionalRisk σ_sq ((√(d k))⁻¹ • (M k *ᵥ (y k).2)) (Matrix.of Z) (𝐀[k, (y k).1]) -
+        𝐑∞[k, σ_sq]|}) atTop (𝓝 0) := by
+  have hlam (k : ℕ) : 0 < 𝛌[k] := hl0.trans_le (hl k)
+  choose U s hU hs hA using fun k => (hy k).1
+  have hKA (k : ℕ) := rescaled_cov_eq (M := M) (ν := ν) (p := p) (hlam k) (y k).1
+  have hK (k : ℕ) := eq_mul_diagonal_div_mul (hKA k) (hA k)
+  obtain ⟨κ, hκ, hlim⟩ := exists_penalty_equivalent_of_good (d := d) (r := r) (p := p) (M := M)
+    (ν := ν) σ_sq (m := fun k => min (r k) (d k)) hM hs1 hhi hp0 hρ hpr hpm
+    (fun k => min_le_right _ _) hd0 hD hq hν hν1 hc hτ htr ha hl0 hl hl1 he y hy U s hU hs hK
+  exact tendsto_measure_lowRankRisk_sub_of_rescaled σ_sq (p := p) (n := d)
+    (r := fun k => min (r k) (d k)) (ρ := qm) (hqmρ.trans_lt hρ) hp0
+    (tendsto_atTop_mono hpm hptop) hqm ha (fun k => 𝐀[k, (y k).1]) U s hU hs hA (fun k => 𝛌[k])
+    hlam (fun k => 𝐊[k, (y k).1]) (fun k => posSemidef_rescaled _) hKA
+    (fun k => (√(d k))⁻¹ • (M k *ᵥ (y k).2))
+    (fun k => dotProduct_target_le (hd0 k) hs1 (hhi k) (hy k).2.2.2.2.2)
+    (fun k => 𝐑∞[k, σ_sq]) κ hκ hlim hε
+
 /-- **The minimum norm risk of one Gaussian layer on structured data** (Corollary 12.3.4 and formula
 (12.27), first case, at depth one, of Zavatone-Veth's thesis, which derives it with the replica
 method). The data covariance is `M²` with `s₀ ≤ M² ≤ s₁`, the features are `M G / √r` and the
-target is `M w / √d`. Outside a set of `(G, w)` of vanishing probability, the risk is close to
-`p ν / (d (1 - p / r)) + σ² ((1 - μ₀) / μ₀ + (p / r) / (1 - p / r))` with data probability close to
-one, uniformly. -/
-theorem exists_tendsto_measure_structuredLowRankRisk {s0 s1 q β ρ ρ' : ℝ} (σ_sq : ℝ)
+target is `M w / √d`. Both the width `r` and the input dimension `d` exceed the number `p` of
+samples, in either order, and `d / r → β ≠ 1`. Outside a set of `(G, w)` of vanishing probability,
+the risk is close to `p ν / (d (1 - p / r)) + σ² ((1 - μ₀) / μ₀ + (p / r) / (1 - p / r))` with data
+probability close to one, uniformly. -/
+theorem exists_tendsto_measure_structuredLowRankRisk {s0 s1 q β ρ : ℝ} (σ_sq : ℝ)
     (hM : ∀ k, (M k)ᵀ = M k) (hs0 : 0 < s0)
     (hlo : ∀ k y, s0 * (y ⬝ᵥ y) ≤ (M k *ᵥ y) ⬝ᵥ (M k *ᵥ y)) (hhi : ∀ k, ‖M k‖ ^ 2 ≤ s1)
-    (hp0 : ∀ k, 0 < p k) (hρ : ρ < 1) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k) (hρ' : ρ' < 1)
-    (hrd : ∀ k, (r k : ℝ) ≤ ρ' * d k) (hr : Tendsto r atTop atTop) (hq0 : 0 < q)
+    (hp0 : ∀ k, 0 < p k) (hρ : ρ < 1) (hpr : ∀ k, (p k : ℝ) ≤ ρ * r k)
+    (hpd : ∀ k, (p k : ℝ) ≤ ρ * d k) (hr : Tendsto r atTop atTop) (hq0 : 0 < q)
     (hq : Tendsto (fun k => (p k : ℝ) / r k) atTop (𝓝 q))
-    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) (hν : ∀ k, 0 < ν k)
+    (hβ : Tendsto (fun k => (d k : ℝ) / r k) atTop (𝓝 β)) (hβ1 : β ≠ 1) (hν : ∀ k, 0 < ν k)
     (htr : ∀ k, (M k * M k * (M k * M k + ν k • 1)⁻¹).trace = p k) :
     ∃ F : ∀ k, Set ((Fin (d k) → Fin (r k) → ℝ) × (Fin (d k) → ℝ)),
       Tendsto (fun k => ((γ[d k, r k]).prod (γ[d k])) (F k)ᶜ) atTop (𝓝 0) ∧
       ∀ ε > 0, Tendsto (fun k => ⨆ y ∈ F k, γ[p k, d k] {Z | ε ≤
-        |conditionalRisk σ_sq ((√(d k))⁻¹ • (M k *ᵥ y.2)) (Matrix.of Z)
-            ((√(r k))⁻¹ • (M k * Matrix.of y.1)) - 𝐑∞[k, σ_sq]|}) atTop (𝓝 0) := by
-  obtain ⟨hr0, hrd', hq1, hρ0, hρ'0, hβ0, hdtop, D, hD0, hD⟩ :=
-    exists_size_bounds hp0 hpr hρ' hrd hr hq0 hq hβ
-  have hd0 (k : ℕ) : 0 < d k := (hr0 k).trans_le (hrd' k)
+        |conditionalRisk σ_sq ((√(d k))⁻¹ • (M k *ᵥ y.2)) (Matrix.of Z) (𝐀[k, y.1]) -
+          𝐑∞[k, σ_sq]|}) atTop (𝓝 0) := by
+  have hp0' (k : ℕ) : (0 : ℝ) < p k := Nat.cast_pos.2 (hp0 k)
+  have hρ0 : 0 < ρ := pos_of_mul_pos_left ((hp0' 0).trans_le (hpr 0)) (Nat.cast_nonneg _)
+  have hle {n : ℕ → ℕ} (h : ∀ k, (p k : ℝ) ≤ ρ * n k) (k : ℕ) : p k ≤ n k := by
+    exact_mod_cast (h k).trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ.le)
+  obtain ⟨hβ0, hptop, hdtop, D, hD0, hD⟩ :=
+    exists_size_bounds hp0 (hle hpr) hr hq0 hq hβ (hle hpd)
+  have hr0 (k : ℕ) : 0 < r k := (hp0 k).trans_le (hle hpr k)
+  have hd0 (k : ℕ) : 0 < d k := (hp0 k).trans_le (hle hpd k)
   have hs1 := pos_of_covariance_bounds (hd0 0) hs0 (hlo 0) (hhi 0)
   obtain ⟨ν0, ν1, c, hν00, hν10, hc, hb⟩ := exists_penalty_bounds hM hs0 hs1 hlo hhi hp0 hρ0 hρ
-    hpr hρ'0 hρ' hrd hν hD0 hD htr
+    hpd hν hD0 hD htr
+  have hq1 (k : ℕ) : (p k : ℝ) / r k ≤ ρ := (div_le_iff₀ (Nat.cast_pos.2 (hr0 k))).2 (hpr k)
   have hq1' (k : ℕ) : (p k : ℝ) / r k < 1 := (hq1 k).trans_lt hρ
   have hlam (k : ℕ) : 0 < 𝛌[k] := mul_pos (hν k) (sub_pos.2 (hq1' k))
   have hl00 : 0 < ν0 * (1 - ρ) := mul_pos hν00 (sub_pos.2 hρ)
@@ -1231,13 +1355,20 @@ theorem exists_tendsto_measure_structuredLowRankRisk {s0 s1 q β ρ ρ' : ℝ} (
     mul_le_mul (hb k).1 (by linarith [hq1 k]) (sub_pos.2 hρ).le (hν k).le
   have hl1 (k : ℕ) : 𝛌[k] ≤ ν1 :=
     (mul_le_of_le_one_right (hν k).le (sub_le_self _ (by positivity))).trans (hb k).2.1
-  obtain ⟨cG, CG, e, hcG, he, hFc⟩ := exists_tolerance_good_set (s1 := s1) hM hhi hlam
+  obtain ⟨a, b, qm, ha, hqm, hG⟩ := exists_tendsto_measure_not_frame hs0 hs1.le hlo hhi hp0 hr
+    hdtop hq hβ0 hβ1 hβ hD0 hD (hle hpr)
+  have hpm (k : ℕ) : p k ≤ min (r k) (d k) := le_min (hle hpr k) (hle hpd k)
+  have hqmρ : qm ≤ ρ := le_of_tendsto' hqm fun k => by
+    rw [div_le_iff₀ (Nat.cast_pos.2 ((hp0 k).trans_le (hpm k))), Nat.cast_min,
+      mul_min_of_nonneg _ _ hρ0.le]
+    exact le_min (hpr k) (hpd k)
+  obtain ⟨e, he, hFc⟩ := exists_tolerance_good_set (s1 := s1) hM hhi hlam
     (fun k => norm_rescaled_le (hM k) hl00 (hl k) hs1.le (hhi k)) hq1' hν hr0 hd0 htr hβ0 hr
-    hdtop hβ hρ'0 hρ' hrd
-  refine ⟨fun k => 𝐅[k, cG, CG, e k], hFc, fun ε hε => ?_⟩
-  refine ENNReal.tendsto_biSup_of_forall_tendsto (fun k => 𝐅[k, cG, CG, e k]) _
+    hdtop hβ (fun k => 𝐇[k, a, b]) hG
+  refine ⟨fun k => 𝐅[k, 𝐇[k, a, b], e k], hFc, fun ε hε => ?_⟩
+  refine ENNReal.tendsto_biSup_of_forall_tendsto (fun k => 𝐅[k, 𝐇[k, a, b], e k]) _
     (fun _ _ => prob_le_one) fun y hy => ?_
-  have hnonempty : ∀ᶠ k in atTop, (𝐅[k, cG, CG, e k]).Nonempty := by
+  have hnonempty : ∀ᶠ k in atTop, (𝐅[k, 𝐇[k, a, b], e k]).Nonempty := by
     filter_upwards [hFc.eventually_lt_const one_pos] with k hk
     refine Set.ne_empty_iff_nonempty.1 fun h => ?_
     rw [h, Set.compl_empty, measure_univ] at hk
@@ -1245,26 +1376,14 @@ theorem exists_tendsto_measure_structuredLowRankRisk {s0 s1 q β ρ ρ' : ℝ} (
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hy.and hnonempty)
   have hsh := tendsto_add_atTop_nat N
   refine (tendsto_add_atTop_iff_nat N).1 ?_
-  have hmem (k : ℕ) : y (k + N) ∈ 𝐅[k + N, cG, CG, e (k + N)] :=
+  have hmem (k : ℕ) : y (k + N) ∈ 𝐅[k + N, 𝐇[k + N, a, b], e (k + N)] :=
     (hN _ (Nat.le_add_left N k)).1 (hN _ (Nat.le_add_left N k)).2
-  choose U s hU hs hA using fun k => exists_frame_features (hr0 (k + N)) (hrd' (k + N)) (D := D)
-    ((hD _).trans (mul_le_mul_of_nonneg_left ((hpr _).trans
-      (mul_le_of_le_one_left (Nat.cast_nonneg _) hρ.le)) hD0.le))
-    hs0 hcG (hlo (k + N)) (hhi (k + N)) (hmem k).1.1 (hmem k).1.2
-  have hKA (k : ℕ) := rescaled_cov_eq (M := M) (ν := ν) (p := p) (hlam (k + N)) (y (k + N)).1
-  have hK (k : ℕ) := eq_mul_diagonal_div_mul (hKA k) (hA k)
-  obtain ⟨κ, hκ, hlim⟩ := exists_penalty_equivalent_of_good (d := fun k => d (k + N))
-    (r := fun k => r (k + N)) (p := fun k => p (k + N)) (M := fun k => M (k + N))
-    (ν := fun k => ν (k + N)) σ_sq (fun k => hM _) hs1.le (fun k => hhi _) (fun k => hp0 _) hρ
-    (fun k => hpr _) (fun k => hrd' _) (fun k => hd0 _) (fun k => hD _) (fun k => hq1' _)
-    (fun k => hν _) (fun k => (hb _).2.1) hc (fun k => (hb _).2.2) (fun k => htr _)
-    (mul_pos hs0 hcG) hl00 (fun k => hl _) (fun k => hl1 _) (e := fun k => e (k + N))
-    (he.comp hsh) (fun k => y (k + N)) hmem U s hU hs hK
-  exact tendsto_measure_lowRankRisk_sub_of_rescaled σ_sq (p := fun k => p (k + N))
-    (n := fun k => d (k + N)) (r := fun k => r (k + N)) (ρ := q)
-    (le_of_tendsto' hq hq1 |>.trans_lt hρ) (fun k => hp0 _) (hr.comp hsh) (hq.comp hsh)
-    (mul_pos hs0 hcG) _ U s hU hs hA (fun k => 𝛌[k + N]) (fun k => hlam _)
-    (fun k => 𝐊[k + N, (y (k + N)).1]) (fun k => posSemidef_rescaled _) hKA _
-    (fun k => dotProduct_target_le (hd0 _) hs1.le (hhi _) (hmem k).2.2.2.2.2) _ κ hκ hlim hε
+  exact tendsto_measure_risk_of_good (d := fun k => d (k + N)) (r := fun k => r (k + N))
+    (p := fun k => p (k + N)) (M := fun k => M (k + N)) (ν := fun k => ν (k + N)) σ_sq
+    (fun k => hM _) hs1.le (fun k => hhi _) (fun k => hp0 _) hρ (fun k => hpr _) (fun k => hpm _)
+    (fun k => hd0 _) (fun k => hD _) (fun k => hq1' _) (fun k => hν _) (fun k => (hb _).2.1) hc
+    (fun k => (hb _).2.2) (fun k => htr _) ha hl00 (fun k => hl _) (fun k => hl1 _)
+    (e := fun k => e (k + N)) (he.comp hsh) (hptop.comp hsh) (hqm.comp hsh) hqmρ
+    (fun k => y (k + N)) hmem hε
 
 end LinearRegression.DoubleDescent

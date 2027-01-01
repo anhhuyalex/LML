@@ -2212,8 +2212,8 @@ intermediate value theorem. The second bound is termwise.
 there with the replica method.}
 Let $M\in\mathbb R^{d\times d}$ be symmetric with $M^2\ge s_0>0$ and $\|M\|^2\le s_1$, let the
 features be $F=MG/\sqrt r$ and the target $\theta=Mw/\sqrt d$, with $G\in\mathbb R^{d\times r}$ and
-$w$ standard Gaussian. Let $p\le\rho r$ and $r\le\rho'd$ with $\rho,\rho'<1$, $r\to\infty$,
-$p/r\to q>0$, $d/r\to\beta$, and let $\nu$ solve $\operatorname{tr}Q=p$ with
+$w$ standard Gaussian. Let $p\le\rho r$ and $p\le\rho d$ with $\rho<1$, $r\to\infty$,
+$p/r\to q>0$, $d/r\to\beta\ne1$ (the layer may be narrower or wider than the input), and let $\nu$ solve $\operatorname{tr}Q=p$ with
 $Q=M^2(M^2+\nu)^{-1}$. Put $\mu=1-\operatorname{tr}(Q^2)/p$. Then, outside a set of $(G,w)$ of
 vanishing probability and uniformly on it, the minimum norm risk differs in data probability by
 $o(1)$ from
@@ -2228,8 +2228,9 @@ Rescale by $\lambda=\nu(1-p/r)$, so that ridge $1$ corresponds to the penalty $1
 Theorem~\ref{thm:zv:gaussianSampleStatistics} gives the three statistics of the rescaled feature
 covariance, and Chebyshev's inequality the quadratic form in $w$.
 Lemma~\ref{lem:zv:ridgeEquationStability} locates the penalty $\kappa$ with
-$\sum_ix_i/(x_i+\kappa)=p$ near $1$. The risk of a fixed feature matrix of low rank then applies, with
-the singular values of $G$ bounded away from $0$ and $\infty$ with high probability.
+$\sum_ix_i/(x_i+\kappa)=p$ near $1$. The features have rank $\min(r,d)$, and the risk of a fixed
+feature matrix of low rank applies: the singular values of $G$, or of $G^\top$ when $d<r$, are bounded
+away from $0$ and $\infty$ with high probability.
 \end{proof}
 
 \begin{theorem}[Posterior of a Gaussian linear model]

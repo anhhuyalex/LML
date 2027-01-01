@@ -1485,6 +1485,7 @@ Generalization and duplicate to do (2027-01-01):
 - `exists_tendsto_measure_not_singularBounds` mentions no data covariance: move it to ForMathlib.
 - `tendsto_equivalent_sub` and `dotProduct_target_le` are model free: move when a second caller appears.
 - Kept: `M` symmetric and square (no loss, take `M = S^(1/2)`; a rectangular `M` has no caller yet);
-  `r ≤ ρ' d` excludes overcomplete layers, where the smallest singular value bound is used the other
-  way round.
+  `beta = d/r = 1` is excluded: the smallest singular value of a square Gaussian matrix tends to zero.
+- Correction (2027-01-01): the first version assumed `r ≤ ρ' d`, which is only part of the first case
+  of (12.27) (the thesis orders neither `d` nor `r`). The theorem now covers both orders.
 - Depth above one needs the statistics conditionally on the previous layers.
