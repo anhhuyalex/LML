@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
 
 /-!
@@ -22,6 +24,8 @@ variables `z` and `z'`. So the mean of every function of `X` and `Y` depends onl
 * `ProbabilityTheory.hasGaussianLaw_prodMk_mul_add_sqrt_mul`: the pair `(z, r z + √(1 - r²) z')`.
 * `ProbabilityTheory.HasGaussianLaw.map_prodMk_eq_of_variance_eq_one`: the law of `(X, Y)`.
 * `ProbabilityTheory.HasGaussianLaw.integral_comp_prodMk_eq`: the mean of a function of `(X, Y)`.
+* `ProbabilityTheory.map_multivariateGaussian_fin_two_eq`: the bivariate Gaussian law with any two
+  variances and any correlation.
 -/
 
 @[expose] public section
@@ -162,5 +166,29 @@ theorem HasGaussianLaw.integral_comp_prodMk_eq {E : Type*} [NormedAddCommGroup E
   rw [← integral_map (φ := fun ω => (X ω, Y ω)) h.aemeasurable hF.aestronglyMeasurable,
     h.map_prodMk_eq_of_variance_eq_one hX hY h1 h2 hr h3,
     integral_map (by fun_prop) hF.aestronglyMeasurable]
+
+/-- **The bivariate Gaussian law with the standard deviations `a`, `b` and the correlation `r`** is
+the law of `(a z, b (r z + √(1 - r²) z'))` for independent standard Gaussian variables `z` and
+`z'`. -/
+theorem map_multivariateGaussian_fin_two_eq (a b : ℝ) {r : ℝ} (hr : |r| ≤ 1) :
+    (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+        !![a ^ 2, a * b * r; a * b * r, b ^ 2]).map (fun x => (x 0, x 1)) =
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)).map
+        fun z => (a * z.1, b * (r * z.1 + √(1 - r ^ 2) * z.2)) := by
+  have h1 := Real.sq_sqrt (sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 hr))
+  set v : Fin 2 → Fin 2 → ℝ := ![![a, 0], ![b * r, b * √(1 - r ^ 2)]] with hv
+  have hS : (!![a ^ 2, a * b * r; a * b * r, b ^ 2] : Matrix (Fin 2) (Fin 2) ℝ) =
+      Matrix.of fun i j => v i ⬝ᵥ v j := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [hv, dotProduct, Fin.sum_univ_two] <;> grind
+  have hm : Measurable fun ξ : Fin 2 → ℝ => WithLp.toLp 2 fun i => v i ⬝ᵥ ξ :=
+    (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun i => by
+      simp only [dotProduct]
+      fun_prop)
+  rw [hS, ← map_toLp_dotProduct_pi_gaussianReal, Measure.map_map (by fun_prop) hm]
+  rw [← ((measurePreserving_finTwoArrow (gaussianReal 0 1)).symm _).map_eq,
+    Measure.map_map (by fun_prop) (MeasurableEquiv.measurable _)]
+  congr 1
+  ext z <;> simp [hv, dotProduct, Fin.sum_univ_two, mul_add, mul_assoc]
 
 end ProbabilityTheory

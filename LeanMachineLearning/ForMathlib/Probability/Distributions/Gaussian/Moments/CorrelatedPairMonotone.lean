@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 
 /-!
 # The mean of a product of two functions of correlated Gaussian variables
@@ -91,33 +91,6 @@ theorem strictMonoOn_integral_mul_correlated {f : ℝ → ℝ} (hf : MemLp f 2 (
   · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hr.1 hrs.le m) (by positivity)
   · exact mul_lt_mul_of_pos_right (pow_lt_pow_left₀ hrs hr.1 hn0) (by positivity)
 
-/-- Two centred Gaussian variables with the same variance `ρ` in terms of two independent standard
-Gaussian variables. -/
-theorem integral_mul_multivariateGaussian_eq_correlated {k : ℝ → ℝ} (hk : Measurable k) {ρ r : ℝ}
-    (hρ : 0 ≤ ρ) (hr : |r| ≤ 1) :
-    ∫ x, k (x 0) * k (x 1) ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
-        !![ρ, ρ * r; ρ * r, ρ] =
-      ∫ p, k (√ρ * p.1) * k (√ρ * (r * p.1 + √(1 - r ^ 2) * p.2))
-        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
-  have h1 := sq_sqrt (sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 hr))
-  have h2 := sq_sqrt hρ
-  set a : Fin 2 → Fin 2 → ℝ := ![![√ρ, 0], ![√ρ * r, √ρ * √(1 - r ^ 2)]] with ha
-  have hS : (!![ρ, ρ * r; ρ * r, ρ] : Matrix (Fin 2) (Fin 2) ℝ) =
-      Matrix.of fun i j => a i ⬝ᵥ a j := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [ha, dotProduct, Fin.sum_univ_two] <;> grind
-  have hm : Measurable fun ξ : Fin 2 → ℝ => WithLp.toLp 2 fun i => a i ⬝ᵥ ξ :=
-    (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun i => by
-      simp only [dotProduct]
-      fun_prop)
-  have hF : Measurable fun x : EuclideanSpace ℝ (Fin 2) => k (x 0) * k (x 1) :=
-    (hk.comp (PiLp.continuous_apply 2 _ 0).measurable).mul
-      (hk.comp (PiLp.continuous_apply 2 _ 1).measurable)
-  rw [hS, ← map_toLp_dotProduct_pi_gaussianReal,
-    integral_map hm.aemeasurable hF.aestronglyMeasurable,
-    ← ((measurePreserving_finTwoArrow (gaussianReal 0 1)).symm _).integral_comp'
-      (g := fun ξ : Fin 2 → ℝ => k (a 0 ⬝ᵥ ξ) * k (a 1 ⬝ᵥ ξ))]
-  simp [ha, dotProduct, Fin.sum_univ_two, mul_add, mul_assoc]
 /-- The map `z ↦ √ρ * z` takes the standard Gaussian law to the centred one of variance `ρ`. -/
 private theorem measurePreserving_sqrt_mul {ρ : ℝ} :
     MeasurePreserving (fun z : ℝ => √ρ * z) (gaussianReal 0 1) (gaussianReal 0 ρ.toNNReal) :=
@@ -130,8 +103,13 @@ private theorem integral_mul_multivariateGaussian_eq_div {k : ℝ → ℝ} (hk :
     ∫ x, k (x 0) * k (x 1) ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![ρ, c; c, ρ] =
       ∫ p, k (√ρ * p.1) * k (√ρ * (c / ρ * p.1 + √(1 - (c / ρ) ^ 2) * p.2))
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
-  rw [← integral_mul_multivariateGaussian_eq_correlated hk hρ.le
-    (by rwa [abs_div, abs_of_pos hρ, div_le_one hρ]), mul_div_cancel₀ _ hρ.ne']
+  have hF : Measurable fun y : ℝ × ℝ => k y.1 * k y.2 := by fun_prop
+  have h := map_multivariateGaussian_fin_two_eq √ρ √ρ (r := c / ρ)
+    (by rwa [abs_div, abs_of_pos hρ, div_le_one hρ])
+  rw [sq_sqrt hρ.le, mul_self_sqrt hρ.le, mul_div_cancel₀ _ hρ.ne'] at h
+  have hm : Measurable fun x : EuclideanSpace ℝ (Fin 2) => (x 0, x 1) := by fun_prop
+  refine (integral_map hm.aemeasurable hF.aestronglyMeasurable).symm.trans ?_
+  rw [h, integral_map (by fun_prop) hF.aestronglyMeasurable]
 
 /-- **A negative covariance gives a smaller value.** Here both variables have the variance `ρ`. -/
 theorem integral_mul_multivariateGaussian_le_abs {k : ℝ → ℝ} (hk : Measurable k) {ρ : ℝ}

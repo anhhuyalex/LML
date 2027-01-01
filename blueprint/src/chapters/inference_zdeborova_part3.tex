@@ -3028,7 +3028,7 @@ Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X
 \begin{lemma}[Products of functions of correlated Gaussian variables]\label{lem:inference-zk:correlated-pair-monotone}
   \lean{ProbabilityTheory.integral_mul_correlated_le_abs,
         ProbabilityTheory.strictMonoOn_integral_mul_correlated,
-        ProbabilityTheory.integral_mul_multivariateGaussian_eq_correlated,
+        ProbabilityTheory.map_multivariateGaussian_fin_two_eq,
         ProbabilityTheory.integral_mul_multivariateGaussian_le_abs,
         ProbabilityTheory.strictMonoOn_integral_mul_multivariateGaussian}
   \leanok
@@ -3042,6 +3042,7 @@ By scaling, let $\rho=1$. Then $M(c)=\sum_n c^n a_n^2/n!$, where $a_n=\mathbb E[
 
 \begin{theorem}[The overlap converges]\label{thm:inference-zk:glm-overlap-convergence}
   \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw,
+        MeasureTheory.exists_integral_mul_ne_of_not_ae_eq,
         MeasureTheory.tendsto_measureReal_abs_le_of_forall_eventually_lt_integral,
         MeasureTheory.tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral}
   \leanok

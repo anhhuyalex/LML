@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOptimalOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPredictionLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPredictionOverlap
@@ -52,35 +53,6 @@ namespace ProbabilityTheory
 namespace IsRegularOutputChannel
 
 variable {Y : Type*} [MeasurableSpace Y] {ν : Measure Y} {f : Y → ℝ → ℝ} {C m M : Y → ℝ}
-
-/-- If the laws of the observation for two inputs are different, then a bounded function of the
-observation has different means. -/
-private theorem exists_integral_mul_density_ne (hf : IsRegularOutputChannel ν f C m M) {s t : ℝ}
-    (hst : ¬ (fun y => f y s) =ᵐ[ν] fun y => f y t) :
-    ∃ h : Y → ℝ, Measurable h ∧ (∀ y, |h y| ≤ 1) ∧
-      ∫ y, h y * f y s ∂ν ≠ ∫ y, h y * f y t ∂ν := by
-  have hm (u : ℝ) : Measurable fun y => f y u := hf.measurable_density.comp
-    (f := fun y => (y, u)) (by fun_prop)
-  have hA : MeasurableSet {y | f y t ≤ f y s} := measurableSet_le (hm t) (hm s)
-  set h : Y → ℝ := fun y => if f y t ≤ f y s then 1 else -1 with hh
-  have hhm : Measurable h := .ite hA measurable_const measurable_const
-  have hh1 (y : Y) : |h y| ≤ 1 := by
-    by_cases hy : f y t ≤ f y s <;> simp [hh, hy]
-  have hi (u : ℝ) : Integrable (fun y => h y * f y u) ν :=
-    (hf.integrable_density u).bdd_mul (c := 1) hhm.aestronglyMeasurable (.of_forall hh1)
-  refine ⟨h, hhm, hh1, fun he => hst ?_⟩
-  have h1 : ∫ y, |f y s - f y t| ∂ν = 0 := by
-    rw [← sub_eq_zero.2 he, ← integral_sub (hi s) (hi t)]
-    refine integral_congr_ae (.of_forall fun y => ?_)
-    by_cases hy : f y t ≤ f y s
-    · simp [hh, hy, abs_of_nonneg (sub_nonneg.2 hy)]
-    · beta_reduce
-      rw [abs_of_neg (sub_neg.2 (not_le.1 hy))]
-      simp only [hh, hy, ite_false]
-      ring
-  have h2 := (integral_eq_zero_iff_of_nonneg (fun _ => abs_nonneg _)
-    ((hf.integrable_density s).sub (hf.integrable_density t)).abs).1 h1
-  exact h2.mono fun y hy => sub_eq_zero.1 (abs_eq_zero.1 hy)
 
 /-- A continuous function that is not constant has a positive variance under a Gaussian law. -/
 private theorem variance_gaussianReal_ne_zero {k : ℝ → ℝ} (hk : Continuous k) {v : NNReal}
@@ -151,7 +123,8 @@ theorem tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw [SigmaFinite ν]
   have h2 : Integrable (fun x => x ^ 2) μ := TauCeti.integrable_pow_of_ae_abs_le hB 2
   obtain ⟨p, hp⟩ := hf.exists_isOptimalGLMOverlap h2 hα.le le_rfl
   have hq01 : q ∈ Icc 0 (∫ x, x ^ 2 ∂μ) := hq p hp ▸ hp.mem_Icc h2 le_rfl
-  obtain ⟨h, hh, hh1, hne⟩ := hf.exists_integral_mul_density_ne hs
+  obtain ⟨h, hh, hh1, hne⟩ := exists_integral_mul_ne_of_not_ae_eq (hf.integrable_density s₁)
+    (hf.integrable_density s₂) hs
   have hkc := hf.continuous_integral_mul_density hh hh1
   have hk1 := hf.abs_integral_mul_density_le hh1
   have hlow (b : ℝ) := hf.eventually_lt_glmPredictionSecondMoment (b := b) hB hh hh1 hα hlim hcard

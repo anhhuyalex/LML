@@ -80,6 +80,33 @@ theorem eq_of_withDensity_ofReal_eq {X Y : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (h
   Lp.ext ((L1.integrable_coeFn X).ae_eq_of_withDensity_ofReal_eq
     (Lp.aestronglyMeasurable Y).aemeasurable hX hY h)
 
+/-- **Bounded measurable functions separate the integrable functions.** If two integrable functions
+are not almost everywhere equal, then some measurable function with values in `[-1, 1]` has
+different integrals against them: the sign of their difference. -/
+theorem exists_integral_mul_ne_of_not_ae_eq {g₁ g₂ : α → ℝ} (h₁ : Integrable g₁ η)
+    (h₂ : Integrable g₂ η) (hne : ¬ g₁ =ᵐ[η] g₂) :
+    ∃ h : α → ℝ, Measurable h ∧ (∀ x, |h x| ≤ 1) ∧ ∫ x, h x * g₁ x ∂η ≠ ∫ x, h x * g₂ x ∂η := by
+  have hd := h₁.sub h₂
+  obtain ⟨d, hdm, hde⟩ := hd.aestronglyMeasurable
+  set h : α → ℝ := {x | 0 ≤ d x}.indicator (fun _ => 1) - {x | d x < 0}.indicator fun _ => 1 with hh
+  have hhm : Measurable h :=
+    (measurable_const.indicator (measurableSet_le measurable_const hdm.measurable)).sub
+      (measurable_const.indicator (measurableSet_lt hdm.measurable measurable_const))
+  have hhd (x : α) : h x * d x = |d x| ∧ |h x| ≤ 1 := by
+    rcases le_or_gt 0 (d x) with hx | hx
+    · simp [hh, hx, not_lt.2 hx, abs_of_nonneg hx]
+    · simp [hh, hx, not_le.2 hx, abs_of_neg hx]
+  have hi {g : α → ℝ} (hg : Integrable g η) : Integrable (fun x => h x * g x) η :=
+    hg.bdd_mul (c := 1) hhm.aestronglyMeasurable (.of_forall fun x => (hhd x).2)
+  refine ⟨h, hhm, fun x => (hhd x).2, fun he => hne ?_⟩
+  have h1 : ∫ x, |(g₁ - g₂) x| ∂η = 0 := by
+    rw [← sub_eq_zero.2 he, ← integral_sub (hi h₁) (hi h₂)]
+    refine integral_congr_ae (hde.mono fun x hx => ?_)
+    beta_reduce
+    rw [← mul_sub, ← Pi.sub_apply, hx, (hhd x).1]
+  have h2 := (integral_eq_zero_iff_of_nonneg (fun _ => abs_nonneg _) hd.abs).1 h1
+  exact h2.mono fun x hx => sub_eq_zero.1 (abs_eq_zero.1 hx)
+
 /-- **The test functionals separate the probability densities.** Two probability densities with
 the same integral against every continuous function bounded by `1` are equal. -/
 theorem exists_integral_mul_ne_of_ne [TopologicalSpace α] [BorelSpace α] [HasOuterApproxClosed α]
