@@ -124,6 +124,24 @@ noncomputable def gdIterate (f : E → ℝ) (η : ℕ → ℝ) (w₀ : E) : ℕ 
   | 0     => w₀
   | i + 1 => gdIterate f η w₀ i - η i • gradient f (gdIterate f η w₀ i)
 
+omit [CompleteSpace E] in
+/-- **The squared distance to a point `z` along the steps `w (i + 1) = w i - η i • g i`**, for any
+vectors `g i` and any step sizes `η i`. -/
+theorem norm_sub_sq_eq_add_sum_of_step {w g : ℕ → E} {η : ℕ → ℝ} {t : ℕ}
+    (hstep : ∀ i < t, w (i + 1) = w i - η i • g i) (z : E) :
+    ‖w t - z‖ ^ 2 = ‖w 0 - z‖ ^ 2 +
+      ∑ i ∈ Finset.range t, (2 * η i * inner ℝ (g i) (z - w i) + η i ^ 2 * ‖g i‖ ^ 2) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have h : w (t + 1) - z = (w t - z) - η t • g t := by
+      rw [hstep t t.lt_succ_self, sub_right_comm]
+    rw [Finset.sum_range_succ, ← add_assoc, ← ih fun i hi ↦ hstep i (hi.trans t.lt_succ_self), h,
+      norm_sub_sq_real, ← neg_sub (w t) z]
+    rw [real_inner_smul_right, real_inner_comm, inner_neg_right, norm_smul, mul_pow,
+      Real.norm_eq_abs, sq_abs]
+    ring
+
 /-! ### Gradient flow (Definition 6.2) -/
 
 /-- **Definition 6.2** (Telgarsky 2021, §7.1.1), two-sided form.

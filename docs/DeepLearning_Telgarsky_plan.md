@@ -14,9 +14,9 @@ the blueprint gets a short description with the equation of the source and a lin
 | 5 | Theorems 5.1–5.4, Lemmas 5.1–5.5 | done | `depth.tex` |
 | 7 | Theorems 7.1–7.8, Lemmas 7.2, 7.3 | done | `optimization.tex`; Lemma 7.1 (l. 2025) to be checked |
 | 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | open | for a model `f : E → F` between Hilbert spaces |
-| 9 | Lemma 9.2 (l. 2774) | open | any normed space and real degree, with Tau Ceti's Clarke differential |
-| 9 | Lemma 9.3 (l. 2803) | open | flows on a product; homogeneity in each of two layers |
-| 9 | Lemma 9.4 (l. 2864) | open | convex loss with `(ℓ')² ≤ ℓ`-type bound, any Hilbert space |
+| 9 | Lemma 9.2 (l. 2774) | done | `Clarke/EulerIdentity.lean`; any normed space, any real degree, no Rademacher theorem. Lemma 9.1 is Jensen's inequality, Mathlib `ConvexOn.map_integral_le` |
+| 9 | Lemma 9.3 (l. 2803) | done | `Clarke/FlowConservation.lean`; only invariance under opposite scaling of two layers, no chain rule |
+| 9 | Lemma 9.4 (l. 2864) | done | `ConvexOpt/HomogeneousModel.lean`; convex loss with `(ℓ')² ≤ ℓ`, any generalized gradients and step sizes |
 | 10 | Propositions 10.1, 10.2, Lemma 10.1, Theorem 10.1, 10.2, Lemma 10.2, Theorem 10.3 | open | misprints, see below |
 | 12 | Theorems 12.1–12.3, Corollary 12.1 | link | Mathlib, `concentration.tex`, `probability_boucheron.tex` |
 | 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | link | Tau Ceti `Statistics/Learning/Rademacher`, `Risk`; LML `RademacherGeneralization.lean` |
@@ -54,3 +54,12 @@ product space of features and every index type of powers; the domination lemma h
 Kept: the function `1` must come from a bias vector; without it, infinitely many even and infinitely many
 odd powers are needed on a sphere, which no result here uses. Q3: general parts are in `ForMathlib`.
 Q4: each proof is at most 45 lines. Q5: `NTK.isUniversal` uses all of them.
+
+**Section 9 (Lemmas 9.2–9.4).** Q1: Mathlib has Euler's identity only for differentiable functions; Tau Ceti
+and LML have no version for Clarke's differential and no conserved quantity for nonsmooth flows. The tangent
+line of the logistic loss comes from Tau Ceti's `ConvexOn.inner_gradient_sub_le`. Q2: the identity holds for
+every family of maps with a velocity, and Lemma 9.3 is the case of two projections in
+`norm_sq_sub_norm_sq_eq_of_clarke_flow`. Kept: models of degree one in Lemma 9.4, because for degree `L ≠ 1`
+the linear model at `w i` does not have the value `m k (w i)`. Q3: `ForMathlib` for the general parts. Q4: the
+squared-distance identity `norm_sub_sq_eq_add_sum_of_step` is shared with `sum_sub_le_of_approxGD`, whose
+induction was removed. Q5: Euler's identity is used in Lemma 9.3, Lemma 9.4 and is needed again in Section 10.

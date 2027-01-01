@@ -70,21 +70,12 @@ theorem sum_sub_le_of_approxGD {f : E → ℝ} (hcvx : IsConvex f) {η : ℝ} (h
     {w g : ℕ → E} {t : ℕ} (hstep : ∀ i < t, w (i + 1) = w i - η • g i) (z : E) :
     2 * η * ∑ i ∈ range t, (f (w i) - f z) + ‖w t - z‖ ^ 2 ≤
       ‖w 0 - z‖ ^ 2 + ∑ i ∈ range t, (2 * η * approxNoiseTerm f g w z i + η ^ 2 * ‖g i‖ ^ 2) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    have h := ih fun i hi => hstep i (hi.trans t.lt_succ_self)
-    have hc := mul_le_mul_of_nonneg_left (hcvx (w t) z) (mul_nonneg zero_le_two hη)
-    have hexp : ‖w (t + 1) - z‖ ^ 2 =
-        ‖w t - z‖ ^ 2 + 2 * η * inner ℝ (g t) (z - w t) + η ^ 2 * ‖g t‖ ^ 2 := by
-      rw [hstep t t.lt_succ_self, show w t - η • g t - z = -((z - w t) + η • g t) by abel, norm_neg]
-      rw [norm_add_sq_real, real_inner_smul_right, real_inner_comm]
-      rw [norm_sub_rev, norm_smul, mul_pow]
-      rw [Real.norm_eq_abs, sq_abs]
-      ring
-    rw [sum_range_succ, sum_range_succ, hexp]
-    rw [approxNoiseTerm, inner_sub_left]
-    linarith
+  rw [norm_sub_sq_eq_add_sum_of_step hstep z, mul_sum, ← add_assoc, add_comm _ (‖w 0 - z‖ ^ 2),
+    add_assoc, ← sum_add_distrib]
+  refine add_le_add_right (sum_le_sum fun i _ ↦ ?_) _
+  have h := mul_le_mul_of_nonneg_left (hcvx (w i) z) (mul_nonneg zero_le_two hη)
+  rw [approxNoiseTerm, inner_sub_left]
+  linarith
 
 /-- Lemma 7.2 for any iterates with `w_{i+1} = wᵢ - (c/√t) gᵢ` and `‖gᵢ‖ ≤ G`, `i < t`. -/
 theorem average_le_of_approxGD {f : E → ℝ} (hcvx : IsConvex f) {G c : ℝ} (hc : 0 < c)

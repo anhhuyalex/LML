@@ -89,6 +89,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Barbalat
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.EulerIdentity
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.FlowConservation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ConstantOnHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
@@ -418,6 +420,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosCha
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Softplus
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLipschitz
@@ -2809,6 +2812,7 @@ public import LeanMachineLearning.Optimization.ConvexOpt
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 public import LeanMachineLearning.Optimization.ConvexOpt.GradientFlowExistence
+public import LeanMachineLearning.Optimization.ConvexOpt.HomogeneousModel
 public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
 public import LeanMachineLearning.Optimization.ConvexOpt.StochasticGradient
 public import LeanMachineLearning.Optimization.ConvexOpt.StrongConvexity
