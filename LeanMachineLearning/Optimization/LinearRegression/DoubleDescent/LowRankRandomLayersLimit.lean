@@ -83,7 +83,7 @@ theorem exists_ridgeParameter_layers {n : ℕ → ℕ → ℕ} {p : ℕ → ℕ}
   have hα0 (j : ℕ) (hj : j ≤ l + u) : 0 < α j := one_pos.trans (hα j hj)
   obtain ⟨s0, s1, hs0, hframe⟩ := exists_tendsto_measure_not_frame_layers (l := l) (u := u) hp hα0
     hmin hratio
-  choose g hg hprod using fun k => exists_measurePreserving_join_matrixProduct (n k) l u
+  choose g hg hprod _ using fun k => exists_measurePreserving_join_matrixProduct (n k) l u
   have hfar := tendsto_measureReal_ridgeParameter_gaussianProduct (L := l + u) hp hα hratio hη
   set T := α 0 * ∏ j ∈ Finset.range (l + u + 1), (1 - (α j)⁻¹)
   set B : ∀ k, Set (∀ ℓ : Fin (l + u), Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) := fun k =>
@@ -209,7 +209,7 @@ private lemma exists_ridgeLimits_layers {n : ℕ → ℕ → ℕ} {p : ℕ → �
               (t • ((𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ + t • 1)⁻¹ *ᵥ θ k)) -
             θ k ⬝ᵥ θ k * a| < η := by
   obtain ⟨F, hF, hFκ⟩ := exists_ridgeParameter_layers (l := l) (u := u) hp hα hmin hratio one_pos
-  choose g hg hprod using fun k => exists_measurePreserving_join_matrixProduct (n k) l u
+  choose g hg hprod _ using fun k => exists_measurePreserving_join_matrixProduct (n k) l u
   have hM (k y) : 𝐌[n k, l, u, y] * (𝐌[n k, l, u, y])ᵀ =
       (matrixProduct (n k) (l + u) (g k y))ᵀ * matrixProduct (n k) (l + u) (g k y) := by
     rw [hprod, ← transpose_mul, transpose_transpose]

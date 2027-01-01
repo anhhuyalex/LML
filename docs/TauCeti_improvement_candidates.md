@@ -213,6 +213,8 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure` | `ForMathlib/RingTheory/PowerSeries/ConstantExtension.lean` | Descent of a polynomial relation from the compositum with a field of constants. Companion of `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom` (`RingTheory/HahnSeries/Map`), which descends relations with constant coefficients; belongs next to it. |
 | `Algebra.trdeg_adjoin_insert` | `ForMathlib/RingTheory/PowerSeries/AdjoinTranscendental.lean` | Adjoining a transcendental element raises the transcendence degree by one. A Mathlib statement; not found there. |
 | `TauCeti.isingCriticalBeta_le_lintegral`, `TauCeti.inv_two_mul_le_isingCriticalBeta` | `ForMathlib/Probability/LatticeFieldTheory/IsingCriticalBounds.lean` | Explicit bounds for `TauCeti.isingCriticalBeta`: the infrared upper bound and `1/(2d)` from below. |
+| `StrictMonoOn.exists_continuous_rightInverse_Icc` | `ForMathlib/Topology/StrictMonoInverse.lean` | A continuous strictly increasing function on a segment has a globally continuous right inverse; order topology only. |
+| `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef` | `ForMathlib/LinearAlgebra/Matrix/PosSemidef.lean` | `Gᵢᵢ G - gᵢ gᵢᴴ ≥ 0` over `RCLike`, the matrix form of Cauchy–Schwarz for a column. |
 
 ## Analytic tools behind the arithmetic algebraization criterion (2027-01-01)
 
@@ -226,4 +228,3 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
   (`MeromorphicRelation`): joint evaluation of finitely many meromorphic functions off their poles, and `CharZero`.
 - `Complex.natCast_le_analyticOrderAt_of_norm_le_pow` (`RootBranches`): a converse to Tau Ceti's Schwarz lemma at
   higher order.
-

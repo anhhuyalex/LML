@@ -278,8 +278,13 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 
 * Done: pathwise existence, uniqueness, stability and measurability for any Lipschitz drift with a
   continuous forcing in a Banach space (`Analysis/ODE/AdditiveForcing.lean`): (14.11), and (14.12)
-  with constant matrices, when `grad U` is Lipschitz. Still open: drifts that are not globally
-  Lipschitz (Poisson likelihood with a Gamma prior, spike and slab) and state dependent noise; the
+  with constant matrices, when `grad U` is Lipschitz.
+* Done: forward existence, uniqueness and measurability for a locally Lipschitz, one-sided Lipschitz
+  drift on a finite dimensional inner product space (semiconvex `U`), via the time-dependent form
+  of `exists_forall_nonneg_hasDerivAt_of_isCompact`. Kept: finite dimension (compactness of balls;
+  a Hilbert space with `b` Lipschitz on balls would need a truncation argument, no caller), and a
+  one-sided bound on all of `E`. Still open: drifts on an open domain (Poisson likelihood with a
+  Gamma prior), state dependent noise; the
   law of the solution (invariance under the semigroup, needs the Fokker-Planck equation).
   To do: derive the existence part of the linear sampler from it where that shortens `LinearLangevin`.
 
@@ -962,7 +967,19 @@ are statements on random matrices and could move to `ForMathlib` together with t
 lemmas they use (which still live under `LinearRegression`); `mulVec_eq_of_isMinOn_leastSquaresLoss_mul`
 could be stated for any loss depending on the parameter through `B β`. The narrowest-layer split is stated
 with two independent chains of layers, which is the law of one network but not proved as a single product
-measure.
+measure. (Done, 2027-01-01: `exists_measurePreserving_join_matrixProduct` is now one measurable
+equivalence, with the deterministic identity `matrixProduct_add`, and
+`ae_mulVec_eq_of_isMinOn_network` states the predictor for one network. `measurePreserving_pi_sum_split`
+was generalized to coordinates with different spaces and laws.)
+
+To do from that pass:
+* The entry law in the join is Gaussian only because `Γ[n, L]` is; the split holds for any σ-finite
+  laws per layer. Kept: every caller is Gaussian.
+* `measurePreserving_split_last` and `measurePreserving_snoc_layer` are two directions of one
+  equivalence and could be derived from `measurePreserving_pi_sum_split` with `finSumFinEquiv`.
+* `measurePreserving_finSuccProd` (`PiSnoc.lean`) is another special case of the same split.
+* `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` are still for one repeated
+  law; generalize them when a caller needs it.
 
 ## Generalisation pass for structured layers (done)
 
@@ -1246,8 +1263,12 @@ Done in `RidgeSelfConsistentExpansion.lean` for bounded spectra, roots of either
 `Asymptotics.isBigO_finset_prod_sub_one_add` was generalized from `a i * u` to any `h i = O(b)`
 and its two callers updated. Kept: bounded spectra (needed for negative roots; for positive roots
 a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsistent`, not done);
-`c < P` with unbounded spectra. The existence of the roots at large width for bounded spectra and
-`c > P` is not proved (hypothesis of the theorem).
+`c < P` with unbounded spectra. (Done, 2027-01-01: existence of `q` and the roots at large width for
+bounded spectra and every `c ≠ P`, `eventually_exists_selfConsistentVariance_of_bounded`. At `c = P`
+the roots are infinite, so that case is excluded. It uses
+`StrictMonoOn.exists_continuous_rightInverse_Icc` (`ForMathlib/Topology/StrictMonoInverse.lean`), a
+candidate for Tau Ceti. To do: `continuousOn_of_integral_div_add_eq` treats the positive roots
+separately and could be derived from the inverse in `s = 1/ν`.)
 
 ## Section 13.2.2, small prior scale
 
@@ -1341,10 +1362,18 @@ To do:
 To do:
 - Converging parameters with `b = 0` or `C = 0` (no caller; the trace bound needs another argument).
 - (Done: observables of linear growth in `tr L + tr L^{-1}` at finite width, through
-  `integrable_exp_neg_trace_sub_log_det_smul`.) Still open: the average of (10.39) itself.
+  `integrable_exp_neg_trace_sub_log_det_smul`.) (Done: the average of (10.39) itself, see below.)
 
 
-## Chapter 10: averaging (10.39) over the posterior (idea, not formalized)
+## Chapter 10: averaging (10.39) over the posterior (done, 2027-01-01)
+
+`tendsto_posteriorKernelCorrection_kronecker` (`DesignMixtureKernelCorrection.lean`, split from
+`DesignMixtureZeroTemperature.lean`). No new dominated convergence theorem was needed:
+`tendsto_integral_tilted_of_dominated` already takes a majorant of weight times observable. The
+trace bound `Matrix.PosDef.two_mul_abs_trace_mul_single_kronecker_le` is real and asks `G` positive
+definite (Mathlib's Cauchy-Schwarz `star_dotProduct_mulVec_mul_le` does); the only caller is real.
+The column lemma `diag_smul_sub_vecMulVec_posSemidef` is over `RCLike`. To do: drop definiteness of
+`G` by a limit, if a caller appears. Original idea:
 
 With `S = β⁻¹ + G ⊗ L`, the quadratic term of the correction is at most `(G_μμ + G_νν)/2 · yᵀS⁻¹y`
 (since `G χ G` has rank one; Mathlib's `star_dotProduct_mulVec_mul_le` gives the Cauchy-Schwarz
@@ -1365,3 +1394,9 @@ generalizes `tendsto_integral_tilted_evidence` to domination of weight times obs
   `A = a • 1` of Tau Ceti's `Matrix.inv_add_vecMulVec` (over a commutative ring, `IsUnit` hypotheses).
   Derive it, or restate its two callers (`EquicorrelationLimit`, `RadialHessianCurvature`) with
   Tau Ceti's lemma.
+
+**Done (2027-01-01):** `Matrix.smul_one_add_vecMulVec_mul_eq_one` is now over a commutative ring and
+is the rank one case of `smul_one_add_mul_smul_one_sub_smul_eq_one`
+(`ForMathlib/Algebra/MulSelfEqSmul.lean`), which needs only `x * x = t • x` in an algebra. Tau Ceti's
+`Matrix.inv_add_vecMulVec` was not used: at each caller `(a • 1)⁻¹` would have to be computed first.
+Searched Octo and grepped Mathlib and Tau Ceti; LeanExplore was unreachable.

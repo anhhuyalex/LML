@@ -12,6 +12,7 @@ import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMat
 import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
 import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DoubleDescentLimits
 
 /-!
@@ -37,6 +38,8 @@ thesis (Harvard, 2024), (12.25), at every depth; the thesis derives it with the 
   whose first width is the narrowest has full column rank.
 * `LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep`: the least squares predictor of the
   deep network is that of the features `X A`.
+* `LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_network`: the same for the layers of
+  one network.
 * `LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation`: the risk limit.
 -/
 
@@ -341,6 +344,27 @@ theorem ae_mulVec_eq_of_isMinOn_deep (n : ℕ → ℕ) (l u m : ℕ) (hlow : ∀
     hB.ae (ae_isUnit_det_gram_matrixProduct (fun j => n (l + j)) u hup)] with x hXAx _ hBx y β hβ
   rw [minNormOperator_of_feature (le_min hm (hlow 0 (Nat.zero_le _)))]
   exact mulVec_eq_of_isMinOn_leastSquaresLoss_mul _ _ _ (by rwa [transpose_transpose]) hXAx y hβ
+
+/-- **The least squares predictor of one deep network.** In a network of `l + u` Gaussian layers
+whose narrowest width is at layer `l`, almost surely every least squares solution `β` on the
+features of the whole network gives the predictor of the features of its first `l` layers. -/
+theorem ae_mulVec_eq_of_isMinOn_network (n : ℕ → ℕ) (l u m : ℕ) (hlow : ∀ j ≤ l, n l ≤ n j)
+    (hup : ∀ j ≤ u, n l ≤ n (l + j)) (hm : n l ≤ m) :
+    ∀ᵐ x ∂γ[m, n 0].prod Γ[n, l + u],
+      ∀ (y : EuclideanSpace ℝ (Fin m)) (β : EuclideanSpace ℝ (Fin (n (l + u)))),
+        IsMinOn (LinearRegression.leastSquaresLoss
+          (Matrix.of x.1 * (matrixProduct n (l + u) x.2)ᵀ) y) Set.univ β →
+        (matrixProduct n (l + u) x.2)ᵀ *ᵥ β.ofLp =
+          minNormOperator (Matrix.of x.1)
+            (matrixProduct n l fun ℓ => x.2 (Fin.castAdd u ℓ))ᵀ *ᵥ y.ofLp := by
+  obtain ⟨g, hg, hprod, hfst⟩ := exists_measurePreserving_join_matrixProduct n l u
+  have h := ((MeasurePreserving.id γ[m, n 0]).prod (hg.symm g)).quasiMeasurePreserving.ae
+    (ae_mulVec_eq_of_isMinOn_deep n l u m hlow hup hm)
+  refine h.mono fun x hx y β hβ => ?_
+  simp only [Prod.map_fst, Prod.map_snd, id_eq] at hx
+  rw [← g.apply_symm_apply x.2, hprod, transpose_mul] at hβ ⊢
+  rw [g.apply_symm_apply, ← hfst]
+  exact hx y β hβ
 
 /-- The conditional risk in the feature regime is measurable in the data and the features. -/
 lemma measurable_conditionalRisk_of_feature {m n n₀ : ℕ} (σ_sq : ℝ) (h : n ≤ min m n₀)

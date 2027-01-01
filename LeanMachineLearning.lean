@@ -47,6 +47,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionTreeNormalForm
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization
+public import LeanMachineLearning.ForMathlib.Algebra.MulSelfEqSmul
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 public import LeanMachineLearning.ForMathlib.Algebra.NormalFormGenerator
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.BlockOscillation
@@ -1292,6 +1293,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureKernelCorrection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixturePosterior
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DualSudakov
@@ -2527,6 +2529,7 @@ public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.ForMathlib.Topology.SequentialLimitsOnCompact
+public import LeanMachineLearning.ForMathlib.Topology.StrictMonoInverse
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
 public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact

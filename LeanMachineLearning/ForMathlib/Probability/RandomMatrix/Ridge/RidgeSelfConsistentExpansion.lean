@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.ProdOneAdd
+public import LeanMachineLearning.ForMathlib.Topology.StrictMonoInverse
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistentLargeLoad
 
 /-!
@@ -23,6 +24,7 @@ network and the corresponding term of the Gibbs estimator of the random feature 
 
 * `exists_abs_mul_sub_le_of_integral_div_add_eq`: the expansion of `y ν`.
 * `isBigO_sub_of_selfConsistentVariance`: (13.99) with its remainder.
+* `eventually_exists_selfConsistentVariance_of_bounded`: the solutions it speaks of exist.
 * `isBigO_selfConsistentVariance_sub_gibbs`: Corollary 13.1.1.
 * `pow_selfConsistentVariance_le_prod_scale`: at small prior scale every solution has
   `q ^ (L + 1) ≤ K ∏ τ`.
@@ -251,6 +253,151 @@ private lemma isBigO_variance_of_isBigO_prod {ι β : Type*} [Fintype ι] {l : F
   field_simp
   ring
 
+/-- `s ↦ s ∫ ξ / (1 + s ξ)` is strictly increasing on a segment on which `1 + s ξ` stays in
+`[1/2, 3/2]`, if `∫ ξ > 0`. -/
+private lemma strictMonoOn_mul_integral_div {r : ℝ} (hξ : 0 ≤ᵐ[μ] ξ) (h1 : Integrable ξ μ)
+    (hm : 0 < ∫ x, ξ x ∂μ)
+    (hden : ∀ᵐ x ∂μ, ∀ s ∈ Icc (-r) r, 1 / 2 ≤ 1 + s * ξ x ∧ 1 + s * ξ x ≤ 3 / 2)
+    (hint : ∀ {s : ℝ}, s ∈ Icc (-r) r → Integrable (fun x => ξ x / (1 + s * ξ x)) μ) :
+    StrictMonoOn (fun s => s * ∫ x, ξ x / (1 + s * ξ x) ∂μ) (Icc (-r) r) := by
+  set H : ℝ → ℝ := fun s => ∫ x, ξ x / (1 + s * ξ x) ∂μ with hH
+  change StrictMonoOn (fun s => s * H s) (Icc (-r) r)
+  intro s hs t ht hst
+  have hle : (t - s) * (4 / 9) * ∫ x, ξ x ∂μ ≤ t * H t - s * H s := by
+    have e (u : ℝ) : u * H u = ∫ x, u * (ξ x / (1 + u * ξ x)) ∂μ :=
+      (integral_const_mul _ _).symm
+    rw [e t, e s, ← integral_sub ((hint ht).const_mul t) ((hint hs).const_mul s),
+      ← integral_const_mul]
+    refine integral_mono_ae (h1.const_mul _)
+      (((hint ht).const_mul t).sub ((hint hs).const_mul s)) ?_
+    filter_upwards [hξ, hden] with x hx hd
+    obtain ⟨hs1, hs2⟩ := hd s hs
+    obtain ⟨ht1, ht2⟩ := hd t ht
+    have hs0 : 0 < 1 + s * ξ x := by linarith
+    have ht0 : 0 < 1 + t * ξ x := by linarith
+    have heq : t * (ξ x / (1 + t * ξ x)) - s * (ξ x / (1 + s * ξ x)) =
+        (t - s) * ξ x / ((1 + t * ξ x) * (1 + s * ξ x)) := by
+      rw [mul_div_assoc', mul_div_assoc', div_sub_div _ _ ht0.ne' hs0.ne']
+      congr 1
+      ring
+    rw [heq, le_div_iff₀ (mul_pos ht0 hs0)]
+    have hprod : (1 + t * ξ x) * (1 + s * ξ x) ≤ 9 / 4 := by
+      nlinarith [mul_le_mul ht2 hs2 hs0.le (by norm_num : (0 : ℝ) ≤ 3 / 2)]
+    have h0 : 0 ≤ (t - s) * ξ x := mul_nonneg (sub_pos.2 hst).le hx
+    nlinarith [mul_le_mul_of_nonneg_left hprod h0]
+  have := mul_pos (mul_pos (sub_pos.2 hst) (by norm_num : (0 : ℝ) < 4 / 9)) hm
+  linarith
+
+/-- The equation `∫ ξ / (ξ + ν) = y` in the variable `s = ν⁻¹`: for a bounded spectrum
+`0 ≤ ξ ≤ B` with positive mean, `φ s = ∫ s ξ / (1 + s ξ)` has a continuous right inverse `S` on
+`φ [-1/(2B), 1/(2B)]`, and `H s = ∫ ξ / (1 + s ξ)` is continuous there with `φ s = s H s`. -/
+private lemma exists_continuous_inverse_integral_mul_div (hξ : 0 ≤ᵐ[μ] ξ)
+    (hB : ∀ᵐ x ∂μ, ξ x ≤ B) (h1 : Integrable ξ μ) (hm : 0 < ∫ x, ξ x ∂μ) (hB0 : 0 < B) :
+    ∃ H S : ℝ → ℝ, ∃ lo hi : ℝ, lo < 0 ∧ 0 < hi ∧ Continuous S ∧ S 0 = 0 ∧
+      H 0 = ∫ x, ξ x ∂μ ∧ ContinuousOn H (Icc (-(2 * B)⁻¹) (2 * B)⁻¹) ∧
+      ∀ y ∈ Icc lo hi, |S y| ≤ (2 * B)⁻¹ ∧ S y * H (S y) = y ∧
+        S y * H (S y) = ∫ x, S y * ξ x / (1 + S y * ξ x) ∂μ := by
+  set r : ℝ := (2 * B)⁻¹ with hr
+  have hr0 : 0 < r := inv_pos.2 (mul_pos two_pos hB0)
+  have hden : ∀ᵐ x ∂μ, ∀ s ∈ Icc (-r) r, 1 / 2 ≤ 1 + s * ξ x ∧ 1 + s * ξ x ≤ 3 / 2 := by
+    filter_upwards [hξ, hB] with x hx hxB s hs
+    have h : |s * ξ x| ≤ 1 / 2 := by
+      rw [abs_mul, abs_of_nonneg (show 0 ≤ ξ x from hx)]
+      refine (mul_le_mul (abs_le.2 hs) hxB hx hr0.le).trans_eq ?_
+      rw [hr]
+      field_simp
+    constructor <;> linarith [(abs_le.1 h).1, (abs_le.1 h).2]
+  set H : ℝ → ℝ := fun s => ∫ x, ξ x / (1 + s * ξ x) ∂μ with hH
+  have hmeas (s : ℝ) : AEStronglyMeasurable (fun x => ξ x / (1 + s * ξ x)) μ :=
+    (h1.aemeasurable.div ((h1.aemeasurable.const_mul s).const_add 1)).aestronglyMeasurable
+  have hbound : ∀ᵐ x ∂μ, ∀ s ∈ Icc (-r) r, ‖ξ x / (1 + s * ξ x)‖ ≤ 2 * ξ x := by
+    filter_upwards [hξ, hden] with x hx hd s hs
+    have h := (hd s hs).1
+    rw [Real.norm_of_nonneg (div_nonneg hx (by linarith)), div_le_iff₀ (by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_left h (show 0 ≤ 2 * ξ x from mul_nonneg two_pos.le hx)]
+  have hHc : ContinuousOn H (Icc (-r) r) :=
+    continuousOn_of_dominated (fun s _ => hmeas s)
+      (fun s hs => hbound.mono fun x hx => hx s hs) (h1.const_mul 2)
+      (hden.mono fun x hx => continuousOn_const.div
+        (continuousOn_const.add (continuousOn_id.mul continuousOn_const))
+        fun s hs => by linarith [(hx s hs).1])
+  have hint {s : ℝ} (hs : s ∈ Icc (-r) r) : Integrable (fun x => ξ x / (1 + s * ξ x)) μ :=
+    (h1.const_mul 2).mono' (hmeas s) (hbound.mono fun x hx => hx s hs)
+  set φ : ℝ → ℝ := fun s => s * H s with hφ
+  have hφint (s : ℝ) : φ s = ∫ x, s * ξ x / (1 + s * ξ x) ∂μ := by
+    simp only [hφ, hH, ← integral_const_mul, mul_div_assoc]
+  have hφm : StrictMonoOn φ (Icc (-r) r) := strictMonoOn_mul_integral_div hξ h1 hm hden hint
+  have hφc : ContinuousOn φ (Icc (-r) r) := continuousOn_id.mul hHc
+  have hrr : -r ≤ r := by linarith
+  have h0mem : (0 : ℝ) ∈ Icc (-r) r := ⟨by linarith, hr0.le⟩
+  have hφ0 : φ 0 = 0 := zero_mul _
+  have hlo : φ (-r) < 0 := hφ0 ▸ hφm ⟨le_rfl, hrr⟩ h0mem (by linarith)
+  have hhi : 0 < φ r := hφ0 ▸ hφm h0mem ⟨hrr, le_rfl⟩ hr0
+  obtain ⟨S, hSc, hSmem, hS⟩ := hφm.exists_continuous_rightInverse_Icc hrr hφc
+  have hS0 : S 0 = 0 :=
+    hφm.injOn (hSmem 0) h0mem ((hS 0 ⟨hlo.le, hhi.le⟩).trans hφ0.symm)
+  refine ⟨H, S, φ (-r), φ r, hlo, hhi, hSc, hS0, by simp [hH],
+    hHc, fun y hy => ?_⟩
+  exact ⟨abs_le.2 (hSmem y), hS y hy, hφint (S y)⟩
+
+
+/-- The arguments `(1 - c / q) / α n`, `q ∈ [u, v]` with `u > 0`, are eventually in any
+neighbourhood `[lo, hi]` of zero when `α` diverges. -/
+private lemma eventually_one_sub_div_div_mem_Icc {β : Type*} {l : Filter β} {α : β → ℝ}
+    (hα : Tendsto α l atTop) {lo hi u : ℝ} (hlo : lo < 0) (hhi : 0 < hi) (hu : 0 < u)
+    (c v : ℝ) :
+    ∀ᶠ n in l, 0 < α n ∧ ∀ q ∈ Icc u v, (1 - c / q) / α n ∈ Icc lo hi := by
+  have h := (tendsto_const_nhds (x := 1 + |c| / u)).div_atTop hα
+  filter_upwards [hα.eventually_gt_atTop 0,
+    h.eventually_lt_const (lt_min (neg_pos.2 hlo) hhi)] with n hn hsmall
+  refine ⟨hn, fun q hq => ?_⟩
+  have hq0 : 0 < q := hu.trans_le hq.1
+  have hnum : |1 - c / q| ≤ 1 + |c| / u := by
+    refine (abs_sub _ _).trans ?_
+    rw [abs_one, abs_div, abs_of_pos hq0]
+    exact add_le_add le_rfl (div_le_div_of_nonneg_left (abs_nonneg c) hu hq.1)
+  have habs : |(1 - c / q) / α n| ≤ min (-lo) hi := by
+    rw [abs_div, abs_of_pos hn]
+    exact ((div_le_div_of_nonneg_right hnum hn.le).trans_lt hsmall).le
+  have h' := abs_le.1 habs
+  exact ⟨by linarith [h'.1, min_le_left (-lo) hi], h'.2.trans (min_le_right _ _)⟩
+
+/-- A root `s ≠ 0`, `|s| ≤ 1/(2B)`, of `∫ s ξ / (1 + s ξ) = y` gives the root `ν = s⁻¹`,
+`2 B ≤ |ν|`, of `∫ ξ / (ξ + ν) = y`. -/
+private lemma root_inv_of_root {s y : ℝ} (hs : s ≠ 0) (hB0 : 0 < B) (hsB : |s| ≤ (2 * B)⁻¹)
+    (h : ∫ x, s * ξ x / (1 + s * ξ x) ∂μ = y) :
+    2 * B ≤ |s⁻¹| ∧ ∫ x, ξ x / (ξ x + s⁻¹) ∂μ = y := by
+  constructor
+  · rw [abs_inv, le_inv_comm₀ (mul_pos two_pos hB0) (abs_pos.2 hs)]
+    exact hsB
+  · refine Eq.trans (integral_congr_ae ?_) h
+    filter_upwards with x
+    field_simp
+    ring_nf
+
+/-- `q ↦ H (S ((1 - c / q) / α))` is continuous where `q ≠ 0` and `S` stays in the segment on
+which `H` is continuous. -/
+private lemma continuousOn_comp_inverse_one_sub_div {H S : ℝ → ℝ} {r lo hi : ℝ} {J : Set ℝ}
+    (hS : Continuous S) (hH : ContinuousOn H (Icc (-r) r)) (hSr : ∀ z ∈ Icc lo hi, |S z| ≤ r)
+    (α c : ℝ) (hJ : ∀ q ∈ J, q ≠ 0) (hmem : ∀ q ∈ J, (1 - c / q) / α ∈ Icc lo hi) :
+    ContinuousOn (fun q => H (S ((1 - c / q) / α))) J := by
+  have hy : ContinuousOn (fun q => (1 - c / q) / α) J :=
+    (continuousOn_const.sub (continuousOn_const.div continuousOn_id hJ)).div_const _
+  exact hH.comp (hS.comp_continuousOn hy) fun q hq => abs_le.1 (hSr _ (hmem q hq))
+
+/-- A segment around `P > 0` on which `q` is positive, different from `c ≠ P`, and within
+`|P - c| / 2` of `P`. -/
+private lemma exists_segment_pos_ne {P c : ℝ} (hP : 0 < P) (hc : c ≠ P) :
+    ∃ δ, 0 < δ ∧ ∀ q ∈ Icc (P - δ) (P + δ), 0 < q ∧ q ≠ c ∧ |q - P| ≤ |P - c| / 2 := by
+  have hPc : 0 < |P - c| := abs_pos.2 (sub_ne_zero.2 hc.symm)
+  refine ⟨min (P / 2) (|P - c| / 2), lt_min (half_pos hP) (half_pos hPc), fun q hq => ?_⟩
+  have h : |q - P| ≤ min (P / 2) (|P - c| / 2) :=
+    abs_le.2 ⟨by linarith [hq.1], by linarith [hq.2]⟩
+  refine ⟨by linarith [hq.1, min_le_left (P / 2) (|P - c| / 2)], ?_, h.trans (min_le_right _ _)⟩
+  rintro rfl
+  rw [abs_sub_comm] at h
+  linarith [h.trans (min_le_right _ _)]
+
 section Variance
 
 variable {ι β : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
@@ -420,6 +567,68 @@ theorem isBigO_selfConsistentVariance_sub_gibbs (hξ : ∀ i, 0 ≤ᵐ[μ i] ξ 
     (hprod.const_mul_left a)).sub (hweight.const_mul_left c)).congr_left fun n => ?_
   simp only [Finset.sum_sub_distrib, hbd, ← hmd, hr, div_eq_mul_inv, one_mul]
   ring
+
+/-- **The variance equation has solutions at large width**, for bounded spectra, whatever the
+sign of `c - a ∏ i, ∫ ξ i` (excluding equality, where the roots `ν i` are infinite). As all loads
+diverge there are eventually `q` within `|a ∏ i, ∫ ξ i - c| / 2` of `a ∏ i, ∫ ξ i` and roots
+`ν i` far from the spectrum, negative when `q < c`, satisfying the hypotheses of
+`isBigO_sub_of_selfConsistentVariance`. -/
+theorem eventually_exists_selfConsistentVariance_of_bounded (hξ : ∀ i, 0 ≤ᵐ[μ i] ξ i)
+    (hB : ∀ i, ∀ᵐ x ∂μ i, ξ i x ≤ B i) (h1 : ∀ i, Integrable (ξ i) (μ i))
+    (hm : ∀ i, 0 < ∫ x, ξ i x ∂μ i) (hα : ∀ i, Tendsto (α i) l atTop) {a c : ℝ} (ha : 0 < a)
+    (hc : c ≠ a * ∏ i, ∫ x, ξ i x ∂μ i) :
+    ∀ᶠ n in l, ∃ q, ∃ ν : ι → ℝ,
+      |q - a * ∏ i, ∫ x, ξ i x ∂μ i| ≤ |a * ∏ i, ∫ x, ξ i x ∂μ i - c| / 2 ∧
+      (∀ i, 2 * B i ≤ |ν i| ∧ ∫ x, ξ i x / (ξ i x + ν i) ∂μ i = (1 - c / q) / α i n) ∧
+      q = a * ∏ i, (1 - c / q) / α i n * ν i := by
+  set P := a * ∏ i, ∫ x, ξ i x ∂μ i with hP
+  have hP0 : 0 < P := mul_pos ha (Finset.prod_pos fun i _ => hm i)
+  have hB0 (i : ι) : 0 < B i := by
+    by_contra h
+    refine (hm i).not_ge (integral_nonpos_of_ae ?_)
+    filter_upwards [hB i] with x hx using hx.trans (not_lt.1 h)
+  choose H S lo hi hlo hhi hSc hS0 hH0 hHc hroot using fun i =>
+    exists_continuous_inverse_integral_mul_div (hξ i) (hB i) (h1 i) (hm i) (hB0 i)
+  obtain ⟨δ, hδ0, hJfacts⟩ := exists_segment_pos_ne hP0 hc
+  set J := Icc (P - δ) (P + δ) with hJ
+  have hJpos {q : ℝ} (hq : q ∈ J) : 0 < q := (hJfacts q hq).1
+  set y : ι → β → ℝ → ℝ := fun i n q => (1 - c / q) / α i n with hy
+  set F : β → ℝ → ℝ := fun n q => a * ∏ i, H i (S i (y i n q)) with hF
+  have hy0 (i : ι) (q : ℝ) : Tendsto (fun n => y i n q) l (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (hα i)
+  have hFlim (q : ℝ) : Tendsto (fun n => F n q) l (𝓝 P) := by
+    refine tendsto_const_nhds.mul (tendsto_finsetProd _ fun i _ => ?_)
+    have hS := ((hSc i).tendsto 0).comp (hy0 i q)
+    rw [hS0 i] at hS
+    have hr : 0 < (2 * B i)⁻¹ := inv_pos.2 (mul_pos two_pos (hB0 i))
+    exact hH0 i ▸ ((hHc i).continuousAt (Icc_mem_nhds (neg_lt_zero.2 hr) hr)).tendsto.comp hS
+  have hPδ : 0 < P - δ := hJpos ⟨le_rfl, by linarith⟩
+  have hymem : ∀ᶠ n in l, ∀ i, 0 < α i n ∧ ∀ q ∈ J, y i n q ∈ Icc (lo i) (hi i) :=
+    eventually_all.2 fun i =>
+      eventually_one_sub_div_div_mem_Icc (hα i) (hlo i) (hhi i) hPδ c (P + δ)
+  filter_upwards [hymem, (hFlim (P - δ)).eventually_const_lt (show P - δ < P by linarith),
+    (hFlim (P + δ)).eventually_lt_const (show P < P + δ by linarith)] with n hn hleft hright
+  have hFc : ContinuousOn (F n) J :=
+    continuousOn_const.mul (continuousOn_finsetProd _ fun i _ =>
+      continuousOn_comp_inverse_one_sub_div (hSc i) (hHc i)
+        (fun z hz => (hroot i z hz).1) (α i n) c (fun q hq => (hJpos hq).ne') (hn i).2)
+  obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt hFc (by linarith) hleft.le hright.le
+  have hqF : q = F n q := hfix.symm
+  have hs (i : ι) : S i (y i n q) ≠ 0 := by
+    intro h
+    have h2 := (hroot i _ ((hn i).2 q hq)).2.1
+    rw [h, zero_mul] at h2
+    refine (div_ne_zero (sub_ne_zero.2 fun h3 => (hJfacts q hq).2.1 ?_) (hn i).1.ne') h2.symm
+    exact ((div_eq_one_iff_eq (hJpos hq).ne').1 h3.symm).symm
+  refine ⟨q, fun i => (S i (y i n q))⁻¹, ?_, fun i => ?_, ?_⟩
+  · exact (hJfacts q hq).2.2
+  · obtain ⟨habs, heq, hint⟩ := hroot i _ ((hn i).2 q hq)
+    exact root_inv_of_root (hs i) (hB0 i) habs (hint.symm.trans heq)
+  · refine hqF.trans (congrArg _ (Finset.prod_congr rfl fun i _ => ?_))
+    have heq := (hroot i _ ((hn i).2 q hq)).2.1
+    change H i (S i (y i n q)) = y i n q * (S i (y i n q))⁻¹
+    rw [eq_mul_inv_iff_mul_eq₀ (hs i), mul_comm]
+    exact heq
 
 end Variance
 
