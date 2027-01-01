@@ -26,6 +26,8 @@ carrying an `X'` with the right law and an independent uniform `U`; the textbook
 
 ## Main declarations
 
+* `ProbabilityTheory.Kernel.measurePreserving_prodMk_compProd`: a kernel given by images of a fixed
+  law `ν` is realised by a measure-preserving map from `Q ⊗ ν` to `Q ⊗ₘ κ`.
 * `ProbabilityTheory.Kernel.exists_measurable_map_compProd_eq`: for a Markov kernel `κ` into a
   standard Borel space and a measure `Q`, `(Q ⊗ volume).map (a, u) ↦ (a, f (a, u)) = Q ⊗ₘ κ`.
 * `ProbabilityTheory.exists_coding_function`: the same for the law of a random pair `(X, Y)`.
@@ -48,6 +50,20 @@ namespace ProbabilityTheory
 variable {Ω Ω' Ω₁ Ω₂ : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'}
   {m₁ : MeasurableSpace Ω₁} {m₂ : MeasurableSpace Ω₂}
 
+/-- **A kernel given by images of a fixed law.** If `κ a` is the image of `ν` under `g a`, then
+`(a, u) ↦ (a, g a u)` maps `Q ⊗ ν` to `Q ⊗ₘ κ`. -/
+theorem Kernel.measurePreserving_prodMk_compProd {T : Type*} [MeasurableSpace T] {ν : Measure T}
+    [SFinite ν] (Q : Measure Ω₁) [SFinite Q] {κ : Kernel Ω₁ Ω₂} [IsSFiniteKernel κ]
+    {g : Ω₁ → T → Ω₂} (hg : Measurable (Function.uncurry g)) (h : ∀ a, ν.map (g a) = κ a) :
+    MeasurePreserving (fun p : Ω₁ × T => (p.1, g p.1 p.2)) (Q.prod ν) (Q ⊗ₘ κ) := by
+  have hm : Measurable fun p : Ω₁ × T => (p.1, g p.1 p.2) := measurable_fst.prodMk hg
+  refine ⟨hm, ?_⟩
+  ext s hs
+  rw [Measure.map_apply hm hs, Measure.compProd_apply hs, Measure.prod_apply (hs.preimage hm)]
+  refine lintegral_congr fun a => ?_
+  rw [← h a, Measure.map_apply hg.of_uncurry_left (measurable_prodMk_left hs)]
+  rfl
+
 /-- **Coding lemma, kernel form.** A Markov kernel `κ` into a standard Borel space is realised by
 a measurable `f : Ω₁ × [0, 1] → Ω₂`: coupling `Q` with the uniform law and applying
 `(a, u) ↦ (a, f (a, u))` gives `Q ⊗ₘ κ`. -/
@@ -56,13 +72,7 @@ theorem Kernel.exists_measurable_map_compProd_eq [Nonempty Ω₂] [StandardBorel
     ∃ f : Ω₁ × I → Ω₂, Measurable f ∧
       (Q.prod volume).map (fun p => (p.1, f p)) = Q ⊗ₘ κ := by
   obtain ⟨g, hg, hgκ⟩ := κ.exists_measurable_map_eq_unitInterval
-  refine ⟨fun p => g p.1 p.2, hg, ?_⟩
-  ext s hs
-  rw [Measure.map_apply (by fun_prop) hs, Measure.compProd_apply hs,
-    Measure.prod_apply (hs.preimage (by fun_prop))]
-  refine lintegral_congr fun a => ?_
-  rw [← hgκ a, Measure.map_apply hg.of_uncurry_left (measurable_prodMk_left hs)]
-  rfl
+  exact ⟨fun p => g p.1 p.2, hg, (Kernel.measurePreserving_prodMk_compProd Q hg hgκ).map_eq⟩
 
 variable {P : Measure Ω} {X : Ω → Ω₁} {Y : Ω → Ω₂}
 

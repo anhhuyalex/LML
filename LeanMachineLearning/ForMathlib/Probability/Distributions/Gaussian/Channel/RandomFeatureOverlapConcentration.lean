@@ -22,9 +22,9 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.Conve
 The base observations `b_k w_k(ω, ξ) + z_k` of a separable Gaussian channel have features which
 depend on a random variable `ω`, the quenched disorder, known to the observer. An example is the
 matrix of covariates of a regression model. The channel is perturbed by side observations
-`√t v_j(ξ) + z'_j`, `j ∈ ι`. If the log-partition function has variance at most `V` over `ω`, the
-signal and the noise, then the overlap `Q = ∑_j v_j(ξ) v_j(x)` concentrates around its mean over
-everything, on average over `t ∈ [s, 2 s]`.
+`√t v_j(ω, ξ) + z'_j`, `j ∈ ι`. If the log-partition function has variance at most `V` over `ω`, the
+signal and the noise, then the overlap `Q = ∑_j v_j(ω, ξ) v_j(ω, x)` concentrates around its mean
+over everything, on average over `t ∈ [s, 2 s]`.
 
 The variance of `Q` is the mean of its conditional variance given `ω` plus the variance of its
 conditional mean `E[Q | ω]`. The first part is
@@ -207,22 +207,31 @@ section Disorder
 
 variable {Ω α K ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [StandardBorelSpace α]
   [Nonempty α] [Fintype K] [Fintype ι] {P₀ : Measure Ω} [IsProbabilityMeasure P₀]
-  {ν : Measure α} [IsProbabilityMeasure ν] {W : K → Ω → α → ℝ} {v : ι → α → ℝ} {b : K → ℝ}
-  {B : ℝ}
+  {ν : Measure α} [IsProbabilityMeasure ν] {W : K → Ω → α → ℝ} {U : ι → Ω → α → ℝ}
+  {b : K → ℝ} {B : ℝ}
+
+omit [StandardBorelSpace α] [Nonempty α] in
+/-- The overlap of random side features is jointly measurable in the disorder and the samples. -/
+private theorem measurable_overlap_disorder (hU : ∀ j, Measurable (Function.uncurry (U j))) :
+    Measurable fun q : Ω × α × α => ∑ j, U j q.1 q.2.1 * U j q.1 q.2.2 := by
+  refine Finset.measurable_sum _ fun j _ => ?_
+  exact ((hU j).comp (f := fun q : Ω × α × α => (q.1, q.2.1)) (by fun_prop)).mul
+    ((hU j).comp (f := fun q : Ω × α × α => (q.1, q.2.2)) (by fun_prop))
 
 omit [StandardBorelSpace α] [Nonempty α] [IsProbabilityMeasure P₀] in
 /-- The posterior averages of a channel with random features are measurable in the disorder and in
 the signal-to-noise ratio of the side channel. -/
 private theorem measurable_quenchedPosterior_sideChannel
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j))
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hU : ∀ j, Measurable (Function.uncurry (U j)))
     {f : ℝ × Ω → α → α → ℝ} (hf : Measurable fun q : (ℝ × Ω) × α × α => f q.1 q.2.1 q.2.2) :
     Measurable fun q : ℝ × Ω => quenchedPosterior ν (Sum.elim b fun _ => √q.1)
-      (Sum.elim (fun k => W k q.2) v) fun p x => f q p.1 x := by
+      (Sum.elim (fun k => W k q.2) (fun j => U j q.2)) fun p x => f q p.1 x := by
   have h := measurable_quenchedPosterior_param (ν := ν) (Θ := ℝ × Ω) (K := K ⊕ ι)
     (a := fun q => Sum.elim b fun _ => √q.1)
-    (u := Sum.elim (fun k q x => W k q.2 x) fun j _ x => v j x) (f := f) ?_ ?_ hf
+    (u := Sum.elim (fun k q x => W k q.2 x) fun j q x => U j q.2 x) (f := f) ?_ ?_ hf
   · have e (q : ℝ × Ω) : (fun k => Sum.elim (fun k (q : ℝ × Ω) x => W k q.2 x)
-        (fun j _ x => v j x) k q) = Sum.elim (fun k => W k q.2) v := by
+        (fun j (q : ℝ × Ω) x => U j q.2 x) k q) = Sum.elim (fun k => W k q.2)
+        (fun j => U j q.2) := by
       funext k
       rcases k with k | j <;> rfl
     simpa only [e] using h
@@ -231,65 +240,76 @@ private theorem measurable_quenchedPosterior_sideChannel
     · exact measurable_fst.sqrt
   · rintro (k | j)
     · exact (hW k).comp (f := fun q : (ℝ × Ω) × α => (q.1.2, q.2)) (by fun_prop)
-    · exact (hv j).comp measurable_snd
+    · exact (hU j).comp (f := fun q : (ℝ × Ω) × α => (q.1.2, q.2)) (by fun_prop)
 
 /-- The conditional mean of the overlap, a bounded random variable. -/
 private theorem measurable_and_quenchedPosterior_sideOverlap_mem
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j))
-    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ) :
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hU : ∀ j, Measurable (Function.uncurry (U j)))
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hUb : ∀ j ω x, |U j ω x| ≤ B) (t : ℝ) :
     (Measurable fun ω => quenchedPosterior ν (Sum.elim b fun _ => √t)
-      (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x)) ∧
-    ∀ ω, quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v)
-      (fun p x => ∑ j, v j p.1 * v j x) ∈ Icc 0 (Fintype.card ι * B ^ 2) := by
+      (Sum.elim (fun k => W k ω) (fun j => U j ω)) (fun p x => ∑ j, U j ω p.1 * U j ω x)) ∧
+    ∀ ω, quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) (fun j => U j ω))
+      (fun p x => ∑ j, U j ω p.1 * U j ω x) ∈ Icc 0 (Fintype.card ι * B ^ 2) := by
   have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
-  obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
-  have h := (measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hv
-    (f := fun _ ξ x => ∑ j, v j ξ * v j x) (h1.comp measurable_snd)).comp
+  have hu' (ω : Ω) (j : ι) : Measurable (U j ω) := (hU j).of_uncurry_left
+  have h1 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).1
+  have h2 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).2
+  have hJ : Measurable fun q : (ℝ × Ω) × α × α => ∑ j, U j q.1.2 q.2.1 * U j q.1.2 q.2.2 :=
+    (measurable_overlap_disorder hU).comp (f := fun q : (ℝ × Ω) × α × α => (q.1.2, q.2))
+      (by fun_prop)
+  have h := (measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hU
+    (f := fun q ξ x => ∑ j, U j q.2 ξ * U j q.2 x) hJ).comp
       (measurable_prodMk_left (x := t))
   simp only [Function.comp_def] at h
   refine ⟨h, fun ω => ⟨?_, ?_⟩⟩
-  · rw [quenchedPosterior_sideOverlap_eq_sum (hw ω) hv (fun k => hWb k ω) hvb]
+  · rw [quenchedPosterior_sideOverlap_eq_sum (hw ω) (hu' ω) (fun k => hWb k ω) (fun j => hUb j ω)]
     exact Finset.sum_nonneg fun j _ => integral_nonneg fun p => sq_nonneg _
-  · have hu (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) v k) := by
+  · have hu (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) (fun j => U j ω) k) := by
       rcases k with k | j
-      exacts [hw ω k, hv j]
-    exact (quenchedPosterior_mem_Icc hu h1 fun ξ x => abs_le.1 (h2 ξ x)).2
+      exacts [hw ω k, hu' ω j]
+    exact (quenchedPosterior_mem_Icc hu (h1 ω) fun ξ x => abs_le.1 (h2 ω ξ x)).2
 
 /-- The averages over the disorder of the conditional variance of the overlap, and the variance of
 its conditional mean, are integrable over the signal-to-noise ratio. -/
 private theorem intervalIntegrable_sideOverlap (hW : ∀ k, Measurable (Function.uncurry (W k)))
-    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B)
-    (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) {m A : ℝ → Ω → ℝ}
+    (hU : ∀ j, Measurable (Function.uncurry (U j))) (hWb : ∀ k ω x, |W k ω x| ≤ B)
+    (hUb : ∀ j ω x, |U j ω x| ≤ B) {s : ℝ} (hs : 0 < s) {m A : ℝ → Ω → ℝ}
     (hm : ∀ t ω, m t ω = quenchedPosterior ν (Sum.elim b fun _ => √t)
-      (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x))
+      (Sum.elim (fun k => W k ω) (fun j => U j ω)) (fun p x => ∑ j, U j ω p.1 * U j ω x))
     (hA : ∀ t ω, A t ω = quenchedPosterior ν (Sum.elim b fun _ => √t)
-      (Sum.elim (fun k => W k ω) v) (fun p x => ((∑ j, v j p.1 * v j x) - m t ω) ^ 2)) :
+      (Sum.elim (fun k => W k ω) (fun j => U j ω))
+      (fun p x => ((∑ j, U j ω p.1 * U j ω x) - m t ω) ^ 2)) :
     (∀ t, Integrable (A t) P₀) ∧
       IntervalIntegrable (fun t => ∫ ω, A t ω ∂P₀) volume s (2 * s) ∧
       IntervalIntegrable (fun t => Var[m t; P₀]) volume s (2 * s) := by
   set X : ℝ := Fintype.card ι * B ^ 2 with hX
-  obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
+  have hu' (ω : Ω) (j : ι) : Measurable (U j ω) := (hU j).of_uncurry_left
+  have h1 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).1
+  have h2 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).2
+  have hJ : Measurable fun q : (ℝ × Ω) × α × α => ∑ j, U j q.1.2 q.2.1 * U j q.1.2 q.2.2 :=
+    (measurable_overlap_disorder hU).comp (f := fun q : (ℝ × Ω) × α × α => (q.1.2, q.2))
+      (by fun_prop)
   have hmX (t : ℝ) (ω : Ω) : m t ω ∈ Icc 0 X := by
     rw [hm]
-    exact (measurable_and_quenchedPosterior_sideOverlap_mem hW hv hWb hvb t).2 ω
+    exact (measurable_and_quenchedPosterior_sideOverlap_mem hW hU hWb hUb t).2 ω
   have hmJ : Measurable (Function.uncurry m) := by
     simpa only [Function.uncurry_def, hm] using
-      measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hv
-        (f := fun _ ξ x => ∑ j, v j ξ * v j x) (h1.comp measurable_snd)
+      measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hU
+        (f := fun q ξ x => ∑ j, U j q.2 ξ * U j q.2 x) hJ
   have hAJ : Measurable (Function.uncurry A) := by
     simpa only [Function.uncurry_def, hA] using
-      measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hv
-        (f := fun q ξ x => ((∑ j, v j ξ * v j x) - m q.1 q.2) ^ 2)
-        (((h1.comp measurable_snd).sub (hmJ.comp measurable_fst)).pow_const 2)
+      measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hU
+        (f := fun q ξ x => ((∑ j, U j q.2 ξ * U j q.2 x) - m q.1 q.2) ^ 2)
+        ((hJ.sub (hmJ.comp measurable_fst)).pow_const 2)
   have hAX (t : ℝ) (ω : Ω) : A t ω ∈ Icc 0 ((X + X) ^ 2) := by
-    have hu (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) v k) := by
+    have hu (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) (fun j => U j ω) k) := by
       rcases k with k | j
-      exacts [(hW k).of_uncurry_left, hv j]
+      exacts [(hW k).of_uncurry_left, (hU j).of_uncurry_left]
     rw [hA]
-    refine quenchedPosterior_mem_Icc (f := fun ξ x => ((∑ j, v j ξ * v j x) - m t ω) ^ 2) hu
-      ((h1.sub_const _).pow_const 2) fun ξ x => ⟨sq_nonneg _, sq_le_sq' ?_ ?_⟩
-    · linarith [(abs_le.1 (h2 ξ x)).1, (hmX t ω).2]
-    · linarith [(abs_le.1 (h2 ξ x)).2, (hmX t ω).1, (hmX t ω).2]
+    refine quenchedPosterior_mem_Icc (f := fun ξ x => ((∑ j, U j ω ξ * U j ω x) - m t ω) ^ 2) hu
+      (((h1 ω).sub_const _).pow_const 2) fun ξ x => ⟨sq_nonneg _, sq_le_sq' ?_ ?_⟩
+    · linarith [(abs_le.1 (h2 ω ξ x)).1, (hmX t ω).2]
+    · linarith [(abs_le.1 (h2 ω ξ x)).2, (hmX t ω).1, (hmX t ω).2]
   clear hm hA
   have hAt (t : ℝ) : Measurable (A t) := hAJ.of_uncurry_left
   have hmt (t : ℝ) : Measurable (m t) := hmJ.of_uncurry_left
@@ -313,21 +333,23 @@ private theorem intervalIntegrable_sideOverlap (hW : ∀ k, Measurable (Function
 omit [StandardBorelSpace α] [Nonempty α] in
 /-- The variance of the conditional free entropy is at most that of the log-partition function. -/
 private theorem memLp_and_variance_separableFreeEntropy_le
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j))
-    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ) :
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hU : ∀ j, Measurable (Function.uncurry (U j)))
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hUb : ∀ j ω x, |U j ω x| ≤ B) (t : ℝ) :
     MemLp (fun ω => separableFreeEntropy ν (Sum.elim b fun _ => √t)
-        (Sum.elim (fun k => W k ω) v)) 2 P₀ ∧
+        (Sum.elim (fun k => W k ω) (fun j => U j ω))) 2 P₀ ∧
       Var[fun ω => separableFreeEntropy ν (Sum.elim b fun _ => √t)
-        (Sum.elim (fun k => W k ω) v); P₀] ≤ Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
-        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
+        (Sum.elim (fun k => W k ω) (fun j => U j ω)); P₀] ≤ Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        separableLogZ ν (Sum.elim b fun _ => √t)
+          (Sum.elim (fun k => W k q.1) (fun j => U j q.1)) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] := by
-  have hLog := memLp_separableLogZ_sumElim_sqrt (P₀ := P₀) (ν := ν) (b := b) hW hv hWb hvb t
+  have hLog := memLp_separableLogZ_sumElim_sqrt (P₀ := P₀) (ν := ν) (b := b) hW hU hWb hUb t
   obtain ⟨h1, h2⟩ := ae_memLp_two_and_memLp_two_integral_prod_right hLog
   have h3 := variance_integral_prod_right_le_variance hLog
   dsimp only at h1 h2 h3
   have hF : (fun ω => separableFreeEntropy ν (Sum.elim b fun _ => √t)
-      (Sum.elim (fun k => W k ω) v)) =ᵐ[P₀] fun ω => ∫ p : α × (K ⊕ ι → ℝ),
-        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v) p.1 p.2
+      (Sum.elim (fun k => W k ω) (fun j => U j ω))) =ᵐ[P₀] fun ω => ∫ p : α × (K ⊕ ι → ℝ),
+        separableLogZ ν (Sum.elim b fun _ => √t)
+          (Sum.elim (fun k => W k ω) (fun j => U j ω)) p.1 p.2
           ∂ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) := by
     filter_upwards [h1] with ω hω
     rw [separableFreeEntropy_def, integral_prod _ (hω.integrable one_le_two)]
@@ -336,32 +358,36 @@ private theorem memLp_and_variance_separableFreeEntropy_le
 
 /-- **The fluctuations of the conditional mean of the overlap.** If the log-partition function of
 the channel with random features and a side channel has variance at most `V`, then the variance over
-the disorder of the conditional mean of the overlap `∑ j, v j ξ * v j x`, averaged over the
+the disorder of the conditional mean of the overlap `∑ j, U j ω ξ * U j ω x`, averaged over the
 signal-to-noise ratios `t ∈ [s, 2 s]`, is at most `4 δ (N B²)² + 72 V s / δ²`, `N = card ι`. -/
 theorem intervalIntegral_variance_quenchedPosterior_sideOverlap_le
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
-    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ}
-    (hδ : 0 < δ) (hδs : δ < s)
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hU : ∀ j, Measurable (Function.uncurry (U j)))
+    (hB : 0 ≤ B) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hUb : ∀ j ω x, |U j ω x| ≤ B)
+    (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ} (hδ : 0 < δ) (hδs : δ < s)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
-        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
+        separableLogZ ν (Sum.elim b fun _ => √t)
+          (Sum.elim (fun k => W k q.1) (fun j => U j q.1)) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
     ∫ t in s..2 * s, Var[fun ω => quenchedPosterior ν (Sum.elim b fun _ => √t)
-        (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x); P₀] ≤
+        (Sum.elim (fun k => W k ω) (fun j => U j ω)) (fun p x => ∑ j, U j ω p.1 * U j ω x); P₀] ≤
       4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * V * s / δ ^ 2 := by
   set m : ℝ → Ω → ℝ := fun t ω => quenchedPosterior ν (Sum.elim b fun _ => √t)
-    (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x) with hm
+    (Sum.elim (fun k => W k ω) (fun j => U j ω)) (fun p x => ∑ j, U j ω p.1 * U j ω x) with hm
   set X : ℝ := Fintype.card ι * B ^ 2 with hX
   have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
+  have hu' (ω : Ω) (j : ι) : Measurable (U j ω) := (hU j).of_uncurry_left
   have hmX (t : ℝ) : Measurable (m t) ∧ ∀ ω, m t ω ∈ Icc 0 X :=
-    measurable_and_quenchedPosterior_sideOverlap_mem hW hv hWb hvb t
-  have hF (t : ℝ) := memLp_and_variance_separableFreeEntropy_le (P₀ := P₀) (ν := ν) (b := b) hW hv
-    hWb hvb t
+    measurable_and_quenchedPosterior_sideOverlap_mem hW hU hWb hUb t
+  have hF (t : ℝ) := memLp_and_variance_separableFreeEntropy_le (P₀ := P₀) (ν := ν) (b := b) hW hU
+    hWb hUb t
   have h := intervalIntegral_integral_sq_deriv_sub_le (μ := P₀) (δ := δ) (s := s) (V := V)
-    (g := fun t ω => separableFreeEntropy ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v))
+    (g := fun t ω => separableFreeEntropy ν (Sum.elim b fun _ => √t)
+    (Sum.elim (fun k => W k ω) (fun j => U j ω)))
     (g' := fun t ω => m t ω / 2)
-    (fun ω => convexOn_separableFreeEntropy_sumElim_sqrt (hw ω) hv hB (fun k => hWb k ω) hvb hb)
-    (fun ω t ht => hasDerivAt_separableFreeEntropy_sumElim_sqrt (hw ω) hv hB (fun k => hWb k ω)
-      hvb ht) (fun t _ => (hF t).1) hδ hδs fun t ht => (hF t).2.trans (hV t ht)
+    (fun ω => convexOn_separableFreeEntropy_sumElim_sqrt (hw ω) (hu' ω) hB (fun k => hWb k ω)
+      (fun j => hUb j ω) hb)
+    (fun ω t ht => hasDerivAt_separableFreeEntropy_sumElim_sqrt (hw ω) (hu' ω) hB (fun k => hWb k ω)
+      (fun j => hUb j ω) ht) (fun t _ => (hF t).1) hδ hδs fun t ht => (hF t).2.trans (hV t ht)
   have e (t : ℝ) : ∫ ω, (m t ω / 2 - ∫ ω', m t ω' / 2 ∂P₀) ^ 2 ∂P₀ = Var[m t; P₀] / 4 := by
     rw [variance_eq_integral (hmX t).1.aemeasurable, integral_div,
       eq_div_iff four_ne_zero, ← integral_mul_const]
@@ -379,51 +405,58 @@ theorem intervalIntegral_variance_quenchedPosterior_sideOverlap_le
   linarith only [h, h3]
 
 /-- **Overlap concentration with quenched disorder.** The base observations have features `W k ω`
-which depend on a random variable `ω`, known to the observer. If the log-partition function of the
-channel with side observations has variance at most `V` for `t ∈ [s - δ, 2 s + δ]`, over the
-disorder, the signal and the noise, then the mean square distance of the overlap
-`∑ j, v j ξ * v j x` to its mean over everything, averaged over `t ∈ [s, 2 s]`, is at most the sum
-of the bounds of the conditional variance and of the variance of the conditional mean. With
+and the side observations have features `U j ω`. All are bounded by `B` and depend on a random
+variable `ω`, known to the observer. If the log-partition function of the channel with side
+observations has variance at most `V` for `t ∈ [s - δ, 2 s + δ]`, over the disorder, the signal and
+the noise, then the mean square distance of the overlap `∑ j, U j ω ξ * U j ω x` to its mean over
+everything, averaged over `t ∈ [s, 2 s]`, is at most the sum of the bounds of the conditional
+variance and of the variance of the conditional mean. With
 `N = card ι`, `V = O(N)` and `δ = N ^ (-1 / 3)` this is `o(N ^ 2)`. -/
 theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
-    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ}
-    (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hU : ∀ j, Measurable (Function.uncurry (U j)))
+    (hB : 0 ≤ B) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hUb : ∀ j ω x, |U j ω x| ≤ B)
+    (hb : ∀ k, 0 ≤ b k) {s δ V : ℝ} (hδ : 0 < δ) (hδs : δ ≤ s / 2)
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
-        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
+        separableLogZ ν (Sum.elim b fun _ => √t)
+          (Sum.elim (fun k => W k q.1) (fun j => U j q.1)) q.2.1 q.2.2;
         P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
     ∫ t in s..2 * s, ∫ ω, quenchedPosterior ν (Sum.elim b fun _ => √t)
-        (Sum.elim (fun k => W k ω) v) (fun p x => ((∑ j, v j p.1 * v j x) -
-          ∫ ω', quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω') v)
-            (fun p x => ∑ j, v j p.1 * v j x) ∂P₀) ^ 2) ∂P₀ ≤
+        (Sum.elim (fun k => W k ω) (fun j => U j ω)) (fun p x => ((∑ j, U j ω p.1 * U j ω x) -
+          ∫ ω', quenchedPosterior ν (Sum.elim b fun _ => √t)
+            (Sum.elim (fun k => W k ω') (fun j => U j ω'))
+            (fun p x => ∑ j, U j ω' p.1 * U j ω' x) ∂P₀) ^ 2) ∂P₀ ≤
       4 * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2)) +
         8 * δ * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2))) ^ 2 +
         36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * V * s / δ ^ 2) := by
   have hs : 0 < s := by linarith
-  obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hv hWb
-    hvb hs (fun _ _ => rfl) fun _ _ => rfl
-  obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
+  obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hU hWb
+    hUb hs (fun _ _ => rfl) fun _ _ => rfl
+  have hu' (ω : Ω) (j : ι) : Measurable (U j ω) := (hU j).of_uncurry_left
+  have h1 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).1
+  have h2 (ω : Ω) := (measurable_and_abs_overlap_le (hu' ω) (fun j => hUb j ω)).2
   have hsum := add_le_add
     (intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le (P₀ := P₀) (ν := ν) (b := b)
-      hW hv hB hWb hvb hδ hδs hV)
-    (intervalIntegral_variance_quenchedPosterior_sideOverlap_le (P₀ := P₀) (ν := ν) (b := b) hW hv
-      hB hWb hvb hb hδ (by linarith) hV)
+      hW hU hB hWb hUb hδ hδs hV)
+    (intervalIntegral_variance_quenchedPosterior_sideOverlap_le (P₀ := P₀) (ν := ν) (b := b) hW hU
+      hB hWb hUb hb hδ (by linarith) hV)
   rw [← intervalIntegral.integral_add hA hD] at hsum
   refine (le_of_eq (intervalIntegral.integral_congr fun t _ => ?_)).trans hsum
-  obtain ⟨hm, hmX⟩ := measurable_and_quenchedPosterior_sideOverlap_mem (ν := ν) (b := b) hW hv
-    hWb hvb t
-  have hu (ω : Ω) (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) v k) := by
+  obtain ⟨hm, hmX⟩ := measurable_and_quenchedPosterior_sideOverlap_mem (ν := ν) (b := b) hW hU
+    hWb hUb t
+  have hu (ω : Ω) (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) (fun j => U j ω) k) := by
     rcases k with k | j
-    exacts [(hW k).of_uncurry_left, hv j]
+    exacts [(hW k).of_uncurry_left, (hU j).of_uncurry_left]
   have hL := MemLp.of_bound (μ := P₀) (p := 2) hm.aestronglyMeasurable (Fintype.card ι * B ^ 2)
     (ae_of_all _ fun ω => (abs_of_nonneg (hmX ω).1).trans_le (hmX ω).2)
   have hsq := (hL.sub (memLp_const (∫ ω, quenchedPosterior ν (Sum.elim b fun _ => √t)
-    (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x) ∂P₀))).integrable_sq
+    (Sum.elim (fun k => W k ω) (fun j => U j ω))
+    (fun p x => ∑ j, U j ω p.1 * U j ω x) ∂P₀))).integrable_sq
   simp only [Pi.sub_apply] at hsq
   rw [variance_eq_integral hm.aemeasurable, ← integral_add (hAi t) hsq]
-  exact integral_congr_ae (ae_of_all _ fun ω => quenchedPosterior_sub_sq_eq_add (hu ω) h1 h2 _)
+  exact integral_congr_ae
+    (ae_of_all _ fun ω => quenchedPosterior_sub_sq_eq_add (hu ω) (h1 ω) (h2 ω) _)
 
 end Disorder
 

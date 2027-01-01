@@ -1468,9 +1468,9 @@ finite. A supporting line at an end point is a limit of chords.
         thm:inference-zk:separable-mmse}
 \litsource{Compare Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Propositions~4 and~29,
 for generalized linear models and with a rate. No source found for this form with general features}
-Observe $b_kw_k(\omega,x^\star)+z_k$, $b_k\ge0$, and $\sqrt t\,v_j(x^\star)+z'_j$, $j\le N$, where the disorder $\omega$ is known and independent of
+Observe $b_kw_k(\omega,x^\star)+z_k$, $b_k\ge0$, and $\sqrt t\,v_j(\omega,x^\star)+z'_j$, $j\le N$, where the disorder $\omega$ is known and independent of
 $(x^\star,z,z')$, and all features are bounded by $B$. Suppose that the variance of $\log Z_t$, over $\omega$, $x^\star$, $z$ and $z'$, is at most $V$ for
-$t\in[s-\delta,2s+\delta]$, $0<\delta\le s/2$. Let $Q=\sum_jv_j(x)v_j(x^\star)$, let $\mathbb E$ include the mean over $\omega$, and $C=3B^2+2B/\sqrt{s/2}$. Then
+$t\in[s-\delta,2s+\delta]$, $0<\delta\le s/2$. Let $Q=\sum_jv_j(\omega,x)v_j(\omega,x^\star)$, let $\mathbb E$ include the mean over $\omega$, and $C=3B^2+2B/\sqrt{s/2}$. Then
 \[
 \int_s^{2s}\mathbb E\bigl\langle(Q-\mathbb E\langle Q\rangle)^2\bigr\rangle dt\le
 4\Bigl(NC+8\delta N^2C^2+\frac{36(2V+5B^2sN)s}{\delta^2}+\frac{B^2N}2\Bigr)+4\delta N^2B^4+\frac{72Vs}{\delta^2}.
@@ -1483,6 +1483,35 @@ The left side is the mean of the conditional variance of $Q$ given $\omega$ plus
 of Theorem~\ref{thm:inference-zk:side-channel-concentration} works on the product space with $\omega$. For the second part,
 $\frac12\mathbb E[\langle Q\rangle\mid\omega]$ is the derivative in $t$ of the conditional free entropy given $\omega$. This is a convex function of $t$ with variance at
 most $V$, so Theorem~\ref{thm:inference-zk:convex-derivative-variance} applies.
+\end{proof}
+
+\begin{theorem}[Overlap concentration for a prior which depends on the disorder]\label{thm:inference-zk:random-prior-overlap}
+  \lean{ProbabilityTheory.intervalIntegral_integral_quenchedPosterior_kernel_sq_sideOverlap_sub_mean_le,
+        ProbabilityTheory.measurable_separableLogZ_kernel,
+        ProbabilityTheory.quenchedPosterior_comp_of_measurePreserving,
+        ProbabilityTheory.measurePreserving_separablePosterior,
+        ProbabilityTheory.separablePosterior_comp_equiv,
+        ProbabilityTheory.separableLogZ_comp_equiv,
+        ProbabilityTheory.separableLogZ_comp_of_measurePreserving,
+        ProbabilityTheory.Kernel.measurePreserving_prodMk_compProd,
+        MeasureTheory.MeasurePreserving.tilted_comp}
+  \leanok
+  \uses{thm:inference-zk:random-feature-overlap}
+\litsource{Compare Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Propositions~4 and~29,
+for generalized linear models and with a rate. No source found for this general form}
+Let $\omega\sim P_0$ be known to the observer, and let the signal $x^\star$ have the conditional law $\kappa(\omega,\cdot)$ given $\omega$, where $\kappa$
+is a Markov kernel into a standard Borel space. Observe $\sqrt t\,v_j(\omega,x^\star)+z_j$, $j\le N$, with measurable $v_j$ bounded by $B$ and independent
+standard Gaussian $z_j$. Suppose that the variance of $\log Z_t$ over $\omega$, $x^\star$ and $z$ is at most $V$ for $t\in[s-\delta,2s+\delta]$,
+$0<\delta\le s/2$. Then $Q=\sum_jv_j(\omega,x)v_j(\omega,x^\star)$ satisfies the bound of Theorem~\ref{thm:inference-zk:random-feature-overlap}.
+
+Other observations of $x^\star$, through an arbitrary channel, can be put into $\omega$. Then $\kappa(\omega,\cdot)$ is the posterior given them.
+\end{theorem}
+\begin{proof}
+  \leanok
+There is a measurable function $h$ such that $\kappa(\omega,\cdot)$ is the image of the uniform law on $[0,1]$ under $h(\omega,\cdot)$. Apply
+Theorem~\ref{thm:inference-zk:random-feature-overlap} to the signal $u\in[0,1]$ with the uniform prior, the features $v_j(\omega,h(\omega,u))$ and no base
+observations. The map $(\omega,u)\mapsto(\omega,h(\omega,u))$ preserves the joint laws, and $h(\omega,\cdot)$ maps the posterior of $u$ to the
+posterior of $x$.
 \end{proof}
 
 \begin{definition}[Generalized linear model]\label{def:inference-zk:glm}

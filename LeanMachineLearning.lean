@@ -1279,6 +1279,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomFeatureOverlapConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomPriorOverlapConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannelMismatch
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
