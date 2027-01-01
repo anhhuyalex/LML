@@ -69,6 +69,13 @@ theorem integrable_sq_of_ae_abs_le [IsFiniteMeasure μ] {R : ℝ} (hμ : ∀ᵐ 
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
 
+/-- A finite measure on the line with a fourth moment has a second moment. -/
+theorem integrable_sq_of_integrable_pow_four [IsFiniteMeasure μ]
+    (h4 : Integrable (fun x => x ^ 4) μ) : Integrable (fun x => x ^ 2) μ :=
+  ((integrable_const 1).add h4).mono' (by fun_prop) (ae_of_all _ fun x => by
+    rw [norm_of_nonneg (sq_nonneg x), Pi.add_apply]
+    linarith only [sq_nonneg (x ^ 2 - 1), sq_nonneg (x ^ 2)])
+
 /-- The second moment of a probability law on `[-R, R]` is at most `R²`. -/
 theorem integral_sq_le_sq_of_ae_abs_le [IsProbabilityMeasure μ] {R : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) : ∫ x, x ^ 2 ∂μ ≤ R ^ 2 :=

@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparablePosteriorMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
@@ -29,6 +31,7 @@ Jensen's inequality.
 
 ## Main results
 
+* `ProbabilityTheory.quenchedPosterior_sum_mul_eq`: the mean overlap of square-integrable functions.
 * `ProbabilityTheory.quenchedPosterior_sq_sideOverlap_sub_le`.
 
 ## References
@@ -508,18 +511,36 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
 
 variable [StandardBorelSpace α] [Nonempty α]
 
-include hu in
-/-- **Nishimori identity for a feature**: `E u_j(ξ) ⟨u_j⟩ = E ⟨u_j⟩²`. -/
-theorem integral_signal_mul_mean_eq (hub : ∀ k x, |u k x| ≤ B) (j : K) :
-    ∫ p, u j p.1 * ∫ x, u j x ∂separablePosterior ν a u p.1 p.2
-        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) =
-      ∫ p, (∫ x, u j x ∂separablePosterior ν a u p.1 p.2) ^ 2
+omit [IsProbabilityMeasure ν] in
+/-- **Nishimori identity** for a square-integrable function `g` of the signal:
+`E ⟨g(ξ) g(x)⟩ = E ⟨g⟩²`. -/
+theorem quenchedPosterior_mul_self_eq [IsProbabilityMeasure ν] {g : α → ℝ}
+    (hu : ∀ k, Measurable (u k)) (hg : Measurable g) (hg2 : MemLp g 2 ν) (a : K → ℝ) :
+    quenchedPosterior ν a u (fun p x => g p.1 * g x) =
+      ∫ p, (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ^ 2
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have h := integral_tilted_gaussianSignal_pair_eq (ν := ν) (g := fun x k => a k * u k x)
-    (measurable_separableSignal hu a) (f := fun x₁ x₂ => u j x₁ * u j x₂)
-    (((hu j).comp measurable_fst).mul ((hu j).comp measurable_snd)) (B := B * B)
-    (fun x₁ x₂ => abs_mul_le_mul_of_abs_le (hub j x₁) (hub j x₂))
-  simpa only [separablePosterior_def, integral_const_mul, integral_mul_const, sq] using h
+  simp only [quenchedPosterior_def, integral_const_mul,
+    integral_mul_integral_separablePosterior_eq hu a hg hg2]
+
+omit [IsProbabilityMeasure ν] in
+/-- **The mean overlap of square-integrable functions.** For square-integrable functions `g j` of
+the signal, `E ⟨∑ j, g_j(ξ) g_j(x)⟩ = ∑ j, E ⟨g_j⟩²`, by the Nishimori identity. The functions need
+not be features of the channel. -/
+theorem quenchedPosterior_sum_mul_eq [IsProbabilityMeasure ν] {J : Type*} (s : Finset J)
+    {g : J → α → ℝ} (hu : ∀ k, Measurable (u k)) (hg : ∀ j, Measurable (g j))
+    (hg2 : ∀ j, MemLp (g j) 2 ν) (a : K → ℝ) :
+    quenchedPosterior ν a u (fun p x => ∑ j ∈ s, g j p.1 * g j x) =
+      ∑ j ∈ s, ∫ p, (∫ x, g j x ∂separablePosterior ν a u p.1 p.2) ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  have hi (j : J) := ((hg2 j).comp_fst (Measure.pi fun _ : K => gaussianReal 0 1)).integrable_mul
+    (memLp_two_integral_separablePosterior hu (hg j) (hg2 j) a)
+  simp only [← integral_mul_integral_separablePosterior_eq hu a (hg _) (hg2 _)]
+  rw [quenchedPosterior_def, ← integral_finsetSum _ fun j _ => by exact hi j]
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  dsimp only
+  rw [integral_finsetSum _ fun j _ => (integrable_separablePosterior_of_integrable hu
+    ((hg2 j).integrable one_le_two) a p.1 p.2).const_mul _]
+  simp only [integral_const_mul]
 
 include hu in
 /-- `E ⟨Q²⟩ = E ⟨⟨q(x, x')²⟩⟩`. -/
@@ -806,7 +827,8 @@ private theorem quenched_sideDerivative_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x
     Finset.sum_div, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   have hN : ∫ p, u j p.1 * m j p ∂P = ∫ p, m j p ^ 2 ∂P :=
-    integral_signal_mul_mean_eq hu hub j
+    integral_mul_integral_separablePosterior_eq hu a (hu j)
+      (.of_bound (hu j).aestronglyMeasurable B (ae_of_all _ (hub j)))
   rw [show (∫ p, (m j p * m j p / 2 - u j p.1 * m j p) ∂P) =
       (∫ p, m j p ^ 2 ∂P) / 2 - ∫ p, u j p.1 * m j p ∂P by
     rw [integral_sub (i3 j) (i2 j), integral_div]; simp_rw [sq], hN]

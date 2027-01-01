@@ -7766,6 +7766,8 @@ For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0
         ProbabilityTheory.continuousOn_scalarChannelOverlap,
         ProbabilityTheory.continuousOn_spikeRSFreeEntropy,
         ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_integral_log_spikeWignerZ_of_ae_abs_le,
+        ProbabilityTheory.memLp_two_mul_pi,
         ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
         ProbabilityTheory.spikeRSFreeEntropy_le_sSup,
         ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici,
@@ -7777,22 +7779,28 @@ For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0
         ProbabilityTheory.scalarChannelOverlap_mem_Icc}
   \leanok
 \zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
-Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
-$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
+Let $\mu$ be a probability law on $\mathbb R$ with a finite fourth moment, for example a law on $[-R,R]$ or a Gaussian law. Let $K\ge\mathbb E[X^2]$ and $\lambda\ge0$. Then
+$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,K]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
 and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
-The maximum over $[0,R^2]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
+The maximum over $[0,K]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
 
 The statements about the function $\Phi(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ hold for every prior with a finite second moment and every interval $[0,K]$ with $K\ge\mathbb E[X^2]$. With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ one has, for every $m\ge0$,
 $$\Phi(m)+\frac\lambda4\big(q(\lambda m)-m\big)^2\le\Phi\big(q(\lambda m)\big).$$
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse}
-The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
+\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse,thm:inference-zk:prior-comparison}
+First let $\mu$ be a law on $[-R,R]$ and $K=R^2$. The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
 every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the matching $\limsup$; a sequence squeezed between a bound that holds at every $N$ and a matching $\limsup$ converges.
 The scalar free entropy has the slope $q(s)/2$ at $s$ and is convex (Theorem~\ref{thm:inference-zk:immse}). Its supporting line at $\lambda m$, evaluated at $\lambda q$ with $q=q(\lambda m)$, gives
 $$\Phi(q)-\Phi(m)\ge\frac{\lambda q(q-m)}2-\frac{\lambda(q^2-m^2)}4=\frac\lambda4(q-m)^2.$$
 Since $0\le q\le\mathbb E[X^2]\le K$, the value of $\Phi$ at any $m\ge0$ is at most its supremum over $[0,K]$. If $m$ is a maximizer over $[0,K]$ or over $[0,\infty)$ and $\lambda>0$, then $(q-m)^2\le0$, that is $m=q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$. This covers the end points of the interval.
+
+For a prior with a finite fourth moment, let $g(x)=\max(-L,\min(L,x))$ and replace $\mu$ by the law of $g(X)$. Since $|g(x)|\le|x|$, the Cauchy--Schwarz inequality gives, for all $i\le j$, also for $i=j$,
+$$\mathbb E\big[(x_ix_j-g(x_i)g(x_j))^2\big]\le4\sqrt{\mathbb E[(X-g(X))^4]\;\mathbb E[X^4]}.$$
+There are at most $N^2$ pairs, each with signal-to-noise ratio $\lambda/N$. By the comparison of two priors (Theorem~\ref{thm:inference-zk:prior-comparison}) the free entropy per site therefore changes by at most
+$$\lambda\sqrt{\mathbb E[X^4]}\,\Big(4\sqrt{\mathbb E[(X-g(X))^4]\,\mathbb E[X^4]}\Big)^{1/2},$$
+for every $N$, and the maximum over $[0,K]$ changes by at most $\lambda K\sqrt{\mathbb E[X^2]\,\mathbb E[(X-g(X))^2]}$. Both bounds tend to zero as $L\to\infty$.
 \end{proof}
 
 \begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
@@ -7800,6 +7808,7 @@ Since $0\le q\le\mathbb E[X^2]\le K$, the value of $\Phi$ at any $m\ge0$ is at m
         ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
         ProbabilityTheory.gaussianPrior_selfConsistent_iff,
         ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.eq_max_of_isMaxOn_spikeRSFreeEntropy_gaussianReal,
         TauCeti.Probability.integral_rademacherMeasure,
         ProbabilityTheory.scalarChannelPosteriorMean_rademacher,
         ProbabilityTheory.scalarChannelOverlap_rademacher_zero,
@@ -7814,13 +7823,13 @@ Since $0\le q\le\mathbb E[X^2]\le K$, the value of $\Phi$ at any $m\ge0$ is at m
 Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
 For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
 
-For the Gaussian prior this is a statement about the scalar equation only. Theorem~\ref{thm:inference-zk:spike-limit} assumes a prior with bounded support, so it does not
-connect this equation with the free entropy of the spike model with a Gaussian prior; that link is not formalized.
+For the Gaussian prior and $\lambda>0$, the maximizer of $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $[0,1]$ is unique and equals $\max(0,1-1/\lambda)$. By Theorem~\ref{thm:inference-zk:spike-limit} the value at this point is the limit of the free
+entropy of the spike model with a Gaussian prior. The limit of the overlap is in Theorem~\ref{thm:inference-zk:spike-overlap-gaussian}.
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:immse}
-Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
+Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Every maximizer solves $m=q(\lambda m)$. For $\lambda>1$ the derivative $\frac\lambda2(q(\lambda m)-m)$ is positive on $(0,1-1/\lambda)$, so zero is not a maximizer. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
 giving the $\tanh$ formula and $1-\tanh^2$ for the posterior variance. Since $q(0)=0$ and $q$ is continuous, $q(s)\le s$ and $q'(0)=1$ yields a positive fixed point of $m\mapsto q(\lambda m)$ exactly when $\lambda>1$:
 for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ the intermediate value theorem on $[0,R^2]$ produces one.
 \end{proof}
@@ -8142,7 +8151,7 @@ two ends of the segment from $t$ to $t'$ give the last statement, since $\mathbb
 Let the prior have a finite second moment, let $K\ge\mathbb E[X^2]$, and let $\Psi(\lambda)$ be the supremum over $m\in[0,K]$ of
 $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $[0,\infty)$. For $\lambda>0$ it is
 differentiable at $\lambda$ if and only if the maximizer $m^*$ is unique, and then $\Psi'(\lambda)=m^{*2}/4$. This is the
-case for all but countably many $\lambda$. If the prior is a law on $[-R,R]$ and $K=R^2$, then at every such $\lambda$,
+case for all but countably many $\lambda$. If the prior has a finite fourth moment, then at every such $\lambda$,
 $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
 \end{theorem}
 \begin{proof}
@@ -8152,7 +8161,22 @@ The function $\Psi$ is a supremum of convex functions of $\lambda$, hence convex
 function on an interval has at most countably many kinks. The free entropies per site are convex in $\lambda$ and converge to $\Psi$. Where $\Psi$ is
 differentiable, the derivatives of the free entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
 maximizer is unique; conversely a unique maximizer gives differentiability. By the Nishimori identity the finite-size
-derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
+derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$: indeed
+$\mathbb E\langle(x\cdot x^\star)^2\rangle=\sum_{i,j}\mathbb E\langle x_ix_j\rangle^2$, and the diagonal terms are at most $N\,\mathbb E[X^4]$.
+\end{proof}
+
+\begin{theorem}[The limit of the overlap for a Gaussian prior]\label{thm:inference-zk:spike-overlap-gaussian}
+  \lean{ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner_gaussianReal}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-thresholds}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit} and Exercise 8.1}
+For the standard Gaussian prior and every $\lambda>0$,
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to\max(0,1-1/\lambda)^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-thresholds}
+The maximizer $\max(0,1-1/\lambda)$ is unique for every $\lambda>0$, so Theorem~\ref{thm:inference-zk:spike-overlap-limit} applies.
 \end{proof}
 
 \begin{theorem}[A positive limit of the overlap for signs]\label{thm:inference-zk:spike-overlap-positive}

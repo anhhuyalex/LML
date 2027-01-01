@@ -5,14 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeReplicaPotential
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeUpperBoundLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
-public import Mathlib.Analysis.SpecialFunctions.Artanh
-public import TauCeti.Analysis.Calculus.DerivativeTest
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
@@ -30,17 +27,17 @@ This file combines the finite-`N` lower bound (`SpikeEndpoints.lean`) and the `l
 the Gaussian prior (Exercise 8.1 a--b) and the Rademacher prior (Exercise 8.2, model 1). The
 self-consistent equation (8.2) at every maximizer is in `SpikeReplicaPotential.lean`.
 
-Note that the Gaussian prior `N(0, 1)` is unbounded, so Exercise 8.1 is proved directly for the
-scalar channel rather than through the bounded-prior matrix limit theorem. Numerical simulations
+The Gaussian prior `N(0, 1)` is unbounded. The consequence of Exercise 8.1 for the matrix model is
+in `SpikeOverlapLimit.lean`, which uses the limit theorem for priors with a finite fourth moment.
+Numerical simulations
 (Exercise 8.1 c) and the numerical first-order transition for the sparse Rademacher model
 (Exercise 8.2, model 2) are not formalized.
 
 ## Main results
 
-* `ProbabilityTheory.tendsto_integral_log_spikeWignerZ`:
+* `ProbabilityTheory.tendsto_integral_log_spikeWignerZ_of_ae_abs_le`:
   `(1 / (N + 1)) 𝔼 log Z_B(Fin (N + 1)) → sup_{m ∈ [0, R²]} [Φ_den(λ m) - λ m² / 4]`.
-* `ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici`: the same with the supremum over all
-  `m ≥ 0`.
+  The version for a prior with a finite fourth moment is in `SpikeWignerFourthMoment.lean`.
 * `ProbabilityTheory.gaussianPrior_scalarChannelOverlap`,
   `ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff`: Exercise 8.1 (a--b).
 * `ProbabilityTheory.exists_pos_rademacherPrior_selfConsistent_iff`: Exercise 8.2, model 1.
@@ -70,7 +67,7 @@ include hμ
 /-- **Limit theorem for the spike-Wigner free entropy (Krzakala--Zdeborová, Section 8.4).**
 For any probability prior `μ` supported in `[-R, R]` and any `lam ≥ 0`,
 `(1 / (N + 1)) 𝔼 log Z_B(Fin (N + 1)) → sup_{m ∈ [0, R²]} [Φ_den(λ m) - λ m² / 4]`. -/
-theorem tendsto_integral_log_spikeWignerZ {lam : ℝ} (hlam : 0 ≤ lam) :
+theorem tendsto_integral_log_spikeWignerZ_of_ae_abs_le {lam : ℝ} (hlam : 0 ≤ lam) :
     Tendsto (fun N : ℕ =>
       (∫ x₀, ∫ ξ, log (spikeWignerZ μ lam x₀ ξ)
         ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
@@ -113,19 +110,6 @@ theorem tendsto_integral_log_spikeWignerZ {lam : ℝ} (hlam : 0 ≤ lam) :
   exact tendsto_of_le_liminf_of_limsup_le
     (le_liminf_of_le hbdd.isCoboundedUnder_ge (Eventually.of_forall hlow)) hup
     hbdd (isBoundedUnder_of_eventually_ge (Eventually.of_forall hlow))
-
-/-- **Limit theorem for the spike-Wigner free entropy, with the supremum over all `m ≥ 0`**, as in
-the source. The supremum over `[0, R²]` in `tendsto_integral_log_spikeWignerZ` is the same
-number. -/
-theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
-    Tendsto (fun N : ℕ =>
-      (∫ x₀, ∫ ξ, log (spikeWignerZ μ lam x₀ ξ)
-        ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
-        ∂Measure.pi (fun _ : Fin (N + 1) => μ)) / ((N + 1 : ℕ) : ℝ))
-      atTop (𝓝 (sSup (spikeRSFreeEntropy μ lam '' Ici 0))) := by
-  rw [sSup_spikeRSFreeEntropy_Ici_eq (integrable_sq_of_ae_abs_le hμ)
-    (integral_sq_le_sq_of_ae_abs_le hμ) hlam]
-  exact tendsto_integral_log_spikeWignerZ hμ hlam
 
 end Limit
 
@@ -263,6 +247,31 @@ theorem exists_pos_gaussianPrior_selfConsistent_iff {lam : ℝ} (hlam : 0 ≤ la
       rw [sub_nonneg, div_le_one hlam0]; linarith)),
       gaussianPrior_selfConsistent_iff hlam (by rw [sub_nonneg, div_le_one hlam0]; linarith)]
     exact Or.inr ⟨h1, rfl⟩
+
+/-- **The maximizer of the replica-symmetric free entropy for the standard Gaussian prior** is
+`max 0 (1 - 1 / lam)`, for every `lam > 0`. -/
+theorem eq_max_of_isMaxOn_spikeRSFreeEntropy_gaussianReal {lam m : ℝ} (hlam : 0 < lam)
+    (hm : m ∈ Icc (0 : ℝ) 1)
+    (hmax : IsMaxOn (spikeRSFreeEntropy (gaussianReal 0 1) lam) (Icc 0 1) m) :
+    m = max 0 (1 - 1 / lam) := by
+  have h2 : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  have hfix := scalarChannelOverlap_eq_self_of_isMaxOn h2 hlam hm.1
+    (scalarChannelOverlap_mem_Icc h2 integral_sq_gaussianReal_zero_one.le
+      (mul_nonneg hlam.le hm.1)) hmax
+  rw [gaussianPrior_scalarChannelOverlap (mul_nonneg hlam.le hm.1)] at hfix
+  rcases (gaussianPrior_selfConsistent_iff hlam.le hm.1).1 hfix.symm with h0 | ⟨h1, h⟩
+  · refine h0.trans (max_eq_left (not_lt.1 fun hpos => ?_)).symm
+    refine (pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 1) h2 hlam hpos (fun c hc => ?_)
+      ⟨hpos.le, sub_le_self _ (by positivity)⟩ hm.1 hmax).ne' h0
+    have hc1 : lam * c < lam - 1 := by
+      have h := mul_lt_mul_of_pos_left hc.2 hlam
+      rwa [mul_sub, mul_one, mul_one_div_cancel hlam.ne'] at h
+    have hd : 0 < 1 + lam * c := by linarith only [mul_pos hlam hc.1]
+    rw [gaussianPrior_scalarChannelOverlap (mul_nonneg hlam.le hc.1.le), lt_div_iff₀ hd]
+    linarith only [mul_lt_mul_of_pos_left hc1 hc.1]
+  · rw [h, max_eq_right]
+    exact h ▸ hm.1
 
 end GaussianBBP
 
@@ -464,19 +473,10 @@ private theorem exists_forall_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hl
 theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < lam)
     (hm : m ∈ Icc (0 : ℝ) 1) (hmax : IsMaxOn (spikeRSFreeEntropy ℛ lam) (Icc 0 1) m) : 0 < m := by
   have hlam0 : 0 < lam := by linarith
-  refine hm.1.lt_of_ne' fun h0 => ?_
-  subst h0
   obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
-  have hc : ContinuousOn (spikeRSFreeEntropy ℛ lam) (Icc 0 m₀) :=
-    (continuousOn_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
-      hlam0.le).mono Icc_subset_Ici_self
-  obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hpos hc fun t ht =>
-    hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
-      hlam0 ht.1
-  have h1 : 0 < lam / 2 * (scalarChannelOverlap ℛ (lam * c) - c) :=
-    mul_pos (half_pos hlam0) (sub_pos.2 (h c ⟨hc.1, hc.2.le⟩))
-  rw [he, sub_zero] at h1
-  exact (sub_pos.1 ((div_pos_iff_of_pos_right hpos).1 h1)).not_ge (hmax ⟨hpos.le, hlt.le⟩)
+  exact pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 1)
+    (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure) hlam0 hpos
+    (fun c hc => h c ⟨hc.1, hc.2.le⟩) ⟨hpos.le, hlt.le⟩ hm.1 hmax
 
 /-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists
 `m ∈ Ioo 0 1` solving `m = q(lam * m)` for the Rademacher prior. -/

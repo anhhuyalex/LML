@@ -534,12 +534,12 @@ error is not restated.
   \leanok
   \uses{thm:inference-zk:gaussian-channel,thm:inference-zk:spike-limit}
 \zksource{Chapter 12, Section~12.4, (12.101)--(12.103)}
-Let the prior be bounded, $\lambda>0$, $\rho=\mathbb E x^2$, and let $I_N$ be the mutual information
+Let the prior have a finite fourth moment, $\lambda>0$, $\rho=\mathbb E x^2$, $K\ge\rho$, and let $I_N$ be the mutual information
 between the rank-one signal $(x^*_ix^*_j/\sqrt N)_{i\le j}$ and its observation through the
 Gaussian channel at signal-to-noise ratio $\lambda$. Then the channel free entropy is
 $\mathbb E\log Z_B$ and
 \[
- \frac{I_N}N\;\longrightarrow\;\frac{\lambda\rho^2}4-\sup_{m\in[0,R^2]}f_{\mathrm{RS}}(m).
+ \frac{I_N}N\;\longrightarrow\;\frac{\lambda\rho^2}4-\sup_{m\in[0,K]}f_{\mathrm{RS}}(m).
 \]
 \end{theorem}
 \begin{proof}

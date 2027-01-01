@@ -158,6 +158,22 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {S : Set ℝ} (hlam : 0 < lam) (hm 
   rw [scalarChannelMMSE_eq h2 (mul_nonneg hlam.le hm), sub_sub_cancel,
     scalarChannelOverlap_eq_self_of_isMaxOn h2 hlam hm hS hmax]
 
+/-- **A criterion for positive maximizers** (for `lam > 0`): if `q(lam m) > m` for all
+`m ∈ (0, m₀)`, then the replica-symmetric potential is larger at `m₀` than at zero, and a maximizer
+`m ≥ 0` over a set which contains `m₀` is positive. -/
+theorem pos_of_isMaxOn_spikeRSFreeEntropy {S : Set ℝ} {m₀ : ℝ} (hlam : 0 < lam) (hm₀ : 0 < m₀)
+    (h : ∀ m ∈ Ioo 0 m₀, m < scalarChannelOverlap μ (lam * m)) (hS : m₀ ∈ S) (hm : 0 ≤ m)
+    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) S m) : 0 < m := by
+  refine hm.lt_of_ne' fun h0 => ?_
+  subst h0
+  obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hm₀
+    ((continuousOn_spikeRSFreeEntropy h2 hlam.le).mono Icc_subset_Ici_self) fun t ht =>
+      hasDerivAt_spikeRSFreeEntropy h2 hlam ht.1
+  have h1 : 0 < lam / 2 * (scalarChannelOverlap μ (lam * c) - c) :=
+    mul_pos (half_pos hlam) (sub_pos.2 (h c hc))
+  rw [he, sub_zero] at h1
+  exact (sub_pos.1 ((div_pos_iff_of_pos_right hm₀).1 h1)).not_ge (hmax hS)
+
 /-! ### The supremum as a function of the signal-to-noise ratio -/
 
 /-- At a maximizer `m` the derivative of the replica-symmetric free entropy in the signal-to-noise
