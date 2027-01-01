@@ -57,7 +57,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 3.10 | done: `SimpleGraph/{MinimalWeightWalk,LatticeGraphDistance}.lean`, any graph, weights in an ordered field |
 | Exercise 3.11 | done: `Combinatorics/RandomGraphEigenvalue.lean` |
 | Exercise 3.12 | done: the limit is in Tau Ceti (`ConnectivityThreshold.lean`), the explicit bound, with half of the constant of the book, in `Probability/Combinatorics/RandomGraphConnectivity.lean` |
-| Exercise 3.13 | Open (assignment problem) |
+| Exercise 3.13 | Open (assignment problem). The argument for the spanning tree replaces one edge by one edge. Here a changed entry needs an alternating path, and the bound `O(log² m / m)` needs paths of total cost `O(log m / m)` with high probability. A union bound over the sets of rows gives paths of cost of order `log² m / m` only, and so the variance bound `log⁴ m / m`. The better path bound needs a finer expansion argument, which is not in LML, Tau Ceti or Mathlib |
 | Exercises 3.14, 3.15, Example 3.16 | done: `Combinatorics/HypercubeRouting.lean` (the worst congestion is exactly `2 ^ ⌈n / 2⌉`), `Probability/Combinatorics/RandomizedRouting.lean` (expected congestion `≤ 5 n`, variance at most the mean), `Concentration/LargestEventCount.lean` (any independent events). The cube is `ι → Bool` for a finite linear order `ι`. Kept: `Fin n` in the sharp bounds, because their value depends on the position of the middle coordinate; the bound of Valiant for all oblivious algorithms is only mentioned in the book |
 | Section 3.6, Exercise 3.17 | done with the constant 2 in place of 8 and without the condition on `Q_{1-γ}`: `Probability/EfronSteinQuantiles.lean`; the general lemmas `QuantileLevels.lean` and `measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min` also shortened `QuantileSpacing.lean` |
 | Exercise 3.18 | done, corrected (tail of `√Z`): `EfronSteinQuantiles.lean`; counterexample to the printed bound: `Concentration/SelfBoundingTailCounterexample.lean` |
@@ -117,7 +117,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 11.9 | done: `Moments/SymmetrizationCounterexamples.lean` |
 | Exercise 11.10 | in Tau Ceti: `iIndepFun.measure_lt_norm_sum_smul_le` |
 | Exercise 11.11 | done: `Moments/SymmetricContraction.lean`, for all independent symmetric coefficients |
-| Exercises 11.12–11.15 | done: `Moments/SymmetricSumComparison.lean`, in any normed space. 11.15 is false for `n = 1`; proved with `√(2 log n + 1)`. Open: the constant `√(2 log n)` for `n ≥ 2` |
+| Exercises 11.12–11.15 | done: `Moments/SymmetricSumComparison.lean`, in any normed space. 11.15 is false for `n = 1`; proved with `√(2 log n + 1)`. Open: the constant `√(2 log n)` for `n ≥ 2`. Idea: with `H` the inverse Mills ratio and `n = 1 / (2 Φ̄(t))`, the mean of the maximum is at most `H(t)`, and `-log (2 Φ̄) - H² / 2` increases because `H' < 1`; this covers `n ≥ 4`, and `n = 2, 3` need separate computations |
 | Exercises 11.16, 11.19 | done: second moments suffice, `Moments/IndependentSum/WeightedSupremumMoments.lean`; last bound of 11.19 in `Concentration/SupremumVariance.lean` |
 | Exercise 11.17 | done: `Concentration/SupremumVariance.lean`, added to Theorem 11.10 |
 | Exercise 11.18 | done for centered variables with the constant `20 q`: `Moments/IndependentSum/AbsoluteSupremumMoments.lean` |
