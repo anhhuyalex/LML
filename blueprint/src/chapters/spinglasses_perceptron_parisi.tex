@@ -6521,6 +6521,25 @@ Let $L^*$ be the maximum in the statement.
 \emph{The last claim.} If $h\le0$, then $e^{h_s}\le1$, and $e^{h_s}-e^{\min(h_s,0)}=0$.
 \end{proof}
 
+\begin{theorem}[Replica symmetry when the student knows the channel]\label{thm:pp:teacher-log-likelihood}
+  \lean{SpinGlasses.integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy,
+        SpinGlasses.max_iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy,
+        SpinGlasses.iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-formula,thm:inference-zk:glm-measurable-channel}
+\litsource{No source found for this statement; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+Let the label $Y$ of a pattern with the field $z$ of the teacher have the density $p(\cdot,z)$ with respect to a finite measure $\nu$, where $|\log p|$ is bounded. Let the energy of a configuration with the field $y$ be $f=\log p(Y,y)$.
+\begin{enumerate}
+\item For all numbers of spins and patterns, the mean free energy is the free entropy of the generalized linear model with the output density $p$, whose signal has independent random signs as coordinates.
+\item For every $\alpha>0$ the limit in Theorem~\ref{thm:pp:teacher-formula}, which contains an infimum over all monotone paths, is equal to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-measurable-channel}.
+\item If $p(y,\cdot)$ is continuous for every $y$, then the supremum over the overlaps $s\in(-1,1)$ with the teacher of the variational value is equal to the replica-symmetric formula.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The partition function with the weight $2^{-N}$ is the density $L$ of the labels, if the teacher is a uniform random configuration. The law of the free energy does not depend on the teacher. So the mean free energy is the mean over the teachers of $\int\prod_ap(y_a,z_a)\log L$, which is $\int L\log L$. (2) Both sides of (1), divided by the number of spins, converge. (3) The two configurations $\pm\tau$ need no separate term for continuous $f$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 
