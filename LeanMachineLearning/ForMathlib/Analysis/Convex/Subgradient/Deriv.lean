@@ -122,6 +122,15 @@ lemma HasFDerivAt.eq_of_hasSubgradientWithinAt
   exact le_antisymm (hderiv.le_of_hasSubgradientWithinAt hs hsub v)
     (by simpa using hderiv.le_of_hasSubgradientWithinAt hs hsub (-v))
 
+/-- **The slope of a supporting line is the derivative.** If the line through the graph of `f` at
+`x` with the slope `m` lies below `f` in a neighbourhood of `x`, and `f` is differentiable at `x`,
+then `m` is the derivative. -/
+theorem HasDerivAt.eq_of_forall_add_mul_sub_le {f : ℝ → ℝ} {f' m x : ℝ} {s : Set ℝ}
+    (hf : HasDerivAt f f' x) (hs : s ∈ 𝓝 x) (h : ∀ y ∈ s, f x + m * (y - x) ≤ f y) : m = f' := by
+  have h := hf.hasFDerivAt.eq_of_hasSubgradientWithinAt (h := .toSpanSingleton ℝ m) hs
+    (hasSubgradientWithinAt_iff_le.2 fun y hy => by simpa [mul_comm] using h y hy)
+  simpa using congrArg (fun L : ℝ →L[ℝ] ℝ => L 1) h
+
 /-- The subdifferential of a convex, differentiable function at an interior point
 is the singleton containing its derivative. -/
 lemma HasFDerivAt.subdifferentialWithin_eq

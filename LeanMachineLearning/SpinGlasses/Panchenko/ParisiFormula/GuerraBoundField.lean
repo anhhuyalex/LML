@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
@@ -83,12 +84,13 @@ private theorem integral_log_sum_exp_add_field_add_le_leafField
   have hqm : ∀ m ≤ r, q m ∈ Set.Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),
       (hq hm (le_refl r) hm).trans_eq hqr⟩
-  have hstep := fun p (hp : p < r) => mul_sub_le_of_subgradient
-    (fun a ha => hξ a ⟨by linarith [ha.1], ha.2⟩) (hqm p hp.le) (hqm (p + 1) hp)
-      (hq hp.le hp p.le_succ)
+  have hξ2 : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, ξ x + ξ' x * (y - x) ≤ ξ y :=
+    fun x hx y hy => hξ y ⟨by linarith [hy.1], hy.2⟩ x hx
   have hW := integral_sqrt_mul_leafField_mul (q := q) hn.le (ψ := fun b => b * ξ' b - ξ b)
-    fun p hp => (hstep p hp).2
-  have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp => (hstep p hp).1
+    fun p hp => monotoneOn_mul_sub_of_forall_add_mul_sub_le hξ2 (fun x hx => hx.1)
+      (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
+  have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp =>
+    monotoneOn_of_forall_add_mul_sub_le hξ2 (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
   have hlast (α : Fin r → ℕ) : q (Fin.prefixOverlap α α) = 1 := by
     rw [Fin.prefixOverlap_self, Fin.val_last, hqr]
   have hself (σ : ι → ℤˣ) : (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) =
@@ -136,9 +138,10 @@ private theorem integral_log_sum_exp_add_field_le_sum
   have hqm : ∀ m ≤ r, q m ∈ Set.Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),
       (hq hm (le_refl r) hm).trans_eq hqr⟩
-  have hstep := fun p (hp : p < r) => (mul_sub_le_of_subgradient
-    (fun a ha => hξ a ⟨by linarith [ha.1], ha.2⟩) (hqm p hp.le) (hqm (p + 1) hp)
-      (hq hp.le hp p.le_succ)).2
+  have hξ2 : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, ξ x + ξ' x * (y - x) ≤ ξ y :=
+    fun x hx y hy => hξ y ⟨by linarith [hy.1], hy.2⟩ x hx
+  have hstep := fun p (hp : p < r) => monotoneOn_mul_sub_of_forall_add_mul_sub_le hξ2
+    (fun x hx => hx.1) (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
   have hA := (ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono HasLaw.id).mono fun u hu =>
     integral_log_sum_exp_add_field_add_le_leafField hξ h0' hq hq0 hqr hH hH0 hHc h hu.1
       hu.2.summable
@@ -178,8 +181,8 @@ theorem integral_log_sum_exp_add_field_le_sum_parisiFunctionalOfLaw
       ∑ k, parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h k))) ξ'
         (fun x => x * ξ' x - ξ x) μ := by
   have hf (k : ι) := Real.lipschitzWith_log_two_mul_cosh_add (h k)
-  have hm : MonotoneOn ξ' (Set.Icc 0 1) := fun a ha b hb hab => (mul_sub_le_of_subgradient
-    (fun a ha => hξ a ⟨by linarith [ha.1], ha.2⟩) ha hb hab).1
+  have hm : MonotoneOn ξ' (Set.Icc 0 1) := monotoneOn_of_forall_add_mul_sub_le
+    fun x hx y hy => hξ y ⟨by linarith [hy.1], hy.2⟩ x hx
   have hθ : ContinuousOn (fun x => x * ξ' x - ξ x) (Set.Icc 0 1) := (continuousOn_id.mul hc').sub hc
   obtain ⟨μ', hμ', h'⟩ := exists_tendsto_discrete_order_parameter μ
   refine ge_of_tendsto' (tendsto_finsetSum _ fun k _ => ((continuous_parisiFunctionalOfLaw
@@ -216,8 +219,8 @@ theorem inv_mul_integral_log_sum_exp_add_random_field_le
         (fun x => x * ξ' x - ξ x) μ ∂ν := by
   have := hH.isProbabilityMeasure
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hzm : MonotoneOn ξ' (Set.Icc 0 1) := fun a ha b hb hab => (mul_sub_le_of_subgradient
-    (fun a ha => hξ a ⟨by linarith [ha.1], ha.2⟩) ha hb hab).1
+  have hzm : MonotoneOn ξ' (Set.Icc 0 1) := monotoneOn_of_forall_add_mul_sub_le
+    fun x hx y hy => hξ y ⟨by linarith [hy.1], hy.2⟩ x hx
   have hθ : ContinuousOn (fun x => x * ξ' x - ξ x) (Set.Icc 0 1) :=
     (continuousOn_id.mul hc').sub hc
   have h0 (σ : ι → ℤˣ) : Integrable (fun h : ι → ℝ => ∑ k, h k * ((σ k : ℤ) : ℝ))

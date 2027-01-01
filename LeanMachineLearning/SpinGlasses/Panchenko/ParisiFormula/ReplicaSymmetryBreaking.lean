@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
@@ -201,8 +202,8 @@ theorem exists_lt_forall_mean_free_energy_le_of_one_lt (hν : Integrable (fun y 
         ∂(ν.prod (gaussianReal 0 1)) + (ξ 1 - ξ q - (1 - q) * ξ' q) / 2,
       ∀ N : ℕ, 0 < N → (N : ℝ)⁻¹ * ∫ ω : (Fin N → ℝ) × Ω N, Real.log (∑ σ, Real.exp (H N σ ω.2 +
         ∑ k, ω.1 k * ((σ k : ℤ) : ℝ))) ∂((Measure.pi fun _ : Fin N => ν).prod (P N)) ≤ L := by
-  have hzm : MonotoneOn ξ' (Icc 0 1) := fun a ha b hb hab => (mul_sub_le_of_subgradient
-    (fun a ha => htan a ⟨by linarith [ha.1], ha.2⟩) ha hb hab).1
+  have hzm : MonotoneOn ξ' (Icc 0 1) := monotoneOn_of_forall_add_mul_sub_le fun x hx y hy =>
+    htan y ⟨by linarith [hy.1], hy.2⟩ x hx
   obtain ⟨μ, hμ⟩ := exists_integral_parisiFunctionalOfLaw_log_cosh_lt hν hzm hz0 hc' hξ hξ' hfix hAT
   refine ⟨_, hμ, fun N hN => ?_⟩
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN

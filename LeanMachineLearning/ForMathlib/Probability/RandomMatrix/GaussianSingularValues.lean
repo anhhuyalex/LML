@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+public import TauCeti.Probability.RandomMatrices.Ginibre.LeastSingularValue -- shake: keep
 public import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Probability.Distributions.Chi.Gaussian
@@ -14,27 +15,24 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
 
 /-!
-# The extreme singular values of a Gaussian matrix
+# The mean operator norm of a Gaussian matrix from below
 
 Let `G` be an `m × n` matrix with independent standard Gaussian entries, and let `h` and `g` be
-standard Gaussian vectors of `ℝᵐ` and `ℝⁿ`. This file bounds the mean of the smallest and of the
-largest singular value of `G` from below. Both bounds follow from Gordon's theorem in Tau Ceti,
+standard Gaussian vectors of `ℝᵐ` and `ℝⁿ`. This file bounds the mean of the largest singular value
+of `G` from below. The bound follows from Gordon's theorem in Tau Ceti,
 `TauCeti.Probability.integral_norm_sub_gaussianWidth_le_integral_iInf`: the mean of
 `min_{u ∈ K} ‖G u‖` is at least `𝔼 ‖h‖ - w(K)` for every nonempty set `K` of unit vectors with
 Gaussian width `w(K)`.
 
 * If `K` is the whole sphere, then `w(K) = 𝔼 ‖g‖`. This gives the lower bound
-  `√m - √n ≤ 𝔼 σ_min(G)` of Davidson and Szarek.
+  `√m - √n ≤ 𝔼 σ_min(G)` of Davidson and Szarek, which is in Tau Ceti:
+  `TauCeti.Probability.sqrt_sub_sqrt_le_integral_minimalStretch`.
 * If `K` is a single vector, then `w(K) = 0`. This gives `𝔼 ‖h‖ ≤ 𝔼 ‖G‖`, and the transposed matrix
   gives `𝔼 ‖g‖ ≤ 𝔼 ‖G‖`. Hence `√((m + n) / π) ≤ 𝔼 ‖G‖`, which matches the upper bound
   `𝔼 ‖G‖ ≤ √m + √n` in `TauCeti.Probability.integral_l2_opNorm_toMatrix_le` up to a constant.
 
 ## Main results
 
-* `TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch`:
-  `𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`.
-* `TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch`:
-  `√m - √n ≤ 𝔼 σ_min(G)` for `1 ≤ n ≤ m`.
 * `ProbabilityTheory.sqrt_two_mul_finrank_div_pi_le_integral_norm_stdGaussian`:
   `√(2 d / π) ≤ 𝔼 ‖x‖` for a standard Gaussian vector in dimension `d`.
 * `TauCeti.Probability.sqrt_card_add_card_div_pi_le_integral_l2_opNorm_toMatrix`:
@@ -98,41 +96,6 @@ namespace TauCeti.Probability
 open EuclideanSpace
 
 variable {m n : Type*} [Fintype m] [Fintype n]
-
-/-- **The expected smallest singular value of a Gaussian matrix**, sharper form:
-`𝔼 ‖h‖ - 𝔼 ‖g‖ ≤ 𝔼 σ_min(G)`, where `h` and `g` are standard Gaussian vectors of `ℝᵐ` and
-`ℝⁿ`.  This is Gordon's escape through a mesh with `K` the whole unit sphere. -/
-theorem integral_norm_sub_integral_norm_le_integral_minimalStretch [DecidableEq n]
-    [Nonempty n] :
-    (∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m)) -
-        ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ n) ≤
-      ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
-        ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
-  set S : Set (EuclideanSpace ℝ n) := sphere 0 1
-  have hSne : S.Nonempty := ⟨EuclideanSpace.single (Classical.arbitrary n) 1, by simp [S]⟩
-  have : Nonempty S := hSne.to_subtype
-  have h := integral_norm_sub_gaussianWidth_le_integral_iInf (m := m) hSne le_rfl
-  have hmin (x : EuclideanSpace ℝ (m × n)) :
-      (⨅ u : S, ‖(toMatrix x).toEuclideanLin (u : EuclideanSpace ℝ n)‖) =
-        (toMatrix x).toEuclideanLin.minimalStretch := by
-    exact (sInf_image' (s := S) (f := fun u => ‖(toMatrix x).toEuclideanLin u‖)).symm.trans
-      (toMatrix x).toEuclideanLin.isLeast_minimalStretch.csInf_eq
-  simpa only [hmin, S, Set.gaussianWidth_sphere] using h
-
-/-- **The expected smallest singular value of a Gaussian matrix** (Davidson and Szarek): for an
-`m × n` matrix `G` with independent standard Gaussian entries and `1 ≤ n ≤ m`,
-`√m - √n ≤ 𝔼 σ_min(G)`. -/
-theorem sqrt_card_sub_sqrt_card_le_integral_minimalStretch [DecidableEq n] [Nonempty n]
-    (hnm : Fintype.card n ≤ Fintype.card m) :
-    √(Fintype.card m : ℝ) - √(Fintype.card n : ℝ) ≤
-      ∫ x, (toMatrix x).toEuclideanLin.minimalStretch
-        ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
-  have h := sqrt_finrank_sub_sqrt_finrank_le_integral_norm_stdGaussian_sub
-    (E := EuclideanSpace ℝ m) (F := EuclideanSpace ℝ n)
-    (by rw [finrank_euclideanSpace]; exact Fintype.card_pos)
-    (by rwa [finrank_euclideanSpace, finrank_euclideanSpace])
-  rw [finrank_euclideanSpace, finrank_euclideanSpace] at h
-  exact h.trans integral_norm_sub_integral_norm_le_integral_minimalStretch
 
 /-- The mean operator norm of a Gaussian matrix is at least the mean norm of one of its columns. -/
 theorem integral_norm_le_integral_l2_opNorm_toMatrix [DecidableEq n] [Nonempty n] :

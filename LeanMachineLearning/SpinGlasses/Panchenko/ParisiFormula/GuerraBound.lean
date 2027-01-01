@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
 import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
@@ -270,11 +271,13 @@ theorem exists_forall_integral_log_sum_exp_add_le_leafField {δ : ℝ} (hδ : 0 
   have hqm : ∀ m ≤ r, q m ∈ Set.Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),
       (hq hm (le_refl r) hm).trans_eq hqr⟩
-  have hstep := fun p (hp : p < r) =>
-    mul_sub_le_of_subgradient hξ (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
+  have hξ2 : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, ξ x + ξ' x * (y - x) ≤ ξ y :=
+    fun x hx y hy => hξ y hy x hx
   have hW := integral_sqrt_mul_leafField_mul (q := q) hn.le (ψ := fun b => b * ξ' b - ξ b)
-    fun p hp => (hstep p hp).2
-  have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp => (hstep p hp).1
+    fun p hp => monotoneOn_mul_sub_of_forall_add_mul_sub_le hξ2 (fun x hx => hx.1)
+      (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
+  have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp =>
+    monotoneOn_of_forall_add_mul_sub_le hξ2 (hqm p hp.le) (hqm (p + 1) hp) (hq hp.le hp p.le_succ)
   simp only [hq0, zero_mul, h0, sub_zero] at hW
   exact hC (fun σ τ p => (dotProduct_prod_inv_sqrt_mul (κ := Fin (p + 1)) hn.le
       (fun i => ((σ i : ℤ) : ℝ)) fun i => ((τ i : ℤ) : ℝ)).trans (by rw [Fintype.card_fin]))
@@ -328,8 +331,9 @@ theorem exists_forall_integral_log_sum_exp_le_parisiFunctional {δ : ℝ} (hδ :
   have hqm : ∀ m ≤ r, q m ∈ Set.Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),
       (hq hm (le_refl r) hm).trans_eq hqr⟩
-  have hstep := fun p (hp : p < r) => (mul_sub_le_of_subgradient hξ (hqm p hp.le) (hqm (p + 1) hp)
-    (hq hp.le hp p.le_succ)).2
+  have hstep := fun p (hp : p < r) => monotoneOn_mul_sub_of_forall_add_mul_sub_le
+    (fun x hx y hy => hξ y hy x hx) (fun x hx => hx.1) (hqm p hp.le) (hqm (p + 1) hp)
+      (hq hp.le hp p.le_succ)
   have hA := (ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono HasLaw.id).mono fun u hu =>
     hC hq hq0 hqr hξ h0 h0' hL hξL hH hH0 hHc hu.1 hu.2.summable
   have h2 := integral_log_tsum_cascadeWeight_mul_exp_linear hζ0 hζ1 hmono

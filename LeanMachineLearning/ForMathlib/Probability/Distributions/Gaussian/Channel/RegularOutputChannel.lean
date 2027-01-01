@@ -71,6 +71,13 @@ include hf
 theorem upper_pos (y : Y) : 0 < M y :=
   (hf.lower_pos y).trans_le ((hf.mem_Icc y 0).1.trans (hf.mem_Icc y 0).2)
 
+theorem density_pos (y : Y) (s : ℝ) : 0 < f y s := (hf.lower_pos y).trans_le (hf.mem_Icc y s).1
+
+theorem integrable_density (s : ℝ) : Integrable (fun y => f y s) ν :=
+  .of_integral_ne_zero ((hf.integral_eq_one s).trans_ne one_ne_zero)
+
+theorem neZero : NeZero ν := ⟨fun h => by simpa [h] using hf.integral_eq_one 0⟩
+
 theorem derivBound_nonneg (y : Y) : 0 ≤ C y := (hf.hasLogBoundedDerivs y).nonneg
 
 /-- A measurable function of the form `u * M` is integrable if `u` is at most
@@ -90,6 +97,13 @@ theorem integrable_upper : Integrable M ν := by
     fun y => ?_).congr (.of_forall fun y => one_mul _)
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hf.derivBound_nonneg y]))
     (one_le_pow₀ (one_le_one_add_abs_log_add _ _))
+
+/-- The product of the bound of the score and the bound of the density is integrable. -/
+theorem integrable_derivBound_mul_upper : Integrable (fun y => C y * M y) ν := by
+  refine hf.integrable_of_le hf.measurable_derivBound hf.derivBound_nonneg fun y => ?_
+  have hC := hf.derivBound_nonneg y
+  exact ((le_add_of_nonneg_left zero_le_one).trans (le_self_pow₀ (by linarith) (by norm_num))).trans
+    (le_mul_of_one_le_right (by positivity) (one_le_pow₀ (one_le_one_add_abs_log_add _ _)))
 
 /-- The integrability condition for the derivative of the free entropy. -/
 theorem integrable_sq_mul : Integrable

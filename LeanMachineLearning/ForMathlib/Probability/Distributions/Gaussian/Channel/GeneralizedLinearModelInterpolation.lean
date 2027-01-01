@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelTwoSamples
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelUniformBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SqrtAffine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelDerivativeError
@@ -111,7 +112,7 @@ theorem continuous_glmSideFreeEntropy (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
       hf.hasLogBoundedDerivs (y k)).contDiff.continuous)
     (fun y => Finset.prod_pos fun k _ => hf.lower_pos (y k))
     (glmProductLikelihood_mem_Icc hf.lower_pos hf.mem_Icc)
-    (prod_mul_one_add_abs_log_le hf.lower_pos hf.upper_pos)
+    (fun y => prod_mul_one_add_abs_log_le (fun k => hf.lower_pos (y k)) fun k => hf.upper_pos (y k))
     (.fintype_prod fun _ => (integrable_glm_bounds hf.measurable_derivBound hf.measurable_upper
       hf.derivBound_nonneg (fun y => (hf.upper_pos y).le) hf.integrable_sq_mul).2.2.2)
 
@@ -129,23 +130,24 @@ theorem continuous_glmMeanOverlap (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
     (.fintype_prod fun _ => hf.integrable_upper)
 
 /-- The derivative of the free entropy per coordinate of the interpolating model at `θ`, if the
-second and the third coordinate of `θ` have the derivatives `v.2.1` and `v.2.2`. -/
+second and the third coordinate of `θ` have the derivatives `v.2.1` and `v.2.2`. The side channel
+has the signal-to-noise ratio `γ + θ.2.2`. -/
 theorem hasDerivAt_glmSideFreeEntropy [DecidableEq κ] [Nonempty ι] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
-    {ρ s : ℝ} {θ : ℝ × ℝ × ℝ} (ht : θ.1 < 1) (ha : 0 < θ.2.1) (hb : 0 < θ.2.2)
+    {ρ s γ : ℝ} {θ : ℝ × ℝ × ℝ} (ht : θ.1 < 1) (ha : 0 < θ.2.1) (hb : 0 < γ + θ.2.2)
     (he : 0 < ρ * θ.1 + 3 * s - θ.2.1) {v : ℝ × ℝ × ℝ} (hv : v.1 = 1) :
     HasDerivAt (fun h : ℝ => (Fintype.card ι : ℝ)⁻¹ * glmSideFreeEntropy κ ι μ ν f
-        √((1 - (θ + h • v).1) / Fintype.card ι) √(θ + h • v).2.1 √(θ + h • v).2.2
-        √(ρ * (θ + h • v).1 + 3 * s - (θ + h • v).2.1))
+        √((1 - (θ + h • v).1) / Fintype.card ι) √(θ + h • v).2.1
+        √(γ + (θ + h • v).2.2) √(ρ * (θ + h • v).1 + 3 * s - (θ + h • v).2.1))
       ((Fintype.card ι : ℝ)⁻¹ * ∫ y : κ → Y, ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
         glmEntropyDeriv μ (glmProductLikelihood f y) (-(2 * (Fintype.card ι : ℝ))⁻¹)
           (v.2.1 / 2) (v.2.2 / 2) ((ρ - v.2.1) / 2) (glmParam √((1 - θ.1) / Fintype.card ι) √θ.2.1
-            √θ.2.2 √(ρ * θ.1 + 3 * s - θ.2.1) g)
+            √(γ + θ.2.2) √(ρ * θ.1 + 3 * s - θ.2.1) g)
           ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi fun _ => ν) 0 := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have h1 := hasDerivAt_sqrt_add_mul (u := (1 - θ.1) / Fintype.card ι) (t := 0)
     (v := -(Fintype.card ι : ℝ)⁻¹) (by simpa using div_pos (sub_pos.2 ht) hn)
   have h2 := hasDerivAt_sqrt_add_mul (u := θ.2.1) (t := 0) (v := v.2.1) (by simpa using ha)
-  have h3 := hasDerivAt_sqrt_add_mul (u := θ.2.2) (t := 0) (v := v.2.2) (by simpa using hb)
+  have h3 := hasDerivAt_sqrt_add_mul (u := γ + θ.2.2) (t := 0) (v := v.2.2) (by simpa using hb)
   have h4 := hasDerivAt_sqrt_add_mul (u := ρ * θ.1 + 3 * s - θ.2.1) (t := 0) (v := ρ - v.2.1)
     (by simpa using he)
   have h := hasDerivAt_integral_integral_mul_log_glm_product (κ := κ) (ι := ι) hB
@@ -158,31 +160,33 @@ theorem hasDerivAt_glmSideFreeEntropy [DecidableEq κ] [Nonempty ι] (hB : ∀�
   have e2 (h : ℝ) : ρ * (θ.1 + h) + 3 * s - (θ.2.1 + h * v.2.1) =
       ρ * θ.1 + 3 * s - θ.2.1 + h * (ρ - v.2.1) := by ring
   simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, hv, mul_one,
-    e1, e2]
+    e1, e2, ← add_assoc]
   rw [show -(2 * (Fintype.card ι : ℝ))⁻¹ = -(Fintype.card ι : ℝ)⁻¹ / 2 by
     rw [mul_inv]; ring]
   exact h.const_mul _
 
 /-- **The adaptive interpolation of a generalized linear model.** The value is the free entropy per
-coordinate, and the slope of the variance of the known noise is the mean overlap. -/
+coordinate, and the slope of the variance of the known noise is the mean overlap. The side channel
+has the signal-to-noise ratio `γ` in addition to the one of the interpolation. -/
 theorem isAdaptiveInterpolation_glm [DecidableEq κ] [Nonempty ι] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
-    (R : ℝ) {s : ℝ} (hs : 0 < s) :
+    (R : ℝ) {s γ : ℝ} (hs : 0 < s) (hγ : 0 ≤ γ) :
     IsAdaptiveInterpolation
       (fun θ => (Fintype.card ι : ℝ)⁻¹ * glmSideFreeEntropy κ ι μ ν f
-        √((1 - θ.1) / Fintype.card ι) √θ.2.1 √θ.2.2 √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1))
+        √((1 - θ.1) / Fintype.card ι) √θ.2.1 √(γ + θ.2.2)
+        √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1))
       (fun θ v => (Fintype.card ι : ℝ)⁻¹ * ∫ y : κ → Y, ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
         glmEntropyDeriv μ (glmProductLikelihood f y) (-(2 * (Fintype.card ι : ℝ))⁻¹)
           (v.2.1 / 2) (v.2.2 / 2) ((∫ x, x ^ 2 ∂μ - v.2.1) / 2)
-          (glmParam √((1 - θ.1) / Fintype.card ι) √θ.2.1 √θ.2.2
+          (glmParam √((1 - θ.1) / Fintype.card ι) √θ.2.1 √(γ + θ.2.2)
             √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1) g)
           ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi fun _ => ν)
-      (fun θ => glmMeanOverlap κ ι μ ν f √((1 - θ.1) / Fintype.card ι) √θ.2.1 √θ.2.2
-        √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1)) (∫ x, x ^ 2 ∂μ) R s := by
+      (fun θ => glmMeanOverlap κ ι μ ν f √((1 - θ.1) / Fintype.card ι) √θ.2.1
+        √(γ + θ.2.2) √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1)) (∫ x, x ^ 2 ∂μ) R s := by
   have hσ {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptiveRegion s (∫ x, x ^ 2 ∂μ) R) :
       s ≤ (∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1 := by
     linarith [hθ.2.1.2, mul_comm θ.1 (∫ x, x ^ 2 ∂μ)]
-  have hP : Continuous fun θ : ℝ × ℝ × ℝ => (√((1 - θ.1) / Fintype.card ι), √θ.2.1, √θ.2.2,
-      √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1)) := by fun_prop
+  have hP : Continuous fun θ : ℝ × ℝ × ℝ => (√((1 - θ.1) / Fintype.card ι), √θ.2.1,
+      √(γ + θ.2.2), √((∫ x, x ^ 2 ∂μ) * θ.1 + 3 * s - θ.2.1)) := by fun_prop
   have hm := measurable_glmProductLikelihood (κ := κ) hf.measurable_density
   have hh := glmProductLikelihood_mem_Icc (κ := κ) hf.lower_pos hf.mem_Icc
   have hp (y : κ → Y) : 0 < ∏ k, m (y k) := Finset.prod_pos fun k _ => hf.lower_pos (y k)
@@ -191,7 +195,7 @@ theorem isAdaptiveInterpolation_glm [DecidableEq κ] [Nonempty ι] (hB : ∀ᵐ 
   have hH (y : κ → Y) := hasLogBoundedDerivs_prod_mul_exp fun k => hf.hasLogBoundedDerivs (y k)
   refine ⟨((hf.continuous_glmSideFreeEntropy hB).comp hP |>.const_mul _).continuousOn, ?_,
     fun θ hθ ht v hv => hf.hasDerivAt_glmSideFreeEntropy hB ht.2 (hs.trans_le hθ.2.1.1)
-      (hs.trans_le hθ.2.2.1) (hs.trans_le (hσ hθ)) hv.1,
+      (add_pos_of_nonneg_of_pos hγ (hs.trans_le hθ.2.2.1)) (hs.trans_le (hσ hθ)) hv.1,
     ((hf.continuous_glmMeanOverlap hB).comp hP).measurable, fun θ _ => ?_,
     fun t a b a' b' h h' ha hb => ?_⟩
   · refine (Continuous.const_mul ?_ _).continuousOn
@@ -200,21 +204,22 @@ theorem isAdaptiveInterpolation_glm [DecidableEq κ] [Nonempty ι] (hB : ∀ᵐ 
       ((Integrable.fintype_prod fun _ => hf.integrable_sq_mul.const_mul 16).const_mul 25)).comp
       (f := fun p : (ℝ × ℝ × ℝ) × (ℝ × ℝ × ℝ) => ((-(2 * (Fintype.card ι : ℝ))⁻¹, p.2.2.1 / 2,
         p.2.2.2 / 2, (∫ x, x ^ 2 ∂μ - p.2.2.1) / 2), (√((1 - p.1.1) / Fintype.card ι), √p.1.2.1,
-          √p.1.2.2, √((∫ x, x ^ 2 ∂μ) * p.1.1 + 3 * s - p.1.2.1)))) (by fun_prop)
+          √(γ + p.1.2.2), √((∫ x, x ^ 2 ∂μ) * p.1.1 + 3 * s - p.1.2.1)))) (by fun_prop)
   · rw [glmMeanOverlap_def]
     exact integral_integral_glmOverlapIntegrand_mem_Icc hB hm
       (fun y => (hH y).contDiff.continuous) hp hh hM
       (integral_glmProductLikelihood_eq hf.integral_eq_one) _ _ _ _
   · simp only [glmMeanOverlap_def]
     have ha0 : 0 ≤ a := hs.le.trans h.2.1.1
-    have hb0 : 0 ≤ b := hs.le.trans h.2.2.1
+    have hb0 : 0 ≤ γ + b := add_nonneg hγ (hs.le.trans h.2.2.1)
+    have hb' : γ + b ≤ γ + b' := by linarith
     refine integral_integral_glmOverlapIntegrand_mono hB hm (fun y => (hH y).contDiff.continuous)
       hp hh hM (fun y u => ?_) ?_ ?_ ?_
     · simp [glmProductLikelihood_def]
     · rw [sq_sqrt ha0, sq_sqrt (ha0.trans ha)]
       exact ha
-    · rw [sq_sqrt hb0, sq_sqrt (hb0.trans hb)]
-      exact hb
+    · rw [sq_sqrt hb0, sq_sqrt (hb0.trans hb')]
+      exact hb'
     · rw [sq_sqrt ha0, sq_sqrt (ha0.trans ha), sq_sqrt (hs.le.trans (hσ h)),
         sq_sqrt (hs.le.trans (hσ h'))]
       ring

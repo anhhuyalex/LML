@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropySqrt
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -41,12 +42,6 @@ theorem abs_binEntropy_half_add_sub_le {m : ℝ} (hm : |m| ≤ 1 / 2) :
     |binEntropy ((1 + m) / 2) - (log 2 - m ^ 2 / 2)| ≤ 3 * m ^ 4 := by
   have h1 : (0 : ℝ) < 1 + m := by linarith [(abs_le.1 hm).1]
   have h2 : (0 : ℝ) < 1 - m := by linarith [(abs_le.1 hm).2]
-  have e : binEntropy ((1 + m) / 2) =
-      log 2 - ((1 + m) * log (1 + m) + (1 - m) * log (1 - m)) / 2 := by
-    have h3 : (1 - (1 + m) / 2) = (1 - m) / 2 := by ring
-    rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, h3, negMulLog, negMulLog,
-      log_div h1.ne' two_ne_zero, log_div h2.ne' two_ne_zero]
-    ring
   -- the logarithms to third order
   have hb (x : ℝ) (hx : |x| ≤ 1 / 2) : |x + x ^ 2 / 2 + x ^ 3 / 3 + log (1 - x)| ≤ 2 * x ^ 4 := by
     have h := abs_log_sub_add_sum_range_le (hx.trans_lt (by norm_num)) 3
@@ -64,7 +59,7 @@ theorem abs_binEntropy_half_add_sub_le {m : ℝ} (hm : |m| ≤ 1 / 2) :
   have hB := mul_le_mul_of_nonneg_left ha.2 h2.le
   have hC := mul_le_mul_of_nonneg_left hc.1 h1.le
   have hD := mul_le_mul_of_nonneg_left hc.2 h1.le
-  rw [e, abs_le]
+  rw [binEntropy_one_add_div_two, abs_le]
   constructor
   · linear_combination hB / 2 + hD / 2 + (2 / 3) * h4
   · linear_combination hA / 2 + hC / 2 + (4 / 3) * h4

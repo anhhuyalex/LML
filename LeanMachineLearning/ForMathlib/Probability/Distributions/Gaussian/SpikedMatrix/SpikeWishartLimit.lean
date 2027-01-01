@@ -315,12 +315,12 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
       (lam * (Fintype.card (ι₁ i) / Fintype.card (ι₂ i)) * x) / 2))
     (B := fun i r => Fintype.card (ι₁ i) / Fintype.card (ι₂ i) * scalarChannelFreeEntropy μ₁ r)
     (mul_nonneg hlam hρ₂) (fun i => by positivity)
-    (fun s hs i => isAdaptiveInterpolation_bipartite (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
-      (fun _ _ => hfb _) hlam hρ₁ (fun j => integral_sq_comp_eval_le hf hf₁ j) _ hs)
+    (fun s hs => .of_forall fun i => isAdaptiveInterpolation_bipartite (hv₁ i) (hv₂ i) hB
+      (fun _ _ => hfb _) (fun _ _ => hfb _) hlam hρ₁
+      (fun j => integral_sq_comp_eval_le hf hf₁ j) _ hs)
     (fun s i => ((continuous_bipartiteAverage_sq_sub (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
       (fun _ _ => hfb _) (measurable_meanOverlap (hv₁ i)) (abs_meanOverlap_le
-        fun _ _ => hfb _)).sqrt.const_mul _).measurable)
-    (fun s i θ => by positivity)
+        fun _ _ => hfb _)).sqrt.const_mul _).measurable) (fun s i θ => by positivity)
     (fun s _ => .of_forall fun i θ _ r _ => abs_bipartiteDeriv_sub_le (hv₁ i) (hv₂ i)
       (fun _ _ => hfb _) (fun _ _ => hfb _) hlam θ r)
     (fun s hs η hη => by

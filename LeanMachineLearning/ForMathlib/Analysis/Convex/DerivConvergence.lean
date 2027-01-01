@@ -6,14 +6,17 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Convergence of derivatives of convex functions at a point of differentiability
 
-If convex functions `f i` converge pointwise to `g` on an open interval around `0` and `g` is
-differentiable at `0`, then the derivatives `(f i)'(0)` converge to `g'(0)`.  The proof squeezes
-`(f i)'(x)` between secant slopes of `f i` on either side of `x`; the secant slopes of `g` converge
+If convex functions `f i` converge pointwise to `g` on an open interval around `x` and `g` is
+differentiable at `x`, then the derivatives `(f i)'(x)` converge to `g'(x)`.  This needs only that
+`(f i)'(x)` is the slope of a supporting line of `f i` at `x`.  The proof squeezes this slope
+between secant slopes of `f i` on either side of `x`; the secant slopes of `g` converge
 to `g'(x)`, so a secant point `y` close to `x` is chosen first, then the index filter is passed to
 the limit.  This is the positive counterpart of
 `not_differentiableAt_of_convexOn_tendsto_of_derivative_gap`, where a derivative gap forces a
@@ -21,6 +24,9 @@ corner.
 
 ## Main declarations
 
+* `eventually_lt_of_forall_add_mul_sub_le`: a right derivative of the limit bounds the slopes of
+  supporting lines from above.
+* `tendsto_deriv_of_forall_add_mul_sub_le`: convergence of the slopes of supporting lines.
 * `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`: the statement at any point `x` of an open
   interval, for any filter `l` and scalar derivative values `d i`.
 * `ConvexOn.continuousAt_deriv`: the derivative of a differentiable convex function is continuous.
@@ -31,6 +37,80 @@ corner.
 
 open Set Filter
 open scoped Topology
+
+/-- **An upper bound for the limits of slopes of supporting lines.** At the point `x` let `f i` have
+a supporting line with the slope `d i`, and let `f i` converge to `g` pointwise on a neighbourhood
+of `x` in `[x, ∞)`. If `g` has the right derivative `g'` at `x` and `g' < c`, then `d i < c` for
+`l`-eventually all `i`. -/
+theorem eventually_lt_of_forall_add_mul_sub_le {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℝ}
+    {d : ι → ℝ} {g : ℝ → ℝ} {g' c x : ℝ} {S : Set ℝ} (hS : S ∈ 𝓝[≥] x)
+    (hf : ∀ y ∈ S, ∀ᶠ i in l, f i x + d i * (y - x) ≤ f i y)
+    (hlim : ∀ y ∈ S, Tendsto (fun i => f i y) l (𝓝 (g y))) (hg : HasDerivWithinAt g g' (Ici x) x)
+    (hc : g' < c) : ∀ᶠ i in l, d i < c := by
+  have h1 := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 (hg.mono Ioi_subset_Ici_self)
+  have hS' : ∀ᶠ y in 𝓝[>] x, y ∈ S := nhdsWithin_mono x Ioi_subset_Ici_self hS
+  have hx : ∀ᶠ y in 𝓝[>] x, x < y := self_mem_nhdsWithin
+  obtain ⟨y, hyS, hxy, hy⟩ := (hS'.and (hx.and
+    (h1.eventually (Iio_mem_nhds hc)))).exists
+  have hT := ((hlim y hyS).sub (hlim x (mem_of_mem_nhdsWithin self_mem_Ici hS))).div_const (y - x)
+  rw [← slope_def_field] at hT
+  filter_upwards [hT.eventually (Iio_mem_nhds hy), hf y hyS] with i hi hfi
+  exact ((le_div_iff₀ (sub_pos.2 hxy)).2 (by linarith)).trans_lt hi
+
+/-- **An upper bound for the limits of slopes of supporting lines at nearby points.** At every point
+`t ∈ S` let `f i` have a supporting line with the slope `d i t`, where `S` is a neighbourhood of `x`
+in `[x, ∞)`, and let `f i` converge to `g` pointwise on `S`. If `g` has the right derivative `g'` at
+`x` and `g' < c`, then for all `t > x` near `x` the bound `d i t < c` holds for `l`-eventually all
+`i`. -/
+theorem eventually_eventually_lt_of_forall_add_mul_sub_le {ι : Type*} {l : Filter ι}
+    {f d : ι → ℝ → ℝ} {g : ℝ → ℝ} {g' c x : ℝ} {S : Set ℝ} (hS : S ∈ 𝓝[≥] x)
+    (hf : ∀ t ∈ S, ∀ y ∈ S, ∀ᶠ i in l, f i t + d i t * (y - t) ≤ f i y)
+    (hlim : ∀ y ∈ S, Tendsto (fun i => f i y) l (𝓝 (g y))) (hg : HasDerivWithinAt g g' (Ici x) x)
+    (hc : g' < c) : ∀ᶠ t in 𝓝[>] x, ∀ᶠ i in l, d i t < c := by
+  have h1 := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 (hg.mono Ioi_subset_Ici_self)
+  have h2 : Tendsto (fun t => 2 * t - x) (𝓝[>] x) (𝓝[>] x) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨Tendsto.mono_left ?_ nhdsWithin_le_nhds, ?_⟩
+    · have h : Continuous fun t : ℝ => 2 * t - x := by fun_prop
+      simpa [two_mul] using h.tendsto x
+    · filter_upwards [self_mem_nhdsWithin] with t (ht : x < t)
+      exact mem_Ioi.2 (by linarith)
+  -- the slope between `t` and `2 * t - x` converges to `g'`
+  have h3 : Tendsto (fun t => 2 * slope g x (2 * t - x) - slope g x t) (𝓝[>] x) (𝓝 g') := by
+    simpa [two_mul] using ((h1.comp h2).const_mul 2).sub h1
+  have hS' : ∀ᶠ y in 𝓝[>] x, y ∈ S := nhdsWithin_mono x Ioi_subset_Ici_self hS
+  filter_upwards [hS', h2.eventually hS', h3.eventually (Iio_mem_nhds hc), self_mem_nhdsWithin]
+    with t ht hy htc (hxt : x < t)
+  have hT := ((hlim _ hy).sub (hlim t ht)).div_const (t - x)
+  have e : (g (2 * t - x) - g t) / (t - x) = 2 * slope g x (2 * t - x) - slope g x t := by
+    have : t - x ≠ 0 := (sub_pos.2 hxt).ne'
+    rw [slope_def_field, slope_def_field, show 2 * t - x - x = 2 * (t - x) by ring]
+    field_simp
+    ring
+  rw [e] at hT
+  filter_upwards [hT.eventually (Iio_mem_nhds htc), hf t ht _ hy] with i hi hfi
+  exact ((le_div_iff₀ (sub_pos.2 hxt)).2 (by linarith)).trans_lt hi
+
+/-- **Slopes of supporting lines converge at a point where the limit is differentiable.** At the
+point `x` let `f i` have a supporting line with the slope `d i`, and let `f i` converge to `g`
+pointwise on a neighbourhood of `x`. If `g` is differentiable at `x`, then `d i → deriv g x`. The
+functions `f i` need not be convex or differentiable. -/
+theorem tendsto_deriv_of_forall_add_mul_sub_le {ι : Type*} {l : Filter ι} {f : ι → ℝ → ℝ}
+    {d : ι → ℝ} {g : ℝ → ℝ} {x : ℝ} {S : Set ℝ} (hS : S ∈ 𝓝 x)
+    (hf : ∀ y ∈ S, ∀ᶠ i in l, f i x + d i * (y - x) ≤ f i y)
+    (hlim : ∀ y ∈ S, Tendsto (fun i => f i y) l (𝓝 (g y))) (hg : DifferentiableAt ℝ g x) :
+    Tendsto d l (𝓝 (deriv g x)) := by
+  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => eventually_lt_of_forall_add_mul_sub_le
+    (mem_nhdsWithin_of_mem_nhds hS) hf hlim hg.hasDerivAt.hasDerivWithinAt hc⟩
+  -- the lower bound is the upper bound for the reflected functions
+  have hg' : HasDerivAt (fun y => g (-y)) (-deriv g x) (-x) := by
+    have h : HasDerivAt g (deriv g x) (-(-x)) := by simpa only [neg_neg] using hg.hasDerivAt
+    simpa [Function.comp_def] using h.scomp (-x) (hasDerivAt_neg (-x))
+  have h := eventually_lt_of_forall_add_mul_sub_le (f := fun i y => f i (-y)) (d := fun i => -d i)
+    (S := Neg.neg ⁻¹' S) (mem_nhdsWithin_of_mem_nhds
+      (continuous_neg.continuousAt.preimage_mem_nhds (by rwa [neg_neg])))
+    (fun y hy => (hf _ hy).mono fun i hi => by rw [neg_neg]; linarith) (fun y hy => hlim _ hy)
+    hg'.hasDerivWithinAt (neg_lt_neg hc)
+  exact h.mono fun i hi => neg_lt_neg_iff.1 hi
 
 /-- **Derivatives of pointwise-convergent convex functions converge at a point where the limit is
 differentiable.**  Let `f i` be convex on `(a, b)` with derivative `d i` at `x ∈ (a, b)` for
@@ -43,34 +123,10 @@ theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
     (hderiv : ∀ᶠ i in l, HasDerivAt (f i) (d i) x)
     (hlim : ∀ y ∈ Ioo a b, Tendsto (fun i => f i y) l (𝓝 (g y)))
     (hg : DifferentiableAt ℝ g x) :
-    Tendsto d l (𝓝 (deriv g x)) := by
-  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
-  · have hsec := hg.hasDerivAt.tendsto_slope.mono_left (nhdsLT_le_nhdsNE x)
-    have hlo : ∀ᶠ y in 𝓝[<] x, a < y :=
-      (show ∀ᶠ y in 𝓝 x, a < y from Ioi_mem_nhds hx.1).filter_mono inf_le_left
-    have hneg : ∀ᶠ y in 𝓝[<] x, y < x := self_mem_nhdsWithin
-    obtain ⟨y, hya, hyx, hcy⟩ :=
-      (hlo.and (hneg.and (hsec.eventually (Ioi_mem_nhds hc)))).exists
-    have hy : y ∈ Ioo a b := ⟨hya, hyx.trans hx.2⟩
-    have hT : Tendsto (fun i => slope (f i) x y) l (𝓝 (slope g x y)) := by
-      simp only [slope_def_field]
-      exact ((hlim y hy).sub (hlim x hx)).div_const _
-    filter_upwards [hT.eventually (Ioi_mem_nhds hcy), hconv, hderiv] with i hi hci hdi
-    have hb := hci.slope_le_of_hasDerivAt hy hx hyx hdi
-    rw [slope_comm] at hb
-    exact hi.trans_le hb
-  · have hsec := hg.hasDerivAt.tendsto_slope.mono_left (nhdsGT_le_nhdsNE x)
-    have hhi : ∀ᶠ y in 𝓝[>] x, y < b :=
-      (show ∀ᶠ y in 𝓝 x, y < b from Iio_mem_nhds hx.2).filter_mono inf_le_left
-    have hpos : ∀ᶠ y in 𝓝[>] x, x < y := self_mem_nhdsWithin
-    obtain ⟨y, hyb, hxy, hyc⟩ :=
-      (hhi.and (hpos.and (hsec.eventually (Iio_mem_nhds hc)))).exists
-    have hy : y ∈ Ioo a b := ⟨hx.1.trans hxy, hyb⟩
-    have hT : Tendsto (fun i => slope (f i) x y) l (𝓝 (slope g x y)) := by
-      simp only [slope_def_field]
-      exact ((hlim y hy).sub (hlim x hx)).div_const _
-    filter_upwards [hT.eventually (Iio_mem_nhds hyc), hconv, hderiv] with i hi hci hdi
-    exact (hci.le_slope_of_hasDerivAt hx hy hxy hdi).trans_lt hi
+    Tendsto d l (𝓝 (deriv g x)) :=
+  tendsto_deriv_of_forall_add_mul_sub_le (Ioo_mem_nhds hx.1 hx.2) (fun _ hy =>
+    (hconv.and hderiv).mono fun _ hi =>
+      hi.1.add_mul_sub_le_of_hasDerivWithinAt hx hy hi.2.hasDerivWithinAt) hlim hg
 
 /-- **The derivative of a differentiable convex function is continuous.** It is enough that `f` is
 convex on a neighbourhood `S` of `x` and differentiable near `x`. -/

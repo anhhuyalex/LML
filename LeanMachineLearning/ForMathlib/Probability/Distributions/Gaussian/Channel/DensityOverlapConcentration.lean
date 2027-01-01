@@ -10,12 +10,15 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomPriorOverlapConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableIMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Tilted
@@ -41,6 +44,10 @@ channel. So the theorem follows from the one for a prior that depends on the dis
 * `ProbabilityTheory.sideChannelEnergy`: the log-likelihood with the side channel.
 * `ProbabilityTheory.measurePreserving_sideChannel`: the joint law with the side channel is the
   signal plus independent Gaussian noise.
+* `ProbabilityTheory.integral_log_sideChannelEnergy_add_mul_sub_le`: half of the mean overlap is the
+  slope of a supporting line of the free entropy in the strength of the side channel.
+* `ProbabilityTheory.integral_integral_tilted_overlap_pow_nonneg_and_mono`: the moments of the
+  overlap are nonnegative, and nondecreasing in the strength of the side channel.
 * `ProbabilityTheory.intervalIntegral_integral_tilted_sq_overlap_sub_mean_le`: the concentration of
   the overlap.
 
@@ -133,6 +140,14 @@ theorem isProbabilityMeasure_withDensity_exp_of_sideChannel (hE : Measurable (Fu
   rw [preimage_univ, h.measure_univ, ← univ_prod_univ, Measure.prod_prod] at h3
   exact ⟨by simpa using h3⟩
 
+omit [IsProbabilityMeasure μ] in
+/-- The posterior given the data, as a Markov kernel. -/
+private theorem exists_kernel_eq_tilted [NeZero μ] (hE : Measurable (Function.uncurry E))
+    (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ) :
+    ∃ κ : Kernel Ω X, (∀ ω, κ ω = μ.tilted (E ω)) ∧ IsMarkovKernel κ :=
+  ⟨⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩, fun _ => rfl,
+    ⟨fun ω => isProbabilityMeasure_tilted (hi ω)⟩⟩
+
 section Kernel
 
 variable {κ : Kernel Ω X} (hκ : ∀ ω, κ ω = μ.tilted (E ω))
@@ -173,12 +188,14 @@ private theorem separableLogZ_tilted_eq (hv : ∀ j, Measurable (v j)) (a : ℝ)
 
 /-- Averages over the posterior, the data and the hidden variable, for a prior that is the posterior
 given the data. -/
-private theorem integral_quenchedPosterior_tilted_eq [IsMarkovKernel κ]
+private theorem integrable_and_integral_quenchedPosterior_tilted_eq [IsMarkovKernel κ]
     (hE : Measurable (Function.uncurry E)) (hv : ∀ j, Measurable (v j))
     (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
     (a : ℝ) {G : X → X → ℝ} (hG : Measurable (Function.uncurry G)) {M : ℝ}
     (hGM : ∀ ξ x, |G ξ x| ≤ M) :
-    ∫ ω, quenchedPosterior (κ ω) (fun _ => a) v (fun p x => G p.1 x)
+    Integrable (fun ω => quenchedPosterior (κ ω) (fun _ => a) v (fun p x => G p.1 x))
+        (ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) ∧
+      ∫ ω, quenchedPosterior (κ ω) (fun _ => a) v (fun p x => G p.1 x)
         ∂ρ.withDensity (fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) =
       ∫ p, ∫ x, G p.2 x ∂μ.tilted (sideChannelEnergy E v a p.1) ∂J[ρ,μ,E,v,a] := by
   have hF : Measurable fun p : (Ω × (ι → ℝ)) × X =>
@@ -205,12 +222,73 @@ private theorem integral_quenchedPosterior_tilted_eq [IsMarkovKernel κ]
       (((ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) ⊗ₘ κ).prod
         (Measure.pi fun _ => gaussianReal 0 1)) :=
     .of_bound hFm.aestronglyMeasurable M (.of_forall fun p => hM _ _ _)
-  rw [integral_prod _ hI, Measure.integral_compProd hI.integral_prod_left]
-  refine integral_congr_ae (.of_forall fun ω => ?_)
-  beta_reduce
-  rw [quenchedPosterior_def, integral_prod]
-  exact .of_bound (hFm.comp (f := fun p : X × (ι → ℝ) => ((ω, p.1), p.2))
-    (by fun_prop)).aestronglyMeasurable M (.of_forall fun p => hM _ _ _)
+  have hω (ω : Ω) : quenchedPosterior (κ ω) (fun _ => a) v (fun p x => G p.1 x) =
+      ∫ ξ, ∫ z, ∫ x, G ξ x ∂separablePosterior (κ ω) (fun _ => a) v ξ z
+        ∂(Measure.pi fun _ => gaussianReal 0 1) ∂κ ω := by
+    rw [quenchedPosterior_def, integral_prod]
+    exact .of_bound (hFm.comp (f := fun p : X × (ι → ℝ) => ((ω, p.1), p.2))
+      (by fun_prop)).aestronglyMeasurable M (.of_forall fun p => hM _ _ _)
+  simp only [hω]
+  exact ⟨MeasureTheory.Integrable.integral_compProd (κ := .const Unit _) (a := ())
+    hI.integral_prod_left, by
+    rw [integral_prod _ hI, Measure.integral_compProd hI.integral_prod_left]⟩
+
+/-- The mean log-partition function with the side channel is the mean free entropy of the side
+channel for the prior `μ.tilted (E ω)`, plus the value without the side channel. -/
+private theorem integrable_and_integral_log_sideChannelEnergy_eq [IsMarkovKernel κ]
+    (hE : Measurable (Function.uncurry E)) (hv : ∀ j, Measurable (v j)) {B : ℝ}
+    (hvb : ∀ j x, |v j x| ≤ B)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (h0 : Integrable (fun p : Ω × X => log (∫ x, exp (E p.1 x) ∂μ))
+      ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2)))) (a : ℝ) :
+    Integrable (fun ω => separableFreeEntropy (κ ω) (fun _ => a) v)
+        (ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) ∧
+      ∫ p, log (∫ x, exp (sideChannelEnergy E v a p.1 x) ∂μ) ∂J[ρ,μ,E,v,a] =
+        ∫ ω, separableFreeEntropy (κ ω) (fun _ => a) v
+          ∂ρ.withDensity (fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) +
+        ∫ p : Ω × X, log (∫ x, exp (E p.1 x) ∂μ)
+          ∂(ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2)) := by
+  have hT := measurePreserving_sideChannel (ρ := ρ) (μ := μ) hE hv a
+  have hK := Measure.withDensity_compProd_tilted (ρ := ρ) hE hi hκ
+  have hL : Measurable fun p : (Ω × (ι → ℝ)) × X =>
+      log (∫ x, exp (sideChannelEnergy E v a p.1 x) ∂μ) :=
+    ((measurable_sideChannelEnergy hE hv a).exp.stronglyMeasurable.integral_prod_right'.measurable
+      |>.comp measurable_fst).log
+  have hL0 : Measurable fun ω => log (∫ x, exp (E ω x) ∂μ) :=
+    hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log
+  have e (p : (Ω × X) × (ι → ℝ)) : separableLogZ (κ p.1.1) (fun _ => a) v p.1.2 p.2 =
+      log (∫ x, exp (sideChannelEnergy E v a (p.1.1, fun j => p.2 j + a * v j p.1.2) x) ∂μ) -
+        log (∫ x, exp (E p.1.1 x) ∂μ) := by
+    rw [separableLogZ_tilted_eq hκ hi hv]
+    simp [sideChannelEnergy_def]
+  have hI : Integrable (fun p : (Ω × X) × (ι → ℝ) =>
+      separableLogZ (κ p.1.1) (fun _ => a) v p.1.2 p.2)
+      (((ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) ⊗ₘ κ).prod
+        (Measure.pi fun _ => gaussianReal 0 1)) := by
+    rw [← hK] at hP
+    refine ((integrable_separableLogZ_bound |a| B).comp_snd _).mono' ?_ (.of_forall fun p => ?_)
+    · simp only [e]
+      exact ((hL.comp hT.measurable).sub (hL0.comp
+        (measurable_fst.comp measurable_fst))).aestronglyMeasurable
+    · have : IsProbabilityMeasure (κ p.1.1) := inferInstance
+      simpa using abs_separableLogZ_le (ν := κ p.1.1) hv hvb (fun _ => a) (fun _ => le_rfl)
+        p.1.2 p.2
+  have h0' := h0.comp_fst (Measure.pi fun _ : ι => gaussianReal 0 1)
+  refine ⟨MeasureTheory.Integrable.integral_compProd (κ := .const Unit _) (a := ())
+    hI.integral_prod_left, ?_⟩
+  have h1 : ∫ ω, separableFreeEntropy (κ ω) (fun _ => a) v
+      ∂ρ.withDensity (fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) =
+      ∫ p, separableLogZ (κ p.1.1) (fun _ => a) v p.1.2 p.2
+        ∂((ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) ⊗ₘ κ).prod
+          (Measure.pi fun _ => gaussianReal 0 1) := by
+    rw [integral_prod _ hI, Measure.integral_compProd hI.integral_prod_left]
+    simp only [separableFreeEntropy_def]
+  rw [h1, hK, ← hT.integral_comp_of_aestronglyMeasurable hL.aestronglyMeasurable,
+    ← integral_prod_fun_fst_of_isProbabilityMeasure ((ρ.prod μ).withDensity _)
+      (Measure.pi fun _ : ι => gaussianReal 0 1)]
+  rw [hK] at hI
+  refine (integral_congr_ae (.of_forall fun p => ?_)).trans (integral_add hI h0')
+  simp [e]
 
 /-- The variance of the log-partition function of the side channel, for a prior that is the
 posterior given the data. -/
@@ -258,9 +336,7 @@ private theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le_of_foral
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * (4 * V) * s / δ ^ 2) := by
   have : Nonempty X := μ.nonempty_of_neZero
-  obtain ⟨κ, hκ⟩ : ∃ κ : Kernel Ω X, ∀ ω, κ ω = μ.tilted (E ω) :=
-    ⟨⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩, fun _ => rfl⟩
-  have hκM : IsMarkovKernel κ := ⟨fun ω => by rw [hκ]; exact isProbabilityMeasure_tilted (hi ω)⟩
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
   have hK := Measure.withDensity_compProd_tilted (ρ := ρ) hE hi hκ
   have hP₀ : IsProbabilityMeasure
       (ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) := by
@@ -279,13 +355,183 @@ private theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le_of_foral
       rcases hc with rfl | rfl
       · simpa only [sqrt_zero] using hV 0 ⟨le_rfl, by linarith⟩
       · exact hV t ⟨by linarith [ht.1], ht.2⟩
-  have h1 (t : ℝ) := integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP (√t) hm hb
-  have h2 (t c : ℝ) := integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP (√t)
-    (G := fun ξ x => ((∑ j, v j ξ * v j x) - c) ^ 2) ((hm.sub_const c).pow_const 2)
+  have h1 (t : ℝ) :=
+    (integrable_and_integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP (√t) hm hb).2
+  have h2 (t c : ℝ) := (integrable_and_integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv
+    hP (√t) (G := fun ξ x => ((∑ j, v j ξ * v j x) - c) ^ 2) ((hm.sub_const c).pow_const 2)
     (M := (Fintype.card ι * (B * B) + |c|) ^ 2) fun ξ x => by
       rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hb ξ x) _)) 2
+      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hb ξ x) _)) 2).2
   simpa only [h1, h2] using h
+
+/-- The case of features that are bounded everywhere. -/
+private theorem integral_log_sideChannelEnergy_add_mul_sub_le_of_forall [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hvb : ∀ j x, |v j x| ≤ B)
+    (h0 : Integrable (fun p : Ω × X => log (∫ x, exp (E p.1 x) ∂μ))
+      ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2)))) {t s : ℝ} (ht : 0 ≤ t)
+    (hs : 0 ≤ s) :
+    ∫ p, log (∫ x, exp (sideChannelEnergy E v (√t) p.1 x) ∂μ) ∂J[ρ,μ,E,v,√t] +
+        (∫ p, ∫ x, ∑ j, v j p.2 * v j x ∂μ.tilted (sideChannelEnergy E v (√t) p.1)
+          ∂J[ρ,μ,E,v,√t]) / 2 * (s - t) ≤
+      ∫ p, log (∫ x, exp (sideChannelEnergy E v (√s) p.1 x) ∂μ) ∂J[ρ,μ,E,v,√s] := by
+  have : Nonempty X := μ.nonempty_of_neZero
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
+  have hm : Measurable (Function.uncurry fun ξ x => ∑ j, v j ξ * v j x) := by
+    simp only [Function.uncurry_def]; fun_prop
+  have hb (ξ x : X) : |∑ j, v j ξ * v j x| ≤ Fintype.card ι * (B * B) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans
+      ((Finset.sum_le_card_nsmul _ _ (B * B) fun j _ => ?_).trans_eq (by simp))
+    exact abs_mul_le_mul_of_abs_le (hvb j ξ) (hvb j x)
+  have hF := integrable_and_integral_log_sideChannelEnergy_eq hκ hi hE hv hvb hP h0
+  have hQ := integrable_and_integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP (√t) hm hb
+  have key (ω : Ω) : separableFreeEntropy (κ ω) (fun _ => √t) v +
+      quenchedPosterior (κ ω) (fun _ => √t) v (fun p x => ∑ j, v j p.1 * v j x) * ((s - t) / 2) ≤
+        separableFreeEntropy (κ ω) (fun _ => √s) v := by
+    have h2 (j : ι) : MemLp (v j) 2 (κ ω) :=
+      .of_bound (hv j).aestronglyMeasurable B (.of_forall (hvb j))
+    have h := separableFreeEntropy_add_mul_sub_le (ν := κ ω) (b := fun _ => 0) (c := fun _ => 1)
+      hv h2 (fun _ => le_rfl) (fun _ => zero_le_one) ht hs
+    simp only [mul_one, zero_add, ← Finset.mul_sum, separableMean_def] at h
+    rw [quenchedPosterior_sum_mul_eq _ hv hv h2]
+    linarith
+  have h := integral_mono ((hF (√t)).1.add (hQ.1.mul_const _)) (hF (√s)).1 key
+  simp only [Pi.add_apply] at h
+  rw [integral_add (hF (√t)).1 (hQ.1.mul_const _), integral_mul_const, hQ.2] at h
+  rw [(hF (√t)).2, (hF (√s)).2]
+  linarith
+
+/-- The case of features that are bounded everywhere. -/
+private theorem integral_integral_tilted_overlap_pow_nonneg_and_mono_of_forall
+    [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hvb : ∀ j x, |v j x| ≤ B) {a c : ℝ}
+    (hac : |a| ≤ c) (k : ℕ) :
+    0 ≤ ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ∧
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ≤
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v c p.1)
+        ∂J[ρ,μ,E,v,c] := by
+  have := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
+  have hb (ξ x : X) : |∑ j, v j ξ * v j x| ≤ Fintype.card ι * (B * B) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans
+      ((Finset.sum_le_card_nsmul _ _ (B * B) fun j _ => ?_).trans_eq (by simp))
+    exact abs_mul_le_mul_of_abs_le (hvb j ξ) (hvb j x)
+  have hQ (a : ℝ) := integrable_and_integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP a
+    (G := fun ξ x => (∑ j, v j ξ * v j x) ^ k) (M := (Fintype.card ι * (B * B)) ^ k)
+    (by simp only [Function.uncurry_def]; fun_prop) fun ξ x => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hb ξ x) k
+  -- a power of the overlap is the overlap of the products of `k` features
+  have e (ξ x : X) : (∑ j, v j ξ * v j x) ^ k =
+      ∑ q : Fin k → ι, (∏ i, v (q i) ξ) * ∏ i, v (q i) x := by
+    simp only [Fintype.sum_pow, Finset.prod_mul_distrib]
+  have hgm (q : Fin k → ι) : Measurable fun x => ∏ i, v (q i) x :=
+    Finset.measurable_fun_prod _ fun i _ => hv (q i)
+  have hg2 (ω : Ω) (q : Fin k → ι) : MemLp (fun x => ∏ i, v (q i) x) 2 (κ ω) := by
+    refine .of_bound (hgm q).aestronglyMeasurable (B ^ k) (.of_forall fun x => ?_)
+    rw [norm_prod]
+    exact (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => hvb (q i) x).trans_eq
+      (by simp)
+  rw [← (hQ a).2, ← (hQ c).2]
+  refine ⟨integral_nonneg fun ω => ?_, integral_mono (hQ a).1 (hQ c).1 fun ω => ?_⟩
+  · simp only [e, Pi.zero_apply]
+    rw [quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω)]
+    exact Finset.sum_nonneg fun q _ => integral_nonneg fun p => sq_nonneg _
+  · simp only [e]
+    rw [quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω),
+      quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω)]
+    exact Finset.sum_le_sum fun q _ =>
+      integral_sq_separableMean_mono hv (fun _ => hac) (hgm q) (hg2 ω q)
+
+omit [SFinite ρ] [IsProbabilityMeasure μ] in
+/-- Features that are bounded almost everywhere can be replaced by features that are bounded
+everywhere. This does not change the log-partition function, the joint law and the law of the
+overlap. -/
+private theorem exists_forall_abs_le_sideChannelEnergy_eq (hv : ∀ j, Measurable (v j)) {B : ℝ}
+    (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B) :
+    ∃ u : ι → X → ℝ, (∀ j, Measurable (u j)) ∧ (∀ j x, |u j x| ≤ B) ∧
+      (∀ a r, ∫ x, exp (sideChannelEnergy E u a r x) ∂μ =
+        ∫ x, exp (sideChannelEnergy E v a r x) ∂μ) ∧
+      (∀ a, J[ρ,μ,E,u,a] = J[ρ,μ,E,v,a]) ∧
+      ∀ a (c : ℝ → ℝ), ∫ p, ∫ x, c (∑ j, u j p.2 * u j x)
+          ∂μ.tilted (sideChannelEnergy E u a p.1) ∂J[ρ,μ,E,u,a] =
+        ∫ p, ∫ x, c (∑ j, v j p.2 * v j x)
+          ∂μ.tilted (sideChannelEnergy E v a p.1) ∂J[ρ,μ,E,v,a] := by
+  choose u hum hub' huv' using fun j => (hv j).aemeasurable.exists_ae_eq_range_subset
+    (t := Icc (-B) B) ((hvb j).mono fun x => abs_le.1) ⟨0, neg_nonpos.2 hB, hB⟩
+  have hub (j : ι) (x : X) : |u j x| ≤ B := abs_le.2 (hub' j (mem_range_self x))
+  have huv : ∀ᵐ x ∂μ, ∀ j, u j x = v j x := ae_all_iff.2 fun j => (huv' j).symm
+  have hS (a : ℝ) (r : Ω × (ι → ℝ)) :
+      sideChannelEnergy E u a r =ᵐ[μ] sideChannelEnergy E v a r :=
+    huv.mono fun x hx => by simp only [sideChannelEnergy_def, hx]
+  have hZ (a : ℝ) (r : Ω × (ι → ℝ)) : ∫ x, exp (sideChannelEnergy E u a r x) ∂μ =
+      ∫ x, exp (sideChannelEnergy E v a r x) ∂μ :=
+    integral_congr_ae ((hS a r).mono fun x hx => congrArg exp hx)
+  have huv2 : ∀ᵐ p ∂(ρ.prod (Measure.pi fun _ : ι => gaussianReal 0 1)).prod μ,
+      ∀ j, u j p.2 = v j p.2 := Measure.quasiMeasurePreserving_snd.ae huv
+  have hJ (a : ℝ) : J[ρ,μ,E,u,a] = J[ρ,μ,E,v,a] :=
+    withDensity_congr_ae (huv2.mono fun p hp => by simp only [sideChannelEnergy_def, hp])
+  refine ⟨u, hum, hub, hZ, hJ, fun a c => ?_⟩
+  rw [hJ]
+  refine integral_congr_ae ?_
+  filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le huv2] with p hp
+  rw [tilted_congr (hS a p.1)]
+  refine integral_congr_ae ?_
+  filter_upwards [(tilted_absolutelyContinuous _ _).ae_le huv] with x hx
+  simp only [hp, hx]
+
+/-- **The mean overlap is the slope of a supporting line of the free entropy.** The data `ω` and the
+hidden variable `x` have the density `exp (E ω x)` with respect to `ρ ⊗ μ`, and for every feature
+`v j` of the hidden variable, `√t * v j x` is also observed with independent standard Gaussian
+noise. The features are bounded, and the log-partition function of the model without the side
+channel is integrable. Then half of the mean of the overlap `∑ j, v j x * v j x'` of the hidden
+variable and a sample from the posterior is the slope at `t ≥ 0` of a supporting line of the free
+entropy, as a function on `[0, ∞)`. So the free entropy is convex in `t`. -/
+theorem integral_log_sideChannelEnergy_add_mul_sub_le [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B)
+    (h0 : Integrable (fun p : Ω × X => log (∫ x, exp (E p.1 x) ∂μ))
+      ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2)))) {t s : ℝ} (ht : 0 ≤ t)
+    (hs : 0 ≤ s) :
+    ∫ p, log (∫ x, exp (sideChannelEnergy E v (√t) p.1 x) ∂μ) ∂J[ρ,μ,E,v,√t] +
+        (∫ p, ∫ x, ∑ j, v j p.2 * v j x ∂μ.tilted (sideChannelEnergy E v (√t) p.1)
+          ∂J[ρ,μ,E,v,√t]) / 2 * (s - t) ≤
+      ∫ p, log (∫ x, exp (sideChannelEnergy E v (√s) p.1 x) ∂μ) ∂J[ρ,μ,E,v,√s] := by
+  obtain ⟨u, hum, hub, hZ, hJ, hO⟩ := exists_forall_abs_le_sideChannelEnergy_eq (ρ := ρ) (E := E)
+    hv hB hvb
+  have h := integral_log_sideChannelEnergy_add_mul_sub_le_of_forall hE hi hP hum hub h0 ht hs
+  have h1 := hO (√t) id
+  simp only [id] at h1
+  rw [h1] at h
+  simpa only [hZ, hJ] using h
+
+/-- **The moments of the overlap are nonnegative, and nondecreasing in the strength of the side
+channel.** The `k`-th
+power of the overlap `∑ j, v j x * v j x'` is the sum over all `k`-tuples of features of the overlap
+of their product. Its mean is the second moment of the posterior mean of the product, which does not
+decrease if there are more data. -/
+theorem integral_integral_tilted_overlap_pow_nonneg_and_mono [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B) {a c : ℝ}
+    (hac : |a| ≤ c) (k : ℕ) :
+    0 ≤ ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ∧
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ≤
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v c p.1)
+        ∂J[ρ,μ,E,v,c] := by
+  obtain ⟨u, hum, hub, -, -, hO⟩ := exists_forall_abs_le_sideChannelEnergy_eq (ρ := ρ) (E := E)
+    hv hB hvb
+  have h := integral_integral_tilted_overlap_pow_nonneg_and_mono_of_forall hE hi hP hum hub hac k
+  have h1 (a : ℝ) := hO a (· ^ k)
+  rwa [h1, h1] at h
 
 /-- **Overlap concentration for an inference problem given by its likelihood.** The data `ω` and the
 hidden variable `x` have the density `exp (E ω x)` with respect to `ρ ⊗ μ`, and for every feature
@@ -312,31 +558,8 @@ theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le [StandardBorelSp
         36 * (2 * (4 * V) + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * (4 * V) * s / δ ^ 2) := by
-  choose u hum hub' huv' using fun j => (hv j).aemeasurable.exists_ae_eq_range_subset
-    (t := Icc (-B) B) ((hvb j).mono fun x => abs_le.1) ⟨0, neg_nonpos.2 hB, hB⟩
-  have hub (j : ι) (x : X) : |u j x| ≤ B := abs_le.2 (hub' j (mem_range_self x))
-  have huv : ∀ᵐ x ∂μ, ∀ j, u j x = v j x := ae_all_iff.2 fun j => (huv' j).symm
-  have hS (a : ℝ) (r : Ω × (ι → ℝ)) :
-      sideChannelEnergy E u a r =ᵐ[μ] sideChannelEnergy E v a r :=
-    huv.mono fun x hx => by simp only [sideChannelEnergy_def, hx]
-  have hZ (a : ℝ) (r : Ω × (ι → ℝ)) : ∫ x, exp (sideChannelEnergy E u a r x) ∂μ =
-      ∫ x, exp (sideChannelEnergy E v a r x) ∂μ :=
-    integral_congr_ae ((hS a r).mono fun x hx => congrArg exp hx)
-  have huv2 : ∀ᵐ p ∂(ρ.prod (Measure.pi fun _ : ι => gaussianReal 0 1)).prod μ,
-      ∀ j, u j p.2 = v j p.2 := Measure.quasiMeasurePreserving_snd.ae huv
-  have hJ (a : ℝ) : J[ρ,μ,E,u,a] = J[ρ,μ,E,v,a] :=
-    withDensity_congr_ae (huv2.mono fun p hp => by simp only [sideChannelEnergy_def, hp])
-  have hO (a : ℝ) (c : ℝ → ℝ) : ∫ p, ∫ x, c (∑ j, u j p.2 * u j x)
-        ∂μ.tilted (sideChannelEnergy E u a p.1) ∂J[ρ,μ,E,u,a] =
-      ∫ p, ∫ x, c (∑ j, v j p.2 * v j x)
-        ∂μ.tilted (sideChannelEnergy E v a p.1) ∂J[ρ,μ,E,v,a] := by
-    rw [hJ]
-    refine integral_congr_ae ?_
-    filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le huv2] with p hp
-    rw [tilted_congr (hS a p.1)]
-    refine integral_congr_ae ?_
-    filter_upwards [(tilted_absolutelyContinuous _ _).ae_le huv] with x hx
-    simp only [hp, hx]
+  obtain ⟨u, hum, hub, hZ, hJ, hO⟩ := exists_forall_abs_le_sideChannelEnergy_eq (ρ := ρ) (E := E)
+    hv hB hvb
   have h := intervalIntegral_integral_tilted_sq_overlap_sub_mean_le_of_forall hE hi hP hum hB hub
     hδ hδs (V := V) fun t ht => by simpa only [hZ, hJ] using hV t ht
   have h1 (a : ℝ) := hO a id

@@ -214,33 +214,42 @@ theorem exists_forall_lintegral_sqrt_glmOverlapVariance_le (hB : ∀ᵐ x ∂μ,
 
 /-- **The averaged error of the derivative tends to zero, uniformly over the models.** The average
 is over the variance `p.1` of the known noise and the strength `p.2` of the side channel in a
-rectangle. The standard deviation of the hidden noise may depend on `p.1`. -/
+rectangle, and the side channel has an additional signal-to-noise ratio `γ ∈ [0, Γ]`. The standard
+deviation of the hidden noise may depend on `p.1`. -/
 theorem exists_forall_setLIntegral_glm_error_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hA : 0 ≤ A) {s K η : ℝ}
-    (hs : 0 < s) (T₁ T₂ : ℝ) (hK : 0 ≤ K) (hη : 0 < η) : ∃ n₀ : ℕ,
+    (hs : 0 < s) (Γ T₁ T₂ : ℝ) (hK : 0 ≤ K) (hη : 0 < η) : ∃ n₀ : ℕ,
       ∀ (κ ι : Type*) [Fintype κ] [Fintype ι], n₀ ≤ Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ A * Fintype.card ι → ∀ φ : ℝ, Fintype.card ι * φ ^ 2 ≤ 1 →
-      ∀ σ : ℝ → ℝ, Measurable σ → ∫⁻ p in Icc s T₁ ×ˢ Icc s T₂, ENNReal.ofReal
-        (K * (√(glmOverlapVariance κ ι μ ν f φ √p.1 √p.2 (σ p.1)) + √((Fintype.card ι : ℝ)⁻¹))) ≤
-          ENNReal.ofReal η := by
-  obtain ⟨W, hW0, hW₁, hW₂⟩ : ∃ W, 0 < W ∧ T₁ - s ≤ W ∧ T₂ - s ≤ W :=
-    ⟨max 1 (max (T₁ - s) (T₂ - s)), lt_max_of_lt_left one_pos,
+      ∀ γ ∈ Icc 0 Γ, ∀ σ : ℝ → ℝ, Measurable σ → ∫⁻ p in Icc s T₁ ×ˢ Icc s T₂, ENNReal.ofReal
+        (K * (√(glmOverlapVariance κ ι μ ν f φ √p.1 √(γ + p.2) (σ p.1)) +
+          √((Fintype.card ι : ℝ)⁻¹))) ≤ ENNReal.ofReal η := by
+  obtain ⟨W, hW0, hW₁, hW₂⟩ : ∃ W, 0 < W ∧ T₁ - s ≤ W ∧ Γ + T₂ - s ≤ W :=
+    ⟨max 1 (max (T₁ - s) (Γ + T₂ - s)), lt_max_of_lt_left one_pos,
       (le_max_left _ _).trans (le_max_right _ _), (le_max_right _ _).trans (le_max_right _ _)⟩
   have hε : 0 < η / (2 * (K + 1) * W) := by positivity
-  obtain ⟨n₁, hn₁⟩ := hf.exists_forall_lintegral_sqrt_glmOverlapVariance_le hB hA hs T₂ hε
+  obtain ⟨n₁, hn₁⟩ := hf.exists_forall_lintegral_sqrt_glmOverlapVariance_le hB hA hs (Γ + T₂) hε
   have ht : Tendsto (fun n : ℕ => √((n : ℝ)⁻¹)) atTop (𝓝 0) := by
     simpa using tendsto_natCast_atTop_atTop.inv_tendsto_atTop.sqrt
   obtain ⟨n₂, hn₂⟩ := eventually_atTop.1 (ht.eventually_le_const
     (by positivity : 0 < η / (2 * (K + 1) * W) / W))
-  refine ⟨max n₁ n₂, fun κ ι _ _ hn hκ φ hφ σ hσ => ?_⟩
+  refine ⟨max n₁ n₂, fun κ ι _ _ hn hκ φ hφ γ hγ σ hσ => ?_⟩
   have h2 := hn₂ _ ((le_max_right _ _).trans hn)
   have hw := sqrt_nonneg ((Fintype.card ι : ℝ)⁻¹)
   generalize √((Fintype.card ι : ℝ)⁻¹) = w at h2 hw ⊢
   have hO := (hf.measurable_glmOverlapVariance κ ι hB).comp
-    (f := fun p : ℝ × ℝ => (φ, √p.1, √p.2, σ p.1)) (by fun_prop)
+    (f := fun p : ℝ × ℝ => (φ, √p.1, √(γ + p.2), σ p.1)) (by fun_prop)
   simp only [Function.comp_def] at hO
+  have hshift (g : ℝ → ENNReal) :
+      ∫⁻ b in Icc s T₂, g (γ + b) ≤ ∫⁻ b in Icc s (Γ + T₂), g b := by
+    rw [← (measurePreserving_add_left volume γ).setLIntegral_comp_preimage_emb
+      (measurableEmbedding_addLeft γ) g (Icc s (Γ + T₂))]
+    exact lintegral_mono_set (s := Icc s T₂) (t := (γ + ·) ⁻¹' Icc s (Γ + T₂))
+      fun b hb => ⟨le_add_of_nonneg_of_le hγ.1 hb.1, add_le_add hγ.2 hb.2⟩
   have hin (a : ℝ) : ∫⁻ b in Icc s T₂, ENNReal.ofReal
-      (K * (√(glmOverlapVariance κ ι μ ν f φ √a √b (σ a)) + w)) ≤
+      (K * (√(glmOverlapVariance κ ι μ ν f φ √a √(γ + b) (σ a)) + w)) ≤
         ENNReal.ofReal (K * (η / (2 * (K + 1) * W) + w * W)) := by
+    refine (hshift fun b => ENNReal.ofReal
+      (K * (√(glmOverlapVariance κ ι μ ν f φ √a √b (σ a)) + w))).trans ?_
     simp only [ENNReal.ofReal_mul hK, ENNReal.ofReal_add (sqrt_nonneg _) hw]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_right _ measurable_const]
     rw [setLIntegral_const, volume_Icc, ENNReal.ofReal_add hε.le (by positivity),

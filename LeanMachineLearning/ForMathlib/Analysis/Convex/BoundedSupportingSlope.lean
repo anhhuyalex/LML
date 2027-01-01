@@ -20,6 +20,8 @@ the slopes at the two points are equal.
 
 * `ConvexOn.exists_supporting_slope_mem_Icc`: supporting lines up to the end points.
 * `monotoneOn_of_forall_add_mul_sub_le`: the slopes of supporting lines are nondecreasing.
+* `monotoneOn_mul_sub_of_forall_add_mul_sub_le`: their intercepts are nonincreasing on a set of
+  nonnegative numbers.
 * `eq_of_add_mul_sub_eq_of_forall_add_mul_sub_le`: equality in a supporting line.
 -/
 
@@ -64,6 +66,16 @@ theorem monotoneOn_of_forall_add_mul_sub_le {F d : ℝ → ℝ} {S : Set ℝ}
   · rfl
   · refine le_of_mul_le_mul_right ?_ (sub_pos.2 h)
     linarith [hF x hx y hy, hF y hy x hx]
+
+/-- **The intercepts of supporting lines are nonincreasing** on a set `S` of nonnegative numbers: if
+the line through the graph of `F` at `x` with slope `d x` lies below `F` on `S`, for every `x ∈ S`,
+then `x ↦ x * d x - F x` is nondecreasing on `S`. -/
+theorem monotoneOn_mul_sub_of_forall_add_mul_sub_le {F d : ℝ → ℝ} {S : Set ℝ}
+    (hF : ∀ x ∈ S, ∀ y ∈ S, F x + d x * (y - x) ≤ F y) (hS : ∀ x ∈ S, 0 ≤ x) :
+    MonotoneOn (fun x => x * d x - F x) S := fun x hx y hy hxy => by
+  dsimp only
+  linarith only [hF y hy x hx, mul_le_mul_of_nonneg_left
+    (monotoneOn_of_forall_add_mul_sub_le hF hx hy hxy) (hS x hx)]
 
 /-- **Equality in a supporting line forces equal slopes.** Let `F y ≥ F x + d x * (y - x)` for all
 points `x, y` of a convex set `S`, and let the slope `d` be continuous on `S`. If equality holds for
