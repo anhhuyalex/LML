@@ -118,6 +118,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.KernelMetric
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LipschitzApproximation
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LipschitzCutoffApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogOdds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedPartialDeriv
@@ -186,6 +187,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JensenReal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregmanReal
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregmanTFAE
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
@@ -689,6 +691,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvexity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPosPart
@@ -739,7 +742,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DyadicInterv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyDualityConverse
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyOfProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyProductDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropySemicontinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExposedMaximizer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
@@ -840,6 +842,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.M
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Necessity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.OneSidedCopy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Semicontinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Sobolev
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Symmetrization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
@@ -1302,6 +1305,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AmpDenoiser
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.GOEAdaptiveQueries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.PredictableFrame
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BecknerInequality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BobkovInequality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CStarAlgebraSeries
@@ -1670,6 +1674,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.M
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MonotoneConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PhiSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount

@@ -106,6 +106,18 @@ theorem HasDerivAt.bregmanDiv_eq {Φ : ℝ → ℝ} {d y : ℝ} (h : HasDerivAt 
   rw [bregmanDiv_def, h.hasFDerivAt.fderiv]
   simp [mul_comm]
 
+/-- **A lower bound of the Bregman divergence on the line** by an increment of the derivative:
+`(Φ'(m) - Φ'(y)) (y - u) ≤ D(u, m)` for every intermediate point `y`. -/
+theorem ConvexOn.deriv_sub_mul_sub_le_bregmanDiv {Φ : ℝ → ℝ} {S : Set ℝ} (hΦ : ConvexOn ℝ S Φ)
+    {u y m : ℝ} (hu : u ∈ S) (hy : y ∈ S) (hm : m ∈ S) (hdy : DifferentiableAt ℝ Φ y)
+    (hdm : DifferentiableAt ℝ Φ m) :
+    (deriv Φ m - deriv Φ y) * (y - u) ≤ bregmanDiv Φ u m := by
+  have h1 := hΦ.bregmanDiv_nonneg hu hy hdy
+  have h2 := hΦ.bregmanDiv_nonneg hy hm hdm
+  rw [hdy.hasDerivAt.bregmanDiv_eq] at h1
+  rw [hdm.hasDerivAt.bregmanDiv_eq] at h2 ⊢
+  linarith only [h1, h2]
+
 section Line
 
 variable {Φ Φ' Φ'' : ℝ → ℝ} {S : Set ℝ}

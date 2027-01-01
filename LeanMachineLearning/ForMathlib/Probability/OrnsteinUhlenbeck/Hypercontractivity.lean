@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.Probability.Kernel.HypercontractiveExtension
 import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
@@ -283,5 +284,25 @@ theorem eLpNorm_ouSemigroup_le_eLpNorm_of_le {t : ℝ} (ht : 0 ≤ t) (hp : 1 �
     eLpNorm (ouSemigroup t f) (ENNReal.ofReal q) (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm f (ENNReal.ofReal p) (stdGaussian (EuclideanSpace ℝ ι)) := by
   simpa only [← ouSemigroup_def] using eLpNorm_integral_ouKernel_le_eLpNorm ht hp hpq f
+
+/-- **Hypercontractivity between `1 + e^(-2t)` and `2`:** `∫ (P_t f)² dγ ≤ ‖f‖²_{1 + e^(-2t)}` for a
+square integrable `f`. -/
+theorem integral_sq_ouSemigroup_le_sq_lpNorm {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : MemLp f 2 (stdGaussian (EuclideanSpace ℝ ι))) {t : ℝ} (ht : 0 ≤ t) :
+    ∫ x, ouSemigroup t f x ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) ≤
+      lpNorm f (ENNReal.ofReal (1 + exp (-(2 * t)))) (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 := by
+  have h := eLpNorm_ouSemigroup_le_eLpNorm_of_le (p := 1 + exp (-(2 * t))) (q := 2) ht
+    (le_add_of_nonneg_right (exp_nonneg _)) (by rw [add_sub_cancel_left, ← exp_add]; norm_num) f
+  rw [ENNReal.ofReal_ofNat] at h
+  have h1 : ENNReal.ofReal (1 + exp (-(2 * t))) ≤ 2 := by
+    have h2 : exp (-(2 * t)) ≤ 1 := exp_le_one_iff.2 (by linarith only [ht])
+    exact ENNReal.ofReal_le_ofNat.2 (by linarith only [h2])
+  have h2 := memLp_ouSemigroup ht one_le_two hf
+  have h3 : ∫ x, ouSemigroup t f x ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) =
+      lpNorm (ouSemigroup t f) 2 (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 := by
+    simp [sq_lpNorm_two_eq_integral_norm_sq h2.aestronglyMeasurable]
+  rw [h3]
+  exact pow_le_pow_left₀ lpNorm_nonneg
+    (ENNReal.toReal_mono (hf.mono_exponent h1).eLpNorm_ne_top h) 2
 
 end ProbabilityTheory

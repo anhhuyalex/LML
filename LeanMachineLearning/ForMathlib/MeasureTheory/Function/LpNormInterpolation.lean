@@ -51,6 +51,18 @@ namespace MeasureTheory
 
 variable {Ω F : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup F]
 
+/-- **Logarithmic convexity of the `Lᵖ` norms** in `1 / p`, for real-valued norms. -/
+theorem lpNorm_le_lpNorm_rpow_mul_lpNorm_rpow {f : Ω → F} {p₀ p₁ p : ℝ≥0∞}
+    (h₀ : MemLp f p₀ μ)
+    (h₁ : MemLp f p₁ μ) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    lpNorm f p μ ≤ lpNorm f p₀ μ ^ (1 - θ) * lpNorm f p₁ μ ^ θ := by
+  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) h₀.eLpNorm_ne_top)
+    (ENNReal.rpow_ne_top_of_nonneg hθ.1 h₁.eLpNorm_ne_top))
+    (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp)
+  rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h
+
 /-- **Interpolation between `L¹` and `L²`** on a finite measure space: for `p ∈ [1, 2]`,
 `‖f‖_p ≤ ‖f‖₁^{2/p - 1} ‖f‖₂^{2 - 2/p}`. -/
 theorem lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow [IsFiniteMeasure μ] {f : Ω → F}
@@ -70,15 +82,9 @@ theorem lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow [IsFiniteMeasure μ] {f : 
     congr 1
     field_simp
     ring
-  have h := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (μ := μ) (f := f) (p₀ := 1) (p₁ := 2)
+  have h := lpNorm_le_lpNorm_rpow_mul_lpNorm_rpow (hf.mono_exponent one_le_two) hf
     ⟨hθ, by linarith⟩ hexp
-  rw [show 1 - (2 - 2 / p) = 2 / p - 1 by ring] at h
-  have h1 : eLpNorm f 1 μ ≠ ∞ := (hf.mono_exponent one_le_two).eLpNorm_ne_top
-  have htop : eLpNorm f 1 μ ^ (2 / p - 1) * eLpNorm f 2 μ ^ (2 - 2 / p) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hθ0 h1)
-      (ENNReal.rpow_ne_top_of_nonneg hθ hf.eLpNorm_ne_top)
-  have h' := ENNReal.toReal_mono htop h
-  rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h'
+  rwa [show 1 - (2 - 2 / p) = 2 / p - 1 by ring] at h
 
 /-- The square of the `L²` norm is the integral of the square of the norm. -/
 theorem sq_lpNorm_two_eq_integral_norm_sq {f : Ω → F} (hf : AEStronglyMeasurable f μ) :
