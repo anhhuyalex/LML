@@ -170,7 +170,8 @@ theorem hasSubgammaMGF_sub_map_cast_binomial (n : ℕ) (p : I) :
       (exp (-(t * p)) * (1 - p + p * exp t)) ^ n := by
     have h := mgf_id_map_cast_binomial n p t
     have h' : (fun x : ℝ ↦ x - n * p) = fun x ↦ id x + -((n : ℝ) * p) := rfl
-    rw [h', mgf_add_const, h, mul_pow, ← exp_natCast_mul, mul_comm]
+    rw [h', mgf_add_const, h]
+    rw [mul_pow, ← exp_natCast_mul, mul_comm]
     congr 2
     ring
   refine ⟨fun t _ _ ↦ integrable_map_cast_binomial _, fun t ht hct ↦ ?_⟩

@@ -93,8 +93,9 @@ theorem binomialRandom_real_sqrt_add_le_iSup_degree_le {V : Type*} [Finite V] [N
     rw [le_sub_iff_add_le', inv_mul_eq_div]
   calc _ ≤ (Nat.card V : ℝ) * exp (-(log (Nat.card V) + s)) := by gcongr
     _ = exp (-s) := by
-      rw [neg_add, exp_add, exp_neg (log _), exp_log hn, ← mul_assoc, mul_inv_cancel₀ hn.ne',
-        one_mul]
+      rw [neg_add, exp_add, exp_neg (log _)]
+      rw [exp_log hn, ← mul_assoc, mul_inv_cancel₀ hn.ne']
+      rw [one_mul]
 
 /-- The comparison of the two forms of the upper bound, for a variance `v ≥ 9 L ^ 3`. -/
 private theorem sqrt_add_div_three_le {v L b : ℝ} (hL : 1 ≤ L) (hb : 1 ≤ b)
@@ -238,7 +239,8 @@ private theorem one_add_div_div_le {m L u w : ℝ} (hL0 : 0 < L) (hm : L ≤ m) 
     nlinarith
   have h2 : 3 / 2 * (q * √L) ≤ √(π * m) := by
     refine le_sqrt_of_sq_le ?_
-    rw [mul_pow, mul_pow, hq2, sq_sqrt hL0.le, div_mul_cancel₀ _ hL0.ne']
+    rw [mul_pow, mul_pow, hq2]
+    rw [sq_sqrt hL0.le, div_mul_cancel₀ _ hL0.ne']
     nlinarith [pi_gt_three]
   have hsL : 0 < √L := sqrt_pos.2 hL0
   rw [rpow_neg hL0.le, ← sqrt_eq_rpow, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) hsL]
