@@ -9,9 +9,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
-public import TauCeti.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Adaptive interpolation for a bipartite Gaussian channel
@@ -297,11 +297,11 @@ theorem hasDerivAt_bipartiteFreeEntropy [StandardBorelSpace α] [Nonempty α] [N
     rcases k with (p | i) | j <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr,
       Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
   have h := (hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu (sq_nonneg B) hub
-    (fun _ => 1) (s := bipartiteRatio ι₁ ι₂ lam θ) (s' := Sum.elim (Sum.elim
+    (s := bipartiteRatio ι₁ ι₂ lam θ) (s' := Sum.elim (Sum.elim
         (fun _ => -(lam * v.1) / Fintype.card ι₂)
         fun _ => lam * (Fintype.card ι₁ / Fintype.card ι₂) * v.2.1) fun _ => v.2.2)
     fun k hk => ?_).div_const (Fintype.card ι₂ : ℝ)
-  · simp only [mul_one, one_pow, ← hlin, separableMean_def,
+  · simp only [← hlin, separableMean_def,
       ← quenchedPosterior_mul_self_eq hu hub, Fintype.sum_sum_type, Sum.elim_inl,
       Sum.elim_inr] at h
     simp only [bipartiteFreeEntropy_def]

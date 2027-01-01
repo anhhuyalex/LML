@@ -11,7 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 import TauCeti.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableIMMSE
 
 /-!
 # The end points of the interpolation of the bipartite Gaussian channel
@@ -45,12 +45,22 @@ theorem bipartiteFreeEntropy_sub_mem_Icc {α : Type*} [MeasurableSpace α] [Stan
     (ht : t ≤ 1) (ha : 0 ≤ a) (hb : 0 ≤ b) (haa : a ≤ a') (hbb : b ≤ b') :
     bipartiteFreeEntropy ν v₁ v₂ lam (t, a', b') - bipartiteFreeEntropy ν v₁ v₂ lam (t, a, b) ∈
       Icc 0 (Fintype.card ι₁ / Fintype.card ι₂ * ((lam * (a' - a) + (b' - b)) * B ^ 4 / 2)) := by
-  have h := separableFreeEntropy_sqrt_sub_mem_Icc (ν := ν) (measurable_bipartiteFeature hv₁ hv₂)
-    (sq_nonneg B) (abs_bipartiteFeature_le hB hb₁ hb₂) (s := bipartiteRatio ι₁ ι₂ lam (t, a, b))
-    (s' := bipartiteRatio ι₁ ι₂ lam (t, a', b')) (fun k => ?_) fun k => ?_
+  have hub := abs_bipartiteFeature_le hB hb₁ hb₂
+  have hm := measurable_bipartiteFeature hv₁ hv₂
+  have h2 (k) : MemLp (bipartiteFeature v₁ v₂ k) 2 ν :=
+    .of_bound (hm k).aestronglyMeasurable (B ^ 2) (ae_of_all _ (hub k))
+  have hsq (k) : ∫ x, bipartiteFeature v₁ v₂ k x ^ 2 ∂ν ≤ (B ^ 2) ^ 2 :=
+    (integral_mono (h2 k).integrable_sq (integrable_const _) fun x =>
+      sq_le_sq' (abs_le.1 (hub k x)).1 (abs_le.1 (hub k x)).2).trans_eq (by simp)
+  have hle (k) : bipartiteRatio ι₁ ι₂ lam (t, a, b) k ≤ bipartiteRatio ι₁ ι₂ lam (t, a', b') k := by
+    rcases k with (p | i) | j <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr]
+    exacts [le_rfl, mul_le_mul_of_nonneg_left haa (by positivity), hbb]
+  have h := separableFreeEntropy_sqrt_sub_mem_Icc (ν := ν) hm h2
+    (t := bipartiteRatio ι₁ ι₂ lam (t, a, b)) (fun k => ?_) hle
   · simp only [bipartiteFreeEntropy_def, ← sub_div]
-    refine ⟨div_nonneg h.1 (Nat.cast_nonneg _), (div_le_div_of_nonneg_right h.2
-      (Nat.cast_nonneg _)).trans_eq ?_⟩
+    refine ⟨div_nonneg h.1 (Nat.cast_nonneg _), (div_le_div_of_nonneg_right (h.2.trans
+      (Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (hsq k)
+        (div_nonneg (sub_nonneg.2 (hle k)) zero_le_two))) (Nat.cast_nonneg _)).trans_eq ?_⟩
     simp only [bipartiteRatio_def, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, sub_self,
       zero_mul, zero_div, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, smul_zero,
       zero_add]
@@ -60,8 +70,6 @@ theorem bipartiteFreeEntropy_sub_mem_Icc {α : Type*} [MeasurableSpace α] [Stan
   · have := sub_nonneg.2 ht
     rcases k with (p | i) | j <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr] <;>
       positivity
-  · rcases k with (p | i) | j <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr]
-    exacts [le_rfl, mul_le_mul_of_nonneg_left haa (by positivity), hbb]
 
 variable {μ₁ μ₂ : Measure ℝ} [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] {f : ℝ → ℝ}
 

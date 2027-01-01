@@ -250,15 +250,15 @@ theorem continuousOn_scalarChannelOverlap :
 /-- The free entropy and the overlap as quantities of the separable channel with the feature `x`. -/
 private theorem scalarChannel_eq_separable {t : ℝ} (ht : 0 ≤ t) :
     scalarChannelFreeEntropy μ t =
-        separableFreeEntropy μ (fun _ : Unit => √t * 1) (fun _ => id) ∧
-      scalarChannelOverlap μ t = ∫ p, separableMean μ (fun _ : Unit => √t * 1) (fun _ => id)
+        separableFreeEntropy μ (fun _ : Unit => √(0 + t * 1)) (fun _ => id) ∧
+      scalarChannelOverlap μ t = ∫ p, separableMean μ (fun _ : Unit => √(0 + t * 1)) (fun _ => id)
         p.1 p.2 () ^ 2 ∂μ.prod (Measure.pi fun _ : Unit => gaussianReal 0 1) := by
   have hF := scalarChannelFreeEntropy_map_eq (ν := μ) measurable_id
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2) ht
   have hq := integral_scalarChannel_map_eq (ν := μ) measurable_id ht (φ := fun _ m => m ^ 2)
     (by fun_prop)
   rw [Measure.map_id] at hF hq
-  simp only [mul_one]
+  simp only [mul_one, zero_add]
   exact ⟨hF, hq⟩
 
 /-- `q ≤ 𝔼 [X²]`. -/
@@ -281,9 +281,9 @@ theorem scalarChannelFreeEntropy_add_mul_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht :
       scalarChannelFreeEntropy μ t := by
   have h := separableFreeEntropy_add_mul_sub_le (ν := μ) (u := fun _ : Unit => id)
     (fun _ => measurable_id) (fun _ => (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2)
-    (c := fun _ => 1) (fun _ => zero_le_one) hs ht
+    (b := fun _ => 0) (c := fun _ => 1) (fun _ => le_rfl) (fun _ => zero_le_one) hs ht
   rw [← (scalarChannel_eq_separable h2 hs).1, ← (scalarChannel_eq_separable h2 ht).1] at h
-  simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton, one_pow,
+  simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton,
     ← (scalarChannel_eq_separable h2 hs).2] at h
   linarith only [h]
 
@@ -312,7 +312,7 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap (hlam : 0 ≤ lam) :
     (by fun_prop)
   rw [Measure.map_id] at h
   rw [h, (scalarChannel_eq_separable h2 hlam).2]
-  simp only [separableMean_def, mul_one]
+  simp only [separableMean_def, mul_one, zero_add]
   exact integral_mul_integral_separablePosterior_eq (fun _ => measurable_id) _ measurable_id
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2)
 
@@ -323,7 +323,7 @@ theorem scalarChannelMMSE_eq (hlam : 0 ≤ lam) :
     (by fun_prop)
   rw [Measure.map_id] at h
   rw [scalarChannelMMSE_def, h, (scalarChannel_eq_separable h2 hlam).2]
-  simp only [mul_one]
+  simp only [mul_one, zero_add]
   exact integral_sq_sub_separableMean_eq (u := fun _ : Unit => id) (fun _ => measurable_id) _ ()
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2)
 

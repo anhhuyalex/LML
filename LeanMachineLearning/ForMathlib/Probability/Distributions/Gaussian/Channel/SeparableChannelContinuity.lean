@@ -7,8 +7,6 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
-public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -24,8 +22,6 @@ continuous functions of the vector `a` of strengths. The value `a_k = 0` is incl
   signal and noise.
 * `ProbabilityTheory.continuous_quenchedPosterior`: averages over the signal and the noise.
 * `ProbabilityTheory.continuous_separableFreeEntropy`: the free entropy.
-* `ProbabilityTheory.separableFreeEntropy_sqrt_sub_mem_Icc`: the free entropy is nondecreasing and
-  Lipschitz in the signal-to-noise ratios `a_k ^ 2`.
 * `ProbabilityTheory.exists_measure_forall_quenchedPosterior_eq_integral`: the averages over the
   signal, the noise and the posterior are integrals against one probability measure on pairs.
 * `ProbabilityTheory.continuous_quenchedPosterior_sq_sub`: the variance of an observable under this
@@ -213,44 +209,5 @@ theorem continuous_quenchedPosterior_sq_sub [IsProbabilityMeasure ν] (hu : ∀ 
     (M := M ^ 2) fun ξ x => ?_).sub ((continuous_quenchedPosterior hu hub hf hfb).pow 2)
   rw [abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) (hfb ξ x) 2
-
-/-- **The free entropy is nondecreasing and Lipschitz in the signal-to-noise ratios.** If
-`0 ≤ s k ≤ s' k`, then the free entropy at the strengths `√(s' k)` minus the one at `√(s k)` lies
-between zero and `∑ k, (s' k - s k) * B ^ 2 / 2`. -/
-theorem separableFreeEntropy_sqrt_sub_mem_Icc [IsProbabilityMeasure ν] [StandardBorelSpace α]
-    [Nonempty α] (hu : ∀ k, Measurable (u k)) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
-    {s s' : K → ℝ} (hs : ∀ k, 0 ≤ s k) (hss : ∀ k, s k ≤ s' k) :
-    separableFreeEntropy ν (fun k => √(s' k)) u - separableFreeEntropy ν (fun k => √(s k)) u ∈
-      Icc 0 (∑ k, (s' k - s k) * B ^ 2 / 2) := by
-  set D : ℝ → ℝ := fun h => ∑ k, (s' k - s k) * 1 ^ 2 / 2 *
-    ∫ p, separableMean ν (fun k => √(s k + h * (s' k - s k)) * 1) u p.1 p.2 k ^ 2
-      ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)
-  have hd (h : ℝ) (hh : h ∈ Ioo (0 : ℝ) 1) : HasDerivAt
-      (fun h => separableFreeEntropy ν (fun k => √(s k + h * (s' k - s k)) * 1) u) (D h) h := by
-    have h1 := hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu hB hub (fun _ => 1)
-      (s := fun k => s k + h * (s' k - s k)) (s' := fun k => s' k - s k) fun k hk =>
-        add_pos_of_nonneg_of_pos (hs k) (mul_pos hh.1 ((sub_nonneg.2 (hss k)).lt_of_ne' hk))
-    refine ((h1.comp_of_eq h ((hasDerivAt_id' h).sub_const h) (sub_self h).symm).congr_deriv
-      (mul_one _)).congr_of_eventuallyEq (.of_forall fun x => ?_)
-    simp only [Function.comp_apply]
-    congr! 4
-    ring
-  have hc : Continuous fun h : ℝ =>
-      separableFreeEntropy ν (fun k => √(s k + h * (s' k - s k)) * 1) u :=
-    (continuous_separableFreeEntropy hu hub).comp (by fun_prop)
-  obtain ⟨h, hh, he⟩ := exists_hasDerivAt_eq_slope _ D one_pos hc.continuousOn hd
-  simp only [one_mul, add_sub_cancel, zero_mul, add_zero, sub_zero, div_one, mul_one] at he
-  rw [← he]
-  have hM (k : K) : ∫ p, separableMean ν (fun k => √(s k + h * (s' k - s k)) * 1) u p.1 p.2 k ^ 2
-      ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) ≤ B ^ 2 := by
-    refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const (B ^ 2))
-      (.of_forall fun p => ?_)).trans_eq (by simp)
-    exact sq_le_sq' (abs_le.1 (abs_separableMean_le hB hub _ p.1 p.2 k)).1
-      (abs_le.1 (abs_separableMean_le hB hub _ p.1 p.2 k)).2
-  refine ⟨Finset.sum_nonneg fun k _ => mul_nonneg ?_ (integral_nonneg fun _ => sq_nonneg _),
-    Finset.sum_le_sum fun k _ => ?_⟩
-  · linarith [hss k]
-  · rw [one_pow, mul_one, mul_div_right_comm]
-    exact mul_le_mul_of_nonneg_left (hM k) (by linarith [hss k])
 
 end ProbabilityTheory

@@ -8097,8 +8097,8 @@ Nishimori identity. Pratt's lemma gives the limit.
   \lean{ProbabilityTheory.integral_sq_sub_separablePosterior_le,
         ProbabilityTheory.integral_sq_sub_separablePosterior_anti,
         ProbabilityTheory.integral_sq_separableMean_mono,
-        ProbabilityTheory.tendsto_separableFreeEntropy_truncation,
         ProbabilityTheory.separableFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.separableFreeEntropy_sqrt_sub_mem_Icc,
         ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt,
         ProbabilityTheory.convexOn_separableFreeEntropy_sqrt}
   \leanok
@@ -8106,8 +8106,9 @@ Nishimori identity. Pratt's lemma gives the limit.
 \zksource{Chapter 8, the I-MMSE relation}
 Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and square-integrable features $u_k$. The minimum mean square
 error of a square-integrable function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
-$a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
-$c_k\ge0$ it is convex on $[0,\infty)$.
+$a_k=\sqrt{b_k+\lambda c_k}$ with $b_k,c_k\ge0$ the free entropy $F$ is convex in $\lambda\in[0,\infty)$, and
+$F'(\lambda)=\sum_kc_k\,\mathbb E\langle u_k\rangle^2/2$ for $\lambda>0$. If $0\le t_k\le t'_k$ for every $k$, the free entropy
+increases from the strengths $\sqrt{t_k}$ to $\sqrt{t'_k}$ by at most $\sum_k(t'_k-t_k)\,\mathbb Eu_k^2/2$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8117,7 +8118,8 @@ derivative is the Gaussian integration by parts, and it is nondecreasing by the 
 tangents. For square-integrable features truncate $u_k$ to $[-n,n]$. The free entropies converge by
 Theorem~\ref{thm:inference-zk:prior-comparison} and the slopes converge by
 Lemma~\ref{lem:inference-zk:posterior-second-moments}, so $F$ has the supporting lines with the slopes
-$d(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$ is continuous, hence $F'=d$.
+$d(\lambda)=\sum_kc_k\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$ is continuous, hence $F'=d$. The supporting lines at the
+two ends of the segment from $t$ to $t'$ give the last statement, since $\mathbb E\langle u_k\rangle^2\le\mathbb Eu_k^2$.
 \end{proof}
 
 \begin{theorem}[The limit of the squared overlap]\label{thm:inference-zk:spike-overlap-limit}

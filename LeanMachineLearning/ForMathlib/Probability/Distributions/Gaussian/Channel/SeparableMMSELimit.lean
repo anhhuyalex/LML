@@ -60,12 +60,17 @@ theorem tendsto_mul_sum_integral_sq_separableMean (hu : ∀ i k, Measurable (u i
     Tendsto (fun i => r i * ∑ k, c i k ^ 2 *
       ∫ p, separableMean (ν i) (fun k => √lam * c i k) (u i) p.1 p.2 k ^ 2
         ∂(ν i).prod (Measure.pi fun _ : K i => gaussianReal 0 1)) l (𝓝 (2 * deriv g lam)) := by
+  have e (i : T) (y : ℝ) : (fun k => √(0 + y * c i k ^ 2)) = fun k => √y * c i k :=
+    funext fun k => by rw [zero_add, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (hc i k)]
+  have hconv (i : T) := convexOn_separableFreeEntropy_sqrt (hu i) (h2 i) (b := fun _ => 0)
+    (fun _ => le_rfl) fun k => sq_nonneg (c i k)
+  have hderiv (i : T) := hasDerivAt_separableFreeEntropy_sqrt (hu i) (h2 i) (b := fun _ => 0)
+    (fun _ => le_rfl) (fun k => sq_nonneg (c i k)) (ha.trans_lt hlam.1)
+  simp only [e] at hconv hderiv
   have h := (tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo hlam
-    (.of_forall fun i => ((convexOn_separableFreeEntropy_sqrt (hu i) (h2 i) (hc i)).subset
-      (Ioo_subset_Ioi_self.trans ((Ioi_subset_Ioi ha).trans Ioi_subset_Ici_self))
+    (.of_forall fun i => ((hconv i).subset (fun y (hy : y ∈ Ioo a b) => ha.trans hy.1.le)
       (convex_Ioo a b)).smul (hr i))
-    (.of_forall fun i => (hasDerivAt_separableFreeEntropy_sqrt (hu i) (h2 i) (hc i)
-      (ha.trans_lt hlam.1)).const_mul (r i)) hlim hg).const_mul 2
+    (.of_forall fun i => (hderiv i).const_mul (r i)) hlim hg).const_mul 2
   refine h.congr fun i => ?_
   rw [mul_left_comm, Finset.mul_sum]
   exact congrArg _ (Finset.sum_congr rfl fun k _ => by ring)
