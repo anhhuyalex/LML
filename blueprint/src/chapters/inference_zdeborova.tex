@@ -7772,23 +7772,27 @@ For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0
         ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy,
         ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn,
         ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn,
-        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn_Ici}
+        ProbabilityTheory.spikeRSFreeEntropy_add_sq_le,
+        ProbabilityTheory.sSup_spikeRSFreeEntropy_Ici_eq,
+        ProbabilityTheory.scalarChannelOverlap_mem_Icc}
   \leanok
 \zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
 Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
 $$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
 and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
 The maximum over $[0,R^2]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
+
+The statements about the function $\Phi(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ hold for every prior with a finite second moment and every interval $[0,K]$ with $K\ge\mathbb E[X^2]$. With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ one has, for every $m\ge0$,
+$$\Phi(m)+\frac\lambda4\big(q(\lambda m)-m\big)^2\le\Phi\big(q(\lambda m)\big).$$
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse}
 The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
 every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the matching $\limsup$; a sequence squeezed between a bound that holds at every $N$ and a matching $\limsup$ converges.
-With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$, Theorem~\ref{thm:inference-zk:immse} gives $\frac{d}{dm}\big[\Phi_{\rm den}(\lambda m)-\lambda m^2/4\big]=\frac\lambda2\big(q(\lambda m)-m\big)$, and $q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
-At a maximizer $0<m<R^2$ the derivative vanishes. At $m=R^2$ one has $q\le R^2$ because the posterior mean is bounded by $R$, and a nonpositive left slope forces $q\ge R^2$. At $m=0$, if $q(0)>0$ then the mean value theorem and
-monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda t\,q(0)/2>\lambda t^2/4$ for a small $t>0$, contradicting maximality, so $q(0)=0=m$.
-For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\rm den}(\lambda m)-\lambda m^2/4\le\max_{[0,R^2]}$, so the supremum does not change on $[0,\infty)$. A maximizer $m>R^2$ would be a zero of the derivative, that is $m=q(\lambda m)\le R^2$.
+The scalar free entropy has the slope $q(s)/2$ at $s$ and is convex (Theorem~\ref{thm:inference-zk:immse}). Its supporting line at $\lambda m$, evaluated at $\lambda q$ with $q=q(\lambda m)$, gives
+$$\Phi(q)-\Phi(m)\ge\frac{\lambda q(q-m)}2-\frac{\lambda(q^2-m^2)}4=\frac\lambda4(q-m)^2.$$
+Since $0\le q\le\mathbb E[X^2]\le K$, the value of $\Phi$ at any $m\ge0$ is at most its supremum over $[0,K]$. If $m$ is a maximizer over $[0,K]$ or over $[0,\infty)$ and $\lambda>0$, then $(q-m)^2\le0$, that is $m=q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$. This covers the end points of the interval.
 \end{proof}
 
 \begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
@@ -7908,9 +7912,10 @@ is a fixed point, then $f^t(x)\le f^t(p)=p$ for every $t$, so $L\le p$. The seco
   \leanok
 \zksource{Chapter 9, equations (9.44)--(9.45)}
 With $h=\lambda m x^*+\sqrt{\lambda m}\,z$, $\mathbb E[x^*\eta(\lambda m,h)]=q(\lambda m)$, the overlap of the scalar
-channel. The map $m\mapsto q(\lambda m)$ preserves $[0,R^2]$ and is nondecreasing and continuous, so its iterates
-converge monotonically, from every start in $[0,R^2]$, to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=R^2$, the limit is at
-least every maximizer of the replica-symmetric potential on $[0,R^2]$.
+channel. Let the prior have a finite second moment and let $K\ge\mathbb Ex^2$, for example $K=R^2$ for a prior on $[-R,R]$.
+The map $m\mapsto q(\lambda m)$ preserves $[0,K]$ and is nondecreasing and continuous, so its iterates
+converge monotonically, from every start in $[0,K]$, to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=K$, the limit is at
+least every maximizer of the replica-symmetric potential on $[0,K]$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8134,18 +8139,18 @@ two ends of the segment from $t$ to $t'$ give the last statement, since $\mathbb
   \leanok
   \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
 \zksource{Chapter 9, Eq. (9.13)}
-Let the prior be a law on $[-R,R]$ and let $\Psi(\lambda)$ be the supremum over $m\in[0,R^2]$ of
-$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $(0,\infty)$. For $\lambda>0$ it is
+Let the prior have a finite second moment, let $K\ge\mathbb E[X^2]$, and let $\Psi(\lambda)$ be the supremum over $m\in[0,K]$ of
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $[0,\infty)$. For $\lambda>0$ it is
 differentiable at $\lambda$ if and only if the maximizer $m^*$ is unique, and then $\Psi'(\lambda)=m^{*2}/4$. This is the
-case for all but countably many $\lambda$. At every such $\lambda$,
+case for all but countably many $\lambda$. If the prior is a law on $[-R,R]$ and $K=R^2$, then at every such $\lambda$,
 $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
-The free entropies per site are convex in $\lambda$ and converge to $\Psi$, which is therefore convex, and a convex
-function on an open interval has at most countably many kinks. Where $\Psi$ is differentiable, the derivatives of the free
-entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
+The function $\Psi$ is a supremum of convex functions of $\lambda$, hence convex, and a convex
+function on an interval has at most countably many kinks. The free entropies per site are convex in $\lambda$ and converge to $\Psi$. Where $\Psi$ is
+differentiable, the derivatives of the free entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
 maximizer is unique; conversely a unique maximizer gives differentiability. By the Nishimori identity the finite-size
 derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
 \end{proof}

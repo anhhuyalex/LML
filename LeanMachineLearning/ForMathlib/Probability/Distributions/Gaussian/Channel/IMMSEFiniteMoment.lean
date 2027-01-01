@@ -69,6 +69,12 @@ theorem integrable_sq_of_ae_abs_le [IsFiniteMeasure μ] {R : ℝ} (hμ : ∀ᵐ 
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
 
+/-- The second moment of a probability law on `[-R, R]` is at most `R²`. -/
+theorem integral_sq_le_sq_of_ae_abs_le [IsProbabilityMeasure μ] {R : ℝ}
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) : ∫ x, x ^ 2 ∂μ ≤ R ^ 2 :=
+  (integral_mono_ae (integrable_sq_of_ae_abs_le hμ) (integrable_const (R ^ 2)) (hμ.mono fun x hx =>
+    sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2)).trans_eq (by simp)
+
 /-! ### A scalar channel is a separable channel with one feature -/
 
 section OneFeature

@@ -9,11 +9,10 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AmpDenoiser
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeReplicaPotential
 
 /-!
 # State evolution of Bayes-optimal approximate message passing
@@ -62,7 +61,8 @@ theorem ampBayesDenoiser_def (μ : Measure ℝ) (lam : ℝ) (k : ℕ) (x : ℝ) 
 private theorem iterate_overlap_mem (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam : 0 ≤ lam) (k : ℕ) :
     (fun m => scalarChannelOverlap μ (lam * m))^[k] 0 ∈ Icc 0 (R ^ 2) := by
   have h : MapsTo (fun m => scalarChannelOverlap μ (lam * m)) (Icc 0 (R ^ 2)) (Icc 0 (R ^ 2)) :=
-    fun _ hm => scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam hm.1)
+    fun _ hm => scalarChannelOverlap_mem_Icc (integrable_sq_of_ae_abs_le hμ)
+      (integral_sq_le_sq_of_ae_abs_le hμ) (mul_nonneg hlam hm.1)
   exact h.iterate k ⟨le_rfl, sq_nonneg R⟩
 
 /-- The derivative of the Bayes-optimal denoiser, and its bound. -/

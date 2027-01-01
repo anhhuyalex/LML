@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeReplicaPotential
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeUpperBoundLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
@@ -21,14 +22,13 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedM
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 
 /-!
-# The spike-Wigner free entropy limit, self-consistent equation, and phase transitions (L6)
+# The spike-Wigner free entropy limit and phase transitions
 
 This file combines the finite-`N` lower bound (`SpikeEndpoints.lean`) and the `limsup` upper bound
 (`SpikeUpperBoundLimit.lean`) to prove the replica-symmetric formula for the spike-Wigner model
-(Krzakala--Zdeborová, Section 8.4), derives the self-consistent equation (8.2) at every maximizer
-(including the endpoints `m = 0` and `m = R²`), and proves the exact phase transition thresholds
-at `λ = 1` for the Gaussian prior (Exercise 8.1 a--b) and the Rademacher prior (Exercise 8.2,
-model 1).
+(Krzakala--Zdeborová, Section 8.4), and proves the exact phase transition thresholds at `λ = 1` for
+the Gaussian prior (Exercise 8.1 a--b) and the Rademacher prior (Exercise 8.2, model 1). The
+self-consistent equation (8.2) at every maximizer is in `SpikeReplicaPotential.lean`.
 
 Note that the Gaussian prior `N(0, 1)` is unbounded, so Exercise 8.1 is proved directly for the
 scalar channel rather than through the bounded-prior matrix limit theorem. Numerical simulations
@@ -37,14 +37,10 @@ scalar channel rather than through the bounded-prior matrix limit theorem. Numer
 
 ## Main results
 
-* `ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy`: the supremum of
-  `Φ_den(λ m) - λ m² / 4` on `[0, R²]` is attained.
 * `ProbabilityTheory.tendsto_integral_log_spikeWignerZ`:
   `(1 / (N + 1)) 𝔼 log Z_B(Fin (N + 1)) → sup_{m ∈ [0, R²]} [Φ_den(λ m) - λ m² / 4]`.
-* `ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn`: every maximizer is a fixed point of
-  state evolution.
-* `ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn`: at every maximizer `m ∈ [0, R²]`
-  (for `λ > 0`), `m = 𝔼[X²] - MMSE(λ m)`.
+* `ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici`: the same with the supremum over all
+  `m ≥ 0`.
 * `ProbabilityTheory.gaussianPrior_scalarChannelOverlap`,
   `ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff`: Exercise 8.1 (a--b).
 * `ProbabilityTheory.exists_pos_rademacherPrior_selfConsistent_iff`: Exercise 8.2, model 1.
@@ -71,20 +67,6 @@ section Limit
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
 include hμ
 
-/-- Continuity of `m ↦ spikeRSFreeEntropy μ lam m` on `[0, R²]`. -/
-theorem continuousOn_spikeRSFreeEntropy {lam : ℝ} (hlam : 0 ≤ lam) :
-    ContinuousOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) := by
-  have h1 : ContinuousOn (fun m => scalarChannelFreeEntropy μ (lam * m)) (Icc 0 (R ^ 2)) :=
-    (continuousOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).comp (by fun_prop)
-      fun m hm => mul_nonneg hlam hm.1
-  exact h1.sub (by fun_prop)
-
-/-- The supremum of `spikeRSFreeEntropy μ lam` on `[0, R²]` is attained. -/
-theorem exists_isMaxOn_spikeRSFreeEntropy {lam : ℝ} (hlam : 0 ≤ lam) :
-    ∃ m ∈ Icc 0 (R ^ 2), IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m :=
-  isCompact_Icc.exists_isMaxOn ⟨0, le_rfl, sq_nonneg R⟩
-    (continuousOn_spikeRSFreeEntropy hμ hlam)
-
 /-- **Limit theorem for the spike-Wigner free entropy (Krzakala--Zdeborová, Section 8.4).**
 For any probability prior `μ` supported in `[-R, R]` and any `lam ≥ 0`,
 `(1 / (N + 1)) 𝔼 log Z_B(Fin (N + 1)) → sup_{m ∈ [0, R²]} [Φ_den(λ m) - λ m² / 4]`. -/
@@ -94,7 +76,8 @@ theorem tendsto_integral_log_spikeWignerZ {lam : ℝ} (hlam : 0 ≤ lam) :
         ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
         ∂Measure.pi (fun _ : Fin (N + 1) => μ)) / ((N + 1 : ℕ) : ℝ))
       atTop (𝓝 (sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)))) := by
-  obtain ⟨m₀, hm₀, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy hμ hlam
+  obtain ⟨m₀, hm₀, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ)
+    (sq_nonneg R) hlam
   set S : ℝ := spikeRSFreeEntropy μ lam m₀
   have hS_eq : sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) = S :=
     IsGreatest.csSup_eq ⟨⟨m₀, hm₀, rfl⟩, fun _ ⟨m, hm, he⟩ => he ▸ hmax hm⟩
@@ -131,13 +114,6 @@ theorem tendsto_integral_log_spikeWignerZ {lam : ℝ} (hlam : 0 ≤ lam) :
     (le_liminf_of_le hbdd.isCoboundedUnder_ge (Eventually.of_forall hlow)) hup
     hbdd (isBoundedUnder_of_eventually_ge (Eventually.of_forall hlow))
 
-/-- The replica-symmetric potential on all of `[0, ∞)` is bounded by its supremum on `[0, R²]`. -/
-theorem spikeRSFreeEntropy_le_sSup {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) :
-    spikeRSFreeEntropy μ lam m ≤ sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
-  refine ge_of_tendsto' (tendsto_integral_log_spikeWignerZ hμ hlam) fun N => ?_
-  simpa [spikeRSFreeEntropy_def] using
-    scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ (ι := Fin (N + 1)) μ hμ hlam hm
-
 /-- **Limit theorem for the spike-Wigner free entropy, with the supremum over all `m ≥ 0`**, as in
 the source. The supremum over `[0, R²]` in `tendsto_integral_log_spikeWignerZ` is the same
 number. -/
@@ -147,160 +123,9 @@ theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
         ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
         ∂Measure.pi (fun _ : Fin (N + 1) => μ)) / ((N + 1 : ℕ) : ℝ))
       atTop (𝓝 (sSup (spikeRSFreeEntropy μ lam '' Ici 0))) := by
-  have h : sSup (spikeRSFreeEntropy μ lam '' Ici 0) =
-      sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
-    have hb : ∀ y ∈ spikeRSFreeEntropy μ lam '' Ici 0,
-        y ≤ sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
-      rintro _ ⟨m, hm, rfl⟩
-      exact spikeRSFreeEntropy_le_sSup hμ hlam hm
-    exact le_antisymm (csSup_le (nonempty_Ici.image _) hb)
-      (csSup_le_csSup ⟨_, hb⟩ ((Set.nonempty_Icc.2 (sq_nonneg R)).image _)
-        (image_mono Icc_subset_Ici_self))
-  rw [h]
+  rw [sSup_spikeRSFreeEntropy_Ici_eq (integrable_sq_of_ae_abs_le hμ)
+    (integral_sq_le_sq_of_ae_abs_le hμ) hlam]
   exact tendsto_integral_log_spikeWignerZ hμ hlam
-
-/-! ### Self-consistent equation (8.2) at every maximizer -/
-
-omit hμ in
-/-- Derivative of `spikeRSFreeEntropy μ lam` on `(0, ∞)`:
-`Φ_RS'(m) = (lam / 2) * (q(lam * m) - m)`. -/
-theorem hasDerivAt_spikeRSFreeEntropy (h2 : Integrable (fun x => x ^ 2) μ) {lam m : ℝ}
-    (hlam : 0 < lam) (hm : 0 < m) :
-    HasDerivAt (spikeRSFreeEntropy μ lam)
-      (lam / 2 * (scalarChannelOverlap μ (lam * m) - m)) m := by
-  have h1 := (hasDerivAt_scalarChannelFreeEntropy h2 (mul_pos hlam hm)).comp m
-    ((hasDerivAt_id m).const_mul lam)
-  have h2 := ((hasDerivAt_pow 2 m).const_mul lam).div_const 4
-  exact (h1.sub h2).congr_deriv (by ring)
-
-omit hμ in
-/-- Derivative of `spikeRSFreeEntropy μ · m` in the signal-to-noise ratio, for `m ≥ 0`. -/
-theorem hasDerivAt_spikeRSFreeEntropy_left (h2 : Integrable (fun x => x ^ 2) μ) {lam m : ℝ}
-    (hlam : 0 < lam) (hm : 0 ≤ m) :
-    HasDerivAt (fun l => spikeRSFreeEntropy μ l m)
-      (m * scalarChannelOverlap μ (lam * m) / 2 - m ^ 2 / 4) lam := by
-  simp only [spikeRSFreeEntropy_def]
-  rcases hm.eq_or_lt with rfl | hm0
-  · simpa using hasDerivAt_const lam (scalarChannelFreeEntropy μ 0)
-  have h1 := (hasDerivAt_scalarChannelFreeEntropy h2 (mul_pos hlam hm0)).comp lam
-    ((hasDerivAt_id' lam).mul_const m)
-  exact (h1.sub (((hasDerivAt_id' lam).mul_const (m ^ 2)).div_const 4)).congr_deriv (by ring)
-
-/-- **The overlap `q(lam) = 𝔼 [⟨x⟩²]` lies in `[0, R²]`.** -/
-theorem scalarChannelOverlap_mem_Icc {lam : ℝ} (hlam : 0 ≤ lam) :
-    scalarChannelOverlap μ lam ∈ Icc 0 (R ^ 2) := by
-  rw [scalarChannelOverlap_def]
-  refine ⟨integral_nonneg fun _ => sq_nonneg _, ?_⟩
-  refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const (R ^ 2))
-    (.of_forall fun p => ?_)).trans_eq (by simp)
-  have hbd := abs_scalarChannelPosteriorMean_le hμ hlam (√lam * p.1 + p.2)
-  simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hbd 2
-
-/-- At a maximizer `0` of `Φ_RS` on `[0, R²]` the overlap at zero SNR vanishes. -/
-private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam : 0 < lam)
-    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) 0) :
-    scalarChannelOverlap μ 0 ≤ 0 := by
-  by_contra hpos; push Not at hpos
-  have hRpos : 0 < R ^ 2 := by
-    by_contra hle; push Not at hle
-    have hR0 : R = 0 := pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hle (sq_nonneg R))
-    have hq0 : scalarChannelOverlap μ 0 = 0 := by
-      rw [scalarChannelOverlap_def]
-      refine integral_eq_zero_of_ae (.of_forall fun p => ?_)
-      have := abs_scalarChannelPosteriorMean_le hμ le_rfl (√0 * p.1 + p.2)
-      have h0 := abs_nonpos_iff.1 (hR0 ▸ this)
-      simp only [Real.sqrt_zero, zero_mul, zero_add] at h0 ⊢
-      simpa using h0
-    linarith
-  -- Monotonicity of q gives Φ_den(lam*t) - Φ_den(0) ≥ (lam*t) * q(0) / 2 by MVT.
-  have hq_mono := monotoneOn_scalarChannelOverlap_Ici (integrable_sq_of_ae_abs_le hμ)
-  set t : ℝ := min (R ^ 2) (scalarChannelOverlap μ 0)
-  have ht_pos : 0 < t := lt_min hRpos hpos
-  have ht_mem : t ∈ Icc 0 (R ^ 2) := ⟨ht_pos.le, min_le_left _ _⟩
-  have hlt_cont : ContinuousOn (scalarChannelFreeEntropy μ) (Icc 0 (lam * t)) :=
-    (continuousOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).mono Icc_subset_Ici_self
-  obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelFreeEntropy μ)
-    (fun s => scalarChannelOverlap μ s / 2) (mul_pos hlam ht_pos) hlt_cont
-    (fun s hs => hasDerivAt_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ) hs.1)
-  rw [sub_zero, eq_div_iff (mul_pos hlam ht_pos).ne'] at hmv
-  have hqc : scalarChannelOverlap μ 0 ≤ scalarChannelOverlap μ c :=
-    hq_mono (mem_Ici.2 le_rfl) (mem_Ici.2 hc.1.le) hc.1.le
-  have hgt : spikeRSFreeEntropy μ lam 0 < spikeRSFreeEntropy μ lam t := by
-    simp only [spikeRSFreeEntropy_def, mul_zero, zero_pow (by norm_num : 2 ≠ 0)]
-    have h1 : lam * t * scalarChannelOverlap μ 0 / 2 ≤
-        scalarChannelFreeEntropy μ (lam * t) - scalarChannelFreeEntropy μ 0 := by
-      linarith [mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hqc zero_le_two)
-        (mul_pos hlam ht_pos).le]
-    have h2 : lam * t ^ 2 / 4 < lam * t * scalarChannelOverlap μ 0 / 2 := by
-      have h3 := mul_le_mul_of_nonneg_left (min_le_right (R ^ 2) (scalarChannelOverlap μ 0))
-        (mul_pos hlam ht_pos).le
-      have h4 : 0 < lam * t * t := mul_pos (mul_pos hlam ht_pos) ht_pos
-      have h5 : lam * t ^ 2 = lam * t * t := by ring
-      linarith
-    linarith
-  have hle0 : spikeRSFreeEntropy μ lam t ≤ spikeRSFreeEntropy μ lam 0 := hmax ht_mem
-  linarith
-
-/-- At a maximizer `R²` of `Φ_RS` on `[0, R²]` the overlap is at least `R²`. -/
-private theorem le_scalarChannelOverlap_of_isMaxOn_right {lam : ℝ} (hlam : 0 < lam)
-    (hmpos : 0 < R ^ 2) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) (R ^ 2)) :
-    R ^ 2 ≤ scalarChannelOverlap μ (lam * R ^ 2) := by
-  have h := IsLocalMaxOn.hasDerivWithinAt_Iic_nonneg
-    (by filter_upwards [Icc_mem_nhdsLE hmpos] with x hx using hmax hx)
-    (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos).hasDerivWithinAt
-  exact sub_nonneg.1 (nonneg_of_mul_nonneg_right h (half_pos hlam))
-
-/-- **Every maximizer is a fixed point of state evolution** (for `lam > 0`): at a maximizer `m` of
-`Φ_den(lam * m) - lam * m² / 4` on `[0, R²]` the overlap of the scalar channel satisfies
-`q(lam * m) = m`. -/
-theorem scalarChannelOverlap_eq_self_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
-    (hm : m ∈ Icc 0 (R ^ 2))
-    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
-    scalarChannelOverlap μ (lam * m) = m := by
-  by_cases hm0 : m = 0
-  · subst hm0
-    have hq_nn : 0 ≤ scalarChannelOverlap μ 0 := by
-      rw [scalarChannelOverlap_def]; exact integral_nonneg fun _ => sq_nonneg _
-    have hq_le := scalarChannelOverlap_zero_le_of_isMaxOn_zero hμ hlam hmax
-    rw [mul_zero]; linarith
-  · have hmpos : 0 < m := lt_of_le_of_ne hm.1 (Ne.symm hm0)
-    by_cases hmR : m = R ^ 2
-    · subst hmR
-      have hle := (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le (sq_nonneg R))).2
-      have hge := le_scalarChannelOverlap_of_isMaxOn_right hμ hlam hmpos hmax
-      linarith
-    · have hmlt : m < R ^ 2 := lt_of_le_of_ne hm.2 hmR
-      have hloc : IsLocalMax (spikeRSFreeEntropy μ lam) m :=
-        hmax.isLocalMax (Icc_mem_nhds hmpos hmlt)
-      have hz := hloc.hasDerivAt_eq_zero
-        (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam hmpos)
-      have hlp : lam / 2 ≠ 0 := by positivity
-      linarith [(mul_eq_zero.1 hz).resolve_left hlp]
-
-/-- **Self-consistent equation (8.2) at every maximizer `m ∈ [0, R²]` (for `lam > 0`).**
-At any maximizer `m` of `Φ_den(lam * m) - lam * m² / 4` on `[0, R²]`,
-`m = 𝔼[X²] - MMSE(lam * m)`. -/
-theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
-    (hm : m ∈ Icc 0 (R ^ 2))
-    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
-    m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
-  rw [scalarChannelMMSE_eq (integrable_sq_of_ae_abs_le hμ) (mul_nonneg hlam.le hm.1),
-    sub_sub_cancel, scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
-
-/-- **The self-consistent equation (8.2) at every maximizer over all `m ≥ 0`**, not only over
-`[0, R²]`. -/
-theorem eq_second_moment_sub_mmse_of_isMaxOn_Ici {lam m : ℝ} (hlam : 0 < lam) (hm : 0 ≤ m)
-    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Ici 0) m) :
-    m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
-  rcases le_or_gt m (R ^ 2) with hmR | hmR
-  · exact eq_second_moment_sub_mmse_of_isMaxOn hμ hlam ⟨hm, hmR⟩
-      (hmax.of_subset Icc_subset_Ici_self)
-  · have h0 : 0 < m := (sq_nonneg R).trans_lt hmR
-    have hz := (hmax.isLocalMax (Ici_mem_nhds h0)).hasDerivAt_eq_zero
-      (hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le hμ) hlam h0)
-    have h1 := (mul_eq_zero.1 hz).resolve_left (by positivity)
-    have h2 := (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hm)).2
-    linarith
 
 end Limit
 
@@ -643,8 +468,8 @@ theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < l
   subst h0
   obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
   have hc : ContinuousOn (spikeRSFreeEntropy ℛ lam) (Icc 0 m₀) :=
-    (continuousOn_spikeRSFreeEntropy ae_abs_le_one_rademacherMeasure hlam0.le).mono
-      (Icc_subset_Icc_right (by simpa using hlt.le))
+    (continuousOn_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
+      hlam0.le).mono Icc_subset_Ici_self
   obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope _ _ hpos hc fun t ht =>
     hasDerivAt_spikeRSFreeEntropy (integrable_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure)
       hlam0 ht.1

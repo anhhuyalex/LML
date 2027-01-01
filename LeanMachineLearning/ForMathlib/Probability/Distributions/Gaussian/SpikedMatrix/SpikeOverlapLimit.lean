@@ -6,13 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
-import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
-import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeReplicaPotential
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
@@ -28,16 +26,11 @@ they converge to the supremum over `m` of the replica-symmetric free entropy. Th
 convex, so it is differentiable for all but countably many `lam`. Where it is differentiable, the
 replica-symmetric free entropy has a unique maximizer `m*`, and the second moment of the overlap
 `x · x* / N` under the posterior converges to `m*²`, because the finite-size derivative is
-`E ⟨(x · x* / N)²⟩ / 4` up to `O(1 / N)`. Conversely, a unique maximizer gives differentiability.
+`E ⟨(x · x* / N)²⟩ / 4` up to `O(1 / N)`. The properties of the supremum are in
+`SpikeReplicaPotential.lean`.
 
 ## Main results
 
-* `ProbabilityTheory.hasDerivAt_sSup_spikeRSFreeEntropy`: the derivative of the variational free
-  entropy in the signal-to-noise ratio, for a unique maximizer.
-* `ProbabilityTheory.differentiableAt_sSup_spikeRSFreeEntropy_iff`: the variational free entropy is
-  differentiable at `lam` if and only if the maximizer is unique.
-* `ProbabilityTheory.countable_not_differentiableAt_sSup_spikeRSFreeEntropy`: the exceptional
-  signal-to-noise ratios are countable.
 * `ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner`: the limit of the squared
   overlap where the variational free entropy is differentiable.
 * `ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_rademacher`: for signs `±1` and all
@@ -58,105 +51,6 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped BigOperators Topology
 
 namespace ProbabilityTheory
-
-/-! ### The derivative of the variational free entropy -/
-
-/-- **Derivative of the variational free entropy**: at a signal-to-noise ratio `lam` where
-`Φ_den(lam m) - lam m² / 4` has a unique maximiser `m₀` on `[0, R²]`, the supremum is
-differentiable in `lam` with derivative `m₀² / 4`. -/
-theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ}
-    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) {lam m₀ : ℝ} (hlam : 0 < lam) (hm₀ : m₀ ∈ Icc 0 (R ^ 2))
-    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m₀)
-    (huniq : ∀ m ∈ Icc 0 (R ^ 2), IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m →
-      m = m₀) :
-    HasDerivAt (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) (m₀ ^ 2 / 4) lam := by
-  have h2 := integrable_sq_of_ae_abs_le hμ
-  have h := hasDerivAt_sSup_image (F := spikeRSFreeEntropy μ) (h₀ := lam) isCompact_Icc
-    (F' := fun l t => t * scalarChannelOverlap μ (l * t) / 2 - t ^ 2 / 4)
-    (continuousOn_spikeRSFreeEntropy hμ hlam.le).upperSemicontinuousOn (fun t ht => ?_) ?_ hm₀ hmax
-    fun t ht htm => by rw [huniq t ht htm]
-  · exact h.congr_deriv (by rw [scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm₀ hmax]; ring)
-  · have hc : ContinuousOn (fun p : ℝ × ℝ => p.2 * scalarChannelOverlap μ (p.1 * p.2) / 2 -
-        p.2 ^ 2 / 4) (Ici 0 ×ˢ Icc 0 (R ^ 2)) := by
-      have h3 := (continuousOn_scalarChannelOverlap h2).comp
-        (by fun_prop : ContinuousOn (fun p : ℝ × ℝ => p.1 * p.2) (Ici 0 ×ˢ Icc 0 (R ^ 2)))
-        fun p hp => mul_nonneg hp.1 hp.2.1
-      exact ((continuousOn_snd.mul h3).div_const 2).sub (by fun_prop)
-    exact (hc (lam, t) ⟨hlam.le, ht⟩).mono_of_mem_nhdsWithin <| by
-      rw [nhdsWithin_prod_eq, nhdsWithin_univ]
-      exact prod_mem_prod (Ici_mem_nhds hlam) self_mem_nhdsWithin
-  · filter_upwards [Ioi_mem_nhds hlam] with l hl t ht
-    exact hasDerivAt_spikeRSFreeEntropy_left h2 hl ht.1
-
-section Variational
-
-variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
-include hμ
-
-/-- At a maximizer `m` the derivative of the replica-symmetric free entropy in the signal-to-noise
-ratio is `m² / 4`. -/
-private theorem hasDerivAt_spikeRSFreeEntropy_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
-    (hm : m ∈ Icc 0 (R ^ 2)) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
-    HasDerivAt (fun l => spikeRSFreeEntropy μ l m) (m ^ 2 / 4) lam :=
-  (hasDerivAt_spikeRSFreeEntropy_left (integrable_sq_of_ae_abs_le hμ) hlam hm.1).congr_deriv (by
-    rw [scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
-    ring)
-
-/-- Near a positive signal-to-noise ratio the replica-symmetric free entropy is bounded above. -/
-private theorem eventually_bddAbove_spikeRSFreeEntropy {lam : ℝ} (hlam : 0 < lam) :
-    ∀ᶠ l in 𝓝 lam, BddAbove (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2)) := by
-  filter_upwards [Ioi_mem_nhds hlam] with l hl
-  exact (isCompact_Icc.image_of_continuousOn
-    (continuousOn_spikeRSFreeEntropy hμ (mem_Ioi.1 hl).le)).bddAbove
-
-/-- **The variational free entropy of the spiked Wigner model is differentiable exactly where the
-maximizer is unique.** -/
-theorem differentiableAt_sSup_spikeRSFreeEntropy_iff {lam : ℝ} (hlam : 0 < lam) :
-    DifferentiableAt ℝ (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) lam ↔
-      ∃! m, m ∈ Icc 0 (R ^ 2) ∧ IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m := by
-  refine ⟨fun h => ?_, fun ⟨m, ⟨hm, hmax⟩, huniq⟩ =>
-    (hasDerivAt_sSup_spikeRSFreeEntropy hμ hlam hm hmax fun t ht htm =>
-      huniq t ⟨ht, htm⟩).differentiableAt⟩
-  obtain ⟨m, hm, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (sq_nonneg R))
-    (continuousOn_spikeRSFreeEntropy hμ hlam.le)
-  have hd {t : ℝ} (ht : t ∈ Icc 0 (R ^ 2))
-      (htm : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) t) :=
-      h.hasDerivAt.eq_of_isMaxOn_sSup_image
-    (eventually_bddAbove_spikeRSFreeEntropy hμ hlam) ht htm
-    (hasDerivAt_spikeRSFreeEntropy_of_isMaxOn hμ hlam ht htm)
-  refine ⟨m, ⟨hm, hmax⟩, fun t ⟨ht, htm⟩ => (sq_eq_sq₀ ht.1 hm.1).1 ?_⟩
-  linarith [hd ht htm, hd hm hmax]
-
-/-- The variational free entropy of the spiked Wigner model is convex in the signal-to-noise
-ratio. -/
-theorem convexOn_sSup_spikeRSFreeEntropy :
-    ConvexOn ℝ (Ioi 0) fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2)) := by
-  have : Nonempty (Icc 0 (R ^ 2)) := ⟨⟨0, le_rfl, sq_nonneg R⟩⟩
-  simp only [sSup_image']
-  refine convexOn_ciSup (g := fun (m : Icc 0 (R ^ 2)) l => spikeRSFreeEntropy μ l m)
-    (fun m => ?_) fun l hl => ?_
-  · have hlin : ConvexOn ℝ (Ioi 0) fun l : ℝ => -(l * (m : ℝ) ^ 2 / 4) :=
-      ⟨convex_Ioi 0, fun x _ y _ a b _ _ _ => le_of_eq (by simp only [smul_eq_mul]; ring)⟩
-    have hψ : ConvexOn ℝ (Ioi 0) fun l : ℝ => scalarChannelFreeEntropy μ (l * m) := by
-      refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
-      have h := (convexOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).2
-        (mul_nonneg (le_of_lt hx) m.property.1) (mul_nonneg (le_of_lt hy) m.property.1) ha hb hab
-      simpa only [smul_eq_mul, add_mul, mul_assoc] using h
-    refine (hψ.add hlin).congr fun l _ => ?_
-    simp only [Pi.add_apply, spikeRSFreeEntropy_def, sub_eq_add_neg]
-  · have h := (isCompact_Icc.image_of_continuousOn
-      (continuousOn_spikeRSFreeEntropy hμ (mem_Ioi.1 hl).le)).bddAbove
-    rwa [image_eq_range] at h
-
-/-- **The variational free entropy of the spiked Wigner model is differentiable, and the maximizer
-is unique, for all but countably many signal-to-noise ratios.** -/
-theorem countable_not_differentiableAt_sSup_spikeRSFreeEntropy :
-    {lam ∈ Ioi (0 : ℝ) | ¬DifferentiableAt ℝ
-      (fun l => sSup (spikeRSFreeEntropy μ l '' Icc 0 (R ^ 2))) lam}.Countable := by
-  simpa only [interior_Ioi] using
-    (convexOn_sSup_spikeRSFreeEntropy hμ).countable_not_differentiableAt
-
-end Variational
 
 /-! ### The finite-size free entropy of the spiked Wigner model -/
 
@@ -354,6 +248,8 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {R lam m₀ : ℝ} (hR 
     (ae_map_iff measurable_subtypeVal.aemeasurable
       (measurableSet_le measurable_norm measurable_const)).2
       (.of_forall fun x => abs_le.2 x.property)
+  have h2 := integrable_sq_of_ae_abs_le hμ
+  have hK := integral_sq_le_sq_of_ae_abs_le hμ
   set a := fun N : ℕ => fun _ : SymPairs (Fin (N + 1)) => √(lam / (N + 1 : ℕ)) with ha
   have h := tendsto_mul_sum_integral_sq_separableMean (l := atTop)
     (ν := fun N => Measure.pi fun _ : Fin (N + 1) => μ)
@@ -363,8 +259,9 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {R lam m₀ : ℝ} (hR 
       (measurable_pairFeature p).aestronglyMeasurable (R * R) (.of_forall (abs_pairFeature_le p)))
     (fun _ _ => sqrt_nonneg _) (fun _ => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
     (fun y hy => ?_) hdiff
-  · rw [hdiff.hasDerivAt.eq_of_isMaxOn_sSup_image (eventually_bddAbove_spikeRSFreeEntropy hμ hlam)
-      hm₀ hmax (hasDerivAt_spikeRSFreeEntropy_of_isMaxOn hμ hlam hm₀ hmax)] at h
+  · rw [(hasDerivAt_sSup_spikeRSFreeEntropy h2 hK hlam hm₀ hmax fun m hm hm' =>
+      ((differentiableAt_sSup_spikeRSFreeEntropy_iff h2 hK hlam).1 hdiff).unique
+        ⟨hm, hm'⟩ ⟨hm₀, hmax⟩).deriv] at h
     have key := (h.const_mul 2).sub (tendsto_quenchedPosterior_diag_div_sq μ a)
     have e : 2 * (2 * (m₀ ^ 2 / 4)) - 0 = m₀ ^ 2 := by ring
     rw [e] at key
@@ -391,14 +288,15 @@ theorem exists_countable_forall_tendsto_sq_overlap_rademacher (μ : Measure (Icc
         (fun _ => √(lam / (N + 1 : ℕ)))
         (fun (p : SymPairs (Fin (N + 1))) x => (x p.val.1 : ℝ) * x p.val.2)
         (fun p x => ((∑ i, (p.1 i : ℝ) * x i) / (N + 1 : ℕ)) ^ 2)) atTop (𝓝 (m₀ ^ 2)) := by
-  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy
-      TauCeti.Probability.ae_abs_le_one_rademacherMeasure,
+  have h1 := TauCeti.Probability.ae_abs_le_one_rademacherMeasure
+  have h2 := integrable_sq_of_ae_abs_le h1
+  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy h2 (sq_nonneg 1),
     fun lam hlam hS => ?_⟩
   have hlam0 : 0 < lam := one_pos.trans hlam
   have hdiff := not_not.1 fun h => hS ⟨hlam0, h⟩
   obtain ⟨m₀, ⟨hm₀, hmax⟩, -⟩ :=
-    (differentiableAt_sSup_spikeRSFreeEntropy_iff
-      TauCeti.Probability.ae_abs_le_one_rademacherMeasure hlam0).1 hdiff
+    (differentiableAt_sSup_spikeRSFreeEntropy_iff h2 (integral_sq_le_sq_of_ae_abs_le h1) hlam0).1
+      hdiff
   refine ⟨m₀, pos_of_isMaxOn_spikeRSFreeEntropy_rademacher hlam (by simpa using hm₀)
     (by simpa using hmax), ?_⟩
   rw [← hμ] at hdiff hmax

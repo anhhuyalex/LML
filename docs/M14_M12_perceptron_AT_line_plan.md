@@ -2333,7 +2333,7 @@ Source: Barbier, Krzakala, Macris, Miolane and Zdeborová, arXiv:1708.03395, The
   - [ ] L.6f, open parts:
     - the spiked Wigner model: its observations include the diagonal x_i², so the same comparison needs a finite fourth moment there (Miolane observes only i < j);
     - the phase transition λ_c(α) (Miolane, Eq. (14));
-    - `hasDerivAt_sSup_spikeRSFreeEntropy` and the convexity for the spiked Wigner model by supporting lines, for finite second moments.
+    - Done 1 January: the theorems about the replica-symmetric potential of the spiked Wigner model and its supremum hold for finite second moments and every interval `[0, K]` with `K ≥ E X²` (`SpikedMatrix/SpikeReplicaPotential.lean`). The proof uses one inequality, `spikeRSFreeEntropy_add_sq_le`: a step of state evolution increases the potential by at least `λ/4 (q - m)²`. It replaces the separate arguments for the end points `0` and `R²`.
   - [ ] To do (duplicates and generalizations found during L.6f):
     - Done 1 January: `IMMSEFiniteMoment.lean` is now the case of one feature of the separable channel (783 lines became about 380). Twelve theorems of `IMMSE.lean` for bounded priors are deleted, because the versions for finite second moments do not use them any more; `IMMSE.lean` keeps the definitions and the overlap derivative. The supporting lines, and so the convexity of `F` and the concavity of `I`, now hold on `[0, ∞)` instead of `(0, ∞)`, also for separable channels.
     - Kept in `IMMSE.lean` with a bounded prior: the overlap derivative `q' = E Var²`. The version for finite second moments has not been tried.
@@ -2346,7 +2346,7 @@ Source: Barbier, Krzakala, Macris, Miolane and Zdeborová, arXiv:1708.03395, The
     - `abs_integral_mul_le` (`GeneralizedLinearModelBound.lean`) and `sq_integral_le_of_abs_le` (`GeneralizedLinearModelLipschitz.lean`) are both private bounds for integrals of bounded functions; compare them with `norm_integral_le_of_ae_norm_le`.
     - `contDiff_two_integral_comp_clm` (`LogBoundedMixture.lean`) and `HasLogBoundedDerivs.integral` differentiate under the integral twice by the same argument.
     - The facts that `glmProductLikelihood` is measurable, positive, bounded and has log-bounded derivatives are derived again in `GeneralizedLinearModelInterpolation.lean` and in the file on the averaged error. One lemma could state them.
-    - `SpikeStateEvolution.lean` works on `[0, R²]` for a prior on `[-R, R]`. With `ρ = E X²` in place of `R²` the results should hold for finite second moments, since the scalar theorems do.
+    - Done 1 January: `SpikeStateEvolution.lean` has finite second moments and `K ≥ E X²` in place of `R²`. To do: look for the same inequality (a step of state evolution increases the potential) for the spiked Wishart model and the generalized linear model.
   - [ ] L.6d. The same for generalized linear models (source, Theorem 2 and Corollaries), after the spiked Wishart model.
 
 **Kept, and why.** The entries of the signal are real and the design is Gaussian with unit variance: the interpolation needs a Gaussian design, and a universality step for other designs comes after the limit.
