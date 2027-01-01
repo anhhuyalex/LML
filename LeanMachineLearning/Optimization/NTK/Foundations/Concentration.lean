@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp -- shake: keep
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
@@ -16,8 +17,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHo
 
 Network-independent facts used by the NTK initialization development:
 
-* moments of a real Gaussian `gaussianReal m v` (`x ↦ x²` and `x ↦ x⁴` integrable, `x ↦ x²` in
-  `MemLp 2`);
+* the square function is in `L²` for a real Gaussian measure `gaussianReal m v`;
 * complement/union-bound algebra for `μ.real` on a probability measure
   (`measureReal_inter_ge_of_ge`, `measureReal_compl_inter_le`,
   `one_sub_le_measureReal_of_measureReal_compl_le`).
@@ -31,40 +31,12 @@ open Real MeasureTheory ProbabilityTheory
 
 namespace NTK
 
-/-- The square function is integrable with respect to every real Gaussian measure. -/
-lemma integrable_sq_gaussianReal {m : ℝ} {v : NNReal} :
-    Integrable (fun x : ℝ => x ^ 2) (gaussianReal m v) := by
-  apply (memLp_two_iff_integrable_sq
-    (memLp_id_gaussianReal (2 : NNReal)).aestronglyMeasurable).1
-  exact memLp_id_gaussianReal (2 : NNReal)
-
-/-- The fourth power is integrable with respect to every real Gaussian measure. -/
-lemma integrable_pow_four_gaussianReal {m : ℝ} {v : NNReal} :
-    Integrable (fun x : ℝ => x ^ 4) (gaussianReal m v) := by
-  have h := memLp_id_gaussianReal (4 : NNReal) (μ := m) (v := v)
-  have hint := h.integrable_norm_rpow (by norm_num) (by norm_num)
-  have heq : (fun x : ℝ => ‖id x‖ ^ (4 : ℝ)) = (fun x : ℝ => x ^ 4) := by
-    ext x
-    simp only [id, Real.norm_eq_abs]
-    have h1 : (4 : ℝ) = ((4 : ℕ) : ℝ) := by norm_num
-    rw [h1, Real.rpow_natCast]
-    have h2 : |x| ^ 4 = (|x| ^ 2) ^ 2 := by ring
-    have h3 : x ^ 4 = (x ^ 2) ^ 2 := by ring
-    rw [h2, sq_abs, ← h3]
-  have h_exp : ((4 : NNReal) : ENNReal).toReal = 4 := by rfl
-  rw [h_exp] at hint
-  rw [heq] at hint
-  exact hint
-
 /-- The square function is square-integrable (in `MemLp 2`) with respect to every real Gaussian
 measure. -/
 lemma memLp_sq_gaussianReal_two {m : ℝ} {v : NNReal} :
     MemLp (fun x : ℝ => x ^ 2) 2 (gaussianReal m v) := by
   rw [memLp_two_iff_integrable_sq (by fun_prop)]
-  have heq : (fun x : ℝ => (x ^ 2) ^ 2) = (fun x : ℝ => x ^ 4) := by
-    ext x; ring
-  rw [heq]
-  exact integrable_pow_four_gaussianReal
+  simpa only [← pow_mul] using TauCeti.integrable_pow_gaussianReal m v 4
 
 /-- **Generic, reusable union-bound-for-complements.** Two events each of probability `≥ 1 - δ`
 on the same probability measure intersect in an event of probability `≥ 1 - δ₁ - δ₂`. Used by

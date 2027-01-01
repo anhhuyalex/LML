@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
@@ -454,8 +455,8 @@ lemma integrable_neuronMoment {φ : ℝ → ℝ} (C₁ C₂ : ℝ)
   have hG : Integrable (fun w : Fin d → ℝ => ∑ α : Fin m, φ (w ⬝ᵥ X α) ^ 2)
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) := integrable_finsetSum _ fun α _ => (hL2
           α).integrable_sq
-  have h2 := integrable_sq_gaussianReal (m := 0) (v := 1)
-  have h4 := integrable_pow_four_gaussianReal (m := 0) (v := 1)
+  have h2 := TauCeti.integrable_pow_gaussianReal 0 1 2
+  have h4 := TauCeti.integrable_pow_gaussianReal 0 1 4
   have hu : Integrable (fun a : ℝ => c₂ * a ^ 2 + c₃) (gaussianReal 0 1) :=
     (h2.const_mul c₂).add (integrable_const c₃)
   have hv : Integrable (fun a : ℝ => (c₂ * a ^ 2 + c₃) * ((c₄ + c₂) * a ^ 2 + c₃))

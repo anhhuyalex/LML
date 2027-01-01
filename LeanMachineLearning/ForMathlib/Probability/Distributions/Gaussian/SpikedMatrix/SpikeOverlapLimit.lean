@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
@@ -191,10 +192,7 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner_gaussianReal {lam : ℝ
         (fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2)
         (fun p x => ((∑ i, p.1 i * x i) / (N + 1 : ℕ)) ^ 2)) atTop
       (𝓝 (max 0 (1 - 1 / lam) ^ 2)) := by
-  have h4 : Integrable (fun x : ℝ => x ^ 4) (gaussianReal 0 1) :=
-    by
-    simpa only [id_eq, Even.pow_abs (⟨2, rfl⟩ : Even 4), Real.norm_eq_abs] using
-      (memLp_id_gaussianReal (μ := 0) (v := 1) 4).integrable_norm_pow four_ne_zero
+  have h4 := TauCeti.integrable_pow_gaussianReal 0 1 4
   have h2 := integrable_sq_of_integrable_pow_four h4
   have hK := integral_sq_gaussianReal_zero_one.le
   obtain ⟨m, hm, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy h2 zero_le_one hlam.le

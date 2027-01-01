@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
 import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
@@ -138,7 +139,7 @@ lemma prob_gaussianReadout_sum_sq_le
         ℝ)⁻¹ * ∑ i : Fin n, a i ^ 2 ≤ δ⁻¹} ≥
       1 - δ :=
   measureReal_pi_average_le_ge_one_sub (μ := gaussianReal 0 1) (g := fun a : ℝ => a ^ 2)
-    integrable_sq_gaussianReal (fun _ => sq_nonneg _) (inv_pos.2 hδ)
+    (TauCeti.integrable_pow_gaussianReal _ _ 2) (fun _ => sq_nonneg _) (inv_pos.2 hδ)
     (by rw [integral_sq_gaussianReal_zero_one, inv_mul_cancel₀ hδ.ne'])
 
 /-- **Empirical activation energy concentration.** If `φ(w ⬝ᵥ x_α)` is square integrable under the

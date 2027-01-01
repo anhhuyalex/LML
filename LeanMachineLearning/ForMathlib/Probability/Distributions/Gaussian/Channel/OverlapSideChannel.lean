@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparablePosteriorMoments
@@ -90,14 +91,9 @@ private theorem integrable_one_add_sum_sq_sq :
     Integrable (fun z : K → ℝ => (1 + ∑ k, z k ^ 2) ^ 2)
       (Measure.pi fun _ : K => gaussianReal 0 1) := by
   have h4 (k : K) : Integrable (fun z : K → ℝ => z k ^ 4)
-      (Measure.pi fun _ : K => gaussianReal 0 1) := by
-    refine integrable_comp_eval (μ := fun _ : K => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => x ^ 4) ?_
-    have := (memLp_id_gaussianReal (μ := 0) (v := 1) 4).integrable_norm_pow
-      (p := 4) (by norm_num)
-    refine this.congr (.of_forall fun x => ?_)
-    simp only [id_eq, Real.norm_eq_abs, pow_abs]
-    exact abs_of_nonneg (by positivity)
+      (Measure.pi fun _ : K => gaussianReal 0 1) :=
+    integrable_comp_eval (μ := fun _ : K => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x ^ 4)
+      (TauCeti.integrable_pow_gaussianReal 0 1 4)
   refine (((integrable_const (1 : ℝ)).add (integrable_finsetSum Finset.univ fun k _ => h4 k))
     |>.const_mul ((Fintype.card K : ℝ) + 1)).mono'
     ((measurable_const.add (Finset.measurable_sum _ fun k _ =>

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
@@ -139,11 +140,8 @@ theorem measureReal_gaussianReal_Ici_pos (v : ℝ) : 0 < (gaussianReal 0 1).real
   exact sub_pos.2 (TauCeti.Probability.cdf_gaussianReal_lt_one 0 one_ne_zero v)
 
 private theorem integrable_pow_mul_gaussianPDFReal (n : ℕ) :
-    Integrable fun t : ℝ => t ^ n * gaussianPDFReal 0 1 t := by
-  refine integrable_mul_gaussianPDFReal_of_integrable ?_
-  have h := (memLp_id_gaussianReal (μ := 0) (v := 1) n).integrable_norm_pow'
-  refine Integrable.mono' h (by fun_prop) (ae_of_all _ fun t => ?_)
-  rw [norm_pow, id_eq]
+    Integrable fun t : ℝ => t ^ n * gaussianPDFReal 0 1 t :=
+  integrable_mul_gaussianPDFReal_of_integrable (TauCeti.integrable_pow_gaussianReal 0 1 n)
 
 private theorem hasDerivAt_neg_gaussianPDFReal (t : ℝ) :
     HasDerivAt (fun x => -gaussianPDFReal 0 1 x) (t * gaussianPDFReal 0 1 t) t := by
