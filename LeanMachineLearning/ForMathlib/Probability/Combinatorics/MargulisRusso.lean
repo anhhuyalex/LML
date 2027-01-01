@@ -34,7 +34,8 @@ Bollobás and Thomason on the width of the critical window follows.
 * `IsUpperSet.hasDerivWithinAt_setBernoulli_real`: the Margulis–Russo formula.
 * `ProbabilityTheory.setBernoulli_real_mem_inter_pivotalSet`: `i ∈ s` is independent of `i` being
   pivotal.
-* `IsUpperSet.setBernoulli_real_setOf_mem_inter_sub`: the influence of `i` as a covariance.
+* `ProbabilityTheory.setBernoulli_real_setOf_mem_inter_sub` and
+  `IsUpperSet.setBernoulli_real_setOf_mem_inter_sub`: the influence of `i` as a covariance.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_pivotalSet`: the Poincaré inequality.
 * `IsUpperSet.strictMono_setBernoulli_real`, `ProbabilityTheory.exists_setBernoulli_real_eq`:
   existence and uniqueness of the parameter at which an increasing event has a given probability.
@@ -174,7 +175,7 @@ theorem setBernoulli_real_eq_multilinearExtension [DecidableEq ι] (u : Finset �
 
 /-- For `u` finite, `setBer(u, p)` subtracts on nested families, with no measurability
 assumption. -/
-private theorem setBernoulli_real_sdiff (u : Finset ι) {S T : Set (Set ι)} (h : T ⊆ S) (p : I) :
+theorem setBernoulli_real_sdiff (u : Finset ι) {S T : Set (Set ι)} (h : T ⊆ S) (p : I) :
     setBer((u : Set ι), p).real (S \ T) =
       setBer((u : Set ι), p).real S - setBer((u : Set ι), p).real T := by
   classical
@@ -243,6 +244,16 @@ theorem hasDerivWithinAt_setBernoulli_real (u : Finset ι) (S : Set (Set ι)) (p
   rw [one_smul, hsec _ true h1, hsec _ false h0]
   rfl
 
+/-- For an increasing family the signed influence of `i` is the probability that `i` is pivotal. -/
+theorem _root_.IsUpperSet.setBernoulli_real_insert_sub_sdiff {S : Set (Set ι)} (hS : IsUpperSet S)
+    (u : Finset ι) (i : ι) (p : I) :
+    setBer((u : Set ι), p).real {s | insert i s ∈ S} -
+        setBer((u : Set ι), p).real {s | s \ {i} ∈ S} =
+      setBer((u : Set ι), p).real (pivotalSet S i) := by
+  have hsub : {s | s \ {i} ∈ S} ⊆ {s | insert i s ∈ S} := fun s hs =>
+    hS (sdiff_subset.trans (subset_insert i s)) hs
+  rw [hS.pivotalSet_eq i, setBernoulli_real_sdiff u hsub]
+
 /-- **The Margulis–Russo formula** ([van Handel], Lemma 8.5): for an increasing family `S`, the
 derivative of `ℙ_p(S)` is the sum over `i ∈ u` of the probability that `i` is pivotal. -/
 theorem _root_.IsUpperSet.hasDerivWithinAt_setBernoulli_real {S : Set (Set ι)}
@@ -250,10 +261,7 @@ theorem _root_.IsUpperSet.hasDerivWithinAt_setBernoulli_real {S : Set (Set ι)}
     HasDerivWithinAt (fun t => setBer((u : Set ι), projIcc 0 1 zero_le_one t).real S)
       (∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) (Icc 0 1) p := by
   refine (ProbabilityTheory.hasDerivWithinAt_setBernoulli_real u S p).congr_deriv
-    (sum_congr rfl fun i _ => ?_)
-  have h : {s | s \ {i} ∈ S} ⊆ {s | insert i s ∈ S} := fun s =>
-    hS (sdiff_subset.trans (subset_insert i s))
-  rw [hS.pivotalSet_eq, setBernoulli_real_sdiff u h]
+    (sum_congr rfl fun i _ => hS.setBernoulli_real_insert_sub_sdiff u i p)
 
 /-- The probability of an increasing family is increasing in the parameter. -/
 theorem _root_.IsUpperSet.monotone_setBernoulli_real {S : Set (Set ι)} (hS : IsUpperSet S)
@@ -311,13 +319,14 @@ theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i 
   setBernoulli_real_setOf_mem_inter hi (fun _ => insert_mem_pivotalSet)
     (fun _ => sdiff_singleton_mem_pivotalSet) p
 
-/-- **The influence as a covariance**: for an increasing family `S`, the covariance of the events
-that the random set belongs to `S` and that it contains `i` is `p (1 - p)` times the probability
-that `i` is pivotal. -/
-theorem _root_.IsUpperSet.setBernoulli_real_setOf_mem_inter_sub {S : Set (Set ι)}
-    (hS : IsUpperSet S) {u : Finset ι} {i : ι} (hi : i ∈ u) (p : I) :
+/-- **The signed influence as a covariance**: for every family `S`, the covariance of the events
+that the random set belongs to `S` and that it contains `i` is `p (1 - p)` times the difference of
+the probabilities of `S` after inserting and after removing `i`. -/
+theorem setBernoulli_real_setOf_mem_inter_sub {u : Finset ι} {i : ι} (hi : i ∈ u)
+    (S : Set (Set ι)) (p : I) :
     setBer((u : Set ι), p).real ({s | i ∈ s} ∩ S) - p * setBer((u : Set ι), p).real S =
-      p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) := by
+      p * (1 - p) * (setBer((u : Set ι), p).real {s | insert i s ∈ S} -
+        setBer((u : Set ι), p).real {s | s \ {i} ∈ S}) := by
   have h₁ : {s | i ∈ s} ∩ S = {s | i ∈ s} ∩ {s | insert i s ∈ S} := by
     ext s
     by_cases hs : i ∈ s <;> simp [hs]
@@ -330,10 +339,18 @@ theorem _root_.IsUpperSet.setBernoulli_real_setOf_mem_inter_sub {S : Set (Set ι
   have hd := congrArg setBer((u : Set ι), p).real h₀
   simp only [setBernoulli_real_sdiff u Set.inter_subset_right] at hd
   rw [hp₀, h₁, hp₁] at hd
-  have hsub : {s | s \ {i} ∈ S} ⊆ {s | insert i s ∈ S} := fun s hs =>
-    hS (sdiff_subset.trans (subset_insert i s)) hs
-  rw [hS.pivotalSet_eq i, setBernoulli_real_sdiff u hsub, h₁, hp₁]
+  rw [h₁, hp₁]
   linear_combination (-p : ℝ) * hd
+
+/-- **The influence as a covariance**: for an increasing family `S`, the covariance of the events
+that the random set belongs to `S` and that it contains `i` is `p (1 - p)` times the probability
+that `i` is pivotal. -/
+theorem _root_.IsUpperSet.setBernoulli_real_setOf_mem_inter_sub {S : Set (Set ι)}
+    (hS : IsUpperSet S) {u : Finset ι} {i : ι} (hi : i ∈ u) (p : I) :
+    setBer((u : Set ι), p).real ({s | i ∈ s} ∩ S) - p * setBer((u : Set ι), p).real S =
+      p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) := by
+  rw [ProbabilityTheory.setBernoulli_real_setOf_mem_inter_sub hi S p,
+    hS.setBernoulli_real_insert_sub_sdiff]
 
 /-- The third expression of [van Handel], Lemma 8.5: `i` is pivotal and absent with probability
 `(1 - p) ℙ(i is pivotal)`. -/

@@ -105,9 +105,13 @@ private theorem lintegral_min_measureReal_le (μ ν : Measure ℝ) [IsProbabilit
       split_ifs <;> simp_all
     simp only [h1]
     have h2 (b : ℝ) : Iio b ∩ Ioo 0 a = Ioo 0 (min a b) := by
-      rw [inter_comm, ← Ioi_inter_Iio, inter_assoc, Iio_inter_Iio, Ioi_inter_Iio]
-    rw [lintegral_indicator_one measurableSet_Iio, Measure.restrict_apply measurableSet_Iio, h2,
-      Real.volume_Ioo, sub_zero]
+      ext t
+      simp only [mem_inter_iff, mem_Iio, mem_Ioo, lt_min_iff]
+      tauto
+    have h3 : volume (Ioo 0 (min a (min (μ.real (Ici u)) (ν.real (Ici v))))) =
+        ENNReal.ofReal (min a (min (μ.real (Ici u)) (ν.real (Ici v)))) := by
+      rw [Real.volume_Ioo, sub_zero]
+    rw [lintegral_indicator_one measurableSet_Iio, Measure.restrict_apply measurableSet_Iio, h2, h3]
   have hmeas2 : Measurable fun p : (ℝ × ℝ) × ℝ ↦ I μ p.2 p.1.1 * I ν p.2 p.1.2 :=
     ((hI μ).comp (measurable_snd.prodMk (measurable_fst.comp measurable_fst))).mul
       ((hI ν).comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))

@@ -2826,29 +2826,30 @@ Let $m=\mathbb EX$, $s=(m-a)_+$ and $t=(b-m)_+$. Then $(X-m)^2\ge s^2\mathbf 1_{
 \end{proof}
 
 \begin{theorem}[The spacing of quantiles]\label{thm:boucheron:quantile-spacing}
-  \lean{ProbabilityTheory.mul_sq_sub_mul_log_inv_le, ProbabilityTheory.quantile_sub_quantile_le_sqrt}
+  \lean{ProbabilityTheory.mul_mul_sq_sub_mul_log_inv_le, ProbabilityTheory.quantile_sub_quantile_le_sqrt}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, derivation of Theorem~9.8, there for independent signs}
-Let $X=(X_1,\dots,X_n)$ have independent coordinates in finite sets, and suppose that every law $\pi_i$ of a coordinate satisfies $\alpha\operatorname{Ent}(g^2)\le\operatorname{Var}g$ for all $g$, with $\alpha\le\frac12$. Let $X^{(i)}$ be $X$ with an independent copy of the coordinate $i$. Let $a<b$ and $0<q\le\frac12$ with $\mathbb P(f(X)>a)\le q$ and $\mathbb P(f(X)\ge b)\ge q/2$, and suppose that
+Let $X=(X_1,\dots,X_n)$ have independent coordinates in finite sets, and suppose that every law $\pi_i$ of a coordinate satisfies $\alpha\operatorname{Ent}(g^2)\le\operatorname{Var}g$ for all $g$, with $\alpha\le\frac12$. Let $X^{(i)}$ be $X$ with an independent copy of the coordinate $i$. Let $a<b$, $0<q\le\frac12$ and $\delta>0$ with $\mathbb P(f(X)>a)\le q$ and $\mathbb P(f(X)\ge b)\ge\delta$, and suppose that
 \[
-\sum_{i=1}^n\mathbb E\big[(f(x)-f(X^{(i)}))_+^2\mid X=x\big]\le v\qquad\text{for all $x$ with }f(x)>a.
+\sum_{i=1}^n\mathbb E\big[(f(x)-f(X^{(i)}))_+^2\mid X=x\big]\le v
 \]
-Then $\alpha(b-a)^2\log\frac1q\le8v$. In particular, if $\alpha>0$, the quantiles $Q$ of $f(X)$ satisfy
+for all $x$ with $f(x)>a$ from which one change of a coordinate leads to a value below $b$. Then $\alpha\delta(b-a)^2\log\frac1q\le4vq$. In particular, if $\alpha>0$ and $\delta<1$, the quantiles $Q$ of $f(X)$ satisfy
 \[
-Q_{1-q/2}-Q_{1-q}\le\sqrt{\frac{8v}{\alpha\log(1/q)}}.
+Q_{1-\delta}-Q_{1-q}\le\sqrt{\frac{4vq}{\alpha\delta\log(1/q)}}.
 \]
+In the book $\delta=q/2$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:boucheron:variance-level-sets, thm:vanhandel:martingale-log-sobolev}
-Let $g=\max(\min(f,b),a)$, $V=\operatorname{Var}g(X)$ and $P=\mathbb P(f(X)>a)$. The function $g$ drops only at points with $f>a$, and its drops are at most those of $f$. By symmetry between $X$ and $X^{(i)}$,
+Let $g=\max(\min(f,b),a)$, $V=\operatorname{Var}g(X)$ and $P=\mathbb P(f(X)>a)$. The function $g$ drops only at points with $f>a$ from which one change leads below $b$, and its drops are at most those of $f$. By symmetry between $X$ and $X^{(i)}$,
 \[
 \sum_i\|g-\mathbb E_ig\|_2^2=\sum_i\mathbb E(g(X)-g(X^{(i)}))_+^2\le vP,\qquad
 \|g-\mathbb E_ig\|_1\le2\,\mathbb E(g(X)-g(X^{(i)}))_+,
 \]
-where $\mathbb E_i$ is the mean over the coordinate $i$. By the Cauchy--Schwarz inequality $\sum_i\|g-\mathbb E_ig\|_1^2\le4vP^2$. Theorem~\ref{thm:vanhandel:martingale-log-sobolev} gives $\alpha V\log\frac V{4vP^2}\le vP$. By Lemma~\ref{lem:boucheron:variance-level-sets} with $\mathbb P(g\le a)\ge\frac12$, $V\ge q(b-a)^2/4$.
+where $\mathbb E_i$ is the mean over the coordinate $i$. By the Cauchy--Schwarz inequality $\sum_i\|g-\mathbb E_ig\|_1^2\le4vP^2$. Theorem~\ref{thm:vanhandel:martingale-log-sobolev} gives $\alpha V\log\frac V{4vP^2}\le vP$. By Lemma~\ref{lem:boucheron:variance-level-sets} with $\mathbb P(g\le a)\ge\frac12$, $V\ge\delta(b-a)^2/2$.
 
-Let $L=\log\frac1q$ and suppose that $\alpha(b-a)^2L>8v$. Then $\alpha LV>2vq$, hence $LV>4vq$ and $\frac V{4vP^2}\ge\frac1{qL}$. The logarithm of the right-hand side is $L-\log L\ge L/2$. So $\alpha V\log\frac V{4vP^2}>vq\ge vP$, a contradiction. For $v=0$ replace $v$ by $v+\varepsilon$.
+Let $L=\log\frac1q$ and suppose that $\alpha\delta(b-a)^2L>4vq$. Then $\alpha LV>2vq$, hence $LV>4vq$ and $\frac V{4vP^2}\ge\frac1{qL}$. The logarithm of the right-hand side is $L-\log L\ge L/2$. So $\alpha V\log\frac V{4vP^2}>vq\ge vP$, a contradiction. For $v=0$ replace $v$ by $v+\varepsilon$.
 \end{proof}
 
 \begin{corollary}[Functions of independent signs]\label{cor:boucheron:quantile-spacing-signs}
@@ -2860,7 +2861,7 @@ Let $f:\{-1,1\}^n\to\mathbb R$ satisfy $\sum_i(f(x)-f(\bar x^{(i)}))_+^2\le v$ f
 \begin{proof}
   \leanok
   \uses{thm:boucheron:quantile-spacing}
-For a fair sign $\alpha=\frac12$, and resampling changes the sign with probability $\frac12$. So $v$ is replaced by $v/2$, and the bound is $\sqrt{8v/(k\log2)}$, where $8\le12\log2$.
+For a fair sign $\alpha=\frac12$, and resampling changes the sign with probability $\frac12$. So $v$ is replaced by $v/2$, and the bound with $\delta=q/2$ is $\sqrt{8v/(k\log2)}$, where $8\le12\log2$.
 \end{proof}
 
 \begin{remark}[A gap in the proof of the book]\label{rem:boucheron:quantile-spacing}
@@ -2883,13 +2884,14 @@ The compression along $a$ replaces $s\in\mathcal A$ by $s\setminus\{a\}$ if this
 For the next results let $\mathbb P_p$ be the law of the random subset of $u$, $|u|=n$, that contains each point independently with probability $p$. Let $I_i(S)$ be the probability that $i$ is pivotal for the family $S$.
 
 \begin{lemma}[Influences as covariances]\label{lem:boucheron:influence-covariance}
-  \lean{IsUpperSet.setBernoulli_real_setOf_mem_inter_sub, IsUpperSet.mul_sum_setBernoulli_real_pivotalSet_eq}
+  \lean{IsUpperSet.setBernoulli_real_setOf_mem_inter_sub, ProbabilityTheory.setBernoulli_real_setOf_mem_inter_sub, IsUpperSet.mul_sum_setBernoulli_real_pivotalSet_eq}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, proof of Theorem~9.11, there for $p=1/2$}
 For an increasing family $S$, $p(1-p)I_i(S)=\mathbb P_p(S,\,i\in s)-p\,\mathbb P_p(S)$ and
 \[
 p(1-p)\sum_{i\in u}I_i(S)=\sum_{t\in S,\,t\subseteq u}(|t|-np)\,\mathbb P_p\{t\}.
 \]
+For an arbitrary family the first identity holds with $\mathbb P_p(s\cup\{i\}\in S)-\mathbb P_p(s\setminus\{i\}\in S)$ in place of $I_i(S)$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2925,10 +2927,10 @@ Divide the inequality of Theorem~\ref{thm:boucheron:largest-influence} by $n$. A
 \end{proof}
 
 \begin{theorem}[The sum of the squared influences]\label{thm:boucheron:squared-influences}
-  \lean{IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le, ProbabilityTheory.sum_sq_covariance_div_variance_le}
+  \lean{IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le, ProbabilityTheory.mul_sum_sq_setBernoulli_real_insert_sub_le, ProbabilityTheory.mul_sq_sum_setBernoulli_real_insert_sub_le, ProbabilityTheory.sum_sq_covariance_div_variance_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, display after Corollary~9.12, there for $p=1/2$}
-For an increasing family $S$, $p(1-p)\sum_iI_i(S)^2\le\mathbb P_p(S)(1-\mathbb P_p(S))$.
+For an increasing family $S$, $p(1-p)\sum_iI_i(S)^2\le\mathbb P_p(S)(1-\mathbb P_p(S))$. For an arbitrary family let $D_i=\mathbb P_p(s\cup\{i\}\in S)-\mathbb P_p(s\setminus\{i\}\in S)$. Then $p(1-p)\sum_iD_i^2\le\mathbb P_p(S)(1-\mathbb P_p(S))$ and $p(1-p)\bigl(\sum_iD_i\bigr)^2\le n\,\mathbb P_p(S)(1-\mathbb P_p(S))$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5590,6 +5592,166 @@ because $t<\mathbb P(|X|\ge u)$ implies $u\le Q_{|X|}(1-t)$.
 \item Exercise~8.5: the $L^1$ distance of two quantile functions is the $L^1$ distance of the distribution functions.
 \item Fr\'echet's inequality in Exercise~8.6: among all pairs with given square integrable marginal laws, the covariance is largest for the pair of quantiles at one uniform level. The variables need not be nonnegative.
 \item The folding of an integral over the line onto the positive half-line, used for Theorem~\ref{thm:boucheron:rio-covariance}, holds for every symmetric measure without an atom at $0$: $\int f\,d\mu=\int_{(0,\infty)}\bigl(f(x)+f(-x)\bigr)\,\mu(dx)$. It is not in the book.
+\end{itemize}
+\end{remark}
+
+\section{The exercises of Chapter~9}\label{sec:boucheron:exercises-nine}
+
+In this section $\mathbb P_p$ is the law of the random subset $s$ of a set $u$ with $n$ points that contains each point independently with probability $p$. The influence $I_i^p(S)$ of a point $i$ on a family $S$ of sets is the probability that $i$ is pivotal: exactly one of $s\cup\{i\}$ and $s\setminus\{i\}$ is in $S$. The families need not be increasing unless this is stated.
+
+\begin{lemma}[Rounding a function to an event]\label{lem:boucheron:rounding}
+  \lean{MeasureTheory.measureReal_symmDiff_half_le_four_mul_integral_sq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~9.1, there for the cube}
+Let $A$ be a set in a space with a finite measure $\mu$, and let $g$ be a real function such that $(\mathbf 1_A-g)^2$ is integrable. Then $\mu(A\mathbin\triangle\{g\ge\frac12\})\le4\int(\mathbf 1_A-g)^2\,d\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+On the symmetric difference $|\mathbf 1_A-g|\ge\frac12$. Use Markov's inequality. Lemma~\ref{lem:vanhandel:rounding} has the constant $2$ if $g$ is a conditional probability of $A$.
+\end{proof}
+
+\begin{theorem}[Two quantiles of a function of independent variables]\label{thm:boucheron:quantile-spacing-variants}
+  \lean{ProbabilityTheory.quantile_sub_quantile_le_add_sqrt_of_rise,
+        ProbabilityTheory.quantile_sub_quantile_le_sqrt_of_le_comp,
+        ProbabilityTheory.mul_mul_sq_sub_mul_log_inv_le_of_rise}
+  \leanok
+  \uses{thm:boucheron:quantile-spacing}
+\litsource{Boucheron--Lugosi--Massart, Exercises~9.4 and~9.5, there for independent signs}
+Let $X$, $\alpha>0$ and $X^{(i)}$ be as in Theorem~\ref{thm:boucheron:quantile-spacing}, let $Q$ be the quantiles of $f(X)$, and let $0<\gamma\le\frac12$ and $0<\delta<1$.
+\begin{enumerate}
+\item Suppose that $f$ rises by at most $B\ge0$ if one coordinate is changed, and that $\sum_i\mathbb E[(f(X^{(i)})-f(x))_+^2\mid X=x]\le v$ for all $x$ with $Q_{1-\gamma}<f(x)<Q_{1-\delta}$. Then
+\[Q_{1-\delta}-Q_{1-\gamma}\le B+\sqrt{\frac{4v\gamma}{\alpha\delta\log(1/\gamma)}}.\]
+\item Suppose that $f$ drops by at most $B$ if one coordinate is changed, and that $\sum_i\mathbb E[(f(x)-f(X^{(i)}))_+^2\mid X=x]\le\phi(f(x))$ for all $x$, with a nondecreasing function $\phi$. Then
+\[Q_{1-\delta}-Q_{1-\gamma}\le\sqrt{\frac{4\,\phi(Q_{1-\delta}+B)\,\gamma}{\alpha\delta\log(1/\gamma)}}.\]
+\end{enumerate}
+The book has an unspecified constant and $\log\frac{e^2}{2\gamma}$ in place of $\log\frac1\gamma$. For $\gamma\le\frac12$ the two logarithms have a bounded ratio.
+\end{theorem}
+\begin{proof}
+  \leanok
+(2) Apply Theorem~\ref{thm:boucheron:quantile-spacing} with $a=Q_{1-\gamma}$ and $b=Q_{1-\delta}$. Its bound for the drops is needed only at points $x$ from which one change leads below $b$. There $f(x)\le b+B$, so the sum is at most $\phi(b+B)$. (1) Let $a=Q_{1-\gamma}+B$ and $g=\max(\min(f,b),a)$. The function $g$ can rise only at points with $f>a-B$, and the event $f(X)>a-B$ has probability at most $\gamma$. The proof of Theorem~\ref{thm:boucheron:quantile-spacing} applies to $-g$.
+\end{proof}
+
+\begin{theorem}[The Neyman--Pearson lemma]\label{thm:boucheron:neyman-pearson}
+  \lean{MeasureTheory.measure_le_measure_of_le_mul,
+        MeasureTheory.setLIntegral_le_setLIntegral_of_measure_le}
+  \leanok
+\litsource{J.~Neyman and E.~S.~Pearson, \emph{On the problem of the most efficient tests of statistical hypotheses} (1933); not in the book, used here for Exercise~9.7}
+Let $\mu$ and $\nu$ be measures, $0\le\ell<\infty$, and let $B$ be a measurable set with $\nu\ge\ell\mu$ on the subsets of $B$ and $\nu\le\ell\mu$ on the subsets of its complement. If $\mu(A)\le\mu(B)<\infty$ for a measurable set $A$, then $\nu(A)\le\nu(B)$. In particular, if $\nu$ has the density $L$ with respect to $\mu$, this holds for $B$ if $L\ge\ell$ on $B$ and $L\le\ell$ outside of $B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$\nu(A\setminus B)\le\ell\mu(A\setminus B)\le\ell\mu(B\setminus A)\le\nu(B\setminus A)$, where the second inequality is $\mu(A)\le\mu(B)$ without the common part.
+\end{proof}
+
+\begin{theorem}[Threshold families grow fastest]\label{thm:boucheron:threshold-growth}
+  \lean{ProbabilityTheory.setBernoulli_real_le_of_le_threshold}
+  \leanok
+  \uses{thm:boucheron:neyman-pearson}
+\litsource{Boucheron--Lugosi--Massart, Exercise~9.7, there for increasing families and $\mathbb P_p(S)=\frac12$}
+Let $B_k=\{s:|s|>k\}$ and $0<p\le q\le1$. If $\mathbb P_p(S)\le\mathbb P_p(B_k)$, then $\mathbb P_q(S)\le\mathbb P_q(B_k)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The ratio $\mathbb P_q\{t\}/\mathbb P_p\{t\}=\bigl(\frac qp\bigr)^{|t|}\bigl(\frac{1-q}{1-p}\bigr)^{n-|t|}$ is nondecreasing in $|t|$. So $B_k$ is a set on which the likelihood ratio is large, and the argument of Theorem~\ref{thm:boucheron:neyman-pearson} applies. The Lean proof uses finite sums of weights, which also covers $q=1$.
+\end{proof}
+
+\begin{theorem}[A lower bound for the squared influences]\label{thm:boucheron:squared-influences-log}
+  \lean{ProbabilityTheory.sq_setBernoulli_real_mul_log_card_le}
+  \leanok
+  \uses{thm:vanhandel:small-influences, lem:vanhandel:bernoulli-lsi}
+\litsource{Boucheron--Lugosi--Massart, first part of Exercise~9.8, there with the factor $(2-\varepsilon)^2$ in place of $\frac14$}
+For every family $S$ and every $p\in[0,1]$,
+\[\sum_{i\in u}I_i^p(S)^2\ge\frac{\bigl(\mathbb P_p(S)(1-\mathbb P_p(S))\log n\bigr)^2}{4n}.\]
+The number $\varepsilon$ of the book depends on $p$, $n$ and $\mathbb P_p(S)$. The bound here holds without a condition on these numbers.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\sigma=\sum_iI_i^2$ and $a=\sqrt{n\sigma}$. Then $\sum_iI_i\le a$ and $\sqrt n\,I_i\le a$ for every $i$. By Theorem~\ref{thm:vanhandel:small-influences} with $m=\sqrt n$, as in the proof of Theorem~\ref{thm:vanhandel:large-influence}, $\mathbb P_p(S)(1-\mathbb P_p(S))\log\sqrt n\le a$. Take squares.
+\end{proof}
+
+\begin{theorem}[A wide threshold comes from a junta]\label{thm:boucheron:wide-threshold-junta}
+  \lean{IsUpperSet.exists_setBernoulli_real_symmDiff_lt_of_lt}
+  \leanok
+  \uses{thm:vanhandel:junta}
+\litsource{Boucheron--Lugosi--Massart, last part of Exercise~9.9}
+Let $S$ be increasing, $p<q$ and $\delta>0$, and let $c=\frac{\mathbb P_q(S)-\mathbb P_p(S)}{q-p}$. There are $r\in(p,q)$, a set $J$ of at most $e^{2c/\delta}+1$ points and an increasing family $S'$ such that the events $s\in S$ and $s\cap J\in S'$ differ with $\mathbb P_r$-probability less than $\delta$.
+
+In the book $p=p_{1/4}$, $q=p_{3/4}$ and $q-p\ge K_1$. Then $c\le\frac1{2K_1}$, and the number of points in $J$ is bounded in terms of $K_1$ and $\delta$. The second condition of the book, that $p_{1/2}$ is not close to $0$ or $1$, is not needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the mean value theorem there is $r\in(p,q)$ at which the derivative of $\mathbb P_r(S)$ is $c$. By the formula of Margulis and Russo it is the total influence of $S$ at $r$. Apply Theorem~\ref{thm:vanhandel:junta} at $r$.
+\end{proof}
+
+\begin{theorem}[The arcsine bound and the width of a threshold]\label{thm:boucheron:arcsine-threshold}
+  \lean{ProbabilityTheory.abs_arcsin_sqrt_setBernoulli_sub_le,
+        ProbabilityTheory.le_sqrt_card_mul_sub_of_le_half,
+        ProbabilityTheory.sqrt_two_div_six_le_sqrt_card_mul_sub,
+        Real.hasDerivAt_arcsin_sqrt,
+        Real.sqrt_two_div_pi_mul_arcsin_sqrt_sub_le}
+  \leanok
+  \uses{lem:boucheron:influence-covariance, thm:boucheron:squared-influences}
+\litsource{Boucheron--Lugosi--Massart, Exercise~9.10 for (3), there for increasing families with $p_{1/2}=\frac12$; parts (1) and (2) are not in the book}
+Let $S$ be any family and $p\le q$.
+\begin{enumerate}
+\item $\bigl|\arcsin\sqrt{\mathbb P_q(S)}-\arcsin\sqrt{\mathbb P_p(S)}\bigr|\le\sqrt n\,\bigl(\arcsin\sqrt q-\arcsin\sqrt p\bigr)$. For $n=1$ and $S=\{s:i\in s\}$ there is equality.
+\item If $p\le\frac12\le q$, then $\sqrt n\,(q-p)\ge\frac{\sqrt2}\pi\bigl|\arcsin\sqrt{\mathbb P_q(S)}-\arcsin\sqrt{\mathbb P_p(S)}\bigr|$.
+\item If moreover $\mathbb P_p(S)\le\frac14$ and $\mathbb P_q(S)\ge\frac34$, then $q-p\ge\frac{\sqrt2}{6\sqrt n}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The derivative of $\arcsin\sqrt x$ is $\frac1{2\sqrt{x(1-x)}}$. By Lemma~\ref{lem:boucheron:influence-covariance} and Theorem~\ref{thm:boucheron:squared-influences} the derivative $D$ of $\mathbb P_p(S)$ satisfies $p(1-p)D^2\le n\,\mathbb P_p(S)(1-\mathbb P_p(S))$. So the derivative of $\arcsin\sqrt{\mathbb P_p(S)}$ is at most $\sqrt n$ times that of $\arcsin\sqrt p$. If $\mathbb P_p(S)\in\{0,1\}$ for one $p\in(0,1)$, then $\mathbb P_p(S)$ does not depend on $p$. (2) Let $x=\sin^2a$ and $y=\sin^2b$ with $a\le\frac\pi4\le b$. Then $y-x=\sin(b-a)\sin(b+a)$, where $\sin(b-a)\ge\frac2\pi(b-a)$ and $\sin(b+a)\ge\frac1{\sqrt2}$, because $\frac\pi4\le a+b\le\frac{3\pi}4$. (3) $\arcsin\sqrt{3/4}-\arcsin\sqrt{1/4}=\frac\pi3-\frac\pi6$.
+\end{proof}
+
+\begin{theorem}[A covariance bound on product spaces]\label{thm:boucheron:coordinate-covariance}
+  \lean{MeasureTheory.abs_covariance_pi_le_half_sum,
+        MeasureTheory.measureReal_mul_integral_le_half_sum,
+        MeasureTheory.measurePreserving_exchange_coordinate,
+        abs_iInf_hammingDist_sub_update_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~9.12 for (2) in the case of the cube, there with twice the constant; part (1) is not in the book}
+Let $X=(X_1,\dots,X_n)$ have independent components in arbitrary spaces, and let $X^{(i)}$ be $X$ with an independent copy of $X_i$.
+\begin{enumerate}
+\item Let $f(X)$ be integrable, and let $g$ be measurable and change by at most $c_i$ if the coordinate $i$ is changed. Then $|\operatorname{Cov}(f(X),g(X))|\le\frac12\sum_ic_i\,\mathbb E|f(X)-f(X^{(i)})|$.
+\item Let $d$ be a measurable function that vanishes on the measurable set $A$ and changes by at most $c_i$ if the coordinate $i$ is changed. Then $\mathbb P(X\in A)\,\mathbb Ed(X)\le\frac12\sum_ic_i\,\mathbb P\bigl(\mathbf 1_A(X)\ne\mathbf 1_A(X^{(i)})\bigr)$.
+\end{enumerate}
+The Hamming distance to $A$ satisfies the condition on $d$ with $c_i=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $Y$ be an independent copy of $X$, and let $Z_i$ have the coordinates of $Y$ up to $i$ and those of $X$ after $i$. Then $\operatorname{Cov}(f(X),g(X))=\mathbb E\,f(X)(g(X)-g(Y))=\sum_i\mathbb E\,f(X)(g(Z_{i-1})-g(Z_i))$. The joint law of $X$ and $Y$ does not change if they exchange the coordinate $i$. This exchanges $Z_{i-1}$ and $Z_i$ and replaces $X$ by $X^{(i)}$. So the term is half the mean of $(f(X)-f(X^{(i)}))(g(Z_{i-1})-g(Z_i))$. (2) Take $f=\mathbf 1_A$ and $g=d$. Since $fg=0$, the covariance is $-\mathbb P(X\in A)\,\mathbb Ed(X)$.
+\end{proof}
+
+\begin{corollary}[The mean distance to a family]\label{cor:boucheron:distance-influence}
+  \lean{ProbabilityTheory.setBernoulli_real_mul_integral_le_sum_pivotalSet,
+        ProbabilityTheory.setBernoulli_real_mul_integral_iInf_ncard_symmDiff_le}
+  \leanok
+  \uses{thm:boucheron:coordinate-covariance}
+\litsource{Boucheron--Lugosi--Massart, Exercise~9.12, there for $p=\frac12$ and with twice the constant; due to Talagrand (1999)}
+Let $d(s)$ be the least number of points that have to be added to $s$ or removed from $s$ to reach the family $S$. Then
+\[\mathbb P_p(S)\,\mathbb E_pd\le p(1-p)\sum_{i\in u}I_i^p(S).\]
+For $p=\frac12$ this is $\mathbb Ed\le\frac{I(S)}{4\,\mathbb P(S)}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+Resampling the point $i$ changes $\mathbf 1_S$ if $i$ is pivotal and the two values differ, which has probability $2p(1-p)I_i^p(S)$. Apply part~(2) of Theorem~\ref{thm:boucheron:coordinate-covariance} with $c_i=1$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~9]\label{rem:boucheron:exercises-nine}
+  \lean{IsUpperSet.sub_le_mul_min_of_setBernoulli_real_eq,
+        MeasureTheory.hasDerivWithinAt_integral_pi_convexCombination,
+        ProbabilityTheory.exists_setBernoulli_real_mul_log_card_le,
+        ProbabilityTheory.exists_integral_indicator_sub_sq_mul_max_log_le}
+  \leanok
+  \uses{thm:vanhandel:bollobas-thomason, thm:vanhandel:russo-general, thm:vanhandel:large-influence, thm:boucheron:friedgut-real}
+\litsource{Boucheron--Lugosi--Massart, Exercises~9.2, 9.3, 9.6, 9.11 and parts of~9.8 and~9.9}
+\begin{itemize}
+\item Exercise~9.6 is the second bound of Theorem~\ref{thm:vanhandel:bollobas-thomason}, with $c=\bigl(\frac{1-\varepsilon}\varepsilon\bigr)^2-1$.
+\item Exercise~9.11 is a case of Theorem~\ref{thm:vanhandel:russo-general}, which holds for functions with values in a Banach space and different parameters for the coordinates.
+\item The bound for the largest influence in Exercise~9.8 is Theorem~\ref{thm:vanhandel:large-influence}, with the factor $1$ in place of $2-\varepsilon$.
+\item The first part of Exercise~9.9 is Theorem~\ref{thm:boucheron:friedgut-real}, with a different constant.
+\item Exercise~9.2 asks for a second proof of a theorem, and Exercise~9.3 for the constant $\frac9{10}$ in Theorem~9.9 of the book. They are not formalized.
 \end{itemize}
 \end{remark}
 

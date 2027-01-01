@@ -63,8 +63,9 @@ theorem le_sqrt_add_sqrt_of_forall_transportCost_sq_le {X : Type*} [MeasurableSp
     have h1 := h μ[|S] inferInstance (by rw [klDiv_cond_eq hS hS0]; finiteness)
     have hL : 0 ≤ -log (μ.real S) := neg_nonneg.2 (log_nonpos measureReal_nonneg measureReal_le_one)
     refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 (h1.trans_eq ?_)
-    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (mul_nonneg K.coe_nonneg hL),
-      ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal, klDiv_cond_eq hS hS0]
+    have h2 : ENNReal.ofReal √(K * -log (μ.real S)) ^ 2 = ENNReal.ofReal (K * -log (μ.real S)) := by
+      rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (mul_nonneg K.coe_nonneg hL)]
+    rw [h2, ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal, klDiv_cond_eq hS hS0]
   have := cond_isProbabilityMeasure hA0
   have := cond_isProbabilityMeasure hB0
   have h1 : ENNReal.ofReal t ≤ transportCost c μ[|A] μ[|B] := by

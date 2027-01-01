@@ -96,6 +96,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 8.3 | done: `Analysis/SpecialFunctions/SqrtAddSq.lean`, without signs of `x` and `y` |
 | Exercise 8.6 | done: `Probability/Moments/CovarianceMixing.lean`; only half-lines in the mixing condition, and no second moments for the extended form |
 | Exercises 8.4, 8.5, Fréchet's inequality in 8.6 | Tau Ceti; see the blueprint remark |
+| Exercise 9.1 | done: `Probability/ConditionalRounding.lean`, for any finite measure, without measurability of `A` or `g` |
+| Exercises 9.4, 9.5 | done: `Probability/QuantileSpacing.lean`, for products of finite spaces with a logarithmic Sobolev inequality. Kept: finite factors, as for Theorem 9.8 |
+| Exercise 9.7 | done: `Combinatorics/ThresholdWidth.lean`, for any family; the Neyman–Pearson lemma for two measures is `MeasureTheory/Measure/NeymanPearson.lean`. The cube proof uses sums of weights and not that lemma, because at `q = 1` there is no finite ratio |
+| Exercise 9.8 | done: `Combinatorics/FriedgutKalai.lean`, for any family and `p`, factor 1/4 |
+| Exercise 9.9 | done: `Combinatorics/FriedgutJunta.lean`; the condition on `p_{1/2}` is not needed |
+| Exercise 9.10 | done: `Combinatorics/ThresholdWidth.lean`, from an arcsine bound for any family and all `p ≤ q` |
+| Exercise 9.12 | done with half the constant: `Moments/CoordinateCovariance.lean` (any product space, any `f`) and `Combinatorics/DistanceToFamily.lean`. Kept: measurability of the distance as a hypothesis, because an infimum over an uncountable set need not be measurable |
+| Exercises 9.6, 9.11 | done for van Handel; see the blueprint remark |
+| Exercises 9.2, 9.3 | open: a second proof, and the constant 9/10 |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
