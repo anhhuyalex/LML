@@ -225,7 +225,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
 | Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
 | Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
-| Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
+| Theorems 6.16, 6.27–6.29 (constants better by up to a factor two) | `integrable_and_cgf_pi_le_of_{drop,rise}_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
@@ -307,9 +307,17 @@ every point, because Tau Ceti's structure `IsWeaklySelfBounding` has them so. Th
 increments is not a restriction: divide `f` by the bound. Corollary 6.24 needs `|g i| ≤ |f|`.
 
 Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
-single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound
-`entropy_exp_pi_le_of_resampling` holds at every real rate and contains the Tau Ceti lemma for
-nonnegative rates. The decoupling step is the old lemma `cgf_le_of_entropy_le_integral_mul`.
+single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bounds
+`entropy_exp_pi_le_of_sum_lintegral_le` and `entropy_exp_pi_le_of_sum_lintegral_rise_le` come from
+the one-sided symmetrization `phiEntropy_le_integral_sub_max` and have `s² / 2` where Theorem 6.15
+of the book and Tau Ceti give `s²`. The decoupling step is the old lemma
+`cgf_le_of_entropy_le_integral_mul`.
+
+One-sided symmetrization: `phiEntropy_le_integral_sub_max` holds for every `Φ` with a concave
+continuous derivative on an interval. Convexity of `Φ` is not needed. Kept: `Z` has values in a
+compact interval, since the proof differentiates in the truncation level; the exponential form
+`ofReal_entropy_exp_le_lintegral_drop` removes this by truncation, and no other unbounded `Φ` has a
+caller.
 
 Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
 index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality

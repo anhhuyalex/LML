@@ -8,10 +8,11 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.ExpDrop
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EfronStein
-import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
 
 /-!
 # One-sided Efron-Stein inequalities
@@ -38,14 +39,18 @@ supremum, where a maximizer at `x` is still available at the new point.
   holds for almost every new point.
 * `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_sub_le`: the same for functions
   `a i` that do not depend on the coordinate `i`, if `∑ i, (f - a i)² ≤ V`.
-* `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le`: then also
-  `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for `s ≥ 0`.
+* `ProbabilityTheory.entropy_exp_pi_le_of_sum_lintegral_le`,
+  `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le`: under the same two bounds for the drops,
+  `Ent(exp (s f)) ≤ s² / 2 E[V exp (s f)]` for `s ≥ 0`.
+* `ProbabilityTheory.entropy_exp_pi_le_of_sum_lintegral_rise_le`: the same for the rises, with a
+  constant that depends on a bound for the single rises.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Corollary 2.4 and Lemma 3.16.
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Theorem 3.1.
+  (2013), Theorem 3.1, and Theorem 6.15 for the entropy. The constant `1 / 2` for the drops is
+  better by a factor of two than the constant that follows from this theorem.
 -/
 
 open MeasureTheory ProbabilityTheory Function Filter Set
@@ -199,6 +204,22 @@ theorem sum_lintegral_sq_max_le (hf : Measurable f) {x : ∀ i, α i} {v : ℝ}
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
   exact ENNReal.ofReal_le_ofReal hy
 
+/-- If `g i ≤ f` does not depend on the coordinate `i`, for instance if it is the infimum of `f`
+over this coordinate, then the mean squared drops of `f` are at most the squares of `f - g i`. -/
+theorem ae_sum_lintegral_sq_max_le_of_le {g : ι → (∀ i, α i) → ℝ}
+    (hgi : ∀ i x y, g i (update x i y) = g i x) (hgf : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x) :
+    ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y, ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤
+      ENNReal.ofReal (∑ i, (f x - g i x) ^ 2) := by
+  filter_upwards [hgf, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i hgf] with x hx hu
+  rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
+  refine Finset.sum_le_sum fun i _ ↦ (lintegral_mono_ae
+    (g := fun _ ↦ ENNReal.ofReal ((f x - g i x) ^ 2)) ((hu i).mono fun y hy ↦ ?_)).trans_eq
+    (by rw [lintegral_const, measure_univ, mul_one])
+  have h := hy i
+  rw [hgi] at h
+  exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _)
+    (max_le (by linarith) (sub_nonneg.2 (hx i))) 2)
+
 /-- **The variance under a bound for the mean squared drops.** Let the sum over the coordinates of
 the mean squared drop of `f` under resampling be at most `V`. Then `f` is square integrable and
 `Var f ≤ E V`. -/
@@ -237,8 +258,104 @@ theorem memLp_and_variance_pi_le_integral_of_sum_sq_sub_le {a : ι → (∀ i, �
     (evariance_pi_le_lintegral_of_sum_sq_le hf ha hai
       (hv.mono fun _ hx ↦ ENNReal.ofReal_le_ofReal hx))
 
+/-- A bound `k ≤ c w` for the functions of the differences gives a bound for the entropy. -/
+private theorem entropy_exp_pi_le_of_le_mul (hf : Measurable f) {s c : ℝ} (hc : 0 ≤ c)
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (hVe : Integrable (fun x ↦ V x * Real.exp (s * f x)) (Measure.pi P)) {k w : ℝ → ℝ}
+    (hk : Measurable k)
+    (hent : ENNReal.ofReal ((Measure.pi P).entropy fun x ↦ Real.exp (s * f x)) ≤
+      ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (Real.exp (s * f x) * k (f x - f (update x i y))) ∂P i
+        ∂Measure.pi P)
+    (hkw : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i,
+      k (f x - f (update x i y)) ≤ c * w (f x - f (update x i y)))
+    (hle : ∀ᵐ x ∂Measure.pi P,
+      ∑ i, ∫⁻ y, ENNReal.ofReal (w (f x - f (update x i y))) ∂P i ≤ ENNReal.ofReal (V x)) :
+    (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
+      c * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
+  have hn : 0 ≤ᵐ[Measure.pi P] fun x ↦ c * (V x * Real.exp (s * f x)) :=
+    hV.mono fun x hx ↦ mul_nonneg hc (mul_nonneg hx (Real.exp_pos _).le)
+  rw [← integral_const_mul, ← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hn),
+    ofReal_integral_eq_lintegral_ofReal (hVe.const_mul _) hn]
+  refine hent.trans ?_
+  have hu (i : ι) : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) :=
+    hf.comp measurable_update'
+  rw [← lintegral_finsetSum _ fun i _ ↦ by
+    refine Measurable.lintegral_prod_right ?_
+    simp only [uncurry_def]
+    have := hu i
+    fun_prop]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hle, hkw] with x hx hdx
+  rw [mul_comm (V x), mul_left_comm, ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_mul hc]
+  refine le_trans ?_ (mul_le_mul_right (mul_le_mul_right hx _) _)
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae ((hdx i).mono fun y hy ↦ ?_)
+  rw [← ENNReal.ofReal_mul hc, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
+  exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hy (Real.exp_pos _).le)
+
+omit [DecidableEq ι] [∀ i, IsProbabilityMeasure (P i)] in
+private theorem integrable_mul_mul_exp_mul {s : ℝ}
+    (hfe : Integrable (fun x ↦ f x * Real.exp (s * f x)) (Measure.pi P)) :
+    Integrable (fun x ↦ s * f x * Real.exp (s * f x)) (Measure.pi P) :=
+  (hfe.const_mul s).congr (.of_forall fun _ ↦ (mul_assoc _ _ _).symm)
+
+/-- **The entropy under a bound for the mean squared drops.** Under the assumptions of
+`memLp_and_variance_pi_le_integral_of_sum_lintegral_le`, `Ent(exp (s f)) ≤ s² / 2 E[V exp (s f)]`
+for `s ≥ 0`. -/
+theorem entropy_exp_pi_le_of_sum_lintegral_le (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
+    (hfe : Integrable (fun x ↦ f x * Real.exp (s * f x)) (Measure.pi P))
+    (hVe : Integrable (fun x ↦ V x * Real.exp (s * f x)) (Measure.pi P))
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x)) :
+    (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
+      s ^ 2 / 2 * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
+  have hent := ofReal_entropy_exp_pi_le_sum_lintegral_drop (hf.const_mul s)
+    (integrable_mul_mul_exp_mul hfe)
+  simp only [← mul_sub] at hent
+  refine entropy_exp_pi_le_of_le_mul hf (by positivity) hV hVe
+    (k := fun d ↦ Real.exp (-max (s * d) 0) + max (s * d) 0 - 1) (w := fun d ↦ max d 0 ^ 2)
+    (by fun_prop) hent (.of_forall fun x i ↦ .of_forall fun y ↦ ?_) h
+  have h1 : max (s * (f x - f (update x i y))) 0 = s * max (f x - f (update x i y)) 0 := by
+    rw [mul_max_of_nonneg _ _ hs, mul_zero]
+  have h2 := Real.exp_neg_le_tangent_add_sq (v := 0)
+    (mul_nonneg hs (le_max_right (f x - f (update x i y)) 0)) le_rfl
+  simp only [h1]
+  rw [neg_zero, Real.exp_zero] at h2
+  linarith
+
+/-- **The entropy under a bound for the mean squared rises.** Let `V` bound the sum of the mean
+squared rises `r = (f (update x i y) - f x)₊`, and let `exp (s r) (s r - 1) + 1 ≤ c r²`. Then
+`Ent(exp (s f)) ≤ c E[V exp (s f)]` for `s ≥ 0`. The constant `c` depends on a bound for the rises,
+since the exponential at the resampled point is estimated by the one at the point itself. -/
+theorem entropy_exp_pi_le_of_sum_lintegral_rise_le (hf : Measurable f) {s c : ℝ} (hs : 0 ≤ s)
+    (hc : 0 ≤ c) (hfe : Integrable (fun x ↦ f x * Real.exp (s * f x)) (Measure.pi P))
+    (hVe : Integrable (fun x ↦ V x * Real.exp (s * f x)) (Measure.pi P))
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f (update x i y) - f x) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
+    (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, Real.exp (s * max (f (update x i y) - f x) 0) *
+      (s * max (f (update x i y) - f x) 0 - 1) + 1 ≤ c * max (f (update x i y) - f x) 0 ^ 2) :
+    (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
+      c * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
+  have hent := ofReal_entropy_exp_pi_le_sum_lintegral_rise (hf.const_mul s)
+    (integrable_mul_mul_exp_mul hfe)
+  have h1 (a b : ℝ) : max (s * a - s * b) 0 = s * max (a - b) 0 := by
+    rw [← mul_sub, mul_max_of_nonneg _ _ hs, mul_zero]
+  simp only [h1] at hent
+  have h2 (a b : ℝ) : -(b - a) = a - b := neg_sub b a
+  refine entropy_exp_pi_le_of_le_mul hf hc hV hVe
+    (k := fun d ↦ Real.exp (s * max (-d) 0) * (s * max (-d) 0 - 1) + 1)
+    (w := fun d ↦ max (-d) 0 ^ 2) (by fun_prop) ?_ ?_ ?_
+  · simpa only [h2] using hent
+  · simpa only [h2] using hd
+  · simpa only [h2] using h
+
 /-- **The entropy under a bound for the squared drops.** Under the assumptions of
-`memLp_and_variance_pi_le_integral_of_sum_sq_max_le`, `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for
+`memLp_and_variance_pi_le_integral_of_sum_sq_max_le`, `Ent(exp (s f)) ≤ s² / 2 E[V exp (s f)]` for
 `s ≥ 0`. -/
 theorem entropy_exp_pi_le_of_sum_sq_max_le (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
     (hfe : Integrable (fun x ↦ f x * Real.exp (s * f x)) (Measure.pi P))
@@ -246,9 +363,9 @@ theorem entropy_exp_pi_le_of_sum_sq_max_le (hf : Measurable f) {s : ℝ} (hs : 0
     (h : ∀ᵐ x ∂Measure.pi P, ∀ᵐ y ∂Measure.pi P,
       ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ V x) :
     (Measure.pi P).entropy (fun x ↦ Real.exp (s * f x)) ≤
-      s ^ 2 * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
-  refine TauCeti.entropy_exp_le_of_resampling hf hs hfe ?_
-    (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx) hVe
+      s ^ 2 / 2 * ∫ x, V x * Real.exp (s * f x) ∂Measure.pi P := by
+  refine entropy_exp_pi_le_of_sum_lintegral_le hf hs hfe hVe ?_
+    (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx)
   filter_upwards [h] with x hx
   obtain ⟨y, hy⟩ := hx.exists
   exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hy

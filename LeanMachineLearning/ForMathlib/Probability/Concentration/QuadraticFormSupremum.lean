@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Moments.SubGamma
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ResamplingVarianceProxy
 import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstComparison
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
-import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -35,16 +35,18 @@ Herbst's argument, and `Z` is controlled by `W` through the exponential Efron-St
 * `ProbabilityTheory.variance_ciSup_dotProduct_mulVec_pi_le`: `Var Z ≤ 8 E W`.
 * `ProbabilityTheory.variance_ciSup_sum_sq_mulVec_pi_le`: `Var W ≤ 8 B E W`.
 * `ProbabilityTheory.hasSubgammaMGF_ciSup_sum_sq_mulVec_pi`: `W - E W` is sub-gamma with the
-  variance factor `16 B E W` and the scale `8 B`.
-* `ProbabilityTheory.integrable_and_log_mgf_ciSup_dotProduct_mulVec_pi_le`:
-  `log E exp (s (Z - E Z)) ≤ 8 s² E W / (1 - 8 √B s)²`.
+  variance factor `8 B E W` and the scale `4 B`.
+* `ProbabilityTheory.integrable_and_cgf_ciSup_dotProduct_mulVec_pi_le`:
+  `log E exp (s Z) ≤ s E Z + 4 s² E W / (1 - 4 √B s)²`.
 * `ProbabilityTheory.hasSubgammaMGF_ciSup_dotProduct_mulVec_pi`: `Z - E Z` is sub-gamma with the
-  variance factor `16 E W` and the scale `16 √B`.
+  variance factor `8 E W` and the scale `8 √B`.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Exercise 6.9. The book has the scale `64 B` in the last bound.
+  (2013), Exercise 6.9. The book has the variance factor `16 E W` and the scale `64 B`
+  in the last bound. This scale is wrong, see
+  `ProbabilityTheory.exists_lt_log_mgf_dotProduct_mulVec_pi_rademacherMeasure`.
 -/
 
 public section
@@ -259,10 +261,10 @@ omit [DecidableEq ι] in
 private theorem integrable_and_cgf_ciSup_sum_sq_mulVec_pi_le (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm)
     (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 ≤ B * ∑ i, x i ^ 2) {s : ℝ} (hs : 0 < s)
-    (hsB : 8 * B * s < 1) :
+    (hsB : 4 * B * s < 1) :
     Integrable (fun x ↦ exp (s * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2)) (Measure.pi P) ∧
       cgf (fun x ↦ ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2) (Measure.pi P) s ≤
-        s * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 8 * B * s) := by
+        s * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 4 * B * s) := by
   classical
   set W : (ι → ℝ) → ℝ := fun x ↦ ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2
   have hW : Integrable W (Measure.pi P) := integrable_ciSup_sum_sq_mulVec h1 hB
@@ -278,38 +280,35 @@ private theorem integrable_and_cgf_ciSup_sum_sq_mulVec_pi_le (h1 : ∀ i, ∀ᵐ
     rwa [Real.norm_eq_abs, abs_of_nonneg (hW0 x)]
   refine ⟨hexp s hs.le, ?_⟩
   have key := cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul hW hs (hexp s hs.le)
-    (a := 16 * B) (b := 0) (γ := 8 * B) (ρ := fun r ↦ r ^ 2 / 2) (by positivity) hsB
+    (a := 8 * B) (b := 0) (γ := 4 * B) (ρ := fun r ↦ r ^ 2 / 2) (by positivity) hsB
     (fun r _ ↦ by linarith) (.of_forall fun x ↦ by
       have := hW0 x
       simp only [Pi.zero_apply]
       positivity)
     (fun r _ ↦ le_of_eq (by ring)) fun r hr ↦ ?_
   · refine key.trans_eq ?_
-    have h2 : 1 - 8 * B * s ≠ 0 := by linarith
+    have h2 : 1 - 4 * B * s ≠ 0 := by linarith
     rw [add_zero, mul_comm 2, ← div_div, eq_div_iff h2, add_mul, mul_assoc _ (_ / 2),
       div_right_comm, div_mul_cancel₀ _ h2]
     ring
-  · have h3 (x : ι → ℝ) : (16 * B * W x + 0) * exp (r * W x) =
-        2 * (8 * B * W x * exp (r * W x)) := by ring
-    refine (TauCeti.entropy_exp_le_of_resampling (V := fun x ↦ 8 * B * W x)
+  · refine (entropy_exp_pi_le_of_sum_lintegral_le (V := fun x ↦ 8 * B * W x)
       measurable_ciSup_sum_sq_mulVec hr.1.le (hWexp r hr.1.le)
+      (by simpa only [mul_assoc] using (hWexp r hr.1.le).const_mul (8 * B : ℝ))
       (.of_forall fun x ↦ mul_nonneg (by positivity) (hW0 x))
-      (hcube.mono fun x hx ↦ sum_lintegral_sq_max_sum_sq_mulVec_le h1 h0 hM hB hx)
-      (by simpa only [mul_assoc] using (hWexp r hr.1.le).const_mul (8 * B : ℝ))).trans_eq ?_
-    simp only [h3, integral_const_mul]
-    ring
+      (hcube.mono fun x hx ↦ sum_lintegral_sq_max_sum_sq_mulVec_le h1 h0 hM hB hx)).trans_eq ?_
+    simp only [add_zero, W]
 
 omit [DecidableEq ι] in
 /-- **The upper tail of the variance proxy** (Boucheron, Lugosi and Massart, Exercise 6.9). If `B`
 bounds the squared operator norms of the symmetric matrices `M t`, then for
-`W = ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2` and `0 ≤ s < 1 / (8 B)`,
-`log E exp (s (W - E W)) ≤ 8 B s² E W / (1 - 8 B s)`. -/
+`W = ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2` and `0 ≤ s < 1 / (4 B)`,
+`log E exp (s (W - E W)) ≤ 4 B s² E W / (1 - 4 B s)`. The book has `8 B` in place of `4 B`. -/
 theorem hasSubgammaMGF_ciSup_sum_sq_mulVec_pi (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm)
     (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 ≤ B * ∑ i, x i ^ 2) :
     TauCeti.HasSubgammaMGF (fun x ↦ (⨆ t, ∑ i, (M t *ᵥ x) i ^ 2) -
         ∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P)
-      (16 * B * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P).toNNReal) (8 * B)
+      (8 * B * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P).toNNReal) (4 * B)
       (Measure.pi P) := by
   have hm : 0 ≤ ∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P :=
     integral_nonneg ciSup_sum_sq_mulVec_nonneg
@@ -323,7 +322,7 @@ theorem hasSubgammaMGF_ciSup_sum_sq_mulVec_pi (h1 : ∀ i, ∀ᵐ y ∂P i, |y| 
     rw [mgf_sub_const, ← exp_cgf hi, ← exp_add, exp_le_exp]
     push_cast [Real.coe_toNNReal _ hm]
     refine (add_le_add_right hle _).trans_eq ?_
-    have h2 : 1 - 8 * B * s ≠ 0 := by linarith
+    have h2 : 1 - 4 * B * s ≠ 0 := by linarith
     rw [mul_comm 2, ← div_div, eq_div_iff two_ne_zero, eq_div_iff h2, mul_right_comm, add_mul,
       div_mul_cancel₀ _ h2]
     ring
@@ -331,30 +330,30 @@ theorem hasSubgammaMGF_ciSup_sum_sq_mulVec_pi (h1 : ∀ i, ∀ᵐ y ∂P i, |y| 
 omit [DecidableEq ι] in
 /-- The exponential Efron-Stein inequality for the supremum of the quadratic forms, with a free
 parameter `a`. -/
-private theorem integrable_and_log_mgf_le_of_lt (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
+private theorem integrable_and_cgf_le_of_lt (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm) (hd : ∀ t i, M t i i = 0)
     (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 ≤ B * ∑ i, x i ^ 2) {a s : ℝ} (hs : 0 < s)
-    (ha : s ^ 2 < a) (haB : 64 * B * a < 1) :
+    (ha : s ^ 2 < 2 * a) (haB : 32 * B * a < 1) :
     Integrable (fun x ↦ exp (s * ⨆ t, x ⬝ᵥ M t *ᵥ x)) (Measure.pi P) ∧
-      log (mgf (fun x ↦ (⨆ t, x ⬝ᵥ M t *ᵥ x) - ∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P)
-        (Measure.pi P) s) ≤ s ^ 2 / (a - s ^ 2) *
-          (8 * a * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 64 * B * a)) := by
+      cgf (fun x ↦ ⨆ t, x ⬝ᵥ M t *ᵥ x) (Measure.pi P) s ≤
+        s * (∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P) + s ^ 2 / (2 * a - s ^ 2) *
+          (8 * a * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 32 * B * a)) := by
   classical
-  have ha0 : 0 < a := (sq_nonneg s).trans_lt ha
+  have ha0 : 0 < a := by linarith [sq_nonneg s]
   obtain ⟨hi, hle⟩ := integrable_and_cgf_ciSup_sum_sq_mulVec_pi_le (s := 8 * a) h1 h0 hM hB
     (by positivity) (by linarith)
   have h3 (x : ι → ℝ) : a * (8 * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2) =
       8 * a * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 := by ring
-  obtain ⟨hiZ, hZ⟩ := TauCeti.log_mgf_le_of_efronStein_of_le
+  obtain ⟨hiZ, hZ⟩ := integrable_and_cgf_pi_le_of_drop_le
     (f := fun x ↦ ⨆ t, x ⬝ᵥ M t *ᵥ x) (V := fun x ↦ 8 * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2)
-    measurable_ciSup_dotProduct_mulVec
-    ((memLp_and_variance_ciSup_dotProduct_mulVec_pi_le h1 h0 hM hd).1.integrable one_le_two) hs ha
+    measurable_ciSup_dotProduct_mulVec hs ha
     (.of_forall fun x ↦ mul_nonneg (by norm_num) (ciSup_sum_sq_mulVec_nonneg x))
     ((ae_pi_forall_abs_le h1).mono fun x hx ↦
       sum_lintegral_sq_max_dotProduct_mulVec_le h1 h0 hM hd hx)
     (by simpa only [h3] using hi)
-  refine ⟨hiZ, hZ.trans (mul_le_mul_of_nonneg_left ?_ (div_nonneg (sq_nonneg s) (by linarith)))⟩
-  simp only [mgf, h3]
+  refine ⟨hiZ, hZ.trans (add_le_add_right (mul_le_mul_of_nonneg_left ?_
+    (div_nonneg (sq_nonneg s) (by linarith))) _)⟩
+  simp only [cgf, mgf, h3]
   refine hle.trans_eq ?_
   ring_nf
 
@@ -363,20 +362,20 @@ omit [DecidableEq ι] in
 Exercise 6.9, with a corrected bound). Let `B` bound the squared operator norms of the symmetric
 matrices `M t` with a zero diagonal, let `Z = ⨆ t, x ⬝ᵥ M t *ᵥ x`, and let
 `W = ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2`. Then
-`log E exp (s (Z - E Z)) ≤ 8 s² E W / (1 - 8 √B s)²` for `0 ≤ s < 1 / (8 √B)`. -/
-theorem integrable_and_log_mgf_ciSup_dotProduct_mulVec_pi_le (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
+`log E exp (s Z) ≤ s E Z + 4 s² E W / (1 - 4 √B s)²` for `0 ≤ s < 1 / (4 √B)`. -/
+theorem integrable_and_cgf_ciSup_dotProduct_mulVec_pi_le (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm) (hd : ∀ t i, M t i i = 0)
     (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 ≤ B * ∑ i, x i ^ 2) {s : ℝ} (hs : 0 ≤ s)
-    (hsB : 8 * √B * s < 1) :
+    (hsB : 4 * √B * s < 1) :
     Integrable (fun x ↦ exp (s * ⨆ t, x ⬝ᵥ M t *ᵥ x)) (Measure.pi P) ∧
-      log (mgf (fun x ↦ (⨆ t, x ⬝ᵥ M t *ᵥ x) - ∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P)
-        (Measure.pi P) s) ≤
-          8 * s ^ 2 * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 8 * √B * s) ^ 2 := by
+      cgf (fun x ↦ ⨆ t, x ⬝ᵥ M t *ᵥ x) (Measure.pi P) s ≤
+        s * (∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P) +
+          4 * s ^ 2 * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) / (1 - 4 * √B * s) ^ 2 := by
   rcases hs.eq_or_lt with rfl | hs
   · simp
   rcases eq_zero_or_pos B with rfl | hB0
   · -- For `B = 0` both suprema vanish identically.
-    obtain ⟨hi, hle⟩ := integrable_and_log_mgf_le_of_lt (a := 2 * s ^ 2) h1 h0 hM hd hB hs
+    obtain ⟨hi, hle⟩ := integrable_and_cgf_le_of_lt (a := s ^ 2) h1 h0 hM hd hB hs
       (by linarith [pow_pos hs 2]) (by simp)
     have hz (x : ι → ℝ) : ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 = 0 :=
       le_antisymm (ciSup_le fun t ↦ by simpa using hB t x) (ciSup_sum_sq_mulVec_nonneg x)
@@ -385,10 +384,10 @@ theorem integrable_and_log_mgf_ciSup_dotProduct_mulVec_pi_le (h1 : ∀ i, ∀ᵐ
   -- The best choice of the parameter is `a = s / (8 √B)`.
   have hb : 0 < √(B : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hB0)
   have hbB : (B : ℝ) = √B ^ 2 := (Real.sq_sqrt B.coe_nonneg).symm
-  have hle := integrable_and_log_mgf_le_of_lt (a := s / (8 * √B)) h1 h0 hM hd hB hs
-    (by rw [lt_div_iff₀ (by positivity)]; nlinarith)
+  have hle := integrable_and_cgf_le_of_lt (a := s / (8 * √B)) h1 h0 hM hd hB hs
+    (by rw [← mul_div_assoc, lt_div_iff₀ (by positivity)]; nlinarith)
     (by
-      have h2 : 64 * (B : ℝ) * (s / (8 * √B)) = 8 * √B * s := by
+      have h2 : 32 * (B : ℝ) * (s / (8 * √B)) = 4 * √B * s := by
         rw [hbB]
         simp only [Real.sqrt_sq hb.le]
         field_simp
@@ -396,9 +395,11 @@ theorem integrable_and_log_mgf_ciSup_dotProduct_mulVec_pi_le (h1 : ∀ i, ∀ᵐ
       rwa [h2])
   refine ⟨hle.1, hle.2.trans_eq ?_⟩
   generalize √(B : ℝ) = b at hb hbB hsB
-  have h2 : 1 - 8 * b * s ≠ 0 := by linarith
-  have h3 : s / (8 * b) - s ^ 2 = s * (1 - 8 * b * s) / (8 * b) := by field_simp
-  have h4 : 1 - 64 * (B : ℝ) * (s / (8 * b)) = 1 - 8 * b * s := by
+  have h2 : 1 - 4 * b * s ≠ 0 := by linarith
+  have h3 : 2 * (s / (8 * b)) - s ^ 2 = s * (1 - 4 * b * s) / (4 * b) := by
+    field_simp
+    ring
+  have h4 : 1 - 32 * (B : ℝ) * (s / (8 * b)) = 1 - 4 * b * s := by
     rw [hbB]
     field_simp
     ring
@@ -409,33 +410,34 @@ omit [DecidableEq ι] in
 /-- **A supremum of quadratic forms is sub-gamma** (Boucheron, Lugosi and Massart, Exercise 6.9,
 with a corrected scale). Let `B` bound the squared operator norms of the symmetric matrices `M t`
 with a zero diagonal, let `Z = ⨆ t, x ⬝ᵥ M t *ᵥ x`, and let `W = ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2`. Then
-`log E exp (s (Z - E Z)) ≤ 16 s² E W / (2 (1 - 16 √B s))` for `0 ≤ s < 1 / (16 √B)`. -/
+`log E exp (s (Z - E Z)) ≤ 8 s² E W / (2 (1 - 8 √B s))` for `0 ≤ s < 1 / (8 √B)`. -/
 theorem hasSubgammaMGF_ciSup_dotProduct_mulVec_pi (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm) (hd : ∀ t i, M t i i = 0)
     (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 ≤ B * ∑ i, x i ^ 2) :
     TauCeti.HasSubgammaMGF
       (fun x ↦ (⨆ t, x ⬝ᵥ M t *ᵥ x) - ∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P)
-      (16 * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P).toNNReal) (16 * NNReal.sqrt B)
+      (8 * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P).toNNReal) (8 * NNReal.sqrt B)
       (Measure.pi P) := by
   have hm : 0 ≤ ∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P :=
     integral_nonneg ciSup_sum_sq_mulVec_nonneg
-  have hlt {s : ℝ} (hs : 0 ≤ s) (hsB : 16 * √(B : ℝ) * s < 1) : 8 * √(B : ℝ) * s < 1 := by
+  have hlt {s : ℝ} (hs : 0 ≤ s) (hsB : 8 * √(B : ℝ) * s < 1) : 4 * √(B : ℝ) * s < 1 := by
     have : 0 ≤ √(B : ℝ) * s := by positivity
     linarith
   refine ⟨fun s hs hsB ↦ ?_, fun s hs hsB ↦ ?_⟩ <;> push_cast at hsB <;>
-    have h := integrable_and_log_mgf_ciSup_dotProduct_mulVec_pi_le h1 h0 hM hd hB hs (hlt hs hsB)
+    have h := integrable_and_cgf_ciSup_dotProduct_mulVec_pi_le h1 h0 hM hd hB hs (hlt hs hsB)
   · exact integrable_exp_mul_sub_const_iff.2 h.1
-  · have hi := integrable_exp_mul_sub_const_iff
-      (c := ∫ y, ⨆ t, y ⬝ᵥ M t *ᵥ y ∂Measure.pi P) |>.2 h.1
-    rw [← exp_log (mgf_pos hi), exp_le_exp]
+  · rw [mgf_sub_const, ← exp_cgf h.1, ← exp_add, exp_le_exp]
     push_cast [Real.coe_toNNReal _ hm]
-    refine h.2.trans ?_
-    have h2 : 0 < 1 - 16 * √(B : ℝ) * s := by linarith
-    rw [show 16 * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P) * s ^ 2 /
-        (2 * (1 - 16 * √(B : ℝ) * s)) =
-      8 * s ^ 2 * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P) / (1 - 16 * √(B : ℝ) * s) by
-        field_simp; ring]
-    refine div_le_div_of_nonneg_left (by positivity) h2 ?_
-    linarith [sq_nonneg (8 * √(B : ℝ) * s)]
+    have h2 : 0 < 1 - 8 * √(B : ℝ) * s := by linarith
+    have h3 : 4 * s ^ 2 * (∫ x, ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2 ∂Measure.pi P) /
+        (1 - 4 * √(B : ℝ) * s) ^ 2 ≤
+        8 * (∫ y, ⨆ t, ∑ i, (M t *ᵥ y) i ^ 2 ∂Measure.pi P) * s ^ 2 /
+          (2 * (1 - 8 * √(B : ℝ) * s)) := by
+      have h4 : 1 - 8 * √(B : ℝ) * s ≤ (1 - 4 * √(B : ℝ) * s) ^ 2 := by
+        linarith [sq_nonneg (4 * √(B : ℝ) * s)]
+      refine (div_le_div_of_nonneg_left (by positivity) h2 h4).trans_eq ?_
+      field_simp
+      ring
+    linarith [h.2]
 
 end ProbabilityTheory

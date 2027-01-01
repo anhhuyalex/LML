@@ -12,7 +12,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstTruncation
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import TauCeti.Probability.Concentration.EntropyMethod.BoundedDifferences
-import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
 
 /-!
 # Variance proxies that are negatively correlated with the function
@@ -37,7 +36,7 @@ of the order `v + c P(Aᶜ)`. Without the monotonicity of `f` this is false: see
 * `ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le`: the bound for
   the mean squared drops under resampling.
 * `ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_sum_sq_sub_le_of_integral_mul_le`: the bound
-  for the distances to functions of the other coordinates, with a better constant.
+  for the distances to functions of the other coordinates.
 * `ProbabilityTheory.IsPositivelyAssociated.integral_mul_comp_le`: Harris' inequality in the form of
   the condition on the correlation.
 * `ProbabilityTheory.hasSubgammaMGF_integral_sub_pi_of_monotone_of_rise_le`: the lower tail of an
@@ -75,7 +74,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, 
 
 /-- **The upper tail with the mean of a random variance proxy.** Let `V` bound the sum of the mean
 squared drops of `f` under resampling, and let `V` not be positively correlated with the increasing
-functions of `f`. Then `E exp (t (f - E f)) ≤ exp (t² E V)` for `t ≥ 0`. -/
+functions of `f`. Then `E exp (t (f - E f)) ≤ exp (t² E V / 2)` for `t ≥ 0`. -/
 theorem hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le (hf : Measurable f)
     (hV : Integrable V (Measure.pi P)) (hV0 : 0 ≤ᵐ[Measure.pi P] V)
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
@@ -83,22 +82,21 @@ theorem hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le (hf : Measu
     (hcorr : ∀ φ : ℝ → ℝ, Monotone φ → (∃ C, ∀ x, |φ x| ≤ C) → ∫ x, V x * φ (f x) ∂Measure.pi P ≤
       (∫ x, V x ∂Measure.pi P) * ∫ x, φ (f x) ∂Measure.pi P) :
     TauCeti.HasSubgammaMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi P)
-      (2 * (∫ x, V x ∂Measure.pi P).toNNReal) 0 (Measure.pi P) := by
+      (∫ x, V x ∂Measure.pi P).toNNReal 0 (Measure.pi P) := by
   have hfi : Integrable f (Measure.pi P) :=
     (memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf hV hV0 hle).1.integrable one_le_two
   refine hasSubgammaMGF_sub_integral_of_entropy_min_le hfi fun n s hs ↦ ?_
   have hm : AEMeasurable (fun x ↦ min (f x) n) (Measure.pi P) :=
     (hf.min measurable_const).aemeasurable
   have hle' (x : ∀ i, α i) : min (f x) n ≤ n := min_le_right _ _
-  have h := TauCeti.entropy_exp_le_of_resampling (f := fun x ↦ min (f x) n)
+  have h := entropy_exp_pi_le_of_sum_lintegral_le (f := fun x ↦ min (f x) n)
     (hf.min measurable_const) hs.le
-    ((hfi.inf (integrable_const _)).mul_exp_mul_of_le hm hs.le hle') hV0
+    ((hfi.inf (integrable_const _)).mul_exp_mul_of_le hm hs.le hle')
+    (hV.mul_exp_mul_of_le hm hs.le hle') hV0
     (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
       ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
-    (hV.mul_exp_mul_of_le hm hs.le hle')
   refine h.trans ((mul_le_mul_of_nonneg_left (integral_mul_exp_min_le hcorr hs.le n)
-    (sq_nonneg s)).trans_eq ?_)
-  push_cast
+    (by positivity)).trans_eq ?_)
   rw [Real.coe_toNNReal _ (integral_nonneg_of_ae hV0)]
   ring
 
@@ -107,33 +105,17 @@ theorem hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le (hf : Measu
 over this coordinate. Let `∑ i, (f - g i)² ≤ V`, and let `V` not be positively correlated with the
 increasing functions of `f`. Then `E exp (t (f - E f)) ≤ exp (t² E V / 2)` for `t ≥ 0`. -/
 theorem hasSubgammaMGF_sub_integral_pi_of_sum_sq_sub_le_of_integral_mul_le (hf : Measurable f)
-    {g : ι → (∀ i, α i) → ℝ} (hg : ∀ i, Measurable (g i))
+    {g : ι → (∀ i, α i) → ℝ}
     (hgi : ∀ i x y, g i (update x i y) = g i x) (hgf : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x)
     (hV : Integrable V (Measure.pi P)) (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, (f x - g i x) ^ 2 ≤ V x)
     (hcorr : ∀ φ : ℝ → ℝ, Monotone φ → (∃ C, ∀ x, |φ x| ≤ C) → ∫ x, V x * φ (f x) ∂Measure.pi P ≤
       (∫ x, V x ∂Measure.pi P) * ∫ x, φ (f x) ∂Measure.pi P) :
     TauCeti.HasSubgammaMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi P)
       (∫ x, V x ∂Measure.pi P).toNNReal 0 (Measure.pi P) := by
-  have hfi : Integrable f (Measure.pi P) :=
-    (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf hV hg hgi hle).1.integrable one_le_two
-  have hV0 : 0 ≤ᵐ[Measure.pi P] V :=
-    hle.mono fun x hx ↦ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx
-  refine hasSubgammaMGF_sub_integral_of_entropy_min_le hfi fun n s hs ↦ ?_
-  have hm : AEMeasurable (fun x ↦ min (f x) n) (Measure.pi P) :=
-    (hf.min measurable_const).aemeasurable
-  have hle' (x : ∀ i, α i) : min (f x) n ≤ n := min_le_right _ _
-  have h := TauCeti.entropy_exp_le_integral_mul_of_sum_sq_le (f := fun x ↦ min (f x) n) (V := V)
-    (hf.min measurable_const) (g := fun i x ↦ min (g i x) n) (fun i ↦ (hg i).min measurable_const)
-    (fun i x y ↦ by rw [hgi]) (hgf.mono fun x hx i ↦ min_le_min_right _ (hx i)) ?_ hs.le
-    ((hfi.inf (integrable_const _)).mul_exp_mul_of_le hm hs.le hle')
-    (hV.mul_exp_mul_of_le hm hs.le hle')
-  · refine h.trans ((mul_le_mul_of_nonneg_left (integral_mul_exp_min_le hcorr hs.le n)
-      (by positivity)).trans_eq ?_)
-    rw [Real.coe_toNNReal _ (integral_nonneg_of_ae hV0)]
-    ring
-  · filter_upwards [hle] with x hx
-    exact (Finset.sum_le_sum fun i _ ↦ sq_le_sq.2
-      ((abs_min_sub_min_le_max _ _ _ _).trans (by simp))).trans hx
+  refine hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le hf hV
+    (hle.mono fun x hx ↦ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx) ?_ hcorr
+  filter_upwards [ae_sum_lintegral_sq_max_le_of_le hgi hgf, hle] with x h1 h2
+  exact h1.trans (ENNReal.ofReal_le_ofReal h2)
 
 end General
 
@@ -161,9 +143,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, 
 
 /-- **The lower tail of an increasing function** (Boucheron, Lugosi and Massart, Exercise 6.7, for
 real coordinates). Let `f` be increasing, and let the sum of its mean squared rises under resampling
-be at most an increasing function `V`. Then `E exp (t (E f - f)) ≤ exp (t² E V)` for `t ≥ 0`, so
-`P (f ≤ E f - r) ≤ exp (-r² / (4 E V))`. The laws of the coordinates are positively associated, for
-example arbitrary laws on linearly ordered sets. -/
+be at most an increasing function `V`. Then `E exp (t (E f - f)) ≤ exp (t² E V / 2)` for `t ≥ 0`,
+so `P (f ≤ E f - r) ≤ exp (-r² / (2 E V))`. The laws of the coordinates are positively associated,
+for example arbitrary laws on linearly ordered sets. -/
 theorem hasSubgammaMGF_integral_sub_pi_of_monotone_of_rise_le
     (hP : ∀ i, IsPositivelyAssociated (P i)) (hf : Monotone f) (hfm : Measurable f)
     (hV : Monotone V) (hVm : Measurable V) (hVi : Integrable V (Measure.pi P))
@@ -171,7 +153,7 @@ theorem hasSubgammaMGF_integral_sub_pi_of_monotone_of_rise_le
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f (update x i y) - f x) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x)) :
     TauCeti.HasSubgammaMGF (fun x ↦ ∫ y, f y ∂Measure.pi P - f x)
-      (2 * (∫ x, V x ∂Measure.pi P).toNNReal) 0 (Measure.pi P) := by
+      (∫ x, V x ∂Measure.pi P).toNNReal 0 (Measure.pi P) := by
   have h := hasSubgammaMGF_sub_integral_pi_of_drop_le_of_integral_mul_le (f := -f) hfm.neg hVi hV0
     (by simpa only [Pi.neg_apply, neg_sub_neg] using hle) fun φ hφ ⟨C, hC⟩ ↦ ?_
   · simpa only [Pi.neg_apply, integral_neg, neg_sub_neg] using h
@@ -187,7 +169,7 @@ Let `g i ≤ f` be a function that does not depend on the coordinate `i`, for ex
 then the upper tail of `f` is that of a normal variable with the variance `v + c P(Aᶜ)`. -/
 theorem hasSubgammaMGF_sub_integral_pi_of_monotone_of_isUpperSet
     (hP : ∀ i, IsPositivelyAssociated (P i)) (hf : Monotone f) (hfm : Measurable f)
-    {g : ι → (∀ i, α i) → ℝ} (hg : ∀ i, Measurable (g i))
+    {g : ι → (∀ i, α i) → ℝ}
     (hgi : ∀ i x y, g i (update x i y) = g i x) (hgf : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x)
     {A : Set (∀ i, α i)} (hA : IsUpperSet A) (hAm : MeasurableSet A) {v c : ℝ≥0}
     (hv : ∀ᵐ x ∂Measure.pi P, x ∈ A → ∑ i, (f x - g i x) ^ 2 ≤ v)
@@ -208,7 +190,7 @@ theorem hasSubgammaMGF_sub_integral_pi_of_monotone_of_isUpperSet
     rw [hVdef, integral_add (integrable_const _) ((integrable_const _).indicator hAm.compl),
       integral_indicator_const _ hAm.compl]
     simp [mul_comm]
-  have h := hasSubgammaMGF_sub_integral_pi_of_sum_sq_sub_le_of_integral_mul_le hfm hg hgi hgf hVi
+  have h := hasSubgammaMGF_sub_integral_pi_of_sum_sq_sub_le_of_integral_mul_le hfm hgi hgf hVi
     ?_ fun φ hφ hb ↦ (IsPositivelyAssociated.pi hP).integral_mul_comp_le hf hfm hVa hVm hVi hφ hb
   · refine h.mono (NNReal.coe_le_coe.1 ?_) le_rfl
     push_cast

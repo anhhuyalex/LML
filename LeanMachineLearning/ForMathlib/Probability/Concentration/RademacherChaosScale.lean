@@ -18,7 +18,7 @@ import TauCeti.Probability.Moments.HansonWright
 # The scale in the exponential inequality for a Rademacher chaos
 
 Let `x` be a vector of independent signs, and let `M` be a symmetric matrix with a zero diagonal.
-The quadratic form `Z = x ⬝ᵥ M *ᵥ x` is sub-gamma with the variance factor `16 E |M x|²` and a scale
+The quadratic form `Z = x ⬝ᵥ M *ᵥ x` is sub-gamma with the variance factor `8 E |M x|²` and a scale
 proportional to the operator norm of `M`, by
 `ProbabilityTheory.hasSubgammaMGF_ciSup_dotProduct_mulVec_pi`. Exercise 6.9 of the book of
 Boucheron, Lugosi and Massart has a scale proportional to the square `B` of this norm. Such a bound

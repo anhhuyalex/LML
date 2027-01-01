@@ -15,9 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstTruncation
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
-import TauCeti.Probability.Concentration.EntropyMethod.ModifiedLogSobolev
 
 /-!
 # Exponential inequalities with a random variance proxy
@@ -28,17 +26,21 @@ Let `f` be a function of independent coordinates. The drop of `f` at `x` in the 
 and of the rises, given `x`. By the Efron-Stein inequality `Var f ≤ E V⁺` and `Var f ≤ E V⁻`. This
 file contains exponential inequalities under a bound for `V⁺` or `V⁻` by a random variable.
 
-`TauCeti.log_mgf_le_of_efronStein_of_le` bounds the upper tail by an exponential moment of `V⁺`. The
-upper tail with `V⁻` and the lower tail with `V⁺` need in addition a bound for the single rises or
-drops, since `exp` at a shifted point is compared with `exp` at the point itself.
+The entropy bounds `ProbabilityTheory.entropy_exp_pi_le_of_sum_lintegral_le` and
+`ProbabilityTheory.entropy_exp_pi_le_of_sum_lintegral_rise_le` are the starting point. Their
+constants are better than those of the book by a factor of up to two, and so are all constants
+below. For example `TauCeti.log_mgf_le_of_efronStein_of_le` has `t² / (a - t²)` in place of
+`t² / (2 a - t²)`. The upper tail with `V⁻` and the lower tail with `V⁺` need in addition a bound
+for the single rises or drops, since `exp` at a shifted point is compared with `exp` at the point
+itself.
 
 In all results the integrability of `f` is a conclusion and not an assumption: a bound for `V⁺` or
 `V⁻` by an integrable function makes `f` square integrable.
 
 ## Main results
 
-* `ProbabilityTheory.entropy_exp_pi_le_of_resampling`: a bound for the entropy of `exp (s f)` for
-  every real `s`.
+* `ProbabilityTheory.integrable_and_cgf_pi_le_of_drop_le`: the upper tail with an exponential moment
+  of `V⁺`.
 * `ProbabilityTheory.integrable_and_cgf_pi_le_of_rise_le`: the upper tail with an exponential moment
   of `V⁻`, for bounded rises.
 * `ProbabilityTheory.integrable_and_mgf_neg_pi_le_of_rise_le_monotone` and
@@ -63,15 +65,35 @@ open scoped Topology ENNReal
 
 namespace ProbabilityTheory
 
-/-- By convexity, a bound `exp u - 1 ≤ c u` holds also for all smaller nonnegative arguments. -/
-private theorem exp_sub_one_le_mul_of_le {u w c : ℝ} (hu : 0 < u) (hc : exp u - 1 ≤ c * u)
-    (hw : 0 ≤ w) (hwu : w ≤ u) : exp w - 1 ≤ c * w := by
-  have h := convexOn_exp.2 (mem_univ 0) (mem_univ u) (sub_nonneg.2 ((div_le_one hu).2 hwu))
-    (div_nonneg hw hu.le) (sub_add_cancel 1 (w / u))
-  simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one, div_mul_cancel₀ _ hu.ne'] at h
-  calc exp w - 1 ≤ w / u * (exp u - 1) := by linarith
-    _ ≤ w / u * (c * u) := mul_le_mul_of_nonneg_left hc (div_nonneg hw hu.le)
-    _ = c * w := by field_simp
+/-- The function of the rises in `entropy_exp_pi_le_of_sum_lintegral_rise_le` as an integral. -/
+private theorem exp_mul_sub_one_add_one_eq (u : ℝ) :
+    exp u * (u - 1) + 1 = u ^ 2 * ∫ θ in (0 : ℝ)..1, θ * exp (θ * u) := by
+  have h (θ : ℝ) : HasDerivAt (fun θ ↦ exp (θ * u) * (θ * u - 1)) (u ^ 2 * (θ * exp (θ * u))) θ :=
+    (((hasDerivAt_mul_const u).exp).mul ((hasDerivAt_mul_const u).sub_const 1)).congr_deriv
+      (by ring)
+  rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun θ _ ↦ h θ) (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp
+
+/-- A bound `exp u (u - 1) + 1 ≤ c u²` holds also for all smaller nonnegative arguments. -/
+private theorem exp_mul_sub_one_add_one_le_of_le {u w c : ℝ} (hu : 0 < u)
+    (hc : exp u * (u - 1) + 1 ≤ c * u ^ 2) (hwu : w ≤ u) :
+    exp w * (w - 1) + 1 ≤ c * w ^ 2 := by
+  rw [exp_mul_sub_one_add_one_eq, mul_comm c] at hc ⊢
+  refine mul_le_mul_of_nonneg_left (le_trans ?_ (le_of_mul_le_mul_left hc (by positivity)))
+    (sq_nonneg w)
+  refine intervalIntegral.integral_mono_on zero_le_one
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) fun θ hθ ↦ ?_
+  exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_left hwu hθ.1)) hθ.1
+
+/-- `exp u (u - 1) + 1 ≤ c u²` for some `u > 0` implies `c > 0`. -/
+private theorem pos_of_exp_mul_sub_one_add_one_le {u c : ℝ} (hu : 0 < u)
+    (hc : exp u * (u - 1) + 1 ≤ c * u ^ 2) : 0 < c := by
+  refine pos_of_mul_pos_left (lt_of_lt_of_le ?_ hc) (sq_nonneg u)
+  have h := mul_lt_mul_of_pos_left (add_one_lt_exp (neg_ne_zero.2 hu.ne')) (exp_pos u)
+  rw [← exp_add, add_neg_cancel, exp_zero] at h
+  linarith
 
 section Lower
 
@@ -128,75 +150,66 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, 
   {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)] {f V : (∀ i, α i) → ℝ} {g : ℝ → ℝ}
   {a b c t : ℝ}
 
-/-- **The entropy under a bound for the mean squared drops.** Let `d = (f x - f (update x i y))₊` be
-the drops of `f`, let `V` bound the sum of their mean squares, and let
-`-(s d) (exp (-(s d)) - 1) ≤ c d²`. Then `Ent (exp (s f)) ≤ c E[V exp (s f)]`. For `s ≥ 0` the
-constant `c = s²` satisfies the assumption, and this is `TauCeti.entropy_exp_le_of_resampling`. For
-`s < 0` the constant depends on a bound for the drops. -/
-theorem entropy_exp_pi_le_of_resampling (hf : Measurable f) {s : ℝ} (hc : 0 ≤ c)
+/-- The entropy at the rate `s`, for `0 ≤ s ≤ t`, if the rises are at most `b`. -/
+private theorem entropy_exp_mul_pi_le_of_rise_le (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
+    (hst : s ≤ t) (ht : 0 < t) (hb : 0 < b) (hc : exp (t * b) * (t * b - 1) + 1 ≤ c * (t * b) ^ 2)
     (hfe : Integrable (fun x ↦ f x * exp (s * f x)) (Measure.pi P))
     (hVe : Integrable (fun x ↦ V x * exp (s * f x)) (Measure.pi P))
     (hV : 0 ≤ᵐ[Measure.pi P] V)
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
-      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
-    (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, -(s * max (f x - f (update x i y)) 0) *
-      (exp (-(s * max (f x - f (update x i y)) 0)) - 1) ≤ c * max (f x - f (update x i y)) 0 ^ 2) :
+      ENNReal.ofReal (max (f (update x i y) - f x) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
+    (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, f (update x i y) ≤ f x + b) :
     (Measure.pi P).entropy (fun x ↦ exp (s * f x)) ≤
-      c * ∫ x, V x * exp (s * f x) ∂Measure.pi P := by
-  have hn : 0 ≤ᵐ[Measure.pi P] fun x ↦ c * (V x * exp (s * f x)) :=
-    hV.mono fun x hx ↦ mul_nonneg hc (mul_nonneg hx (exp_pos _).le)
-  rw [← integral_const_mul, ← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hn),
-    ofReal_integral_eq_lintegral_ofReal (hVe.const_mul _) hn]
-  refine (TauCeti.entropy_exp_le_sum_lintegral_tau hf hfe).trans ?_
-  have hu (i : ι) : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) :=
-    hf.comp measurable_update'
-  rw [← lintegral_finsetSum _ fun i _ ↦ by
-    refine Measurable.lintegral_prod_right ?_
-    simp only [uncurry_def]
-    have := hu i
-    fun_prop]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hle, hd] with x hx hdx
-  rw [mul_comm (V x), mul_left_comm, ENNReal.ofReal_mul (exp_pos _).le, ENNReal.ofReal_mul hc]
-  refine le_trans ?_ (mul_le_mul_right (mul_le_mul_right hx _) _)
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_mono_ae ((hdx i).mono fun y hy ↦ ?_)
-  rw [← ENNReal.ofReal_mul hc, ← ENNReal.ofReal_mul (exp_pos _).le]
-  exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hy (exp_pos _).le)
+      c * s ^ 2 * ∫ x, V x * exp (s * f x) ∂Measure.pi P := by
+  have hc0 := pos_of_exp_mul_sub_one_add_one_le (mul_pos ht hb) hc
+  refine entropy_exp_pi_le_of_sum_lintegral_rise_le hf hs (by positivity) hfe hVe hV hle
+    (hd.mono fun x hx i ↦ (hx i).mono fun y hy ↦ ?_)
+  have h0 : 0 ≤ max (f (update x i y) - f x) 0 := le_max_right _ _
+  have h1 : max (f (update x i y) - f x) 0 ≤ b := max_le (by linarith) hb.le
+  refine (exp_mul_sub_one_add_one_le_of_le (mul_pos ht hb) hc
+    (mul_le_mul hst h1 h0 ht.le)).trans_eq (by ring)
 
-/-- The entropy at the rate `-s`, for `0 ≤ s ≤ t`, if the drops are at most `b`. -/
-private theorem entropy_exp_neg_pi_le_of_drop_le (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
-    (hst : s ≤ t) (ht : 0 < t) (hb : 0 < b) (hc : exp (t * b) - 1 ≤ c * (t * b)) (hc0 : 0 ≤ c)
-    (hfe : Integrable (fun x ↦ f x * exp (-s * f x)) (Measure.pi P))
-    (hVe : Integrable (fun x ↦ V x * exp (-s * f x)) (Measure.pi P))
+/-- **The upper tail with an exponential moment of the drops** (Boucheron, Lugosi and Massart,
+Theorem 6.16, with a better constant). Let `V` bound the sum of the mean squared drops of `f`. If
+`t² / 2 < a` and `E exp (a V) < ∞`, then
+`log E exp (t f) ≤ t E f + t² / (2 a - t²) log E exp (a V)`. The book has `t² / (a - t²)` for
+`t² < a`. -/
+theorem integrable_and_cgf_pi_le_of_drop_le (hf : Measurable f) (ht : 0 < t) (ha : t ^ 2 < 2 * a)
     (hV : 0 ≤ᵐ[Measure.pi P] V)
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
-    (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, f x ≤ f (update x i y) + b) :
-    (Measure.pi P).entropy (fun x ↦ exp (-s * f x)) ≤
-      c * s ^ 2 * ∫ x, V x * exp (-s * f x) ∂Measure.pi P := by
-  refine entropy_exp_pi_le_of_resampling hf (by positivity) hfe hVe hV hle
-    (hd.mono fun x hx i ↦ (hx i).mono fun y hy ↦ ?_)
-  have h0 : 0 ≤ max (f x - f (update x i y)) 0 := le_max_right _ _
-  have h1 : max (f x - f (update x i y)) 0 ≤ b := max_le (by linarith) hb.le
-  have h2 := exp_sub_one_le_mul_of_le (mul_pos ht hb) hc (mul_nonneg hs h0)
-    (mul_le_mul hst h1 h0 ht.le)
-  simp only [neg_mul, neg_neg]
-  exact (mul_le_mul_of_nonneg_left h2 (mul_nonneg hs h0)).trans_eq (by ring)
-
-/-- `exp u - 1 ≤ c u` for some `u > 0` implies `c ≥ 1`. -/
-private theorem one_le_of_exp_sub_one_le {u : ℝ} (hu : 0 < u) (hc : exp u - 1 ≤ c * u) : 1 ≤ c :=
-  le_of_mul_le_mul_right (by linarith [add_one_le_exp u]) hu
+    (hVa : Integrable (fun x ↦ exp (a * V x)) (Measure.pi P)) :
+    Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) ∧
+      cgf f (Measure.pi P) t ≤ t * ∫ x, f x ∂Measure.pi P +
+        t ^ 2 / (2 * a - t ^ 2) * cgf V (Measure.pi P) a := by
+  have ha0 : 0 < a := by linarith [sq_nonneg t]
+  have hVi := integrable_of_integrable_exp_mul
+    (aemeasurable_of_aemeasurable_exp_mul ha0.ne' hVa.aemeasurable) hV ha0 hVa
+  have hfi : Integrable f (Measure.pi P) :=
+    (memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf hVi hV hle).1.integrable one_le_two
+  have h := integrable_and_cgf_le_of_entropy_min_le_integral_mul (c := 1 / 2) hfi ht (by norm_num)
+    (by linarith) hV hVa fun n s hs ↦ ?_
+  · have h1 : 1 / 2 * t ^ 2 / (a - 1 / 2 * t ^ 2) = t ^ 2 / (2 * a - t ^ 2) := by
+      rw [← mul_div_mul_left _ _ two_ne_zero]
+      ring_nf
+    rwa [h1] at h
+  · have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
+      hH.mul_exp_mul_of_le (hf.min measurable_const).aemeasurable hs.1.le
+        fun x ↦ min_le_right (f x) (n : ℝ)
+    refine (entropy_exp_pi_le_of_sum_lintegral_le (hf.min measurable_const) hs.1.le
+      (hm (hfi.inf (integrable_const _))) (hm hVi) hV
+      (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
+        ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
+      ).trans_eq (by ring)
 
 /-- **The upper tail with an exponential moment of the rises** (Boucheron, Lugosi and Massart,
 Theorem 6.16, for `b = 1`). Let the rises of `f` be at most `b`, let `V` bound the sum of their mean
-squares, and let `exp (t b) - 1 ≤ c t b`. If `c t² < a` and `E exp (a V) < ∞`, then
-`log E exp (t f) ≤ t E f + c t² / (a - c t²) log E exp (a V)`. -/
+squares, and let `exp (t b) (t b - 1) + 1 ≤ c (t b)²`. If `c t² < a` and `E exp (a V) < ∞`, then
+`log E exp (t f) ≤ t E f + c t² / (a - c t²) log E exp (a V)`. The constant `c` tends to `1 / 2` if
+`t b` tends to zero. The book has `(exp (t b) - 1) / (t b)`, which is larger and tends to `1`. -/
 theorem integrable_and_cgf_pi_le_of_rise_le (hf : Measurable f) (ht : 0 < t) (hb : 0 < b)
-    (hc : exp (t * b) - 1 ≤ c * (t * b)) (ha : c * t ^ 2 < a) (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (hc : exp (t * b) * (t * b - 1) + 1 ≤ c * (t * b) ^ 2) (ha : c * t ^ 2 < a)
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f (update x i y) - f x) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
     (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, f (update x i y) ≤ f x + b)
@@ -204,57 +217,25 @@ theorem integrable_and_cgf_pi_le_of_rise_le (hf : Measurable f) (ht : 0 < t) (hb
     Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) ∧
       cgf f (Measure.pi P) t ≤ t * ∫ x, f x ∂Measure.pi P +
         c * t ^ 2 / (a - c * t ^ 2) * cgf V (Measure.pi P) a := by
-  have hc0 : 0 < c := one_pos.trans_le (one_le_of_exp_sub_one_le (mul_pos ht hb) hc)
+  have hc0 := pos_of_exp_mul_sub_one_add_one_le (mul_pos ht hb) hc
   have ha0 : 0 < a := (by positivity : 0 < c * t ^ 2).trans ha
   have hVi := integrable_of_integrable_exp_mul
     (aemeasurable_of_aemeasurable_exp_mul ha0.ne' hVa.aemeasurable) hV ha0 hVa
   have hfi : Integrable f (Measure.pi P) := integrable_neg_iff.1
     ((memLp_and_variance_pi_le_integral_of_sum_lintegral_le (f := -f) hf.neg hVi hV
       (by simpa only [Pi.neg_apply, neg_sub_neg] using hle)).1.integrable one_le_two)
-  have hF (n : ℕ) : Integrable (fun x ↦ min (f x) n) (Measure.pi P) := hfi.inf (integrable_const _)
-  have he (n : ℕ) (s : ℝ) (hs : 0 ≤ s) :
-      Integrable (fun x ↦ exp (s * min (f x) n)) (Measure.pi P) :=
-    integrable_exp_mul_of_le s n hs (hF n).aemeasurable (ae_of_all _ fun x ↦ min_le_right _ _)
-  have hlim := integrable_and_integral_exp_le_of_ae_tendsto (l := atTop) (X := fun x ↦ t * f x)
-    (B := exp (t * ∫ x, f x ∂Measure.pi P + c * t ^ 2 / (a - c * t ^ 2) * cgf V (Measure.pi P) a))
-    (Y := fun (n : ℕ) x ↦ t * min (f x) n) (fun n ↦ he n t ht.le) (ae_of_all _ fun x ↦ ?_)
-    fun n ↦ ?_
-  · refine ⟨hlim.1, ?_⟩
-    rw [cgf, ← log_exp (_ + _)]
-    exact log_le_log (mgf_pos hlim.1) hlim.2
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈f x⌉₊] with n hn
-    rw [min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))]
-  have hac : c * (a / c) = a := mul_div_cancel₀ a hc0.ne'
-  have hVc : (fun x ↦ exp (a / c * (c * V x))) = fun x ↦ exp (a * V x) := by
-    simp only [← mul_assoc, div_mul_cancel₀ a hc0.ne']
-  have key := cgf_le_of_entropy_le_integral_mul (V := fun x ↦ c * V x) (a := a / c) (hF n) ht
-    (he n t ht.le) ((lt_div_iff₀' hc0).2 ha) (hV.mono fun x hx ↦ mul_nonneg hc0.le hx)
-    (by rwa [hVc]) fun s hs ↦ ?_
-  · have h1 : cgf (fun x ↦ c * V x) (Measure.pi P) (a / c) = cgf V (Measure.pi P) a := by
-      simp only [cgf, mgf, hVc]
-    have h2 : t ^ 2 / (a / c - t ^ 2) = c * t ^ 2 / (a - c * t ^ 2) := by
-      rw [← mul_div_mul_left _ _ hc0.ne', mul_sub, hac]
-    rw [← mgf, ← exp_cgf (he n t ht.le)]
-    rw [h1, h2] at key
-    exact exp_le_exp.2 (key.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-      (integral_mono (hF n) hfi fun x ↦ min_le_left _ _) ht.le) _))
-  · have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
-      hH.mul_exp_mul_of_le (hF n).aemeasurable hs.1.le fun x ↦ min_le_right _ _
-    have h3 := entropy_exp_neg_pi_le_of_drop_le (f := fun x ↦ -min (f x) n) (V := V)
-      (hf.min measurable_const).neg hs.1.le hs.2.le ht hb hc hc0.le
-      (by simpa only [neg_mul_neg, Pi.neg_apply] using hm (hF n).neg)
-      (by simpa only [neg_mul_neg] using hm hVi) hV
-      (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
-        ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
-      (hd.mono fun x hx i ↦ (hx i).mono fun y hy ↦ by grind)
-    simp only [neg_mul_neg] at h3
-    refine h3.trans_eq ?_
-    simp only [mul_assoc c, integral_const_mul]
-    ring
+  refine integrable_and_cgf_le_of_entropy_min_le_integral_mul hfi ht hc0 ha hV hVa fun n s hs ↦ ?_
+  have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
+    hH.mul_exp_mul_of_le (hf.min measurable_const).aemeasurable hs.1.le
+      fun x ↦ min_le_right (f x) (n : ℝ)
+  exact entropy_exp_mul_pi_le_of_rise_le (hf.min measurable_const) hs.1.le hs.2.le ht hb hc
+    (hm (hfi.inf (integrable_const _))) (hm hVi) hV
+    (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
+      ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
+    (hd.mono fun x hx i ↦ (hx i).mono fun y hy ↦ by grind)
 
 /-- **The lower tail with a nondecreasing function bounding the rises, exponential moments**
-(Boucheron, Lugosi and Massart, Theorem 6.27). -/
+(Boucheron, Lugosi and Massart, Theorem 6.27, with `t² / 2` in place of `t²`). -/
 theorem integrable_and_mgf_neg_pi_le_of_rise_le_monotone (hf : Measurable f) (hg : Monotone g)
     (hgi : Integrable (fun x ↦ g (f x)) (Measure.pi P)) (hg0 : ∀ᵐ x ∂Measure.pi P, 0 ≤ g (f x))
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
@@ -262,48 +243,50 @@ theorem integrable_and_mgf_neg_pi_le_of_rise_le_monotone (hf : Measurable f) (hg
     (ht : 0 ≤ t) :
     Integrable (fun x ↦ exp (-t * f x)) (Measure.pi P) ∧
       mgf f (Measure.pi P) (-t) ≤
-        exp (-t * ∫ x, f x ∂Measure.pi P + t ^ 2 * ∫ x, g (f x) ∂Measure.pi P) := by
+        exp (-t * ∫ x, f x ∂Measure.pi P + 1 / 2 * t ^ 2 * ∫ x, g (f x) ∂Measure.pi P) := by
   have hfi : Integrable f (Measure.pi P) := integrable_neg_iff.1
     ((memLp_and_variance_pi_le_integral_of_sum_lintegral_le (f := -f) hf.neg hgi hg0
       (by simpa only [Pi.neg_apply, neg_sub_neg] using hle)).1.integrable one_le_two)
-  have key := integrable_and_mgf_neg_le_of_entropy_le_monotone hfi hg hgi zero_le_one ht
+  refine integrable_and_mgf_neg_le_of_entropy_le_monotone hfi hg hgi (by norm_num) ht
     fun n s hs ↦ ?_
-  · simpa only [one_mul] using key
   have hT : Integrable (fun x ↦ -max (f x) (-n)) (Measure.pi P) :=
     (hfi.sup (integrable_const _)).neg
   have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
     hH.mul_exp_mul_of_le hT.aemeasurable hs.1.le fun x ↦
       neg_le.1 (le_max_right (f x) (-(n : ℝ)))
-  rw [one_mul]
-  exact TauCeti.entropy_exp_le_of_resampling (f := fun x ↦ -max (f x) (-n))
-    (hf.max measurable_const).neg hs.1.le (hm hT) hg0
+  exact (entropy_exp_pi_le_of_sum_lintegral_le (f := fun x ↦ -max (f x) (-n))
+    (hf.max measurable_const).neg hs.1.le (hm hT) (hm hgi) hg0
     (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
       ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
-    (hm hgi)
+    ).trans_eq (by ring)
 
 /-- **The lower tail with a nondecreasing function bounding the rises** (Boucheron, Lugosi and
-Massart, Theorem 6.27). Let `g` be nondecreasing, and let the sum of the mean squared rises of `f`
-be at most `g (f)`. Then `P (f ≤ E f - r) ≤ exp (-r² / (4 E g (f)))`. -/
+Massart, Theorem 6.27, with a better constant). Let `g` be nondecreasing, and let the sum of the
+mean squared rises of `f` be at most `g (f)`. Then `P (f ≤ E f - r) ≤ exp (-r² / (2 E g (f)))`. The
+book has `4` in place of `2`. -/
 theorem measureReal_le_integral_sub_le_of_rise_le_monotone (hf : Measurable f) (hg : Monotone g)
     (hgi : Integrable (fun x ↦ g (f x)) (Measure.pi P)) (hg0 : ∀ᵐ x ∂Measure.pi P, 0 ≤ g (f x))
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f (update x i y) - f x) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (g (f x)))
     {r : ℝ} (hr : 0 ≤ r) :
     (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂Measure.pi P - r} ≤
-      exp (-(r ^ 2 / (4 * ∫ x, g (f x) ∂Measure.pi P))) := by
+      exp (-(r ^ 2 / (2 * ∫ x, g (f x) ∂Measure.pi P))) := by
   have hm := integral_nonneg_of_ae hg0
-  refine measureReal_le_sub_le_of_mgf_neg_le hm hr ?_
-  simpa only [mul_comm (_ ^ 2)] using integrable_and_mgf_neg_pi_le_of_rise_le_monotone hf hg hgi hg0
-    hle (t := r / (2 * ∫ x, g (f x) ∂Measure.pi P)) (by positivity)
+  have h := measureReal_le_sub_le_of_mgf_neg_le (c := 1 / 2 * ∫ x, g (f x) ∂Measure.pi P)
+    (by positivity) hr (by
+      simpa only [mul_right_comm _ (_ ^ 2)] using
+        integrable_and_mgf_neg_pi_le_of_rise_le_monotone hf hg hgi hg0 hle (by positivity))
+  rwa [← mul_assoc, show (4 : ℝ) * (1 / 2) = 2 by norm_num] at h
 
 /-- **The lower tail with a nondecreasing function bounding the drops, exponential moments**
-(Boucheron, Lugosi and Massart, Theorem 6.28, for `b = 1` and `c = (exp K - 1) / K`, `t ≤ K`). -/
+(Boucheron, Lugosi and Massart, Theorem 6.28, for `b = 1`). The book has the constant
+`(exp t - 1) / t`, which is larger than the constant `c` here. -/
 theorem integrable_and_mgf_neg_pi_le_of_drop_le_monotone (hf : Measurable f) (hg : Monotone g)
     (hgi : Integrable (fun x ↦ g (f x)) (Measure.pi P)) (hg0 : ∀ᵐ x ∂Measure.pi P, 0 ≤ g (f x))
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (g (f x)))
     (hb : 0 < b) (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, f x ≤ f (update x i y) + b)
-    (ht : 0 ≤ t) (hc0 : 0 ≤ c) (hc : exp (t * b) - 1 ≤ c * (t * b)) :
+    (ht : 0 ≤ t) (hc0 : 0 ≤ c) (hc : exp (t * b) * (t * b - 1) + 1 ≤ c * (t * b) ^ 2) :
     Integrable (fun x ↦ exp (-t * f x)) (Measure.pi P) ∧
       mgf f (Measure.pi P) (-t) ≤
         exp (-t * ∫ x, f x ∂Measure.pi P + c * t ^ 2 * ∫ x, g (f x) ∂Measure.pi P) := by
@@ -311,56 +294,50 @@ theorem integrable_and_mgf_neg_pi_le_of_drop_le_monotone (hf : Measurable f) (hg
     (memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf hgi hg0 hle).1.integrable one_le_two
   refine integrable_and_mgf_neg_le_of_entropy_le_monotone hfi hg hgi hc0 ht fun n s hs ↦ ?_
   have hT : Integrable (fun x ↦ max (f x) (-n)) (Measure.pi P) := hfi.sup (integrable_const _)
-  have hneg (x : ∀ i, α i) : s * -max (f x) (-n) = -s * max (f x) (-n) := by ring
   have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
     hH.mul_exp_mul_of_le hT.neg.aemeasurable hs.1.le fun x ↦
       neg_le.1 (le_max_right (f x) (-(n : ℝ)))
-  simp only [Pi.neg_apply, hneg] at hm ⊢
-  exact entropy_exp_neg_pi_le_of_drop_le (f := fun x ↦ max (f x) (-n)) (hf.max measurable_const)
-    hs.1.le hs.2.le (hs.1.trans hs.2) hb hc hc0 (hm hT) (hm hgi) hg0
+  exact entropy_exp_mul_pi_le_of_rise_le (f := fun x ↦ -max (f x) (-n))
+    (hf.max measurable_const).neg hs.1.le hs.2.le (hs.1.trans hs.2) hb hc (hm hT.neg) (hm hgi) hg0
     (hle.mono fun x hx ↦ (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
       ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) (by grind) 2)).trans hx)
     (hd.mono fun x hx i ↦ (hx i).mono fun y hy ↦ by grind)
 
 /-- **The lower tail with a nondecreasing function bounding the drops** (Boucheron, Lugosi and
-Massart, Theorem 6.28, for `b = 1`). Let `g` be nondecreasing, let the sum of the mean squared drops
-of `f` be at most `g (f)`, and let the drops be at most `b`. Then
-`P (f ≤ E f - r) ≤ exp (-r² / (4 (e - 1) E g (f)))` for `r b ≤ 2 (e - 1) E g (f)`. -/
+Massart, Theorem 6.28, for `b = 1`, with a better constant). Let `g` be nondecreasing, let the sum
+of the mean squared drops of `f` be at most `g (f)`, and let the drops be at most `b`. Then
+`P (f ≤ E f - r) ≤ exp (-r² / (4 E g (f)))` for `r b ≤ 2 E g (f)`. The book has `4 (e - 1)` in place
+of `4`. -/
 theorem measureReal_le_integral_sub_le_of_drop_le_monotone (hf : Measurable f) (hg : Monotone g)
     (hgi : Integrable (fun x ↦ g (f x)) (Measure.pi P)) (hg0 : ∀ᵐ x ∂Measure.pi P, 0 ≤ g (f x))
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (g (f x)))
     (hb : 0 < b) (hd : ∀ᵐ x ∂Measure.pi P, ∀ i, ∀ᵐ y ∂P i, f x ≤ f (update x i y) + b)
-    {r : ℝ} (hr : 0 ≤ r) (hrb : r * b ≤ 2 * (exp 1 - 1) * ∫ x, g (f x) ∂Measure.pi P) :
+    {r : ℝ} (hr : 0 ≤ r) (hrb : r * b ≤ 2 * ∫ x, g (f x) ∂Measure.pi P) :
     (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂Measure.pi P - r} ≤
-      exp (-(r ^ 2 / (4 * ((exp 1 - 1) * ∫ x, g (f x) ∂Measure.pi P)))) := by
+      exp (-(r ^ 2 / (4 * ∫ x, g (f x) ∂Measure.pi P))) := by
   have hm := integral_nonneg_of_ae hg0
-  have hE : 0 ≤ exp 1 - 1 := sub_nonneg.2 (one_le_exp zero_le_one)
-  refine measureReal_le_sub_le_of_mgf_neg_le (mul_nonneg hE hm) hr ?_
-  have hc : exp (r / (2 * ((exp 1 - 1) * ∫ x, g (f x) ∂Measure.pi P)) * b) - 1 ≤
-      (exp 1 - 1) * (r / (2 * ((exp 1 - 1) * ∫ x, g (f x) ∂Measure.pi P)) * b) := by
-    refine exp_sub_one_le_mul_of_le one_pos (mul_one _).ge (by positivity) ?_
-    rw [div_mul_eq_mul_div]
-    exact div_le_one_of_le₀ (hrb.trans_eq (mul_assoc _ _ _)) (by positivity)
-  have key := integrable_and_mgf_neg_pi_le_of_drop_le_monotone hf hg hgi hg0 hle hb hd
-    (by positivity) hE hc
-  rwa [mul_right_comm] at key
+  refine measureReal_le_sub_le_of_mgf_neg_le hm hr ?_
+  have key := integrable_and_mgf_neg_pi_le_of_drop_le_monotone (c := 1) hf hg hgi hg0 hle hb hd
+    (t := r / (2 * ∫ x, g (f x) ∂Measure.pi P)) (by positivity) zero_le_one
+    (exp_mul_sub_one_add_one_le_of_le one_pos (by norm_num) (by
+      rw [div_mul_eq_mul_div]
+      exact div_le_one_of_le₀ hrb (by positivity)))
+  rwa [one_mul, mul_comm (_ ^ 2)] at key
 
-/-- **The upper tail of a square root** (Boucheron, Lugosi and Massart, Theorem 6.29). Let `f ≥ 0`
-and let the sum of the mean squared drops of `f` be at most `W f`, for a random variable `W ≥ 0`. If
-`t² < a` and `E exp (a W) < ∞`, then
-`log E exp (t √f) ≤ t E √f + t² / (a - t²) log E exp (a W)`. -/
+/-- **The upper tail of a square root** (Boucheron, Lugosi and Massart, Theorem 6.29, with a better
+constant). Let `f ≥ 0` and let the sum of the mean squared drops of `f` be at most `W f`, for a
+random variable `W ≥ 0`. If `t² / 2 < a` and `E exp (a W) < ∞`, then
+`log E exp (t √f) ≤ t E √f + t² / (2 a - t²) log E exp (a W)`. The book has `t² / (a - t²)` for
+`t² < a`. -/
 theorem integrable_and_cgf_sqrt_pi_le_of_drop_le_mul {W : (∀ i, α i) → ℝ} (hf : Measurable f)
     (hf0 : 0 ≤ᵐ[Measure.pi P] f) (hW : 0 ≤ᵐ[Measure.pi P] W)
     (hle : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (W x * f x))
-    (ht : 0 < t) (ha : t ^ 2 < a) (hWa : Integrable (fun x ↦ exp (a * W x)) (Measure.pi P)) :
+    (ht : 0 < t) (ha : t ^ 2 < 2 * a) (hWa : Integrable (fun x ↦ exp (a * W x)) (Measure.pi P)) :
     Integrable (fun x ↦ exp (t * √(f x))) (Measure.pi P) ∧
       cgf (fun x ↦ √(f x)) (Measure.pi P) t ≤ t * ∫ x, √(f x) ∂Measure.pi P +
-        t ^ 2 / (a - t ^ 2) * cgf W (Measure.pi P) a := by
-  have ha0 : 0 < a := (sq_nonneg t).trans_lt ha
-  have hWi := integrable_of_integrable_exp_mul
-    (aemeasurable_of_aemeasurable_exp_mul ha0.ne' hWa.aemeasurable) hW ha0 hWa
+        t ^ 2 / (2 * a - t ^ 2) * cgf W (Measure.pi P) a := by
   -- The drops of `√f` are at most the drops of `f` divided by `√f`.
   have hsq {x y : ∀ i, α i} (hx : 0 ≤ f x) (hy : 0 ≤ f y) :
       max (√(f x) - √(f y)) 0 ^ 2 ≤ (f x)⁻¹ * max (f x - f y) 0 ^ 2 := by
@@ -392,12 +369,6 @@ theorem integrable_and_cgf_sqrt_pi_le_of_drop_le_mul {W : (∀ i, α i) → ℝ}
       _ ≤ ENNReal.ofReal (W x) := by
           rw [← ENNReal.ofReal_mul h0, mul_left_comm]
           exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right hWx inv_mul_le_one)
-  have hi := (memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf.sqrt hWi hW
-    hle').1.integrable one_le_two
-  obtain ⟨h1, h2⟩ := TauCeti.log_mgf_le_of_efronStein_of_le hf.sqrt hi ht ha hW hle' hWa
-  refine ⟨h1, ?_⟩
-  rw [mgf_sub_const, log_mul (exp_pos _).ne' (mgf_pos h1).ne', log_exp] at h2
-  rw [cgf, cgf]
-  linarith
+  exact integrable_and_cgf_pi_le_of_drop_le hf.sqrt ht ha hW hle' hWa
 
 end ProbabilityTheory
