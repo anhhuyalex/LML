@@ -1426,3 +1426,18 @@ Generalizations to do or record:
 - [ ] `exists_sq_eq_walk_exponential` for every Cayley multigraph with a sequence of finite quotients of odd order,
   in place of the tori `(ℤ/L)^d` (`sq_sum_even_cayley` already covers every finite one).
 - Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).
+
+## Duplicates after the unequal coupling work (searches of 1 January 2027)
+
+- [ ] The translate of a neighbour set, `N(v + u) = N(v) + u`, is proved inside `gap_translate` and
+  `integral_spin_plus_translate` (`IsingFreePlus.lean`), and the shift `N(v) = v + N(0)` inside `sum_sum_sdiff_eq`.
+  One lemma on `latticeGraph` would serve all three.
+- [ ] `integral_spin_plus_translate` and `integral_spin_mul_spin_translate` are one statement for any function of the
+  spins; `SimpleGraph.integral_tilted_isingEnergy_iso` (graph isomorphisms) gives it from the translation isomorphism
+  of volumes, which is also built twice in `IsingBoxFreePlus.lean`.
+- [ ] `integral_exp_isingEnergy_map_addRight` should be a case of the coupling version next to it (it allows a
+  constant field, which the other does not).
+- [ ] `integral_spin_plus_anti` and `integral_spin_mul_spin_plus_anti` are one statement for any character `ψ` of the
+  spins in `S`.
+- [ ] Yang's theorem keeps `K₀, K₁ > 0` and the square lattice: the transfer matrix and Szegő's theorem need a
+  one dimensional row.

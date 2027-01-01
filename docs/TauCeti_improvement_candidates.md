@@ -256,3 +256,8 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
 `EisensteinSeries.exists_modularForm_sum_divisors_correctedE2`: every `sum_{t | N} w t (E2 - t E2(t .))` is a weight two
 form on `Gamma0 N`, with its Fourier expansion. It belongs next to `correctedE2`, and `oddSigmaForm` is the case
 `N = 4`.
+
+## Lattice graph translations (2027-01-01)
+
+`TauCeti.latticeGraph` has no lemma for the neighbour set of a translate (`N(v + u) = N(v) + u`) and no bundled
+translation isomorphism of induced finite volumes. Both are reproved in several LML Ising files.
