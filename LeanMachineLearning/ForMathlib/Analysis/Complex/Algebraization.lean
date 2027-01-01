@@ -8,6 +8,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AlgebraizationEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.MeromorphicRelation
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.LogDerivativeRadius
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.TranscendentalReduction
+public import Mathlib.RingTheory.PowerSeries.Log
 
 /-!
 # An arithmetic algebraization criterion
@@ -407,5 +410,50 @@ theorem isAlgebraic_of_meromorphic_relation (f : ℚ⟦X⟧) {r : ℝ} (hr : 0 <
       H hR1
       (hM.trans (ball_subset_ball hMR)) hB₀ hq hqlow hρ₀0
       ((min_le_right _ _).trans (by norm_num)) (le_max_left _ _) hB hD den hden hint hY hX1 hX n
+
+/-- `g' = g (log g)'` for a series with constant coefficient `1`. -/
+theorem derivative_eq_mul_derivative_logOf {g : ℚ⟦X⟧} (hg0 : constantCoeff g = 1) :
+    derivative (R := ℚ) g = g * derivative (R := ℚ) (logOf g) := by
+  have hsub : HasSubst (g - 1) := .of_constantCoeff_zero' (by rw [map_sub, hg0, map_one, sub_self])
+  have h := congrArg (subst (g - 1)) (derivative_log_mul_one_add_X (A := ℚ))
+  rw [← coe_substAlgHom hsub, map_mul, map_add, map_one, coe_substAlgHom hsub, subst_X hsub,
+    add_sub_cancel] at h
+  rw [logOf_eq, derivative_subst (hg := hsub), map_sub, Derivation.map_one_eq_zero, sub_zero,
+    ← mul_assoc, mul_comm g, h, one_mul]
+
+/-- **An integer series with a positive radius of convergence whose logarithmic derivative is
+that of a convergent series**: every series `G` with `G 0 = 1` is `exp (log G)`, so it converges
+as soon as `log G` does. -/
+theorem exists_summable_norm_coeff_intCast_of_logOf {G : ℤ⟦X⟧} (hG0 : constantCoeff G = 1)
+    {r : ℝ} (hr : 0 < r)
+    (hlog : Summable fun n => ‖((coeff n (logOf (G.map (Int.castRingHom ℚ))) : ℚ) : ℂ)‖ * r ^ n) :
+    ∃ s > (0 : ℝ), Summable fun n => ‖((coeff n (G.map (Int.castRingHom ℚ)) : ℚ) : ℂ)‖ * s ^ n := by
+  set g := G.map (Int.castRingHom ℚ) with hg
+  have hg0 : constantCoeff g = 1 := by
+    rw [hg, ← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
+      hG0, map_one]
+  have hode := derivative_eq_mul_derivative_logOf hg0
+  have hder (p : ℚ⟦X⟧) : derivative (R := ℂ) (p.map (algebraMap ℚ ℂ))
+      = (derivative (R := ℚ) p).map (algebraMap ℚ ℂ) := by
+    ext n
+    simp [coeff_derivative]
+  have hC := congrArg (PowerSeries.map (algebraMap ℚ ℂ)) hode
+  rw [map_mul, ← hder, ← hder] at hC
+  have := exists_summable_norm_coeff_of_derivative_eq_mul hC hr
+    (by simpa only [coeff_map, eq_ratCast] using hlog)
+  simpa only [coeff_map, eq_ratCast] using this
+
+/-- **A transcendental integer series satisfies no meromorphic relation** (the reduction step in
+Li–Li–Qi–Sun, Theorem 4.6): if `G ∈ ℤ⟦X⟧` converges near `0` and is transcendental over `ℚ[X]`,
+then no nonzero polynomial with meromorphic coefficients vanishes on its germ at `0`. -/
+theorem not_meromorphic_relation_of_transcendental_intCast {G : ℤ⟦X⟧} {r : ℝ} (hr : 0 < r)
+    (hG : Summable fun n => ‖((coeff n (G.map (Int.castRingHom ℚ)) : ℚ) : ℂ)‖ * r ^ n)
+    (htr : Transcendental ℚ[X] (G.map (Int.castRingHom ℚ)))
+    {P : (MeromorphicFunction ℂ)[X]} (hP : P ≠ 0) :
+    ¬∀ᶠ z in 𝓝[≠] 0, ∑ j ∈ Finset.range (P.natDegree + 1),
+      (P.coeff j).finitePart z * sumComplex (G.map (Int.castRingHom ℚ)) z ^ j = 0 := fun h =>
+  htr <| isAlgebraic_of_meromorphic_relation _ hr hG (D := 1) one_pos (fun _ => 1)
+    (fun N => ⟨one_pos, (one_pow (N + 1)).ge⟩)
+    (fun _ n _ => ⟨coeff n G, by simp⟩) hP h
 
 end PowerSeries
