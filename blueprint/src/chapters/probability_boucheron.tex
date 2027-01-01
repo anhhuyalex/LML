@@ -5437,6 +5437,41 @@ Part~1 is the inequality of Hoffman and Wielandt with the Cauchy--Schwarz inequa
 The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has this law and $W$ is unitary. But $WH$ need not be Hermitian. For $W=iI$ it is Hermitian only for $H=0$. The correct statement is for $WHW^*$; it is in Tau~Ceti.
 \end{remark}
 
+\begin{theorem}[The largest absolute value of Gaussian variables]\label{thm:boucheron:gaussian-absolute-maximum}
+  \lean{ProbabilityTheory.one_sub_cdf_gaussianReal_add_le,
+        ProbabilityTheory.mul_exp_le_one_sub_cdf_gaussianReal_add,
+        ProbabilityTheory.measureReal_gaussianReal_le_abs,
+        ProbabilityTheory.measureReal_add_le_iSup_abs_le_of_hasLaw_gaussianReal,
+        ProbabilityTheory.integral_max_abs_sub_gaussianReal_le,
+        ProbabilityTheory.integral_iSup_abs_le_of_hasLaw_gaussianReal,
+        ProbabilityTheory.measureReal_le_iSup_abs_gaussian,
+        ProbabilityTheory.one_sub_exp_le_measureReal_le_iSup_abs_gaussian}
+  \leanok
+\litsource{A correct replacement for Boucheron--Lugosi--Massart, Exercise~5.37; these bounds are not in the book}
+Let $Z$ be the largest absolute value of $n\ge1$ standard Gaussian variables, which may be dependent, and let $u>0$ satisfy $2n(1-\Phi(u))=1$; this is $u=U(2n)$ in the book. Then
+\[
+\mathbb EZ\le u+\frac1u,\qquad \mathbb P\{Z\ge u+t\}\le e^{-ut-t^2/2}\quad(t\ge0).
+\]
+If the variables are independent, then $\mathbb P\{Z\ge x\}=1-(2\Phi(x)-1)^n\ge1-e^{-2n(1-\Phi(x))}$ for $x\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The Mills ratio $R=(1-\Phi)/\varphi$ is decreasing and $\varphi(u+t)=\varphi(u)e^{-ut-t^2/2}$, so $1-\Phi(u+t)\le(1-\Phi(u))e^{-ut-t^2/2}$. The union bound gives the tail. For the mean use $Z\le u+\sum_i(|X_i|-u)_+$ and $\mathbb E(|X_i|-u)_+=2(\varphi(u)-u(1-\Phi(u)))\le\frac2u(1-\Phi(u))$.
+\end{proof}
+
+\begin{remark}[Erratum to Exercise~5.37]\label{rem:boucheron:gaussian-absolute-maximum-erratum}
+  \lean{ProbabilityTheory.exp_lt_measureReal_integral_add_le_iSup_abs_gaussian,
+        ProbabilityTheory.eventually_exp_lt_measureReal_iSup_abs_gaussian}
+  \leanok
+  \uses{thm:boucheron:gaussian-absolute-maximum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.37}
+For independent variables the exercise claims that, with $u=U(2n)$ and numbers $\delta_n$ for which $(2\log(2n))^{3/2}\delta_n$ tends to $\pi^2/12$,
+\[
+\mathbb P\{Z-\mathbb EZ\ge t+\delta_n\}\le\exp\Big(-\frac{t^2u^2}{2(2+tu/3)}\Big)\qquad(t>0).
+\]
+This is false for all large $n$, whatever the limit of $(2\log(2n))^{3/2}\delta_n$ is. Put $s=tu$. As $n\to\infty$, $u(Z-u)$ has a limit law with the tail $1-\exp(-e^{-s})$, which is of the order $e^{-s}$, but the right side is of the order $e^{-3s/2}$ for large $s$. In detail, let $u\ge33$, $\delta_n\le\frac1u$ and $t=\frac{30}u$. By Theorem~\ref{thm:boucheron:gaussian-absolute-maximum}, $\mathbb EZ+t+\delta_n\le u+\frac{32}u$, and $2n(1-\Phi(u+\frac{32}u))\ge e^{-34}$. So the left side is at least $1-\exp(-e^{-34})\ge e^{-35}$, and the right side is $e^{-37.5}$.
+\end{remark}
+
 \begin{remark}[The other exercises of Chapter~5]\label{rem:boucheron:exercises-five}
   \lean{MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded,
         MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one,
@@ -5463,7 +5498,7 @@ The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has 
 \litsource{Boucheron--Lugosi--Massart, Exercises~5.2--5.4, 5.7, 5.8, 5.10--5.12, 5.14, 5.18--5.22, 5.24--5.32 and~5.35--5.37}
 The following results are in Tau~Ceti, with one exception that is named: the Poincar\'e inequality from the logarithmic Sobolev inequality (5.2); the best constant on the two-point space (5.3, 5.4); the two-point inequality for vectors (5.7); the comparison of the first two moments of a Rademacher sum with the better constant $\sqrt2$ (5.8); Khinchine's inequality with the constant $(2p-1)!!$ (5.10); the best constant in the Gaussian logarithmic Sobolev inequality (5.11), and its extension to $C^1$ functions (5.12); the supremum of a Gaussian process with continuous paths (5.14); Nelson's theorem (5.18, 5.19), which is proved in this library; the Hermite polynomials as eigenfunctions (5.20); the optimality of the exponent (5.21); the generating function of the Hermite polynomials and the formula of Christoffel and Darboux (5.22); the integral of $\Delta^2$ (5.31); the moments of the semicircle law (5.32).
 
-For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is not formalized; that the resultant vanishes exactly if there is a common factor is in Mathlib. That the constant in Exercise~5.10 is optimal, and Exercises~5.35 and~5.37, are not formalized.
+For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is not formalized; that the resultant vanishes exactly if there is a common factor is in Mathlib. That the constant in Exercise~5.10 is optimal, and Exercise~5.35, are not formalized. The bound of Exercise~5.37 is false; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
 
 Three statements in these exercises need a correction.
 \begin{itemize}
@@ -7641,6 +7676,7 @@ See Tau~Ceti.
 \item Exercise~5.24: $p(x)=1$ must be $p(x)=0$; see Remark~\ref{rem:boucheron:exercises-five}.
 \item Exercise~5.35: a factor $\frac1{\sqrt{2\pi}}$ is missing in the derivative of $K_n(x,x)$; see Remark~\ref{rem:boucheron:exercises-five}.
 \item Exercise~5.36: the variance of the diagonal entries and the value of $\sigma$ must be changed; see Remark~\ref{rem:boucheron:exercises-five}.
+\item Exercise~5.37: the tail bound is false for all large $n$, for example for $tU(2n)=30$; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
