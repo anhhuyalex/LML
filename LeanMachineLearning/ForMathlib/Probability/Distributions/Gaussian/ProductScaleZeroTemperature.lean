@@ -6,6 +6,7 @@ Authors: Anh H. Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaProductTilt
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductVector
 public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureZeroTemperature
@@ -213,35 +214,32 @@ private lemma integral_tilted_deepLinear (n : ℕ → ℕ) (L : ℕ) (hn : ∀ �
   set N := Measure.pi fun _ : Fin (n 0) => gaussianReal 0 1 with hN
   set F : (∀ ℓ : Fin L, Fin (n (ℓ.val + 1)) → Fin (n ℓ.val) → ℝ) × (Fin (n L) → ℝ) →
       Fin (n 0) → ℝ := fun z => (matrixProduct n L z.1)ᵀ *ᵥ z.2 with hF
-  set S : (Fin L → ℝ) × (Fin (n 0) → ℝ) → Fin (n 0) → ℝ := fun q => √(∏ ℓ, q.1 ℓ) • q.2 with hS
   have hFm : Measurable F := by
     refine Measurable.of_eval fun k => ?_
     simp only [hF, mulVec, dotProduct, transpose_apply]
     exact Finset.measurable_sum _ fun l _ =>
       (((measurable_matrixProduct n L).comp measurable_fst).eval_matrix).mul (by fun_prop)
-  have hSm : Measurable S := by fun_prop
-  have hlaw : μ.map F = (Γ[b].prod N).map S := map_transpose_matrixProduct_mulVec n L hn
-  have htr (φ : (Fin (n 0) → ℝ) → ℝ) (hφ : Measurable φ) :
-      ∫ z, φ (F z) ∂μ = ∫ z, φ (√(∏ ℓ, z.1 ℓ) • z.2.ofLp)
-        ∂Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0)))) := by
-    have hmp : MeasurePreserving (Prod.map id (WithLp.toLp 2))
-        (Γ[b].prod N) (Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0))))) :=
-      (MeasurePreserving.id _).prod ⟨by fun_prop, map_pi_eq_stdGaussian⟩
-    have hemb : MeasurableEmbedding (Prod.map (id : (Fin L → ℝ) → Fin L → ℝ)
-        (WithLp.toLp 2 : (Fin (n 0) → ℝ) → EuclideanSpace ℝ (Fin (n 0)))) :=
-      (MeasurableEquiv.prodCongr (.refl _) (MeasurableEquiv.toLp 2 _)).measurableEmbedding
-    rw [← integral_map hFm.aemeasurable hφ.aestronglyMeasurable, hlaw,
-      integral_map hSm.aemeasurable hφ.aestronglyMeasurable, ← hmp.integral_comp hemb]
-    rfl
-  rw [integral_tilted, integral_tilted]
-  simp only [smul_eq_mul, div_mul_eq_mul_div, integral_div]
-  congr 1
-  · refine (htr (fun f => exp (-(β / 2) * ((y - X *ᵥ f) ⬝ᵥ (y - X *ᵥ f))) *
-      ((X' *ᵥ f) i * (X' *ᵥ f) j)) (by unfold mulVec dotProduct; fun_prop)).trans ?_
-    simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul]
-  · refine (htr (fun f => exp (-(β / 2) * ((y - X *ᵥ f) ⬝ᵥ (y - X *ᵥ f))))
-      (by unfold mulVec dotProduct; fun_prop)).trans ?_
-    simp only [mulVec_smul]
+  set T : (Fin L → ℝ) × EuclideanSpace ℝ (Fin (n 0)) → Fin (n 0) → ℝ :=
+    fun q => √(∏ ℓ, q.1 ℓ) • q.2.ofLp with hT
+  have hTm : Measurable T := by fun_prop
+  have hmp : MeasurePreserving (Prod.map id (WithLp.toLp 2)) (Γ[b].prod N)
+      (Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0))))) :=
+    (MeasurePreserving.id _).prod ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+  have hlaw : (Γ[b].prod (stdGaussian (EuclideanSpace ℝ (Fin (n 0))))).map T = μ.map F := by
+    rw [← hmp.map_eq, Measure.map_map hTm hmp.measurable]
+    exact (map_transpose_matrixProduct_mulVec n L hn).symm
+  set e : (Fin (n 0) → ℝ) → ℝ := fun f => -(β / 2) * ((y - X *ᵥ f) ⬝ᵥ (y - X *ᵥ f)) with he
+  set φ : (Fin (n 0) → ℝ) → ℝ := fun f => (X' *ᵥ f) i * (X' *ᵥ f) j with hφ
+  have hem : Measurable e := by
+    unfold e mulVec dotProduct
+    fun_prop
+  have hφm : Measurable φ := by
+    unfold φ mulVec dotProduct
+    fun_prop
+  have h1 := integral_tilted_comp_of_map_eq hFm (μ := μ) rfl hem hφm
+  have h2 := integral_tilted_comp_of_map_eq hTm hlaw hem hφm
+  refine h1.trans (h2.symm.trans ?_)
+  simp only [hT, hφ, he, Function.comp_def, mulVec_smul, Pi.smul_apply, smul_eq_mul]
 
 omit [DecidableEq n] in
 /-- **Posterior second moments at zero temperature** when the weights are `√R • g` with `R` a
