@@ -1520,3 +1520,7 @@ Done (`GammaProductTilt`): the change of variables and the evidence-weighted lim
 `χ²_n / n` variables. Remaining for Proposition 13.1.1: `‖f‖²` of an unstructured deep linear
 network has the law of the product (induct with `map_prod_gaussianMatrix_mulVec` and
 `map_sum_sq_pi_gaussianReal`), then connect with the scale averages of `DesignMixtureZeroTemperature`.
+
+Done (`ProductScaleZeroTemperature`): zero-temperature second moments for weights `√R g` and
+their large-width limit. Remaining: law of the end-to-end weights (`map_prod_gaussianMatrix_mulVec`,
+`map_sum_sq_pi_gaussianReal`); limit of `s = yᵀ(XXᵀ)⁻¹y/p` for Gaussian designs.

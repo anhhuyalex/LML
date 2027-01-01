@@ -1428,6 +1428,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProductExpMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProductScaleZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RademacherSmoothShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomFourierSeries

@@ -2585,7 +2585,8 @@ function.
 \begin{remark}[Relation to Proposition 13.1.1]
 For identity weight covariances $M^{-1}_{\Sigma}(x)=1+1/x$, so equation (13.2) is the equation of
 Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the scale posterior of the
-deep network is the weighted law of Theorem~\ref{thm:zv:gammaProductEvidence} is not yet proved.
+deep network is the weighted law of Theorem~\ref{thm:zv:gammaProductEvidence} is shown in
+Theorem~\ref{thm:zv:productScalePosterior} for weights of the form $\sqrt R\,g$.
 \end{remark}
 
 \begin{theorem}[Evidence-weighted product of chi-squared averages]
@@ -2612,6 +2613,40 @@ The logarithm of a gamma variable of shape $a$ and rate $r$ has density
 $r^a\,e^{at-re^t}/\Gamma(a)$, so both expectations are integrals against
 $\exp\bigl(\tfrac p2\Phi(t)\bigr)$, and the normalising constants cancel.
 \end{proof}
+
+\begin{theorem}[Zero-temperature posterior with a product scale]
+\label{thm:zv:productScalePosterior}
+\lean{ProbabilityTheory.tendsto_posteriorSecondMoment_productScale,
+ProbabilityTheory.tendsto_evidenceMean_of_widths}
+\leanok
+\uses{thm:zv:gammaProductEvidence}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 13.1.1, obtained there with the replica
+method. The formulation for an arbitrary full-row-rank design and the proof are ours.}
+Let $X\in\mathbb R^{p\times n}$ have full row rank, $y\ne0$, and let the weights be $\sqrt R\,g$
+with $g$ standard Gaussian in $\mathbb R^n$ and $R=\prod_\ell x_\ell$, the $x_\ell$ independent
+gamma variables of shape and rate $n_\ell/2$. With squared loss at inverse temperature $\beta$, as
+$\beta\to\infty$ the posterior second moments of the outputs at test inputs $X'$ tend to
+\[
+ m_im_j+\bigl(X'X'^{\top}-X'X^{\top}(XX^{\top})^{-1}XX'^{\top}\bigr)_{ij}\,
+ \frac{\mathbb E[R\,w]}{\mathbb E[w]},
+\]
+with $m=X'X^{\top}(XX^{\top})^{-1}y$, $w=R^{-p/2}e^{-ps/(2R)}$, $s=y^{\top}(XX^{\top})^{-1}y/p$.
+If $p\to\infty$, $n_\ell/p\to\alpha_\ell>0$ and $s\to\sigma$, then
+$\mathbb E[R\,w]/\mathbb E[w]\to R_\ast$, the root of
+$R_\ast=\prod_\ell\bigl(1+(\sigma/R_\ast-1)/\alpha_\ell\bigr)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gammaProductEvidence}
+Given $R$ the model is Gaussian linear regression, so the zero-temperature limit of scale averages
+applies with the design $\sqrt R\,X$, whose evidence is proportional to $w$.
+\end{proof}
+
+\begin{remark}[What remains of Proposition 13.1.1]
+The limits are iterated: $\beta\to\infty$ first, then $p\to\infty$. Not yet proved: that the
+end-to-end weights of a deep linear network with Gaussian layers have the law of $\sqrt R\,g$, and
+the limit of $s$ for random designs and targets.
+\end{remark}
 
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]
 \label{thm:zv:bnnLargeWidth}
