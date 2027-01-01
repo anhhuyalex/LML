@@ -8061,24 +8061,54 @@ Theorem~\ref{thm:inference-zk:side-channel-concentration} with $V=O(N)$ and $\de
 containing $i$ move when $x^\star_i$ changes, so $c_i=O(1)$.
 \end{proof}
 
+\begin{lemma}[Second moments of posterior means]\label{lem:inference-zk:posterior-second-moments}
+  \lean{ProbabilityTheory.integrable_separablePosterior_of_integrable,
+        ProbabilityTheory.integrable_and_integral_tilted_gaussianSignal_eq,
+        ProbabilityTheory.integrable_and_integral_integral_separablePosterior,
+        ProbabilityTheory.memLp_two_integral_separablePosterior,
+        ProbabilityTheory.tendsto_integral_separablePosterior,
+        ProbabilityTheory.tendsto_integral_sq_integral_separablePosterior}
+  \leanok
+\zksource{Chapter 8, for the Nishimori identity; no source found for the continuity statement}
+Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$, a finite number of measurable features $u_k$ and
+$x^\star\sim\nu$. If $g$ is integrable with respect to $\nu$, then $g$ is integrable with respect to every posterior law, and
+$\mathbb E\langle g\rangle=\mathbb E\,g(x^\star)$. Let $a^{(n)}\to a$, and let $u^{(n)}_k\to u_k$ and $g_n\to g$ pointwise, where
+$|g_n|\le|g|$ and $g$ is square-integrable. Then $\mathbb E\langle g_n\rangle_n^2\to\mathbb E\langle g\rangle^2$, where
+$\langle\cdot\rangle_n$ is the posterior mean for $a^{(n)}$ and $u^{(n)}$.
+\end{lemma}
+\begin{proof}
+\leanok
+The exponent of the likelihood is at most $\sum_kY_k^2/2$ for every signal. So for a fixed $(x^\star,z)$ dominated convergence gives
+$\langle g_n\rangle_n\to\langle g\rangle$ and $\langle g_n^2\rangle_n\to\langle g^2\rangle$. Moreover
+$\langle g_n\rangle_n^2\le\langle g_n^2\rangle_n$, and $\mathbb E\langle g_n^2\rangle_n=\mathbb E\,g_n^2\to\mathbb E\,g^2$ by the
+Nishimori identity. Pratt's lemma gives the limit.
+\end{proof}
+
 \begin{theorem}[Monotonicity of the error and convexity in the signal-to-noise ratio]\label{thm:inference-zk:separable-mmse}
   \lean{ProbabilityTheory.integral_sq_sub_separablePosterior_le,
         ProbabilityTheory.integral_sq_sub_separablePosterior_anti,
         ProbabilityTheory.integral_sq_separableMean_mono,
+        ProbabilityTheory.tendsto_separableFreeEntropy_truncation,
+        ProbabilityTheory.separableFreeEntropy_add_mul_sub_le,
         ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt,
         ProbabilityTheory.convexOn_separableFreeEntropy_sqrt}
   \leanok
+  \uses{lem:inference-zk:posterior-second-moments, thm:inference-zk:prior-comparison}
 \zksource{Chapter 8, the I-MMSE relation}
-Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and features $u_k$ that are almost surely bounded. The minimum mean square
-error of a bounded function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
+Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and square-integrable features $u_k$. The minimum mean square
+error of a square-integrable function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
 $a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
 $c_k\ge0$ it is convex on $(0,\infty)$.
 \end{theorem}
 \begin{proof}
 \leanok
 Two independent observations of strengths $a_k$ and $b_k$ with $a_k^2+b_k^2=c_k^2$ have the sufficient statistic
-$(a_kY_k+b_kY'_k)/c_k$, of strength $c_k$, so the weaker channel is a degradation of the stronger one. The derivative is the
-Gaussian integration by parts, and it is nondecreasing by the monotonicity of the error.
+$(a_kY_k+b_kY'_k)/c_k$, of strength $c_k$, so the weaker channel is a degradation of the stronger one. For bounded features the
+derivative is the Gaussian integration by parts, and it is nondecreasing by the monotonicity of the error. So $F$ lies above its
+tangents. For square-integrable features truncate $u_k$ to $[-n,n]$. The free entropies converge by
+Theorem~\ref{thm:inference-zk:prior-comparison} and the slopes converge by
+Lemma~\ref{lem:inference-zk:posterior-second-moments}, so $F$ has the supporting lines with the slopes
+$d(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$ is continuous, hence $F'=d$.
 \end{proof}
 
 \begin{theorem}[The limit of the squared overlap]\label{thm:inference-zk:spike-overlap-limit}

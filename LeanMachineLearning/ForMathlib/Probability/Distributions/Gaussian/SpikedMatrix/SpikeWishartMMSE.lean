@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeWishartFormula
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeWishartSecondMoment
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSELimit
 
@@ -16,7 +15,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel
 
 Let `Y = √(lam / n) u v^T + Z` be the `m × n` observation of the spiked Wishart model, with
 `m / n → α > 0`. This file computes the limit of the minimum mean square error of the matrix
-`u v^T` for all but countably many signal-to-noise ratios `lam`. The limit is
+`u v^T` for priors with finite second moments, for all but countably many signal-to-noise ratios
+`lam`. The limit is
 `E[u²] E[v²] - q₁ q₂`, where `(q₁, q₂)` solves the fixed-point equations of state evolution
 `q₁ = Q₁(lam q₂)` and `q₂ = Q₂(lam α q₁)` and attains the value of the replica-symmetric formula.
 Here `Q₁` and `Q₂` are the overlaps of the scalar channels with the two priors.
@@ -49,14 +49,14 @@ variable {μ₁ μ₂ : Measure ℝ} [IsProbabilityMeasure μ₁] [IsProbability
 section Error
 
 variable {κ : Type*} {l : Filter κ} {ι₁ ι₂ : κ → Type*} [∀ i, Fintype (ι₁ i)]
-  [∀ i, Fintype (ι₂ i)] {R : ℝ}
+  [∀ i, Fintype (ι₂ i)]
 
-/-- **The optimal error in the spiked Wishart model.** For bounded priors let `|ι₁ i| → ∞` and
-`|ι₁ i| / |ι₂ i| → α > 0`, and let the replica-symmetric formula be differentiable at `lam > 0`. Let
-`(q₁, q₂)` be the optimal overlaps. Then the mean square
-error per entry of the posterior mean of the matrix `u v^T` tends to `E[u²] E[v²] - q₁ q₂`. -/
-theorem tendsto_mmse_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x ∂μ₁, |x| ≤ R)
-    (hμ₂ : ∀ᵐ x ∂μ₂, |x| ≤ R) (hlam : 0 < lam) (hα : 0 < α)
+/-- **The optimal error in the spiked Wishart model.** For priors with finite
+second moments let `|ι₁ i| → ∞` and `|ι₁ i| / |ι₂ i| → α > 0`, and let the replica-symmetric formula
+be differentiable at `lam > 0`. Let `(q₁, q₂)` be the optimal overlaps. Then the mean square error
+per entry of the posterior mean of the matrix `u v^T` tends to `E[u²] E[v²] - q₁ q₂`. -/
+theorem tendsto_mmse_spikeWishart [∀ i, Nonempty (ι₂ i)] (h₁ : Integrable (fun x => x ^ 2) μ₁)
+    (h₂ : Integrable (fun x => x ^ 2) μ₂) (hlam : 0 < lam) (hα : 0 < α)
     (hlim : Tendsto (fun i => (Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) l (𝓝 α))
     (hcard : Tendsto (fun i => Fintype.card (ι₁ i)) l atTop) {q₁ q₂ : ℝ}
     (hdiff : DifferentiableAt ℝ (fun lam => spikeWishartRSFreeEntropy μ₁ μ₂ lam α) lam)
@@ -68,13 +68,11 @@ theorem tendsto_mmse_spikeWishart [∀ i, Nonempty (ι₂ i)] (hμ₁ : ∀ᵐ x
         ∂((Measure.pi fun _ : ι₁ i => μ₁).prod (Measure.pi fun _ : ι₂ i => μ₂)).prod
           (Measure.pi fun _ => gaussianReal 0 1)) l
       (𝓝 ((∫ x, x ^ 2 ∂μ₁) * (∫ x, x ^ 2 ∂μ₂) - q₁ * q₂)) := by
-  have h₁ := integrable_sq_of_ae_abs_le hμ₁
-  have h₂ := integrable_sq_of_ae_abs_le hμ₂
   have h := tendsto_mul_sum_integral_sq_sub_separableMean (l := l)
     (ν := fun i => (Measure.pi fun _ : ι₁ i => μ₁).prod (Measure.pi fun _ : ι₂ i => μ₂))
-    (u := fun i (k : ι₁ i × ι₂ i) x => x.1 k.1 * x.2 k.2) (B := fun _ => R * R)
+    (u := fun i (k : ι₁ i × ι₂ i) x => x.1 k.1 * x.2 k.2)
     (c := fun i _ => √(1 / Fintype.card (ι₂ i))) (r := fun i => (Fintype.card (ι₁ i) : ℝ)⁻¹)
-    (fun i k => by fun_prop) (fun i => ae_abs_mul_le_prod_pi hμ₁ hμ₂) (fun i k => sqrt_nonneg _)
+    (fun i k => by fun_prop) (fun i => memLp_two_mul_prod_pi h₁ h₂) (fun i k => sqrt_nonneg _)
     (fun i => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
     (g := fun y => α⁻¹ * spikeWishartRSFreeEntropy μ₁ μ₂ y α) (fun y hy => ?_)
     (hdiff.const_mul α⁻¹) (s := (∫ x, x ^ 2 ∂μ₁) * ∫ x, x ^ 2 ∂μ₂) ?_

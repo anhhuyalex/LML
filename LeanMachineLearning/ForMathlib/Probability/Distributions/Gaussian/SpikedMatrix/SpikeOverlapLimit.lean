@@ -360,8 +360,9 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {R lam m₀ : ℝ} (hR 
   have h := tendsto_mul_sum_integral_sq_separableMean (l := atTop)
     (ν := fun N => Measure.pi fun _ : Fin (N + 1) => μ)
     (u := fun N (p : SymPairs (Fin (N + 1))) x => (x p.val.1 : ℝ) * x p.val.2)
-    (B := fun _ => R * R) (c := fun N _ => √(1 / (N + 1 : ℕ))) (r := fun N => ((N + 1 : ℕ) : ℝ)⁻¹)
-    (fun N => measurable_pairFeature) (fun N => .of_forall fun x p => abs_pairFeature_le p x)
+    (c := fun N _ => √(1 / (N + 1 : ℕ))) (r := fun N => ((N + 1 : ℕ) : ℝ)⁻¹)
+    (fun N => measurable_pairFeature) (fun N p => .of_bound
+      (measurable_pairFeature p).aestronglyMeasurable (R * R) (.of_forall (abs_pairFeature_le p)))
     (fun _ _ => sqrt_nonneg _) (fun _ => by positivity) le_rfl ⟨hlam, lt_add_one lam⟩
     (fun y hy => ?_) hdiff
   · rw [hdiff.hasDerivAt.eq_of_isMaxOn_sSup_image (eventually_bddAbove_spikeRSFreeEntropy hμ hlam)

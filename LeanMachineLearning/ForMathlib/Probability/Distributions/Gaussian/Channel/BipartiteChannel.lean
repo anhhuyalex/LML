@@ -408,6 +408,8 @@ theorem isAdaptiveInterpolation_bipartite [StandardBorelSpace α] [Nonempty α] 
       (fun θ => bipartiteAverage ν v₁ v₂ lam θ (meanOverlap v₁)) X R s := by
   have hu := measurable_bipartiteFeature hv₁ hv₂
   have hub := abs_bipartiteFeature_le hB hb₁ hb₂
+  have hL (j : ι₁) : MemLp (v₁ j) 2 ν :=
+    .of_bound (hv₁ j).aestronglyMeasurable B (.of_forall (hb₁ j))
   have hc {f : α → α → ℝ} (hf : Measurable (Function.uncurry f)) {M : ℝ}
       (hfb : ∀ ξ x, |f ξ x| ≤ M) : Continuous fun θ => bipartiteAverage ν v₁ v₂ lam θ f :=
     continuous_bipartiteAverage hv₁ hv₂ hB hb₁ hb₂ hf hfb
@@ -434,13 +436,13 @@ theorem isAdaptiveInterpolation_bipartite [StandardBorelSpace α] [Nonempty α] 
     refine (Finset.sum_le_card_nsmul _ _ X fun j _ => ?_).trans_eq
       (by rw [Finset.card_univ, nsmul_eq_mul, mul_comm])
     have h := integral_sq_sub_separablePosterior_eq (ν := ν) hu
-      (fun k => √(bipartiteRatio ι₁ ι₂ lam θ k)) (hv₁ j) (hb₁ j)
+      (fun k => √(bipartiteRatio ι₁ ι₂ lam θ k)) (hv₁ j) (hL j)
     have h0 := h ▸ integral_nonneg fun _ => sq_nonneg _
     linarith [hX j]
   · rw [bipartiteAverage_meanOverlap_eq hv₁ hv₂ hB hb₁ hb₂,
       bipartiteAverage_meanOverlap_eq hv₁ hv₂ hB hb₁ hb₂]
     refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun j _ =>
-      integral_sq_separableMean_mono hu (fun k => ?_) (hv₁ j) (hb₁ j)) (Nat.cast_nonneg _)
+      integral_sq_separableMean_mono hu (fun k => ?_) (hv₁ j) (hL j)) (Nat.cast_nonneg _)
     rw [abs_of_nonneg (Real.sqrt_nonneg _)]
     refine Real.sqrt_le_sqrt ?_
     rcases k with (p | i) | l <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr]
