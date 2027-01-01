@@ -105,10 +105,9 @@ private theorem integral_integral_tilted_glm_eq (hfm : Measurable (Function.uncu
     ⟨_, fun _ _ => rfl⟩
   have hLm : Measurable fun p : ((((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ×
       ((ι → ℝ) × (κ → ℝ)) => L p.1 p.2 := by
+    have h := measurable_glmProductLikelihood (κ := κ) hfm
     simp only [hL]
-    exact ((measurable_glmProductLikelihood_glmStatistic hfm φ c d σ).comp
-      (f := fun p : ((((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ×
-        ((ι → ℝ) × (κ → ℝ)) => ((p.1.1.1, p.2), p.1.2)) (by fun_prop)).log
+    fun_prop
   have hLH (r : (((κ × ι → ℝ) × (κ → ℝ)) × (κ → Y)) × (ι → ℝ)) (ζ : (ι → ℝ) × (κ → ℝ)) :
       L ((Sum.elim r.1.1.1 (Sum.elim r.1.1.2 r.2), ζ), r.1.2) = H r :=
     funext fun ξ => by rw [hL, ← hH, log_exp]
@@ -118,9 +117,7 @@ private theorem integral_integral_tilted_glm_eq (hfm : Measurable (Function.uncu
   have hF : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       ∫ ξ, G z.1.2 ξ ∂Measure.tilted 𝒫 (L z) :=
     measurable_integral_tilted_dep (Y := fun (z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) ×
-        ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ξ => G z.1.2 ξ) hLm (hG.comp
-      (f := fun p : ((((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ×
-        ((ι → ℝ) × (κ → ℝ)) => (p.1.1.2, p.2)) (by fun_prop))
+        ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ξ => G z.1.2 ξ) hLm (by fun_prop)
   rw [← hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]
   simp only [hLH]
 

@@ -116,8 +116,8 @@ private theorem measurable_integrable_glm_likelihood (hB : ∀ᵐ x ∂μ, |x| �
     Measurable (Function.uncurry fun (z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) (ξ : (ι → ℝ) × (κ → ℝ)) =>
       h z.1 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.2))) ∧
     ∀ z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ), Integrable (fun ξ : (ι → ℝ) × (κ → ℝ) =>
-      h z.1 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.2))) 𝒫 := by
-  exact ⟨by fun_prop, fun z => integrable_comp_glmStatistic hB (hhc z.1) (hm z.1).le
+      h z.1 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.2))) 𝒫 :=
+  ⟨by fun_prop, fun z => integrable_comp_glmStatistic hB (hhc z.1) (hm z.1).le
     (nonneg_of_mem_Icc_mul_exp (hm z.1) (hh z.1)) (hh z.1) _⟩
 
 /-- The density of two samples of the posterior law of the model is integrable. -/

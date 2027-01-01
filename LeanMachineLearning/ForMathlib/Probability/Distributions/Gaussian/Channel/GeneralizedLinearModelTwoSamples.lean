@@ -79,9 +79,9 @@ theorem integral_integral_tilted_glmJointLaw_eq {E : Type*} [NormedAddCommGroup 
     exact mul_pos (Finset.prod_pos fun k _ => hf _ _) (exp_pos _)
   have hLm' := measurable_glmProductLikelihood_glmStatistic (κ := κ) (ι := ι) hfm φ c d σ
   have hLm : Measurable (Function.uncurry L) := by
-    rw [show Function.uncurry L = fun z => _ from funext fun z => hL z.1 z.2]
-    exact hLm'.comp (f := fun z : ((κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
-      ((z.1.2, z.2), z.1.1)) (by fun_prop)
+    have h := measurable_glmProductLikelihood (κ := κ) hfm
+    simp only [Function.uncurry_def, hL]
+    fun_prop
   have hT : MeasurePreserving (fun z : ((κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
       ((z.1.2, z.2), z.1.1)) (((Measure.pi fun _ => ν).prod γ).prod 𝒫)
         (Measure.prod (Measure.prod γ 𝒫) (Measure.pi fun _ => ν)) :=
@@ -94,8 +94,7 @@ theorem integral_integral_tilted_glmJointLaw_eq {E : Type*} [NormedAddCommGroup 
   have hGm : StronglyMeasurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       ∫ ξ, F (z.1.2, ξ) ∂Measure.tilted 𝒫 (fun ξ => log (L (z.2, z.1.1) ξ)) :=
     stronglyMeasurable_integral_tilted_dep
-      (hLm.comp (f := fun p : ((((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y)) ×
-        ((ι → ℝ) × (κ → ℝ)) => ((p.1.2, p.1.1.1), p.2)) (by fun_prop)).log
+      (by fun_prop)
       (hF.comp_measurable (g := fun p : ((((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) ×
         (κ → Y)) × ((ι → ℝ) × (κ → ℝ)) => (p.1.1.2, p.2)) (by fun_prop))
   simp only [hL2, Function.comp_def] at hT' ⊢
