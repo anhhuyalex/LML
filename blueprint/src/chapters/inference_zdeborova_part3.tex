@@ -1376,6 +1376,7 @@ By Jensen's inequality $\mathbb E\|\langle x\rangle_{X+W}\|^2\le\mathbb E\|X\|^2
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy, ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart,
         ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart_of_ae_abs_le,
         ProbabilityTheory.abs_freeEntropy_sub_spikeWishart_le,
+        ProbabilityTheory.add_sub_le_spikeWishartRSFreeEntropy_of_overlap,
         ProbabilityTheory.mul_add_le_spikeWishartRSFreeEntropy,
         ProbabilityTheory.spikeWishartRSFreeEntropy_le_add,
         ProbabilityTheory.tendsto_freeEntropy_spikeWishart,
@@ -1401,6 +1402,10 @@ $m\to\infty$ and $m/n\to\alpha\in[0,\infty)$, then the free entropy divided by $
 If $m/n$ is only bounded, then the difference of the free entropy divided by $n$ and $\Phi(m/n)$ tends to zero. For
 $\lambda>0$ the mutual information between the rank-one matrix and $Y$, divided by $n$, tends to
 $\lambda\alpha\rho_1\rho_2/2-\Phi(\alpha)$.
+
+A step of state evolution increases the potential: let $q\ge0$ and let $p$ be the overlap of the scalar channel with the prior
+$\mu_1$ at the signal-to-noise ratio $\lambda q$. Then
+$\psi_2(\lambda\alpha p)+\alpha\,\psi_1(\lambda q)-\frac{\lambda\alpha}2pq\le\Phi(\alpha)$.
 \end{theorem}
 \begin{proof}
   \leanok

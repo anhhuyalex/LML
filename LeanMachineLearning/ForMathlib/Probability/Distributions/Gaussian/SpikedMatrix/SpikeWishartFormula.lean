@@ -37,6 +37,8 @@ there is a solution for which the two functions touch.
 * `ProbabilityTheory.deriv_spikeWishartRSFreeEntropy`: its derivative is `α q₁ q₂ / 2`.
 * `ProbabilityTheory.differentiableAt_spikeWishartRSFreeEntropy_iff`: it is differentiable exactly
   where the optimal overlaps are unique.
+* `ProbabilityTheory.add_sub_le_spikeWishartRSFreeEntropy_of_overlap`: a step of state evolution
+  increases the potential.
 * `ProbabilityTheory.mul_add_le_spikeWishartRSFreeEntropy`: every value of the outer variable gives
   a lower bound of the formula.
 * `ProbabilityTheory.spikeWishartRSFreeEntropy_le_add`: the formula is monotone in the free
@@ -137,6 +139,23 @@ theorem add_sub_le_spikeWishartRSFreeEntropy (hlam : 0 ≤ lam) (hα : 0 ≤ α)
     ⟨scalarChannelOverlap_nonneg μ₂ s, scalarChannelOverlap_le h₂ hs⟩ fun t ht => by
       linarith [scalarChannelFreeEntropy_add_mul_sub_le h₂ hs ht.1]
 
+/-- **A step of state evolution increases the replica-symmetric potential.** Let `q ≥ 0`, and let
+`p = Q₁(lam q)` be the overlap of the scalar channel with the prior `μ₁`. The value of the potential
+at `(p, q)` is at most its value at `(p, Q₂(lam α p))`, and so at most the formula. The number `q`
+may be larger than the second moment of `μ₂`. -/
+theorem add_sub_le_spikeWishartRSFreeEntropy_of_overlap (hlam : 0 ≤ lam) (hα : 0 ≤ α) {q : ℝ}
+    (hq : 0 ≤ q) :
+    scalarChannelFreeEntropy μ₂ (lam * α * scalarChannelOverlap μ₁ (lam * q)) +
+      α * scalarChannelFreeEntropy μ₁ (lam * q) -
+        lam * α * scalarChannelOverlap μ₁ (lam * q) * q / 2 ≤
+          spikeWishartRSFreeEntropy μ₁ μ₂ lam α := by
+  have h := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ hlam hα
+    (mul_nonneg (mul_nonneg hlam hα) (scalarChannelOverlap_nonneg μ₁ (lam * q)))
+  have h' := mul_le_mul_of_nonneg_left (scalarChannelFreeEntropy_add_mul_sub_le h₁
+    (mul_nonneg hlam hq) (mul_nonneg hlam (scalarChannelOverlap_nonneg μ₂
+      (lam * α * scalarChannelOverlap μ₁ (lam * q))))) hα
+  linear_combination h + h'
+
 /-- **Every value `q ≥ 0` of the outer variable gives a lower bound of the formula**, also if it is
 larger than the second moment of `μ₂`: if `m` is at most `ψ₂(t) - t q / 2` for all
 `t ∈ [0, lam α E x²]`, with the second moment of `μ₁`, then `α ψ₁(lam q) + m` is at most the
@@ -144,23 +163,10 @@ formula. -/
 theorem mul_add_le_spikeWishartRSFreeEntropy (hlam : 0 ≤ lam) (hα : 0 ≤ α) {q m : ℝ} (hq : 0 ≤ q)
     (hm : ∀ t ∈ Icc 0 (lam * α * ∫ x, x ^ 2 ∂μ₁), m ≤ scalarChannelFreeEntropy μ₂ t - t * q / 2) :
     α * scalarChannelFreeEntropy μ₁ (lam * q) + m ≤ spikeWishartRSFreeEntropy μ₁ μ₂ lam α := by
-  rcases le_total q (∫ x, x ^ 2 ∂μ₂) with hqρ | hqρ
-  · exact mul_add_le_spikeWishartRSFreeEntropy_of_mem_Icc h₁ h₂ hlam hα ⟨hq, hqρ⟩ hm
-  -- The overlap `p` at the largest `t` gives a larger bound than `q`.
-  have hs : 0 ≤ lam * α * ∫ x, x ^ 2 ∂μ₁ :=
-    mul_nonneg (mul_nonneg hlam hα) (integral_nonneg fun _ => sq_nonneg _)
-  have hp0 := scalarChannelOverlap_nonneg μ₂ (lam * α * ∫ x, x ^ 2 ∂μ₁)
-  have h := add_sub_le_spikeWishartRSFreeEntropy h₁ h₂ hlam hα hs
-  have hpq := mul_le_mul_of_nonneg_left ((scalarChannelOverlap_le h₂ hs).trans hqρ) hlam
-  have hLq := mul_nonneg hlam hq
-  have h1 := scalarChannelFreeEntropy_add_mul_sub_le h₁ hLq (mul_nonneg hlam hp0)
-  have h2 := mul_le_mul_of_nonneg_right (scalarChannelOverlap_le h₁ hLq) (sub_nonneg.2 hpq)
-  have h3 := hm _ ⟨hs, le_rfl⟩
-  have h4 : scalarChannelFreeEntropy μ₁ (lam * q) ≤
-      scalarChannelFreeEntropy μ₁ (lam * scalarChannelOverlap μ₂ (lam * α * ∫ x, x ^ 2 ∂μ₁)) +
-        (∫ x, x ^ 2 ∂μ₁) * (lam * q -
-          lam * scalarChannelOverlap μ₂ (lam * α * ∫ x, x ^ 2 ∂μ₁)) / 2 := by linarith
-  linarith [mul_le_mul_of_nonneg_left h4 hα]
+  have hla := mul_nonneg hlam hα
+  linarith only [add_sub_le_spikeWishartRSFreeEntropy_of_overlap h₁ h₂ hlam hα hq,
+    hm _ ⟨mul_nonneg hla (scalarChannelOverlap_nonneg μ₁ (lam * q)),
+      mul_le_mul_of_nonneg_left (scalarChannelOverlap_le h₁ (mul_nonneg hlam hq)) hla⟩]
 
 /-- **Optimal overlaps exist**: a solution of the fixed-point equations attains the
 replica-symmetric formula. -/
