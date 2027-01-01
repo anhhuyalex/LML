@@ -5280,13 +5280,15 @@ The book states (1) for all integer-valued variables. But if $p(k)=0<p(k+1)$, th
 \end{remark}
 
 \begin{lemma}[Triangles and the deletion of an edge]\label{lem:boucheron:triangle-deletion}
-  \lean{SimpleGraph.sum_sub_triangleCount_deleteEdges,
+  \lean{SimpleGraph.card_cliqueFinset_deleteEdges_add,
+        SimpleGraph.sum_sub_card_cliqueFinset_deleteEdges,
+        SimpleGraph.sum_sub_triangleCount_deleteEdges,
         SimpleGraph.triangleCount_sub_deleteEdges_le,
         SimpleGraph.maxCodegree,
         SimpleGraph.sum_sq_maxCodegree_sub_deleteEdges_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Example~6.30, there with $18$ in place of $6$ in the bound for $W=3M$}
-Let $G$ be a finite graph with $Z$ triangles, and let $M$ be the largest number of common neighbours of two different vertices. For an edge $e$ let $Z_e$ and $M_e$ be the values after $e$ is deleted. Then $\sum_e(Z-Z_e)=3Z$, $Z-Z_e\le M$ and $\sum_e(M-M_e)^2\le2M$.
+Let $G$ be a finite graph with $Z$ triangles, and let $M$ be the largest number of common neighbours of two different vertices. For an edge $e$ let $Z_e$ and $M_e$ be the values after $e$ is deleted. Then $\sum_e(Z-Z_e)=3Z$, $Z-Z_e\le M$ and $\sum_e(M-M_e)^2\le2M$. For cliques with $r$ vertices in place of triangles, the first sum is $\binom r2$ times the number of cliques.
 \end{lemma}
 \begin{proof}
   \leanok

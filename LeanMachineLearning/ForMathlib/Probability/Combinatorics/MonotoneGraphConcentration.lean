@@ -77,8 +77,10 @@ private theorem sum_lintegral_sq_max_le [Fintype V] [DecidableEq (Sym2 V)]
       max_eq_left (sub_nonneg.2 (hF (deleteEdges_le {e})))]
     simp [ENNReal.smul_def]
   rw [Finset.sum_congr rfl fun e _ ↦ h e, ← Finset.mul_sum,
-    ← ENNReal.ofReal_sum_of_nonneg fun e _ ↦ sq_nonneg _, NNReal.coe_mul, mul_assoc,
-    ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
+    ← ENNReal.ofReal_sum_of_nonneg fun e _ ↦ sq_nonneg _]
+  simp only [NNReal.coe_mul, mul_assoc, ENNReal.ofReal_mul NNReal.zero_le_coe,
+    ENNReal.ofReal_coe_nnreal]
+  rw [← ENNReal.ofReal_coe_nnreal (p := A), ← ENNReal.ofReal_mul NNReal.zero_le_coe]
   gcongr
   exact hFW _
 
@@ -99,9 +101,10 @@ theorem hasSubgammaMGF_sub_integral_binomialRandom_of_deleteEdges_le [Fintype V]
   have hΦ : Measurable Φ := measurable_of_finite _
   have hsc : q * NNReal.sqrt (A * C) = NNReal.sqrt (q * A * (q * C)) := by
     rw [mul_mul_mul_comm, NNReal.sqrt_mul (q * q), NNReal.sqrt_mul_self]
-  rw [hsc, binomialRandom_eq_map_infinitePi, Measure.infinitePi_eq_pi,
-    TauCeti.hasSubgammaMGF_map hΦ.aemeasurable (measurable_of_finite _).aemeasurable,
-    integral_map hΦ.aemeasurable (measurable_of_finite F).aestronglyMeasurable,
+  have hlaw : G(V, p) = (Measure.pi fun e : Sym2 V ↦ Ber(¬e.IsDiag, False, p)).map Φ := by
+    rw [binomialRandom_eq_map_infinitePi, Measure.infinitePi_eq_pi]
+  rw [hsc, hlaw, TauCeti.hasSubgammaMGF_map hΦ.aemeasurable (measurable_of_finite _).aemeasurable]
+  rw [integral_map hΦ.aemeasurable (measurable_of_finite F).aestronglyMeasurable,
     integral_map hΦ.aemeasurable (measurable_of_finite W).aestronglyMeasurable]
   exact hasSubgammaMGF_sub_integral_pi_of_drop_le_mul_selfControlled (f := F ∘ Φ) (W := W ∘ Φ)
     (measurable_of_finite _) (measurable_of_finite _) .of_finite (ae_of_all _ fun ω ↦ hW0 _)

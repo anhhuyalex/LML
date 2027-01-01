@@ -27,6 +27,8 @@ concentration of the number of triangles in a random graph.
 
 ## Main results
 
+* `SimpleGraph.sum_sub_card_cliqueFinset_deleteEdges`: the sum over the edges of the decrease of the
+  number of cliques with `r` vertices is `C(r, 2)` times the number of these cliques.
 * `SimpleGraph.sum_sub_triangleCount_deleteEdges`: the sum over the edges of the decrease of the
   number of triangles is three times the number of triangles.
 * `SimpleGraph.triangleCount_sub_deleteEdges_le`: every decrease is at most the largest codegree.
@@ -82,13 +84,12 @@ end Finite
 
 variable [Fintype V]
 
-/-- The deletion of an edge destroys the triangles that contain it. -/
-private theorem triangleCount_deleteEdges_add [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {e : Sym2 V} (he : ¬e.IsDiag) :
-    (G.deleteEdges {e}).triangleCount + #{t ∈ G.cliqueFinset 3 | e ∈ t.sym2} =
-      G.triangleCount := by
-  rw [triangleCount_eq_card_cliqueFinset, triangleCount_eq_card_cliqueFinset,
-    ← card_filter_add_card_filter_not (s := G.cliqueFinset 3) fun t ↦ e ∈ t.sym2, add_comm]
+/-- The deletion of an edge destroys the cliques that contain it. -/
+theorem card_cliqueFinset_deleteEdges_add [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (r : ℕ) {e : Sym2 V} (he : ¬e.IsDiag) :
+    #((G.deleteEdges {e}).cliqueFinset r) + #{t ∈ G.cliqueFinset r | e ∈ t.sym2} =
+      #(G.cliqueFinset r) := by
+  rw [← card_filter_add_card_filter_not (s := G.cliqueFinset r) fun t ↦ e ∈ t.sym2, add_comm]
   congr 2
   ext t
   simp only [mem_filter, mem_cliqueFinset_iff, isNClique_iff,
@@ -99,24 +100,29 @@ private theorem triangleCount_deleteEdges_add [DecidableEq V] (G : SimpleGraph V
   · rw [← Set.mem_singleton_iff.1 hfe]
     exact (mem_filter.1 hf).1
 
-/-- **The triangles at the edges**: summed over all pairs of vertices, the number of triangles that
-are lost if the pair is not an edge any more is three times the number of triangles. -/
-theorem sum_sub_triangleCount_deleteEdges (G : SimpleGraph V) :
-    ∑ e : Sym2 V, (G.triangleCount - (G.deleteEdges {e}).triangleCount) =
-      3 * G.triangleCount := by
-  classical
-  rw [← sum_subset (subset_univ G.edgeFinset) fun e _ he ↦ by
-    rw [deleteEdges_eq_self.2 (by simpa using he), Nat.sub_self]]
+/-- **The cliques at the edges**: summed over all pairs of vertices, the number of cliques with `r`
+vertices that are lost if the pair is not an edge any more is `C(r, 2)` times the number of these
+cliques. -/
+theorem sum_sub_card_cliqueFinset_deleteEdges [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (r : ℕ) :
+    ∑ e : Sym2 V, (#(G.cliqueFinset r) - #((G.deleteEdges {e}).cliqueFinset r)) =
+      r.choose 2 * #(G.cliqueFinset r) := by
+  have h0 (e : Sym2 V) (he : e ∉ G.edgeFinset) :
+      #(G.cliqueFinset r) - #((G.deleteEdges {e}).cliqueFinset r) = 0 := by
+    refine Nat.sub_eq_zero_of_le (card_le_card fun t ↦ ?_)
+    simp only [mem_cliqueFinset_iff]
+    rw [deleteEdges_eq_self.2 (by simpa using he)]
+    exact id
   have h (e : Sym2 V) (he : e ∈ G.edgeFinset) :
-      G.triangleCount - (G.deleteEdges {e}).triangleCount =
-        #{t ∈ G.cliqueFinset 3 | e ∈ t.sym2} := by
-    rw [← triangleCount_deleteEdges_add G (G.not_isDiag_of_mem_edgeFinset he),
+      #(G.cliqueFinset r) - #((G.deleteEdges {e}).cliqueFinset r) =
+        #{t ∈ G.cliqueFinset r | e ∈ t.sym2} := by
+    rw [← card_cliqueFinset_deleteEdges_add G r (G.not_isDiag_of_mem_edgeFinset he),
       Nat.add_sub_cancel_left]
-  rw [sum_congr rfl h, triangleCount_eq_card_cliqueFinset]
+  rw [← sum_subset (subset_univ G.edgeFinset) fun e _ he ↦ h0 e he, sum_congr rfl h]
   have h2 := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := G.edgeFinset) (t := G.cliqueFinset 3) fun e t ↦ e ∈ t.sym2
+    (s := G.edgeFinset) (t := G.cliqueFinset r) fun e t ↦ e ∈ t.sym2
   simp only [bipartiteAbove, bipartiteBelow] at h2
-  rw [h2, sum_const_nat (m := 3) fun t ht ↦ ?_, mul_comm]
+  rw [h2, sum_const_nat (m := r.choose 2) fun t ht ↦ ?_, mul_comm]
   obtain ⟨hc, h3⟩ := (isNClique_iff _).1 (mem_cliqueFinset_iff.1 ht)
   rw [isClique_iff_filter_sym2_subset_edgeSet] at hc
   have h4 : {e ∈ G.edgeFinset | e ∈ t.sym2} = {e ∈ t.sym2 | ¬e.IsDiag} := by
@@ -125,7 +131,15 @@ theorem sum_sub_triangleCount_deleteEdges (G : SimpleGraph V) :
     exact ⟨fun h ↦ ⟨h.2, G.not_isDiag_of_mem_edgeFinset h.1⟩,
       fun h ↦ ⟨mem_edgeFinset.2 (hc (by simpa using h)), h.1⟩⟩
   rw [h4, card_sym2_filter_not_isDiag, h3]
-  rfl
+
+/-- **The triangles at the edges**: summed over all pairs of vertices, the number of triangles that
+are lost if the pair is not an edge any more is three times the number of triangles. -/
+theorem sum_sub_triangleCount_deleteEdges (G : SimpleGraph V) :
+    ∑ e : Sym2 V, (G.triangleCount - (G.deleteEdges {e}).triangleCount) =
+      3 * G.triangleCount := by
+  classical
+  simp only [triangleCount_eq_card_cliqueFinset]
+  exact G.sum_sub_card_cliqueFinset_deleteEdges 3
 
 /-- The deletion of an edge destroys at most `maxCodegree` triangles. -/
 theorem triangleCount_sub_deleteEdges_le (G : SimpleGraph V) {e : Sym2 V} (he : ¬e.IsDiag) :
@@ -133,7 +147,8 @@ theorem triangleCount_sub_deleteEdges_le (G : SimpleGraph V) {e : Sym2 V} (he : 
   classical
   induction e with | _ u v
   have huv : u ≠ v := by simpa using he
-  have h1 := triangleCount_deleteEdges_add G he
+  have h1 := G.card_cliqueFinset_deleteEdges_add 3 he
+  rw [triangleCount_eq_card_cliqueFinset, triangleCount_eq_card_cliqueFinset]
   have h2 : #{t ∈ G.cliqueFinset 3 | s(u, v) ∈ t.sym2} ≤ (G.commonNeighbors u v).ncard := by
     rw [Set.ncard_eq_toFinset_card' (G.commonNeighbors u v)]
     refine card_le_card_of_surjOn (fun w ↦ {u, v, w}) fun t ht ↦ ?_

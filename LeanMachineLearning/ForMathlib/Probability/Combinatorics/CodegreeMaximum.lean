@@ -50,7 +50,7 @@ theorem hasLaw_ncard_commonNeighbors_binomialRandom {u v : V} (huv : u ≠ v) :
     (disjoint_empty_right _) sdiff_disjoint (disjoint_empty_right _)
   have hc : #((univ : Finset V) \ {u, v}) = Fintype.card V - 2 := by
     rw [card_sdiff_of_subset (subset_univ _), card_univ, card_pair huv]
-  rw [hc, card_pair huv, card_empty, witnessProbability_def, pow_zero, mul_one] at h
+  simp only [hc, card_pair huv, card_empty, witnessProbability_def, pow_zero, mul_one] at h
   refine h.congr (ae_of_all _ fun G ↦ ?_)
   simp only
   rw [witnessCount_eq_card_filter, ← Set.ncard_coe_finset]

@@ -59,7 +59,7 @@ theorem hasSubgammaMGF_norm_linearMap_sub_integral_pi {E : ι → Type*}
     (fun x _ z _ ↦ ?_) hD
   · refine ⟨hK i, fun u _ v _ a b ha hb hab ↦ ?_⟩
     have h : update x i (a • u + b • v) = a • update x i u + b • update x i v := by
-      rw [← update_smul, ← update_smul, ← update_add, ← add_smul, hab, one_smul]
+      simp only [← update_smul, ← update_add, ← add_smul, hab, one_smul]
     simp only [h, map_add, map_smul]
     exact (norm_add_le _ _).trans_eq (by
       rw [norm_smul_of_nonneg ha, norm_smul_of_nonneg hb, smul_eq_mul, smul_eq_mul])
