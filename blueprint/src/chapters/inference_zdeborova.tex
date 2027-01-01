@@ -631,13 +631,16 @@ an integral against \texttt{Measure.count.tilted}).
 \end{proof}
 
 \begin{lemma}[Derivatives of convex functions pass to the limit]\label{lem:inference-zk:cw-convex-limit}
-  \lean{tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo}
+  \lean{tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo, tendsto_deriv_of_forall_add_mul_sub_le,
+        eventually_lt_of_forall_add_mul_sub_le}
   \leanok
   \uses{thm:sg-tal:replica-convexity}
 \zksource{Chapter 1, Section~1.2.1, ``a fundamental theorem on the limit of a sequence of convex functions''}
 Let $\psi_i$ be convex on an open interval $(a,b)$ and differentiable at $x\in(a,b)$, converging pointwise on $(a,b)$ to
 $\psi$ along any filter on the index. If $\psi$ is differentiable at $x$, then $\psi_i'(x)\to\psi'(x)$.
 In Lean convexity and differentiability of $\psi_i$ are only assumed for eventually all $i$ along the filter.
+More generally, let $d_i$ be the slope of a supporting line of $\psi_i$ at $x$; no convexity or differentiability of $\psi_i$ is
+needed. Then $d_i\to\psi'(x)$. If only the right derivative $\psi'_+(x)$ exists, then $\limsup_id_i\le\psi'_+(x)$.
 \end{lemma}
 \begin{proof}
   \leanok

@@ -1759,6 +1759,21 @@ Let $x$ take values in a standard Borel space, and let $|v_j|\le B$ almost every
 The data $\omega$ have the density $Z_0(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, and given $\omega$ the variable $x$ has the law $\kappa(\omega,\cdot)$ with the density $e^{E(\omega,x)}/Z_0(\omega)$. Apply Theorem~\ref{thm:inference-zk:random-prior-overlap} to this kernel. The log-partition function for the prior $\kappa(\omega,\cdot)$ is $\log\int e^{E_{\sqrt t}}\,d\mu-\log Z_0(\omega)$, so its variance is at most $2V+2V$. Functions $v_j$ that are bounded almost everywhere are changed on a null set.
 \end{proof}
 
+\begin{theorem}[The mean overlap is the slope of a supporting line]\label{thm:inference-zk:density-supporting-line}
+  \lean{ProbabilityTheory.integral_log_sideChannelEnergy_add_mul_sub_le}
+  \leanok
+  \uses{def:inference-zk:side-channel-energy,thm:inference-zk:density-overlap}
+\litsource{Compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, where the derivative of the free entropy of a generalized linear model in the strength of the side channel is used. No source found for this general form}
+In the setting of Theorem~\ref{thm:inference-zk:density-overlap} let $\log\int e^{E(\omega,x)}\,d\mu(x)$ be integrable, and let $F(t)=\mathbb E\log\int e^{E_{\sqrt t}}\,d\mu$ be the free entropy of the model with the side channel of signal-to-noise ratio $t$. Then for all $s,t\ge0$
+\[
+  F(s)\ge F(t)+\tfrac12\,\mathbb E_t[Q]\,(s-t),\qquad Q=\sum_jv_j(x)v_j(x').
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Given $\omega$, the variable $x$ has the law $\kappa(\omega,\cdot)$ with the density $e^{E(\omega,x)}/Z_0(\omega)$. So $F(t)$ is the mean over $\omega$ of the free entropy of a separable Gaussian channel with the prior $\kappa(\omega,\cdot)$, plus $\mathbb E\log Z_0$. For a fixed prior the free entropy has a supporting line with the slope $\frac12\sum_j\mathbb E\langle v_j\rangle^2$, and by the Nishimori identity this is half of the mean overlap. Take the mean over $\omega$.
+\end{proof}
+
 \begin{definition}[Generalized linear model]\label{def:inference-zk:glm}
   \lean{ProbabilityTheory.glmLikelihood,
         ProbabilityTheory.glmFreeEntropy,
@@ -2647,6 +2662,29 @@ So $F$ is convex on $[0,\infty)$, and it is differentiable at all but countably 
 The existence is Lemma~\ref{lem:inference-zk:sup-inf-potential}, and this lemma also shows that the potential at $r'\ge0$ and $Q(\gamma'+r')$ is at most $F(\gamma')$. For $\gamma'\le\gamma+r$ take $r'=\gamma+r-\gamma'$; then the potential is $F(\gamma)+\frac q2(\gamma'-\gamma)$. For $\gamma'>\gamma+r$ take $r'=0$, and use that $\Psi$ and $Q$ are nondecreasing and that $q/2$ is the slope of $\psi$ at $\gamma+r$. If $q$ is unique, then a limit of optimal overlaps at $\gamma_i\to\gamma$ is an optimal overlap at $\gamma$, so the slopes are continuous at $\gamma$. The source uses the Legendre transform of $\psi$ and an envelope theorem instead.
 \end{proof}
 
+\begin{theorem}[The limit of the mean overlap]\label{thm:inference-zk:glm-mean-overlap}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_integral_glmOverlapIntegrand,
+        ProbabilityTheory.IsRegularOutputChannel.eventually_integral_glmOverlapIntegrand_lt,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmSideFreeEntropy,
+        ProbabilityTheory.integral_log_glmPartition_add_mul_sub_le,
+        ProbabilityTheory.integral_log_glmPartition_eq_glmSideFreeEntropy,
+        ProbabilityTheory.integral_glmOverlapIntegrand_eq_inv_card_mul,
+        ProbabilityTheory.measurePreserving_glmJointLaw}
+  \leanok
+  \uses{thm:inference-zk:glm-side-derivative,thm:inference-zk:glm-side-channel,thm:inference-zk:density-supporting-line,lem:inference-zk:cw-convex-limit}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1: the step from the free entropy with a side channel to the overlap}
+Let the output channel be regular and the prior bounded, and let $n\to\infty$ and $m/n\to\alpha$. Let $Q_n=\frac1n\sum_iX_ix_i$ be the normalized overlap of the signal $X$ and a sample $x$ of its posterior law, in the model with a side channel of signal-to-noise ratio $\gamma$.
+\begin{enumerate}
+\item If $\gamma>0$, if the formula $F$ of Theorem~\ref{thm:inference-zk:glm-side-derivative} is differentiable at $\gamma$, and if $q$ is an optimal overlap at $\gamma$, then $\mathbb EQ_n\to q$.
+\item If $\gamma\ge0$ and $q$ is the only optimal overlap at $\gamma$, then $\limsup_n\mathbb EQ_n\le q$. For $\gamma=0$ this is a statement about the model without a side channel.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:inference-zk:density-supporting-line}, $\frac12\mathbb EQ_n$ is the slope at $\gamma$ of a supporting line of the free entropy per coordinate, which converges to $F$ pointwise by Theorem~\ref{thm:inference-zk:glm-side-channel}. By Lemma~\ref{lem:inference-zk:cw-convex-limit} the slopes converge to $F'(\gamma)=q/2$ in the first case, and their upper limit is at most the right derivative $q/2$ in the second case.
+\end{proof}
+
 \begin{theorem}[Mixtures of two output channels]\label{thm:inference-zk:output-channel-mixture}
   \lean{ProbabilityTheory.IsRegularOutputChannel.sumElim,
         ProbabilityTheory.IsRegularOutputChannel.outputFreeEntropy_sumElim,
@@ -2681,9 +2719,10 @@ Use Lemma~\ref{lem:inference-zk:sup-inf-exchange}. The free entropies of the two
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-replica-formula}
+  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-mean-overlap}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
 \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
 function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
-outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The optimal errors of the source are not formalized.
+outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; the convergence of the overlap in
+probability without a side channel and the optimal errors of the source (Theorem~2 and Corollary~4) are not formalized.
 \end{remark}

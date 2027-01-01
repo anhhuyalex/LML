@@ -299,6 +299,25 @@ theorem tendsto_glmFreeEntropy_sub {T : Type*} {l : Filter T} {κ ι : T → Typ
     using hf.tendsto_glmSideFreeEntropy_sub (Γ := 0) (γ := fun _ => 0) hB hα
       (.of_forall fun _ => ⟨le_rfl, le_rfl⟩) hlim hcard
 
+/-- **The limit of the free entropy of a generalized linear model with a side channel.** Let the
+output channel be regular and the prior bounded. Every coordinate of the signal is also observed
+through a scalar Gaussian channel with the signal-to-noise ratio `γ ≥ 0`. If the number of
+coordinates of the signal tends to infinity and the number of observations per coordinate tends to
+`α`, then the free entropy per coordinate tends to the replica-symmetric formula. -/
+theorem tendsto_glmSideFreeEntropy {T : Type*} {l : Filter T} {κ ι : T → Type*}
+    [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)] [∀ i, Nonempty (ι i)] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+    {α γ : ℝ} (hγ : 0 ≤ γ)
+    (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
+    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
+    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν f
+      (√(Fintype.card (ι i)))⁻¹ 0 √γ 0) l (𝓝 (glmSideRSFreeEntropy μ ν f α γ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity
+  refine tendsto_sub_nhds_zero_iff.1 (hf.tendsto_glmSideFreeEntropy_sub (A := α) (Γ := γ) hB
+    (.of_forall fun _ => ⟨hα, le_rfl⟩) (.of_forall fun _ => ⟨hγ, le_rfl⟩) ?_ hcard)
+  simpa using hlim.sub_const α
+
 /-- **The limit of the free entropy of a generalized linear model.** Let the output channel be
 regular and the prior bounded. If the number of coordinates of the signal tends to infinity and the
 number of observations per coordinate tends to `α`, then the free entropy per coordinate tends to
@@ -309,12 +328,8 @@ theorem tendsto_glmFreeEntropy {T : Type*} {l : Filter T} {κ ι : T → Type*}
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
     Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν f) l
       (𝓝 (glmRSFreeEntropy μ ν f α)) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity
-  refine tendsto_sub_nhds_zero_iff.1 (hf.tendsto_glmFreeEntropy_sub (A := α) hB
-    (.of_forall fun _ => ⟨hα, le_rfl⟩) ?_ hcard)
-  simpa using hlim.sub_const α
+  simpa only [sqrt_zero, hf.glmSideFreeEntropy_inv_sqrt_card _ _ hB, glmSideRSFreeEntropy_zero]
+    using hf.tendsto_glmSideFreeEntropy hB le_rfl hlim hcard
 
 end IsRegularOutputChannel
 
