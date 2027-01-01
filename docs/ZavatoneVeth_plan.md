@@ -978,8 +978,7 @@ To do from that pass:
 * `measurePreserving_split_last` and `measurePreserving_snoc_layer` are two directions of one
   equivalence and could be derived from `measurePreserving_pi_sum_split` with `finSumFinEquiv`.
 * `measurePreserving_finSuccProd` (`PiSnoc.lean`) is another special case of the same split.
-* `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` are still for one repeated
-  law; generalize them when a caller needs it.
+* Done: `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` take families of laws.
 
 ## Generalisation pass for structured layers (done)
 
