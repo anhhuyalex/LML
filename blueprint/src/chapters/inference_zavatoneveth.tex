@@ -2551,6 +2551,43 @@ gives the generalization error of the Bayesian network (Proposition 13.1.1) is a
 and is not proved here. Solutions with $q\le c$ are excluded, and uniqueness of $q$ is not claimed.
 \end{remark}
 
+\begin{lemma}[Equation (13.2) for identity covariances, as a Laplace limit]
+\label{lem:zv:logProductLaplace}
+\lean{Real.exists_eq_prod_one_add_div_sub_one,
+MeasureTheory.existsUnique_eq_prod_one_add_div_sub_one,
+MeasureTheory.tendsto_integral_exp_sum_tilted_logProduct,
+MeasureTheory.tendsto_integral_tilted_mul_of_concaveOn}
+\leanok
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), equation (13.2), which the thesis obtains with the
+replica method and for which it states no existence or uniqueness result. The statements and proofs
+below are ours.}
+Let $\alpha_\ell>0$, $\sigma>0$. There is exactly one $R>0$ with
+\[
+ R=\prod_{\ell}\Bigl(1+\frac{\sigma/R-1}{\alpha_\ell}\Bigr)
+\]
+and all factors positive. Let $p_i\to\infty$, $a_{\ell,i}\to\alpha_\ell$, $s_i\to\sigma$ with
+$a_{\ell,i},s_i\ge0$, and consider on $\mathbb R^L$ the probability density proportional to
+$\exp\bigl(\tfrac{p_i}{2}\Phi_i(t)\bigr)$, where
+\[
+ \Phi_i(t)=\sum_\ell a_{\ell,i}\bigl(t_\ell-e^{t_\ell}\bigr)-\sum_\ell t_\ell
+ -s_i\,e^{-\sum_\ell t_\ell}.
+\]
+Then the mean of $e^{\sum_\ell t_\ell}$ tends to $R$.
+\end{lemma}
+\begin{proof}
+\leanok
+Each $\Phi_i$ is concave, the limit exponent has its strict maximum at
+$t_\ell=\log\bigl(1+(\sigma/R-1)/\alpha_\ell\bigr)$, and Laplace's method applies to concave
+exponents that converge. Uniqueness: two solutions would both be strict maximisers of the same
+function.
+\end{proof}
+
+\begin{remark}[Relation to Proposition 13.1.1]
+For identity weight covariances $M^{-1}_{\Sigma}(x)=1+1/x$, so equation (13.2) is the equation of
+Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the posterior of the
+deep network is the tilted density of the lemma is not yet proved.
+\end{remark}
+
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]
 \label{thm:zv:bnnLargeWidth}
 \lean{exists_abs_mul_sub_le_of_integral_div_add_eq,

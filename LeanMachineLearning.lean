@@ -945,6 +945,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogProductLaplace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOfIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem

@@ -1508,3 +1508,10 @@ Generalization and duplicate to do:
   only converge (open there): needs concavity of `b tr L + tr (C L⁻¹) - a log det L` in suitable
   coordinates.
 - `integrable_exp_neg_norm_sub` only uses a Haar measure; Mathlib candidate.
+
+## (13.2) for identity covariances without replicas (2027-01-01)
+
+Done (`LogProductLaplace`): existence and uniqueness of the root, and the Laplace limit of the mean
+of the product under the tilt. Next: show the norm of the feature vector of a deep linear network
+with Gaussian weights has the law of a product of `χ²_n / n`, change variables `t = log r`, and
+connect with the Section 13.4 posterior results.
