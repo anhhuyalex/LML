@@ -302,6 +302,12 @@ the new lemmas found. To do:
   `TauCeti_improvement_candidates.md`. `IsingChain.lean` does not reuse `z2Transfer`: its matrix has a field.
 - [x] Chain: the correlation between any sites `i`, `j` (29 December,
   `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
+- [x] Chain: one and two point functions in a field and their limit (1 January 2027,
+  `Ising.sum_spin_mul_spin_exp_chain_field_div`), from the spectral projections of the transfer
+  matrix and `CompleteOrthogonalIdempotents.sum_smul_pow`. The zero field correlation is now its
+  special case.
+- [ ] The projections of `IsingChain.lean` are those of any symmetric `2 × 2` matrix; for larger
+  symmetric matrices use `Matrix.IsHermitian.spectral_theorem` instead. No second caller yet.
 - [x] Chain: the public theorems of `IsingChain.lean` have spins in `ℤˣ`, as the graph Ising model
   (29 December). The `2 × 2` matrix stays indexed by `Fin 2`.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
@@ -487,7 +493,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     nearest-neighbour coupling (the uniqueness criterion is stated for it); exponential decay is for the
     free boundary condition.
   - [ ] Not done: exponential decay for the plus and infinite-volume states; finiteness of the susceptibility
-    below `β_c`; continuity of the magnetization at `β_c` in `d = 3`.
+    below `β_c`. (Continuity of the magnetization at `β_c` in `d = 3` is done: `IsingContinuity.lean`.)
   - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
@@ -941,17 +947,21 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   `SimpleGraph.integral_tilted_isingEnergy_nonneg`; the partition function under graph isomorphisms is
   `SimpleGraph.integral_exp_isingEnergy_iso`; the exhaustion by cubes is Tau Ceti's `Pi.tendsto_Icc_neg_natCast_atTop`.
 - Left to generalise:
-  - [ ] `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` takes one coupling `β` for all directions. With one
-    coupling per direction the walk inequality already applies (it allows any `J ≥ 0`); only the pressure argument needs
-    the parameter `t ↦ t • K`.
+  - [x] One coupling per direction, in fact any translation invariant `J ≥ 0` positive in the coordinate directions
+    (`tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt`, 1 January 2027). 
+  - [x] Square lattice with `K₁ ≠ K₂ > 0`: free = plus off the line `sinh 2K₁ sinh 2K₂ = 1`
+    (`tendsto_sub_integral_spin_mul_spin_square_anisotropic`, 1 January 2027).
+  - [x] Yang with `K₁ ≠ K₂ > 0`, `sinh 2K₁ sinh 2K₂ > 1`: the squared plus magnetization of large boxes
+    (`tendsto_sq_squareBoxMagnetization`, 1 January 2027). The equal-coupling theorem is now its corollary.
   - [ ] It takes the volumes to be finite subsets of `ℤ^d`. The argument uses a graph with a free-of-boundary vertex
     set, translations and bounded degree: state it for a Cayley graph of an amenable group when a second lattice is needed.
   - [ ] `IsingRandomClusterInfinite.lean` has its own `monotone_box`; compare with Tau Ceti's box lemmas.
   - [ ] The graph isomorphism `Δ ≃g Δ + u` of the lattice is written where it is used; name it if a third user appears.
   - [ ] `IsingEnergy.lean` is near 850 lines: split the comparison inequalities from the relabelling lemmas when next extended.
 - To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
-  - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
-    critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.
+  - [ ] Unequal couplings: identify the limit with the magnetization of an infinite-volume plus state. Kept as a limit
+    of boxes: `IsPlusState` takes one `β`. `K₁ < 0` or `K₂ < 0` follows by flipping a sublattice; not formalized.
+  - [ ] `IsingYang.lean` is near 860 lines: split the cylinder geometry from the theorem when next extended.
   - [ ] The identification of a box inside a finite graph with the lattice box (`integral_spin_plus_eq_lattice_box`) holds
     for every `d`; make it public when a second caller appears.
   - [ ] The cylinder graph is given by its set of bonds; it is the box product of a cycle and a path. Restate with
@@ -1033,6 +1043,15 @@ in its own generality, in steps.
     `IsingContinuity.lean`); make it a public lemma of `IsingEnergy.lean` for any field `h ≥ 0`.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
+
+## Critical point of `ℤ^d` (1 January 2027)
+
+- [x] `1/(2d) ≤ β_c(d)` and, for `d ≥ 3`, `β_c(d) ≤ ∫ dθ/λ(θ)` (`IsingCriticalBounds.lean`, roadmap step 55).
+- [ ] Certify the value of the integral for `d = 3`: `∫ dθ/λ = ∫₀^∞ (e^{-2t} I₀(2t))³ dt ≈ 0.2527`.
+- [ ] Lower bound `artanh(1/(2d))`: needs the flux with `tanh β` (Duminil-Copin–Tassion); ours uses `β`.
+- [ ] Integrability of `1/λ` for `d ≥ 3`. The bound is stated with a lower integral, so it is not needed.
+- [ ] `tendsto_sum_fin_div_pow_integral` takes the right endpoints of the cells; tagged points need
+  uniform continuity. No caller.
 
 ## Checklist against `Atlas_3D_Ising_reuse_plan.md` (29 December)
 
@@ -1337,6 +1356,62 @@ Duplicates and generalizations (29 December, after the continuity results):
   identifies its reduction modulo two, so Theorem 4.1 for `G` is a statement about one explicit integer series.
   Generalization kept: the cluster lemmas are for Cayley multigraphs; only the transfer between sides uses the
   torus, so the free energy of any sequence of Cayley quotients with the same small balls would follow the same way.
+- [x] Lemma D.4 (`ForMathlib/FieldTheory/SeparableOfDerivation.lean`), for every perfect field of
+  characteristic `p`, through a criterion for any pair of compatible derivations.
+- Appendix D, what the model half rests on: Bertin's Mahler measure theorem (the walk series of the cubic
+  lattice as an eta product, D.2), theta series, the cyclic Igusa tower (D.2, D.3, D.5) and pole estimates
+  (D.7–D.9). None of this is in Mathlib or Tau Ceti; Bertin's identity is the first and largest step.
+- [x] Lemma E.4, the part over `ℚ(z)` (`ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean`), and its
+  consequence `Ising.transcendental_log_torus_free_energy`: for `d ≥ 2` the logarithm of `G` is transcendental
+  over `ℚ(z)`. No modular input is needed.
+- [x] Lemmas E.3 and E.4 for power series (`ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean`):
+  `log G` satisfies no polynomial equation over series with finitely many denominator primes
+  (`Ising.transcendental_finitelyManyDenominators_log_torus_free_energy`).
+- [x] Lemmas E.3 and E.4 as stated, with Laurent series and any field of constants
+  (`ConstantExtension.lean`, `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`). Open: that
+  `H, H'` are algebraically independent (Proposition E.2, needs the modular product), hence the
+  transcendence degree in Theorem 4.4, and the meromorphic functions of Theorem 4.6.
+- [x] Proposition E.7, arithmetic algebraization (`ForMathlib/Analysis/Complex/Algebraization.lean`,
+  `PowerSeries.isAlgebraic_of_meromorphic_relation`), by a route without Riemann surfaces: a Schwarz lemma for the
+  product of the branches over a connected component, three circles and Siegel's lemma.
+- [x] Theorem 4.6 for `F = log G`, every `d ≥ 2`
+  (`Ising.not_meromorphic_relation_log_torus_free_energy`), with convergence proved from the zero free disk of the
+  torus polynomials. Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- [x] Theorem 4.6 for `G`, reduced to one statement (1 January 2027,
+  `Ising.not_meromorphic_relation_torus_free_energy_of_transcendental`): it follows from transcendence of
+  `G mod 2` over `𝔽₂(z)`, by `PowerSeries.not_meromorphic_relation_of_transcendental_intCast` (any integer series).
+- [ ] That statement itself. It is weaker than Theorem 4.1 (no derivatives), but no route without Bertin's
+  identity is known to us.
+#### Route to `G mod 2` (1 January 2027; replaces "none of this is in Mathlib or Tau Ceti")
+
+That claim was wrong for the modular tools: Tau Ceti has the Sturm bound for finite index subgroups
+(`ModularForms/SturmBound.lean`), the transformation law of `η` and the eta quotient criterion
+(`ModularForms/DedekindEta/{Quotient,Nebentypus,QExpansion}.lean`). Bertin's identity is not there.
+
+- [x] Recurrence of `b n = ∑ k, (n choose k)² (2k choose k)` (`Combinatorics/DombRecurrence.lean`).
+- [x] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`
+  (`Combinatorics/ClosedWalkCount.lean`), from `Nat.card_words_sum_eq_sumElim`: words with a given sum on
+  `α ⊕ β` in `G × H` are a binomial convolution.
+- [x] The right side of the identity is a modular form of weight 2 on Gamma0(12)
+  (`EisensteinSeries.exists_modularForm_gamma0_twelve`).
+- [ ] Duplicate: the walk count macro `𝔚` is declared in both `IsingEvenSubgraphCluster.lean` and
+  `IsingEvenSubgraphLimit.lean`; share one notation.
+- [ ] Generalize `sum_range_two_mul_add_one` (a sum with vanishing odd terms) to a `Finset.sum_image` form in
+  ForMathlib if a second caller appears.
+- [x] Recurrence of the walk numbers and its uniqueness (`Nat.eq_of_cubicWalk_recurrence`).
+- [x] Identified numerically (to order 60, not a proof): with `t = v / (1 + v ^ 2)`,
+  `∑ W_n t^{2n} = -(E₂(2τ) - 2 E₂(4τ) + 3 E₂(6τ) - 6 E₂(12τ)) / 4`. So the weight 2 side needs only `E₂`,
+  not further eta quotients.
+- [ ] Bertin's eta quotients as modular forms of level 12 (eta quotient criterion).
+- [ ] The Picard-Fuchs equation as a modular identity, by the Sturm bound.
+- [ ] Integrate, reduce modulo two; then the cyclic Igusa tower and pole orders (not in any library).
+
+- To generalize: `norm_coeff_le_of_zero_free_pow` to holomorphic `E` in place of polynomials (no caller);
+  `norm_sum_pow_card_even_cayley` from Cayley multigraphs to every finite graph of maximal degree `Δ`.
+- Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over
+  any connected Riemann surface; `natCast_le_analyticOrderAt_of_norm_le_pow` for normed-space-valued functions.
+- [x] Theorem 4.4, the step from `(F', F'')` to `(F, F', F'')`, for any set of derivatives and `d ≥ 2`
+  (`Ising.trdeg_adjoin_insert_log_torus_free_energy`). Open: `trdeg (F', F'') = 2` (Proposition E.2).
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 
@@ -1351,3 +1426,34 @@ Generalizations to do or record:
 - [ ] `exists_sq_eq_walk_exponential` for every Cayley multigraph with a sequence of finite quotients of odd order,
   in place of the tori `(ℤ/L)^d` (`sq_sum_even_cayley` already covers every finite one).
 - Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).
+
+## Duplicates after the unequal coupling work (searches of 1 January 2027)
+
+- [ ] The translate of a neighbour set, `N(v + u) = N(v) + u`, is proved inside `gap_translate` and
+  `integral_spin_plus_translate` (`IsingFreePlus.lean`), and the shift `N(v) = v + N(0)` inside `sum_sum_sdiff_eq`.
+  One lemma on `latticeGraph` would serve all three.
+- [ ] `integral_spin_plus_translate` and `integral_spin_mul_spin_translate` are one statement for any function of the
+  spins; `SimpleGraph.integral_tilted_isingEnergy_iso` (graph isomorphisms) gives it from the translation isomorphism
+  of volumes, which is also built twice in `IsingBoxFreePlus.lean`.
+- [ ] `integral_exp_isingEnergy_map_addRight` should be a case of the coupling version next to it (it allows a
+  constant field, which the other does not).
+- [x] `integral_spin_plus_anti` and `integral_spin_mul_spin_plus_anti` are corollaries of
+  `SimpleGraph.integral_character_plus_anti` (any locally finite graph).
+- [ ] Yang's theorem keeps `K₀, K₁ > 0` and the square lattice: the transfer matrix and Szegő's theorem need a
+  one dimensional row.
+- [x] Yang with unequal couplings is now intrinsic: `exists_hasDerivWithinAt_pressure_square`
+  (`IsingPlusPressure.lean`) says the right derivative of the pressure at zero field is Yang's value.
+- [ ] `IsPlusState.mul_integral_spin_le_pressure_sub`, `IsPlusState.hasDerivWithinAt_pressure_Ioi`,
+  `abs_logZ_plus_sub_free_le` and `sum_card_neighbors_sdiff_le` (`IsingPressureDerivative.lean`, equal
+  couplings) overlap with `IsingPlusPressure.lean` (general couplings). Derive the former from the latter
+  once the isotropic pressure along boxes is matched with the one along cubes.
+- [x] Negative couplings: gauge covariance on any finite graph (`IsingGauge.lean`) and Yang's theorem for either
+  sign with the sign-pattern boundary condition (`IsingYangSigns.lean`).
+- [x] Infinite volume plus state for unequal couplings: `SimpleGraph.exists_tendsto_plusMeasure` (any countable
+  locally finite graph) and `exists_plusState_square_yang`. Kept: nonnegative couplings (GKS needs them).
+- [x] DLR equations and invariance under graph automorphisms of that plus state (`IsingPlusState.lean`, any
+  countable locally finite graph; DLR needs no sign condition).
+- [ ] Express the DLR equations as Tau Ceti's `Specification.IsGibbs` for a graph potential, and derive
+  `TauCeti.exists_isPlusState` (equal couplings, `Bool` spins) from the graph construction.
+- [ ] `integral_tilted_isingEnergy_resample` is proved for Ising energies; the exchange argument works for any
+  Gibbs weight that splits into a part inside `S` and a part outside. Kept: only caller is Ising.

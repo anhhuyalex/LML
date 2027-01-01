@@ -9,7 +9,8 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Hypoexponential.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExponentialOrderStatistics
+import LeanMachineLearning.ForMathlib.Probability.MaximumDistributionFunction
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Hypoexponential.Operations
@@ -19,8 +20,9 @@ import TauCeti.Probability.Distributions.Hypoexponential.Transforms
 # The maximum of independent exponential variables
 
 The largest of `n` independent exponential variables with rate `r` has the same law as
-`∑ k ≤ n, E k / k`, where the `E k` are independent with the same exponential law. The proof
-compares the distribution functions: both are `(1 - exp (-r t)) ^ n` for `t ≥ 0`.
+`∑ k ≤ n, E k / k`, where the `E k` are independent with the same exponential law. This is the case
+of the last order statistic in Rényi's representation. Both laws have the distribution function
+`(1 - exp (-r t)) ^ n` for `t ≥ 0`.
 
 ## Main results
 
@@ -36,7 +38,7 @@ compares the distribution functions: both are `(1 - exp (-r t)) ^ n` for `t ≥ 
   (2013), Exercise 11.2.
 -/
 
-open MeasureTheory Set Real TauCeti.Probability
+open MeasureTheory Set Real TauCeti TauCeti.Probability
 
 public section
 
@@ -44,61 +46,33 @@ namespace ProbabilityTheory
 
 variable {r : ℝ}
 
-/-- The convolution integral behind the induction step. -/
-private theorem intervalIntegral_mul_exp_mul_one_sub_exp_pow (n : ℕ) (t : ℝ) :
-    ∫ s in 0..t, (n + 1) * r * exp (-((n + 1) * r * s)) * (1 - exp (-(r * (t - s)))) ^ n =
-      (1 - exp (-(r * t))) ^ (n + 1) := by
-  have hd (s : ℝ) : HasDerivAt (fun s ↦ -(exp (-(r * s)) - exp (-(r * t))) ^ (n + 1))
-      ((n + 1) * r * exp (-((n + 1) * r * s)) * (1 - exp (-(r * (t - s)))) ^ n) s := by
-    have h1 : HasDerivAt (fun s ↦ exp (-(r * s)) - exp (-(r * t))) (exp (-(r * s)) * -r) s := by
-      simpa using (((hasDerivAt_id s).const_mul r).neg.exp).sub_const (exp (-(r * t)))
-    convert (h1.pow (n + 1)).neg using 1
-    have h2 : exp (-((n + 1) * r * s)) = exp (-(r * s)) ^ n * exp (-(r * s)) := by
-      rw [← pow_succ, ← exp_natCast_mul]
-      push_cast
-      ring_nf
-    have h3 : exp (-(r * s)) * (1 - exp (-(r * (t - s)))) = exp (-(r * s)) - exp (-(r * t)) := by
-      rw [mul_sub, mul_one, ← exp_add]
-      ring_nf
-    rw [h2, ← h3, mul_pow]
-    push_cast
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s)
-    ((by fun_prop : Continuous _).intervalIntegrable _ _)]
-  simp
-
 /-- The distribution function of a sum of independent exponential variables with rates
 `r, 2 r, …, n r`. -/
 theorem cdf_hypoexponentialMeasure_add_one_mul (hr : 0 < r) (n : ℕ) (t : ℝ) :
     cdf (hypoexponentialMeasure fun k : Fin n ↦ (k + 1) * r) t =
       if 0 ≤ t then (1 - exp (-(r * t))) ^ n else 0 := by
-  induction n generalizing t with
-  | zero =>
-    rw [hypoexponentialMeasure_of_isEmpty, cdf_eq_real]
+  rcases n with _ | n
+  · rw [hypoexponentialMeasure_of_isEmpty, cdf_eq_real]
     by_cases h : 0 ≤ t <;> simp [measureReal_def, h]
-  | succ n ih =>
-    have hp (m : ℕ) (k : Fin m) : 0 < ((k : ℝ) + 1) * r := by positivity
-    have (m : ℕ) (k : Fin m) : IsProbabilityMeasure (expMeasure (((k : ℝ) + 1) * r)) :=
-      isProbabilityMeasure_expMeasure (hp m k)
-    have := isProbabilityMeasure_hypoexponentialMeasure (hp n)
-    have hn : 0 < ((n : ℝ) + 1) * r := by positivity
-    have := isProbabilityMeasure_expMeasure hn
-    have hconv : hypoexponentialMeasure (fun k : Fin (n + 1) ↦ ((k : ℝ) + 1) * r) =
-        expMeasure ((n + 1) * r) ∗ hypoexponentialMeasure (fun k : Fin n ↦ ((k : ℝ) + 1) * r) := by
-      rw [Measure.conv_comm, ← hypoexponentialMeasure_of_unique (fun _ : Fin 1 ↦ ((n : ℝ) + 1) * r),
-        hypoexponentialMeasure_conv_hypoexponentialMeasure,
-        ← hypoexponentialMeasure_reindex _ finSumFinEquiv]
-      congr 1
-      ext (k | k) <;> simp
-    rw [hconv, Measure.cdf_conv, integral_expMeasure_eq_integral_Ioi hn]
-    simp only [ih, smul_eq_mul]
-    split_ifs with h
-    · rw [← intervalIntegral_mul_exp_mul_one_sub_exp_pow, intervalIntegral.integral_of_le h,
-        ← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioc]
-      refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-      by_cases h1 : 0 < s <;> by_cases h2 : s ≤ t <;> simp [indicator, h1, h2]
-    · refine setIntegral_eq_zero_of_forall_eq_zero fun s hs ↦ ?_
-      rw [ite_eq_right (by linarith [mem_Ioi.1 hs]), mul_zero]
+  have := isProbabilityMeasure_expMeasure hr
+  have h1 : (fun x : Fin (n + 1) → ℝ ↦ ⨆ i, x i) = orderStatistic (Fin.last n) := by
+    ext x
+    rw [orderStatistic_last, Finset.sup'_univ_eq_ciSup]
+  let e : Finset.Iic (Fin.last n) ≃ Fin (n + 1) :=
+    (Equiv.subtypeUnivEquiv fun i ↦ Finset.mem_Iic.2 (Fin.le_last i)).trans Fin.revPerm
+  have h2 : hypoexponentialMeasure (fun k : Fin (n + 1) ↦ ((k : ℝ) + 1) * r) =
+      (Measure.pi fun _ : Fin (n + 1) ↦ expMeasure r).map fun x ↦ ⨆ i, x i := by
+    rw [h1, map_orderStatistic_pi_expMeasure hr, ← hypoexponentialMeasure_reindex _ e]
+    congr 1
+    ext i
+    have hi : ((n - (i : Fin (n + 1)) : ℕ) : ℝ) = n - (i : Fin (n + 1)) :=
+      Nat.cast_sub (Nat.le_of_lt_succ (i : Fin (n + 1)).is_lt)
+    simp only [e, Function.comp_apply, Equiv.trans_apply, Equiv.subtypeUnivEquiv_apply,
+      Fin.revPerm_apply, Fin.val_rev, Nat.reduceSubDiff, hi]
+    push_cast
+    ring
+  rw [h2, cdf_map_iSup_pi, cdf_expMeasure_eq hr, Fintype.card_fin]
+  split_ifs <;> simp
 
 /-- **Rényi's representation of the maximum**: the largest of `n` independent exponential variables
 with rate `r` has the law of a sum of independent exponential variables with the rates

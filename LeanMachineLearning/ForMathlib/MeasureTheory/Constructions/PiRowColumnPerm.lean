@@ -92,7 +92,7 @@ theorem measurePreserving_pi_pi_split_column {κ' : Type*} [Fintype κ']
     · rfl
   have hT := measurePreserving_pi_pi_swap (fun (_ : ι) (_ : κ) => μ)
   have hR := measurePreserving_pi_comp_injective P ha
-  have hS := measurePreserving_pi_sum_split (Equiv.refl (κ' ⊕ Unit)) P
+  have hS := measurePreserving_pi_sum_split (Equiv.refl (κ' ⊕ Unit)) fun _ => P
   have hB := (measurePreserving_pi_pi_swap (fun (_ : κ') (_ : ι) => μ)).prod
     (measurePreserving_eval (fun _ : Unit => P) ())
   exact hB.comp (hS.comp (hR.comp hT))

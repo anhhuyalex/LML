@@ -1882,14 +1882,15 @@ The exercise does not exclude $n=1$. There $\log n=0$, so the second term must b
 \end{remark}
 
 \begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
-  \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
+  \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le,
+        TauCeti.HasSubgammaMGF.measureReal_exists_sqrt_add_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Section~2.4, for the event $\{X>\sqrt{2vt}+ct\}$}
-Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, with $v>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12.
+Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, where $v>0$ or $c>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12. If this condition holds for $X_1,\dots,X_n$, which may be dependent, then $\mathbb P\big(\max_iX_i\ge\sqrt{2v(\log n+t)}+c(\log n+t)\big)\le e^{-t}$.
 \end{lemma}
 \begin{proof}
   \leanok
-For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability is at most $e^{-t'}$. Let $t'\to t$.
+For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability is at most $e^{-t'}$. Let $t'\to t$. For the maximum use the union bound with $\log n+t$ in place of $t$.
 \end{proof}
 
 \begin{theorem}[Bousquet's inequality for norms]\label{thm:boucheron:bousquet-norm}
@@ -5037,8 +5038,25 @@ For $0\le b\le a$, $(\sqrt a-\sqrt b)^2a\le(a-b)^2$. So the sum of the mean squa
   \leanok
   \uses{thm:vanhandel:order-statistics,thm:vanhandel:poisson-poincare}
 \litsource{Boucheron--Lugosi--Massart, Exercises~3.1, 3.3, 3.6, 3.9, 3.12, 3.16, 3.19, 3.20, 3.21, 3.22 and~3.24}
-Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is not formalized. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are not formalized. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
+Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is Theorem~\ref{thm:boucheron:random-graph-connectivity}. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are Theorems~\ref{thm:boucheron:exponential-order-statistics}, \ref{thm:boucheron:uniform-order-statistics} and~\ref{thm:boucheron:jackknife-quantile}. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
 \end{remark}
+
+\begin{theorem}[Connectivity of a random graph]\label{thm:boucheron:random-graph-connectivity}
+  \lean{SimpleGraph.exists_connectedComponent_ncard_supp_le_half,
+        SimpleGraph.binomialRandom_real_setOf_not_connected_le,
+        SimpleGraph.binomialRandom_real_setOf_not_connected_le_exp}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.12, there with twice this bound; the method is due to Erd\H{o}s and R\'enyi (1960)}
+Let $n\ge1$ and $p\in[0,1]$. Then
+\[
+\mathbb P\{\mathcal G(n,p)\text{ is not connected}\}\le\sum_{1\le k\le n/2}\binom nk(1-p)^{k(n-k)} .
+\]
+If $c\ge0$ and $p\ge c\log n/n$, this probability is at most $e^{n^{(1-c)/2}}-1+2^nn^{-(c-1)n/4}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A graph that is not connected has a component with $k\le n/2$ vertices. A given set of $k$ vertices is a component with probability at most $(1-p)^{k(n-k)}$, because no edge leaves it. For the second bound use $(1-p)^{k(n-k)}\le n^{-ck(n-k)/n}$. If $2ck\le(c-1)n$, then $c(n-k)/n\ge\frac{c+1}2$, and with $\binom nk\le n^k/k!$ the term is at most $\frac1{k!}n^{(1-c)k/2}$. Otherwise $ck(n-k)/n\ge\frac{ck}2>\frac{(c-1)n}4$, and the sum of these binomial coefficients is at most $2^n$.
+\end{proof}
 
 \begin{theorem}[Shortest-path routing on the cube]\label{thm:boucheron:hypercube-routing}
   \lean{HypercubeRouting.crosses_iff,
@@ -5420,6 +5438,78 @@ Part~1 is the inequality of Hoffman and Wielandt with the Cauchy--Schwarz inequa
 The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has this law and $W$ is unitary. But $WH$ need not be Hermitian. For $W=iI$ it is Hermitian only for $H=0$. The correct statement is for $WHW^*$; it is in Tau~Ceti.
 \end{remark}
 
+\begin{theorem}[The discriminant of a matrix]\label{thm:boucheron:matrix-discriminant}
+  \lean{Matrix.discr_ne_zero_iff,
+        Matrix.exists_eval_eq_linearMap_discr,
+        MeasureTheory.Measure.ae_discr_ne_zero}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.25, the last claim, and the argument of Exercise~5.26, there for Hermitian matrices}
+Let $\operatorname{disc}(A)$ be the discriminant of the characteristic polynomial of a square matrix $A$.
+\begin{enumerate}
+\item Over a field, $\operatorname{disc}(A)\ne0$ if and only if the characteristic polynomial of $A$ is separable, that is, if its roots in an algebraic closure are distinct.
+\item $\operatorname{disc}(A)$ is a polynomial in the entries of $A$.
+\item Almost every complex matrix, for the Lebesgue measure, has a discriminant different from $0$, and so it has distinct eigenvalues.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+These results are in Tau~Ceti. A polynomial that is not zero vanishes only on a null set, and the discriminant of a diagonal matrix with distinct entries is not zero.
+\end{proof}
+
+\begin{theorem}[Constants in moment inequalities for sums]\label{thm:boucheron:sum-moment-constants}
+  \lean{ProbabilityTheory.lintegral_gaussianReal_le_of_frequently_lintegral_le,
+        ProbabilityTheory.lintegral_enorm_rpow_gaussianReal_le_of_frequently,
+        ProbabilityTheory.doubleFactorial_le_of_frequently_integral_sum_pow_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.10, the last claim; the general forms (1) and (2) are not in the book}
+Let $X_1,X_2,\dots$ be independent and identically distributed with mean $\mu$ and variance $\sigma^2<\infty$, let $S_n=X_1+\dots+X_n$, and let $Y$ have the law $N(0,\sigma^2)$.
+
+(1) Let $f\ge0$ be lower semicontinuous. If $\mathbb Ef\big(\frac{S_n-n\mu}{\sqrt n}\big)\le C$ for infinitely many $n$, then $\mathbb Ef(Y)\le C$.
+
+(2) Let $\mu=0$ and $q\ge0$. If $\mathbb E|S_n|^q\le Cn^{q/2}$ for infinitely many $n$, then $\mathbb E|Y|^q\le C$.
+
+(3) For random signs $X_i$, if $\mathbb ES_n^{2m}\le Cn^m$ for infinitely many $n$, then $\frac{(2m)!}{2^mm!}=(2m-1)!!\le C$. So the constant in Khinchine's inequality is the best possible.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the central limit theorem $\frac{S_n-n\mu}{\sqrt n}$ converges in law to $Y$, and the integral of $f$ is lower semicontinuous for the weak convergence. For (3), $\mathbb EY^{2m}=(2m-1)!!$ if $\sigma=1$.
+\end{proof}
+
+\begin{theorem}[The largest absolute value of Gaussian variables]\label{thm:boucheron:gaussian-absolute-maximum}
+  \lean{ProbabilityTheory.one_sub_cdf_gaussianReal_add_le,
+        ProbabilityTheory.mul_exp_le_one_sub_cdf_gaussianReal_add,
+        ProbabilityTheory.measureReal_gaussianReal_le_abs,
+        ProbabilityTheory.measureReal_add_le_iSup_abs_le_of_hasLaw_gaussianReal,
+        ProbabilityTheory.integral_max_abs_sub_gaussianReal_le,
+        ProbabilityTheory.integral_iSup_abs_le_of_hasLaw_gaussianReal,
+        ProbabilityTheory.measureReal_le_iSup_abs_gaussian,
+        ProbabilityTheory.one_sub_exp_le_measureReal_le_iSup_abs_gaussian}
+  \leanok
+\litsource{A correct replacement for Boucheron--Lugosi--Massart, Exercise~5.37; these bounds are not in the book}
+Let $Z$ be the largest absolute value of $n\ge1$ standard Gaussian variables, which may be dependent, and let $u>0$ satisfy $2n(1-\Phi(u))=1$; this is $u=U(2n)$ in the book. Then
+\[
+\mathbb EZ\le u+\frac1u,\qquad \mathbb P\{Z\ge u+t\}\le e^{-ut-t^2/2}\quad(t\ge0).
+\]
+If the variables are independent, then $\mathbb P\{Z\ge x\}=1-(2\Phi(x)-1)^n\ge1-e^{-2n(1-\Phi(x))}$ for $x\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The Mills ratio $R=(1-\Phi)/\varphi$ is decreasing and $\varphi(u+t)=\varphi(u)e^{-ut-t^2/2}$, so $1-\Phi(u+t)\le(1-\Phi(u))e^{-ut-t^2/2}$. The union bound gives the tail. For the mean use $Z\le u+\sum_i(|X_i|-u)_+$ and $\mathbb E(|X_i|-u)_+=2(\varphi(u)-u(1-\Phi(u)))\le\frac2u(1-\Phi(u))$.
+\end{proof}
+
+\begin{remark}[Erratum to Exercise~5.37]\label{rem:boucheron:gaussian-absolute-maximum-erratum}
+  \lean{ProbabilityTheory.exp_lt_measureReal_integral_add_le_iSup_abs_gaussian,
+        ProbabilityTheory.eventually_exp_lt_measureReal_iSup_abs_gaussian}
+  \leanok
+  \uses{thm:boucheron:gaussian-absolute-maximum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.37}
+For independent variables the exercise claims that, with $u=U(2n)$ and numbers $\delta_n$ for which $(2\log(2n))^{3/2}\delta_n$ tends to $\pi^2/12$,
+\[
+\mathbb P\{Z-\mathbb EZ\ge t+\delta_n\}\le\exp\Big(-\frac{t^2u^2}{2(2+tu/3)}\Big)\qquad(t>0).
+\]
+This is false for all large $n$, whatever the limit of $(2\log(2n))^{3/2}\delta_n$ is. Put $s=tu$. As $n\to\infty$, $u(Z-u)$ has a limit law with the tail $1-\exp(-e^{-s})$, which is of the order $e^{-s}$, but the right side is of the order $e^{-3s/2}$ for large $s$. In detail, let $u\ge33$, $\delta_n\le\frac1u$ and $t=\frac{30}u$. By Theorem~\ref{thm:boucheron:gaussian-absolute-maximum}, $\mathbb EZ+t+\delta_n\le u+\frac{32}u$, and $2n(1-\Phi(u+\frac{32}u))\ge e^{-34}$. So the left side is at least $1-\exp(-e^{-34})\ge e^{-35}$, and the right side is $e^{-37.5}$.
+\end{remark}
+
 \begin{remark}[The other exercises of Chapter~5]\label{rem:boucheron:exercises-five}
   \lean{MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded,
         MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one,
@@ -5446,7 +5536,7 @@ The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has 
 \litsource{Boucheron--Lugosi--Massart, Exercises~5.2--5.4, 5.7, 5.8, 5.10--5.12, 5.14, 5.18--5.22, 5.24--5.32 and~5.35--5.37}
 The following results are in Tau~Ceti, with one exception that is named: the Poincar\'e inequality from the logarithmic Sobolev inequality (5.2); the best constant on the two-point space (5.3, 5.4); the two-point inequality for vectors (5.7); the comparison of the first two moments of a Rademacher sum with the better constant $\sqrt2$ (5.8); Khinchine's inequality with the constant $(2p-1)!!$ (5.10); the best constant in the Gaussian logarithmic Sobolev inequality (5.11), and its extension to $C^1$ functions (5.12); the supremum of a Gaussian process with continuous paths (5.14); Nelson's theorem (5.18, 5.19), which is proved in this library; the Hermite polynomials as eigenfunctions (5.20); the optimality of the exponent (5.21); the generating function of the Hermite polynomials and the formula of Christoffel and Darboux (5.22); the integral of $\Delta^2$ (5.31); the moments of the semicircle law (5.32).
 
-For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is not formalized; that the resultant vanishes exactly if there is a common factor is in Mathlib. That the constant in Exercise~5.10 is optimal, and Exercises~5.35 and~5.37, are not formalized.
+For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. That the resultant vanishes exactly if there is a common factor (5.25) is in Mathlib. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is Theorem~\ref{thm:boucheron:matrix-discriminant}. Exercise~5.35 is not formalized. That the constant in Exercise~5.10 is optimal is Theorem~\ref{thm:boucheron:sum-moment-constants}. The bound of Exercise~5.37 is false; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
 
 Three statements in these exercises need a correction.
 \begin{itemize}
@@ -5697,6 +5787,66 @@ For $p=1$ the quotients are read as $0$.
 
 (3) Let $m=\mathbb EZ>0$ and $x=\frac t{(K+1)\sqrt m}$. Then $x\le(K-1)\sqrt m$, so $(\sqrt m+x)^2=m+x(2\sqrt m+x)\le m+t$. Since $\mathbb E\sqrt Z\le\sqrt m$, the event $Z\ge m+t$ implies $\sqrt Z\ge\mathbb E\sqrt Z+x$. Use (2).
 \end{proof}
+
+\begin{lemma}[Upper tails of the binomial law]\label{lem:boucheron:binomial-upper-tail}
+  \lean{ProbabilityTheory.setIntegral_Ici_sub_binomial,
+        ProbabilityTheory.sub_mul_binomial_real_Ici_le,
+        Nat.choose_two_mul_add_le_centralBinom_mul_exp,
+        ProbabilityTheory.mul_binomial_half_real_Ici_le,
+        ProbabilityTheory.binomial_half_real_le,
+        ProbabilityTheory.hasSubgammaMGF_sub_map_cast_binomial}
+  \leanok
+\litsource{(1) is de Moivre's identity; (2) is not in the book; (3) is Bernstein's inequality, Boucheron--Lugosi--Massart, Theorem~2.10, for the binomial law}
+(1) Let $S$ have the binomial law with parameters $n$ and $p$. Then $\sum_{k\ge j}(k-np)\,\mathbb P\{S=k\}=j(1-p)\,\mathbb P\{S=j\}$, and so $(j-np)\,\mathbb P\{S\ge j\}\le j(1-p)\,\mathbb P\{S=j\}$.
+
+(2) If $n=2m$ and $p=\frac12$, then for $w>0$
+\[
+\mathbb P\{S\ge m+w\}\le\frac{1+m/w}{2\sqrt{\pi m}}\exp\Big(-\frac{w^2}{m+w}\Big).
+\]
+
+(3) $\log\mathbb Ee^{\lambda(S-np)}\le\frac{np(1-p)\lambda^2}{2(1-\lambda/3)}$ for $0\le\lambda<3$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) With $f(k)=k(1-p)\,\mathbb P\{S=k\}$ the terms are $f(k)-f(k+1)$. (2) The quotient of $\binom{2m}{m+y+1}$ and $\binom{2m}{m+y}$ is $1-\frac{2y+1}{m+y+1}$, so by induction $\binom{2m}{m+y}\le\binom{2m}me^{-y^2/(m+y)}$. Use (1), $\binom{2m}m\sqrt{\pi m}\le4^m$, and $y=\lceil w\rceil$. (3) Apply Bernstein's bound to one trial.
+\end{proof}
+
+\begin{theorem}[The largest degree of a random graph]\label{thm:boucheron:maximum-degree}
+  \lean{SimpleGraph.hasLaw_degree_binomialRandom,
+        SimpleGraph.binomialRandom_real_le_iSup_degree_le,
+        SimpleGraph.binomialRandom_real_sqrt_add_le_iSup_degree_le,
+        SimpleGraph.tendsto_binomialRandom_real_iSup_degree_ge}
+  \leanok
+  \uses{lem:boucheron:binomial-upper-tail, lem:boucheron:sub-gamma-quantile}
+\litsource{Boucheron--Lugosi--Massart, Exercise~6.14, only the upper bound for $D$; (1) is not in the book}
+Let $D$ be the largest degree of $G(n,p)$.
+
+(1) For $s\ge0$ and $v=(n-1)p(1-p)$, $\mathbb P\big\{D\ge(n-1)p+\sqrt{2v(\log n+s)}+\frac{\log n+s}3\big\}\le e^{-s}$.
+
+(2) Let $a_n\to\infty$, and let $p=p_n$ with $np(1-p)/(\log n)^3\to\infty$; this holds for a fixed $p\in(0,1)$. Then
+\[
+\mathbb P\Big\{D\ge np+\sqrt{2p(1-p)n\log n}+a_n\sqrt{\frac{p(1-p)n}{\log n}}\Big\}\to0.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Every degree is binomial with parameters $n-1$ and $p$. (1) Use the quantile form of the sub-gamma tail at $\log n+s$ and the union bound. (2) Use (1) with $s=\min(a_n,\log n)$.
+\end{proof}
+
+\begin{remark}[Erratum to Exercise~6.14]\label{rem:boucheron:maximum-degree}
+  \lean{SimpleGraph.binomialRandom_half_real_sub_le_iSup_degree_le,
+        SimpleGraph.tendsto_binomialRandom_half_real_abs_iSup_degree_sub_le}
+  \leanok
+  \uses{thm:boucheron:maximum-degree, lem:boucheron:binomial-upper-tail}
+\litsource{Boucheron--Lugosi--Massart, Exercise~6.14; the counterexample is not in the book}
+The exercise claims that for every sequence $a_n\to\infty$
+\[
+\Big|D-np-\sqrt{2p(1-p)n\log n}\Big|\le a_n\sqrt{\frac{p(1-p)n}{\log n}}
+\]
+with a probability that tends to $1$. This is false if $a_n$ grows slowly. Let $p=\frac12$ and $a_n\le\frac14\log\log n$ for large $n$. Then the probability tends to $0$ along the odd numbers $n$.
+
+In fact, let $L=\log n$. The tail of a degree at the lower end of the interval has the factor $\frac1{\sqrt L}$ in front of the exponential function, by Lemma~\ref{lem:boucheron:binomial-upper-tail}~(2), and the exponential function is at most $\frac enL^{3/8}$. By the union bound the largest degree is above the lower end with probability at most $2eL^{3/8-1/2}=2eL^{-1/8}$. The first-order value must be corrected by $-\frac{\log\log n}{2\sqrt2}\sqrt{p(1-p)n/\log n}$. That the exercise is true with this correction, for a fixed $p$, is not formalized.
+\end{remark}
 
 \begin{theorem}[A lower bound for the upper tail of the number of triangles]\label{thm:boucheron:triangle-lower-bound}
   \lean{SimpleGraph.IsClique.choose_le_card_cliqueFinset,
@@ -6127,6 +6277,62 @@ Here $T$ is the countable index set of the process, $\varepsilon_1,\varepsilon_2
 There are two centered functions of one random variable such that the variance of their maximum is larger than both variances. The Lean proof has a random variable that is uniform on four points.
 \end{remark}
 
+\begin{theorem}[Order statistics and gaps of an exponential sample]\label{thm:boucheron:exponential-order-statistics}
+  \lean{ProbabilityTheory.map_orderStatistics_pi_expMeasure,
+        ProbabilityTheory.map_orderStatistic_pi_expMeasure,
+        ProbabilityTheory.map_orderStatistic_sub_pi_expMeasure,
+        ProbabilityTheory.integral_and_variance_orderStatistic_pi_expMeasure,
+        ProbabilityTheory.integral_orderStatistic_sub_sq_pi_expMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.3, which states the law of the gaps as a fact; the representation is due to R\'enyi (1953)}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent exponential variables with rate $r>0$, and let $X_{(0)}=0$. Then the gaps $X_{(k)}-X_{(k-1)}$, $1\le k\le n$, are independent, and the $k$-th gap is exponential with rate $(n-k+1)r$. Hence
+\[
+\mathbb EX_{(k)}=\frac1r\sum_{j=n-k+1}^n\frac1j,\qquad \operatorname{Var}X_{(k)}=\frac1{r^2}\sum_{j=n-k+1}^n\frac1{j^2},\qquad
+\mathbb E(X_{(k)}-X_{(k-1)})^2=\frac2{(n-k+1)^2r^2}\quad(k\ge2).
+\]
+For $k=n$ and $r=1$ the two sides of the inequality $\operatorname{Var}X_{(n)}\le\mathbb E(X_{(n)}-X_{(n-1)})^2$ of Theorem~\ref{thm:vanhandel:order-statistics} are $\sum_{j\le n}j^{-2}<\frac{\pi^2}6$ and $2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sorted sample has the density $n!\,r^ne^{-r(y_1+\dots+y_n)}$ on $0<y_1<\dots<y_n$. With $z_k=y_k-y_{k-1}$ and $y_0=0$ we have $\sum_ky_k=\sum_k(n-k+1)z_k$ and $n!=\prod_k(n-k+1)$, so the density is $\prod_k(n-k+1)r\,e^{-(n-k+1)rz_k}$. The linear map from $z$ to $y$ has determinant $1$.
+\end{proof}
+
+\begin{theorem}[Order statistics and gaps of a uniform sample]\label{thm:boucheron:uniform-order-statistics}
+  \lean{ProbabilityTheory.variance_orderStatistic_pi_uniformMeasure,
+        ProbabilityTheory.integral_orderStatistic_sub_sq_pi_uniformMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.3, there for $k=n$}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent uniform variables on $[0,1]$. Then
+\[
+\operatorname{Var}X_{(k)}=\frac{k(n-k+1)}{(n+1)^2(n+2)},\qquad \mathbb E(X_{(k+1)}-X_{(k)})^2=\frac2{(n+1)(n+2)}\quad(1\le k<n).
+\]
+For $k=n$ the two sides of the inequality $\operatorname{Var}X_{(n)}\le\mathbb E(X_{(n)}-X_{(n-1)})^2$ are $\frac n{(n+1)^2(n+2)}$ and $\frac2{(n+1)(n+2)}$. Their quotient tends to $\frac12$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$X_{(k)}$ has the beta law with the parameters $k$ and $n-k+1$. The vector of the $n+1$ gaps, with the endpoints $0$ and $1$ included, has the Dirichlet law with all parameters $1$. Both laws are in Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[The jackknife estimate of the variance of a uniform quantile]\label{thm:boucheron:jackknife-quantile}
+  \lean{ProbabilityTheory.map_orderStatistic_sub_pi_uniformMeasure,
+        ProbabilityTheory.cdf_betaMeasure_one_natCast,
+        ProbabilityTheory.tendstoInDistribution_natCast_mul_orderStatistic_sub,
+        ProbabilityTheory.tendstoInDistribution_jackknife_orderStatistic,
+        ProbabilityTheory.tendsto_natCast_mul_variance_orderStatistic}
+  \leanok
+  \uses{thm:boucheron:uniform-order-statistics, thm:vanhandel:order-statistics}
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.6, there for the median, $p=\frac12$}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent uniform variables on $[0,1]$, and let $k=k_n<n$ with $k_n/n\to p$. By Theorem~\ref{thm:vanhandel:order-statistics}, $\operatorname{Var}X_{(k)}\le\mathbb E\widehat V_n$ with the estimate $\widehat V_n=k\,(X_{(k+1)}-X_{(k)})^2$. As $n\to\infty$,
+\[
+n\operatorname{Var}X_{(k)}\to p(1-p),\qquad n\,\mathbb E\widehat V_n\to2p,\qquad n\,\widehat V_n\to p\,E^2\ \text{in distribution},
+\]
+where $E$ is exponential with rate $1$. For the median the two limits are $\frac14$ and $1$. If $0<p<1$, the quotient $\widehat V_n/\operatorname{Var}X_{(k)}$ converges in distribution to $E^2/(1-p)$, which is not constant, so the estimate is not consistent.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every gap has the beta law with the parameters $1$ and $n$, so $\mathbb P(n(X_{(k+1)}-X_{(k)})>t)=(1-t/n)^n\to e^{-t}$ for $t\ge0$. The square is a continuous function, and $n\widehat V_n=\frac kn\bigl(n(X_{(k+1)}-X_{(k)})\bigr)^2$. The other two limits follow from the formulas in Theorem~\ref{thm:boucheron:uniform-order-statistics}.
+\end{proof}
+
 \begin{theorem}[The maximum of exponential variables]\label{thm:boucheron:exponential-maximum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_iSup_expMeasure,
         ProbabilityTheory.iIndepFun.integral_and_variance_iSup_expMeasure,
@@ -6139,7 +6345,8 @@ The hint of the exercise claims these formulas for the maximum $Z$ of $n$ sums o
 \end{theorem}
 \begin{proof}
   \leanok
-The sum of independent exponential variables with the rates $r,2r,\dots,nr$ has the distribution function $(1-e^{-rt})^n$ for $t\ge0$. This follows by induction on $n$. It is also the distribution function of the maximum.
+  \uses{thm:boucheron:exponential-order-statistics}
+This is the case $k=n$ of Theorem~\ref{thm:boucheron:exponential-order-statistics}: the maximum is the sum of the $n$ gaps. In particular the sum of independent exponential variables with the rates $r,2r,\dots,nr$ has the distribution function $(1-e^{-rt})^n$ for $t\ge0$.
 \end{proof}
 
 \begin{theorem}[Separable index sets]\label{thm:boucheron:separable-supremum}
@@ -7567,6 +7774,7 @@ See Tau~Ceti.
 \item Exercise~5.24: $p(x)=1$ must be $p(x)=0$; see Remark~\ref{rem:boucheron:exercises-five}.
 \item Exercise~5.35: a factor $\frac1{\sqrt{2\pi}}$ is missing in the derivative of $K_n(x,x)$; see Remark~\ref{rem:boucheron:exercises-five}.
 \item Exercise~5.36: the variance of the diagonal entries and the value of $\sigma$ must be changed; see Remark~\ref{rem:boucheron:exercises-five}.
+\item Exercise~5.37: the tail bound is false for all large $n$, for example for $tU(2n)=30$; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
@@ -7574,6 +7782,7 @@ See Tau~Ceti.
 \item Exercise~6.8: the function $f$ must be increasing; see Remark~\ref{rem:boucheron:almost-bounded-differences}.
 \item Exercise~6.9: the scale $64B$ in the last bound must be a multiple of $\sqrt B$; see Remark~\ref{rem:boucheron:chaos-scale}.
 \item Exercise~6.13: the support of $X$ must have no gaps; see Remark~\ref{rem:boucheron:entropic-rare-events}.
+\item Exercise~6.14: the claim is false for slowly growing sequences $a_n$; the centring needs a term of the order $\log\log n$; see Remark~\ref{rem:boucheron:maximum-degree}.
 \item Exercise~6.15: the clique must fit into the graph, which needs an upper bound for $p$; see Remark~\ref{rem:boucheron:triangle-lower-bound}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
 \item Exercise~7.13: the exceptional sets have a boundary that is not smaller, but for $n\le2$ it is not larger; see Remark~\ref{rem:boucheron:harper-exercise}.

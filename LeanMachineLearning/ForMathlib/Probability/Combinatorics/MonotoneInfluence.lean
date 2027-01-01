@@ -162,35 +162,6 @@ theorem IsUpperSet.setBernoulli_real_pivotalSet_le_of_forall_eq (hS : IsUpperSet
   simp only [sum_const, nsmul_eq_mul] at h
   exact le_of_mul_le_mul_left h (mod_cast card_pos.2 ⟨i, hi⟩)
 
-/-- The middle binomial coefficient is at most `2 ^ m √(2 / (π m))`. -/
-private theorem choose_half_mul_sqrt_le (m : ℕ) :
-    (m.choose (m / 2) : ℝ) * √(Real.pi * m / 2) ≤ 2 ^ m := by
-  obtain ⟨j, rfl | rfl⟩ := m.even_or_odd'
-  · have h := Nat.centralBinom_mul_sqrt_pi_mul_le_four_pow j
-    rw [Nat.centralBinom_eq_two_mul_choose] at h
-    rw [Nat.mul_div_cancel_left j two_pos, pow_mul]
-    convert h using 3
-    · push_cast
-      ring
-    · norm_num
-  · have h := Nat.centralBinom_mul_sqrt_pi_mul_le_four_pow (j + 1)
-    have h1 : ((j + 1).centralBinom : ℝ) = 2 * ((2 * j + 1).choose j : ℝ) := by
-      rw [Nat.centralBinom_eq_two_mul_choose, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
-        Nat.choose_succ_succ, Nat.choose_symm_half]
-      push_cast
-      ring
-    have h2 : √(Real.pi * (2 * j + 1 : ℕ) / 2) ≤ √(Real.pi * (j + 1 : ℕ)) := by
-      refine Real.sqrt_le_sqrt ?_
-      push_cast
-      linarith [Real.pi_pos]
-    rw [show (2 * j + 1) / 2 = j by omega]
-    have h3 := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α := ℝ) ((2 * j + 1).choose j))
-    have h4 : (4 : ℝ) ^ (j + 1) = 2 * 2 ^ (2 * j + 1) := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
-      ring
-    rw [h1, h4] at h
-    linarith
-
 /-- **Equal influences are of the order `1 / √n`** (Boucheron, Lugosi and Massart, Corollary 9.12):
 if all points of a set `u` with `n ≥ 2` points have the same influence at `p = 1 / 2` on an
 increasing family, then it is at most `√(2 / (π (n - 1)))`. -/
@@ -216,7 +187,7 @@ theorem IsUpperSet.setBernoulli_real_half_pivotalSet_le (hS : IsUpperSet S) {u :
   rw [hm, Nat.add_sub_cancel, hhalf, mul_assoc]
   rw [hpow, hsqrt, ← div_eq_mul_inv, ← one_div]
   rw [div_le_div_iff₀ (by positivity) (Real.sqrt_pos.2 (by positivity)), one_mul]
-  exact choose_half_mul_sqrt_le m
+  exact Nat.choose_middle_mul_sqrt_pi_mul_div_two_le_two_pow m
 
 /-- **The sum of the squared signed influences** of any family: `p (1 - p)` times the sum is at most
 the variance `ℙ_p(S) (1 - ℙ_p(S))`. -/

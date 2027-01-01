@@ -26,6 +26,7 @@ of random matrices.
 ## Main results
 
 * `ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_of_random_population`.
+* `ProbabilityTheory.limit_population_properties`: monotonicity of a limit population transform.
 
 ## References
 
@@ -363,7 +364,7 @@ private lemma integrable_abs_population_sub (k : ℕ) (hB : Measurable (B k)) {a
 
 /-- A pointwise limit in mean of `g_{B Bᵀ}` lies in `[0, 1]`, is antitone and `ν m₀(ν)` is
 monotone. -/
-private lemma limit_population_properties (hB : ∀ k, Measurable (B k)) {m0 : ℝ → ℝ}
+theorem limit_population_properties (hB : ∀ k, Measurable (B k)) {m0 : ℝ → ℝ}
     (hm0 : ∀ ν, 0 < ν → Tendsto (fun k => ∫ ω, |𝔥[k, ω, ν] - m0 ν| ∂μ k) atTop (𝓝 0))
     {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     m0 b ≤ m0 a ∧ a * m0 a ≤ b * m0 b ∧ m0 a ∈ Set.Icc (0 : ℝ) 1 := by

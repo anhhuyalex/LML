@@ -12,6 +12,10 @@ import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerInt
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Probability.BrownianMotion.Integral.ByParts
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
+public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+import TauCeti.Analysis.Matrix.Exponential.Hurwitz
+import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
+import TauCeti.LinearAlgebra.Matrix.Control.ObservableLyapunov
 
 /-!
 # Covariance of a linear Langevin process
@@ -39,6 +43,10 @@ formula for a linear equation with additive forcing.
   `2 Bm Bmᵀ` and `t' ≤ t`, the covariance is `e^(-(t - t') A) (C - e^(-t' A) C e^(-t' Aᵀ))`.
 * `TauCeti.Probability.IsPreBrownianVector.tendsto_covariance_langevin`: the stationary
   autocovariance `e^(-τ A) C` of (H.83) when `e^(-t A) → 0`.
+* `Matrix.tendsto_exp_smul_neg_of_isObservable` and
+  `Matrix.tendsto_exp_smul_neg_completeRecipe`: when the samplers of the complete recipe forget
+    their
+  initial condition.
 -/
 
 public section
@@ -80,7 +88,8 @@ private lemma wienerIntegral_langevin_kernel {B : ℝ≥0 → Ω → ℝ}
       i k).const_mul _
   rw [hB.wienerIntegral_eq_smul_toL2_sub_integral
     (continuous_iff_continuousAt.2 fun s => (hd s).continuousAt).continuousOn (fun s _ => hd s)
-    (hc.intervalIntegrable _ _) hf, sub_self, zero_smul, exp_zero, Matrix.one_mul]
+    (hc.intervalIntegrable _ _) hf]
+  simp only [sub_self, zero_smul, exp_zero, Matrix.one_mul]
 
 /-- The Wiener integrals of (H.81) are the variation of constants solution driven by `W`. -/
 private lemma eq_add_integral_exp_of_wienerIntegral (hW : IsPreBrownianVector W P)
@@ -108,7 +117,8 @@ private lemma eq_add_integral_exp_of_wienerIntegral (hW : IsPreBrownianVector W 
       = -∑ k, (√2 * (exp (((u : ℝ) - s) • -A) * A * Bm) j k)
         • (hW.isPreBrownianReal k).toL2 s.toNNReal := fun s => by
     rw [← map_smul, ← map_exp ρ hρc, ← ContinuousLinearMap.comp_apply,
-      ← ContinuousLinearMap.mul_def, ← map_mul, hρ, piCLMAlgHom_apply]
+      ← ContinuousLinearMap.mul_def]
+    rw [← map_mul, hρ, piCLMAlgHom_apply]
     simp only [hw, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k _ => ?_
@@ -127,7 +137,7 @@ private lemma eq_add_integral_exp_of_wienerIntegral (hW : IsPreBrownianVector W 
   have hcomp := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : n => Lp ℝ 2 P)
     j).intervalIntegral_comp_comm (hc.intervalIntegrable (μ := volume) 0 (u : ℝ))
   simp only [ContinuousLinearMap.proj_apply] at hcomp
-  rw [Pi.add_apply, ← hcomp, intervalIntegral.integral_congr fun s _ => hpt s,
+  simp only [Pi.add_apply, ← hcomp, intervalIntegral.integral_congr fun s _ => hpt s,
     intervalIntegral.integral_neg, intervalIntegral.integral_finsetSum fun k _ => hint k, hx,
     ← sub_eq_add_neg]
   simp only [hw, Real.toNNReal_coe, ← Finset.sum_sub_distrib]
@@ -173,7 +183,7 @@ theorem langevin_eq_sub_integral (hW : IsPreBrownianVector W P) (A : Matrix n n 
   have hcomp := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : n => Lp ℝ 2 P)
     i).intervalIntegral_comp_comm hi
   simp only [ContinuousLinearMap.proj_apply] at hcomp
-  rw [h, Pi.add_apply, ← hcomp, sub_eq_add_neg, ← intervalIntegral.integral_neg]
+  simp only [h, Pi.add_apply, ← hcomp, sub_eq_add_neg, ← intervalIntegral.integral_neg]
   simp only [hw, hρ, piCLMAlgHom_apply, Matrix.neg_apply, neg_smul, Finset.sum_neg_distrib,
     Real.toNNReal_coe]
 
@@ -205,8 +215,8 @@ theorem covariance_langevin (hW : IsPreBrownianVector W P) (A : Matrix n n ℝ)
   have htr : (((t' : ℝ) - r) • -Aᵀ) = (((t' : ℝ) - r) • -A)ᵀ := by
     rw [transpose_smul, transpose_neg]
   simp only [Real.coe_toNNReal r hr.1]
-  rw [htr, Matrix.exp_transpose, ← Matrix.mul_assoc, Matrix.mul_assoc (_ * Bm), ← transpose_mul,
-    Matrix.mul_apply, Finset.mul_sum]
+  rw [htr, Matrix.exp_transpose, ← Matrix.mul_assoc, Matrix.mul_assoc (_ * Bm)]
+  rw [← transpose_mul, Matrix.mul_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [transpose_apply, mul_mul_mul_comm, Real.mul_self_sqrt zero_le_two]
 
@@ -232,7 +242,7 @@ theorem covariance_langevin_lyapunov (hW : IsPreBrownianVector W P) {A C : Matri
   have hentry := (entryLinearMap ℝ ℝ i j).toContinuousLinearMap.intervalIntegral_comp_comm
     (hcont.intervalIntegrable (μ := volume) 0 (t' : ℝ))
   simp only [LinearMap.coe_toContinuousLinearMap', entryLinearMap_apply] at hentry
-  rw [hW.covariance_langevin A Bm t t' i j hf hg, min_eq_right ht, hentry,
+  simp only [hW.covariance_langevin A Bm t t' i j hf hg, min_eq_right ht, hentry,
     ← two_smul_intervalIntegral_exp_mul_mul_exp_transpose hC, Matrix.smul_apply, smul_eq_mul]
 
 /-- **The stationary autocovariance** ((H.83) of the thesis): at a fixed lag `τ` the covariance
@@ -268,3 +278,50 @@ theorem tendsto_covariance_langevin (hW : IsPreBrownianVector W P) {A C : Matrix
   rfl
 
 end TauCeti.Probability.IsPreBrownianVector
+
+namespace Matrix
+
+variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+
+/-- **A linear sampler forgets its initial condition** when the stationary covariance `C` is
+  positive
+definite, `A C + C Aᵀ = Cmᵀ Cm`, and the pair `(-Aᵀ, Cm)` is observable: `e^(-t A) → 0`. The noise
+`Cm` may be degenerate. -/
+theorem tendsto_exp_smul_neg_of_isObservable {A C : Matrix n n ℝ} {Cm : Matrix p n ℝ}
+    (hC : C.PosDef) (h : A * C + C * Aᵀ = Cmᵀ * Cm) (hobs : IsObservable (-Aᵀ) Cm) :
+    Tendsto (fun t : ℝ => NormedSpace.exp (t • -A)) atTop (𝓝 0) := by
+  have hH : (-Aᵀ).IsHurwitz := by
+    refine hobs.isHurwitz_of_lyapunov hC.posSemidef ?_
+    have h0 : (-Aᵀ)ᵀ * C + C * -Aᵀ + Cmᵀ * Cm = 0 := by
+      simp only [transpose_neg, transpose_transpose, neg_mul, mul_neg, ← h]
+      abel
+    rw [h0, neg_zero]
+    exact PosSemidef.zero
+  rw [← transpose_neg, isHurwitz_transpose] at hH
+  exact hH.tendsto_exp
+
+/-- **The sampler of the complete recipe with constant matrices converges** for a positive definite
+diffusion matrix `D`: with drift `-(D + S) Σ⁻¹`, `S` antisymmetric and `Σ` positive definite,
+`e^(-t (D + S) Σ⁻¹) → 0`. Positive semidefinite `D` is not enough, for instance `D = S = 0`. -/
+theorem tendsto_exp_smul_neg_completeRecipe {Sig D S : Matrix n n ℝ} (hSig : Sig.PosDef)
+    (hD : D.PosDef) (hS : Sᵀ = -S) :
+    Tendsto (fun t : ℝ => NormedSpace.exp (t • -((D + S) * Sig⁻¹))) atTop (𝓝 0) := by
+  set A := (D + S) * Sig⁻¹ with hA
+  have hSigT : Sigᵀ = Sig := by simpa using hSig.isHermitian.eq
+  have hDT : Dᵀ = D := by simpa using hD.isHermitian.eq
+  have hdet : IsUnit Sig.det := (isUnit_iff_isUnit_det _).1 hSig.isUnit
+  have h1 : A * Sig = D + S := by rw [hA, mul_assoc, nonsing_inv_mul _ hdet, mul_one]
+  have h2 : Sig * Aᵀ = D - S := by
+    have := congrArg transpose h1
+    rwa [transpose_mul, hSigT, transpose_add, hDT, hS, ← sub_eq_add_neg] at this
+  have hH : (-Aᵀ).IsHurwitz := by
+    refine (isHurwitz_iff_exists_posDef_and_neg_lyapunov_posDef _).2 ⟨Sig, hSig, ?_⟩
+    have h0 : -((-Aᵀ)ᵀ * Sig + Sig * -Aᵀ) = D + D := by
+      simp only [transpose_neg, transpose_transpose, neg_mul, mul_neg, h1, h2]
+      abel
+    rw [h0]
+    exact hD.add hD
+  rw [← transpose_neg, isHurwitz_transpose] at hH
+  exact hH.tendsto_exp
+
+end Matrix

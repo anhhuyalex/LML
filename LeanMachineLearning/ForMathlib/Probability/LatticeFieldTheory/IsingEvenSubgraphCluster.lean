@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphLimit
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogTranscendental
 
 /-!
 # The free energy per site of the even subgraphs of the periodic lattice
@@ -20,6 +21,14 @@ coefficients such that `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`.
 * `Ising.exists_torus_free_energy`: the series `G`.
 * `Ising.sq_map_torus_free_energy`: modulo two, `G ^ 2 = (1 + z ^ 2) ^ d Φ (z / (1 + z ^ 2))` for
   the walk exponential `Φ` of the lattice.
+* `Ising.transcendental_log_torus_free_energy`: in dimension at least two, the logarithm of `G`
+  is transcendental over `ℚ(z)`.
+* `Ising.transcendental_finitelyManyDenominators_log_torus_free_energy`: it is even transcendental
+  over the series with finitely many denominator primes.
+* `Ising.trdeg_adjoin_insert_log_torus_free_energy`: adjoining it to its derivatives raises the
+  transcendence degree by one.
+* `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`: and over the compositum of
+  those series with any field of constants.
 
 ## References
 
@@ -31,6 +40,7 @@ coefficients such that `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`.
 public section
 
 open Finset PowerSeries
+open scoped LaurentSeries RatFunc
 
 namespace Ising
 
@@ -602,6 +612,105 @@ theorem sq_map_torus_free_energy {d : ℕ} {G Φ : ℤ⟦X⟧} (hG0 : constantCo
       hG0, map_one]) hG₂0 h3
   have h5 := X_pow_dvd_iff.1 h4 n (by lia)
   rwa [map_sub, sub_eq_zero] at h5
+
+/-- In dimension at least two the series of `Ising.exists_torus_free_energy` is not `1`: the
+torus has plaquettes. -/
+private lemma torus_free_energy_ne_one {d : ℕ} (hd : 2 ≤ d) {G : ℤ⟦X⟧}
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) : G ≠ 1 := by
+  rintro rfl
+  have h := X_pow_dvd_iff.1 (hG 5 11 (by lia)) 4 (by lia)
+  rw [one_pow, map_sub, coeff_one, ite_eq_right (by lia : (4 : ℕ) ≠ 0), sub_zero, map_sum] at h
+  simp only [coeff_X_pow] at h
+  rw [sum_boole, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff] at h
+  set e₀ : Fin d := ⟨0, by lia⟩ with he₀
+  set e₁ : Fin d := ⟨1, by lia⟩ with he₁
+  have h01 : e₀ ≠ e₁ := by simp [he₀, he₁, Fin.ext_iff]
+  set x : Fin d → ZMod 11 := Pi.single e₀ 1 with hx
+  set y : Fin d → ZMod 11 := Pi.single e₁ 1 with hy
+  have hx0 : x ≠ 0 := fun h ↦ by
+    have : (1 : ZMod 11) = 0 := by simpa [hx] using congrFun h e₀
+    exact absurd this (by decide)
+  have hy0 : y ≠ 0 := fun h ↦ by
+    have : (1 : ZMod 11) = 0 := by simpa [hy] using congrFun h e₁
+    exact absurd this (by decide)
+  have hxy : x ≠ y := fun h ↦ by
+    have : (1 : ZMod 11) = 0 := by simpa [hx, hy, h01] using congrFun h e₀
+    exact absurd this (by decide)
+  -- the four edges of a plaquette
+  set B : Finset ((Fin d → ZMod 11) × Fin d) := {(0, e₀), (x, e₁), (y, e₀), (0, e₁)} with hB
+  refine h (x := B) (mem_filter.2 ⟨mem_univ _, fun v ↦ ?_⟩) ?_
+  · have hsum (f : (Fin d → ZMod 11) × Fin d → Fin d → ZMod 11) :
+        #{e ∈ B | f e = v} = (if f (0, e₀) = v then 1 else 0) + (if f (x, e₁) = v then 1 else 0) +
+          (if f (y, e₀) = v then 1 else 0) + if f (0, e₁) = v then 1 else 0 := by
+      rw [card_filter, hB, sum_insert, sum_insert, sum_insert, sum_singleton]
+      · ring
+      all_goals simp [Prod.ext_iff, hx0, hy0, hxy, h01, h01.symm, hx0.symm, hy0.symm]
+    have h2 := hsum fun e ↦ e.1 + Pi.single e.2 1
+    dsimp only at h2
+    rw [hsum Prod.fst, h2]
+    simp only [zero_add, ← hx, ← hy, add_comm y x]
+    refine ⟨(if 0 = v then 1 else 0) + (if x = v then 1 else 0) + (if y = v then 1 else 0) +
+      (if x + y = v then 1 else 0), ?_⟩
+    ring
+  · rw [hB, card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem, card_singleton]
+    all_goals simp [Prod.ext_iff, hx0, hy0, hxy, h01, h01.symm, hx0.symm, hy0.symm]
+
+/-- **The logarithm of the free energy per site is transcendental** over `ℚ(z)` in every dimension
+at least two: `log G` satisfies no polynomial equation with rational function coefficients. -/
+theorem transcendental_log_torus_free_energy {d : ℕ} (hd : 2 ≤ d) {G : ℤ⟦X⟧}
+    (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f) :
+    Transcendental ℚ⟮X⟯ (f : ℚ⸨X⸩) :=
+  transcendental_of_derivative_eq_mul hG0 (torus_free_energy_ne_one hd hG) hf0 hf
+
+/-- **The logarithm of the free energy per site is transcendental over the series with finitely many
+denominator primes** in dimension at least two. -/
+theorem transcendental_finitelyManyDenominators_log_torus_free_energy {d : ℕ} (hd : 2 ≤ d)
+    {G : ℤ⟦X⟧} (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f) :
+    Transcendental PowerSeries.finitelyManyDenominators f :=
+  transcendental_finitelyManyDenominators_of_derivative_eq_mul hG0
+    (torus_free_energy_ne_one hd hG) hf0 hf
+
+/-- **The transcendence degree of the jets of the free energy** (Li–Li–Qi–Sun, Theorem 4.4, in every
+dimension at least two): over `ℚ[z]`, adjoining `F = log G` to any set `s` of its derivatives raises
+the transcendence degree by one. For instance `trdeg (F, F', F'') = trdeg (F', F'') + 1`. -/
+theorem trdeg_adjoin_insert_log_torus_free_energy {d : ℕ} (hd : 2 ≤ d) {G : ℤ⟦X⟧}
+    (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f)
+    {s : Set ℚ⟦X⟧} (hs : s ⊆ Set.range fun n ↦ (derivative (R := ℚ))^[n + 1] f) :
+    Algebra.trdeg (Polynomial ℚ) (Algebra.adjoin (Polynomial ℚ) (insert f s)) =
+      Algebra.trdeg (Polynomial ℚ) (Algebra.adjoin (Polynomial ℚ) s) + 1 := by
+  refine trdeg_adjoin_insert_of_derivative_eq_mul hG0 (torus_free_energy_ne_one hd hG) hf0 hf
+    fun a ha ↦ ?_
+  obtain ⟨n, rfl⟩ := hs ha
+  exact iterate_derivative_mem_finitelyManyDenominators_of_derivative_eq_mul hG0 hf n
+
+/-- **The logarithm of the free energy per site is transcendental over the compositum** of any
+field of
+constants, such as `ℂ`, and the Laurent series with finitely many denominator primes, in dimension
+at
+least two. -/
+theorem eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum {d : ℕ} (hd : 2 ≤ d)
+    {G : ℤ⟦X⟧} (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f)
+    {K : Type*} [Field K] [Algebra ℚ K] {P : Polynomial K⸨X⸩} (hP : P ≠ 0)
+    (hPK : ∀ i, P.coeff i ∈ Subfield.closure (Set.range (HahnSeries.C : K →+* K⸨X⸩) ∪
+      HahnSeries.mapRingHom (algebraMap ℚ K) '' LaurentSeries.finitelyManyDenominators)) :
+    P.eval (HahnSeries.mapRingHom (algebraMap ℚ K) (f : ℚ⸨X⸩)) ≠ 0 :=
+  eval_ne_zero_of_coeff_mem_compositum hG0 (torus_free_energy_ne_one hd hG) hf0 hf hP hPK
 
 end Torus
 end Ising

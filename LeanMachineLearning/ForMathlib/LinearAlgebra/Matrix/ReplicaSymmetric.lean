@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.MulSelfEqSmul
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Tactic.LinearCombination
@@ -38,23 +39,13 @@ namespace Matrix
 
 variable {n ι K : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] [Field K]
 
-/-- **Sherman–Morrison**: the inverse of `a I + u wᵀ`. -/
-theorem smul_one_add_vecMulVec_mul_eq_one {a : K} (u w : n → K) (ha : a ≠ 0)
-    (h : a + w ⬝ᵥ u ≠ 0) :
-    (a • 1 + vecMulVec u w) * (a⁻¹ • (1 - (a + w ⬝ᵥ u)⁻¹ • vecMulVec u w)) = 1 := by
-  have hsq : vecMulVec u w * vecMulVec u w = (w ⬝ᵥ u) • vecMulVec u w := by
-    rw [vecMulVec_mul_vecMulVec, vecMulVec_smul]
-  have h0 : a⁻¹ * (1 - (a + w ⬝ᵥ u)⁻¹ * a - (a + w ⬝ᵥ u)⁻¹ * w ⬝ᵥ u) = 0 := by
-    field_simp
-    ring
-  calc (a • 1 + vecMulVec u w) * (a⁻¹ • (1 - (a + w ⬝ᵥ u)⁻¹ • vecMulVec u w))
-      = 1 + (a⁻¹ * (1 - (a + w ⬝ᵥ u)⁻¹ * a - (a + w ⬝ᵥ u)⁻¹ * w ⬝ᵥ u)) •
-          vecMulVec u w := by
-        simp only [mul_smul_comm, add_mul, mul_sub, smul_mul_assoc, Matrix.one_mul,
-          Matrix.mul_one, hsq]
-        match_scalars <;> field_simp
-        ring
-    _ = 1 := by rw [h0, zero_smul, add_zero]
+/-- **Sherman–Morrison**: if `a * b = 1` and `(a + w ⬝ᵥ u) * c = 1`, then
+`b • (1 - c • u wᵀ)` is the inverse of `a I + u wᵀ`. -/
+theorem smul_one_add_vecMulVec_mul_eq_one {R : Type*} [CommRing R] {a b c : R} (u w : n → R)
+    (hab : a * b = 1) (hc : (a + w ⬝ᵥ u) * c = 1) :
+    (a • 1 + vecMulVec u w) * (b • (1 - c • vecMulVec u w)) = 1 :=
+  smul_one_add_mul_smul_one_sub_smul_eq_one
+    (by rw [vecMulVec_mul_vecMulVec, vecMulVec_smul]) hab hc
 
 /-- **The inverse of the bordered replica symmetric matrix** (Loureiro, equations (4.35)–(4.36)),
 with `Δ = ρ (r + (s - 1) q) - s m²` and `s` the number of replicas. -/

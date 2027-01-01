@@ -32,7 +32,7 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
   (`SimpleGraph.tendsto_binomialRandom_real_edist_le`);
 * `SimpleGraph.binomialRandom_real_edgeSet_superset`: a given set of `k` edges is present with
   probability `p ^ k`;
-* `SimpleGraph.map_degree_binomialRandom_singleton` and
+* `SimpleGraph.hasLaw_degree_binomialRandom`, `SimpleGraph.map_degree_binomialRandom_singleton` and
   `SimpleGraph.tendsto_map_degree_binomialRandom`: the degree of a vertex is binomial, and
   Poisson in the limit `|V| p → c`;
 * `SimpleGraph.tendsto_binomialRandom_not_isTree_ball`: if `|V| p` stays bounded, the ball of a
@@ -93,6 +93,12 @@ theorem map_degree_binomialRandom_singleton (v : V) (k : ℕ) :
     congr 1
     conv_rhs => rw [← hu, ← map_inter_setBernoulli]
   rw [hlaw, map_ncard_setBernoulli_singleton (Set.toFinite s), hsn]
+
+/-- **The degree of a vertex of `G(V, p)` is binomial**, as an equality of laws. -/
+theorem hasLaw_degree_binomialRandom {V : Type*} [Finite V] {p : I} (v : V) :
+    HasLaw (fun G : SimpleGraph V ↦ (G.neighborSet v).ncard) Bin(Nat.card V - 1, p) G(V, p) := by
+  refine ⟨Measurable.of_discrete.aemeasurable, Measure.ext_of_singleton fun k ↦ ?_⟩
+  rw [map_degree_binomialRandom_singleton, binomial_singleton]
 
 /-- The probability that the ball of radius `ℓ` around `v` is not a tree, bounded by the expected
 number of small dense subgraphs through `v`. -/

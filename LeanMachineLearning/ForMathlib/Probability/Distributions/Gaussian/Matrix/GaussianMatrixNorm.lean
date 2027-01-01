@@ -32,12 +32,14 @@ For a matrix `g : κ → ι → ℝ` with i.i.d. standard Gaussian entries, the 
 * `ProbabilityTheory.measureReal_abs_bilinear_gaussian_ge_le`: tail of one bilinear form.
 * `ProbabilityTheory.measureReal_l2_opNorm_gaussian_gt_le`: union bound over two nets.
 * `ProbabilityTheory.exists_measureReal_l2_opNorm_gaussian_gt_le_exp`: Lemma A.9.1.
+* `ProbabilityTheory.exists_tendsto_measure_l2_opNorm_sampleSecondMoment_gt`: boundedness of the
+  empirical second moment in the proportional regime.
 -/
 
 @[expose] public section
 
-open MeasureTheory Matrix Module
-open scoped Matrix.Norms.L2Operator RealInnerProductSpace NNReal
+open MeasureTheory Matrix Module Filter
+open scoped Matrix.Norms.L2Operator RealInnerProductSpace NNReal Topology
 
 namespace ProbabilityTheory
 
@@ -219,5 +221,50 @@ theorem exists_stdGaussian_real_l2_opNorm_gt_le_exp (a : ℝ) :
     simp
   change L * _ < ‖Matrix.of fun i j => g (i, j)‖ ↔ L * _ < ‖Matrix.of fun j i => g (i, j)‖
   rw [← hT, Matrix.l2_opNorm_conjTranspose]
+
+/-- The empirical second moment `p⁻¹ ∑ i, x i (x i)ᵀ` of `p` standard Gaussian vectors in
+dimension `n` is bounded with probability tending to one when `n → ∞` and `n / p → α > 0`. This is a
+consequence of Lemma A.9.1 of Talagrand. -/
+theorem exists_tendsto_measure_l2_opNorm_sampleSecondMoment_gt {T : Type*} {l : Filter T}
+    {e ι : T → Type*} [∀ k, Fintype (e k)] [∀ k, DecidableEq (e k)] [∀ k, Fintype (ι k)]
+    {α : ℝ} (hα : 0 < α) (he : Tendsto (fun k => (Fintype.card (e k) : ℝ)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (e k) : ℝ) / Fintype.card (ι k)) l (𝓝 α)) :
+    ∃ K : ℝ, 0 ≤ K ∧ Tendsto (fun k => (Measure.pi fun _ : ι k => Measure.pi fun _ : e k =>
+        gaussianReal 0 1) {x | K < ‖(Fintype.card (ι k) : ℝ)⁻¹ • ∑ i, vecMulVec (x i) (x i)‖})
+      l (𝓝 0) := by
+  obtain ⟨L, hL, h⟩ := exists_measureReal_l2_opNorm_gaussian_gt_le_exp (2 / α)
+  refine ⟨L ^ 2 * (α + 1), by positivity, ?_⟩
+  have hbnd : Tendsto (fun k => ENNReal.ofReal (L * Real.exp (-(Fintype.card (e k) : ℝ))))
+      l (𝓝 0) := by
+    have := ((Real.tendsto_exp_neg_atTop_nhds_zero.comp he).const_mul L)
+    simpa using ENNReal.tendsto_ofReal this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbnd
+    (.of_forall fun _ => zero_le) ?_
+  filter_upwards [hratio.eventually_lt_const (lt_add_one α),
+    hratio.eventually_const_lt (half_lt_self hα)] with k hlt hgt
+  have hp : (0 : ℝ) < Fintype.card (ι k) := by
+    refine (Nat.cast_nonneg _).lt_of_ne' fun h0 => ?_
+    rw [h0, div_zero] at hgt
+    exact (half_pos hα).not_gt hgt
+  have hcard : (Fintype.card (ι k) : ℝ) ≤ 2 / α * Fintype.card (e k) := by
+    rw [lt_div_iff₀ hp] at hgt
+    rw [div_mul_eq_mul_div, le_div_iff₀ hα]
+    linarith
+  rw [← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun x hx => ?_).trans (h (e k) (ι k) hcard))
+  by_contra hcon
+  rw [Set.mem_ofPred_eq, not_lt] at hcon
+  rw [Set.mem_ofPred_eq] at hx
+  refine (not_lt.2 ?_) hx
+  have hsum : ∑ i, vecMulVec (x i) (x i) = (Matrix.of x)ᵀ * Matrix.of x := by
+    ext a b
+    simp [Matrix.sum_apply, Matrix.mul_apply, vecMulVec_apply]
+  have hn2 : ‖(Matrix.of x)ᵀ * Matrix.of x‖ = ‖Matrix.of x‖ * ‖Matrix.of x‖ := by
+    have h := l2_opNorm_conjTranspose_mul_self (Matrix.of x)
+    rwa [conjTranspose_eq_transpose_of_trivial] at h
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hp.le), hsum, hn2, ← sq, inv_mul_eq_div]
+  refine (div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hcon 2) hp.le).trans ?_
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left hlt.le (sq_nonneg L)
 
 end ProbabilityTheory

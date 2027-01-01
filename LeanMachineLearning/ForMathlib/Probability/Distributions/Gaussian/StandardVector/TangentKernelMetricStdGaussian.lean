@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RidgeSecondMoment
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
 
 /-!
 # The tangent kernel metric of a shallow network with Gaussian weights
@@ -47,10 +48,6 @@ private lemma integrable_growth_mul_inner_mul_inner {f : ℝ → ℝ} (hf : Meas
     Integrable (fun g => f ⟪a, g⟫ * (⟪u, g⟫ * ⟪v, g⟫)) (stdGaussian E) := by
   have hL : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 4 (stdGaussian E) := fun w =>
     IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 4 (by simp)
-  have : ENNReal.HolderTriple 4 4 2 := ⟨by
-    rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp)
-      (by simp)]
-    norm_num⟩
   exact (memLp_two_comp_inner hf hC a).integrable_mul ((hL u).mul (hL v) (r := 2))
 
 /-- The cross term of the tangent kernel metric: one Gaussian integration by parts. -/

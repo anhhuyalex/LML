@@ -128,7 +128,8 @@ private lemma inv_radialMetric {x : ι → ℝ} {a b s A : ℝ} {g G : Matrix ι
   have hA' : a + x ⬝ᵥ ((2 * b) • x) = A := by
     rw [dotProduct_smul, hs, hAdef, smul_eq_mul]
   refine inv_eq_right_inv ?_
-  have h := smul_one_add_vecMulVec_mul_eq_one (a := a) ((2 * b) • x) x ha (by rwa [hA'])
+  have h := smul_one_add_vecMulVec_mul_eq_one ((2 * b) • x) x (mul_inv_cancel₀ ha)
+    (mul_inv_cancel₀ (by rwa [hA'] : a + x ⬝ᵥ ((2 * b) • x) ≠ 0))
   rw [hA', smul_vecMulVec, smul_smul, smul_sub, smul_smul] at h
   rw [hg, hGdef]
   convert h using 4

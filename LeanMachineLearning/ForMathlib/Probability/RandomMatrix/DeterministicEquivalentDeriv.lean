@@ -387,14 +387,15 @@ private theorem eventually_sizes {p n : ℕ → ℕ} {α : ℝ} (hα : 0 < α) (
   simp [← h] at hr
 
 /-- `S_hat G = 1 - λ G` for the sample covariance `S_hat` and its resolvent `G`. -/
-private theorem sampleCovariance_mul_resolvent (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
+theorem sampleCovariance_mul_resolvent (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
     𝐒[z] * 𝐆[z, l] = 1 - l • 𝐆[z, l] := by
   have hu : (𝐒[z] + l • 1) * 𝐆[z, l] = 1 := mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
     (((posSemidef_smul_sum_vecMulVec (by positivity) z).posDef_add_smul_one hl).isUnit))
   rw [add_mul, Matrix.smul_mul l, Matrix.one_mul] at hu
   exact eq_sub_of_add_eq hu
 
-private theorem sampleCovariance_mul_resolvent_sq (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
+/-- `S_hat G² = G - λ G²` for the sample covariance `S_hat` and its resolvent `G`. -/
+theorem sampleCovariance_mul_resolvent_sq (z : ι → d → ℝ) {l : ℝ} (hl : 0 < l) :
     𝐒[z] * 𝐆[z, l] ^ 2 = 𝐆[z, l] - l • 𝐆[z, l] ^ 2 := by
   rw [sq, ← Matrix.mul_assoc, sampleCovariance_mul_resolvent z hl, Matrix.sub_mul,
     Matrix.one_mul, Matrix.smul_mul]
@@ -408,7 +409,7 @@ private theorem sampleCovariance_sq_mul_resolvent_sq (z : ι → d → ℝ) {l :
 
 /-- A continuous function of the resolvent is integrable, since the resolvent stays in a ball of a
 finite-dimensional space. -/
-private theorem integrable_comp_resolvent {ρ : ι → Measure (d → ℝ)}
+theorem integrable_comp_resolvent {ρ : ι → Measure (d → ℝ)}
     [∀ i, IsProbabilityMeasure (ρ i)] {l : ℝ} (hl : 0 < l) {Φ : Matrix d d ℝ → ℝ}
     (hΦ : Continuous Φ) : Integrable (fun z => Φ 𝐆[z, l]) (Measure.pi ρ) := by
   have hres : Continuous fun z : ι → d → ℝ => 𝐆[z, l] :=
