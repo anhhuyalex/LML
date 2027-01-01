@@ -105,8 +105,8 @@ theorem measureReal_gaussianReal_le_abs {x : ℝ} (hx : 0 ≤ x) :
     have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
     rw [cdf_eq_real, measureReal_congr Ioi_ae_eq_Ici.symm, ← compl_Iic,
       probReal_compl_eq_one_sub measurableSet_Iic]
-  rw [hs, measureReal_union (Iic_disjoint_Ici.2 (by linarith)) measurableSet_Ici, h1,
-    ← cdf_eq_real, cdf_gaussianReal_zero_one_neg]
+  rw [hs, measureReal_union (Iic_disjoint_Ici.2 (by linarith)) measurableSet_Ici, h1]
+  rw [← cdf_eq_real, cdf_gaussianReal_zero_one_neg]
   ring
 
 variable {ι : Type*} [Fintype ι]
@@ -174,7 +174,8 @@ theorem integral_max_abs_sub_gaussianReal_le {u : ℝ} (hu : 0 < u) :
   have hQ : (gaussianReal 0 1).real (Ioi u) = 1 - cdf (gaussianReal 0 1) u := by
     rw [cdf_eq_real, ← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic]
   have hQ0 : 0 ≤ 1 - cdf (gaussianReal 0 1) u := sub_nonneg.2 (cdf_le_one _ _)
-  rw [he, integral_add hi hi', hs, integral_max_sub_gaussianReal, hQ,
+  rw [he, integral_add hi hi', hs]
+  rw [integral_max_sub_gaussianReal, hQ,
     ← gaussianHazard_mul_one_sub_cdf]
   have h1 : gaussianHazard u - u ≤ 1 / u := by
     have h2 := lt_gaussianHazard u
