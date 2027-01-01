@@ -1122,12 +1122,11 @@ layers (`GibbsThermalVariance.lean`).
 Open:
 * (done) `lim κ` for unstructured Gaussian products (`GaussianProductRidge.lean`), giving
   `∏ (1 - 1/α_ℓ)`; structured weight covariances remain;
-* the same limit of `κ` gives `S / p` and `|κ (K + κ)⁻¹ θ|²` in (12.23) by differentiating the
-  product equation: next;
+* (done) `S / p` and `|κ (K + κ)⁻¹ θ|²` for unstructured weights, hence (12.25) at every depth;
 * `exists_ridgeParameter_layers` and the frame-to-sup transfer are used by two theorems here and one
   in `LowRankRandomLayers.lean`; unify when a fourth use appears;
 * exchange of the limits `β → ∞` and `p → ∞`;
-* Lemma 12.6.1 (scaling in `τ_ℓ`), which follows from `κ (c K) = c κ (K)` once stated;
+* (done) Lemma 12.6.1, as a statement about the formula (12.34);
 * `ρ = 0` in `tendsto_measure_thermalVariance_sub`: kept `ρ > 0` because the distance-to-span
   theorem controls the trace only to precision `o(r)`, not `o(p)`;
 * random layers in the case `rank < p`: needs almost sure full rank of `Uᵀ G` for the random `U`.
@@ -1184,8 +1183,8 @@ Done for reuse: the shrinkage facts are matrix lemmas in `RidgeResolvent.lean`
 `map_gaussianMatrix_mul_orthonormal` moved to `ForMathlib` (`PiMulVec.lean`).
 
 To do (generalize):
-* `map_conj_shrink_sq` holds for any matrix function `f` of `K`: state conjugation invariance of
-  the law of `f K` once, from `exists_measurePreserving_matrixProduct_mul_orthogonal`.
+* Done: conjugation invariance of the law of `f K`, for `f` commuting with the conjugation, is
+  `map_conj_comp_gram_matrixProduct`; the shrinkage matrix is an instance.
 * The bias concentration uses only the second trace of `f(K) = (λ (K + λ)⁻¹)²`; a second caller
   should take `f` as an argument.
 * `BiasProjector.lean` and `map_frame_gaussianMatrix` (`LowRankRidgeless.lean`) argue rotation
