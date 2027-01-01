@@ -2819,6 +2819,25 @@ Let the data $x$ have a law that depends on $\omega$, and let the data $y$ be ob
 The posterior law given $y$ is the mixture of the posterior laws given $x$ over the conditional law of $x$ given $y$. Now use the inequality of Jensen.
 \end{proof}
 
+\begin{theorem}[Posterior means of independent observations]\label{thm:inference-zk:posterior-mean-comparison}
+  \lean{ProbabilityTheory.integral_mul_comp_posteriorMean_pi_le,
+        ProbabilityTheory.integral_mul_comp_posteriorMean_le,
+        ProbabilityTheory.integral_comp_conditionalMean_le,
+        ProbabilityTheory.integral_mul_withDensity_eq_integral_div_mul,
+        ProbabilityTheory.parallelComp_id_comp_withDensity}
+  \leanok
+\litsource{No source found for this form; for the comparison of experiments see D.~Blackwell, \emph{Equivalent comparisons of experiments}, Ann. Math. Statist. 24 (1953)}
+Let the parameter $x$ have the finite law $\mu$. Given $x$, let the observations $d_j$, $j\in J$, be independent with the densities $L_j(\cdot,x)$ with respect to $\nu_j$. Replace every $d_j$ by $z_j$, drawn from $d_j$ by a Markov kernel, and let $L_j'(\cdot,x)$ be the density of $z_j$ given $x$ with respect to $\rho_j$. Let $k$ be measurable with $|k|\le K$, and let $\varphi$ be bounded on $[-K,K]$ and have a supporting line at every point of $[-K,K]$, with slopes that are bounded and measurable. Write $Z(d)=\int\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$ and $m(d)=Z(d)^{-1}\int k(x)\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$, and $Z'$, $m'$ for the densities $L_j'$. Then
+\[
+  \int Z'(z)\,\varphi(m'(z))\prod_j\mathrm d\rho_j(z_j)\le\int Z(d)\,\varphi(m(d))\prod_j\mathrm d\nu_j(d_j).
+\]
+The spaces of the parameter and of the observations are arbitrary measurable spaces.
+\end{theorem}
+\begin{proof}
+  \leanok
+The product of the kernels maps the joint law of $(d,x)$ to the joint law of $(z,x)$. The quotients $m$ and $m'$ are conditional means of $k(x)$: their integrals against bounded functions of the data are those of $k(x)$. Let $c(s)$ be the slope of the supporting line at $s$. Integrate $\varphi(m'(z))+c(m'(z))(m(d)-m'(z))\le\varphi(m(d))$ over the joint law of $(d,z)$. The term with $c$ vanishes, because $m(d)$ and $m'(z)$ can both be replaced by $k(x)$ there: given $d$, the observation $z$ is independent of $x$.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok

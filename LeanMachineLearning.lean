@@ -1116,6 +1116,7 @@ public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupInfExchange
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.ConditionalMeanComparison
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.PosteriorMeanGarbling

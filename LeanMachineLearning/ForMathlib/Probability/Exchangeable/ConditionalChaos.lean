@@ -25,7 +25,6 @@ law of the particles is the disorder-averaged Gibbs measure.
 
 ## Main statements
 
-* `MeasureTheory.Measure.pi_bind`: a product of mixtures is a mixture of products.
 * `ProbabilityTheory.isKacChaotic_of_conditional`: chaos of the particles from chaos of the
   parameters.
 -/
@@ -34,30 +33,6 @@ law of the particles is the disorder-averaged Gibbs measure.
 
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology BoundedContinuousFunction ENNReal
-
-namespace MeasureTheory
-
-/-- **A product of mixtures is a mixture of products.** Draw independent parameters `t j` with laws
-`ρ j`, and then independent variables with laws `K j (t j)`. The result is a family of independent
-variables whose laws are the mixtures `∫ K j dρ j`. -/
-theorem Measure.pi_bind {J : Type*} [Fintype J] {Θ X : J → Type*} [∀ j, MeasurableSpace (Θ j)]
-    [∀ j, MeasurableSpace (X j)] (ρ : ∀ j, Measure (Θ j)) [∀ j, IsProbabilityMeasure (ρ j)]
-    {K : ∀ j, Θ j → ProbabilityMeasure (X j)} (hK : ∀ j, Measurable (K j)) :
-    (Measure.pi ρ).bind (fun t => (ProbabilityMeasure.pi fun j => K j (t j)).toMeasure) =
-      Measure.pi fun j => (ρ j).bind fun t => (K j t : Measure (X j)) := by
-  have hKm (j : J) : Measurable fun t => (K j t : Measure (X j)) :=
-    measurable_subtypeVal.comp (hK j)
-  have (j : J) : IsProbabilityMeasure ((ρ j).bind fun t => (K j t : Measure (X j))) :=
-    isProbabilityMeasure_bind (hKm j).aemeasurable (.of_forall fun t => inferInstance)
-  refine (Measure.pi_eq fun s hs => ?_).symm
-  rw [TauCeti.MeasureTheory.bind_probabilityMeasure_pi_pi (fun j (t : ∀ j, Θ j) => K j (t j))
-    (fun j => ((hK j).comp (measurable_pi_apply j)).aemeasurable) s hs,
-    TauCeti.lintegral_fintype_prod_eq_prod ρ
-      (f := fun j t => (K j t : Measure (X j)) (s j))
-      fun j => (Measure.measurable_coe (hs j)).comp (hKm j)]
-  exact Finset.prod_congr rfl fun j _ => (Measure.bind_apply (hs j) (hKm j).aemeasurable).symm
-
-end MeasureTheory
 
 namespace ProbabilityTheory
 
@@ -98,7 +73,15 @@ theorem isKacChaotic_of_conditional {G : ∀ i, Kernel (Ω i) (S i)} [∀ i, IsM
     have hpi : (Measure.pi fun _ : Fin m => (ν : Measure X)) =
         (Measure.pi fun _ : Fin m => (ρ : Measure Θ)).bind
           fun t => (ProbabilityMeasure.pi fun j => K (t j)).toMeasure := by
-      rw [Measure.pi_bind _ fun _ => hKm, hν]
+      -- a product of mixtures is a mixture of products
+      let κ : Kernel Θ X := ⟨fun t => (K t : Measure X), measurable_subtypeVal.comp hKm⟩
+      have hκ : IsMarkovKernel κ :=
+        ⟨fun t => inferInstanceAs (IsProbabilityMeasure (K t).toMeasure)⟩
+      have h := Measure.infinitePi_bind_infinitePi (fun _ : Fin m => (ρ : Measure Θ)) fun _ => κ
+      rw [Measure.infinitePi_eq_pi, show (ρ : Measure Θ).bind κ = ν from hν.symm,
+        Measure.infinitePi_eq_pi] at h
+      refine h.symm.trans (congrArg (Measure.bind _) (funext fun t => ?_))
+      exact Measure.infinitePi_eq_pi fun i => κ (t i)
     have hm : Measurable fun t : Fin m → Θ => (ProbabilityMeasure.pi fun j => K (t j)).toMeasure :=
       TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_toMeasure
         (fun j (t : Fin m → Θ) => K (t j)) fun j =>
