@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 Let `f` be equal to `x` on `A` and to `y` outside `A`. Then `∫ f = μ A • x + μ Aᶜ • y`. For an
 indicator, the integral of `g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`. The integral
-of `g` against the indicator of one point `i` is `μ {i} • g i`.
+of `g` against the indicator of one point `i` is `μ {i} • g i`. An indicator
+function and its difference from the probability of the set are bounded by `1`.
 -/
 
 public section
@@ -23,6 +24,13 @@ theorem Set.abs_indicator_one_le_one {X R : Type*} [Ring R] [LinearOrder R] [IsS
   by_cases hx : x ∈ A <;> simp [hx]
 
 namespace MeasureTheory
+
+/-- An indicator function differs from the probability of the set by at most `1`. -/
+theorem abs_indicator_one_sub_measureReal_le_one {X : Type*} {mX : MeasurableSpace X}
+    (μ : Measure X) [IsZeroOrProbabilityMeasure μ] (A : Set X) (x : X) :
+    |A.indicator (1 : X → ℝ) x - μ.real A| ≤ 1 :=
+  abs_sub_le_of_nonneg_of_le (Set.indicator_nonneg (fun _ _ => zero_le_one) x)
+    (Set.indicator_le_self' (fun _ _ => zero_le_one) x) measureReal_nonneg measureReal_le_one
 
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure X} [IsFiniteMeasure μ] {A : Set X}

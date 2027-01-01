@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Statistics.Samples.EmpiricalMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerBound
 import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerTail
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
@@ -247,7 +248,7 @@ private noncomputable def riskFun (hα : 1 < α) (j : ℕ)
     (2 * scale α j) fun x => by
       have h1 := scale_rpow_le hα j
       have h2 := rpow_nonneg (scale_pos (α := α) j).le α
-      have h3 := abs_indicator_sub_le (μ := uniformOn univ)
+      have h3 := abs_indicator_one_sub_measureReal_le_one (uniformOn univ)
         (s : Set (Fin (numPoints α p j))) (x j)
       rw [norm_eq_abs]
       refine (abs_sub _ _).trans ?_

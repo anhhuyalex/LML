@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Topology.Order.IsLUB
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # A countable subfamily with the same suprema
@@ -16,7 +17,9 @@ for instance the finitely many signed sums of a class of functions on a sample.
 
 ## Main results
 
-* `exists_countable_forall_ciSup_eq`: the common countable set.
+* `exists_countable_forall_ciSup_eq`: the common countable set for countably many functions.
+* `exists_countable_forall_ciSup_eq_of_continuousWithinAt_Ioi`: the common countable set for all
+  right-continuous functions on a linear order.
 -/
 
 public section
@@ -41,3 +44,23 @@ theorem exists_countable_forall_ciSup_eq {α κ T : Type*} [ConditionallyComplet
     (hg k).mono (range_subset_iff.2 fun x => mem_range_self x.val)
   refine le_antisymm (ciSup_le fun x => le_ciSup (hg k) x.val) (le_of_tendsto' (ht k) fun n => ?_)
   exact le_ciSup hbdd ⟨t k n, mem_insert_of_mem _ ⟨(k, n), rfl⟩⟩
+
+/-- In a second-countable linear order there is one countable set `s` such that every
+right-continuous function that is bounded above has the same supremum over `s` as over all points.
+This is the form for conditionally complete orders of
+`TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq`. -/
+theorem exists_countable_forall_ciSup_eq_of_continuousWithinAt_Ioi (ι α : Type*) [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] :
+    ∃ s : Set ι, s.Countable ∧ ∀ g : ι → α, (∀ t, ContinuousWithinAt g (Ioi t) t) →
+      BddAbove (range g) → ⨆ t : s, g t = ⨆ t, g t := by
+  obtain ⟨s, hsc, hs, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  refine ⟨s, hsc, fun g hg hb => ?_⟩
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [iSup_of_empty', iSup_of_empty']
+  have : Nonempty s := hs.nonempty.to_subtype
+  have hbs : BddAbove (range fun t : s => g t) := hb.mono (range_comp_subset_range _ g)
+  refine le_antisymm (ciSup_le fun t => le_ciSup hb t.val) (ciSup_le fun t => ?_)
+  by_contra! h
+  obtain ⟨x, hx, -, hlt⟩ := hs.exists_mem_Ici_apply_mem (hiso t) (hg t) (Ioi_mem_nhds h)
+  exact (le_ciSup hbs ⟨x, hx⟩).not_gt hlt

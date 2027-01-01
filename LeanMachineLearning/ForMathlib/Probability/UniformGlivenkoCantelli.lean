@@ -60,16 +60,7 @@ theorem exists_isProbabilityMeasure_le_integral_iSup_abs_average (hC : C.Countab
   refine ⟨μ, hμ, fun n hn => ?_⟩
   have hX (A : C) (z : Fin n → Z) :
       |(∑ i, A.val.indicator (1 : Z → ℝ) (z i)) / n - μ.real A.val| ≤ 1 := by
-    have h1 : (∑ i, A.val.indicator (1 : Z → ℝ) (z i)) / n ≤ 1 := by
-      rw [div_le_one (by exact_mod_cast hn)]
-      calc ∑ i, A.val.indicator (1 : Z → ℝ) (z i) ≤ ∑ _i : Fin n, (1 : ℝ) :=
-            sum_le_sum fun i _ => Set.indicator_le_self' (fun _ _ => zero_le_one) _
-        _ = n := by simp
-    have h2 : 0 ≤ (∑ i, A.val.indicator (1 : Z → ℝ) (z i)) / n :=
-      div_nonneg (sum_nonneg fun i _ => Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-        n.cast_nonneg
-    exact abs_sub_le_iff.2 ⟨by linarith only [h1, measureReal_nonneg (μ := μ) (s := A.val)],
-      by linarith only [h2, measureReal_le_one (μ := μ) (s := A.val)]⟩
+    simpa only [Fintype.card_fin] using abs_average_indicator_sub_le_one μ A.val z
   have hle : expectedSup (fun (f : Z → ℝ) (z : Fin n → Z) =>
       (n : ℝ)⁻¹ * ∑ i, f (z i) - ∫ x, f x ∂μ) (Measure.pi fun _ => μ)
         ((fun s => s.indicator (1 : Z → ℝ)) '' C) ≤

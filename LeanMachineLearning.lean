@@ -1179,6 +1179,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDi
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIncrements
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedWeakVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BousquetPeeling
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.CStarNormSum
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.CombinatorialEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.LargestConfiguration
@@ -1206,6 +1207,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovsk
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NemirovskiOptimality
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormIndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormSumBousquet
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormalizedNestedDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OperatorNormIndependentColumns
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.PearsonStatistic
@@ -2003,6 +2005,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsTra
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.RandomSubcube
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
+public import LeanMachineLearning.ForMathlib.Probability.HigherCriticism
 public import LeanMachineLearning.ForMathlib.Probability.HigherOrderConcentration
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit

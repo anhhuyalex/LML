@@ -12,6 +12,7 @@ public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.SmallSetsCovering
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSupremumVariance
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
@@ -61,7 +62,7 @@ variable {X : Type*} [MeasurableSpace X]
 bound for the mean largest absolute values of the sums of a fixed number of terms. -/
 theorem integral_iSup_sum_range_le_integral {T : Type*} [Countable T] [Nonempty T]
     (ν : Measure X) [IsProbabilityMeasure ν] {f : T → X → ℝ} (hf : ∀ t, Measurable (f t)) {b : ℝ}
-    (hb : ∀ t x, |f t x| ≤ b) {ρ : Measure ℕ} [IsFiniteMeasure ρ]
+    (hb : ∀ t x, |f t x| ≤ b) {ρ : Measure ℕ}
     (hi : Integrable (fun p : ℕ × (ℕ → X) ↦ ⨆ t, ∑ j ∈ range p.1, f t (p.2 j))
       (ρ.prod (Measure.infinitePi fun _ : ℕ ↦ ν))) {G : ℕ → ℝ} (hGi : Integrable G ρ)
     (hG : ∀ k, ∫ z : Fin k → X, ⨆ t, |∑ j, f t (z j)| ∂Measure.pi (fun _ : Fin k ↦ ν) ≤ G k) :
@@ -93,11 +94,6 @@ theorem integral_iSup_sum_range_le_integral {T : Type*} [Countable T] [Nonempty 
   rw [Real.norm_of_nonneg ((abs_nonneg _).trans (hle z))]
   exact ciSup_le (hk z)
 
-/-- The indicator of a set minus its probability is at most `1`. -/
-private theorem abs_indicator_sub_le_one (μ : Measure X) [IsProbabilityMeasure μ] (A : Set X)
-    (x : X) : |A.indicator (1 : X → ℝ) x - μ.real A| ≤ 1 := by
-  simpa using abs_average_indicator_sub_le_one μ A (fun _ : Unit ↦ x)
-
 /-- **Variance of the Kac process over a class of sets**: for a countable class of measurable sets
 with probability at most `p`, a number `N ~ Po(r)` of independent points and the supremum `Z` of the
 deviations of the counts from `N μ(A)`, the variance of `Z` is at most `r p + 2 𝔼 Z`. -/
@@ -118,7 +114,8 @@ theorem memLp_and_variance_iSup_sum_range_indicator_sub_le (μ : Measure X) [IsP
     measurable_one.indicator (hm _ A.property)
   have key := memLp_and_variance_iSup_sum_range_le (ν := μ) (b := 1) (σ2 := p)
     (f := fun (A : C) x ↦ A.val.indicator (1 : X → ℝ) x - μ.real A.val)
-    (fun A ↦ (hind A).sub_const _) (fun A ↦ .of_forall (abs_indicator_sub_le_one μ A.val))
+    (fun A ↦ (hind A).sub_const _) (fun A ↦
+      .of_forall (abs_indicator_one_sub_measureReal_le_one μ A.val))
     (fun A ↦ by
       have hi : Integrable (A.val.indicator (1 : X → ℝ)) μ :=
         (integrable_const 1).indicator (hm _ A.property)
@@ -157,7 +154,7 @@ theorem variance_iSup_sum_range_indicator_sub_le_of_vcDimSet_le (μ : Measure X)
   have hmean := integral_iSup_sum_range_le_integral μ
     (f := fun (A : C) x ↦ A.val.indicator (1 : X → ℝ) x - μ.real A.val)
     (fun A ↦ (measurable_one.indicator (hm _ A.property)).sub_const _)
-    (fun A ↦ abs_indicator_sub_le_one μ A.val) (hL.integrable one_le_two)
+    (fun A ↦ abs_indicator_one_sub_measureReal_le_one μ A.val) (hL.integrable one_le_two)
     (G := fun k ↦ 36 * σ * √Q * √k + 648 * Q)
     ((hNs.const_mul (36 * σ * √Q)).add (integrable_const (648 * Q)))
     fun k ↦ by

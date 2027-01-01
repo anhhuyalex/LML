@@ -6841,6 +6841,58 @@ The exercises ask for the Efron--Stein bound of $\mathrm{Var}(Z)$. It gives the 
 Part (1) is Theorem~\ref{thm:boucheron:quadratic-empirical-process} for $g_t=\sqrt{w(t)}\,\mathbf 1_{(-\infty,t]}$. If $F$ is continuous, then $F(X)$ is uniform on $[0,1]$ for $X$ of law $P$. So $V=\int_0^1u(1-u)\,du=\frac16$ in (2), and $V=1$ in~(3).
 \end{proof}
 
+\begin{theorem}[Peeling for suprema of sums]\label{thm:boucheron:peeling}
+  \lean{ProbabilityTheory.integral_le_add_of_forall_le_of_hasSubgammaMGF,
+        ProbabilityTheory.integral_iSup_sum_le_of_blocks}
+  \leanok
+  \uses{thm:boucheron:bousquet}
+\litsource{the peeling argument suggested by Boucheron--Lugosi--Massart, Exercise~13.40, from Corollary~2.6 and Theorem~12.5; the statement is not in the book}
+Let $X_1,\dots,X_n$ be independent, and let $f_{s,i}\le b$ be functions with $\mathbb Ef_{s,i}(X_i)\ge0$ and $n\,\mathbb Ef_{s,i}(X_i)^2\le v$, for $s$ in a countable set $S$. Divide $S$ into $K$ blocks such that $\mathbb E\sup_s\sum_if_{s,i}(X_i)\le m$ for the supremum over each block. Then
+\[
+  \mathbb E\sup_{s\in S}\sum_if_{s,i}(X_i)\le m+\sqrt{2(v+2bm)\log K}+\frac b3\log K .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Bousquet's inequality, the supremum $W_j$ over the block $j$ satisfies $\log\mathbb Ee^{\lambda(W_j-\mathbb EW_j)}\le\frac{\lambda^2(v+2bm)}{2(1-\lambda b/3)}$. The full supremum is $\max_jW_j\le m+\max_j(W_j-\mathbb EW_j)$, and the expected maximum of $K$ variables with this bound is at most the sum of the last two terms.
+\end{proof}
+
+\begin{theorem}[Normalized deviations over nested sets, higher criticism]\label{thm:boucheron:higher-criticism}
+  \lean{ProbabilityTheory.integral_iSup_sum_mul_indicator_sub_le_of_isChain,
+        ProbabilityTheory.integral_iSup_abs_sum_indicator_sub_div_sqrt_le_of_isChain,
+        ProbabilityTheory.integrable_iSup_sqrt_mul_abs_empiricalCdf_sub_cdf_div_sqrt,
+        ProbabilityTheory.integral_iSup_sqrt_mul_abs_empiricalCdf_sub_cdf_div_sqrt_le,
+        ProbabilityTheory.integral_iSup_higherCriticism_le}
+  \leanok
+  \uses{thm:boucheron:peeling, thm:boucheron:nested-sets}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.40, first part, there only for the uniform law and with the incorrect bound $\sqrt{2\log\log n}$}
+Let $0<a$, and let $b>0$ satisfy $b^2na\ge2$. Put $L=\log\bigl(2(\lfloor\log_2(1/a)\rfloor+1)\bigr)$.
+\begin{enumerate}
+\item Let $A_t$ be countably many measurable sets that are totally ordered by inclusion and have probabilities $p_t\in[a,1-a]$. If $N_t$ is the number of $n$ independent points in $A_t$, then
+\[
+  \mathbb E\sup_t\frac{|N_t-np_t|}{\sqrt{np_t(1-p_t)}}\le 6+\sqrt{2(1+12b)L}+\frac b3L .
+\]
+\item The same bound holds for $\mathbb E\sup_{t\in T}\sqrt n\,|F_n(t)-F(t)|/\sqrt{F(t)(1-F(t))}$, where $F$ is the distribution function of any law on the real line, $F_n$ is the empirical distribution function, and $T$ is an interval on which $F$ has its values in $[a,1-a]$.
+\item For the uniform law on $[0,1]$, $T=[1/\sqrt n,1-1/\sqrt n]$ and $a=1/\sqrt n$, one can take $b=\sqrt{2/\sqrt n}$. So the mean of the higher criticism statistic is at most $\sqrt{2\log\log n}$ up to a bounded additive term.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) If $p_t>\frac12$, replace $A_t$ by its complement; this changes only a sign. Let $q_t=\min(p_t,1-p_t)$. We divide the sets according to the integer part $\ell$ of $\log_2\lfloor1/q_t\rfloor$ and according to whether $p_t\le\frac12$. In one block the sets are nested and have probabilities $q_t\le c=2^{-\ell}$ with $q_t\ge c/2$. So the mean of the supremum of $|N_t-np_t|$ is at most $2\sqrt{2nc}$, without a logarithm, while $np_t(1-p_t)\ge nc/4$. This gives a mean of at most $4\sqrt2\le6$ on each block. There are at most $2(\lfloor\log_2(1/a)\rfloor+1)$ blocks. Each summand has variance $1/n$ and is at most $b$, so Theorem~\ref{thm:boucheron:peeling} with $v=1$ and $m=6$ gives the bound.
+
+(2) The functions of $t$ are right-continuous. So the supremum over $T$ is equal to the supremum over a countable set of thresholds, which is the same for all samples. Apply (1) to the intervals $(-\infty,t]$. Part (3) is a special case.
+\end{proof}
+
+\begin{remark}[The bound in Exercise 13.40]\label{rem:boucheron:higher-criticism}
+  \lean{ProbabilityTheory.sqrt_two_mul_log_log_five_lt_integral_iSup_higherCriticism}
+  \leanok
+  \uses{thm:boucheron:higher-criticism}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.40}
+The exercise states $\mathbb EZ\le\sqrt{2\log\log n}$ for the higher criticism statistic $Z$. This is false for $n=5$. The thresholds $s=\frac9{20}$ and $s=\frac{11}{20}$ lie in $[1/\sqrt5,1-1/\sqrt5]$ and have $s(1-s)=\frac{99}{400}$. The expected larger one of the two deviations $|F_5(s)-s|$ is a finite sum over the positions of five points in the three cells given by the thresholds, and it is at least $\frac{23}{100}$. So $\mathbb EZ\ge\frac{23}{100}\sqrt{2000/99}>1$, but $\sqrt{2\log\log5}<1$.
+
+The limit law in the hint of the exercise also contradicts the bound for large $n$: it has the centering $\sqrt{2\log\log n}+\frac{\log\sqrt{\log\log n/(2\pi)}}{\sqrt{2\log\log n}}$, which is larger than $\sqrt{2\log\log n}$ as soon as $\log\log n>2\pi$. This last argument needs the convergence of the means and is not formalized. The second part of the exercise, a bound of the variance of $Z$ of order $1/\log\log n$, is not formalized either.
+\end{remark}
+
 \begin{theorem}[Sub-linear functions]\label{thm:boucheron:sublinear-functions}
   \lean{AntitoneOn.map_le_div_mul_map,
         AntitoneOn.map_le_one_add_div_mul_map,
@@ -7254,6 +7306,7 @@ See Tau~Ceti.
 \item Exercises~13.15--13.17: the bounds need a condition of the form $\sqrt n\,\sigma\ge Kb\sqrt\psi$; otherwise a class of disjoint sets and $n=1$ give a counterexample. See Remark~\ref{rem:boucheron:localized-entropy-condition}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.37: the factor $\sigma^2$ in the last summand must be omitted; the variance does not tend to zero with $\sigma$; see Remark~\ref{rem:boucheron:kac-vc-class}.
+\item Exercise~13.40: the bound $\mathbb EZ\le\sqrt{2\log\log n}$ is false for $n=5$; it holds up to an additive constant; see Remark~\ref{rem:boucheron:higher-criticism}.
 \item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.
 \item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
