@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.RandomField.CanonicalDist
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpectedMaximum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SharpExpectedMaximum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
@@ -33,14 +33,12 @@ second one is Jensen's inequality given the variables `g i`.
 
 * `ProbabilityTheory.IsGaussianProcess.mul_integral_sup'_add_le_integral_sup'_biUnion`: this bound.
 * `ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_add_le_integral_sup'_biUnion`: the bound
-  with `δ √(log |ι|) / 4` as the first term.
-* `ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_div_eight_le_integral_sup'`: Sudakov's
-  inequality, the case of one-point pieces.
+  with `δ √(log |ι| / (π log 2))` as the first term.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, lecture notes, Princeton University, 2016,
-  Theorem 6.5 and Problem 6.4.
+  Problem 6.4.
 -/
 
 open MeasureTheory Finset
@@ -245,52 +243,19 @@ theorem mul_integral_sup'_add_le_integral_sup'_biUnion [Nonempty ι] [DecidableE
           le_sup' (fun t => X t ω) (mem_biUnion.2 ⟨q.1, mem_univ _, hFmem.1 hq⟩)
 
 /-- The bound `mul_integral_sup'_add_le_integral_sup'_biUnion` for separated pieces, with
-`E max_i g i ≥ √(log |ι|) / 4` inserted. -/
+`E max_i g i ≥ √(log |ι| / (π log 2))` inserted. -/
 theorem mul_sqrt_log_card_add_le_integral_sup'_biUnion [Nonempty ι] [DecidableEq T]
     (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0) {G : ι → Finset T}
     (hG : ∀ i, (G i).Nonempty) (p : ι → T) {δ m : ℝ} (hδ : 0 ≤ δ)
     (hGp : ∀ i, ∀ t ∈ G i, canonicalDist X P t (p i) ≤ δ)
     (hsep : ∀ i j, i ≠ j → ∀ s ∈ G i, ∀ t ∈ G j, 2 * δ ≤ canonicalDist X P s t)
     (hm : ∀ i, m ≤ ∫ ω, (G i).sup' (hG i) (fun t => X t ω) ∂P) :
-    δ / 4 * √(Real.log (Fintype.card ι)) + m ≤
+    δ * √(Real.log (Fintype.card ι) / (Real.pi * Real.log 2)) + m ≤
       ∫ ω, (univ.biUnion G).sup' (univ_nonempty.biUnion fun i _ => hG i) (fun t => X t ω) ∂P := by
-  have h : √(Real.log (Fintype.card ι)) / 4 ≤ ∫ g : ι → ℝ, univ.sup' univ_nonempty g
-      ∂(Measure.pi fun _ => gaussianReal 0 1) :=
-    (iIndepFun_pi (X := fun _ x => x)
-      fun _ => aemeasurable_id).sqrt_log_card_div_four_le_integral_sup'
-        fun i => (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).hasLaw
+  have h := sqrt_log_card_div_le_integral_iSup_pi_gaussianReal (ι := ι)
+  simp only [← Finset.sup'_univ_eq_ciSup] at h
   linarith [mul_le_mul_of_nonneg_left h hδ,
     hX.mul_integral_sup'_add_le_integral_sup'_biUnion h0 hG p hδ hGp hsep hm]
-
-omit [Fintype ι] in
-/-- **Sudakov's inequality** (van Handel, Theorem 6.5) with the constant `1 / 8`: if the points of a
-finite set `F` have mutual distance at least `ε`, then `E max_F X ≥ ε √(log |F|) / 8`. This is the
-bound for separated pieces which consist of one point each. Tau Ceti's
-`ProbabilityTheory.IsGaussianProcess.sudakov_minoration` has the constant `1 / 156`. -/
-theorem mul_sqrt_log_card_div_eight_le_integral_sup' (hX : IsGaussianProcess X P)
-    (h0 : ∀ t, P[X t] = 0) {F : Finset T} (hF : F.Nonempty) {ε : ℝ}
-    (hsep : ∀ s ∈ F, ∀ t ∈ F, s ≠ t → ε ≤ canonicalDist X P s t) :
-    ε * √(Real.log F.card) / 8 ≤ ∫ ω, F.sup' hF (fun t => X t ω) ∂P := by
-  classical
-  have : Nonempty F := hF.to_subtype
-  have h := hX.mul_sqrt_log_card_add_le_integral_sup'_biUnion h0
-    (G := fun s : F => {(s : T)}) (fun s => singleton_nonempty _) (fun s : F => (s : T))
-    (δ := max ε 0 / 2) (m := 0) (by positivity)
-    (fun s t ht => by
-      rw [mem_singleton.1 ht, TauCeti.canonicalDist_self]
-      positivity)
-    (fun s t hst u hu v hv => by
-      rw [mem_singleton.1 hu, mem_singleton.1 hv, mul_div_cancel₀ _ two_ne_zero]
-      exact max_le (hsep s s.property t t.property (Subtype.coe_injective.ne hst))
-        (TauCeti.canonicalDist_nonneg ..))
-    fun s => by simp [h0]
-  have hU : (univ : Finset F).biUnion (fun s => {(s : T)}) = F := by
-    ext t
-    simp
-  simp only [hU, Fintype.card_coe, add_zero] at h
-  refine le_trans ?_ h
-  have h2 := mul_le_mul_of_nonneg_right (le_max_left ε 0) (Real.sqrt_nonneg (Real.log F.card))
-  linarith
 
 end ProbabilityTheory.IsGaussianProcess
 

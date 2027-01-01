@@ -11,10 +11,11 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CStarCauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ResamplingVarianceProxy
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CStarAlgebraSeries
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Sums of independent vectors with a bounded weak variance

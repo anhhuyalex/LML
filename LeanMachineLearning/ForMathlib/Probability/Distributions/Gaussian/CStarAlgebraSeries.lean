@@ -18,6 +18,7 @@ import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Concentration.Poincare.Lipschitz
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # The norm of a Gaussian series in a C⋆-algebra
@@ -32,7 +33,6 @@ So its variance is at most `σ²`, and it exceeds its mean by `t` with probabili
 ## Main results
 
 * `CStarAlgebra.lipschitzWith_norm_sum_smul`: the Lipschitz constant.
-* `CStarAlgebra.sum_sq_apply_le`: the bound `∑ i, g (a i) ^ 2 ≤ σ²` for functionals `g`.
 * `ProbabilityTheory.variance_norm_sum_smul_le`: the variance.
 * `ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le`: the upper tail.
 
@@ -75,26 +75,6 @@ theorem CStarAlgebra.lipschitzWith_norm_sum_smul (a : ι → A) :
   rw [hsub, ← Real.sqrt_sq (norm_nonneg (x - y)), ← Real.sqrt_mul (norm_nonneg _), mul_comm]
   exact Real.le_sqrt_of_sq_le (h.trans (by gcongr))
 
-/-- For a linear functional `g` of norm at most `1` on a unital C⋆-algebra,
-`∑ i, g (a i) ^ 2 ≤ ‖∑ i, a i⋆ a i‖`. -/
-theorem CStarAlgebra.sum_sq_apply_le {g : StrongDual ℝ A} (hg : ‖g‖ ≤ 1) (a : ι → A) :
-    ∑ i, g (a i) ^ 2 ≤ ‖∑ i, star (a i) * a i‖ := by
-  let x : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ g (a i)
-  have hx : ‖x‖ ^ 2 = ∑ i, g (a i) ^ 2 := EuclideanSpace.real_norm_sq_eq x
-  have h1 : ‖∑ i, x i • a i‖ ≤ √‖∑ i, star (a i) * a i‖ * ‖x‖ := by
-    simpa using (CStarAlgebra.lipschitzWith_norm_sum_smul a).dist_le_mul x 0
-  have h2 : ‖x‖ ^ 2 ≤ ‖∑ i, x i • a i‖ := by
-    calc ‖x‖ ^ 2 = g (∑ i, x i • a i) := by simp [hx, x, sq]
-      _ ≤ ‖∑ i, x i • a i‖ :=
-        (Real.le_norm_self _).trans (by simpa only [one_mul] using g.le_of_opNorm_le hg _)
-  rw [← hx]
-  rcases (norm_nonneg x).eq_or_lt with h0 | h0
-  · rw [← h0]
-    simp
-  have h3 : ‖x‖ ≤ √‖∑ i, star (a i) * a i‖ :=
-    le_of_mul_le_mul_right (by linarith only [h1, h2]) h0
-  exact (pow_le_pow_left₀ h0.le h3 2).trans_eq (Real.sq_sqrt (norm_nonneg _))
-
 namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ι → Ω → ℝ}
@@ -115,7 +95,7 @@ theorem variance_norm_sum_smul_le (hind : iIndepFun ξ μ)
   have h := (TauCeti.Probability.poincareInequality_stdGaussian
     (EuclideanSpace ℝ ι)).variance_le_of_lipschitzWith zero_le_one hL
   rw [one_mul, Real.coe_sqrt, coe_nnNorm, Real.sq_sqrt (norm_nonneg _)] at h
-  rwa [← hlaw.map_eq, variance_map hL.continuous.aemeasurable hlaw.aemeasurable] at h
+  rwa [← hlaw.variance_fun_comp hL.continuous.aemeasurable] at h
 
 /-- **The upper tail of the norm of a Gaussian series.** For independent standard Gaussian variables
 `ξ i`, fixed elements `a i` of a unital C⋆-algebra and `t ≥ 0`, the norm `Z` of `∑ i, ξ i a i`

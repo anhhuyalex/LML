@@ -36,6 +36,8 @@ For `Φ x = x` the condition on the absolute values is not needed; this is
 * `ProbabilityTheory.integral_iSup_sum_indicator_sq_sub_integral_le`,
   `ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le`: the empirical process of the squares of
   a class that is bounded on given sets, or everywhere.
+* `ProbabilityTheory.integral_iSup_sum_indicator_sq_le_add`: the mean of the largest sum of squares
+  is bounded by the wimpy variance and the Rademacher sums.
 * `ProbabilityTheory.integral_iSup_sum_indicator_sq_le`,
   `ProbabilityTheory.integral_iSup_sum_sq_le`: the weak variance is bounded by the wimpy variance
   and the mean of the supremum.
@@ -372,6 +374,46 @@ theorem integral_iSup_sum_sq_sub_integral_le [DecidableEq ι] {M : ℝ}
     (S := fun _ => univ) (fun _ => MeasurableSet.univ) hfm (fun _ => integrable_const M) hf
     (fun i => (hf i).mono fun _ hx _ => hx) hM
 
+/-- **The largest sum of squares over sets where a class is bounded**: let `f` have integrable
+envelopes, let `|f t i x| ≤ M` for `x ∈ S i`, and let `∑ i, 𝔼 f t i (x i) ^ 2 1_{S i}(x i) ≤ v` for
+all `t`. Then the mean of `⨆ t, ∑ i, f t i (x i) ^ 2 1_{S i}(x i)` is at most
+`4 M 𝔼 ⨆ t, ∑ i, σ i * f t i (x i) + v`, with independent uniform signs `σ`. The class need not be
+centered. -/
+theorem integral_iSup_sum_indicator_sq_le_add [DecidableEq ι] {M v : ℝ} {S : ι → Set Z}
+    (hS : ∀ i, MeasurableSet (S i)) (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    (hfS : ∀ i, ∀ᵐ x ∂μ i, x ∈ S i → ∀ t, |f t i x| ≤ M) (hM : 0 ≤ M)
+    (hv : ∀ t, ∑ i, ∫ x, (S i).indicator (fun x => f t i x ^ 2) x ∂μ i ≤ v) :
+    ∫ z, (⨆ t, ∑ i, (S i).indicator (fun x => f t i x ^ 2) (z i)) ∂Measure.pi μ ≤
+      4 * M * (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ) + v := by
+  set g : T → ι → Z → ℝ := fun t i => (S i).indicator fun x => f t i x ^ 2
+  have hgm (t : T) (i : ι) : Measurable (g t i) := ((hfm t i).pow_const 2).indicator (hS i)
+  have hg0 (t : T) (i : ι) (x : Z) : 0 ≤ g t i x := indicator_nonneg (fun _ _ => sq_nonneg _) x
+  have hsq (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |g t i x| ≤ M ^ 2 := (hfS i).mono fun x hx t => by
+    rw [abs_of_nonneg (hg0 t i x)]
+    exact indicator_apply_le' (fun hxS => sq_le_sq' (abs_le.1 (hx hxS t)).1
+      (abs_le.1 (hx hxS t)).2) fun _ => sq_nonneg M
+  have hc := integrable_comp_iSup_sum_sub_integral μ hgm
+    (fun _ => integrable_const _) hsq (convexOn_id convex_univ) monotone_id fun σ =>
+      (integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq σ).const_mul 2
+  refine le_trans ?_ (add_le_add_left (integral_iSup_sum_indicator_sq_sub_integral_le μ hS hfm hF
+    hf hfS hM) v)
+  rw [← sub_le_iff_le_add]
+  have hi := integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq fun _ => true
+  simp only [labelSign_true, one_mul] at hi
+  rw [show v = ∫ _z, v ∂Measure.pi μ by simp, ← integral_sub hi (integrable_const _)]
+  refine integral_mono_ae (hi.sub (integrable_const _)) hc ?_
+  filter_upwards [Measure.ae_pi_of_ae hsq] with z hz
+  refine sub_le_iff_le_add.2 (ciSup_le fun t => ?_)
+  have hb : BddAbove (range fun t => ∑ i, (g t i (z i) - ∫ x, g t i x ∂μ i)) :=
+    ⟨∑ _i : ι, M ^ 2, forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ =>
+      (sub_le_self _ (integral_nonneg (hg0 t i))).trans ((le_abs_self _).trans (hz i t))⟩
+  have h1 := le_ciSup hb t
+  have h2 := hv t
+  simp only [Finset.sum_sub_distrib] at h1 ⊢
+  linarith
+
 /-- **The weak and the wimpy variance on sets where a process is bounded**: let the `f t i` be
 centered with integrable envelopes, let `|f t i x| ≤ M` for `x ∈ S i`, and let
 `∑ i, 𝔼 f t i (x i) ^ 2 1_{S i}(x i) ≤ v` for all `t`. Then the mean of
@@ -387,16 +429,6 @@ theorem integral_iSup_sum_indicator_sq_le {M v : ℝ} {S : ι → Set Z}
       4 * M * (∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
         ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ) + v := by
   classical
-  set g : T → ι → Z → ℝ := fun t i => (S i).indicator fun x => f t i x ^ 2
-  have hgm (t : T) (i : ι) : Measurable (g t i) := ((hfm t i).pow_const 2).indicator (hS i)
-  have hg0 (t : T) (i : ι) (x : Z) : 0 ≤ g t i x := indicator_nonneg (fun _ _ => sq_nonneg _) x
-  have hsq (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |g t i x| ≤ M ^ 2 := (hfS i).mono fun x hx t => by
-    rw [abs_of_nonneg (hg0 t i x)]
-    exact indicator_apply_le' (fun hxS => sq_le_sq' (abs_le.1 (hx hxS t)).1
-      (abs_le.1 (hx hxS t)).2) fun _ => sq_nonneg M
-  have hc := integrable_comp_iSup_sum_sub_integral μ hgm
-    (fun _ => integrable_const _) hsq (convexOn_id convex_univ) monotone_id fun σ =>
-      (integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq σ).const_mul 2
   have hrad : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
       ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ ≤
         ∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
@@ -405,22 +437,8 @@ theorem integral_iSup_sum_indicator_sq_le {M v : ℝ} {S : ι → Set Z}
     refine (Finset.sum_le_card_nsmul _ _ _ fun σ _ => integral_iSup_sum_labelSign_mul_le μ hfm
       hF hf h0 σ).trans_eq ?_
     simp [mul_add]
-  refine le_trans ?_ (add_le_add_left ((integral_iSup_sum_indicator_sq_sub_integral_le μ hS hfm hF
-    hf hfS hM).trans (mul_le_mul_of_nonneg_left hrad (by positivity))) v)
-  rw [← sub_le_iff_le_add]
-  have hi := integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq fun _ => true
-  simp only [labelSign_true, one_mul] at hi
-  rw [show v = ∫ _z, v ∂Measure.pi μ by simp, ← integral_sub hi (integrable_const _)]
-  refine integral_mono_ae (hi.sub (integrable_const _)) hc ?_
-  filter_upwards [Measure.ae_pi_of_ae hsq] with z hz
-  refine sub_le_iff_le_add.2 (ciSup_le fun t => ?_)
-  have hb : BddAbove (range fun t => ∑ i, (g t i (z i) - ∫ x, g t i x ∂μ i)) :=
-    ⟨∑ _i : ι, M ^ 2, forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ =>
-      (sub_le_self _ (integral_nonneg (hg0 t i))).trans ((le_abs_self _).trans (hz i t))⟩
-  have h1 := le_ciSup hb t
-  have h2 := hv t
-  simp only [Finset.sum_sub_distrib] at h1 ⊢
-  linarith
+  exact (integral_iSup_sum_indicator_sq_le_add μ hS hfm hF hf hfS hM hv).trans
+    (add_le_add_left (mul_le_mul_of_nonneg_left hrad (by positivity)) v)
 
 /-- **The weak and the wimpy variance of a bounded process**: if `|f t i x| ≤ M`, the `f t i` are
 centered and `∑ i, 𝔼 f t i (x i) ^ 2 ≤ v` for all `t`, then `𝔼 ⨆ t, ∑ i, f t i (x i) ^ 2` is at most
