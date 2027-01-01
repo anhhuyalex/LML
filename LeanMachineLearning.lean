@@ -1635,6 +1635,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.S
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SteinLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.TruncatedMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
@@ -1972,6 +1973,8 @@ public import LeanMachineLearning.ForMathlib.Probability.IidMaximumLargeDeviatio
 public import LeanMachineLearning.ForMathlib.Probability.Independence.AlmostSureUpperBound
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
+public import LeanMachineLearning.ForMathlib.Probability.Independence.ConvexAdd
+public import LeanMachineLearning.ForMathlib.Probability.Independence.IdenticalSums
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
@@ -2343,6 +2346,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Squ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SublinearRandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SumMeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SupremumOfBoundedSums
