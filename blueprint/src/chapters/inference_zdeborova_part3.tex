@@ -2593,6 +2593,60 @@ So the convergence is uniform for bounded $\gamma$. For $\gamma=0$ this is Theor
 The interpolation in the proof of Theorem~\ref{thm:inference-zk:glm-replica-formula} contains a side channel already. Its signal-to-noise ratio starts at $\gamma+b_0$ instead of $b_0$, and ends at $\gamma+b_0+r$. The bounds of the error are uniform for bounded signal-to-noise ratios. The source obtains the uniform convergence from the monotonicity of the free entropy in $\gamma$ with a theorem of Dini.
 \end{proof}
 
+\begin{lemma}[The sup-inf value of a potential with supporting lines]\label{lem:inference-zk:sup-inf-potential}
+  \lean{exists_iSup_iInf_add_sub_mul_eq, ciSup_ciInf_eq_ciSup_apply}
+  \leanok
+  \uses{lem:inference-zk:sup-inf-exchange}
+No source found for this statement. For the free entropy of a generalized linear model compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Lemmas~21 and~23.
+
+Let $c\in\mathbb R$. On $[0,X]$ let $A$ have supporting lines with the slopes $c\,a(x)$, and on $S\subseteq\mathbb R$ let $B$ have supporting lines with the slopes $c\,b(r)$, where $b(r)\in[0,X]$. Let $a$ have values in a nonempty compact set $s\subseteq S$, and let $r\mapsto A(b(r))+B(r)-c\,r\,b(r)$ be continuous on $s$. Then
+\[
+  \sup_{r\in S}\ \inf_{0\le x\le X}\big(A(x)+B(r)-c\,rx\big)=\max_{r\in S}\big(A(b(r))+B(r)-c\,r\,b(r)\big),
+\]
+and the maximum is attained in $s$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The infimum for $r$ is at most the value at $x=b(r)$. For the converse let $r'=a(b(r))$. The supporting line of $B$ at $r$ shows that the potential at $(b(r),r)$ is at most the one at $(b(r),r')$, and the supporting line of $A$ at $b(r)$ shows that this is the infimum for $r'$. So replacing $r$ by $r'\in s$ does not decrease the potential, and a maximum over $s$ is a maximum over $S$.
+\end{proof}
+
+\begin{definition}[Optimal overlaps of a generalized linear model]\label{def:inference-zk:glm-optimal-overlap}
+  \lean{ProbabilityTheory.IsOptimalGLMOverlap, ProbabilityTheory.IsOptimalGLMOverlap.mem_Icc}
+  \leanok
+  \uses{thm:inference-zk:glm-side-channel}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, where $q^*(\gamma)$ is a maximizer of Eq.~(151)}
+Let $F(\gamma)$ be the replica-symmetric formula with a side channel of signal-to-noise ratio $\gamma$, as in Theorem~\ref{thm:inference-zk:glm-side-channel}, and let $Q$ be the overlap of the scalar channel with the prior $\mu$. A number $q$ is an \emph{optimal overlap} at $\gamma$ if there is an $r\ge0$ with
+\[
+  q=Q(\gamma+r)\qquad\text{and}\qquad F(\gamma)=\alpha\Psi(q)+\psi(\gamma+r)-\frac{rq}2.
+\]
+\end{definition}
+
+\begin{theorem}[The derivative of the formula in the side channel]\label{thm:inference-zk:glm-side-derivative}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_isOptimalGLMOverlap,
+        ProbabilityTheory.IsRegularOutputChannel.add_sub_le_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.convexOn_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.countable_not_differentiableAt_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.deriv_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.hasDerivWithinAt_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.continuousOn_outputFreeEntropy,
+        hasFDerivWithinAt_of_continuousWithinAt_hasSubgradientWithinAt,
+        hasDerivWithinAt_of_continuousWithinAt_of_le,
+        HasDerivAt.eq_of_forall_add_mul_sub_le}
+  \leanok
+  \uses{def:inference-zk:glm-optimal-overlap,lem:inference-zk:sup-inf-potential,lem:inference-zk:regular-channel-free-entropy}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Lemma~11}
+Let the output channel be regular, let the prior have a finite second moment, and let $\alpha\ge0$. For every $\gamma\ge0$ there is an optimal overlap. If $q$ is an optimal overlap at $\gamma$, then
+\[
+  F(\gamma')\ge F(\gamma)+\frac q2(\gamma'-\gamma)\qquad\text{for all }\gamma'\ge0.
+\]
+So $F$ is convex on $[0,\infty)$, and it is differentiable at all but countably many points, with $F'(\gamma)=q/2$. If the optimal overlap $q$ at $\gamma\ge0$ is unique, then $F$ is differentiable at $\gamma$ with the derivative $q/2$, which is the right derivative for $\gamma=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The existence is Lemma~\ref{lem:inference-zk:sup-inf-potential}, and this lemma also shows that the potential at $r'\ge0$ and $Q(\gamma'+r')$ is at most $F(\gamma')$. For $\gamma'\le\gamma+r$ take $r'=\gamma+r-\gamma'$; then the potential is $F(\gamma)+\frac q2(\gamma'-\gamma)$. For $\gamma'>\gamma+r$ take $r'=0$, and use that $\Psi$ and $Q$ are nondecreasing and that $q/2$ is the slope of $\psi$ at $\gamma+r$. If $q$ is unique, then a limit of optimal overlaps at $\gamma_i\to\gamma$ is an optimal overlap at $\gamma$, so the slopes are continuous at $\gamma$. The source uses the Legendre transform of $\psi$ and an envelope theorem instead.
+\end{proof}
+
 \begin{theorem}[Mixtures of two output channels]\label{thm:inference-zk:output-channel-mixture}
   \lean{ProbabilityTheory.IsRegularOutputChannel.sumElim,
         ProbabilityTheory.IsRegularOutputChannel.outputFreeEntropy_sumElim,

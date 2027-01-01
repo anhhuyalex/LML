@@ -87,6 +87,14 @@ theorem abs_outputFreeEntropy_sub_le {x y : ℝ} (hx : x ∈ Icc 0 c) (hy : y �
     sub_self, abs_zero, zero_mul, add_zero] at h
   exact h.trans_eq (by ring)
 
+theorem continuousOn_outputFreeEntropy (c : ℝ) :
+    ContinuousOn (outputFreeEntropy ν f c) (Icc 0 c) :=
+  (LipschitzOnWith.of_dist_le_mul (K := ((∫ z, C z ^ 2 * M z ∂ν) / 2).toNNReal)
+    fun x hx y hy => by
+      rw [coe_toNNReal _ (div_nonneg (integral_nonneg fun z =>
+        mul_nonneg (sq_nonneg _) (hf.upper_pos z).le) zero_le_two)]
+      exact hf.abs_outputFreeEntropy_sub_le hy hx).continuousOn
+
 theorem convexOn_outputFreeEntropy : ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
   ProbabilityTheory.convexOn_outputFreeEntropy hf.measurable_apply hf.lower_pos hf.mem_Icc
     fun _ => hf.integrable_splitIntegral

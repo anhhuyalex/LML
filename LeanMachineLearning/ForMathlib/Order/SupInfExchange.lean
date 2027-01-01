@@ -23,6 +23,8 @@ Formulas of this kind give the free entropy of inference problems.
 ## Main results
 
 * `ciSup_ciInf_eq_ciSup_ciInf_of_forall_exists`: the two orders agree.
+* `ciSup_ciInf_eq_ciSup_apply`: the value is the supremum of `K a (f a)`, where `a` minimizes
+  `K · (f a)`.
 * `EReal.coe_ciSup_ciInf_eq_iSup_iInf_of_forall_exists`: the same for a real function, with the
   second value in the extended real numbers. There some of the infima may be `-∞`.
 
@@ -52,6 +54,19 @@ theorem ciSup_ciInf_eq_ciSup_ciInf_of_forall_exists {α β L : Type*}
   · obtain ⟨a, ha⟩ := hβ b
     have : Nonempty β := ⟨b⟩
     exact ⟨_, mem_range_self a, (ciInf_le (h₂ b) a).trans (le_ciInf ha)⟩
+
+/-- **A supremum of infima is a supremum along the responses.** Let `f a` be such that `a` minimizes
+`K · (f a)`, and let `g b` be such that `b` minimizes `K (g b) ·`. If the rows of `K` are bounded
+below, then `⨆ a, ⨅ b, K a b = ⨆ a, K a (f a)`. The point `f a` need not minimize `K a ·`. -/
+theorem ciSup_ciInf_eq_ciSup_apply {α β L : Type*} [ConditionallyCompleteLinearOrder L]
+    {K : α → β → L} {f : α → β} {g : β → α} (h₁ : ∀ a, BddBelow (range (K a)))
+    (hf : ∀ a a', K a (f a) ≤ K a' (f a)) (hg : ∀ b b', K (g b) b ≤ K (g b) b') :
+    ⨆ a, ⨅ b, K a b = ⨆ a, K a (f a) := by
+  refine csSup_eq_csSup_of_forall_exists_le (forall_mem_range.2 fun a => ?_)
+    (forall_mem_range.2 fun a => ?_)
+  · exact ⟨_, mem_range_self a, ciInf_le (h₁ a) _⟩
+  · have : Nonempty β := ⟨f a⟩
+    exact ⟨_, mem_range_self (g (f a)), (hf a _).trans (le_ciInf (hg _))⟩
 
 /-- **Two orders of a supremum and an infimum of a real function.** Suppose that every `a` minimizes
 `K · b` for some `b`, and that every `b` minimizes `K a ·` for some `a`. Let the rows of `K` be
