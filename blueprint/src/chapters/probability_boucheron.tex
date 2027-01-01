@@ -1700,19 +1700,19 @@ $\mathbb P(\|S\|>\beta x)$ by $1$ for $x\le t/\beta$ and by $p$ for larger $x$. 
 \end{proof}
 
 \begin{lemma}[Large values of independent variables]\label{lem:boucheron:large-values}
-  \lean{ProbabilityTheory.iIndepFun.measure_forall_le_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setIntegral_le}
+  \lean{ProbabilityTheory.iIndepFun.measure_forall_le_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setIntegral_le, ProbabilityTheory.iIndepFun.sum_lintegral_sub_le, ProbabilityTheory.iIndepFun.sum_integral_max_sub_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Lemma~11.16, in a stronger form: there for the mean of $\sup_s|\sum_i\varepsilon_iX_{i,s}\mathbf 1_{G_i>t_0}|$ with $G_i=\sup_s|X_{i,s}|$ and $t_0=\lambda\,\mathbb EM$, with the constant $\big(\frac{1+2\sqrt\lambda}{1-2/\sqrt\lambda}\big)^2$ for $\lambda>4$}
 Let $G_1,\dots,G_n$ be independent with values in $[0,\infty]$ and let $M=\max_iG_i$. For every $t$,
 \[
 \mathbb P(M\le t)\sum_i\mathbb E[G_i;\,G_i>t]\le\mathbb E[M;\,M>t] .
 \]
-Hence $\sum_i\mathbb E[G_i;\,G_i>\lambda\,\mathbb EM]\le\frac\lambda{\lambda-1}\,\mathbb EM$ for $\lambda>1$, if $0<\mathbb EM<\infty$.
+Hence $\sum_i\mathbb E[G_i;\,G_i>\lambda\,\mathbb EM]\le\frac\lambda{\lambda-1}\,\mathbb EM$ for $\lambda>1$, if $0<\mathbb EM<\infty$. Moreover $\sum_i\mathbb E(G_i-c)_+\le\mathbb EM$ for every $c\ge\mathbb EM$.
 \end{lemma}
 \begin{proof}
   \leanok
 Let $A_i$ be the event that $G_i>t$ and $G_j\le t$ for all $j\ne i$. These events are disjoint, and $M=G_i>t$ on $A_i$. By independence $\mathbb E[M;A_i]=\mathbb E[G_i;\,G_i>t]\prod_{j\ne i}\mathbb P(G_j\le t)\ge\mathbb E[G_i;\,G_i>t]\,\mathbb P(M\le t)$. Take the sum over $i$. For the second
-statement use $\mathbb P(M>\lambda\,\mathbb EM)\le\frac1\lambda$. The left-hand side of Lemma~11.16 is at most $\sum_i\mathbb E[G_i;\,G_i>t_0]$. This proof needs neither symmetry nor the Hoffmann-J\o rgensen inequality.
+statement use $\mathbb P(M>\lambda\,\mathbb EM)\le\frac1\lambda$. The left-hand side of Lemma~11.16 is at most $\sum_i\mathbb E[G_i;\,G_i>t_0]$. This proof needs neither symmetry nor the Hoffmann-J\o rgensen inequality. For the last statement let $\mathbb EM<\infty$ and apply the first one to $(G_i-c)_+$ and $t=0$: $\mathbb P(M\le c)\sum_i\mathbb E(G_i-c)_+\le\mathbb E(M-c)_+$. Since $(M-c)_++c\mathbf 1_{M>c}\le M$, we have $\mathbb E(M-c)_+\le\mathbb EM-c\,\mathbb P(M>c)\le\mathbb EM\cdot\mathbb P(M\le c)$, and $\mathbb P(M\le c)>0$.
 \end{proof}
 
 \begin{theorem}[Weak and wimpy variance of an unbounded process]\label{thm:boucheron:weak-wimpy-unbounded}
@@ -1834,7 +1834,7 @@ Let $\theta>0$, $t\ge0$ and $q\in[0,1]$.
 Let $s=\theta m+t$, $w=am+cs$ and $k=c+\frac a\theta$. The sub-gamma tail bound gives $\mathbb P(X\ge s)\le\exp(-\frac{s^2}{2(v+w)})$, and $w\le ks$. If $v\le q(v+w)$, then $\frac{s^2}{v+w}\ge\frac{q s^2}v\ge\frac{q t^2}v$. Otherwise $w\le(1-q)(v+w)$, and $\frac{s^2}{v+w}\ge\frac{(1-q)s^2}w\ge\frac{(1-q)s}k\ge\frac{(1-q)t}k$. (If a denominator is zero, the corresponding term of the maximum is read as $1$.) This is (1). For (2) take $X=Z-\mathbb EZ$, $m=\mathbb EZ\ge0$, $a=2b$ and $c=\frac b3$.
 \end{proof}
 
-\begin{lemma}[The sum of the large values]\label{lem:boucheron:large-values}
+\begin{lemma}[The sum of the large values]\label{lem:boucheron:sum-large-values}
   \lean{ProbabilityTheory.integrable_indicator_Ioi_and_integral_le, ProbabilityTheory.measureReal_le_sum_indicator_Ioi_le}
   \leanok
 \litsource{A step for Boucheron--Lugosi--Massart, Exercise~15.10; the step is not in the book}
@@ -1852,7 +1852,7 @@ For $y>\rho$ we have $e^{y/(2b)}=e^{-y/(2b)}e^{y/b}\le e^{-\rho/(2b)}e^{y/b}$. F
 \begin{theorem}[Adamczak's inequality for unbounded functions]\label{thm:boucheron:adamczak}
   \lean{ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le, ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le_max}
   \leanok
-  \uses{thm:boucheron:relative-deviation, lem:boucheron:large-values}
+  \uses{thm:boucheron:relative-deviation, lem:boucheron:sum-large-values}
 \litsource{Boucheron--Lugosi--Massart, Exercise~15.10, there for $\varepsilon<1$ and without a value of $\kappa$, after Adamczak (2008), Theorem~4}
 Let $X_1,\dots,X_n$ be independent with the same law, and let $f_t$, $t\in T$, be a countable family of functions with $\mathbb Ef_t(X_1)=0$ and $|f_t|\le F$. Let $b>0$ and $\mathbb Ee^{F(X_1)/b}\le2$. Let $Z=\sup_t|\sum_if_t(X_i)|$ and $\sigma^2\ge n\,\mathbb Ef_t(X_1)^2$ for all $t$.
 \begin{enumerate}
@@ -1868,7 +1868,7 @@ Let $X_1,\dots,X_n$ be independent with the same law, and let $f_t$, $t\in T$, b
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $g_t=f_t\mathbf 1_{F\le\rho}-\mathbb E[f_t(X_1)\mathbf 1_{F(X_1)\le\rho}]$ and let $L=F\mathbf 1_{F>\rho}$. Then $g_t$ is centered, $|g_t|\le2\rho$, and $\mathbb Eg_t(X_1)^2\le\mathbb Ef_t(X_1)^2$. As $f_t$ is centered, $|f_t-g_t|\le L+\mathbb EL(X_1)$, and $n\,\mathbb EL(X_1)\le4b$ by Lemma~\ref{lem:boucheron:large-values}. So the supremum $Z'$ for the $g_t$ satisfies $|Z-Z'|\le\sum_iL(X_i)+4b$ and $\mathbb EZ'\le\mathbb EZ+8b$. On the event either $Z'\ge(1+\theta)\,\mathbb EZ'+t$ or $\sum_iL(X_i)\ge s$. Apply Theorem~\ref{thm:boucheron:relative-deviation} to the functions $\pm g_t$, and Lemma~\ref{lem:boucheron:large-values}.
+(1) Let $g_t=f_t\mathbf 1_{F\le\rho}-\mathbb E[f_t(X_1)\mathbf 1_{F(X_1)\le\rho}]$ and let $L=F\mathbf 1_{F>\rho}$. Then $g_t$ is centered, $|g_t|\le2\rho$, and $\mathbb Eg_t(X_1)^2\le\mathbb Ef_t(X_1)^2$. As $f_t$ is centered, $|f_t-g_t|\le L+\mathbb EL(X_1)$, and $n\,\mathbb EL(X_1)\le4b$ by Lemma~\ref{lem:boucheron:sum-large-values}. So the supremum $Z'$ for the $g_t$ satisfies $|Z-Z'|\le\sum_iL(X_i)+4b$ and $\mathbb EZ'\le\mathbb EZ+8b$. On the event either $Z'\ge(1+\theta)\,\mathbb EZ'+t$ or $\sum_iL(X_i)\ge s$. Apply Theorem~\ref{thm:boucheron:relative-deviation} to the functions $\pm g_t$, and Lemma~\ref{lem:boucheron:sum-large-values}.
 
 (2) Let $\rho=2b\log n$. We can assume $t\ge\kappa b\log n$, because otherwise the right-hand side is at least $3e^{-1}>1$. As $\mathbb EF(X_1)^2\le4b^2$, we can also assume $\sigma^2\le4nb^2$. Let $\eta=\frac\delta{10(1+\delta)}$, and use (1) with $\theta=\varepsilon$, $q=1-\eta$, $s=\eta t$ and $(1-2\eta)t$ in place of $t$. The remaining $\eta t$ is at least $(12+8\varepsilon)b$. Let $x=\frac{t^2}{2(1+\delta)\sigma^2}$, $D=e^{-t/(\kappa b\log n)}$ and $C=e^{2-s/(2b)}$. The two terms of the maximum in (1) are at most $e^{-(1+\delta/2)x}$ and $D$, and $2nC\le D$. If $e^{-x}\le D$, or if the second term is the larger one, then the sum is at most $3D$. In the remaining case $D\le e^{-x}$. From $\sigma^2\le4nb^2$ we get $\frac\delta2x\ge\frac1n$, so $e^{-\delta x/2}\le(1+\frac1n)^{-1}\le1-\frac1{2n}$, and the sum is at most $e^{-x}(1-\frac1{2n})+\frac1{2n}e^{-x}=e^{-x}$.
 \end{proof}
@@ -3986,7 +3986,7 @@ Put $C_{1/2,r}=2-r$, and for $p\ne\frac12$
 \]
 \end{definition}
 
-\begin{theorem}[The two-point inequality with the best constant]\label{thm:boucheron:two-point}
+\begin{theorem}[The two-point inequality with the best constant]\label{thm:boucheron:two-point-best}
   \lean{Real.twoPoint_sub_rpow_le, Real.twoPoint_sub_rpow_eq, Real.isLeast_twoPointSobolevConstant,
         Real.twoPointSobolevConstant_nonneg, Real.twoPointSobolevConstant_one_sub}
   \leanok
@@ -4026,7 +4026,7 @@ where $D_if$ is the difference of the values of $f$ for $X_i=1$ and $X_i=-1$. Fo
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:boucheron:subadditivity, thm:boucheron:two-point, thm:boucheron:class-examples}
+  \uses{thm:boucheron:subadditivity, thm:boucheron:two-point-best, thm:boucheron:class-examples}
 The function $z^{2/r}$ is in the class $\mathcal C([0,\infty))$, since $1\le2/r\le2$. So the $\Phi$-entropy is subadditive, and the claim follows from the two-point inequality in every coordinate. The book proves Theorem~14.8 from the
 hypercontractive inequality on the cube instead.
 \end{proof}
@@ -4332,7 +4332,24 @@ If $T$ has one element, the first bound holds for all real $q\ge1$.
   \leanok
   \uses{thm:boucheron:self-bounding, thm:boucheron:moments-const, thm:boucheron:small-exponents}
 Let $Z_i$ be the supremum of the sums without the summand $i$. The sums with one summand left out add up to $n-1$ times the full sum, so $\sum_iZ_i\ge(n-1)Z$ and $\sum_i(Z-Z_i)\le Z$. Moreover $0\le Z-Z_i\le M$. Hence $V\le MZ$, and Theorem~\ref{thm:boucheron:self-bounding} applies.
-For the lower deviation, $V^-\le\sum_i\mathbb E\sup_tX_{i,t}^2$, and Theorem~\ref{thm:boucheron:moments-const} applies to $-Z$. For $1\le q\le2$ and one element of $T$ see Theorem~\ref{thm:boucheron:small-exponents}.
+For the lower deviation, $V^-\le\sum_i\mathbb E\sup_tX_{i,t}^2$, and Theorem~\ref{thm:boucheron:moments-const} applies to $-Z$. For $1\le q\le2$ and one element of $T$ see Theorem~\ref{thm:boucheron:small-exponents}. For $q=1$ see also Theorem~\ref{thm:boucheron:mean-deviation}.
+\end{proof}
+
+\begin{theorem}[The mean deviation of a sum of nonnegative variables]\label{thm:boucheron:mean-deviation}
+  \lean{ProbabilityTheory.iIndepFun.integral_max_sum_sub_integral_le, ProbabilityTheory.integral_max_integral_sub_sum_le, MeasureTheory.integral_max_sub_integral_eq, ProbabilityTheory.integral_max_sub_integral_le_sqrt_variance}
+  \leanok
+  \uses{lem:boucheron:large-values}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.10 for $q=1$, with smaller constants; the proof in the book needs $q\ge2$, and this proof is not in the book}
+Let $Z$ be the sum of independent nonnegative integrable variables $X_1,\dots,X_n$ and let $M=\max_iX_i$. Then
+\[
+ \mathbb E(Z-\mathbb EZ)_+\le\tfrac12\sqrt{\mathbb EM\;\mathbb EZ}+\mathbb EM .
+\]
+If $X_1,\dots,X_n$ are pairwise independent and square integrable, of any sign, then $\mathbb E(Z-\mathbb EZ)_-\le\frac12\bigl(\sum_i\mathbb EX_i^2\bigr)^{1/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For every integrable $Z$ the variables $(Z-\mathbb EZ)_+$ and $(Z-\mathbb EZ)_-$ have the same mean $\frac12\mathbb E|Z-\mathbb EZ|$, which is at most $\frac12(\operatorname{Var}Z)^{1/2}$. This gives the second bound.
+For the first bound let $c=\mathbb EM$, $Y=\sum_i\min(X_i,c)$ and $R=\sum_i(X_i-c)_+$, so $Z=Y+R$. Then $(Z-\mathbb EZ)_+\le(Y-\mathbb EY)_++R$. Here $\operatorname{Var}Y\le\sum_i\mathbb E\min(X_i,c)^2\le c\,\mathbb EZ$, and $\mathbb ER\le\mathbb EM$ by Lemma~\ref{lem:boucheron:large-values}.
 \end{proof}
 
 \begin{theorem}[Exponents between one and two]\label{thm:boucheron:small-exponents}
@@ -7843,7 +7860,7 @@ Let $f>0$ and $G$ be differentiable on $(a,b)$, let $g$ be continuous on $[a,b)$
 See Tau~Ceti.
 \end{proof}
 
-\begin{theorem}[Isoperimetry and concentration]\label{thm:boucheron:levy}
+\begin{theorem}[Isoperimetry and concentration]\label{thm:boucheron:isoperimetry-concentration}
   \lean{MeasureTheory.forall_measureReal_compl_thickening_le_iff}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Theorems~7.1 and~7.2}
@@ -8054,7 +8071,7 @@ See Tau~Ceti.
 \item Theorem~15.4, second bound: $\mathbb EZ$ must be $|\mathbb EZ|$; see Remark~\ref{rem:boucheron:moment-conditions}.
 \item Corollary~15.8: the proof subtracts a multiple of $\|Z\|_q$ and so needs $\|Z\|_q<\infty$, which is not assumed. The statement is correct; see Theorem~\ref{thm:boucheron:self-bounding}.
 \item Exercise~15.4: the first term of the maximum must have the factor $\|W\|_q$ in place of $\|M\|_q$; see Remark~\ref{rem:boucheron:exercise-15-4}.
-\item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The formalization has the other two bounds for $q\ge2$ only.
+\item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The other two bounds are correct for $q=1$ too, by Theorem~\ref{thm:boucheron:mean-deviation}.
 \item Proof of Theorem~15.11: Theorem~15.10 is used for the exponent $q/2$, which is not an integer for odd $q$ and is less than $2$ for $q<4$. The statement is correct, with the factor $1$ in place of $\sqrt2$; see Theorem~\ref{thm:boucheron:rosenthal}.
 \item Theorem~15.15: $M$ must be the supremum of $|f(X_i)|$; see Remark~\ref{rem:boucheron:moment-conditions}.
 \item Exercise~15.10: the condition $n\ge2$ is missing; see Remark~\ref{rem:boucheron:adamczak}.

@@ -2270,6 +2270,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NonnegativeSumMeanDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NonnegativeSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NonnegativeSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NormSumConcentration

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Probability.Independence.Integration
 
@@ -27,6 +29,9 @@ above `t`. By Markov's inequality the probability on the left is at least `1 - �
 * `ProbabilityTheory.iIndepFun.measure_forall_le_mul_sum_setLIntegral_le`: the inequality above.
 * `ProbabilityTheory.iIndepFun.sub_mul_sum_setLIntegral_le`: the form with Markov's inequality.
 * `ProbabilityTheory.iIndepFun.sub_mul_sum_setIntegral_le`: the same for real random variables.
+* `ProbabilityTheory.iIndepFun.sum_lintegral_sub_le`,
+  `ProbabilityTheory.iIndepFun.sum_integral_max_sub_le`: above a level that is at least
+  `𝔼 (⨆ i, G i)`, the excesses add up to at most `𝔼 (⨆ i, G i)` in the mean.
 
 ## References
 
@@ -138,13 +143,7 @@ theorem sub_mul_sum_setIntegral_le {G : ι → Ω → ℝ} (hind : iIndepFun G �
   rcases le_total s K with hsK | hsK
   · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hsK)
       (Finset.sum_nonneg fun i _ => hL0 i)).trans (mul_nonneg hs hK0)
-  have hsup : Integrable (fun ω => ⨆ i, G i ω) μ := by
-    refine (integrable_finsetSum Finset.univ fun i _ => hi i).mono'
-      (AEMeasurable.iSup fun i =>
-        (hi i).aemeasurable).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_of_nonneg (hsup0 ω)]
-    exact Real.iSup_le (fun i => Finset.single_le_sum (f := (G · ω)) (fun j _ => h0 j ω)
-      (Finset.mem_univ i)) (Finset.sum_nonneg fun j _ => h0 j ω)
+  have hsup : Integrable (fun ω => ⨆ i, G i ω) μ := integrable_iSup_of_finite hi
   have h := (hind.comp (fun _ => ENNReal.ofReal) fun _ => ENNReal.measurable_ofReal
     ).sub_mul_sum_setLIntegral_le (fun i => (hi i).aemeasurable.ennreal_ofReal) (ENNReal.ofReal s)
   simp only [Function.comp_apply, ENNReal.iSup_ofReal_of_bddAbove (finite_range _).bddAbove,
@@ -155,5 +154,76 @@ theorem sub_mul_sum_setIntegral_le {G : ι → Ω → ℝ} (hind : iIndepFun G �
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => hL0 i, ← ENNReal.ofReal_mul (sub_nonneg.2 hsK),
     ← ENNReal.ofReal_mul hs] at h
   exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hs hK0)).1 h
+
+/-- **The excesses of independent variables over a high level**: if the level `c` is at least the
+mean of the largest `G i`, then the means of the excesses `G i - c` add up to at most the mean of
+the largest `G i`. -/
+theorem sum_lintegral_sub_le {G : ι → Ω → ℝ≥0∞} (hind : iIndepFun G μ)
+    (hG : ∀ i, AEMeasurable (G i) μ) {c : ℝ≥0∞} (hc : ∫⁻ ω, ⨆ i, G i ω ∂μ ≤ c) :
+    ∑ i, ∫⁻ ω, (G i ω - c) ∂μ ≤ ∫⁻ ω, ⨆ i, G i ω ∂μ := by
+  have := hind.isProbabilityMeasure
+  set K := ∫⁻ ω, ⨆ i, G i ω ∂μ with hK
+  rcases eq_or_ne K ⊤ with htop | htop
+  · exact htop ▸ le_top
+  have hM : AEMeasurable (fun ω ↦ ⨆ i, G i ω) μ := .iSup hG
+  set A : Set Ω := {ω | ⨆ i, G i ω ≤ c} with hA
+  have hAm : NullMeasurableSet A μ := nullMeasurableSet_le hM aemeasurable_const
+  have hA0 : μ A ≠ 0 := ((measure_le_lintegral_pos hM).trans_le
+    (measure_mono fun ω hω ↦ le_trans hω hc)).ne'
+  have h1 := (hind.comp (fun _ x ↦ x - c) fun _ ↦
+    measurable_id.sub_const c).measure_forall_le_mul_sum_setLIntegral_le
+      (fun i ↦ (hG i).sub_const c) 0
+  have h2 (i : ι) : ∫⁻ ω in {ω | 0 < G i ω - c}, (G i ω - c) ∂μ = ∫⁻ ω, (G i ω - c) ∂μ := by
+    rw [← lintegral_indicator₀ (nullMeasurableSet_lt aemeasurable_const ((hG i).sub_const c))]
+    refine lintegral_congr fun ω ↦ indicator_eq_self.2 (fun ω hω ↦ ?_) |> congrFun <| ω
+    exact pos_iff_ne_zero.2 hω
+  have h3 : ∫⁻ ω, ((⨆ i, G i ω) - c) ∂μ + c * μ Aᶜ ≤ K := by
+    rw [← lintegral_indicator_const₀ hAm.compl, ← lintegral_add_left' (hM.sub_const c)]
+    refine lintegral_mono fun ω ↦ ?_
+    by_cases h : ω ∈ A
+    · simp [h, tsub_eq_zero_of_le (show _ ≤ c from h)]
+    · have h4 : c ≤ ⨆ i, G i ω := (not_le.1 h).le
+      simp [h, tsub_add_cancel_of_le h4]
+  have h4 : K ≤ K * μ A + c * μ Aᶜ := by
+    calc K = K * (μ A + μ Aᶜ) := by rw [measure_add_measure_compl₀ hAm, measure_univ, mul_one]
+      _ ≤ _ := by
+        rw [mul_add]
+        gcongr
+  have h5 : ∫⁻ ω, ((⨆ i, G i ω) - c) ∂μ ≤ K * μ A :=
+    (ENNReal.add_le_add_iff_right (ne_top_of_le_ne_top htop (le_add_self.trans h3))).1
+      (h3.trans h4)
+  simp only [Function.comp_apply, h2, nonpos_iff_eq_zero, tsub_eq_zero_iff_le, ← iSup_le_iff,
+    ← ENNReal.iSup_sub] at h1
+  have h6 := h1.trans ((setLIntegral_le_lintegral _ _).trans h5)
+  rw [mul_comm K] at h6
+  exact (ENNReal.mul_le_mul_iff_right hA0 (measure_ne_top μ A)).1 h6
+
+/-- The form of `sum_lintegral_sub_le` for real random variables. -/
+theorem sum_integral_max_sub_le {X : ι → Ω → ℝ} (hind : iIndepFun X μ)
+    (hi : ∀ i, Integrable (X i) μ) (h0 : ∀ i, 0 ≤ᵐ[μ] X i) {c : ℝ}
+    (hc : ∫ ω, ⨆ i, X i ω ∂μ ≤ c) :
+    ∑ i, ∫ ω, max (X i ω - c) 0 ∂μ ≤ ∫ ω, ⨆ i, X i ω ∂μ := by
+  have := hind.isProbabilityMeasure
+  have hsup0 : 0 ≤ᵐ[μ] fun ω ↦ ⨆ i, X i ω := (ae_all_iff.2 h0).mono fun ω hω ↦ Real.iSup_nonneg hω
+  have hsup : Integrable (fun ω ↦ ⨆ i, X i ω) μ := integrable_iSup_of_finite hi
+  have hK : ∫⁻ ω, ⨆ i, ENNReal.ofReal (X i ω) ∂μ = ENNReal.ofReal (∫ ω, ⨆ i, X i ω ∂μ) := by
+    rw [ofReal_integral_eq_lintegral_ofReal hsup hsup0]
+    exact lintegral_congr fun ω ↦ ENNReal.iSup_ofReal_of_bddAbove (finite_range _).bddAbove
+  have h := (hind.comp (fun _ ↦ ENNReal.ofReal) fun _ ↦ ENNReal.measurable_ofReal
+    ).sum_lintegral_sub_le (fun i ↦ (hi i).aemeasurable.ennreal_ofReal)
+    (hK.trans_le (ENNReal.ofReal_le_ofReal hc))
+  have hc0 : 0 ≤ c := (integral_nonneg_of_ae hsup0).trans hc
+  have h1 (i : ι) : ∫⁻ ω, (ENNReal.ofReal (X i ω) - ENNReal.ofReal c) ∂μ =
+      ENNReal.ofReal (∫ ω, max (X i ω - c) 0 ∂μ) := by
+    have h2 : Integrable (fun ω ↦ max (X i ω - c) 0) μ := ((hi i).sub (integrable_const c)).pos_part
+    rw [ofReal_integral_eq_lintegral_ofReal h2
+      (.of_forall fun ω ↦ le_max_right _ _)]
+    refine lintegral_congr fun ω ↦ ?_
+    rw [← ENNReal.ofReal_sub _ hc0, ENNReal.ofReal_max]
+    simp
+  simp only [Function.comp_apply, h1, hK] at h
+  rw [← ENNReal.ofReal_sum_of_nonneg
+    fun i _ ↦ integral_nonneg (f := fun ω ↦ max (X i ω - c) 0) fun ω ↦ le_max_right _ _] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hsup0)).1 h
 
 end ProbabilityTheory.iIndepFun

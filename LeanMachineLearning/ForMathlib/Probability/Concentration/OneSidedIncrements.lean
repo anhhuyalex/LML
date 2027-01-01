@@ -303,7 +303,8 @@ private lemma mul_integral_add_log_integral_exp_neg_prod_le {f F W : A × Ω →
     exact le_of_mul_le_mul_left ((h2 _ _ _).trans_le (by linarith)) hl
   have hrm (x y : Ω) : ∫ a, r (a, x) y ∂ν ≤ b := by
     have h1 := integral_mono (μ := ν)
-      (integrable_of_measurable_bound (by fun_prop) fun a ↦ hrC (a, x) y) (integrable_const b) fun a ↦ hrb (a, x) y
+      (integrable_of_measurable_bound (by fun_prop) fun a ↦ hrC (a, x) y) (integrable_const b)
+      fun a ↦ hrb (a, x) y
     simpa using h1
   have key := mul_integral_add_log_integral_exp_neg_le_integral_sq_max (μ := μ) hgm hHm hgC hHC
     (fun x ↦ sub_nonpos.1 ((hgH x x).trans (integral_nonpos fun a ↦ hr0 (a, x)))) hb hl.le
