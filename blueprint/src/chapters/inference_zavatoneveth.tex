@@ -2159,6 +2159,31 @@ Write $w^\top Cw=g^\top Bg$ with $B=M^\top CM$. The mean is $\operatorname{tr}B$
 $\|B+B^\top\|_F^2/2$, and $\|\cdot\|_F^2\le k\|\cdot\|^2$.
 \end{proof}
 
+\begin{theorem}[Resolvent statistics of Gaussian samples with a general covariance]
+\label{thm:zv:gaussianSampleStatistics}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_resolvent,
+  LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_trace_cov_resolvent_sq,
+  LinearRegression.DoubleDescent.tendsto_measure_gaussianSamples_ridge_bias}
+\leanok
+\uses{lem:zv:linearImageQuadForm}
+\litsource{A consequence of the deterministic equivalents for general samples; in this form in no
+source.}
+Let $z_i=Mg_i\in\mathbb R^d$, $i\le n$, with $g_i\sim\mathcal N(0,I_k)$ independent, $S=MM^\top$,
+$\|S\|\le s$, $d/n\to\alpha>0$ and $k/d^2\to0$. Let $\hat S=\frac1n\sum_iz_iz_i^\top$,
+$R=(\hat S+\lambda)^{-1}$, and $\nu$ solve $\nu-\lambda=\nu\operatorname{tr}(S(S+\nu)^{-1})/n$,
+$T=(S+\nu)^{-1}$. Then $\frac1d\operatorname{tr}R$, $\frac1d\operatorname{tr}(\hat SR^2)$ and
+$\frac{\lambda^2}d\operatorname{tr}(RSR)$ differ in probability by $o(1)$ from
+$\frac\nu{\lambda d}\operatorname{tr}T$,
+$\frac{\operatorname{tr}(ST^2)/d}{1-\operatorname{tr}(S^2T^2)/n}$ and
+$\frac{\nu^2\operatorname{tr}(TST)/d}{1-\operatorname{tr}((ST)^2)/n}$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:linearImageQuadForm}
+Lemma~\ref{lem:zv:linearImageQuadForm} gives the moment conditions of the deterministic equivalents
+with variance constant $2ks^2=o(d^2)$. Mean square convergence implies convergence in probability.
+\end{proof}
+
 \begin{theorem}[Posterior of a Gaussian linear model]
 \label{thm:zv:gaussianPosterior}
 \lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
