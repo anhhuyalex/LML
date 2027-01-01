@@ -542,6 +542,32 @@ is bounded with high probability. If $m=m_{L-1}(\nu)$ with $\nu=\lambda/(1-c_Lm)
 $\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
 \end{proof}
 
+\begin{theorem}[Product of Gaussian matrices applied to a population]
+\label{thm:zv:wishartProductPopulation}
+\uses{thm:zv:randomPopulation}
+\lean{ProbabilityTheory.existsUnique_populationEquation,
+ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct_population,
+ProbabilityTheory.limit_population_properties}
+\leanok
+\litsource{The structured data covariance $\Sigma_0$ of Zavatone-Veth, Proposition 12.3.1 (a replica
+computation), with unstructured layers. The proof by induction on the depth is not quoted from a
+source.}
+Let $Y$ be as above, $\|H\|$ bounded, $\Sigma=H^\top H$ and $K=(YH)^\top(YH)$. Suppose
+$\operatorname{tr}\Sigma(\Sigma+\nu)^{-1}/n_0\to g(\nu)$ for every $\nu>0$. For $\lambda>0$ there is
+exactly one $m\ge0$ with $c_\ell m<1$ and
+\[
+ m=g\Bigl(\frac{\lambda}{\prod_{\ell=1}^L(1-c_\ell m)}\Bigr),
+\]
+and $\operatorname{tr}K(K+\lambda)^{-1}/n_0\to m$ in mean. For $\Sigma=I$ this is
+Theorem~\ref{thm:zv:wishartProduct}.
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on $L$, starting at $K=\Sigma$. Each layer is Theorem~\ref{thm:zv:randomPopulation} with
+population $(YH)^\top(YH)$ of the previous layers. Uniqueness: $g$ is antitone and
+$\prod(1-c_\ell m)$ decreases in $m$. Existence: $g$ is continuous with $g(\nu)\le\|\Sigma\|/\nu$.
+\end{proof}
+
 \begin{theorem}[Stieltjes continuity on the half line from the negative axis]
 \label{thm:zv:stieltjesHalfLine}
 \lean{MeasureTheory.exists_measure_of_tendsto_integral_inv_add,

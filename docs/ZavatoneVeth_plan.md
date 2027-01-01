@@ -1607,3 +1607,15 @@ Still to do from this pass: (a) `exists_tendsto_measure_norm_sampleCov` is gener
 `ForMathlib` next to `GaussianMatrixNorm`; (b) the perturbation lemmas for `G (G + t)⁻¹`
 (`norm_resolvent_sub_le`, `abs_ridgeRoot_sub_le`) are model-independent and could move to
 `ForMathlib/LinearAlgebra/Matrix`; no second caller yet.
+
+## Structured data covariance: first trace (done, 2027-01-01)
+
+`tendsto_integral_abs_trace_resolvent_sub_gaussianProduct_population` gives the spectrum of
+`(Y H)ᵀ (Y H)` for any bounded `H` whose population transform converges. The unstructured theorem and
+`existsUnique_productEquation` are now special cases or share its lemmas (the separate base case and
+existence proof are deleted).
+
+Next for Proposition 12.3.1 with data covariance: (i) the second trace
+`tr (F²) / n₀` from the derivative of the first in `λ` (needs `g` differentiable); (ii) then apply
+`tendsto_lintegral_ridge_latentTeacher` with `G = (Y H)ᵀ (Y H)`. Structured hidden layers need a
+separable-covariance equivalent, which the library does not have.

@@ -17,7 +17,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import
+  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -36,6 +37,8 @@ argument is needed.
 
 * `ProbabilityTheory.existsUnique_productEquation`: the limit equation has exactly one solution.
 * `ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct`: the limit.
+* `ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct_population`: the limit
+  for the product applied to a population `H`, with `m = g(λ / ∏ (1 - c m))`.
 * `ProbabilityTheory.productEquation_of_mem_slitPlane`: the equation at complex argument.
 * `ProbabilityTheory.exists_measure_tendsto_eigenvalues_gaussianProduct`: the limiting eigenvalue
   distribution, thesis (3.4) and (3.5).
@@ -71,6 +74,124 @@ local notation "Γ[" n ", " L "]" => Measure.pi fun ℓ : Fin L =>
   Measure.pi fun _ : Fin (n (Fin.val ℓ + 1)) => Measure.pi fun _ : Fin (n (Fin.val ℓ)) =>
     gaussianReal 0 1
 
+/-- A function with `g` antitone and `ν g(ν)` monotone is continuous on `(0, ∞)`. -/
+private lemma continuousOn_of_mul_mono {g : ℝ → ℝ}
+    (hg : ∀ a b : ℝ, 0 < a → a ≤ b → g b ≤ g a ∧ a * g a ≤ b * g b ∧ g a ∈ Set.Icc (0 : ℝ) 1) :
+    ContinuousOn g (Set.Ioi 0) := by
+  have key {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : |g a - g b| ≤ (b - a) / b := by
+    have hb := ha.trans_le hab
+    obtain ⟨h1, h2, h3⟩ := hg a b ha hab
+    rw [abs_of_nonneg (sub_nonneg.2 h1), le_div_iff₀ hb]
+    nlinarith [mul_le_of_le_one_right (sub_nonneg.2 hab) h3.2]
+  intro x (hx : 0 < x)
+  refine ContinuousAt.continuousWithinAt (tendsto_iff_norm_sub_tendsto_zero.2 ?_)
+  have hlim : Tendsto (fun y => 2 * |y - x| / x) (𝓝 x) (𝓝 0) := by
+    have := (((continuous_id.sub continuous_const).abs.const_mul 2).div_const x :
+      Continuous fun y : ℝ => 2 * |y - x| / x).tendsto x
+    simpa using this
+  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ hlim
+  filter_upwards [lt_mem_nhds (half_lt_self hx)] with y hy
+  have hy0 : 0 < y := (half_pos hx).trans hy
+  rw [Real.norm_eq_abs]
+  rcases le_total x y with h | h
+  · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
+    refine (key hx h).trans (div_le_div₀ (by linarith) (by linarith) hx h)
+  · rw [abs_sub_comm y, abs_of_nonneg (sub_nonneg.2 h)]
+    exact (key hy0 h).trans (div_le_div₀ (by linarith) (by linarith) hx le_rfl)
+
+/-- A point below every pole at which `g(λ / ∏ (1 - c m))` is at most `m`. -/
+private lemma exists_populationEquation_upper (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ)
+    {g : ℝ → ℝ}
+    (hg : ∀ a b : ℝ, 0 < a → a ≤ b → g b ≤ g a ∧ a * g a ≤ b * g b ∧ g a ∈ Set.Icc (0 : ℝ) 1)
+    {C : ℝ} (hC : ∀ ν, 0 < ν → g ν ≤ C / ν) {lam : ℝ} (hlam : 0 < lam) :
+    ∃ u : ℝ, 0 ≤ u ∧ (∀ ℓ < L, c ℓ * u < 1) ∧
+      g (lam / ∏ ℓ ∈ Finset.range L, (1 - c ℓ * u)) ≤ u := by
+  by_cases h1 : ∀ ℓ < L, c ℓ < 1
+  · have hP : 0 < ∏ ℓ ∈ Finset.range L, (1 - c ℓ * 1) :=
+      Finset.prod_pos fun ℓ hℓ => by
+        rw [mul_one]
+        exact sub_pos.2 (h1 ℓ (Finset.mem_range.1 hℓ))
+    exact ⟨1, zero_le_one, fun ℓ hℓ => by simpa using h1 ℓ hℓ,
+      (hg _ _ (div_pos hlam hP) le_rfl).2.2.2⟩
+  push Not at h1
+  obtain ⟨i, hi, hi1⟩ := h1
+  obtain ⟨j, hj, hmax⟩ := Finset.exists_max_image (Finset.range L) c
+    ⟨i, Finset.mem_range.2 hi⟩
+  set M := c j with hM
+  have hM1 : 1 ≤ M := hi1.trans (hmax i (Finset.mem_range.2 hi))
+  have hM0 : 0 < M := one_pos.trans_le hM1
+  -- a point `(1 - δ) / M` with `δ` small
+  have hC0 : 0 ≤ C := by
+    have h := (hg 1 1 one_pos le_rfl).2.2.1.trans (hC 1 one_pos)
+    rwa [div_one] at h
+  set δ := min (1 / 2 : ℝ) (lam / (2 * M * (C + 1))) with hδ
+  have hδ0 : 0 < δ := lt_min (by norm_num) (div_pos hlam (by positivity))
+  have hδ1 : δ ≤ 1 / 2 := min_le_left _ _
+  have hu0 : 0 ≤ (1 - δ) / M := div_nonneg (by linarith) hM0.le
+  have hcu : ∀ ℓ < L, c ℓ * ((1 - δ) / M) ≤ 1 - δ := fun ℓ hℓ =>
+    (mul_le_mul_of_nonneg_right (hmax ℓ (Finset.mem_range.2 hℓ)) hu0).trans_eq
+      (mul_div_cancel₀ _ hM0.ne')
+  have hcu1 : ∀ ℓ < L, c ℓ * ((1 - δ) / M) < 1 := fun ℓ hℓ =>
+    (hcu ℓ hℓ).trans_lt (by linarith)
+  have hP : 0 < ∏ ℓ ∈ Finset.range L, (1 - c ℓ * ((1 - δ) / M)) :=
+    Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hcu1 ℓ (Finset.mem_range.1 hℓ))
+  have hPle : ∏ ℓ ∈ Finset.range L, (1 - c ℓ * ((1 - δ) / M)) ≤ δ := by
+    have hj1 : 1 - c j * ((1 - δ) / M) = δ := by
+      rw [← hM, mul_div_cancel₀ _ hM0.ne', sub_sub_cancel]
+    rw [← Finset.mul_prod_erase _ _ hj, hj1]
+    refine mul_le_of_le_one_right hδ0.le (Finset.prod_le_one₀ (fun ℓ hℓ => ?_) fun ℓ hℓ => ?_)
+    · exact (sub_pos.2 (hcu1 ℓ (Finset.mem_range.1 (Finset.mem_of_mem_erase hℓ)))).le
+    · exact sub_le_self _ (mul_nonneg
+        (hc ℓ (Finset.mem_range.1 (Finset.mem_of_mem_erase hℓ))) hu0)
+  refine ⟨(1 - δ) / M, hu0, hcu1, (hC _ (div_pos hlam hP)).trans ?_⟩
+  rw [div_div_eq_mul_div]
+  refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hPle hC0) hlam.le).trans ?_
+  rw [div_le_div_iff₀ hlam hM0]
+  have h2 : δ * (2 * M * (C + 1)) ≤ lam :=
+    (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+  have h3 : C * δ * M ≤ lam / 2 := by nlinarith [mul_nonneg hδ0.le hM0.le]
+  nlinarith [mul_le_mul_of_nonneg_left hδ1 hlam.le]
+
+/-- **The limit equation of the product with a population transform** `g` has exactly one solution:
+`g` antitone with `ν g(ν)` monotone, `0 ≤ g ≤ 1` and `g(ν) ≤ C / ν`. -/
+theorem existsUnique_populationEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ) {g : ℝ → ℝ}
+    (hg : ∀ a b : ℝ, 0 < a → a ≤ b → g b ≤ g a ∧ a * g a ≤ b * g b ∧ g a ∈ Set.Icc (0 : ℝ) 1)
+    {C : ℝ} (hC : ∀ ν, 0 < ν → g ν ≤ C / ν) {lam : ℝ} (hlam : 0 < lam) :
+    ∃! m : ℝ, 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧
+      m = g (lam / ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m)) := by
+  set P : ℝ → ℝ := fun m => ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) with hP
+  have hPpos {m : ℝ} (hm : ∀ ℓ < L, c ℓ * m < 1) : 0 < P m :=
+    Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hm ℓ (Finset.mem_range.1 hℓ))
+  have hPanti {x y : ℝ} (hxy : x ≤ y) (hy : ∀ ℓ < L, c ℓ * y < 1) : P y ≤ P x :=
+    Finset.prod_le_prod₀ (fun ℓ hℓ => (sub_pos.2 (hy ℓ (Finset.mem_range.1 hℓ))).le)
+      fun ℓ hℓ => sub_le_sub_left
+        (mul_le_mul_of_nonneg_left hxy (hc ℓ (Finset.mem_range.1 hℓ))) 1
+  have hsmall {x y : ℝ} (hxy : x ≤ y) (hy : ∀ ℓ < L, c ℓ * y < 1) :
+      ∀ ℓ < L, c ℓ * x < 1 := fun ℓ hℓ =>
+    (mul_le_mul_of_nonneg_left hxy (hc ℓ hℓ)).trans_lt (hy ℓ hℓ)
+  have hmono {x y : ℝ} (hxy : x ≤ y) (hy : ∀ ℓ < L, c ℓ * y < 1) :
+      g (lam / P y) ≤ g (lam / P x) :=
+    (hg _ _ (div_pos hlam (hPpos (hsmall hxy hy)))
+      (div_le_div_of_nonneg_left hlam.le (hPpos hy) (hPanti hxy hy))).1
+  have huniq {x y : ℝ} (hx : x = g (lam / P x)) (hy : y = g (lam / P y))
+      (hcy : ∀ ℓ < L, c ℓ * y < 1) : ¬x < y := fun hxy =>
+    (lt_irrefl y) ((hy.le.trans ((hmono hxy.le hcy).trans hx.ge)).trans_lt hxy)
+  obtain ⟨m, h0, hcm, heq⟩ : ∃ m : ℝ, 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧ m = g (lam / P m) := by
+    obtain ⟨u, hu0, hcu, hgu⟩ := exists_populationEquation_upper L hc hg hC hlam
+    have hcont : ContinuousOn (fun m => m - g (lam / P m)) (Set.Icc 0 u) := by
+      refine continuousOn_id.sub ((continuousOn_of_mul_mono hg).comp
+        (continuousOn_const.div (Continuous.continuousOn (by fun_prop))
+          fun m hm => (hPpos (hsmall hm.2 hcu)).ne') fun m hm => ?_)
+      exact div_pos hlam (hPpos (hsmall hm.2 hcu))
+    have hg0 : 0 ≤ g (lam / P 0) :=
+      (hg _ _ (div_pos hlam (hPpos (hsmall hu0 hcu))) le_rfl).2.2.1
+    obtain ⟨m, hm, hfm⟩ := intermediate_value_Icc hu0 hcont
+      (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨by simpa using hg0, sub_nonneg.2 hgu⟩)
+    exact ⟨m, hm.1, hsmall hm.2 hcu, sub_eq_zero.1 hfm⟩
+  refine ⟨m, ⟨h0, hcm, heq⟩, fun m' hm' => le_antisymm ?_ ?_⟩
+  · exact not_lt.1 (huniq heq hm'.2.2 hm'.2.1)
+  · exact not_lt.1 (huniq hm'.2.2 heq hcm)
+
 /-- A nonnegative solution of the limit equation is at most `1`. -/
 private lemma productEquation_le_one {L : ℕ} {c : ℕ → ℝ} {lam m : ℝ} (hlam : 0 < lam)
     (hcm : ∀ ℓ < L, c ℓ * m < 1)
@@ -82,64 +203,27 @@ private lemma productEquation_le_one {L : ℕ} {c : ℕ → ℝ} {lam m : ℝ} (
   exact absurd (heq ▸ mul_neg_of_neg_of_pos (sub_neg.2 h) hP)
     (mul_pos hlam (one_pos.trans h)).le.not_gt
 
-/-- The limit equation has a solution. -/
-private lemma exists_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ) {lam : ℝ}
-    (hlam : 0 < lam) :
-    ∃ m : ℝ, 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧
-      lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) := by
-  set f : ℝ → ℝ := fun m => (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) - lam * m with hf
-  -- `u` is the first point at which one of the factors vanishes
-  set T := insert (1 : ℝ) ((Finset.range L).image c) with hT
-  have hTne : T.Nonempty := Finset.insert_nonempty _ _
-  set M := T.max' hTne with hM
-  have hM1 : 1 ≤ M := T.le_max' 1 (Finset.mem_insert_self _ _)
-  have hM0 : 0 < M := one_pos.trans_le hM1
-  have hcu {ℓ : ℕ} (hℓ : ℓ < L) : c ℓ * M⁻¹ ≤ 1 := by
-    rw [← div_eq_mul_inv, div_le_one hM0]
-    exact T.le_max' _ (Finset.mem_insert_of_mem
-      (Finset.mem_image_of_mem c (Finset.mem_range.2 hℓ)))
-  have hz : (1 - M⁻¹) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * M⁻¹) = 0 := by
-    rcases Finset.mem_insert.1 (T.max'_mem hTne) with h | h
-    · rw [hM, h, inv_one, sub_self, zero_mul]
-    · obtain ⟨ℓ, hℓ, he⟩ := Finset.mem_image.1 h
-      rw [Finset.prod_eq_zero hℓ (by rw [he, ← hM, mul_inv_cancel₀ hM0.ne', sub_self]),
-        mul_zero]
-  have hfu : f M⁻¹ < 0 := by
-    simp only [hf, hz, zero_sub, neg_lt_zero]
-    positivity
-  have hf0 : f 0 = 1 := by simp [hf]
-  obtain ⟨m, hm, hfm⟩ := intermediate_value_Icc' (inv_pos.2 hM0).le
-    ((by fun_prop : Continuous f).continuousOn (s := Set.Icc 0 M⁻¹))
-    (show (0 : ℝ) ∈ Set.Icc (f M⁻¹) (f 0) from ⟨hfu.le, hf0 ▸ zero_le_one⟩)
-  have hmu : m < M⁻¹ := lt_of_le_of_ne hm.2 fun h => (h ▸ hfu).ne hfm
-  refine ⟨m, hm.1, fun ℓ hℓ => ?_, (sub_eq_zero.1 hfm).symm⟩
-  rcases (hc ℓ hℓ).eq_or_lt with h | h
-  · simp [← h]
-  · exact (mul_lt_mul_of_pos_left hmu h).trans_le (hcu hℓ)
-
 /-- **The limit equation of the product** has exactly one solution. -/
 theorem existsUnique_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 ≤ c ℓ) {lam : ℝ}
     (hlam : 0 < lam) :
     ∃! m : ℝ, 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧
       lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) := by
-  obtain ⟨m, hm⟩ := exists_productEquation L hc hlam
-  refine ⟨m, hm, fun m' hm' => ?_⟩
-  have key : ∀ x y : ℝ, (0 ≤ x ∧ (∀ ℓ < L, c ℓ * x < 1) ∧
-      lam * x = (1 - x) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * x)) →
-      (0 ≤ y ∧ (∀ ℓ < L, c ℓ * y < 1) ∧
-      lam * y = (1 - y) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * y)) → ¬x < y := by
-    intro x y hx hy hxy
-    have hy1 := productEquation_le_one hlam hy.2.1 hy.2.2
-    have h : (1 - y) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * y) ≤
-        (1 - x) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * x) := by
-      refine mul_le_mul (by linarith) (Finset.prod_le_prod₀ (fun ℓ hℓ => ?_) fun ℓ hℓ => ?_)
-        (Finset.prod_nonneg fun ℓ hℓ => ?_) (by linarith)
-      · exact sub_nonneg.2 (hy.2.1 ℓ (Finset.mem_range.1 hℓ)).le
-      · exact sub_le_sub_left (mul_le_mul_of_nonneg_left hxy.le (hc ℓ (Finset.mem_range.1 hℓ))) 1
-      · exact sub_nonneg.2 (hy.2.1 ℓ (Finset.mem_range.1 hℓ)).le
-    rw [← hx.2.2, ← hy.2.2] at h
-    exact (mul_lt_mul_of_pos_left hxy hlam).not_ge h
-  exact le_antisymm (not_lt.1 (key m m' hm hm')) (not_lt.1 (key m' m hm' hm))
+  refine (existsUnique_congr fun m => and_congr_right fun _ => and_congr_right fun hcm => ?_).1
+    (existsUnique_populationEquation L hc (g := fun ν => (1 + ν)⁻¹) (C := 1) (fun a b ha hab => ?_)
+      (fun ν hν => ?_) hlam)
+  · set P := ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m)
+    have hP : 0 < P := Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))
+    have h : 1 + lam / P ≠ 0 := by positivity
+    rw [← one_div, eq_div_iff h]
+    field_simp
+    constructor <;> intro H <;> linear_combination H
+  · have hb := ha.trans_le hab
+    refine ⟨inv_anti₀ (by positivity) (by linarith), ?_, by positivity,
+      inv_le_one_of_one_le₀ (by linarith)⟩
+    rw [← div_eq_mul_inv, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  · rw [one_div]
+    exact inv_anti₀ hν (le_add_of_nonneg_left zero_le_one)
 
 /-- **The product of `l + u` layers** is the product of the upper `u` layers times the product of
 the lower `l` layers. -/
@@ -301,36 +385,19 @@ theorem exists_tendsto_measureReal_opNorm_matrixProduct (n : ℕ → ℕ → ℕ
       one_mul]
     simp only [hU, hV, hP, Matrix.smul_of]
 
-/-- The case of no layers: `K = 1` and `m = 1 / (1 + λ)`. -/
-private lemma tendsto_abs_trace_resolvent_sub_zero (n : ℕ → ℕ → ℕ)
-    (hn0 : Tendsto (fun k => n k 0) atTop atTop) {lam m : ℝ} (hlam : 0 < lam)
-    (heq : lam * m = 1 - m) :
-    Tendsto (fun k => ∫ X, |((matrixProduct (n k) 0 X)ᵀ * matrixProduct (n k) 0 X *
-          ((matrixProduct (n k) 0 X)ᵀ * matrixProduct (n k) 0 X + lam • 1)⁻¹).trace / n k 0 - m|
-        ∂Γ[n k, 0]) atTop (𝓝 0) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hn0.eventually_gt_atTop 0] with k hk
-  have h1 : (1 : ℝ) + lam ≠ 0 := by positivity
-  have hm : m = (1 + lam)⁻¹ := eq_inv_of_mul_eq_one_right (by linear_combination heq)
-  have hinv : ((1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) + lam • 1)⁻¹ = (1 + lam)⁻¹ • 1 := by
-    refine inv_eq_right_inv ?_
-    rw [Matrix.mul_smul, Matrix.mul_one, show (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) +
-      lam • 1 = (1 + lam) • 1 by rw [add_smul, one_smul], smul_smul, inv_mul_cancel₀ h1, one_smul]
-  have hk' : (n k 0 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-  simp [matrixProduct, hinv, trace_smul, hm, hk']
-
-/-- `(B zᵢ)` with `B = Yᵀ` are the rows of the next layer times `Y`. -/
+/-- `(B zᵢ)` with `B = Yᵀ` are the rows of the next layer times `Y = P H`. -/
 private lemma transpose_mul_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ)
     (X : ∀ ℓ : Fin (L + 1), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ)
-    (Y : Matrix (Fin (n L)) (Fin (n 0)) ℝ) (hY : Y = matrixProduct n L fun ℓ => X ℓ.castSucc) :
-    (matrixProduct n (L + 1) X)ᵀ * matrixProduct n (L + 1) X =
+    (H : Matrix (Fin (n 0)) (Fin (n 0)) ℝ) (Y : Matrix (Fin (n L)) (Fin (n 0)) ℝ)
+    (hY : Y = matrixProduct n L (fun ℓ => X ℓ.castSucc) * H) :
+    (matrixProduct n (L + 1) X * H)ᵀ * (matrixProduct n (L + 1) X * H) =
       (Fintype.card (Fin (n (L + 1))) : ℝ)⁻¹ • ∑ i, vecMulVec
         (Yᵀ *ᵥ (show Fin (n (L + 1)) → Fin (n L) → ℝ from X (Fin.last L)) i)
         (Yᵀ *ᵥ (show Fin (n (L + 1)) → Fin (n L) → ℝ from X (Fin.last L)) i) := by
   set Z : Matrix (Fin (n (L + 1))) (Fin (n L)) ℝ :=
     Matrix.of (show Fin (n (L + 1)) → Fin (n L) → ℝ from X (Fin.last L)) with hZ
-  have h : matrixProduct n (L + 1) X = (√(n (L + 1)))⁻¹ • (Z * Y) := by
-    rw [matrixProduct, hY]
+  have h : matrixProduct n (L + 1) X * H = (√(n (L + 1)))⁻¹ • (Z * Y) := by
+    rw [matrixProduct, hY, Matrix.smul_mul, Matrix.mul_assoc]
   have hc : (√(n (L + 1) : ℝ))⁻¹ * (√(n (L + 1) : ℝ))⁻¹ = (n (L + 1) : ℝ)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
   rw [h, transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc, Fintype.card_fin]
@@ -343,26 +410,27 @@ private lemma transpose_mul_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ)
 
 /-- The integral over `L + 1` layers as an iterated integral over the first `L` and the last. -/
 private lemma integral_abs_trace_resolvent_matrixProduct_succ (n : ℕ → ℕ) (L : ℕ) {lam : ℝ}
-    (hlam : 0 < lam) (m : ℝ) :
-    ∫ X, |((matrixProduct n (L + 1) X)ᵀ * matrixProduct n (L + 1) X *
-          ((matrixProduct n (L + 1) X)ᵀ * matrixProduct n (L + 1) X + lam • 1)⁻¹).trace /
-            n 0 - m| ∂Γ[n, L + 1] =
+    (hlam : 0 < lam) (m : ℝ) (H : Matrix (Fin (n 0)) (Fin (n 0)) ℝ) :
+    ∫ X, |((matrixProduct n (L + 1) X * H)ᵀ * (matrixProduct n (L + 1) X * H) *
+          ((matrixProduct n (L + 1) X * H)ᵀ * (matrixProduct n (L + 1) X * H) +
+            lam • 1)⁻¹).trace / n 0 - m| ∂Γ[n, L + 1] =
       ∫ ω, ∫ z, |(((Fintype.card (Fin (n (L + 1))) : ℝ)⁻¹ • ∑ i, vecMulVec
-              ((matrixProduct n L ω)ᵀ *ᵥ z i) ((matrixProduct n L ω)ᵀ *ᵥ z i)) *
+              ((matrixProduct n L ω * H)ᵀ *ᵥ z i) ((matrixProduct n L ω * H)ᵀ *ᵥ z i)) *
             (((Fintype.card (Fin (n (L + 1))) : ℝ)⁻¹ • ∑ i, vecMulVec
-              ((matrixProduct n L ω)ᵀ *ᵥ z i) ((matrixProduct n L ω)ᵀ *ᵥ z i)) +
+              ((matrixProduct n L ω * H)ᵀ *ᵥ z i) ((matrixProduct n L ω * H)ᵀ *ᵥ z i)) +
                 lam • 1)⁻¹).trace / Fintype.card (Fin (n 0)) - m|
         ∂(Measure.pi fun _ : Fin (n (L + 1)) => Measure.pi fun _ : Fin (n L) => gaussianReal 0 1)
         ∂Γ[n, L] := by
   set K : (Fin (n (L + 1)) → Fin (n L) → ℝ) × (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) →
       Matrix (Fin (n 0)) (Fin (n 0)) ℝ := fun q =>
     (Fintype.card (Fin (n (L + 1))) : ℝ)⁻¹ • ∑ i, vecMulVec
-      ((matrixProduct n L q.2)ᵀ *ᵥ q.1 i) ((matrixProduct n L q.2)ᵀ *ᵥ q.1 i) with hK
+      ((matrixProduct n L q.2 * H)ᵀ *ᵥ q.1 i) ((matrixProduct n L q.2 * H)ᵀ *ᵥ q.1 i) with hK
   have hKpsd (q) : (K q).PosSemidef := posSemidef_smul_sum_vecMulVec (by positivity) _
   have hKc : Continuous K := by
     have hz (i : Fin (n (L + 1))) : Continuous fun q : (Fin (n (L + 1)) → Fin (n L) → ℝ) ×
-        (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) => (matrixProduct n L q.2)ᵀ *ᵥ q.1 i :=
-      (((continuous_matrixProduct n L).comp continuous_snd).matrix_transpose).matrix_mulVec
+        (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) => (matrixProduct n L q.2 * H)ᵀ *ᵥ q.1 i :=
+      ((((continuous_matrixProduct n L).comp continuous_snd).matrix_mul
+        continuous_const).matrix_transpose).matrix_mulVec
         ((continuous_apply i).comp continuous_fst)
     exact (continuous_finsetSum _ fun i _ => (hz i).matrix_vecMulVec (hz i)).fun_const_smul _
   set G := fun q => |(K q * (K q + lam • 1)⁻¹).trace / Fintype.card (Fin (n 0)) - m| with hG
@@ -380,43 +448,51 @@ private lemma integral_abs_trace_resolvent_matrixProduct_succ (n : ℕ → ℕ) 
   erw [integral_map hsplit.aemeasurable hGc.aestronglyMeasurable]
   refine integral_congr_ae (ae_of_all _ fun X => ?_)
   simp only [hG, hK, Fintype.card_fin]
-  rw [transpose_mul_matrixProduct_succ n L X _ rfl]
+  rw [transpose_mul_matrixProduct_succ n L X H _ rfl]
   simp only [Fintype.card_fin]
 
-/-- **One layer**: if the spectrum of the first `L` layers converges at every `ν > 0` to `m₀(ν)`,
+/-- **One layer**: if the spectrum of the first `L` layers, applied to `H`, converges at every
+  `ν > 0` to `m₀(ν)`,
 then that of the `L + 1` layers converges to `m = m₀(λ / (1 - c m))`. -/
 private lemma tendsto_abs_trace_resolvent_sub_succ (n : ℕ → ℕ → ℕ) (L : ℕ)
     {c : ℕ → ℝ} (hc : ∀ ℓ < L + 1, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
     (hratio : ∀ ℓ < L + 1, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    {H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ} {h : ℝ} (hH : ∀ k, ‖H k‖ ≤ h)
     {m0 : ℝ → ℝ} (hm0 : ∀ ν, 0 < ν → Tendsto (fun k => ∫ X,
-      |((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X *
-        ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X + ν • 1)⁻¹).trace / n k 0 - m0 ν|
-        ∂Γ[n k, L]) atTop (𝓝 0))
+      |((matrixProduct (n k) L X * H k)ᵀ * (matrixProduct (n k) L X * H k) *
+        ((matrixProduct (n k) L X * H k)ᵀ * (matrixProduct (n k) L X * H k) +
+          ν • 1)⁻¹).trace / n k 0 - m0 ν| ∂Γ[n k, L]) atTop (𝓝 0))
     {lam m : ℝ} (hlam : 0 < lam) (hcm : c L * m < 1) (hm : m = m0 (lam / (1 - c L * m))) :
-    Tendsto (fun k => ∫ X, |((matrixProduct (n k) (L + 1) X)ᵀ * matrixProduct (n k) (L + 1) X *
-          ((matrixProduct (n k) (L + 1) X)ᵀ * matrixProduct (n k) (L + 1) X + lam • 1)⁻¹).trace /
-            n k 0 - m| ∂Γ[n k, L + 1]) atTop (𝓝 0) := by
+    Tendsto (fun k => ∫ X, |((matrixProduct (n k) (L + 1) X * H k)ᵀ *
+            (matrixProduct (n k) (L + 1) X * H k) *
+          ((matrixProduct (n k) (L + 1) X * H k)ᵀ * (matrixProduct (n k) (L + 1) X * H k) +
+            lam • 1)⁻¹).trace / n k 0 - m| ∂Γ[n k, L + 1]) atTop (𝓝 0) := by
   obtain ⟨C, hC0, hC⟩ := exists_tendsto_measureReal_opNorm_matrixProduct n L
     (fun ℓ hℓ => hc ℓ (by omega)) hn0 fun ℓ hℓ => hratio ℓ (by omega)
   set B : ∀ k, (∀ ℓ : Fin L, Fin (n k (ℓ + 1)) → Fin (n k ℓ) → ℝ) →
-      Fin (n k 0) → Fin (n k L) → ℝ := fun k ω i j => matrixProduct (n k) L ω j i with hB
+      Fin (n k 0) → Fin (n k L) → ℝ := fun k ω i j => (matrixProduct (n k) L ω * H k) j i with hB
   have hBm (k : ℕ) : Continuous (B k) := continuous_pi fun i => continuous_pi fun j =>
-    (continuous_matrixProduct (n k) L).matrix_elem j i
+    ((continuous_matrixProduct (n k) L).matrix_mul continuous_const).matrix_elem j i
   have hBB (k : ℕ) (ω) : Matrix.of (B k ω) * (Matrix.of (B k ω))ᵀ =
-      (matrixProduct (n k) L ω)ᵀ * matrixProduct (n k) L ω := rfl
+      (matrixProduct (n k) L ω * H k)ᵀ * (matrixProduct (n k) L ω * H k) := rfl
   have hcL := hc L (by omega)
   have hnL := hn0.atTop_of_tendsto_natCast_div (b := fun k => n k (L + 1)) (inv_pos.2 hcL)
     (((hratio L (by omega)).inv₀ hcL.ne').congr fun _ => inv_div _ _)
+  have hh : 0 ≤ h := (norm_nonneg _).trans (hH 0)
   have hbad : Tendsto (fun k => (Γ[n k, L]).real
-      {ω | C ^ 2 < ‖Matrix.of (B k ω) * (Matrix.of (B k ω))ᵀ‖}) atTop (𝓝 0) := by
+      {ω | (C * h) ^ 2 < ‖Matrix.of (B k ω) * (Matrix.of (B k ω))ᵀ‖}) atTop (𝓝 0) := by
     refine squeeze_zero (fun _ => measureReal_nonneg) (fun k => measureReal_mono fun ω hω => ?_) hC
-    change C ^ 2 < _ at hω
+    change (C * h) ^ 2 < _ at hω
     rw [hBB, ← conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose_mul_self,
       ← sq] at hω
-    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hω
-  have h := tendsto_integral_abs_trace_resolvent_sub_of_random_population
+    have hlt := lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) hω
+    by_contra hcon
+    exact hlt.not_ge ((Matrix.l2_opNorm_mul _ _).trans
+      (mul_le_mul (not_lt.1 hcon) (hH k) (norm_nonneg _) hC0))
+  have hlim := tendsto_integral_abs_trace_resolvent_sub_of_random_population
     (d := fun k => Fin (n k 0)) (τ := fun k => Fin (n k L)) (ι := fun k => Fin (n k (L + 1)))
-    (μ := fun k => Γ[n k, L]) (B := B) (ρ := fun _ _ _ => gaussianReal 0 1) (κ := 0) (s := C ^ 2)
+    (μ := fun k => Γ[n k, L]) (B := B) (ρ := fun _ _ _ => gaussianReal 0 1) (κ := 0) (s := (C *
+      h) ^ 2)
     (c := c L) (m := m) (m0 := m0) (lam := lam) (fun _ _ _ => integral_id_gaussianReal)
     (fun _ _ _ => integral_sq_gaussianReal_zero_one)
     (fun _ _ _ => memLp_id_gaussianReal 4) le_rfl
@@ -424,8 +500,91 @@ private lemma tendsto_abs_trace_resolvent_sub_succ (n : ℕ → ℕ → ℕ) (L 
     (fun k => (hBm k).measurable)
     (fun ν hν => by simpa only [hBB, Fintype.card_fin] using hm0 ν hν) hbad hlam
     (hc L (by omega)) (by simpa using hnL) (by simpa using hratio L (by omega)) hcm hm
-  refine h.congr fun k => ?_
-  exact (integral_abs_trace_resolvent_matrixProduct_succ (n k) L hlam m).symm
+  refine hlim.congr fun k => ?_
+  exact (integral_abs_trace_resolvent_matrixProduct_succ (n k) L hlam m (H k)).symm
+
+/-- The limit of the transform of bounded populations `Hᵀ H`. -/
+private lemma population_transform_properties (n : ℕ → ℕ → ℕ)
+    {H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ} {h : ℝ} (hH : ∀ k, ‖H k‖ ≤ h) {g : ℝ → ℝ}
+    (hg : ∀ ν, 0 < ν → Tendsto (fun k => ((H k)ᵀ * H k *
+      ((H k)ᵀ * H k + ν • 1)⁻¹).trace / (n k 0 : ℝ)) atTop (𝓝 (g ν))) :
+    (∀ a b : ℝ, 0 < a → a ≤ b → g b ≤ g a ∧ a * g a ≤ b * g b ∧ g a ∈ Set.Icc (0 : ℝ) 1) ∧
+      ∀ ν, 0 < ν → g ν ≤ h ^ 2 / ν := by
+  have hBB (k : ℕ) : Matrix.of (fun i j => H k j i) * (Matrix.of fun i j => H k j i)ᵀ =
+      (H k)ᵀ * H k := rfl
+  refine ⟨fun a b ha hab => ?_, fun ν hν => le_of_tendsto (hg ν hν) (.of_forall fun k => ?_)⟩
+  · refine limit_population_properties (Ω := fun _ => Unit) (μ := fun _ => Measure.dirac ())
+      (d := fun k => Fin (n k 0)) (τ := fun k => Fin (n k 0))
+      (B := fun k _ i j => H k j i) (fun _ => measurable_const) (m0 := g) (fun ν hν => ?_) ha hab
+    have hlim := ((hg ν hν).sub_const (g ν)).abs
+    rw [sub_self, abs_zero] at hlim
+    simpa only [integral_dirac, hBB, Fintype.card_fin] using hlim
+  · have hh : 0 ≤ h := (norm_nonneg _).trans (hH 0)
+    have hS : ‖(H k)ᵀ * H k‖ ≤ h ^ 2 := by
+      have e := l2_opNorm_conjTranspose_mul_self (H k)
+      rw [conjTranspose_eq_transpose_of_trivial] at e
+      rw [e, ← sq]
+      exact pow_le_pow_left₀ (norm_nonneg _) (hH k) 2
+    have hpsd : ((H k)ᵀ * H k).PosSemidef := by
+      simpa only [conjTranspose_eq_transpose_of_trivial] using
+        posSemidef_conjTranspose_mul_self (H k)
+    have hinv := hpsd.l2_opNorm_inv_add_smul_one_le hν
+    rcases Nat.eq_zero_or_pos (n k 0) with h0 | h0
+    · have hz : (n k 0 : ℝ) = 0 := by exact_mod_cast h0
+      rw [hz, div_zero]
+      positivity
+    rw [div_le_iff₀ (Nat.cast_pos.2 h0)]
+    refine (le_abs_self _).trans ((abs_trace_mul_le _ _).trans ?_)
+    rw [Fintype.card_fin, mul_comm, div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul hS hinv (norm_nonneg _) (sq_nonneg h)) (Nat.cast_nonneg _)
+
+/-- **The spectrum of a product of Gaussian matrices applied to a population.** Let all widths grow
+with `n₀ / n_(ℓ+1) → c_ℓ > 0`, let `‖H‖` be bounded and let
+`tr (Σ (Σ + ν)⁻¹) / n₀ → g(ν)` for every `ν > 0`, where `Σ = Hᵀ H`. If `m ≥ 0` with `c_ℓ m < 1`
+solves `m = g(λ / ∏_ℓ (1 - c_ℓ m))`, then `tr (K (K + λ)⁻¹) / n₀ → m` in mean, where
+`K = (Y H)ᵀ (Y H)`. -/
+theorem tendsto_integral_abs_trace_resolvent_sub_gaussianProduct_population (n : ℕ → ℕ → ℕ)
+    (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    {H : ∀ k, Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ} {h : ℝ} (hH : ∀ k, ‖H k‖ ≤ h) {g : ℝ → ℝ}
+    (hg : ∀ ν, 0 < ν → Tendsto (fun k => ((H k)ᵀ * H k *
+      ((H k)ᵀ * H k + ν • 1)⁻¹).trace / (n k 0 : ℝ)) atTop (𝓝 (g ν)))
+    {lam m : ℝ} (hlam : 0 < lam) (hm0 : 0 ≤ m) (hcm : ∀ ℓ < L, c ℓ * m < 1)
+    (heq : m = g (lam / ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m))) :
+    Tendsto (fun k => ∫ X, |((matrixProduct (n k) L X * H k)ᵀ * (matrixProduct (n k) L X * H k) *
+          ((matrixProduct (n k) L X * H k)ᵀ * (matrixProduct (n k) L X * H k) +
+            lam • 1)⁻¹).trace / n k 0 - m| ∂Γ[n k, L]) atTop (𝓝 0) := by
+  have hprop := population_transform_properties n hH hg
+  induction L generalizing lam m with
+  | zero =>
+    rw [Finset.prod_range_zero, div_one] at heq
+    have hlim := (hg lam hlam).sub_const m
+    rw [← heq, sub_self] at hlim
+    have := hlim.abs
+    rw [abs_zero] at this
+    refine this.congr fun k => ?_
+    simp [matrixProduct]
+  | succ L ih =>
+    have hcL := fun ℓ (hℓ : ℓ < L) => hc ℓ (Nat.lt_succ_of_lt hℓ)
+    have hex (ν : ℝ) : ∃ m' : ℝ, 0 < ν → 0 ≤ m' ∧ (∀ ℓ < L, c ℓ * m' < 1) ∧
+        m' = g (ν / ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m')) := by
+      by_cases hν : 0 < ν
+      · obtain ⟨m', hm', -⟩ := existsUnique_populationEquation L (fun ℓ hℓ => (hcL ℓ hℓ).le)
+          hprop.1 hprop.2 hν
+        exact ⟨m', fun _ => hm'⟩
+      · exact ⟨0, fun h => absurd h hν⟩
+    choose m0 hm0' using hex
+    have hcLm : c L * m < 1 := hcm L L.lt_succ_self
+    have hν : 0 < lam / (1 - c L * m) := div_pos hlam (sub_pos.2 hcLm)
+    refine tendsto_abs_trace_resolvent_sub_succ n L hc hn0 hratio hH (m0 := m0) (fun ν hν => ?_)
+      hlam hcLm ?_
+    · obtain ⟨h0, h2, h3⟩ := hm0' ν hν
+      exact ih hcL (fun ℓ hℓ => hratio ℓ (Nat.lt_succ_of_lt hℓ)) hν h0 h2 h3
+    · refine (existsUnique_populationEquation L (fun ℓ hℓ => (hcL ℓ hℓ).le) hprop.1 hprop.2
+        hν).unique ⟨hm0, fun ℓ hℓ => hcm ℓ (Nat.lt_succ_of_lt hℓ), ?_⟩ (hm0' _ hν)
+      rw [div_div, mul_comm (1 - c L * m), ← Finset.prod_range_succ]
+      exact heq
 
 /-- **The spectrum of a product of Gaussian matrices** (Müller 2002; thesis (3.10)). Let all widths
 grow with `n₀ / n_(ℓ+1) → c_ℓ > 0`, and let `m ≥ 0` with `c_ℓ m < 1` solve
@@ -438,29 +597,28 @@ theorem tendsto_integral_abs_trace_resolvent_sub_gaussianProduct (n : ℕ → �
     Tendsto (fun k => ∫ X, |((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X *
           ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X + lam • 1)⁻¹).trace / n k 0 - m|
         ∂Γ[n k, L]) atTop (𝓝 0) := by
-  induction L generalizing lam m with
-  | zero => exact tendsto_abs_trace_resolvent_sub_zero n hn0 hlam (by simpa using heq)
-  | succ L ih =>
-    have hcL := fun ℓ (hℓ : ℓ < L) => hc ℓ (Nat.lt_succ_of_lt hℓ)
-    have hex (ν : ℝ) : ∃ m' : ℝ, 0 < ν → 0 ≤ m' ∧ (∀ ℓ < L, c ℓ * m' < 1) ∧
-        ν * m' = (1 - m') * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m') := by
-      by_cases hν : 0 < ν
-      · obtain ⟨m', hm'⟩ := exists_productEquation L (fun ℓ hℓ => (hcL ℓ hℓ).le) hν
-        exact ⟨m', fun _ => hm'⟩
-      · exact ⟨0, fun h => absurd h hν⟩
-    choose m0 hm0' using hex
-    have hcLm : c L * m < 1 := hcm L L.lt_succ_self
-    have h1 : (1 - c L * m) ≠ 0 := (sub_pos.2 hcLm).ne'
-    have hν : 0 < lam / (1 - c L * m) := div_pos hlam (sub_pos.2 hcLm)
-    refine tendsto_abs_trace_resolvent_sub_succ n L hc hn0 hratio (m0 := m0) (fun ν hν => ?_)
-      hlam hcLm ?_
-    · obtain ⟨h0, h2, h3⟩ := hm0' ν hν
-      exact ih hcL (fun ℓ hℓ => hratio ℓ (Nat.lt_succ_of_lt hℓ)) hν h0 h2 h3
-    · refine (existsUnique_productEquation L (fun ℓ hℓ => (hcL ℓ hℓ).le) hν).unique
-        ⟨hm0, fun ℓ hℓ => hcm ℓ (Nat.lt_succ_of_lt hℓ), ?_⟩ (hm0' _ hν)
-      rw [Finset.prod_range_succ, ← mul_assoc] at heq
-      rw [div_mul_eq_mul_div, div_eq_iff h1]
-      exact heq
+  have hP : 0 < ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) :=
+    Finset.prod_pos fun ℓ hℓ => sub_pos.2 (hcm ℓ (Finset.mem_range.1 hℓ))
+  have h := tendsto_integral_abs_trace_resolvent_sub_gaussianProduct_population n L hc hn0 hratio
+    (H := fun _ => 1) (h := 1) (fun k => ?_) (g := fun ν => (1 + ν)⁻¹) (fun ν hν => ?_)
+    hlam hm0 hcm ?_
+  · simpa only [Matrix.mul_one] using h
+  · rcases isEmpty_or_nonempty (Fin (n k 0)) with h0 | h0
+    · rw [Subsingleton.elim (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) 0, norm_zero]
+      exact zero_le_one
+    · exact norm_one.le
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hn0.eventually_gt_atTop 0] with k hk
+    have h1 : (1 : ℝ) + ν ≠ 0 := by positivity
+    have hinv : ((1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) + ν • 1)⁻¹ = (1 + ν)⁻¹ • 1 := by
+      refine inv_eq_right_inv ?_
+      rw [Matrix.mul_smul, Matrix.mul_one, show (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ) +
+        ν • 1 = (1 + ν) • 1 by rw [add_smul, one_smul], smul_smul, inv_mul_cancel₀ h1, one_smul]
+    have hk' : (n k 0 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
+    simp [hinv, trace_smul, hk']
+  · refine eq_inv_of_mul_eq_one_left ?_
+    rw [mul_add, mul_one, mul_div_assoc', mul_comm m lam, heq, mul_div_cancel_right₀ _ hP.ne',
+      add_sub_cancel]
 
 /-- `∫ (x + λ)⁻¹` against the eigenvalue distribution of `M`, through `tr (M (M + λ)⁻¹)`. -/
 private lemma integral_inv_add_empirical {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
