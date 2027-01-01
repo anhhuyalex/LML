@@ -13,7 +13,8 @@ import TauCeti.Geometry.Lie.Exponential.Units.Trotter
 /-!
 # The Golden–Thompson inequality
 
-* `Matrix.IsHermitian.re_trace_exp_add_le`, `Matrix.IsHermitian.trace_exp_add_le`:
+* `Matrix.IsHermitian.re_trace_exp_add_le_re_trace_mul`,
+  `Matrix.IsHermitian.trace_exp_add_le_trace_mul`: the Golden–Thompson inequality
   `Tr exp (A + B) ≤ Tr (exp A * exp B)` for complex Hermitian and for real symmetric matrices.
 * `NormedSpace.tendsto_exp_smul_mul_exp_smul_pow`: the Lie product formula in a Banach algebra.
 
@@ -54,7 +55,7 @@ matrices, stated for the real parts of the traces.
 
 Informal proof: by the Lieb–Thirring inequality, the trace of `(exp (A / m) * exp (B / m)) ^ m` is
 at most the trace of `exp A * exp B`. Let `m → ∞` and use the Lie product formula. -/
-theorem IsHermitian.re_trace_exp_add_le {A B : Matrix n n ℂ} (hA : A.IsHermitian)
+theorem IsHermitian.re_trace_exp_add_le_re_trace_mul {A B : Matrix n n ℂ} (hA : A.IsHermitian)
     (hB : B.IsHermitian) :
     (NormedSpace.exp (A + B)).trace.re ≤ (NormedSpace.exp A * NormedSpace.exp B).trace.re := by
   have hpos {C : Matrix n n ℂ} (hC : C.IsHermitian) (r : ℝ) :
@@ -74,7 +75,7 @@ theorem IsHermitian.re_trace_exp_add_le {A B : Matrix n n ℂ} (hA : A.IsHermiti
   exact h
 
 /-- **The Golden–Thompson inequality for real symmetric matrices.** -/
-theorem IsHermitian.trace_exp_add_le {A B : Matrix n n ℝ} (hA : A.IsHermitian)
+theorem IsHermitian.trace_exp_add_le_trace_mul {A B : Matrix n n ℝ} (hA : A.IsHermitian)
     (hB : B.IsHermitian) :
     (NormedSpace.exp (A + B)).trace ≤ (NormedSpace.exp A * NormedSpace.exp B).trace := by
   let φ : Matrix n n ℝ →+* Matrix n n ℂ := Complex.ofRealHom.mapMatrix
@@ -85,5 +86,6 @@ theorem IsHermitian.trace_exp_add_le {A B : Matrix n n ℝ} (hA : A.IsHermitian)
     simp [φ, Matrix.trace]
   have hh {C : Matrix n n ℝ} (hC : C.IsHermitian) : (φ C).IsHermitian :=
     hC.map _ fun x ↦ by simp
-  simpa only [← map_add, ← hexp, ← map_mul, htr] using (hh hA).re_trace_exp_add_le (hh hB)
+  simpa only [← map_add, ← hexp, ← map_mul, htr] using
+    (hh hA).re_trace_exp_add_le_re_trace_mul (hh hB)
 end Matrix
