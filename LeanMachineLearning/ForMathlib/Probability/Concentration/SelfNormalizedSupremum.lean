@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Statistics.Learning.Risk.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSwapCoords
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
@@ -16,7 +17,6 @@ import LeanMachineLearning.ForMathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
-import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Self-normalized deviations of the supremum of an empirical process
@@ -31,6 +31,8 @@ variance proxy `4 ⨆ t, ∑ i, (f t i (z i) - f t i (z' i)) ^ 2`, given the two
 
 ## Main results
 
+* `ProbabilityTheory.hasSubgaussianMGF_iSup_add_sum_labelSign`: suprema of affine forms in random
+  signs.
 * `ProbabilityTheory.hasSubgaussianMGF_iSup_sum_ite_sub`: the exchange of two families of vectors.
 * `ProbabilityTheory.measureReal_mul_sqrt_le_abs_iSup_sum_sub_integral_le`: the tail bound.
 * `ProbabilityTheory.measureReal_two_mul_sqrt_le_abs_iSup_sum_sub_integral_le`: the bound
@@ -53,8 +55,9 @@ namespace ProbabilityTheory
 
 variable {T ι : Type*} [Fintype ι]
 
-/-- The supremum of affine forms in random signs is sub-Gaussian about its mean. -/
-private theorem hasSubgaussianMGF_iSup_add_sum_labelSign (r : T → ℝ) (b : T → ι → ℝ) {w : ℝ≥0}
+/-- **Suprema of affine forms in random signs** are sub-Gaussian about their means: if
+`∑ i, (2 * b t i) ^ 2 ≤ w` for all `t`, then `w` is a variance proxy. -/
+theorem hasSubgaussianMGF_iSup_add_sum_labelSign (r : T → ℝ) (b : T → ι → ℝ) {w : ℝ≥0}
     (hb : ∀ t, ∑ i, (2 * b t i) ^ 2 ≤ (w : ℝ)) :
     HasSubgaussianMGF (fun σ : ι → Bool ↦ (⨆ t, (r t + ∑ i, labelSign (σ i) * b t i)) -
       ∫ σ, ⨆ t, (r t + ∑ i, labelSign (σ i) * b t i)

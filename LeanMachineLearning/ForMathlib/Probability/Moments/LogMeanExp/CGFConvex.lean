@@ -16,6 +16,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.Convex
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Convexity of the cumulant-generating function
@@ -34,6 +35,8 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
 * `ProbabilityTheory.integral_rpow_eq_mgf_log` and
   `ProbabilityTheory.convexOn_log_integral_rpow`: the same for the real moments `t ↦ log 𝔼 Z^t` of a
   positive random variable `Z`.
+* `ProbabilityTheory.integral_le_add_sqrt_of_forall_mgf_le`: a bound for the mean from bounds for
+  the exponential moments.
 * `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`, and its case
   `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
 * `ConvexOn.le_log_integral_exp_comp_add`: `f x ≤ log 𝔼 exp f(x + X)` for a convex continuous `f` on
@@ -101,6 +104,21 @@ theorem mul_integral_le_cgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t 
     (hX.const_mul t) hint
   have hl := Real.log_le_log (Real.exp_pos _) hj
   simpa only [integral_const_mul, Real.log_exp, cgf, mgf] using hl
+
+/-- **From exponential moments to the mean**: if `𝔼 exp (t X) ≤ K exp (t m + v t² / 2)` for all
+`t ≥ 0`, where `K ≥ 1`, then `𝔼 X ≤ m + √(2 v log K)`. For a supremum of sub-Gaussian variables `K`
+is the number of the variables. -/
+theorem integral_le_add_sqrt_of_forall_mgf_le [IsProbabilityMeasure μ] (hX : Integrable X μ)
+    {K m v : ℝ} (hK : 1 ≤ K) (hv : 0 ≤ v)
+    (hint : ∀ t, 0 ≤ t → Integrable (fun ω => Real.exp (t * X ω)) μ)
+    (h : ∀ t, 0 ≤ t → mgf X μ t ≤ K * Real.exp (t * m + v * t ^ 2 / 2)) :
+    ∫ ω, X ω ∂μ ≤ m + √(2 * v * Real.log K) := by
+  rw [← sub_le_iff_le_add', TauCeti.le_sqrt_two_mul_iff_forall_mul_le (Real.log_nonneg hK) hv]
+  intro t ht
+  have h₁ := (mul_integral_le_cgf hX (hint t ht)).trans
+    (Real.log_le_log (mgf_pos (hint t ht)) (h t ht))
+  rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp] at h₁
+  linarith
 
 /-- **The mean absolute value is bounded by the cumulant-generating function**, for every random
 variable with the two exponential moments: `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for

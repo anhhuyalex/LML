@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
 
@@ -27,6 +28,8 @@ These bounds translate between the sums of a chaining argument and entropy integ
 * `AntitoneOn.mul_le_two_mul_setLIntegral_Ioc_half`: the interval `(r / 2, r]` of the real line.
 * `MeasureTheory.mul_tsum_geometric_mul_le_setLIntegral_Ioc`: the first inequality, and
   `MeasureTheory.mul_sum_range_geometric_mul_le_setLIntegral_Ioc` for finitely many terms.
+* `AntitoneOn.mul_sum_range_geometric_mul_le_intervalIntegral`: the first inequality for finitely
+  many terms and real functions, which can have negative values.
 * `MeasureTheory.setLIntegral_Ioc_le_mul_tsum_geometric`: the second inequality.
 * `MeasureTheory.mul_tsum_zpow_mul_le_setLIntegral_Ioi_and_le`: both inequalities on `(0, ∞)`, with
   the sum over all integers (van Handel, *Probability in High Dimension*, Problem 5.9).
@@ -94,6 +97,29 @@ theorem mul_sum_range_geometric_mul_le_setLIntegral_Ioc (hg : AntitoneOn g (Ioi 
     have hsub : Ioc ((r * α ^ (K + 1) : ℝ≥0) : ℝ) (r * α ^ K : ℝ≥0) ⊆ Ioi 0 :=
       fun x hx => (NNReal.coe_nonneg _).trans_lt hx.1
     exact (hg.mono hsub).measure_Ioc_mul_le_setLIntegral volume
+
+/-- The first `K` terms of the geometric Riemann sum of a real function, with the values at the
+right end points, are at most the integral from `r α ^ K` to `r`. The function can have negative
+values. -/
+theorem _root_.AntitoneOn.mul_sum_range_geometric_mul_le_intervalIntegral {F : ℝ → ℝ}
+    (hF : AntitoneOn F (Ioi 0)) {r a : ℝ} (hr : 0 < r) (ha : 0 < a) (ha1 : a ≤ 1) (K : ℕ) :
+    (1 - a) * ∑ n ∈ Finset.range K, r * a ^ n * F (r * a ^ n) ≤ ∫ x in (r * a ^ K)..r, F x := by
+  have hpos (k : ℕ) : 0 < r * a ^ k := by positivity
+  have hint {b c : ℝ} (hb : 0 < b) (hc : 0 < c) : IntervalIntegrable F volume b c :=
+    AntitoneOn.intervalIntegrable (hF.mono fun x hx ↦ (lt_min hb hc).trans_le hx.1)
+  induction K with
+  | zero => simp
+  | succ K ih =>
+    have hle : r * a ^ (K + 1) ≤ r * a ^ K := by
+      gcongr r * ?_
+      exact pow_le_pow_of_le_one ha.le ha1 K.le_succ
+    have h := intervalIntegral.integral_mono_on hle intervalIntegrable_const
+      (hint (hpos _) (hpos _)) fun x hx ↦ hF ((hpos (K + 1)).trans_le hx.1) (hpos K) hx.2
+    rw [intervalIntegral.integral_const, smul_eq_mul] at h
+    rw [Finset.sum_range_succ,
+      ← intervalIntegral.integral_add_adjacent_intervals (hint (hpos (K + 1)) (hpos K))
+        (hint (hpos K) hr)]
+    linear_combination h + ih
 
 /-- The geometric Riemann sum with the values at the right end points is at most the integral. -/
 theorem mul_tsum_geometric_mul_le_setLIntegral_Ioc (hg : AntitoneOn g (Ioi 0)) (hα1 : α ≤ 1)
