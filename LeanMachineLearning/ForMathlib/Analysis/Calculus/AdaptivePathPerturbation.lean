@@ -477,7 +477,7 @@ theorem tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation {ι : Type*} {l : Filte
     {φ : ℝ → ι → ℝ × ℝ × ℝ → ℝ} {g : ℝ → ι → ℝ × ℝ × ℝ → ℝ × ℝ × ℝ → ℝ}
     {q e : ℝ → ι → ℝ × ℝ × ℝ → ℝ}
     {X R : ℝ} {F c : ι → ℝ} {A a B : ι → ℝ → ℝ} {L : NNReal} (hR : 0 ≤ R) (hc : ∀ i, 0 ≤ c i)
-    (H : ∀ s > 0, ∀ i, IsAdaptiveInterpolation (φ s i) (g s i) (q s i) X R s)
+    (H : ∀ s > 0, ∀ᶠ i in l, IsAdaptiveInterpolation (φ s i) (g s i) (q s i) X R s)
     (he : ∀ s i, Measurable (e s i)) (he0 : ∀ s i θ, 0 ≤ e s i θ)
     (herr : ∀ s > 0, ∀ᶠ i in l, ∀ θ ∈ adaptiveRegion s X R, ∀ r ∈ Icc 0 R,
       |g s i θ (1, q s i θ, r) - c i * r * q s i θ| ≤ e s i θ)
@@ -497,8 +497,8 @@ theorem tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation {ι : Type*} {l : Filte
   have hm' : (0 : ℝ) < m := (div_nonneg (by positivity) (by positivity)).trans_lt hm
   obtain ⟨s, hs, hbd⟩ := hbd (ε / 8) (by positivity)
   have hη' : (0 : ℝ) < ε / 4 * s ^ 2 / (m + 2) := by positivity
-  filter_upwards [hbd, hη s hs _ hη', herr s hs, hA, ha, hB] with i h1 h2 herr hA ha hB
-  have h := (H s hs i).abs_sub_iSup_iInf_le_of_forall hs hR (he s i)
+  filter_upwards [hbd, hη s hs _ hη', herr s hs, hA, ha, hB, H s hs] with i h1 h2 herr hA ha hB H
+  have h := H.abs_sub_iSup_iInf_le_of_forall hs hR (he s i)
     (he0 s i) hη'.le h2 herr
     (fun a₀ ha₀ b₀ hb₀ => (h1 a₀ ha₀ b₀ hb₀).1) (fun a₀ ha₀ b₀ hb₀ => (h1 a₀ ha₀ b₀ hb₀).2) (hc i)
     hA ha (Nat.cast_pos.1 hm') (β := L * (R / m)) (by positivity)

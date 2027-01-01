@@ -18,6 +18,8 @@ continuity, no derivative and no compactness of `K` is needed.
 ## Main results
 
 * `exists_continuousOn_apply_eq_of_strictAntiOn`: this statement.
+* `AntitoneOn.tendsto_of_tendsto_comp`: if `f (g i) → f c` for a decreasing `f` which takes the
+  value `f c` only at `c`, then `g i → c`, with no continuity of `f`.
 * `continuousOn_of_strictAntiOn_apply_eq`: a root which has already been chosen in an open set of
   strict decrease depends continuously on the parameter.
 -/
@@ -86,3 +88,26 @@ theorem continuousOn_of_strictAntiOn_apply_eq {X α δ : Type*} [TopologicalSpac
     filter_upwards [self_mem_nhdsWithin, (hcont y hyt x hx).eventually_lt_const h1] with z hz hz'
     exact (((hanti z hz).lt_iff_gt hyt (hr z hz).1).1
       (hz'.trans_eq (hr z hz).2.symm)).trans_le (hy.le.trans (min_le_left _ _))
+
+/-- **A decreasing function reflects limits.** Let `f` be decreasing on an order-connected set `s`,
+take the value `f c` only at `c ∈ s`, and let `g i ∈ s` eventually. If `f (g i) → f c`, then
+`g i → c`. No continuity of `f` is needed. This is how a solution of `f x = y_i`, `y_i → f c`, is
+trapped. -/
+theorem AntitoneOn.tendsto_of_tendsto_comp {ι α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {f : α → β}
+    {s : Set α} (hf : AntitoneOn f s) (hs : s.OrdConnected) {g : ι → α} {l : Filter ι} {c : α}
+    (hc : c ∈ s) (huniq : ∀ b ∈ s, f b = f c → b = c) (hg : ∀ᶠ i in l, g i ∈ s)
+    (h : Tendsto (fun i => f (g i)) l (𝓝 (f c))) : Tendsto g l (𝓝 c) := by
+  refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
+  · by_cases hbs : b ∈ s
+    · have hlt : f c < f b := (hf hbs hc hb.le).lt_of_ne fun e => hb.ne (huniq b hbs e.symm)
+      filter_upwards [hg, h.eventually_lt_const hlt] with i hi hib
+      exact lt_of_not_ge fun hle => hib.not_ge (hf hi hbs hle)
+    · filter_upwards [hg] with i hi
+      exact lt_of_not_ge fun hle => hbs (hs.out hi hc ⟨hle, hb.le⟩)
+  · by_cases hbs : b ∈ s
+    · have hlt : f b < f c := (hf hc hbs hb.le).lt_of_ne fun e => hb.ne' (huniq b hbs e)
+      filter_upwards [hg, h.eventually_const_lt hlt] with i hi hib
+      exact lt_of_not_ge fun hle => hib.not_ge (hf hbs hi hle)
+    · filter_upwards [hg] with i hi
+      exact lt_of_not_ge fun hle => hbs (hs.out hc hi ⟨hb.le, hle⟩)

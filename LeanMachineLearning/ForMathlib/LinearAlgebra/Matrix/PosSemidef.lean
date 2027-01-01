@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.Instances.Matrix
 
@@ -19,6 +20,10 @@ Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_po
 
 * `Matrix.PosSemidef.trace_mul_nonneg`: the trace of a product of positive semidefinite matrices
   is nonnegative.
+* `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef`: `Gᵢᵢ G - gᵢ gᵢᵀ ≥ 0`, `gᵢ` a column of `G`.
+* `Matrix.PosDef.two_mul_abs_trace_mul_single_kronecker_le`: a bound on the traces of
+  `(G Eᵢⱼ G) ⊗ L` against positive semidefinite matrices by those of `G ⊗ L`.
+* `Matrix.PosDef.inv_sub_inv_posSemidef`: inversion is antitone on positive definite matrices.
 * `Matrix.PosSemidef.sub_mul_inv_add_mul`: the parallel sum of positive semidefinite matrices
   is positive semidefinite.
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
@@ -51,6 +56,103 @@ theorem PosSemidef.trace_mul_nonneg {𝕜 : Type*} [RCLike 𝕜] [Fintype n] {A 
   rw [← CFC.sqrt_mul_sqrt_self B hB.nonneg, ← Matrix.mul_assoc, Matrix.trace_mul_comm,
     ← Matrix.mul_assoc]
   simpa [hS] using (hA.mul_mul_conjTranspose_same (CFC.sqrt B)).trace_nonneg
+
+open scoped ComplexOrder in
+/-- **Cauchy-Schwarz for a column**: `Gᵢᵢ G - gᵢ gᵢᴴ` is positive semidefinite, where `gᵢ` is
+the `i`-th column of the positive definite matrix `G`. -/
+theorem PosDef.diag_smul_sub_vecMulVec_posSemidef {𝕜 : Type*} [RCLike 𝕜] [Finite n]
+    {G : Matrix n n 𝕜} (hG : G.PosDef) (i : n) :
+    (G i i • G - vecMulVec (G.col i) (star (G.col i))).PosSemidef := by
+  classical
+  have := Fintype.ofFinite n
+  have hrow : star (G.col i) = G.row i := by
+    ext k
+    exact hG.isHermitian.apply i k
+  refine .of_dotProduct_mulVec_nonneg ?_ fun x => ?_
+  · refine IsHermitian.sub ?_ (posSemidef_vecMulVec_self_star _).isHermitian
+    rw [IsHermitian, conjTranspose_smul, hG.isHermitian.eq, hG.isHermitian.apply]
+  · have h := star_dotProduct_mulVec_mul_le hG (Pi.single i 1) x
+    have h1 : star (Pi.single i 1 : n → 𝕜) = Pi.single i 1 := by
+      rw [← Pi.single_star, star_one]
+    rw [h1, single_one_dotProduct, single_one_dotProduct, mulVec_single_one] at h
+    have h2 : star x ⬝ᵥ G.col i = star ((G *ᵥ x) i) := by
+      rw [show G.col i = star (G.row i) by rw [← hrow, star_star], star_dotProduct_star]
+      rfl
+    rw [sub_mulVec, dotProduct_sub, sub_nonneg, smul_mulVec, dotProduct_smul, smul_eq_mul,
+      vecMulVec_mulVec, dotProduct_smul, hrow, op_smul_eq_smul, smul_eq_mul, h2, mul_comm]
+    exact h
+
+open scoped Kronecker in
+/-- For `G` positive definite, `L` and `P` positive semidefinite, and `Eᵢⱼ` a matrix unit,
+`2 |tr (P ((G Eᵢⱼ G) ⊗ L))| ≤ (Gᵢᵢ + Gⱼⱼ) tr (P (G ⊗ L))`. -/
+theorem PosDef.two_mul_abs_trace_mul_single_kronecker_le {m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] {G : Matrix n n ℝ} (hG : G.PosDef) {L : Matrix m m ℝ} (hL : L.PosSemidef)
+    {P : Matrix (n × m) (n × m) ℝ} (hP : P.PosSemidef) (i j : n) :
+    2 * |(P * ((G * single i j 1 * G) ⊗ₖ L)).trace| ≤
+      (G i i + G j j) * (P * (G ⊗ₖ L)).trace := by
+  have hGT : Gᵀ = G := by simpa using hG.isHermitian.eq
+  have hLT : Lᵀ = L := by simpa using hL.isHermitian.eq
+  have hPT : Pᵀ = P := by simpa using hP.isHermitian.eq
+  have hunit : G * single i j 1 * G = vecMulVec (G.col i) (G.col j) := by
+    rw [single_eq_single_vecMulVec_single, mul_vecMulVec, vecMulVec_mul, mulVec_single_one,
+      single_one_vecMul]
+    exact congrArg _ (funext fun k => congrFun (congrFun hGT k) j)
+  set N := vecMulVec (G.col i) (G.col j) ⊗ₖ L with hN
+  have hNT : (P * (vecMulVec (G.col j) (G.col i) ⊗ₖ L)).trace = (P * N).trace := by
+    have h : vecMulVec (G.col j) (G.col i) ⊗ₖ L = Nᵀ := by
+      rw [hN, ← kroneckerMap_transpose, transpose_vecMulVec, hLT]
+    rw [h, ← trace_transpose, transpose_mul, transpose_transpose, hPT, trace_mul_comm]
+  have hdiag (k : n) : 0 ≤
+      (P * ((G k k • G - vecMulVec (G.col k) (G.col k)) ⊗ₖ L)).trace :=
+    hP.trace_mul_nonneg ((by simpa using hG.diag_smul_sub_vecMulVec_posSemidef k :
+      (G k k • G - vecMulVec (G.col k) (G.col k)).PosSemidef).kronecker hL)
+  have hcross (t : ℝ) : 0 ≤
+      (P * (vecMulVec (G.col i + t • G.col j) (G.col i + t • G.col j) ⊗ₖ L)).trace :=
+    hP.trace_mul_nonneg ((by simpa using posSemidef_vecMulVec_self_star (G.col i + t • G.col j) :
+      (vecMulVec (G.col i + t • G.col j) (G.col i + t • G.col j)).PosSemidef).kronecker hL)
+  have key (t : ℝ) (ht : t * t = 1) :
+      0 ≤ (G i i + G j j) * (P * (G ⊗ₖ L)).trace + 2 * t * (P * N).trace := by
+    have h : (G i i • G - vecMulVec (G.col i) (G.col i)) ⊗ₖ L +
+          (G j j • G - vecMulVec (G.col j) (G.col j)) ⊗ₖ L +
+          vecMulVec (G.col i + t • G.col j) (G.col i + t • G.col j) ⊗ₖ L =
+        (G i i + G j j) • (G ⊗ₖ L) + t • (N + vecMulVec (G.col j) (G.col i) ⊗ₖ L) := by
+      ext a b
+      simp only [hN, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, kroneckerMap_apply,
+        vecMulVec_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      linear_combination (G.col j a.1 * G.col j b.1 * L a.2 b.2) * ht
+    have h0 := add_nonneg (add_nonneg (hdiag i) (hdiag j)) (hcross t)
+    rw [← trace_add, ← trace_add, ← Matrix.mul_add, ← Matrix.mul_add, h, Matrix.mul_add,
+      trace_add, Matrix.mul_smul, trace_smul, Matrix.mul_smul, trace_smul, Matrix.mul_add,
+      trace_add, hNT, smul_eq_mul, smul_eq_mul] at h0
+    linear_combination h0
+  have h1 := key 1 (by norm_num)
+  have h2 := key (-1) (by norm_num)
+  rw [hunit, ← hN]
+  rcases abs_cases (P * N).trace with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> linarith
+
+open scoped ComplexOrder in
+/-- **Inversion is antitone**: `A⁻¹ - (A + E)⁻¹` is positive semidefinite for `A` positive definite
+and `E` positive semidefinite, since it equals `B⁻¹ E B⁻¹ + (E B⁻¹)ᴴ A⁻¹ (E B⁻¹)`, `B = A + E`. -/
+theorem PosDef.inv_sub_inv_posSemidef {𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    {A E : Matrix n n 𝕜} (hA : A.PosDef) (hE : E.PosSemidef) : (A⁻¹ - (A + E)⁻¹).PosSemidef := by
+  have hB := hA.add_posSemidef hE
+  have hAu : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det _).1 hA.isUnit
+  have hBu : IsUnit (A + E).det := (Matrix.isUnit_iff_isUnit_det _).1 hB.isUnit
+  set B := A + E with hBdef
+  have hEB : E = B - A := by rw [hBdef, add_sub_cancel_left]
+  have h1 : A⁻¹ - B⁻¹ = B⁻¹ * E * A⁻¹ := by
+    simp only [hEB, Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul _ hBu, Matrix.one_mul,
+      Matrix.mul_assoc, mul_nonsing_inv _ hAu, Matrix.mul_one]
+  have h2 : A⁻¹ - B⁻¹ = A⁻¹ * E * B⁻¹ := by
+    simp only [hEB, Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul _ hAu, Matrix.one_mul,
+      Matrix.mul_assoc, mul_nonsing_inv _ hBu, Matrix.mul_one]
+  have h3 : A⁻¹ - B⁻¹ = B⁻¹ᴴ * E * B⁻¹ + (E * B⁻¹)ᴴ * A⁻¹ * (E * B⁻¹) := by
+    have hA' : A⁻¹ = B⁻¹ + A⁻¹ * E * B⁻¹ := by rw [← h2, add_sub_cancel]
+    rw [h1, conjTranspose_mul, hB.inv.isHermitian.eq, hE.isHermitian.eq]
+    conv_lhs => rw [hA']
+    simp only [Matrix.mul_add, Matrix.mul_assoc]
+  rw [h3]
+  exact (hE.conjTranspose_mul_mul_same _).add (hA.inv.posSemidef.conjTranspose_mul_mul_same _)
 
 open scoped ComplexOrder in
 /-- **The parallel sum of two positive semidefinite matrices is positive semidefinite:**

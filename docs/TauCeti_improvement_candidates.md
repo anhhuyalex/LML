@@ -20,6 +20,9 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul` | `ForMathlib/MeasureTheory/Measure/LaplaceTransformENNReal.lean` | None found | A finite measure on `[0, ∞]` is determined by its Laplace transform at the natural numbers. |
 | `ProbabilityTheory.resolventTransform_semicircleReal` | `ForMathlib/Probability/Distributions/Semicircle.lean` | `TauCeti.Probability.resolventTransform_semicircleReal_quadratic_eq_zero` | Gives the transform itself, as the root of smaller modulus, also at real points outside the support; Tau Ceti has the quadratic equation. |
 | `ConvexDistance.sum_mul_exp_convexDist_sq_le_of_fintype` | `ForMathlib/Probability/Concentration/ConvexDistance/Reindex.lean` | Definition of the convex distance only | Talagrand’s convex-distance inequality. |
+| `LinearRegression.DoubleDescent.exists_tendsto_measure_norm_inv_gram`, `measure_le_norm_inv_gram_le` | `Optimization/LinearRegression/DoubleDescent/GramSmallestSingularValue.lean` | `TauCeti.Probability.exists_measureReal_singularValues_card_sub_one_lt_le_of_card_le` (`Probability/RandomMatrix/LeastSingularValue/Basic.lean`) | For a `p × r` standard Gaussian matrix with `r / p → ρ < 1`, `‖(WᵀW)⁻¹‖ ≤ C / p`, i.e. a least singular value of order `√p`. Tau Ceti covers sub-Gaussian entries, but its threshold `ρ √(p - r + 1) / √r` stays bounded at a fixed aspect ratio. Gaussian entries only. Not tied to regression: it belongs under `ForMathlib` when upstreamed. |
+| `ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net`, `Matrix.PosSemidef.l2_opNorm_le_eight_mul_of_net` | `ForMathlib/Analysis/Normed/UnitBallNet.lean` | `ContinuousLinearMap.norm_apply_bounds_of_net` (`Analysis/Normed/Operator/Basic.lean`) | Norm of a symmetric operator, or a positive semidefinite matrix, from bounds on its quadratic form on a `1/2`-net. Tau Ceti's lemma asks for two-sided bounds `1 - δ < ‖T v‖ < 1 + δ` with `δ ≤ 1/6`. |
+| `ProbabilityTheory.measure_le_abs_two_mul_dotProduct_add_quadForm_pi` | `ForMathlib/Probability/Moments/IndependentSum/QuadraticFormVariance.lean` | None found | Chebyshev tail of a linear plus centred quadratic form in independent coordinates, assuming only fourth moments `≤ 3 + κ`. |
 | `Matrix.fermionCreation`, its anticommutation relations and bond identities | ForMathlib/LinearAlgebra/Matrix/JordanWigner.lean | None (no Jordan–Wigner or fermion operators) | Fermion operators on `Finset ι` for any finite ordered set of modes over any commutative ring, with the bilinear bond identities. |
 | `Matrix.PosSemidef.tendsto_log_pow_apply_div` | ForMathlib/Analysis/Matrix/PowDiagLimit.lean | Power iteration with a spectral gap (`Analysis/InnerProductSpace/Orthonormal/Eigenbasis.lean`) | `(1/m) log (A^m)ⱼⱼ → log r` for `0 ≤ A ≤ r` from one eigenvector with `vⱼ ≠ 0`; no spectral gap or diagonalisation. |
 | `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` | ForMathlib/Analysis/NearlyAdditive.lean | `Analysis/Subadditive.lean` (one variable) | Fekete lemma for almost additive functions of finitely many side lengths, valued in a Banach space. |
@@ -34,6 +37,9 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `Ising.exists_highField_series_of_tendsto`, `Ising.exists_highField_series` | ForMathlib/Probability/LatticeFieldTheory/IsingHighFieldSeries.lean | None | The high-field series with remainder bound `w^(N+1)/√N`, for any convergent sequence of ferromagnets and for `ℤ^d`. |
 | `sum_div_le_sqrt_pi_div`, `exists_tendsto_of_tendsto_sub_tsum_moments` | ForMathlib/Analysis/SpecialFunctions/MomentSeries.lean | None found | A Tauberian tail bound for non-increasing coefficients, and convergence of moments from convergence of their series. |
 | `eq_zero_of_frequently_hasSum_mul_pow_zero` | ForMathlib/Analysis/Analytic/PowerSeriesZero.lean | None found | A bounded-coefficient power series with zeros accumulating at `0` has vanishing coefficients. |
+| `TauCeti.Probability.nonsingularWishartMeasure_eq_tilted` | ForMathlib/Probability/Distributions/Gaussian/MatrixGIG.lean | `nonsingularWishartMeasure` (`Probability/RandomMatrix/Wishart`, density form only) | The Wishart law as an exponential tilt of symmetric Lebesgue measure restricted to the positive definite cone, with integrability; further tilts then compose by `tilted_tilted` (matrix generalized inverse Gaussian laws). |
+| `Matrix.inv_add_vecMulVec_mulVec` | ForMathlib/LinearAlgebra/Matrix/ShermanMorrison.lean | `Matrix.inv_add_vecMulVec` (`LinearAlgebra/Matrix/SchurComplement/Basic`, the matrix identity only) | The Sherman--Morrison update applied to the added vector, `(A + u vᵀ)⁻¹ u = (1 + vᵀA⁻¹u)⁻¹ A⁻¹u`, over any commutative ring. |
+
 | `MeasureTheory.not_contDiffAt_two_integral_log` | ForMathlib/MeasureTheory/Integral/Parametric/LogSingularity.lean | None found | A two-dimensional logarithmic singularity `∫∫ log (t + B u(x) + C u(y))` is not `C²` where `t` vanishes to second order. |
 | `MeasureTheory.hasDerivAt_integral_of_continuousOn_of_ae_mem` | ForMathlib/MeasureTheory/Integral/Parametric/DerivUnderIntegralCompact.lean | `intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv` (intervals only) | Differentiation under the integral for a finite measure carried by a compact set of any Hausdorff space. |
 | `Ising.not_contDiffAt_two_of_tendsto_pressure` | ForMathlib/Probability/LatticeFieldTheory/IsingCriticality.lean | None | The phase transition of the anisotropic square-lattice Ising model. |
@@ -189,6 +195,7 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `IntermediateField.algebraicIndependent_jets_of_mem_adjoin`, `card_le_of_isAlgebraic_adjoin` | `ForMathlib/FieldTheory/DifferentialJets.lean` | Independence of jets passes to differential extensions (Ritt; Li, Li, Qi and Sun, Lemma 2.3); general differential algebra. |
 | `Derivation.exists_commute_extension`, `Derivation.algebraMap_mem_range_of_isFractionRing`, `Derivation.exists_int_coe_eq` | `ForMathlib/RingTheory/PowerSeries/DifferentialJets.lean` | Commuting derivations stay commuting on a localization; belongs next to Tau Ceti `Derivation.extendOfIsLocalization`. |
 | `PowerSeries.mapCoeffsPowerSeries_exp_subst` | `ForMathlib/RingTheory/PowerSeries/DifferentialJets.lean` | Chain rule for the exponential under a coefficientwise derivation; extends Tau Ceti `mapCoeffsPowerSeries_rescale_exp`. |
+| `TauCeti.Probability.measureReal_minimalStretch_le_sqrt_sub_sqrt_sub_le` | `ForMathlib/Probability/RandomMatrix/GaussianMinimalStretch.lean` | Lower tail of the smallest singular value of a Gaussian matrix (Davidson and Szarek, Theorem II.13); belongs next to `Ginibre/LeastSingularValue`, stated for every deviation level `t ≥ 0`. |
 | `Matrix.det_eq_sum_matchings`, `Equiv.Perm.sum_matchings_prod_add`, `Equiv.Perm.natCast_card_matchings_fibers` | `ForMathlib/LinearAlgebra/Matrix/CharTwoMatching.lean` | Matching sums in characteristic two (Pfaffians without signs); Tau Ceti has no Pfaffian. |
 | `Matrix.det_halfEdge_eq_sum_even`, `Matrix.pow_mul_sum_even_eq_det_vertex` | `ForMathlib/Combinatorics/EvenSubgraphDeterminant.lean` | The even subgraph polynomial of a multigraph modulo two is the Ihara–Bass determinant; pure graph theory. |
 | `PowerSeries.linearIndependent_map_of_free`, `PowerSeries.linearIndependent_of_linearIndependent_map` | `ForMathlib/RingTheory/PowerSeries/LinearIndependent.lean` | Linear independence of series over polynomials under free extensions and from the residue field; general commutative algebra. |
@@ -199,3 +206,103 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `PowerSeries.linearIndependent_map_of_free` | `ForMathlib/RingTheory/PowerSeries/LinearIndependent.lean` | Generalizes `PowerSeries.exists_equation_of_equation_map` from derivatives to any family and from fields to free extensions. |
 | `Ising.exists_torus_free_energy` | `ForMathlib/Probability/LatticeFieldTheory/IsingEvenSubgraphCluster.lean` | The high temperature series of the free energy per site exists with integer coefficients, in every dimension. |
 | `Matrix.det_halfEdge_eq_sum_prod` | `ForMathlib/Combinatorics/EvenSubgraphDeterminant.lean` | The weighted even subgraph polynomial of a finite multigraph is a determinant in characteristic two. |
+| `IsSeparable.of_derivation`, `LaurentSeries.isSeparable_of_isAlgebraic` | `ForMathlib/FieldTheory/SeparableOfDerivation.lean` | Positive characteristic companion of `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic` (`RingTheory/PowerSeries/Eisenstein`), which assumes characteristic zero. |
+| `PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul` | `ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean` | The logarithm of an integer power series other than `1` is transcendental over the series with finitely many denominator primes, hence over `ℚ(X)`. |
+| `PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic`, `PowerSeries.coeff_mem_of_aeval_eq_zero` | `ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean` | Eisenstein's theorem with power series coefficients in place of polynomials: the recursion for a simple root over any subring of any field. Generalizes the integrality results of `RingTheory/PowerSeries/Eisenstein`. |
+| `Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero` | `ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean` | In characteristic zero a root is a simple root of some polynomial, over any domain and any injective ring map. In that characteristic it is more general than `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`, which also covers positive characteristic. Belongs in a file about polynomials. |
+| `LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure` | `ForMathlib/RingTheory/PowerSeries/ConstantExtension.lean` | Descent of a polynomial relation from the compositum with a field of constants. Companion of `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom` (`RingTheory/HahnSeries/Map`), which descends relations with constant coefficients; belongs next to it. |
+| `Algebra.trdeg_adjoin_insert` | `ForMathlib/RingTheory/PowerSeries/AdjoinTranscendental.lean` | Adjoining a transcendental element raises the transcendence degree by one. A Mathlib statement; not found there. |
+| `TauCeti.isingCriticalBeta_le_lintegral`, `TauCeti.inv_two_mul_le_isingCriticalBeta` | `ForMathlib/Probability/LatticeFieldTheory/IsingCriticalBounds.lean` | Explicit bounds for `TauCeti.isingCriticalBeta`: the infrared upper bound and `1/(2d)` from below. |
+| `StrictMonoOn.exists_continuous_rightInverse_Icc` | `ForMathlib/Topology/StrictMonoInverse.lean` | A continuous strictly increasing function on a segment has a globally continuous right inverse; order topology only. |
+| `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef` | `ForMathlib/LinearAlgebra/Matrix/PosSemidef.lean` | `Gᵢᵢ G - gᵢ gᵢᴴ ≥ 0` over `RCLike`, the matrix form of Cauchy–Schwarz for a column. |
+| `MeasureTheory.integral_rpow_div_one_add_rpow` | `ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean` | `∫₀^∞ x^q/(1+x^p) = (π/p)/sin(π(q+1)/p)`; short proof by Tonelli and the reflection formula. |
+
+## Analytic tools behind the arithmetic algebraization criterion (2027-01-01)
+
+Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independent of the Ising model.
+
+- `Complex.exists_forall_norm_le_of_norm_prod_le` (`TwoConstants`): if a product of functions bounded by `1` is small
+  on a circle, one factor is small on the half disk.
+- `Polynomial.IsSeparableFamily` (`RootBranches`): holomorphic root branches of a separable family, and transfer of
+  smallness over a connected component of the root space. Tau Ceti's `SimpleRoots.Covering` is what it rests on.
+- `TauCeti.RiemannSurface.MeromorphicFunction.{poles, regularOn, evalRegular, exists_isClosed_countable_poles}`
+  (`MeromorphicRelation`): joint evaluation of finitely many meromorphic functions off their poles, and `CharZero`.
+- `Complex.natCast_le_analyticOrderAt_of_norm_le_pow` (`RootBranches`): a converse to Tau Ceti's Schwarz lemma at
+  higher order.
+- `Complex.norm_iteratedDeriv_div_factorial_le_of_re_le` (`LogCoeffBound`): all Taylor coefficients from a bound on
+  the real part, combining Borel–Carathéodory with Cauchy's estimate.
+- `PowerSeries.norm_coeff_le_of_zero_free_pow` (`LogCoeffBound`): radius of convergence of a free energy from zero
+  free finite volume polynomials.
+
+| `AntitoneOn.tendsto_of_tendsto_comp` | `ForMathlib/Topology/Order/ParametricRoot.lean` | `f (g i) → f c` gives `g i → c` for a decreasing `f` taking the value `f c` once; linear orders, no continuity. |
+| `AntitoneOn.sum_div_mem_Icc_integral` | `ForMathlib/Analysis/RiemannSumAntitone.lean` | Right Riemann sum on `[0, 1]` of an antitone function, with error `(f 0 - f 1) / n`. |
+
+## Closed walk counts (2027-01-01)
+
+- `Nat.card_words_sum_eq_sumElim` (`ForMathlib/Combinatorics/ClosedWalkCount.lean`): the number of words with a
+  prescribed sum for steps on `α ⊕ β` in `G × H` is the binomial convolution of the two numbers; any additive
+  commutative monoids. Gives the closed walks of `ℤ^2`, `ℤ^3`.
+- `Nat.sum_choose_sq_mul_centralBinom_recurrence`: the Apéry-like recurrence of case C of Zagier's list.
+
+## Resolvents of positive semidefinite matrices (2027-01-01)
+
+- `Matrix.PosSemidef.abs_ridge_bias_sub_le` (`ForMathlib/LinearAlgebra/Matrix/RidgeResolvent.lean`):
+  Lipschitz dependence of the ridge bias `|κ (M + κ)⁻¹ θ|²` on the penalty, dimension free.
+- `ProbabilityTheory.measureReal_le_abs_quadForm_sub_trace`
+  (`ForMathlib/Probability/RandomMatrix/OrthogonalInvariance.lean`): Chebyshev bound for `wᵀ B w / d`
+  around `tr B / d` at a standard Gaussian vector, with constant `2 ‖B‖² / (d δ²)`.
+## Level-raised E2 combinations (2027-01-01)
+
+`EisensteinSeries.exists_modularForm_sum_divisors_correctedE2`: every `sum_{t | N} w t (E2 - t E2(t .))` is a weight two
+form on `Gamma0 N`, with its Fourier expansion. It belongs next to `correctedE2`, and `oddSigmaForm` is the case
+`N = 4`.
+
+## Laplace's method with concave exponents (2027-01-01)
+
+- `ConcaveOn.sub_le_of_sphere`, `MeasureTheory.integrable_exp_neg_norm_sub`,
+  `MeasureTheory.tendsto_integral_tilted_mul_of_concaveOn`
+  (`ForMathlib/MeasureTheory/Measure/TiltedLaplaceConcave.lean`): the last belongs near
+  `TauCeti/MeasureTheory/Measure/Tilted.lean`.
+
+## Lattice graph translations (2027-01-01)
+
+`TauCeti.latticeGraph` has no lemma for the neighbour set of a translate (`N(v + u) = N(v) + u`) and no bundled
+translation isomorphism of induced finite volumes. Both are reproved in several LML Ising files.
+
+## Logarithm of a gamma variable (2027-01-01)
+
+- `ProbabilityTheory.map_log_gammaMeasure` (`ForMathlib/Probability/Distributions/GammaProductTilt.lean`):
+  `(gammaMeasure a r).map log` has density `r ^ a / Γ a * exp (a t - r exp t)`, for all `a r`.
+  Belongs in `TauCeti/Probability/Distributions/Gamma/`.
+
+## Plus states on locally finite graphs (LML, 1 January 2027)
+
+`TauCeti.exists_isPlusState` is for the lattice with equal couplings. The same argument (antitone correlations plus
+`exists_tendsto_iff_forall_exists_tendsto_cylinder`) works on any countable locally finite graph with nonnegative
+site and bond dependent fields and couplings: LML `SimpleGraph.exists_tendsto_plusMeasure` and
+`SimpleGraph.integral_character_plus_anti`. A gauge covariance lemma (`SimpleGraph.integral_tilted_isingEnergy_gauge`)
+transfers results to antiferromagnets on bipartite graphs.
+
+
+## Chi-squared average as a gamma law (2027-01-01)
+
+- The average `χ²_m / m`, that is `‖g‖² / m` for `g` standard Gaussian in `ℝ^m`, has law
+  `gammaMeasure (m / 2) (m / 2)`. A one-line statement next to `map_sum_sq_pi_gaussianReal` would
+  save composing it with `gammaMeasure_map_const_mul`.
+
+## From every deterministic sequence to a random environment (2027-01-01)
+
+`MeasureTheory.tendsto_lintegral_of_forall_seq`
+(`LeanMachineLearning/ForMathlib/MeasureTheory/Integral/UniformSequence.lean`): if `f k ≤ C`, the good
+sets `G k` have probability tending to one and `f k (x k) → 0` for every eventually good sequence,
+then `∫⁻ f k → 0`, with spaces depending on `k` and no measurability. Useful for any conditional
+limit theorem in random matrix theory or high-dimensional statistics. Checked only against the LML
+tree; search Tau Ceti again before proposing it.
+
+## Bounds for `M (M + t)⁻¹`, `M ≥ 0` (2027-01-01)
+
+In `LeanMachineLearning/ForMathlib/LinearAlgebra/Matrix/RidgeResolvent.lean`:
+`Matrix.PosSemidef.norm_mul_inv_add_smul_one_le_one` (`‖M (M + t)⁻¹‖ ≤ 1`) and
+`norm_mul_inv_add_smul_one_sub_le` (Lipschitz in `(M, t)` for `t ≥ λ`). Both are model-independent.
+A local grep of Tau Ceti's `Analysis/Matrix` found no counterpart; LeanExplore was down, so search
+again before proposing.

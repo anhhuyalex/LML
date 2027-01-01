@@ -158,12 +158,50 @@ Atlas states the partition function, the free energy and its analyticity as
   positive, so the logarithm of $\lambda_+$ is analytic.
 \end{proof}
 
+\begin{theorem}[Correlations of the periodic chain in a field]
+  \label{thm:ising_chain_field_correlation}
+  \lean{CompleteOrthogonalIdempotents.sum_smul_pow, Ising.sum_spin_exp_chain_div,
+    Ising.sum_spin_mul_spin_exp_chain_field_div,
+    Ising.tendsto_sum_spin_mul_spin_exp_chain_field_div}
+  \leanok
+  \uses{thm:ising_chain}
+  Let $m = \sinh H / \sqrt{\sinh^2 H + e^{-4K}}$ and $0 \le r < N$. For every site $i$,
+  $\langle s_i \rangle = m (\lambda_+^N - \lambda_-^N) / (\lambda_+^N + \lambda_-^N)$, and
+  \[
+    \langle s_0 s_r \rangle = m^2 + (1 - m^2)
+      \frac{\lambda_+^r \lambda_-^{N - r} + \lambda_-^r \lambda_+^{N - r}}
+        {\lambda_+^N + \lambda_-^N} .
+  \]
+  For fixed $r$, as $N \to \infty$,
+  $\langle s_0 s_r \rangle \to m^2 + (1 - m^2) (\lambda_- / \lambda_+)^r$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Let $c = e^{-K} / \sqrt{e^{2K} \sinh^2 H + e^{-2K}}$, so that $m^2 + c^2 = 1$, and put
+  \[
+    P_\pm = \tfrac12 \begin{pmatrix} 1 \pm m & \pm c \\ \pm c & 1 \mp m \end{pmatrix} .
+  \]
+  These are orthogonal idempotents with $P_+ + P_- = 1$ and
+  $T = \lambda_+ P_+ + \lambda_- P_-$, hence $T^n = \lambda_+^n P_+ + \lambda_-^n P_-$. With
+  $S = \mathrm{diag}(1, -1)$,
+  \begin{align*}
+    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
+      && \text{the spins are inserted at sites $0$ and $r$} \\
+    &= \sum_{a, b \in \{\pm\}} \lambda_a^r \lambda_b^{N - r} \operatorname{tr} (S P_a S P_b)
+      && \text{expand both powers} \\
+    &= m^2 Z_N + (1 - m^2) (\lambda_+^r \lambda_-^{N - r} + \lambda_-^r \lambda_+^{N - r})
+      && \operatorname{tr} (S P_\pm S P_\pm) = m^2,\ \operatorname{tr} (S P_\pm S P_\mp) = 1 - m^2 .
+  \end{align*}
+  Similarly $\operatorname{tr} (S T^N) = m (\lambda_+^N - \lambda_-^N)$, and translation invariance
+  gives every site. The limit uses $|\lambda_- / \lambda_+| < 1$.
+\end{proof}
+
 \begin{theorem}[Correlations of the periodic chain at zero field]
   \label{thm:ising_chain_correlation}
   \lean{Ising.sum_spin_mul_spin_exp_chain_div,
     Ising.sum_spin_mul_spin_exp_chain_div_sub}
   \leanok
-  \uses{thm:ising_chain}
+  \uses{thm:ising_chain, thm:ising_chain_field_correlation}
   Let $H = 0$, $t = \tanh K$ and $0 \le r < N$. Then
   $\langle s_0 s_r \rangle = (t^r + t^{N - r}) / (1 + t^N)$.
   By translation invariance the same value is $\langle s_i s_j \rangle$ for $r = j - i$ modulo
@@ -171,16 +209,9 @@ Atlas states the partition function, the free energy and its analyticity as
 \end{theorem}
 \begin{proof}
   \leanok
-  Put $p_m = (2 \cosh K)^m$, $q_m = (2 \sinh K)^m$ and $S = \mathrm{diag} (1, -1)$. Induction on $m$
-  shows that $T^m$ has diagonal entries $(p_m + q_m) / 2$ and other entries $(p_m - q_m) / 2$. For
-  $0 < r < N$,
-  \begin{align*}
-    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
-      && \text{the spins are inserted at sites $0$ and $r$} \\
-    &= p_r q_{N - r} + q_r p_{N - r} && \text{entries of $T^m$.}
-  \end{align*}
-  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$. For the sites $i$, $j$, shift the
-  summation variable by $i$: the weight of the periodic chain is unchanged.
+  At $H = 0$ one has $m = 0$, $\lambda_+ = 2 \cosh K$ and $\lambda_- = 2 \cosh K \, t$. Insert these
+  in Theorem~\ref{thm:ising_chain_field_correlation}. For the sites $i$, $j$, shift the summation
+  variable by $i$: the weight of the periodic chain is unchanged.
 \end{proof}
 
 \section{Fermions on occupation states}
@@ -804,17 +835,154 @@ $\sigma \in \{-1, 1\}^\iota$.
   height of the cylinder tend to infinity, then its width, then $N$, then $r$.
 \end{proof}
 
+\begin{theorem}[Yang's spontaneous magnetization for unequal couplings]
+  \label{thm:ising_yang_anisotropic}
+  \lean{TauCeti.squareBoxMagnetization, TauCeti.tendsto_sq_squareBoxMagnetization,
+    TauCeti.integral_spin_plus_anti, TauCeti.integral_spin_plus_translate}
+  \leanok
+  \uses{thm:ising_yang_lower_bound, thm:ising_free_eq_plus}
+  Let $m_r$ be the magnetization at the origin of the box of radius $r$ of $\mathbb{Z}^2$ with plus
+  boundary condition and couplings $K_0, K_1 > 0$ in the two directions. If
+  $\sinh 2K_0 \sinh 2K_1 > 1$, then
+  \[
+    \lim_{r \to \infty} m_r^2 = \big(1 - (\sinh 2K_0 \sinh 2K_1)^{-2}\big)^{1/4} .
+  \]
+  (The value is Yang's (1952); for unequal couplings it is due to Chang (1952).)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The row correlations $D_N$ of wide cylinders tend to the right side. For the lower bound, two
+  separated boxes of the cylinder give $D_N \le m_r^2$ for large $N$ (Griffiths). For the upper bound,
+  $D_N$ is at least the free correlation of two sites of a large box, which is within $\varepsilon$ of
+  the plus correlation (Onsager and Lebowitz), and this is at least $m_s^2$ for $s \ge r + N$, since
+  plus magnetizations decrease when the volume grows.
+\end{proof}
+
+\begin{theorem}[The magnetization is the right derivative of the pressure]
+  \label{thm:ising_pressure_plus_magnetization}
+  \lean{TauCeti.hasDerivWithinAt_pressure_of_tendsto_plus_magnetization,
+    TauCeti.exists_hasDerivWithinAt_pressure_nearestNeighbour,
+    TauCeti.exists_hasDerivWithinAt_pressure_square}
+  \leanok
+  \uses{thm:ising_yang_anisotropic}
+  Let $J \ge 0$ be translation invariant couplings on the bonds of $\mathbb{Z}^d$, let $p(h)$ be the
+  limit of $\log Z/|\Lambda|$ along cubes with free boundary condition and field $h \ge 0$, and let
+  $m_r$ be the magnetization at the origin of the box of radius $r$ with plus boundary condition and
+  no field. If $m_r \to m$ then $p$ has right derivative $m$ at $0$. For nearest-neighbour couplings,
+  possibly different in each direction, both limits exist. In particular, on the square lattice with
+  $\sinh 2K_0 \sinh 2K_1 > 1$,
+  \[
+    p'(0^+) = \big(1 - (\sinh 2K_0 \sinh 2K_1)^{-2}\big)^{1/8} .
+  \]
+  (For the method see Lebowitz and Martin-L\"of (1972) and Friedli and Velenik, Section 3.7.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Convexity of $\log Z$ in the field bounds $p(h) - p(0)$ below by $h$ times the plus magnetization per
+  site at zero field and above by $h$ times the one at field $h$; boundary terms are negligible. Plus
+  magnetizations decrease with the volume and are translation invariant, so the first is at least $m$
+  and the second is at most $m_r$ at field $h$, up to sites near the boundary. Let $h \to 0$, then
+  $r \to \infty$. The existence of $p$ comes from the high-field series, and the value on the square
+  lattice from Theorem~\ref{thm:ising_yang_anisotropic}.
+\end{proof}
+
+\begin{theorem}[The plus state on a locally finite graph]
+  \label{thm:ising_plus_state_graph}
+  \lean{SimpleGraph.integral_character_plus_anti, SimpleGraph.exists_tendsto_plusMeasure}
+  \leanok
+  Let $G$ be a countable locally finite graph with fields and couplings that are nonnegative and may
+  depend on the site and the bond. For a finite set of sites $S$ contained in a volume $\Delta$, the
+  average of $\prod_{v \in A}\sigma_v$, $A \subseteq S$, with plus boundary condition is smaller in
+  $\Delta$ than in $S$. Hence the finite volume measures with plus boundary condition converge weakly
+  to a probability measure on $\{\pm1\}^V$.
+  (Griffiths (1967); Friedli and Velenik, Theorem 3.17, prove it on $\mathbb{Z}^d$.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Fixing the spins outside $S$ to plus increases the averages of characters. The indicator of a
+  cylinder event is a combination of characters, so its probability converges, and on a compact space
+  of configurations this is weak convergence.
+\end{proof}
+
+\begin{theorem}[DLR equations and invariance of the plus state]
+  \label{thm:ising_plus_state_dlr}
+  \lean{SimpleGraph.integral_tilted_isingEnergy_resample,
+    SimpleGraph.integral_eq_integral_resample_of_tendsto_plusMeasure,
+    SimpleGraph.map_comp_eq_of_tendsto_plusMeasure}
+  \leanok
+  \uses{thm:ising_plus_state_graph}
+  The limit $\mu$ of the plus measures on a countable locally finite graph satisfies the
+  Dobrushin--Lanford--Ruelle equations: for a finite set $S$ and continuous $f$,
+  \[
+    \int f \, d\mu = \int \int f(\tau \sqcup \sigma_{S^c}) \, d\mu_S^{\sigma}(\tau) \, d\mu(\sigma),
+  \]
+  where $\mu_S^{\sigma}$ is the Ising model on $S$ whose fields collect the couplings to the spins of
+  $\sigma$ outside $S$. It is invariant under every automorphism of the graph preserving the fields
+  and couplings.
+  (Dobrushin (1968), Lanford and Ruelle (1969); Friedli and Velenik, Theorem 3.17 and Chapter 6.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  In a finite volume $\Delta \supseteq S$, exchanging the spins inside $S$ of two configurations
+  shows that resampling $S$ preserves the measure. The resampled observable is continuous, so the
+  identity passes to the limit. An automorphism $\varphi$ carries the measure of $\Delta$ to the
+  one of $\varphi^{-1}\Delta$, and the limit along all finite volumes is unique.
+\end{proof}
+
+\begin{theorem}[The plus state of the nearest-neighbour ferromagnet]
+  \label{thm:ising_plus_state_yang}
+  \lean{TauCeti.exists_plusState_hasDerivWithinAt_pressure, TauCeti.exists_plusState_square_yang}
+  \leanok
+  \uses{thm:ising_plus_state_graph, thm:ising_pressure_plus_magnetization}
+  For nearest-neighbour couplings $K_i \ge 0$ on $\mathbb{Z}^d$, the magnetization at the origin of
+  the plus state is the right derivative of the pressure at zero field. On the square lattice with
+  $\sinh 2K_0 \sinh 2K_1 > 1$ it equals $(1 - (\sinh 2K_0 \sinh 2K_1)^{-2})^{1/8}$.
+  (Yang (1952), Chang (1952).)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The box magnetizations converge to the magnetization of the plus state by weak convergence, and to
+  the derivative of the pressure by Theorem~\ref{thm:ising_pressure_plus_magnetization}.
+\end{proof}
+
+\begin{theorem}[Gauge covariance and couplings of either sign]
+  \label{thm:ising_gauge_signs}
+  \lean{SimpleGraph.isingEnergy_mul_left, SimpleGraph.integral_tilted_isingEnergy_gauge,
+    TauCeti.tendsto_sq_staggered_magnetization_square}
+  \leanok
+  \uses{thm:ising_yang_anisotropic}
+  Replacing $\sigma_v$ by $\varepsilon_v\sigma_v$ turns fields $h_v$ and couplings $J_{uv}$ into
+  $\varepsilon_v h_v$ and $\varepsilon_u\varepsilon_v J_{uv}$. Hence, for nonzero $K_0, K_1$ of any
+  sign with $|\sinh 2K_0 \sinh 2K_1| > 1$, and the boundary condition given by the sign pattern
+  $\varepsilon_x = \prod_i (\operatorname{sign} K_i)^{x_i}$ (staggered in the antiferromagnetic
+  directions), the squared magnetization at the origin of large boxes tends to
+  $(1 - (\sinh 2K_0 \sinh 2K_1)^{-2})^{1/4}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The gauge transformation by $\varepsilon$ replaces $K_i$ by $|K_i|$ and the boundary condition by
+  the plus one; apply Theorem~\ref{thm:ising_yang_anisotropic}.
+\end{proof}
+
 \begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
   \label{thm:ising_free_eq_plus}
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt,
     TauCeti.tendsto_sub_integral_spin_mul_spin_of_differentiableAt,
-    TauCeti.tendsto_sub_integral_spin_mul_spin_square}
+    TauCeti.tendsto_sub_integral_spin_mul_spin_box_coupling_of_differentiableAt,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square_anisotropic,
+    Ising.tendsto_log_sum_exp_square_div}
   \leanok
   \uses{thm:ising_onsager_isotropic}
   Let $p$ be the free pressure of the Ising model on $\mathbb{Z}^d$ without field. If $p$ is
   differentiable at $\beta > 0$, then for any two sites the plus and the free boundary conditions
-  give pair correlations with the same limit. On $\mathbb{Z}^2$ this holds whenever
+  give pair correlations with the same limit. The same holds for translation invariant couplings
+  $\beta J \ge 0$ that are positive in every coordinate direction, with $p(\beta)$ the pressure of the
+  couplings $\beta J$. On $\mathbb{Z}^2$ this holds whenever
   $\sinh 2\beta > 1$. (J.~L.~Lebowitz 1977.)
+  For couplings $K_0, K_1 > 0$ in the two directions of $\mathbb{Z}^2$ it holds whenever
+  $\sinh 2K_0 \sinh 2K_1 \ne 1$.
 \end{theorem}
 \begin{proof}\leanok
   Write $d(A) = \langle \sigma_A \rangle^+ - \langle \sigma_A \rangle^f \ge 0$. The derivative of
@@ -2247,7 +2415,7 @@ $\sigma \in \{-1, 1\}^\iota$.
     TauCeti.integral_sq_sum_spin_le_split,
     sum_piFinset_Icc_inv_sum_sq_le,
     sum_inv_le_of_injOn_momenta,
-    TauCeti.integral_sq_sum_spin_torus_le}
+    TauCeti.integral_sq_sum_spin_torus_le, TauCeti.exists_lowMomenta}
   \leanok
   Let $d \ge 3$, $\beta > 0$, $\delta > 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. For every $A \subset G$,
   \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
@@ -2296,6 +2464,36 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_torus_decay, thm:ising_torus_comparison}
   Below $\beta_c$ sharpness bounds the zero momentum of a torus by $O(1/|G|)$. Let the torus grow, then
   let $\beta$ increase to $\beta_c$ in the finite volume $\Lambda$.
+\end{proof}
+
+\begin{theorem}[Explicit bounds for the critical point of $\mathbb{Z}^d$]
+  \label{thm:ising_critical_bounds}
+  \lean{tendsto_sum_fin_div_pow_integral, TauCeti.one_le_add_sum_inv_eigenvalue,
+    TauCeti.inv_two_mul_le_isingCriticalBeta, TauCeti.isingCriticalBeta_le_lintegral}
+  \leanok
+  \uses{thm:ising_critical_decay}
+  In every dimension $\beta_c(d) \ge 1/(2d)$. For $d \ge 3$, with
+  $\lambda(\theta) = \sum_{i=1}^d (2 - 2\cos 2\pi\theta_i)$,
+  \[
+    \beta_c(d) \le \int_{(0,1]^d} \frac{d\theta}{\lambda(\theta)} .
+  \]
+  For $d = 3$ the right side is half of Watson's integral, about $0.2527$; the numerical value is not
+  formalized. The upper bound is the infrared bound of Fr\"ohlich, Simon and Spencer, and the lower one
+  the flux criterion of Simon for the single site.
+\end{theorem}
+\begin{proof}\leanok
+  Lower bound: the flux of $\{0\}$ is $2 d \beta$, and a flux below $1$ gives a unique Gibbs measure.
+
+  Upper bound: let $\beta < \beta_c$. On the torus of side $2n$ with $N = (2n)^d$ sites, $\sigma_0^2 = 1$
+  and the infrared bound give
+  \[
+    1 \le \frac{\mathbb{E}\, M^2}{N^2} + \frac{1}{N \beta} \sum_{k \ne 0} \frac{1}{\lambda(k / 2n)},
+    \qquad M = \sum_x \sigma_x .
+  \]
+  By sharpness $\mathbb{E}\, M^2 \le C N$, so the first term vanishes as $n \to \infty$. In the sum,
+  replace $1/\lambda$ by $1/\max(\lambda, 4\delta^2)$; the momenta with $\lambda < 4\delta^2$ contribute
+  $O(\delta^{d-2})$. The truncated sum is a Riemann sum of a continuous function. Let $n \to \infty$ and
+  then $\delta \to 0$.
 \end{proof}
 
 \begin{theorem}[Trifurcation points; Burton--Keane]
@@ -4303,6 +4501,321 @@ $\sigma \in \{-1, 1\}^\iota$.
   on $L$. Hence $E_L = F^{L^d}$ modulo $z^N$ for one $F \in \mathbb{Q}[[z]]$; two coprime values of $L^d$ show
   that $F$ is integral. Reducing modulo two and taking the odd root $L^d$ identifies $\bar F$ with the series
   of Theorem~\ref{thm:even_subgraph_limit}.
+\end{proof}
+
+\begin{lemma}[Separability through derivations]
+  \label{lem:separable_of_derivation}
+  \lean{IsSeparable.of_derivation, LaurentSeries.isSeparable_of_isAlgebraic,
+    Polynomial.exists_pow_eq_of_derivative_eq_zero}
+  \leanok
+  Let $L/K$ be an extension in characteristic $p$, $D$ a derivation of $K$ which extends to $L$ and whose
+  constants are $p$-th powers. Every element of $L$ algebraic over $K$ is separable over $K$. In particular,
+  over a perfect field $k$, a series in $k((X))$ algebraic over $k(X)$ is separable over it. This is Lemma~D.4
+  of Li, Li, Qi and Sun (arXiv:2612.02396) for $k = \mathbb{F}_2$.
+\end{lemma}
+\begin{proof}\leanok
+  If the minimal polynomial $P$ of $x$ were inseparable then $P' = 0$, so differentiating $P(x) = 0$ shows that
+  the polynomial with coefficients $D a_n$ vanishes at $x$. Its degree is smaller than that of $P$, so all
+  $D a_n$ are zero, the $a_n$ are $p$-th powers and $P$ is a $p$-th power.
+\end{proof}
+
+\begin{lemma}[Denominator primes of algebraic series]
+  \label{lem:finitely_many_denominator_primes}
+  \lean{PowerSeries.finitelyManyDenominators,
+    PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic,
+    PowerSeries.coeff_mem_of_aeval_eq_zero,
+    PowerSeries.exists_padicNorm_coeff_le_one_of_eval_eq_zero,
+    Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero}
+  \leanok
+  Let $A^+$ be the set of series $a \in \mathbb{Q}[[z]]$ whose coefficients are $p$-integral for all
+  primes $p$ outside a finite set, which may depend on $a$. Let $P \ne 0$ be a polynomial whose
+  coefficients all avoid the same finite set. If $f \in \mathbb{Q}[[z]]$ and $P(f) = 0$, then
+  $f \in A^+$. In other words $A^+$ is algebraically closed in $\mathbb{Q}[[z]]$. This is the part of
+  Lemma~E.3 of Li, Li, Qi and Sun (arXiv:2612.02396) for power series. With polynomials in $z$ as coefficients it is Eisenstein's theorem.
+\end{lemma}
+\begin{proof}\leanok
+  Take $P$ of minimal degree, so that $P'(f) \ne 0$, and let $r$ be the order of $P'(f)$. Taylor's
+  formula around the truncation $g$ of $f$ below degree $n > r$ gives
+  $0 = P(g) + P'(g)(f - g) + k (f-g)^2$. Comparing the coefficients of $z^{n+r}$ yields
+  $[z^r]P'(f) \cdot f_n = -[z^{n+r}]P(g)$, which is linear in $f_n$. By induction $f_n$ is $p$-integral
+  for every prime which avoids the excluded set, the denominators of $f_0, \ldots, f_r$ and the
+  numerator of $[z^r]P'(f)$.
+\end{proof}
+
+\begin{theorem}[Transcendence of the logarithm]
+  \label{thm:log_free_energy_transcendental}
+  \lean{PowerSeries.not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul,
+    PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul,
+    PowerSeries.eval_ne_zero_of_coeff_mem_compositum,
+    PowerSeries.transcendental_of_derivative_eq_mul,
+    LaurentSeries.finitelyManyDenominators,
+    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure,
+    LaurentSeries.isAlgebraic_of_coeff_mem_finitelyManyDenominators,
+    Ising.transcendental_finitelyManyDenominators_log_torus_free_energy,
+    Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum,
+    Ising.transcendental_log_torus_free_energy}
+  \leanok
+  \uses{thm:torus_free_energy, lem:finitely_many_denominator_primes}
+  Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f \notin A^+$, and $f$ is a
+  root of no nonzero polynomial whose coefficients lie in $A^+$ with a common finite set of excluded
+  primes. In particular this holds over $\mathbb{Q}(z)$, and over the series built from $g$ and its
+  derivatives. For $d \ge 2$ it applies to the series $G$ of Theorem~\ref{thm:torus_free_energy}.
+  Moreover let $A \subset \mathbb{Q}((z))$ be the Laurent series whose denominators involve finitely
+  many primes and $C$ any field of constants. Then $f$ is transcendental over the compositum $CA$
+  inside $C((z))$. These are Lemmas~E.3 and~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396), where
+  $C = \mathbb{C}$.
+\end{theorem}
+\begin{proof}\leanok
+  Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
+  \log(1 + pB)$ has coefficients divisible by $p$. Let $f_l \ne 0$ be the first nonzero coefficient.
+  If the coefficients of $f$ are $p$-integral, the coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$
+  divides $f_l = g_l$, which fails for large $p$. Hence $f \notin A^+$, and
+  Lemma~\ref{lem:finitely_many_denominator_primes} gives the statement over $A^+$. For $CA$, clear the
+  denominators of a relation $P(f) = 0$ and apply to its coefficients a $\mathbb{Q}$-linear form
+  $\lambda \colon C \to \mathbb{Q}$ which does not vanish on one coefficient of the leading one. Since
+  $\lambda$ acts linearly over $\mathbb{Q}((z))$, this is a nonzero relation for $f$ over $A$. Clearing
+  the powers of $z$ brings it to $A^+$. The torus has plaquettes, so $G \ne 1$.
+\end{proof}
+
+\begin{theorem}[Transcendence degree of the jets of the free energy]
+  \label{thm:free_energy_jet_trdeg}
+  \lean{Algebra.trdeg_adjoin_insert,
+    PowerSeries.iterate_derivative_mem_finitelyManyDenominators_of_derivative_eq_mul,
+    PowerSeries.trdeg_adjoin_insert_of_derivative_eq_mul,
+    Ising.trdeg_adjoin_insert_log_torus_free_energy}
+  \leanok
+  \uses{thm:log_free_energy_transcendental}
+  Let $d \ge 2$, let $F = \log G$ and let $S$ be any set of derivatives $F^{(n)}$, $n \ge 1$. Then
+  $\operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S, F] =
+  \operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S] + 1$. In particular
+  $\operatorname{trdeg}(F, F', F'') = 1 + \operatorname{trdeg}(F', F'')$. This is the second half of the
+  proof of Theorem~4.4 of Li, Li, Qi and Sun (arXiv:2612.02396). The source also shows
+  $\operatorname{trdeg}(F', F'') = 2$ for $d = 3$, which is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The derivatives of $F$ have coefficients which are integral at every prime, because $F' = G'/G$ is
+  an integer series. So $\mathbb{Q}[z][S] \subset A^+$, and
+  Theorem~\ref{thm:log_free_energy_transcendental} shows that $F$ is transcendental over it. Adjoining
+  a transcendental element raises the transcendence degree by one.
+\end{proof}
+
+\begin{lemma}[Smallness of a product spreads to every branch]
+  \label{lem:branch_smallness}
+  \lean{Complex.norm_le_sqrt_of_norm_le_on_small_disk,
+    Complex.exists_forall_norm_le_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.exists_ball_isRootBranches,
+    Polynomial.IsSeparableFamily.exists_norm_le_rpow_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.norm_prod_componentRoots_le}
+  \leanok
+  Let $F_z$, $z \in \Omega \subset \mathbb{C}$, be separable polynomials of constant degree with
+  holomorphic coefficients, $C$ a connected component of $\{(z, w) : F_z(w) = 0\}$ and $L \subset C$
+  compact. There are a small circle about the base point, a compact $K \subset \Omega$ and
+  $\kappa > 0$ such that every entire $g$ with $|g| \le 1$ over $K$, whose product over the roots in
+  $C$ is at most $\varepsilon \le 1$ on the circle, satisfies $|g| \le \varepsilon^\kappa$ on $L$.
+  If $g$ vanishes to order $t$ along one branch at $0$, that product is at most $(|z|/R)^t$.
+  We did not find these statements in a source; they replace the Green function of the Riemann
+  surface in Proposition~E.7 below.
+\end{lemma}
+\begin{proof}\leanok
+  If a product of $n$ functions bounded by one is at most $\varepsilon$ on a circle, the
+  Poisson--Jensen inequality gives one factor which is at most $\varepsilon^{1/(3n)}$ on the disk of
+  half the radius. Along a branch the three-circle theorem, applied on a chain of disks, carries this
+  smallness to any compact subset of the component: the set of points to which it spreads is open and
+  closed. For the order statement the product over $C$ is holomorphic off the discrete set
+  $\mathbb{C} \setminus \Omega$ and bounded, hence extends; apply the Schwarz lemma.
+\end{proof}
+
+\begin{theorem}[Arithmetic algebraization]
+  \label{thm:arithmetic_algebraization}
+  \lean{PowerSeries.exists_isSeparableFamily_of_relation,
+    PowerSeries.exists_intVec_coeff_sum_eq_zero,
+    Complex.norm_le_on_circle_of_transfer,
+    PowerSeries.isAlgebraic_of_meromorphic_relation}
+  \leanok
+  \uses{lem:branch_smallness}
+  Let $f \in \mathbb{Q}[[z]]$ converge near $0$, with the coefficients up to degree $N$ having a common
+  denominator at most $D^{N+1}$. If the germ of $f$ at $0$ is algebraic over the field of meromorphic
+  functions on $\mathbb{C}$, then $f$ is algebraic over $\mathbb{Q}[z]$. This is Proposition~E.7 of
+  Li, Li, Qi and Sun (arXiv:2612.02396).
+\end{theorem}
+\begin{proof}\leanok
+  Suppose $f$ is transcendental. Siegel's lemma gives a nonzero $P \in \mathbb{Z}[z, w]$ of degrees
+  $n$ and $m$ with $P(z, f)$ of order $t \ge (m+1)(n+1)/2$. The germ is a root of a separable family
+  off a closed countable set, and a polynomial $q$ clears the poles of all roots on the disk of radius
+  $R$. By Lemma~\ref{lem:branch_smallness}, $q(z)^m P(z, f(z))$ is at most
+  $H R^{-t\kappa}$ on a small circle, where $H$ bounds it on the disk of radius $R$. Cauchy's estimate
+  then contradicts the arithmetic lower bound for the leading coefficient of $P(z, f)$ once $m$, then
+  $R$, then $n$ are large. The source argues on the Riemann surface with Green functions; this proof
+  uses no Riemann surface theory beyond the field of meromorphic functions.
+\end{proof}
+
+\begin{lemma}[Convergence of the logarithm from zero free polynomials]
+  \label{lem:log_coeff_zero_free}
+  \lean{Complex.norm_iteratedDeriv_div_factorial_le_of_re_le,
+    PowerSeries.norm_coeff_le_of_zero_free_pow}
+  \leanok
+  Let $g \in \mathbb{C}[[z]]$ with $g(0) = 1$ and $f = \log g$. Suppose that for every $N$ there are
+  $V \ge 1$ and a polynomial $E$ with $E(0) = 1$, without zeros and with $|E| \le e^{aV}$ on
+  $|z| < t$, such that $E = g^V$ below degree $N$. Then $|f_n| \le 2 a (2/t)^n$. This is the usual way
+  in which a free energy inherits a radius of convergence from finite volume; we took the statement
+  from no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Let $\ell$ be the analytic logarithm of $E$. Its real part is at most $aV$, so by
+  Borel--Carath\'eodory $|\ell| \le 2aV$ on $|z| = t/2$, and Cauchy's estimate bounds its Taylor
+  coefficients. The $n$-th of them is $V f_n$ for $n < N$.
+\end{proof}
+
+\begin{theorem}[The logarithm of the free energy is not algebraic over meromorphic functions]
+  \label{thm:log_free_energy_not_meromorphically_algebraic}
+  \lean{Ising.norm_sum_pow_card_even_cayley,
+    Ising.exists_norm_coeff_log_torus_free_energy_le,
+    Ising.exists_intCast_eq_lcmUpto_mul_coeff_log,
+    Ising.not_meromorphic_relation_log_torus_free_energy}
+  \leanok
+  \uses{thm:arithmetic_algebraization, lem:log_coeff_zero_free, thm:log_free_energy_transcendental,
+    thm:torus_free_energy}
+  Let $d \ge 2$, let $G$ be the series of Theorem~\ref{thm:torus_free_energy} and $f = \log G$. Then
+  $f$ has a positive radius of convergence, and no nonzero polynomial whose coefficients are
+  meromorphic functions on $\mathbb{C}$ vanishes on the germ of $f$ at $0$. This is Theorem~4.6 of Li,
+  Li, Qi and Sun (arXiv:2612.02396) for $\log G$; its statements for $G$ and $H$ are not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The even subgraphs of the torus are the sets of edges even at every vertex star, so by the polymer
+  representation and Dobrushin's criterion their generating polynomial has no zeros, and is at most
+  $e^{4 t d L^d}$, on a disk whose radius does not depend on $L$. Apply
+  Lemma~\ref{lem:log_coeff_zero_free}. Since $f' = G'/G$ is an integer series,
+  $\operatorname{lcm}(1, \dots, N) \le 4^N$ clears $f_1, \dots, f_N$. So
+  Theorem~\ref{thm:arithmetic_algebraization} would make $f$ algebraic over $\mathbb{Q}(z)$, against
+  Theorem~\ref{thm:log_free_energy_transcendental}.
+\end{proof}
+
+\begin{theorem}[Reduction of the partition function case to transcendence modulo two]
+  \label{thm:free_energy_meromorphic_of_transcendental}
+  \lean{PowerSeries.exists_summable_norm_coeff_of_derivative_eq_mul,
+    PowerSeries.transcendental_of_transcendental_map_zmod,
+    PowerSeries.not_meromorphic_relation_of_transcendental_intCast,
+    Ising.not_meromorphic_relation_torus_free_energy_of_transcendental}
+  \leanok
+  \uses{thm:arithmetic_algebraization, thm:log_free_energy_not_meromorphically_algebraic,
+    lem:series_independence_descent}
+  Let $G \in \mathbb{Z}[[z]]$ be the free energy per site of the high temperature expansion on
+  $\mathbb{Z}^d$. If $G \bmod 2$ is transcendental over $\mathbb{F}_2(z)$, then no nonzero
+  polynomial with coefficients meromorphic on $\mathbb{C}$ vanishes on the germ of $G$ at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The logarithm $\log G$ converges near $0$ (the zero free disk of the torus polynomials), and
+  $g' = g f'$ majorizes the coefficients of $g = \exp f$, so $G$ converges near $0$. A relation
+  would make $G$ algebraic over $\mathbb{Q}(z)$ by
+  Theorem~\ref{thm:arithmetic_algebraization}, since $G$ has integer coefficients. By
+  Lemma~\ref{lem:series_independence_descent}, applied to the powers of $G$ over $\mathbb{Z}_2$,
+  transcendence of $G \bmod 2$ excludes this.
+\end{proof}
+This is the part of Theorem~4.6 of Li, Li, Qi and Sun for $G$ that needs no modular forms. The
+hypothesis on $G \bmod 2$ is \emph{not} formalized: the paper obtains it from the stronger
+Theorem~4.1, through Bertin's identity and a tower of Igusa curves.
+
+\subsubsection*{Towards the hypothesis on $G \bmod 2$}
+
+Li, Li, Qi and Sun reach $G \bmod 2$ through Bertin's parametrization of the walk series of
+$\mathbb{Z}^3$ by eta quotients. The planned steps are:
+\begin{enumerate}
+  \item the number of closed walks of length $2n$ is $\binom{2n}{n} b_n$ with
+    $b_n = \sum_k \binom{n}{k}^2 \binom{2k}{k}$ (Theorem~\ref{thm:closed_walk_count}, done);
+  \item the recurrence of $b_n$ (Theorem~\ref{thm:domb_recurrence}, done);
+  \item the eta quotients of Bertin's identity are modular forms of level $12$, by the eta quotient
+    criterion of Tau Ceti;
+  \item the differential equation of the walk series, as an identity of modular forms checked
+    with the Sturm bound of Tau Ceti;
+  \item integration and reduction modulo $2$;
+  \item the tower of cyclic extensions of $\mathbb{F}_2(x)$ and its pole orders (Appendix~D).
+\end{enumerate}
+
+\begin{theorem}[Closed walks of $\mathbb{Z}$, $\mathbb{Z}^2$ and $\mathbb{Z}^3$]
+  \label{thm:closed_walk_count}
+  \lean{Nat.card_words_sum_eq_sumElim, Nat.card_closedWords_bool, Nat.card_closedWalks_succ,
+    Nat.card_closedWalks_one, Nat.card_closedWalks_two, Nat.card_closedWalks_three}
+  \leanok
+  The numbers of closed walks of length $2n$ of $\mathbb{Z}^2$ and $\mathbb{Z}^3$ are
+  $\binom{2n}{n}^2$ and $\binom{2n}{n} b_n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  For steps $a \in \alpha$ in a group $G$ and $b \in \beta$ in $H$, write $P = \sum_a X^{(f a, 0)}$
+  and $Q = \sum_b X^{(0, g b)}$ in the group algebra of $G \times H$. The number of words of
+  length $m$ on $\alpha \sqcup \beta$ with sum $(x, y)$ is the coefficient of $X^{(x, y)}$ in
+  $(P + Q)^m = \sum_j \binom{m}{j} P^j Q^{m - j}$, hence
+  $N_{\alpha \sqcup \beta}(m, (x, y)) = \sum_j \binom{m}{j} N_\alpha(j, x) N_\beta(m - j, y)$. On
+  $\mathbb{Z}$ a closed walk has as many forward as backward steps. Induction on the dimension and
+  $\binom{2n}{2i} \binom{2i}{i} \binom{2n - 2i}{n - i} = \binom{2n}{n} \binom{n}{i}^2$ give the
+  counts.
+\end{proof}
+
+\begin{theorem}[Recurrence of the cubic lattice walk numbers]
+  \label{thm:domb_recurrence}
+  \lean{Nat.sum_choose_sq_mul_centralBinom_recurrence}
+  \leanok
+  For all $n$,
+  $(n + 2)^2 b_{n + 2} + 9 (n + 1)^2 b_n = (10 n^2 + 30 n + 23) b_{n + 1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  With $G(n, k) = (3k - 4n - 8) k \binom{n + 1}{k - 1}^2 \binom{2k}{k}$ and
+  $F(n, k) = \binom{n}{k}^2 \binom{2k}{k}$,
+  \[
+    (n + 2)^2 F(n + 2, k) - (10 n^2 + 30 n + 23) F(n + 1, k) + 9 (n + 1)^2 F(n, k)
+      = G(n, k + 1) - G(n, k) .
+  \]
+  Sum over $0 \le k \le n + 2$: the right side telescopes to $0$.
+\end{proof}
+
+\begin{theorem}[The Picard--Fuchs recurrence and its uniqueness]
+  \label{thm:cubic_walk_recurrence}
+  \lean{Nat.centralBinom_mul_sum_choose_sq_recurrence, Nat.eq_of_cubicWalk_recurrence}
+  \leanok
+  \uses{thm:domb_recurrence}
+  The numbers $W_n = \binom{2n}{n} b_n$ satisfy
+  \[
+    (n + 2)^3 W_{n + 2} + 36 (n + 1) (2n + 1) (2n + 3) W_n
+      = 2 (2n + 3) (10 n^2 + 30 n + 23) W_{n + 1},
+  \]
+  and they are the only sequence in a field of characteristic zero with this recurrence and first
+  values $1, 6$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Multiply the recurrence of Theorem~\ref{thm:domb_recurrence} by $\binom{2n}{n}$ and use
+  $(n + 1) \binom{2n + 2}{n + 1} = 2 (2n + 1) \binom{2n}{n}$ twice. Uniqueness is a two step
+  induction, since $(n + 2)^3 \ne 0$.
+\end{proof}
+
+The form that steps 3 and 4 have to prove, found numerically and checked to order $60$ but
+\emph{not yet proved}, is
+\[
+  \sum_{n \ge 0} W_n t^{2n} = -\tfrac14 \big(E_2(2\tau) - 2 E_2(4\tau) + 3 E_2(6\tau)
+    - 6 E_2(12\tau)\big), \qquad
+  t = \frac{v}{1 + v^2},\ v = \Big(\frac{\eta(2\tau) \eta(12\tau)}{\eta(4\tau) \eta(6\tau)}\Big)^6 .
+\]
+By Theorem~\ref{thm:cubic_walk_recurrence} it is enough that the right side, as a series in $t^2$,
+satisfies the recurrence, which is a differential equation between modular forms of level $12$.
+
+\begin{theorem}[The right side is a modular form of level $12$]
+  \label{thm:weight_two_level_twelve}
+  \lean{EisensteinSeries.exists_modularForm_sum_divisors_correctedE2,
+    EisensteinSeries.exists_modularForm_gamma0_twelve}
+  \leanok
+  For $w \colon \mathbb{N} \to \mathbb{C}$ the function $\sum_{t \mid N} w(t) (E_2(\tau) - t E_2(t \tau))$ is
+  a modular form of weight $2$ on $\Gamma_0(N)$. In particular
+  \[
+    1 + 6 \sum_{n \ge 1} \sigma_1(n) \big(q^{2n} - 2 q^{4n} + 3 q^{6n} - 6 q^{12 n}\big)
+  \]
+  is a modular form of weight $2$ on $\Gamma_0(12)$. (The forms $E_2(\tau) - t E_2(t \tau)$ are in Tau Ceti.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Restrict each $E_2(\tau) - t E_2(t \tau)$ from $\Gamma_0(t)$ to $\Gamma_0(N)$ and add. The case of level
+  $12$ takes the weights $\pm 1/8$ at $t = 2, 4, 6, 12$.
 \end{proof}
 
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]

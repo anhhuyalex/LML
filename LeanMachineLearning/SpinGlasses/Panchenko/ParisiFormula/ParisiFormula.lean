@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
 import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
@@ -109,8 +110,9 @@ theorem exists_continuousMap_le_perturbed_increment {ξ ξ' : ℝ → ℝ}
   have hcont : ContinuousOn ξ (Icc (-1) 1) := fun x hx => (hξ x hx).continuousWithinAt
   obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_parisiFunctional (Cz := ξ')
     (Cy := fun x => x * ξ' x - ξ x) hξ' ((continuousOn_id.mul hξ').sub hcont)
-    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).1)
-    (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).2) h0' (by simp [h0])
+    (monotoneOn_of_forall_add_mul_sub_le fun x hx y hy => hconv y hy x hx)
+    (monotoneOn_mul_sub_of_forall_add_mul_sub_le (fun x hx y hy => hconv y hy x hx)
+      fun x hx => hx.1) h0' (by simp [h0])
   have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
     inv_mul_units_dotProduct_self (by simp) (by positivity)
   refine ⟨Φ, fun Γ hΓ => parisiInfimum_le hΦ' hΓ, fun {s} hs0 hs2 δ hδ => ?_⟩

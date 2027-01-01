@@ -19,6 +19,7 @@ of the magnetization of a set of sites uniformly in `n`.
 
 ## Main results
 
+* `TauCeti.exists_lowMomenta`: the sum of `1 / λ χ` over the low momenta of the torus is small.
 * `TauCeti.integral_sq_sum_spin_criticalBeta_le`: **at `β_c` the free two-point function decays on
   average** in dimension `d ≥ 3`: in every finite volume `Λ ⊇ B`, the second moment of the
   magnetization of `B` is at most `|B| / (4 β_c δ²) + d 3^(d - 1) δ^(d - 2) |B|² / (2^(d + 1) β_c)`.
@@ -140,26 +141,25 @@ private lemma exists_momenta :
     have h3 : 4 * (m χ i : ℝ) ^ 2 / n ^ 2 = 2 * (2 * (m χ i : ℝ) ^ 2 / n ^ 2) := by ring
     linarith
 
-/-- **The magnetization of a set of sites on the torus** in dimension at least three: up to the
-zero momentum, its second moment is at most `|A| / (4 β δ²)` plus
-`d 3^(d - 1) δ^(d - 2) |A|² / (2^(d + 1) β)`, uniformly in the side of the torus. -/
-theorem integral_sq_sum_spin_torus_le (hd : 3 ≤ Fintype.card ι) (hβ : 0 < β) {δ : ℝ} (hδ : 0 < δ)
-    (A : Finset 𝕋) :
-    ∫ z, (∑ x ∈ A, σ[z, x]) ^ 2 ∂μ[β] ≤
-      (#A / Fintype.card 𝕋) ^ 2 * ∫ z, (∑ x, σ[z, x]) ^ 2 ∂μ[β] + #A / (β * (4 * δ ^ 2)) +
-        Fintype.card ι * 3 ^ (Fintype.card ι - 1) * δ ^ (Fintype.card ι - 2) * #A ^ 2 /
-          (2 ^ (Fintype.card ι + 1) * β) := by
+/-- **The low momenta of the torus** in dimension at least three: every nontrivial character has a
+positive eigenvalue `λ χ` of the Laplacian, and there is a set of characters outside which
+`λ χ ≥ 4 δ²`, and on which the sum of `1 / λ χ` is at most `d 3^(d - 1) δ^(d - 2) n^d / 2`. -/
+theorem exists_lowMomenta (hd : 3 ≤ Fintype.card ι) {δ : ℝ} (hδ : 0 < δ) :
+    (∀ χ : AddChar 𝕋 ℂ, χ ≠ 0 → 0 < ∑ i, (2 - 2 * (χ (Pi.single i 1)).re)) ∧
+    ∃ S : Finset (AddChar 𝕋 ℂ), 0 ∉ S ∧
+      (∀ χ : AddChar 𝕋 ℂ, χ ≠ 0 → χ ∉ S → 4 * δ ^ 2 ≤ ∑ i, (2 - 2 * (χ (Pi.single i 1)).re)) ∧
+      ∑ χ ∈ S, (∑ i, (2 - 2 * (χ (Pi.single i 1)).re))⁻¹ ≤
+        Fintype.card ι * 3 ^ (Fintype.card ι - 1) * δ ^ (Fintype.card ι - 2) *
+          (n : ℝ) ^ Fintype.card ι / 2 := by
   classical
   obtain ⟨m, hinj, hsum, hm, hlam⟩ := exists_momenta (ι := ι) (n := n)
   set d := Fintype.card ι with hdd
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne n))
   set R : ℕ := ⌊δ * n⌋₊ with hR
   set S : Finset (AddChar 𝕋 ℂ) := {χ | χ ≠ 0 ∧ ∀ i, |m χ i| ≤ R} with hS
-  have hgen (χ : AddChar 𝕋 ℂ) (hχ : χ ≠ 0) : 0 < ∑ i, (2 - 2 * (χ (Pi.single i 1)).re) :=
-    (div_pos (mul_pos four_pos (hsum χ hχ)) (pow_pos hn 2)).trans_le (hlam χ)
-  have hlow (χ : AddChar 𝕋 ℂ) (hχ : χ ≠ 0) (hχS : χ ∉ S) :
-      4 * δ ^ 2 ≤ ∑ i, (2 - 2 * (χ (Pi.single i 1)).re) := by
-    obtain ⟨i, hi⟩ : ∃ i, (R : ℤ) < |m χ i| := by
+  refine ⟨fun χ hχ ↦ (div_pos (mul_pos four_pos (hsum χ hχ)) (pow_pos hn 2)).trans_le (hlam χ),
+    S, by simp [hS], fun χ hχ hχS ↦ ?_, ?_⟩
+  · obtain ⟨i, hi⟩ : ∃ i, (R : ℤ) < |m χ i| := by
       simpa [hS, hχ] using hχS
     have h1 : δ * n < |(m χ i : ℝ)| := by
       refine (Nat.lt_floor_add_one (δ * n)).trans_le ?_
@@ -172,14 +172,6 @@ theorem integral_sq_sum_spin_torus_le (hd : 3 ≤ Fintype.card ι) (hβ : 0 < β
     refine le_trans ?_ (hlam χ)
     rw [le_div_iff₀ (pow_pos hn 2)]
     nlinarith
-  obtain ⟨r, hcut⟩ := exists_bondReflection_torus (ι := ι) (n := n)
-  have h := integral_sq_sum_spin_le_split (fun i : ι ↦ (Pi.single i 1 : 𝕋)) β hβ r hcut hgen A S
-    (by simp [hS]) (show 0 < 4 * δ ^ 2 by positivity) hlow
-  refine h.trans (add_le_add le_rfl ?_)
-  have hcard : (Fintype.card 𝕋 : ℝ) = (2 * n) ^ d := by
-    rw [Fintype.card_fun, ZMod.card]
-    push_cast
-    ring
   have hinv : ∑ χ ∈ S, (∑ i, (2 - 2 * (χ (Pi.single i 1)).re))⁻¹ ≤
       (4 / (n : ℝ) ^ 2)⁻¹ * (2 * d * 3 ^ (d - 1) * R ^ (d - 2)) :=
     sum_inv_le_of_injOn_momenta hd (by positivity) S m hinj.injOn _
@@ -188,13 +180,38 @@ theorem integral_sq_sum_spin_torus_le (hd : 3 ≤ Fintype.card ι) (hβ : 0 < β
   rw [inv_div] at hinv
   have hRle : (R : ℝ) ^ (d - 2) ≤ (δ * n) ^ (d - 2) :=
     pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.floor_le (by positivity)) _
-  refine (mul_le_mul_of_nonneg_left (hinv.trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left hRle (by positivity)) (by positivity))) (by positivity)).trans_eq ?_
+  refine (hinv.trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left hRle (by positivity)) (by positivity))).trans_eq ?_
   have h2 : (n : ℝ) ^ d = n ^ (d - 2) * n ^ 2 := by
     rw [← pow_add]
     congr 1
     omega
-  rw [hcard, mul_pow 2 (n : ℝ), h2, mul_pow δ]
+  rw [h2, mul_pow δ]
+  ring
+
+/-- **The magnetization of a set of sites on the torus** in dimension at least three: up to the
+zero momentum, its second moment is at most `|A| / (4 β δ²)` plus
+`d 3^(d - 1) δ^(d - 2) |A|² / (2^(d + 1) β)`, uniformly in the side of the torus. -/
+theorem integral_sq_sum_spin_torus_le (hd : 3 ≤ Fintype.card ι) (hβ : 0 < β) {δ : ℝ} (hδ : 0 < δ)
+    (A : Finset 𝕋) :
+    ∫ z, (∑ x ∈ A, σ[z, x]) ^ 2 ∂μ[β] ≤
+      (#A / Fintype.card 𝕋) ^ 2 * ∫ z, (∑ x, σ[z, x]) ^ 2 ∂μ[β] + #A / (β * (4 * δ ^ 2)) +
+        Fintype.card ι * 3 ^ (Fintype.card ι - 1) * δ ^ (Fintype.card ι - 2) * #A ^ 2 /
+          (2 ^ (Fintype.card ι + 1) * β) := by
+  classical
+  obtain ⟨hgen, S, h0, hlow, hinv⟩ := exists_lowMomenta (ι := ι) (n := n) hd hδ
+  set d := Fintype.card ι with hdd
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne n))
+  obtain ⟨r, hcut⟩ := exists_bondReflection_torus (ι := ι) (n := n)
+  have h := integral_sq_sum_spin_le_split (fun i : ι ↦ (Pi.single i 1 : 𝕋)) β hβ r hcut hgen A S
+    h0 (show 0 < 4 * δ ^ 2 by positivity) hlow
+  refine h.trans (add_le_add le_rfl ?_)
+  have hcard : (Fintype.card 𝕋 : ℝ) = (2 * n) ^ d := by
+    rw [Fintype.card_fun, ZMod.card]
+    push_cast
+    ring
+  refine (mul_le_mul_of_nonneg_left hinv (by positivity)).trans_eq ?_
+  rw [hcard, mul_pow 2 (n : ℝ)]
   field_simp
   ring
 

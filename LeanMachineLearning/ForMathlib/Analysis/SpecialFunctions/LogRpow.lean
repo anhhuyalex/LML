@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Real powers: logarithm bound, inversion and change of base
 
 `|log z| ≤ (z ^ a + z ^ (-a)) / a` for `z ≥ 0` and `a > 0`. It is the standard way to see that
 `log T` is integrable as soon as both `T ^ a` and `T ^ (-a)` are. For `z` between two positive
-numbers `a` and `b`, `|log z| ≤ |log a| + |log b|`.
+numbers `a` and `b`, `|log z| ≤ |log a| + |log b|`. For finite products `m` and `M`,
+`M (1 + |log m| + |log M|)` is at most the product of the same expressions for the factors.
 A further fact serves to compare powers of the system size: `K / a ^ e ≤ c ^ e K / b ^ e` when
 `b ≤ c a`. For natural powers, `exp (n log x) = x ^ n`.
 -/
@@ -25,6 +27,29 @@ namespace Real
 /-- `exp (n log x) = x ^ n` for `x > 0` and a natural number `n`. -/
 theorem exp_natCast_mul_log {x : ℝ} (hx : 0 < x) (n : ℕ) : exp (n * log x) = x ^ n := by
   rw [exp_natCast_mul, exp_log hx]
+
+/-- The logarithms of two multiples of positive numbers by the same factor. -/
+theorem one_add_abs_log_mul_add_le {a m M : ℝ} (ha : 0 < a) (hm : 0 < m) (hM : 0 < M) :
+    1 + |log (a * m)| + |log (a * M)| ≤ (1 + 2 * |log a|) * (1 + |log m| + |log M|) := by
+  rw [log_mul ha.ne' hm.ne', log_mul ha.ne' hM.ne']
+  have h0 := mul_nonneg (abs_nonneg (log a)) (add_nonneg (abs_nonneg (log m))
+    (abs_nonneg (log M)))
+  linarith only [h0, abs_add_le (log a) (log m), abs_add_le (log a) (log M)]
+
+/-- For finite products `m` and `M` of positive numbers, `M (1 + |log m| + |log M|)` is at most the
+product of the same expressions for the factors. So it has a finite integral if the factors are
+functions of different variables. -/
+theorem prod_mul_one_add_abs_log_le {κ : Type*} [Fintype κ] {m M : κ → ℝ} (hm : ∀ k, 0 < m k)
+    (hM : ∀ k, 0 < M k) :
+    (∏ k, M k) * (1 + |log (∏ k, m k)| + |log (∏ k, M k)|) ≤
+      ∏ k, M k * (1 + |log (m k)| + |log (M k)|) := by
+  rw [Finset.prod_mul_distrib, log_prod fun k _ => (hm k).ne', log_prod fun k _ => (hM k).ne']
+  refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun k _ => (hM k).le)
+  have h1 := add_le_add (Finset.abs_sum_le_sum_abs (fun k => log (m k)) Finset.univ)
+    (Finset.abs_sum_le_sum_abs (fun k => log (M k)) Finset.univ)
+  rw [← Finset.sum_add_distrib] at h1
+  simp only [add_assoc]
+  exact (add_le_add_right h1 1).trans (Finset.one_add_sum_le_prod _ _ fun k _ => by positivity)
 
 /-- The logarithm of a number between two positive numbers `a` and `b` is at most
 `|log a| + |log b|` in absolute value. -/

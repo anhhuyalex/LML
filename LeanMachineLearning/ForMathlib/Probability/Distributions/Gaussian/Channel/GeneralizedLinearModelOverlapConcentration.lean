@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.DensityOverlapConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelFreeEntropyVariance
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -27,6 +28,8 @@ problem with a likelihood, so this is a case of the general theorem in
 
 ## Main results
 
+* `ProbabilityTheory.integral_log_glmPartition_add_mul_sub_le`: half of the mean overlap is the
+  slope of a supporting line of the free entropy.
 * `ProbabilityTheory.intervalIntegral_integral_glm_sq_overlap_sub_mean_le`.
 
 ## References
@@ -131,6 +134,126 @@ private theorem measurable_log_glmData (hfm : Measurable (Function.uncurry f)) (
       (p.1.2 k, ∑ i, φ * p.1.1.1 (k, i) * p.2.1 i + c * p.1.1.2 k + σ * p.2.2 k))
     (by fun_prop)).log
 
+/-- The generalized linear model with a side channel is an inference problem with a likelihood
+`exp E`, where the side channel observes the coordinates `v i` of the signal. -/
+private theorem exists_glm_energy (hfm : Measurable (Function.uncurry f)) (hf : ∀ y s, 0 < f y s)
+    {M : Y → ℝ} (hM : ∀ y s, f y s ≤ M y) (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (φ c σ : ℝ) :
+    ∃ (E : (((κ × ι → ℝ) × (κ → ℝ)) × (κ → Y)) → (ι → ℝ) × (κ → ℝ) → ℝ)
+      (v : ι → (ι → ℝ) × (κ → ℝ) → ℝ), Measurable (Function.uncurry E) ∧ (∀ i, Measurable (v i)) ∧
+      (∀ i ξ, v i ξ = ξ.1 i) ∧
+      (∀ d r ξ, exp (sideChannelEnergy E v d r ξ) = glmProductLikelihood f r.1.2
+        (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ (Sum.elim r.1.1.1 (Sum.elim r.1.1.2 r.2))))) ∧
+      (∀ ω, Integrable (fun ξ => exp (E ω ξ)) 𝒫) ∧
+      IsProbabilityMeasure ((ρ[κ,ι,ν].prod 𝒫).withDensity
+        fun p => ENNReal.ofReal (exp (E p.1 p.2))) := by
+  obtain ⟨E, hE⟩ : ∃ E : (((κ × ι → ℝ) × (κ → ℝ)) × (κ → Y)) → (ι → ℝ) × (κ → ℝ) → ℝ, ∀ ω ξ,
+      E ω ξ = log (∏ k, f (ω.2 k) (∑ i, φ * ω.1.1 (k, i) * ξ.1 i + c * ω.1.2 k + σ * ξ.2 k)) :=
+    ⟨_, fun _ _ => rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v : ι → (ι → ℝ) × (κ → ℝ) → ℝ, ∀ i ξ, v i ξ = ξ.1 i := ⟨_, fun _ _ => rfl⟩
+  have hexp (d : ℝ) (r) (ξ) : exp (sideChannelEnergy E v d r ξ) =
+      glmProductLikelihood f r.1.2 (glmStatistic ξ.1 ξ.2
+        (glmParam φ c d σ (Sum.elim r.1.1.1 (Sum.elim r.1.1.2 r.2)))) := by
+    rw [sideChannelEnergy_def, hE, exp_add, exp_log (Finset.prod_pos fun k _ => hf _ _)]
+    simp only [glmProductLikelihood_def, glmStatistic_apply, glmParam_def, Sum.elim_inl,
+      Sum.elim_inr, hv, Finset.sum_sub_distrib, mul_pow, Finset.mul_sum, Finset.sum_div,
+      mul_left_comm, mul_assoc]
+  have hT (d : ℝ) := measurePreserving_glmData_withDensity (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
+  have hEm : Measurable (Function.uncurry E) := by
+    simp only [Function.uncurry_def, hE]
+    exact measurable_log_glmData hfm φ c σ
+  have hvm (i : ι) : Measurable (v i) := by
+    rw [funext (hv i)]
+    fun_prop
+  have hi (ω) : Integrable (fun ξ => exp (E ω ξ)) 𝒫 := by
+    refine .of_bound (hEm.of_uncurry_left.exp).aestronglyMeasurable (∏ k, M (ω.2 k))
+      (.of_forall fun ξ => ?_)
+    rw [norm_of_nonneg (exp_pos _).le, hE, exp_log (Finset.prod_pos fun k _ => hf _ _)]
+    exact Finset.prod_le_prod₀ (fun k _ => (hf _ _).le) fun k _ => hM _ _
+  refine ⟨E, v, hEm, hvm, hv, hexp, hi, ?_⟩
+  have h0 := isProbabilityMeasure_glmJointLaw (κ := κ) (ι := ι) (μ := μ) hfm
+    (fun y s => (hf y s).le) h1 φ c 0 σ
+  have h2 := (hT 0).measure_preimage MeasurableSet.univ.nullMeasurableSet
+  rw [preimage_univ, h0.measure_univ] at h2
+  exact isProbabilityMeasure_withDensity_exp_of_sideChannel hEm hvm ⟨h2⟩
+
+/-- **The mean overlap is the slope of a supporting line of the free entropy**, for the generalized
+linear model with a side channel of strength `t`. The coordinates of the signal are bounded by `B`,
+the density `f` of the observations is positive and bounded by `M y`, and the log-partition function
+of the model without the side channel is integrable. -/
+theorem integral_log_glmPartition_add_mul_sub_le {B : ℝ} (hB0 : 0 ≤ B)
+    (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f)) (hf : ∀ y s, 0 < f y s)
+    {M : Y → ℝ} (hM : ∀ y s, f y s ≤ M y) (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (φ c σ : ℝ)
+    (h0 : Integrable (fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c 0 σ z.1.1)))
+      (glmJointLaw ν f μ φ c 0 σ))
+    {t s : ℝ} (ht : 0 ≤ t) (hs : 0 ≤ s) :
+    ∫ z, log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c (√t) σ z.1.1))
+        ∂glmJointLaw (κ := κ) (ι := ι) ν f μ φ c (√t) σ +
+      (∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), ∑ i, z.1.2.1 i * ξ.1 i ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c (√t) σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c (√t) σ) / 2 * (s - t) ≤
+      ∫ z, log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c (√s) σ z.1.1))
+        ∂glmJointLaw (κ := κ) (ι := ι) ν f μ φ c (√s) σ := by
+  obtain ⟨E, v, hEm, hvm, hv, hexp, hi, hP⟩ := exists_glm_energy (κ := κ) (ι := ι) (μ := μ) hfm hf
+    hM h1 φ c σ
+  have hvb (i : ι) : ∀ᵐ ξ ∂𝒫, |v i ξ| ≤ B := by
+    simp only [hv]
+    exact (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
+  have hT (d : ℝ) := measurePreserving_glmData_withDensity (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
+  have hL (d : ℝ) : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
+      log (glmPartition μ (glmProductLikelihood f z.2) (glmParam φ c d σ z.1.1)) :=
+    (measurable_log_glmPartition hfm φ c d σ).comp
+      (measurable_fst.fst.prodMk measurable_snd)
+  have hZ (d : ℝ) : ∫ z, log (glmPartition μ (glmProductLikelihood f z.2)
+        (glmParam φ c d σ z.1.1)) ∂glmJointLaw (κ := κ) (ι := ι) ν f μ φ c d σ =
+      ∫ p, log (∫ ξ, exp (sideChannelEnergy E v d p.1 ξ) ∂𝒫)
+        ∂((ρ[κ,ι,ν].prod (Measure.pi fun _ => gaussianReal 0 1)).prod 𝒫).withDensity fun p =>
+          ENNReal.ofReal (exp (sideChannelEnergy E v d p.1 p.2)) := by
+    rw [← (hT d).integral_comp_of_aestronglyMeasurable (hL d).aestronglyMeasurable]
+    simp only [glmPartition_def, hexp]
+  have h0' : Integrable (fun p : (((κ × ι → ℝ) × (κ → ℝ)) × (κ → Y)) × ((ι → ℝ) × (κ → ℝ)) =>
+      log (∫ ξ, exp (E p.1 ξ) ∂𝒫)) ((ρ[κ,ι,ν].prod 𝒫).withDensity
+        fun p => ENNReal.ofReal (exp (E p.1 p.2))) := by
+    have h := (measurePreserving_sideChannel hEm hvm 0).integrable_comp_of_integrable
+      ((hT 0).integrable_comp_of_integrable h0)
+    simp only [Function.comp_def, glmPartition_def, ← hexp, sideChannelEnergy_def, zero_mul,
+      mul_zero, add_zero, zero_pow two_ne_zero, zero_div, sub_zero, Finset.sum_const_zero] at h
+    refine (measurePreserving_fst.integrable_comp ?_).1 h
+    exact (hEm.exp.stronglyMeasurable.integral_prod_right'.measurable.log.comp
+      measurable_fst).aestronglyMeasurable
+  have h := integral_log_sideChannelEnergy_add_mul_sub_le hEm hi hP hvm hB0 hvb h0' ht hs
+  rw [hZ, hZ, integral_integral_tilted_glm_eq (ν := ν) (μ := μ) hfm φ c (√t) σ (hexp (√t))
+    (G := fun ζ ξ => ∑ i, ζ.1 i * ξ.1 i) (by fun_prop)]
+  simpa only [hv] using h
+
+/-- **The moments of the overlap are nonnegative, and nondecreasing in the strength of the side
+channel**, for the generalized linear model with a side channel of strength `d ^ 2` or `e ^ 2`. The
+coordinates of the signal are bounded by `B`, and the density `f` of the observations is positive
+and bounded by `M y`. -/
+theorem integral_integral_tilted_glm_overlap_pow_nonneg_and_mono {B : ℝ} (hB0 : 0 ≤ B)
+    (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f)) (hf : ∀ y s, 0 < f y s)
+    {M : Y → ℝ} (hM : ∀ y s, f y s ≤ M y) (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (φ c σ : ℝ) {d e : ℝ}
+    (hde : |d| ≤ e) (k : ℕ) :
+    0 ≤ ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c d σ ∧
+      ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c d σ ≤
+      ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c e σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c e σ := by
+  obtain ⟨E, v, hEm, hvm, hv, hexp, hi, hP⟩ := exists_glm_energy (κ := κ) (ι := ι) (μ := μ) hfm hf
+    hM h1 φ c σ
+  have hvb (i : ι) : ∀ᵐ ξ ∂𝒫, |v i ξ| ≤ B := by
+    simp only [hv]
+    exact (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
+  have hG (d : ℝ) := integral_integral_tilted_glm_eq (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
+    (G := fun ζ ξ => (∑ i, ζ.1 i * ξ.1 i) ^ k) (by fun_prop)
+  rw [hG, hG]
+  simpa only [hv] using
+    integral_integral_tilted_overlap_pow_nonneg_and_mono hEm hi hP hvm hB0 hvb hde k
+
 /-- **Overlap concentration in the generalized linear model with a side channel.** The coordinates
 of the signal are bounded by `B`, the density `f` of the observations is positive and bounded by
 `M y`, and the side channel has the strength `t`. The log-partition function is square integrable
@@ -159,39 +282,12 @@ theorem intervalIntegral_integral_glm_sq_overlap_sub_mean_le {B : ℝ} (hB0 : 0 
         36 * (2 * (4 * V) + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * (4 * V) * s / δ ^ 2) := by
-  obtain ⟨E, hE⟩ : ∃ E : (((κ × ι → ℝ) × (κ → ℝ)) × (κ → Y)) → (ι → ℝ) × (κ → ℝ) → ℝ, ∀ ω ξ,
-      E ω ξ = log (∏ k, f (ω.2 k) (∑ i, φ * ω.1.1 (k, i) * ξ.1 i + c * ω.1.2 k + σ * ξ.2 k)) :=
-    ⟨_, fun _ _ => rfl⟩
-  obtain ⟨v, hv⟩ : ∃ v : ι → (ι → ℝ) × (κ → ℝ) → ℝ, ∀ i ξ, v i ξ = ξ.1 i := ⟨_, fun _ _ => rfl⟩
-  have hexp (d : ℝ) (r) (ξ) : exp (sideChannelEnergy E v d r ξ) =
-      glmProductLikelihood f r.1.2 (glmStatistic ξ.1 ξ.2
-        (glmParam φ c d σ (Sum.elim r.1.1.1 (Sum.elim r.1.1.2 r.2)))) := by
-    rw [sideChannelEnergy_def, hE, exp_add, exp_log (Finset.prod_pos fun k _ => hf _ _)]
-    simp only [glmProductLikelihood_def, glmStatistic_apply, glmParam_def, Sum.elim_inl,
-      Sum.elim_inr, hv, Finset.sum_sub_distrib, mul_pow, Finset.mul_sum, Finset.sum_div,
-      mul_left_comm, mul_assoc]
-  have hT (d : ℝ) := measurePreserving_glmData_withDensity (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
-  have hEm : Measurable (Function.uncurry E) := by
-    simp only [Function.uncurry_def, hE]
-    exact measurable_log_glmData hfm φ c σ
-  have hvm (i : ι) : Measurable (v i) := by
-    rw [funext (hv i)]
-    fun_prop
+  obtain ⟨E, v, hEm, hvm, hv, hexp, hi, hP⟩ := exists_glm_energy (κ := κ) (ι := ι) (μ := μ) hfm hf
+    hM h1 φ c σ
   have hvb (i : ι) : ∀ᵐ ξ ∂𝒫, |v i ξ| ≤ B := by
     simp only [hv]
     exact (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
-  have hi (ω) : Integrable (fun ξ => exp (E ω ξ)) 𝒫 := by
-    refine .of_bound (hEm.of_uncurry_left.exp).aestronglyMeasurable (∏ k, M (ω.2 k))
-      (.of_forall fun ξ => ?_)
-    rw [norm_of_nonneg (exp_pos _).le, hE, exp_log (Finset.prod_pos fun k _ => hf _ _)]
-    exact Finset.prod_le_prod₀ (fun k _ => (hf _ _).le) fun k _ => hM _ _
-  have hP : IsProbabilityMeasure ((ρ[κ,ι,ν].prod 𝒫).withDensity
-      fun p => ENNReal.ofReal (exp (E p.1 p.2))) := by
-    have h0 := isProbabilityMeasure_glmJointLaw (κ := κ) (ι := ι) (μ := μ) hfm
-      (fun y s => (hf y s).le) h1 φ c 0 σ
-    have h2 := (hT 0).measure_preimage MeasurableSet.univ.nullMeasurableSet
-    rw [preimage_univ, h0.measure_univ] at h2
-    exact isProbabilityMeasure_withDensity_exp_of_sideChannel hEm hvm ⟨h2⟩
+  have hT (d : ℝ) := measurePreserving_glmData_withDensity (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
   have h := intervalIntegral_integral_tilted_sq_overlap_sub_mean_le hEm hi hP hvm hB0 hvb hδ hδs
     (V := V) fun t ht => by
       have hc := (hV t ht).1.comp_measurePreserving (hT (√t))

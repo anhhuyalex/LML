@@ -100,9 +100,9 @@ theorem separableFreeEntropy_prod (hu₁ : ∀ k, Measurable (u₁ k)) (hu₂ : 
   have i₁ := integrable_separableLogZ_of_memLp_two hu₁ h₁ a₁
   have i₂ := integrable_separableLogZ_of_memLp_two hu₂ h₂ a₂
   have hl := (measurePreserving_fst (μ := μ) (ν := ν)).prod
-    (measurePreserving_pi_sum_inl (κ₁ := K₁) (κ₂ := K₂) (gaussianReal 0 1))
+    (measurePreserving_pi_sum_inl (κ₁ := K₁) (κ₂ := K₂) fun _ => gaussianReal 0 1)
   have hr := (measurePreserving_snd (μ := μ) (ν := ν)).prod
-    (measurePreserving_pi_sum_inr (κ₁ := K₁) (κ₂ := K₂) (gaussianReal 0 1))
+    (measurePreserving_pi_sum_inr (κ₁ := K₁) (κ₂ := K₂) fun _ => gaussianReal 0 1)
   have hu : ∀ k, Measurable
       (Sum.elim (fun k (x : α × β) => u₁ k x.1) (fun k (x : α × β) => u₂ k x.2) k) :=
     Sum.rec (fun k => (hu₁ k).comp measurable_fst) fun k => (hu₂ k).comp measurable_snd

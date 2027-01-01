@@ -59,13 +59,12 @@ theorem outputFreeEntropy_def (ν : Measure Y) (f : Y → ℝ → ℝ) (c q : �
     outputFreeEntropy ν f c q = ∫ y, splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal) ∂ν := (rfl)
 
-/-- The entropy integral of a function of a sum of two Gaussian variables, in terms of standard
-Gaussian variables. -/
-theorem splitIntegral_mul_log_gaussianReal_sq {h : ℝ → ℝ} (hh : Measurable h) (c σ : ℝ) :
-    splitIntegral (fun x => x * log x) h (gaussianReal 0 (c ^ 2).toNNReal)
-        (gaussianReal 0 (σ ^ 2).toNNReal) =
-      ∫ v, (∫ w, h (c * v + σ * w) ∂gaussianReal 0 1) *
-        log (∫ w, h (c * v + σ * w) ∂gaussianReal 0 1) ∂gaussianReal 0 1 := by
+/-- The mean of `J (E[h (V + W) | V])` for two independent Gaussian variables `V` and `W`, in terms
+of standard Gaussian variables. -/
+theorem splitIntegral_gaussianReal_sq {J h : ℝ → ℝ} (hJ : Measurable J) (hh : Measurable h)
+    (c σ : ℝ) :
+    splitIntegral J h (gaussianReal 0 (c ^ 2).toNNReal) (gaussianReal 0 (σ ^ 2).toNNReal) =
+      ∫ v, J (∫ w, h (c * v + σ * w) ∂gaussianReal 0 1) ∂gaussianReal 0 1 := by
   have h1 (a : ℝ) : gaussianReal 0 (a ^ 2).toNNReal = (gaussianReal 0 1).map (a * ·) := by
     rw [gaussianReal_map_const_mul, mul_zero, mul_one]
     congr 1
@@ -78,7 +77,7 @@ theorem splitIntegral_mul_log_gaussianReal_sq {h : ℝ → ℝ} (hh : Measurable
       (hh.comp (by fun_prop)).stronglyMeasurable).measurable
   rw [h1, h1]
   simp only [splitIntegral_def, h2]
-  exact integral_map (by fun_prop) (h3.mul h3.log).aestronglyMeasurable
+  exact integral_map (by fun_prop) (hJ.comp h3).aestronglyMeasurable
 
 /-- **The free entropy of the output channel for standard Gaussian variables.** The known part of
 the input is `c * v`, and the hidden part is `σ * w`. -/
@@ -87,7 +86,7 @@ theorem outputFreeEntropy_add_sq {f : Y → ℝ → ℝ} (hfm : ∀ y, Measurabl
       ∫ y, ∫ v, (∫ w, f y (c * v + σ * w) ∂gaussianReal 0 1) *
         log (∫ w, f y (c * v + σ * w) ∂gaussianReal 0 1) ∂gaussianReal 0 1 ∂ν := by
   simp only [outputFreeEntropy_def, add_sub_cancel_left,
-    splitIntegral_mul_log_gaussianReal_sq (hfm _)]
+    splitIntegral_gaussianReal_sq (J := fun x => x * log x) (by fun_prop) (hfm _)]
 
 private theorem gaussianReal_zero_conv (s t : ℝ≥0) :
     gaussianReal 0 s ∗ gaussianReal 0 t = gaussianReal 0 (s + t) := by

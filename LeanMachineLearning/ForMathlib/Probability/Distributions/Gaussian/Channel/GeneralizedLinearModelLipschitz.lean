@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelRemainder
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SqrtAffine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapTerm
@@ -260,7 +261,8 @@ theorem abs_integral_integral_mul_log_glm_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B
     (measurable_glmProductLikelihood (κ := κ) hfm)
     (fun y => (hasLogBoundedDerivs_prod_mul_exp fun k => H (y k)).contDiff.continuous)
     (fun y => Finset.prod_pos fun k _ => hm (y k)) (glmProductLikelihood_mem_Icc (κ := κ) hm hf)
-    (prod_mul_one_add_abs_log_le hm hM0) (.fintype_prod fun _ => hi')
+    (fun y => prod_mul_one_add_abs_log_le (fun k => hm (y k)) fun k => hM0 (y k))
+    (.fintype_prod fun _ => hi')
   have hs : Continuous fun t : ℝ => (φ, √(a + t * (a' - a)), √(b + t * (b' - b)),
     √(e + t * (e' - e))) := by fun_prop
   have da {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := Real.hasDerivAt_sqrt_segment ha ha' ht

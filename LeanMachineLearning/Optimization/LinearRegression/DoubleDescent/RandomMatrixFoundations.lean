@@ -62,22 +62,6 @@ open MeasureTheory ProbabilityTheory Matrix NTK
 
 universe u
 
-/-- **Orthogonal invariance of a Gaussian matrix.** If `X` has i.i.d. standard normal entries and
-`Q` has orthonormal columns (`Qᵀ Q = 1`), then `X Q` again has i.i.d. standard normal entries. -/
-theorem map_gaussianMatrix_mul_orthonormal {ρ ι κ : Type*} [Fintype ρ] [Fintype ι]
-    [Fintype κ] [DecidableEq κ] (Q : Matrix ι κ ℝ) (hQ : Qᵀ * Q = 1) :
-    (Measure.pi fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1).map
-        (fun W : ρ → ι → ℝ => fun i k => (Matrix.of W * Q) i k) =
-      Measure.pi fun _ : ρ => Measure.pi fun _ : κ => gaussianReal 0 1 := by
-  have hrow := map_pi_gaussianReal_mulVec Qᵀ (by simpa using hQ)
-  have h := Measure.pi_map_pi (μ := fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1)
-    (f := fun _ x => Qᵀ *ᵥ x) (fun _ => by fun_prop)
-  simp only [hrow] at h
-  rw [← h]
-  congr 1
-  funext W i k
-  simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
-
 /-- **Transposing a Gaussian matrix.** If `W` has i.i.d. standard normal entries, so does `Wᵀ`;
 this holds for any finite index types and is the Gaussian case of
 `MeasureTheory.measurePreserving_pi_pi_swap`. -/

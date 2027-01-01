@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -180,6 +181,34 @@ theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symme
   · obtain ⟨x, hx, hxm⟩ := S.exists_max_image (fun x => |⟪x, T x⟫|) ⟨_, hadd ha₀ ha₀⟩
     exact ⟨x, hx, T.opNorm_le_eight_mul_of_symmetric_of_net hT hAn fun a ha b hb =>
       ⟨hxm _ (hadd ha hb), hxm _ (hsub ha hb)⟩⟩
+
+open Matrix in
+open scoped Matrix.Norms.L2Operator in
+/-- **The norm of a positive semidefinite matrix from a net:** if the quadratic form of `M` is at
+most `t` at the midpoints `(a + b) / 2` and `(a - b) / 2` of a `1 / 2`-net of the unit ball, then
+`‖M‖ ≤ 8 t`. -/
+theorem Matrix.PosSemidef.l2_opNorm_le_eight_mul_of_net {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {M : Matrix ι ι ℝ} (hM : M.PosSemidef) {A : Set (EuclideanSpace ℝ ι)}
+    (hA : ∀ x : EuclideanSpace ℝ ι, ‖x‖ ≤ 1 → ∃ a ∈ A, ‖x - a‖ ≤ 1 / 2) {t : ℝ}
+    (h : ∀ a ∈ A, ∀ b ∈ A,
+      ((1 / 2 : ℝ) • (a + b)).ofLp ⬝ᵥ (M *ᵥ ((1 / 2 : ℝ) • (a + b)).ofLp) ≤ t ∧
+      ((1 / 2 : ℝ) • (a - b)).ofLp ⬝ᵥ (M *ᵥ ((1 / 2 : ℝ) • (a - b)).ofLp) ≤ t) :
+    ‖M‖ ≤ 8 * t := by
+  set T := Matrix.toEuclideanCLM (𝕜 := ℝ) M with hT
+  have hq (w : EuclideanSpace ℝ ι) : ⟪w, T w⟫ = w.ofLp ⬝ᵥ (M *ᵥ w.ofLp) := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+    rw [hT, Matrix.ofLp_toEuclideanCLM]
+  have habs (w : EuclideanSpace ℝ ι) (hw : w.ofLp ⬝ᵥ (M *ᵥ w.ofLp) ≤ t) : |⟪w, T w⟫| ≤ t := by
+    have h0 := hM.dotProduct_mulVec_nonneg w.ofLp
+    rw [star_trivial] at h0
+    rwa [hq, abs_of_nonneg h0]
+  have hsymm : IsSelfAdjoint T := by
+    have hs : IsSelfAdjoint M := hM.isHermitian
+    exact hs.map (Matrix.toEuclideanCLM (𝕜 := ℝ) (n := ι))
+  exact T.opNorm_le_eight_mul_of_symmetric_of_net
+    (fun x y => (hsymm.isSymmetric x y).symm) hA
+    fun a ha b hb => ⟨habs _ (h a ha b hb).1, habs _ (h a ha b hb).2⟩
+
 
 /-- **The square of the norm as a finite maximum of squares of linear forms.** For a compact set `K`
 of an inner product space and `δ > 0` there are finitely many vectors `y` of norm at most `1` such

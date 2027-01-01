@@ -23,12 +23,13 @@ radius one.
 
 ## Main results
 
-* `HasLogBoundedDerivs.integral`
+* `HasLogBoundedDerivs.integral`, and `HasLogBoundedDerivs.integral_of_dominated` for a bound that
+  depends on the function.
 * `HasLogBoundedDerivs.differentiable_log_integral_comp_mul_add_and_abs_deriv_le`: the logarithm of
   an average of `h (u * a + r)` over `a` and `r` has a derivative of size at most `A * C` for
   `|a| ≤ A`.
-* `HasLogBoundedDerivs.integral_real`: the case of functions on `ℝ`, where the measurability of the
-  derivatives is automatic.
+* `HasLogBoundedDerivs.integral_real`, `HasLogBoundedDerivs.integral_real_of_dominated`: the case
+  of functions on `ℝ`, where the measurability of the derivatives is automatic.
 
 ## References
 
@@ -40,6 +41,34 @@ public section
 
 open MeasureTheory Real Filter Topology
 
+/-- **An average of functions with logarithmically bounded derivatives**, where the bound `C a`
+depends on the function. The functions `C a * f a` are locally dominated, and their average is at
+most `K` times the average of the functions `f a`. Then the derivatives of the average are at most
+`K` times the average. -/
+theorem HasLogBoundedDerivs.integral_of_dominated {F X : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [MeasurableSpace X] {P : Measure X} [NeZero P] {f : X → F → ℝ} {C : X → ℝ}
+    {K : ℝ} (hf : ∀ a, HasLogBoundedDerivs (f a) (C a)) (hi : ∀ u, Integrable (fun a => f a u) P)
+    (hm1 : ∀ u, AEStronglyMeasurable (fun a => fderiv ℝ (f a) u) P)
+    (hm2 : ∀ u, AEStronglyMeasurable (fun a => fderiv ℝ (fderiv ℝ (f a)) u) P)
+    (hCi : ∀ u, Integrable (fun a => C a * f a u) P)
+    (hdom : ∀ u₀ : F, ∃ s ∈ 𝓝 u₀, ∃ b : X → ℝ, Integrable b P ∧ ∀ a, ∀ u ∈ s, C a * f a u ≤ b a)
+    (hK : ∀ u, ∫ a, C a * f a u ∂P ≤ K * ∫ a, f a u ∂P) :
+    HasLogBoundedDerivs (fun u => ∫ a, f a u ∂P) K := by
+  obtain ⟨h1, h2, h3⟩ := contDiff_two_integral_of_dominated (𝕜 := ℝ) (G := fun u a => f a u) hi
+    (.of_forall fun a => (hf a).contDiff) hm1 hm2
+    (fun u₀ => (hdom u₀).imp fun s hs => ⟨hs.1, hs.2.imp fun b h => ⟨h.1,
+      .of_forall fun a u hu => ((hf a).norm_fderiv_le u).trans (h.2 a u hu)⟩⟩)
+    fun u₀ => (hdom u₀).imp fun s hs => ⟨hs.1, hs.2.imp fun b h => ⟨h.1,
+      .of_forall fun a u hu => ((hf a).norm_fderiv_fderiv_le u).trans (h.2 a u hu)⟩⟩
+  refine ⟨h1, fun u => integral_pos_of_ae_pos (.of_forall fun a => (hf a).pos u) (hi u),
+    fun u => ?_, fun u => ?_⟩
+  · rw [h2]
+    exact (norm_integral_le_of_norm_le (hCi u)
+      (.of_forall fun a => (hf a).norm_fderiv_le u)).trans (hK u)
+  · rw [h3]
+    exact (norm_integral_le_of_norm_le (hCi u)
+      (.of_forall fun a => (hf a).norm_fderiv_fderiv_le u)).trans (hK u)
+
 /-- **An average of functions with a common logarithmic bound of the derivatives** satisfies the
 same bound. -/
 theorem HasLogBoundedDerivs.integral {F X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -50,28 +79,14 @@ theorem HasLogBoundedDerivs.integral {F X : Type*} [NormedAddCommGroup F] [Norme
     HasLogBoundedDerivs (fun u => ∫ a, f a u ∂P) C := by
   obtain ⟨a₀⟩ : Nonempty X := P.nonempty_of_neZero
   have hC := (hf a₀).nonneg
-  have hdom (u₀ : F) : ∃ s ∈ 𝓝 u₀, ∃ b : X → ℝ, Integrable b P ∧ ∀ a, ∀ u ∈ s,
-      C * f a u ≤ b a := by
-    refine ⟨Metric.ball u₀ 1, Metric.ball_mem_nhds _ one_pos, fun a => C * (f a u₀ * exp C),
-      ((hi u₀).mul_const _).const_mul _, fun a u hu => mul_le_mul_of_nonneg_left ?_ hC⟩
-    refine (apply_le_mul_exp_of_norm_fderiv_le (hf a).differentiable (hf a).pos
-      (hf a).norm_fderiv_le u₀ u).trans
-        (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) ((hf a).pos _).le)
-    exact mul_le_of_le_one_right hC (mem_ball_iff_norm.1 hu).le
-  obtain ⟨h1, h2, h3⟩ := contDiff_two_integral_of_dominated (𝕜 := ℝ) (G := fun u a => f a u) hi
-    (.of_forall fun a => (hf a).contDiff) hm1 hm2
-    (fun u₀ => (hdom u₀).imp fun s hs => ⟨hs.1, hs.2.imp fun b h => ⟨h.1,
-      .of_forall fun a u hu => ((hf a).norm_fderiv_le u).trans (h.2 a u hu)⟩⟩)
-    fun u₀ => (hdom u₀).imp fun s hs => ⟨hs.1, hs.2.imp fun b h => ⟨h.1,
-      .of_forall fun a u hu => ((hf a).norm_fderiv_fderiv_le u).trans (h.2 a u hu)⟩⟩
-  refine ⟨h1, fun u => integral_pos_of_ae_pos (.of_forall fun a => (hf a).pos u) (hi u),
-    fun u => ?_, fun u => ?_⟩
-  · rw [h2, ← integral_const_mul]
-    exact norm_integral_le_of_norm_le ((hi u).const_mul C)
-      (.of_forall fun a => (hf a).norm_fderiv_le u)
-  · rw [h3, ← integral_const_mul]
-    exact norm_integral_le_of_norm_le ((hi u).const_mul C)
-      (.of_forall fun a => (hf a).norm_fderiv_fderiv_le u)
+  refine .integral_of_dominated hf hi hm1 hm2 (fun u => (hi u).const_mul C) (fun u₀ => ?_)
+    fun u => (integral_const_mul _ _).le
+  refine ⟨Metric.ball u₀ 1, Metric.ball_mem_nhds _ one_pos, fun a => C * (f a u₀ * exp C),
+    ((hi u₀).mul_const _).const_mul _, fun a u hu => mul_le_mul_of_nonneg_left ?_ hC⟩
+  refine (apply_le_mul_exp_of_norm_fderiv_le (hf a).differentiable (hf a).pos
+    (hf a).norm_fderiv_le u₀ u).trans
+      (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) ((hf a).pos _).le)
+  exact mul_le_of_le_one_right hC (mem_ball_iff_norm.1 hu).le
 
 /-- The derivative in a real parameter is measurable in the other variable. -/
 private theorem aestronglyMeasurable_fderiv_real {X E : Type*} [MeasurableSpace X] {P : Measure X}
@@ -83,16 +98,37 @@ private theorem aestronglyMeasurable_fderiv_real {X E : Type*} [MeasurableSpace 
   simp only [← toSpanSingleton_deriv]
   exact (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ)).continuous.comp_aestronglyMeasurable h1
 
+/-- The second derivative in a real parameter is measurable in the other variable. -/
+private theorem aestronglyMeasurable_fderiv_fderiv_real {X : Type*} [MeasurableSpace X]
+    {P : Measure X} {f : X → ℝ → ℝ} {C : X → ℝ} (hf : ∀ a, HasLogBoundedDerivs (f a) (C a))
+    (hm : ∀ u, AEStronglyMeasurable (fun a => f a u) P) (u : ℝ) :
+    AEStronglyMeasurable (fun a => fderiv ℝ (fderiv ℝ (f a)) u) P :=
+  aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable_fderiv)
+    (aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable) hm) u
+
+/-- An average of functions on `ℝ` with logarithmically bounded derivatives, where the bound `C a`
+depends on the function. Here the derivatives are automatically measurable in the other variable. -/
+theorem HasLogBoundedDerivs.integral_real_of_dominated {X : Type*} [MeasurableSpace X]
+    {P : Measure X} [NeZero P] {f : X → ℝ → ℝ} {C : X → ℝ} {K : ℝ}
+    (hf : ∀ a, HasLogBoundedDerivs (f a) (C a)) (hi : ∀ u, Integrable (fun a => f a u) P)
+    (hCi : ∀ u, Integrable (fun a => C a * f a u) P)
+    (hdom : ∀ u₀ : ℝ, ∃ s ∈ 𝓝 u₀, ∃ b : X → ℝ, Integrable b P ∧ ∀ a, ∀ u ∈ s, C a * f a u ≤ b a)
+    (hK : ∀ u, ∫ a, C a * f a u ∂P ≤ K * ∫ a, f a u ∂P) :
+    HasLogBoundedDerivs (fun u => ∫ a, f a u ∂P) K :=
+  have hm := fun u => (hi u).aestronglyMeasurable
+  .integral_of_dominated hf hi
+    (aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable) hm)
+    (aestronglyMeasurable_fderiv_fderiv_real hf hm) hCi hdom hK
+
 /-- An average of functions on `ℝ` with a common logarithmic bound of the derivatives. Here the
 derivatives are automatically measurable in the other variable. -/
 theorem HasLogBoundedDerivs.integral_real {X : Type*}
     [MeasurableSpace X] {P : Measure X} [NeZero P] {f : X → ℝ → ℝ} {C : ℝ}
     (hf : ∀ a, HasLogBoundedDerivs (f a) C) (hi : ∀ u, Integrable (fun a => f a u) P) :
     HasLogBoundedDerivs (fun u => ∫ a, f a u ∂P) C := by
-  have hm1 := aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable)
-    fun u => (hi u).aestronglyMeasurable
-  exact .integral hf hi hm1
-    (aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable_fderiv) hm1)
+  have hm := fun u => (hi u).aestronglyMeasurable
+  exact .integral hf hi (aestronglyMeasurable_fderiv_real (fun a => (hf a).differentiable) hm)
+    (aestronglyMeasurable_fderiv_fderiv_real hf hm)
 
 /-- **The logarithm of an average over random slopes.** The derivatives of `h` are at most `C * h`,
 and the slopes `a` are at most `A` in absolute value. Then the logarithm of the average of

@@ -62,7 +62,7 @@ theorem integral_separableLogZ_elim_zero_left {u₂ : K₂ → α → ℝ}
     ∫ z, separableLogZ ν a u₂ ξ z ∂Measure.pi (fun _ : K₂ => P) := by
   simp only [separableLogZ_elim_zero_left]
   exact (measurePreserving_pi_sum_inr (κ₁ := K₁) (κ₂ := K₂)
-    P).integral_comp_of_aestronglyMeasurable
+    fun _ => P).integral_comp_of_aestronglyMeasurable
     (g := separableLogZ ν a u₂ ξ)
     ((measurable_separableLogZ hu₂ a).comp measurable_prodMk_left).aestronglyMeasurable
 
@@ -75,7 +75,7 @@ theorem integral_separableLogZ_elim_zero_right {u₁ : K₁ → α → ℝ}
     ∫ z, separableLogZ ν a u₁ ξ z ∂Measure.pi (fun _ : K₁ => P) := by
   simp only [separableLogZ_elim_zero_right]
   exact (measurePreserving_pi_sum_inl (κ₁ := K₁) (κ₂ := K₂)
-    P).integral_comp_of_aestronglyMeasurable
+    fun _ => P).integral_comp_of_aestronglyMeasurable
     (g := separableLogZ ν a u₁ ξ)
     ((measurable_separableLogZ hu₁ a).comp measurable_prodMk_left).aestronglyMeasurable
 

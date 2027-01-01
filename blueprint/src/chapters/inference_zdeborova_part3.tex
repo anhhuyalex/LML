@@ -1759,6 +1759,57 @@ Let $x$ take values in a standard Borel space, and let $|v_j|\le B$ almost every
 The data $\omega$ have the density $Z_0(\omega)=\int e^{E(\omega,x)}\,d\mu(x)$, and given $\omega$ the variable $x$ has the law $\kappa(\omega,\cdot)$ with the density $e^{E(\omega,x)}/Z_0(\omega)$. Apply Theorem~\ref{thm:inference-zk:random-prior-overlap} to this kernel. The log-partition function for the prior $\kappa(\omega,\cdot)$ is $\log\int e^{E_{\sqrt t}}\,d\mu-\log Z_0(\omega)$, so its variance is at most $2V+2V$. Functions $v_j$ that are bounded almost everywhere are changed on a null set.
 \end{proof}
 
+\begin{theorem}[The mean overlap is the slope of a supporting line]\label{thm:inference-zk:density-supporting-line}
+  \lean{ProbabilityTheory.integral_log_sideChannelEnergy_add_mul_sub_le}
+  \leanok
+  \uses{def:inference-zk:side-channel-energy,thm:inference-zk:density-overlap}
+\litsource{Compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, where the derivative of the free entropy of a generalized linear model in the strength of the side channel is used. No source found for this general form}
+In the setting of Theorem~\ref{thm:inference-zk:density-overlap} let $\log\int e^{E(\omega,x)}\,d\mu(x)$ be integrable, and let $F(t)=\mathbb E\log\int e^{E_{\sqrt t}}\,d\mu$ be the free entropy of the model with the side channel of signal-to-noise ratio $t$. Then for all $s,t\ge0$
+\[
+  F(s)\ge F(t)+\tfrac12\,\mathbb E_t[Q]\,(s-t),\qquad Q=\sum_jv_j(x)v_j(x').
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Given $\omega$, the variable $x$ has the law $\kappa(\omega,\cdot)$ with the density $e^{E(\omega,x)}/Z_0(\omega)$. So $F(t)$ is the mean over $\omega$ of the free entropy of a separable Gaussian channel with the prior $\kappa(\omega,\cdot)$, plus $\mathbb E\log Z_0$. For a fixed prior the free entropy has a supporting line with the slope $\frac12\sum_j\mathbb E\langle v_j\rangle^2$, and by the Nishimori identity this is half of the mean overlap. Take the mean over $\omega$.
+\end{proof}
+
+\begin{theorem}[More data increase the moments of the overlap]\label{thm:inference-zk:overlap-moments-monotone}
+  \lean{ProbabilityTheory.integral_integral_tilted_overlap_pow_nonneg_and_mono}
+  \leanok
+  \uses{def:inference-zk:side-channel-energy,thm:inference-zk:density-overlap}
+No source found for this statement.
+
+In the setting of Theorem~\ref{thm:inference-zk:density-overlap} let $\mathbb E_a$ be the expectation for a side channel of strength $a$, and let $Q=\sum_jv_j(x)v_j(x')$ be the overlap. For every $k$ and $|a|\le c$,
+\[
+  0\le\mathbb E_a[Q^k]\le\mathbb E_c[Q^k].
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The power $Q^k$ is the sum of $V(x)V(x')$ over all products $V=v_{j_1}\cdots v_{j_k}$. By the Nishimori identity $\mathbb E_a[V(x)V(x')]$ is the second moment of the posterior mean of $V$. This is nonnegative, and it does not decrease if there are more data.
+\end{proof}
+
+\begin{lemma}[Monotone families of laws]\label{lem:inference-zk:monotone-moment-family}
+  \lean{MeasureTheory.eventually_integral_pow_lt_of_monotoneOn,
+        MeasureTheory.tendsto_measureReal_le_abs_of_eventually_integral_pow_lt,
+        MeasureTheory.tendsto_integral_sq_sub_of_tendsto_integral,
+        MeasureTheory.abs_integral_pow_sub_pow_le}
+  \leanok
+No source found for this statement. For generalized linear models compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, the proof of Proposition~9.
+
+Let $P_{i,t}$ be laws on $[-D,D]$ for $t\ge\gamma$, with nonnegative means $m_i(t)$, such that all moments are nondecreasing in $t$. Suppose that $\int_s^S\mathrm{Var}(P_{i,t})^{1/2}\,dt\to0$ for all $\gamma<s<S$, and that for every $b>q$ and all $t>\gamma$ near $\gamma$ eventually $m_i(t)<b$.
+\begin{enumerate}
+\item For every $k$ the limit superior of the $k$-th moment of $P_{i,\gamma}$ is at most $q^k$.
+\item For every $b>q$ the probability of $|x|\ge b$ under $P_{i,\gamma}$ tends to zero.
+\item If also the means of $P_{i,\gamma}$ converge to $q$, then $\int(x-q)^2\,dP_{i,\gamma}\to0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $b>q$ take $S>\gamma$ with $m_i(S)<b$ eventually, and $\gamma<s<S$. For large $i$ there is a $t\in[s,S]$ with a small standard deviation, and then the $k$-th moment of $P_{i,t}$ is close to $m_i(t)^k\le m_i(S)^k<b^k$. The $k$-th moment of $P_{i,\gamma}$ is not larger. This is the first part. The second part is the Markov inequality for the power $2k$, with $k\to\infty$. For the third part expand the square.
+\end{proof}
+
 \begin{definition}[Generalized linear model]\label{def:inference-zk:glm}
   \lean{ProbabilityTheory.glmLikelihood,
         ProbabilityTheory.glmFreeEntropy,
@@ -1776,11 +1827,11 @@ the prior $\mu$, and the free entropy $\Psi$ of the output channel for a Gaussia
 
 \begin{lemma}[The supremum is over a bounded interval]\label{lem:inference-zk:glm-bounded-supremum}
   \lean{iSup_Ici_iInf_eq_iSup_Icc,
-        ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc}
+        ProbabilityTheory.glmSideRSFreeEntropy_eq_iSup_Icc}
   \leanok
   \uses{def:inference-zk:glm}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, where $r$ is restricted to $[0,r_{\max}]$}
-Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$.
+Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$. The same holds if $\psi(r)$ is replaced by $\psi(\gamma+r)$ with $\gamma\ge0$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2481,9 +2532,9 @@ The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $
         ProbabilityTheory.IsRegularOutputChannel.convexOn_outputFreeEntropy,
         ProbabilityTheory.IsRegularOutputChannel.monotoneOn_outputFreeEntropy,
         ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy,
-        ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_eq_iSup_Icc,
         ProbabilityTheory.IsRegularOutputChannel.integrable_splitIntegral,
-        ProbabilityTheory.splitIntegral_mul_log_gaussianReal_sq}
+        ProbabilityTheory.splitIntegral_gaussianReal_sq}
   \leanok
   \uses{def:inference-zk:regular-output-channel,thm:inference-zk:output-free-entropy,thm:inference-zk:glm-end-values,thm:inference-zk:glm-lipschitz-variances,def:inference-zk:glm}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Propositions~18 and~19, for convexity and monotonicity; the Lipschitz constant is ours}
@@ -2574,6 +2625,356 @@ The infimum can be $-\infty$ for $q=\rho$.
 By Lemma~\ref{lem:inference-zk:sup-inf-exchange} it is enough that $\psi$ has a supporting line with a slope in $[0,\rho/2]$ at every $r\ge0$, and that $\alpha\Psi_\rho$ has a supporting line with a nonnegative slope at every $q\in[0,\rho]$. For $\psi$ the slope is half the overlap of the scalar channel.
 \end{proof}
 
+\begin{theorem}[The replica-symmetric formula with a side channel]\label{thm:inference-zk:glm-side-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmSideFreeEntropy_sub,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideFreeEntropy_inv_sqrt_card,
+        ProbabilityTheory.glmSideRSFreeEntropy,
+        ProbabilityTheory.glmSideRSFreeEntropy_zero}
+  \leanok
+  \uses{thm:inference-zk:adaptive-interpolation,lem:inference-zk:glm-adaptive,lem:inference-zk:glm-uniform-overlap,lem:inference-zk:glm-uniform-bounds,lem:inference-zk:regular-channel-free-entropy}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, Eqs.~(150)--(152)}
+In the generalized linear model of Definition~\ref{def:inference-zk:glm} let also $\sqrt\gamma X+Z'$ be observed, where $Z'$ is a standard Gaussian vector, and let $F_{m,n}(\gamma)$ be the free entropy of all observations. Let the output channel be regular and the prior bounded. If $n\to\infty$ and $m/n-\alpha_n\to0$ with $\alpha_n\in[0,A]$ and $\gamma_n\in[0,\Gamma]$, then
+\[
+  \frac1nF_{m,n}(\gamma_n)-\sup_{r\ge0}\ \inf_{0\le q\le\rho}\Big(\alpha_n\Psi(q)+\psi(\gamma_n+r)-\frac{rq}2\Big)\longrightarrow0.
+\]
+So the convergence is uniform for bounded $\gamma$. For $\gamma=0$ this is Theorem~\ref{thm:inference-zk:glm-replica-formula}.
+\end{theorem}
+\begin{proof}
+  \leanok
+The interpolation in the proof of Theorem~\ref{thm:inference-zk:glm-replica-formula} contains a side channel already. Its signal-to-noise ratio starts at $\gamma+b_0$ instead of $b_0$, and ends at $\gamma+b_0+r$. The bounds of the error are uniform for bounded signal-to-noise ratios. The source obtains the uniform convergence from the monotonicity of the free entropy in $\gamma$ with a theorem of Dini.
+\end{proof}
+
+\begin{lemma}[The sup-inf value of a potential with supporting lines]\label{lem:inference-zk:sup-inf-potential}
+  \lean{exists_iSup_iInf_add_sub_mul_eq, ciSup_ciInf_eq_ciSup_apply}
+  \leanok
+  \uses{lem:inference-zk:sup-inf-exchange}
+No source found for this statement. For the free entropy of a generalized linear model compare Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Lemmas~21 and~23.
+
+Let $c\in\mathbb R$. On $[0,X]$ let $A$ have supporting lines with the slopes $c\,a(x)$, and on $S\subseteq\mathbb R$ let $B$ have supporting lines with the slopes $c\,b(r)$, where $b(r)\in[0,X]$. Let $a$ have values in a nonempty compact set $s\subseteq S$, and let $r\mapsto A(b(r))+B(r)-c\,r\,b(r)$ be continuous on $s$. Then
+\[
+  \sup_{r\in S}\ \inf_{0\le x\le X}\big(A(x)+B(r)-c\,rx\big)=\max_{r\in S}\big(A(b(r))+B(r)-c\,r\,b(r)\big),
+\]
+and the maximum is attained in $s$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The infimum for $r$ is at most the value at $x=b(r)$. For the converse let $r'=a(b(r))$. The supporting line of $B$ at $r$ shows that the potential at $(b(r),r)$ is at most the one at $(b(r),r')$, and the supporting line of $A$ at $b(r)$ shows that this is the infimum for $r'$. So replacing $r$ by $r'\in s$ does not decrease the potential, and a maximum over $s$ is a maximum over $S$.
+\end{proof}
+
+\begin{definition}[Optimal overlaps of a generalized linear model]\label{def:inference-zk:glm-optimal-overlap}
+  \lean{ProbabilityTheory.IsOptimalGLMOverlap, ProbabilityTheory.IsOptimalGLMOverlap.mem_Icc}
+  \leanok
+  \uses{thm:inference-zk:glm-side-channel}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, where $q^*(\gamma)$ is a maximizer of Eq.~(151)}
+Let $F(\gamma)$ be the replica-symmetric formula with a side channel of signal-to-noise ratio $\gamma$, as in Theorem~\ref{thm:inference-zk:glm-side-channel}, and let $Q$ be the overlap of the scalar channel with the prior $\mu$. A number $q$ is an \emph{optimal overlap} at $\gamma$ if there is an $r\ge0$ with
+\[
+  q=Q(\gamma+r)\qquad\text{and}\qquad F(\gamma)=\alpha\Psi(q)+\psi(\gamma+r)-\frac{rq}2.
+\]
+\end{definition}
+
+\begin{theorem}[The derivative of the formula in the side channel]\label{thm:inference-zk:glm-side-derivative}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_isOptimalGLMOverlap,
+        ProbabilityTheory.IsRegularOutputChannel.add_sub_le_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.convexOn_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.countable_not_differentiableAt_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.deriv_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.hasDerivWithinAt_glmSideRSFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.continuousOn_outputFreeEntropy,
+        hasFDerivWithinAt_of_continuousWithinAt_hasSubgradientWithinAt,
+        hasDerivWithinAt_of_continuousWithinAt_of_le,
+        HasDerivAt.eq_of_forall_add_mul_sub_le}
+  \leanok
+  \uses{def:inference-zk:glm-optimal-overlap,lem:inference-zk:sup-inf-potential,lem:inference-zk:regular-channel-free-entropy}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Lemma~11}
+Let the output channel be regular, let the prior have a finite second moment, and let $\alpha\ge0$. For every $\gamma\ge0$ there is an optimal overlap. If $q$ is an optimal overlap at $\gamma$, then
+\[
+  F(\gamma')\ge F(\gamma)+\frac q2(\gamma'-\gamma)\qquad\text{for all }\gamma'\ge0.
+\]
+So $F$ is convex on $[0,\infty)$, and it is differentiable at all but countably many points, with $F'(\gamma)=q/2$. If the optimal overlap $q$ at $\gamma\ge0$ is unique, then $F$ is differentiable at $\gamma$ with the derivative $q/2$, which is the right derivative for $\gamma=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The existence is Lemma~\ref{lem:inference-zk:sup-inf-potential}, and this lemma also shows that the potential at $r'\ge0$ and $Q(\gamma'+r')$ is at most $F(\gamma')$. For $\gamma'\le\gamma+r$ take $r'=\gamma+r-\gamma'$; then the potential is $F(\gamma)+\frac q2(\gamma'-\gamma)$. For $\gamma'>\gamma+r$ take $r'=0$, and use that $\Psi$ and $Q$ are nondecreasing and that $q/2$ is the slope of $\psi$ at $\gamma+r$. If $q$ is unique, then a limit of optimal overlaps at $\gamma_i\to\gamma$ is an optimal overlap at $\gamma$, so the slopes are continuous at $\gamma$. The source uses the Legendre transform of $\psi$ and an envelope theorem instead.
+\end{proof}
+
+\begin{theorem}[The limit of the mean overlap]\label{thm:inference-zk:glm-mean-overlap}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmMeanOverlap,
+        ProbabilityTheory.IsRegularOutputChannel.eventually_glmMeanOverlap_lt,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmSideFreeEntropy,
+        ProbabilityTheory.integral_log_glmPartition_add_mul_sub_le,
+        ProbabilityTheory.integral_log_glmPartition_eq_glmSideFreeEntropy,
+        ProbabilityTheory.integral_glmOverlapIntegrand_eq_inv_card_mul,
+        ProbabilityTheory.measurePreserving_glmJointLaw}
+  \leanok
+  \uses{thm:inference-zk:glm-side-derivative,thm:inference-zk:glm-side-channel,thm:inference-zk:density-supporting-line,lem:inference-zk:cw-convex-limit}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1: the step from the free entropy with a side channel to the overlap}
+Let the output channel be regular and the prior bounded, and let $n\to\infty$ and $m/n\to\alpha$. Let $Q_n=\frac1n\sum_iX_ix_i$ be the normalized overlap of the signal $X$ and a sample $x$ of its posterior law, in the model with a side channel of signal-to-noise ratio $\gamma$.
+\begin{enumerate}
+\item If $\gamma>0$, if the formula $F$ of Theorem~\ref{thm:inference-zk:glm-side-derivative} is differentiable at $\gamma$, and if $q$ is an optimal overlap at $\gamma$, then $\mathbb EQ_n\to q$.
+\item If $\gamma\ge0$ and $q$ is the only optimal overlap at $\gamma$, then $\limsup_n\mathbb EQ_n\le q$. For $\gamma=0$ this is a statement about the model without a side channel.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:inference-zk:density-supporting-line}, $\frac12\mathbb EQ_n$ is the slope at $\gamma$ of a supporting line of the free entropy per coordinate, which converges to $F$ pointwise by Theorem~\ref{thm:inference-zk:glm-side-channel}. By Lemma~\ref{lem:inference-zk:cw-convex-limit} the slopes converge to $F'(\gamma)=q/2$ in the first case, and their upper limit is at most the right derivative $q/2$ in the second case.
+\end{proof}
+
+\begin{definition}[The law of the overlap]\label{def:inference-zk:glm-overlap-law}
+  \lean{ProbabilityTheory.glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.isProbabilityMeasure_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.ae_abs_le_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.integral_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.integral_id_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.integral_sq_sub_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.integral_pow_glmOverlapLaw_nonneg_and_mono,
+        ProbabilityTheory.integral_integral_tilted_glm_overlap_pow_nonneg_and_mono}
+  \leanok
+  \uses{def:inference-zk:glm,thm:inference-zk:glm-two-samples,thm:inference-zk:overlap-moments-monotone}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Eq.~(105)}
+The law of the overlap $Q_n=\frac1n\sum_iX_ix_i$ of the signal $X$ and a sample $x$ of its posterior law, as a probability measure on $\mathbb R$. If the prior is on $[-B,B]$, then this law is on $[-B^2,B^2]$. All its moments are nonnegative, and nondecreasing in the strength of the side channel.
+\end{definition}
+
+\begin{theorem}[The upper bound for the overlap]\label{thm:inference-zk:glm-overlap-upper}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_measureReal_le_abs_glmOverlapLaw,
+        ProbabilityTheory.IsRegularOutputChannel.eventually_integral_pow_glmOverlapLaw_lt,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_integral_sq_sub_glmOverlapLaw}
+  \leanok
+  \uses{def:inference-zk:glm-overlap-law,thm:inference-zk:glm-mean-overlap,lem:inference-zk:monotone-moment-family,lem:inference-zk:glm-uniform-overlap}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Proposition~9}
+Let the output channel be regular and the prior bounded, and let $n\to\infty$ and $m/n\to\alpha$. Let $q$ be the only optimal overlap at the signal-to-noise ratio $\gamma\ge0$ of the side channel. Then $\mathbb P(|Q_n|\ge q+\varepsilon)\to0$ for every $\varepsilon>0$, and $\limsup_n\mathbb E[Q_n^k]\le q^k$ for every $k$. For $\gamma=0$ this is the model without a side channel. If $\gamma>0$, then $\mathbb E[(Q_n-q)^2]\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use Lemma~\ref{lem:inference-zk:monotone-moment-family} for the signal-to-noise ratio of the side channel. The bound for the means is Theorem~\ref{thm:inference-zk:glm-mean-overlap}, with the version of Lemma~\ref{lem:inference-zk:cw-convex-limit} for nearby points. The source adds the observation of a tensor of order $2p$ to the model instead, and computes the limit of the free entropy with this observation. Here this is not necessary, since the side channel already bounds all moments.
+\end{proof}
+
+\begin{theorem}[Mixtures of two output channels]\label{thm:inference-zk:output-channel-mixture}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.sumElim,
+        ProbabilityTheory.IsRegularOutputChannel.outputFreeEntropy_sumElim,
+        MeasureTheory.integral_map_inl_add_map_inr,
+        MeasureTheory.integrable_map_inl_add_map_inr_iff,
+        MeasureTheory.sigmaFinite_map_inl_add_map_inr,
+        HasLogBoundedDerivs.const_mul}
+  \leanok
+  \uses{lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:log-bounded-stability}
+No source found for this statement. In Section~5.1 of Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, a fixed number of observations of a second kind is added instead, and the interpolation is extended to two kinds of observations.
+
+Let $f$ and $g$ be regular output channels on the spaces $Y$ and $Y'$, and let $a,b>0$ with $a+b=1$. An observation is made with the channel $f$ with probability $a$ and with the channel $g$ with probability $b$, and it is known which one was used. This is a regular output channel on the disjoint union of $Y$ and $Y'$, and its free entropy for a Gaussian input of variance $c$ is
+\[
+  \Psi_c^{\mathrm{mix}}(q)=a\Psi_c^{f}(q)+b\Psi_c^{g}(q)+a\log a+b\log b,\qquad 0\le q\le c.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of the mixture is $af$ on $Y$ and $bg$ on $Y'$. A positive factor does not change the logarithmic derivatives, and it changes the logarithms of the bounds by a constant. For the free entropy use $au\log(au)=a\,u\log u+a\log a\cdot u$, and that the mean density has total mass one.
+\end{proof}
+
+\begin{theorem}[Garbled output channels]\label{thm:inference-zk:garbled-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.garble,
+        HasLogBoundedDerivs.integral_of_dominated,
+        HasLogBoundedDerivs.integral_real_of_dominated}
+  \leanok
+  \uses{lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:log-bounded-stability}
+\litsource{No source found for this statement}
+Let $f$ be a regular output channel on $Y$. Replace the observation $y$ by a random variable $z$ with the density $g(z,y)$ given $y$ with respect to a finite measure, where $0<a\le g\le b$. The new channel has the density $\int g(z,y)f(y,s)\,d\nu(y)$, and it is a regular output channel.
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of $z$ is between $a$ and $b$. Its first two derivatives in $s$ are at most $\int g(z,y)C(y)f(y,s)\,d\nu(y)\le b\int CM\,d\nu$, where $C$ is the bound of the logarithmic derivatives of $f$ and $M$ is its upper bound. This is at most a constant times the density, since the density is at least $a$.
+\end{proof}
+
+\begin{theorem}[The observation of a random sign]\label{thm:inference-zk:sign-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.sign,
+        ProbabilityTheory.outputFreeEntropy_sign,
+        Real.binEntropy_one_add_div_two}
+  \leanok
+  \uses{thm:inference-zk:garbled-channel}
+\litsource{No source found for this statement}
+Let $f$ be a regular output channel, let $|h|\le1$ and $|\delta|<1$, and let $k(s)=\int h(y)f(y,s)\,d\nu(y)$. A random sign $u$ with the density $1+\delta u h(y)$ given $y$, with respect to the uniform law on the signs, has the density $1+\delta u k(s)$ given $s$. This is a regular output channel. Its free entropy for a Gaussian input of variance $c$ with a known part of variance $q$ is
+\[
+  \mathbb E\Bigl[\log2-H\Bigl(\frac{1+\delta\,\mathbb E[k\mid\text{known part}]}2\Bigr)\Bigr],
+\]
+where $H$ is the binary entropy.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:garbled-channel} with $a=1-|\delta|$ and $b=1+|\delta|$. For the free entropy use $\log2-H((1+t)/2)=\frac12\bigl((1+t)\log(1+t)+(1-t)\log(1-t)\bigr)$.
+\end{proof}
+
+\begin{theorem}[Posterior means under a loss of information]\label{thm:inference-zk:posterior-mean-garbling}
+  \lean{ProbabilityTheory.integral_convex_posteriorMean_comp_le,
+        ProbabilityTheory.integral_convex_integral_kernel_comp_le,
+        ProbabilityTheory.integral_convex_integral_kernel_le}
+  \leanok
+\litsource{D.~Blackwell, \emph{Equivalent comparisons of experiments}, Ann. Math. Statist. 24 (1953), for the comparison of experiments by convex functions of the posterior law}
+Let the data $x$ have a law that depends on $\omega$, and let the data $y$ be obtained from $x$ by a Markov kernel. Let $\varphi$ be continuous and convex on a closed convex set that contains the values of $g$. Then, if the two averages exist,
+\[
+  \mathbb E\,\varphi\bigl(\mathbb E[g(\omega)\mid y]\bigr)\le\mathbb E\,\varphi\bigl(\mathbb E[g(\omega)\mid x]\bigr).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The posterior law given $y$ is the mixture of the posterior laws given $x$ over the conditional law of $x$ given $y$. Now use the inequality of Jensen.
+\end{proof}
+
+\begin{theorem}[Posterior means of independent observations]\label{thm:inference-zk:posterior-mean-comparison}
+  \lean{ProbabilityTheory.integral_mul_comp_posteriorMean_pi_le,
+        ProbabilityTheory.integral_mul_comp_posteriorMean_le,
+        ProbabilityTheory.integral_comp_conditionalMean_le,
+        ProbabilityTheory.integral_mul_withDensity_eq_integral_div_mul,
+        ProbabilityTheory.parallelComp_id_comp_withDensity,
+        ProbabilityTheory.exists_kernel_pi_comp_withDensity_eq,
+        ProbabilityTheory.integrable_of_comp_withDensity_eq}
+  \leanok
+\litsource{No source found for this form; for the comparison of experiments see D.~Blackwell, \emph{Equivalent comparisons of experiments}, Ann. Math. Statist. 24 (1953)}
+Let the parameter $x$ have the finite law $\mu$. Given $x$, let the observations $d_j$, $j\in J$, be independent with the densities $L_j(\cdot,x)$ with respect to $\nu_j$. Replace every $d_j$ by $z_j$, drawn from $d_j$ by a Markov kernel, and let $L_j'(\cdot,x)$ be the density of $z_j$ given $x$ with respect to $\rho_j$. Let $k$ be measurable with $|k|\le K$, and let $\varphi$ be bounded on $[-K,K]$ and have a supporting line at every point of $[-K,K]$, with slopes that are bounded and measurable. Write $Z(d)=\int\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$ and $m(d)=Z(d)^{-1}\int k(x)\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$, and $Z'$, $m'$ for the densities $L_j'$. Then
+\[
+  \int Z'(z)\,\varphi(m'(z))\prod_j\mathrm d\rho_j(z_j)\le\int Z(d)\,\varphi(m(d))\prod_j\mathrm d\nu_j(d_j).
+\]
+The spaces of the parameter and of the observations are arbitrary measurable spaces.
+\end{theorem}
+\begin{proof}
+  \leanok
+The product of the kernels maps the joint law of $(d,x)$ to the joint law of $(z,x)$. The quotients $m$ and $m'$ are conditional means of $k(x)$: their integrals against bounded functions of the data are those of $k(x)$. Let $c(s)$ be the slope of the supporting line at $s$. Integrate $\varphi(m'(z))+c(m'(z))(m(d)-m'(z))\le\varphi(m(d))$ over the joint law of $(d,z)$. The term with $c$ vanishes, because $m(d)$ and $m'(z)$ can both be replaced by $k(x)$ there: given $d$, the observation $z$ is independent of $x$.
+\end{proof}
+
+\begin{definition}[Free entropy and information of an observation]\label{def:inference-zk:observation-information}
+  \lean{ProbabilityTheory.evidenceEntropy, ProbabilityTheory.observationInformation,
+        ProbabilityTheory.partialGarblingDensity}
+  \leanok
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, for the free entropy of generalized linear models; no source found for the general form}
+Let the parameter $x$ have the law $\mu$, and let the data $r$ have the density $A(r,x)$ with respect to $\tau$. The evidence is $Z(r)=\int A(r,x)\,\mathrm d\mu(x)$, and the free entropy is $\int Z\log Z\,\mathrm d\tau$. Let one more observation $w$ have the density $q(w,x)$ with respect to $\rho$. Its predictive density is $m_r(w)=\mathbb E[q(w,x)\mid r]$, and its information is
+\[
+  I(w)=\int Z(r)\int m_r(w)\log m_r(w)\,\mathrm d\rho(w)\,\mathrm d\tau(r).
+\]
+An observation $y$ with the density $p(y)$ is partly garbled if it is kept with probability $1-\varepsilon$, and replaced with probability $\varepsilon$ by a variable $w$ with the density $g(w,y)$ given $y$. It has the density $(1-\varepsilon)p(y)$ on the observations that are kept and $\varepsilon\int g(w,y)p(y)\,\mathrm d\nu(y)$ on the others.
+\end{definition}
+
+\begin{theorem}[The exchange of one observation]\label{thm:inference-zk:observation-exchange}
+  \lean{ProbabilityTheory.evidenceEntropy_sumElim_sub_eq,
+        ProbabilityTheory.integral_mul_log_mul_integral_eq,
+        ProbabilityTheory.observationInformation_le_of_comp}
+  \leanok
+  \uses{def:inference-zk:observation-information,thm:inference-zk:posterior-mean-comparison}
+\litsource{No source found for this form}
+Let one more observation be a true one with probability $1-\varepsilon$. With probability $\varepsilon$ it is $w$ in the first model, and noise that is independent of $x$ in the second model. The free entropies of the two models differ by exactly $\varepsilon I(w)$. If the densities of $w$ are between two positive constants, then $I(w)$ does not increase when the data $r$ are replaced by a random function of them.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the true observations the two evidences are equal. On the others they are $\varepsilon Z(r)m_r(w)$ and $\varepsilon Z(r)$. Use $\psi(st)=t\psi(s)+s\psi(t)$ for $\psi(t)=t\log t$, and $\int m_r\,\mathrm d\rho=1$. For the second statement apply Theorem~\ref{thm:inference-zk:posterior-mean-comparison} for every $w$ to the convex function that is $t\log t$ for $t\ge a$ and is extended by its tangent line at $a$, where $a$ is a lower bound of the densities.
+\end{proof}
+
+\begin{theorem}[The free entropy of observations of which a few are garbled]\label{thm:inference-zk:partial-garbling}
+  \lean{ProbabilityTheory.evidenceEntropy_partialGarbling_sub_le,
+        ProbabilityTheory.integrable_mul_log_integral_prod,
+        ProbabilityTheory.exists_kernel_comp_withDensity_eq_partialGarblingDensity,
+        ProbabilityTheory.exists_kernel_comp_eq_add,
+        ProbabilityTheory.exists_kernel_comp_withDensity_eq}
+  \leanok
+  \uses{thm:inference-zk:observation-exchange,thm:inference-zk:posterior-mean-comparison}
+\litsource{No source found for this form; the use of a few additional observations is from Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1}
+Given $x$, let the observations $y_j$, $j\in J$, be independent with densities $p_j(y,x)$ between $m_j(y)>0$ and $M_j(y)$, where $M_j(1+|\log m_j|+|\log M_j|)$ is integrable. Garble every observation with probability $\varepsilon\in(0,1)$, with densities $g_j$ between two positive constants. In the reference model replace the garbled observations by noise. Then the difference of the free entropies is at most
+\[
+  \varepsilon\sum_{i\in J}I\bigl(w_i\mid y_j,\ j\ne i\bigr),
+\]
+where $w_i$ is the garbled observation $i$, and the other observations $y_j$ are not garbled.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace the garbled observations by noise, one after the other. By Theorem~\ref{thm:inference-zk:observation-exchange} each step costs $\varepsilon$ times the information of $w_i$ given the other observations, some of which are partly garbled and some of which are partly noise. In both cases they are random functions of the true observations, with independent Markov kernels. So the information is at most the one given the true observations.
+\end{proof}
+
+\begin{theorem}[Independent design rows]\label{thm:inference-zk:partial-garbling-design}
+  \lean{ProbabilityTheory.integral_evidenceEntropy_option_sub_le,
+        ProbabilityTheory.integral_evidenceEntropy_partialGarbling_sub_le,
+        ProbabilityTheory.integrable_evidenceEntropy,
+        ProbabilityTheory.integrable_observationInformation,
+        MeasureTheory.MeasurePreserving.observationInformation_comp}
+  \leanok
+  \uses{thm:inference-zk:partial-garbling}
+\litsource{No source found for this form}
+In Theorem~\ref{thm:inference-zk:partial-garbling} let the densities depend on a random design that is known, with bounds $m_j$ and $M_j$ that do not depend on the design. Then the inequality holds for the averages over the design. If there are $|J|+1$ observations with the densities $p(\omega_j;y,x)$, where the rows $\omega_j$ of the design are independent with a common law, then the right side is $\varepsilon(|J|+1)$ times the information of one new garbled observation with a new row, given $|J|$ observations that are not garbled.
+\end{theorem}
+\begin{proof}
+  \leanok
+The free entropies and the information are bounded functions of the design, so the inequality can be integrated. For independent rows with a common law, every term of the sum over $i$ is the same: separate the row $\omega_i$ from the other rows, and rename the other observations.
+\end{proof}
+
+\begin{lemma}[The information of a weak random sign]\label{lem:inference-zk:sign-observation}
+  \lean{ProbabilityTheory.observationInformation_sign,
+        ProbabilityTheory.observationInformation_sign_le,
+        ProbabilityTheory.integral_observationInformation_sign_le}
+  \leanok
+  \uses{def:inference-zk:observation-information}
+\litsource{No source found for this form}
+Let the sign $u=\pm1$ have the density $1+\delta u k(x)$ with respect to the uniform law, where $k$ is bounded, and let $m(r)=\mathbb E[k(x)\mid r]$. Then
+\[
+  I(u)=\int Z(r)\Bigl(\log 2-H\bigl(\tfrac{1+\delta m(r)}2\bigr)\Bigr)\,\mathrm d\tau(r),
+\]
+where $H$ is the binary entropy. If $|k|\le1$, $|\delta|\le\frac12$ and $\int Z\,\mathrm d\tau=1$, then $I(u)\le\frac{\delta^2}2\int Zm^2\,\mathrm d\tau+3\delta^4$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The predictive density of $u$ is $1+\delta um(r)$. For the bound use $|H(\frac{1+t}2)-\log2+\frac{t^2}2|\le3t^4$ for $|t|\le\frac12$.
+\end{proof}
+
+\begin{theorem}[Weak random signs in a generalized linear model]\label{thm:inference-zk:glm-sign-observation}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.glmFreeEntropy_sign_sub_le,
+        ProbabilityTheory.glmPredictionSecondMoment,
+        ProbabilityTheory.glmFreeEntropy_eq_integral_evidenceEntropy}
+  \leanok
+  \uses{thm:inference-zk:partial-garbling-design,lem:inference-zk:sign-observation,thm:inference-zk:glm-replica-formula}
+\litsource{No source found for this form; the use of a few additional observations is from Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1}
+Consider a generalized linear model with a regular output channel $f$, a standard Gaussian design and $m+1$ observations. Let $|h|\le1$, $|\delta|\le\frac12$ and $\varepsilon\in(0,1)$. Replace every observation $y$ with probability $\varepsilon$ by a sign with the density $1+\delta uh(y)$, or in the reference model by a fair sign. The difference of the free entropies is at most
+\[
+  \varepsilon(m+1)\Bigl(\frac{\delta^2}2\,\mathbb E\bigl\langle k(s_{\mathrm{new}})\bigr\rangle^2+3\delta^4\Bigr),\qquad
+  k(s)=\int h(y)f(y,s)\,\mathrm d\nu(y),
+\]
+where $s_{\mathrm{new}}$ is the normalized product of a new row of the design with the signal, and $\langle\cdot\rangle$ is the posterior mean given $m$ observations.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use Theorem~\ref{thm:inference-zk:partial-garbling-design} with the rows of the design, and then Lemma~\ref{lem:inference-zk:sign-observation}. Given the signal, the sign of a new observation has the density $1+\delta uk(s_{\mathrm{new}})$.
+\end{proof}
+
+\begin{lemma}[Two facts on optimal overlaps]\label{lem:inference-zk:glm-optimal-overlap-continuous}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_isOptimalGLMOverlap_tendsto,
+        ProbabilityTheory.IsRegularOutputChannel.mul_outputFreeEntropy_le_glmSideRSFreeEntropy_sub}
+  \leanok
+  \uses{thm:inference-zk:glm-replica-formula}
+\litsource{No source found for this form}
+Let the output channel be regular and the prior have a finite second moment $\rho$.
+\begin{enumerate}
+\item Optimal overlaps are continuous where they are unique: if $q$ is the only optimal overlap at $(\alpha,\gamma)$, then there is a choice $Q$ of an optimal overlap for all $\alpha',\gamma'\ge0$ with $Q(\alpha',\gamma')\to q$ for $(\alpha',\gamma')\to(\alpha,\gamma)$.
+\item Let an observation be made with the channel $f$ with probability $a$, and with probability $b=1-a$ with a channel $g$, or in a second model with a channel whose free entropy is at most zero. The difference of the two replica-symmetric formulas is at least $\alpha b\,\Psi_g(q)$, where $\Psi_g$ is the free entropy of $g$ and $q$ is an optimal overlap of $f$ with $\alpha a$ observations per coordinate.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The formula is the maximum over $r\ge0$ of a potential that is continuous in $(\alpha,\gamma,r)$, and the maximum is attained in a bounded interval. So every limit point of optimal overlaps is an optimal overlap. For the second statement use the formula for the free entropy of a mixture, and compare the potential of the first model at the optimal point of $f$ with the maximum.
+\end{proof}
+
+\begin{theorem}[A lower bound for the optimal prediction]\label{thm:inference-zk:glm-prediction-lower}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.eventually_lt_glmPredictionSecondMoment,
+        ProbabilityTheory.abs_outputFreeEntropy_sign_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.continuous_integral_mul_density}
+  \leanok
+  \uses{thm:inference-zk:glm-sign-observation,lem:inference-zk:glm-optimal-overlap-continuous,thm:inference-zk:glm-replica-formula}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, for the optimal generalization error; no source found for the proof here}
+Consider a generalized linear model with a regular output channel $f$ and a bounded prior with second moment $\rho$. Let $n\to\infty$ and let the number of observations per coordinate tend to $\alpha>0$. Let $q$ be the only optimal overlap of the replica-symmetric formula, let $|h|\le1$, and let $k(s)=\int h(y)f(y,s)\,\mathrm d\nu(y)$. Then
+\[
+  \liminf_{n\to\infty}\mathbb E\bigl\langle k(s_{\mathrm{new}})\bigr\rangle^2\;\ge\;
+  \mathbb E\Bigl[\mathbb E\bigl[k(\sqrt q\,z+\sqrt{\rho-q}\,w)\bigm|z\bigr]^2\Bigr],
+\]
+where $z$ and $w$ are independent standard Gaussian variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace every observation with probability $\varepsilon$ by a sign with the bias $\delta h$, or by a fair sign. Both models have regular channels, so the free entropies per coordinate converge. By Lemma~\ref{lem:inference-zk:glm-optimal-overlap-continuous} the limits differ by at least $\alpha\varepsilon\Psi(q_\varepsilon)$, where $q_\varepsilon$ is an optimal overlap for $\alpha(1-\varepsilon)$ and $\Psi$ is the free entropy of the observation of a sign. It is $\frac{\delta^2}2$ times the right side for $q_\varepsilon$, up to $3\delta^4$. By Theorem~\ref{thm:inference-zk:glm-sign-observation} the difference is at most $\alpha\varepsilon(\frac{\delta^2}2L+3\delta^4)$, where $L$ is the lower limit on the left side. Let $\delta\to0$ and then $\varepsilon\to0$.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok
@@ -2587,9 +2988,10 @@ Use Lemma~\ref{lem:inference-zk:sup-inf-exchange}. The free entropies of the two
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-replica-formula}
+  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
 \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
 function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
-outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The optimal errors of the source are not formalized.
+outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
+Theorem~\ref{thm:inference-zk:glm-overlap-upper}. The lower bound without a side channel and the optimal errors of the source (Theorem~2 and Corollary~4) are not formalized.
 \end{remark}

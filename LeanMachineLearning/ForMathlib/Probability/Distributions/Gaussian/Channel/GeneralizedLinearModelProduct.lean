@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelObservations
-import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # The interpolating generalized linear model with independent observations
@@ -101,20 +101,6 @@ theorem glmProductLikelihood_mem_Icc (hm : ∀ y, 0 < m y) (hf : ∀ y s, f y s 
       fun _ _ => (hf _ _).2) (exp_pos _).le⟩
 
 omit [MeasurableSpace Y] in
-/-- The logarithms of products are at most products. -/
-theorem prod_mul_one_add_abs_log_le (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y) (y : κ → Y) :
-    (∏ k, M (y k)) * (1 + |log (∏ k, m (y k))| + |log (∏ k, M (y k))|) ≤
-      ∏ k, M (y k) * (1 + |log (m (y k))| + |log (M (y k))|) := by
-  rw [Finset.prod_mul_distrib, log_prod fun k _ => (hm (y k)).ne',
-    log_prod fun k _ => (hM (y k)).ne']
-  refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun k _ => (hM _).le)
-  have h1 := add_le_add (Finset.abs_sum_le_sum_abs (fun k => log (m (y k))) Finset.univ)
-    (Finset.abs_sum_le_sum_abs (fun k => log (M (y k))) Finset.univ)
-  rw [← Finset.sum_add_distrib] at h1
-  simp only [add_assoc]
-  exact (add_le_add_right h1 1).trans (Finset.one_add_sum_le_prod _ _ fun k _ => by positivity)
-
-omit [MeasurableSpace Y] in
 /-- The condition on the channel for all observations follows from the one for one observation. -/
 theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y)
     (y : κ → Y) :
@@ -130,7 +116,8 @@ theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM :
     nlinarith [hC (y k)]
   calc _ ≤ 25 * (∏ k, 16 * (1 + C (y k)) ^ 2) *
         ∏ k, M (y k) * (1 + |log (m (y k))| + |log (M (y k))|) := by
-        refine mul_le_mul (h1.trans (by linarith)) (prod_mul_one_add_abs_log_le hm hM y) ?_ ?_
+        refine mul_le_mul (h1.trans (by linarith))
+          (prod_mul_one_add_abs_log_le (fun k => hm (y k)) fun k => hM (y k)) ?_ ?_
         · exact mul_nonneg (Finset.prod_nonneg fun k _ => (hM _).le) (by positivity)
         · exact mul_nonneg (by norm_num) (Finset.prod_nonneg fun k _ => by positivity)
     _ = _ := by
@@ -182,7 +169,8 @@ theorem integrable_mul_log_glm_product (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   have hM (y : Y) : 0 < M y := (hm y).trans_le ((hf y 0).1.trans (hf y 0).2)
   refine integrable_mul_log_glm hB (measurable_glmProductLikelihood hfm) (fun y => ?_)
     (fun y => Finset.prod_pos fun k _ => hm (y k)) (glmProductLikelihood_mem_Icc hm hf)
-    (prod_mul_one_add_abs_log_le hm hM) (.fintype_prod fun _ => hi) φ c d σ
+    (fun y => prod_mul_one_add_abs_log_le (fun k => hm (y k)) fun k => hM (y k))
+    (.fintype_prod fun _ => hi) φ c d σ
   simp only [funext (glmProductLikelihood_def f y)]
   have h1 (k : κ) := hfc (y k)
   fun_prop

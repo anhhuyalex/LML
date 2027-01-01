@@ -32,7 +32,7 @@ linear models.
 * `ProbabilityTheory.IsRegularOutputChannel.convexOn_outputFreeEntropy`: convexity.
 * `ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy`: supporting
   lines with bounded slopes.
-* `ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc`: the supremum in the
+* `ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_eq_iSup_Icc`: the supremum in the
   replica-symmetric formula is over a bounded interval.
 * `ProbabilityTheory.IsRegularOutputChannel.coe_glmRSFreeEntropy_eq_iSup_iInf`: the formula with the
   supremum over the overlap and the infimum over the signal-to-noise ratio.
@@ -62,7 +62,8 @@ theorem integrable_splitIntegral {q : ℝ} (hq : q ∈ Icc 0 c) :
     hf.mem_Icc hf.integral_eq_one hf.integrable_upper hf.integrable_mul_log √q
       √(c - q)).2.integral_prod_left
   refine h.congr (.of_forall fun y => ?_)
-  have h1 := splitIntegral_mul_log_gaussianReal_sq (hf.measurable_apply y) √q √(c - q)
+  have h1 := splitIntegral_gaussianReal_sq (J := fun x => x * log x) (by fun_prop)
+    (hf.measurable_apply y) √q √(c - q)
   rw [sq_sqrt hq.1, sq_sqrt (sub_nonneg.2 hq.2)] at h1
   exact h1.symm
 
@@ -86,6 +87,14 @@ theorem abs_outputFreeEntropy_sub_le {x y : ℝ} (hx : x ∈ Icc 0 c) (hy : y �
     add_sub_cancel, add_sub_add_right_eq_sub, Fintype.card_unit, Nat.cast_one, one_mul,
     sub_self, abs_zero, zero_mul, add_zero] at h
   exact h.trans_eq (by ring)
+
+theorem continuousOn_outputFreeEntropy (c : ℝ) :
+    ContinuousOn (outputFreeEntropy ν f c) (Icc 0 c) :=
+  (LipschitzOnWith.of_dist_le_mul (K := ((∫ z, C z ^ 2 * M z ∂ν) / 2).toNNReal)
+    fun x hx y hy => by
+      rw [coe_toNNReal _ (div_nonneg (integral_nonneg fun z =>
+        mul_nonneg (sq_nonneg _) (hf.upper_pos z).le) zero_le_two)]
+      exact hf.abs_outputFreeEntropy_sub_le hy hx).continuousOn
 
 theorem convexOn_outputFreeEntropy : ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
   ProbabilityTheory.convexOn_outputFreeEntropy hf.measurable_apply hf.lower_pos hf.mem_Icc
@@ -123,14 +132,15 @@ theorem exists_supporting_slope_outputFreeEntropy {x : ℝ} (hx : x ∈ Icc 0 c)
 
 /-- **The supremum in the replica-symmetric formula is over a bounded interval**, for a regular
 output channel. The number `α` is the number of observations per coordinate of the signal. -/
-theorem glmRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {α R : ℝ}
-    (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) (hR : α * ∫ y, C y ^ 2 * M y ∂ν ≤ R) :
-    glmRSFreeEntropy μ ν f α = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
-      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
+theorem glmSideRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {α γ R : ℝ}
+    (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+    (hR : α * ∫ y, C y ^ 2 * M y ∂ν ≤ R) :
+    glmSideRSFreeEntropy μ ν f α γ = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
+      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ (γ + r) -
         1 / 2 * r * q) := by
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
   have hK := hf.integral_sq_mul_div_two_nonneg
-  refine ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc hμ hα
+  refine ProbabilityTheory.glmSideRSFreeEntropy_eq_iSup_Icc hμ hα hγ
     ((mul_nonneg hα (by linarith)).trans hR) (fun q hq => ?_)
     (K := (∫ y, C y ^ 2 * M y ∂ν) / 2) ((by ring : _ = _).trans_le hR)
   have h := (le_abs_self _).trans (hf.abs_outputFreeEntropy_sub_le hq (right_mem_Icc.2 hρ))

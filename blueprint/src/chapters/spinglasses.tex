@@ -10422,7 +10422,8 @@ and the two free energies with the bias $B$ differ by at most $L\delta/2\le L\de
 \end{proof}
 
 \begin{lemma}[Covariance functions with supporting lines]\label{lem:sg:supporting-lines}
-  \lean{SpinGlasses.mul_sub_le_of_subgradient, SpinGlasses.mul_sub_sub_le_mul_negPart}
+  \lean{monotoneOn_of_forall_add_mul_sub_le, monotoneOn_mul_sub_of_forall_add_mul_sub_le,
+        SpinGlasses.mul_sub_sub_le_mul_negPart}
   \leanok
 \pansource{Section~3.4, the function $C(a,b)$ after (3.48)}
 Let $\xi,\xi':\mathbb R\to\mathbb R$ satisfy $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for all $a,b\in[0,1]$, and put $\theta(x)=x\xi'(x)-\xi(x)$.
