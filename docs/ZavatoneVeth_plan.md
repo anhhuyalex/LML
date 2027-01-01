@@ -1515,3 +1515,8 @@ Done (`LogProductLaplace`): existence and uniqueness of the root, and the Laplac
 of the product under the tilt. Next: show the norm of the feature vector of a deep linear network
 with Gaussian weights has the law of a product of `χ²_n / n`, change variables `t = log r`, and
 connect with the Section 13.4 posterior results.
+
+Done (`GammaProductTilt`): the change of variables and the evidence-weighted limit for independent
+`χ²_n / n` variables. Remaining for Proposition 13.1.1: `‖f‖²` of an unstructured deep linear
+network has the law of the product (induct with `map_prod_gaussianMatrix_mulVec` and
+`map_sum_sq_pi_gaussianReal`), then connect with the scale averages of `DesignMixtureZeroTemperature`.

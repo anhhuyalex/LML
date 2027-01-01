@@ -2584,9 +2584,34 @@ function.
 
 \begin{remark}[Relation to Proposition 13.1.1]
 For identity weight covariances $M^{-1}_{\Sigma}(x)=1+1/x$, so equation (13.2) is the equation of
-Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the posterior of the
-deep network is the tilted density of the lemma is not yet proved.
+Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the scale posterior of the
+deep network is the weighted law of Theorem~\ref{thm:zv:gammaProductEvidence} is not yet proved.
 \end{remark}
+
+\begin{theorem}[Evidence-weighted product of chi-squared averages]
+\label{thm:zv:gammaProductEvidence}
+\lean{ProbabilityTheory.map_log_gammaMeasure,
+ProbabilityTheory.map_log_pi_gammaMeasure,
+ProbabilityTheory.tendsto_integral_prod_gammaMeasure_evidence}
+\leanok
+\uses{lem:zv:logProductLaplace}
+\litsource{The limit is equation (13.2) of J.~Zavatone-Veth, PhD thesis (2024), which derives it with
+the replica method. The formulation and proof below are ours.}
+Let $x_\ell$, $\ell=1,\dots,L$, be independent with the gamma law of shape and rate
+$p\,a_\ell/2$ (the law of $\chi^2_n/n$ with $n=p\,a_\ell$), let $R=\prod_\ell x_\ell$ and
+$w_p=R^{-p/2}\exp(-p\,s/(2R))$. As $p\to\infty$ with $a_\ell\to\alpha_\ell>0$, $s\to\sigma\ge0$,
+\[
+ \frac{\mathbb E[R\,w_p]}{\mathbb E[w_p]}\longrightarrow R_\ast,
+\]
+where $R_\ast=\prod_\ell\bigl(1+(\sigma/R_\ast-1)/\alpha_\ell\bigr)$ with all factors positive.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:logProductLaplace}
+The logarithm of a gamma variable of shape $a$ and rate $r$ has density
+$r^a\,e^{at-re^t}/\Gamma(a)$, so both expectations are integrals against
+$\exp\bigl(\tfrac p2\Phi(t)\bigr)$, and the normalising constants cancel.
+\end{proof}
 
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]
 \label{thm:zv:bnnLargeWidth}
