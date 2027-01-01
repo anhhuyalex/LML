@@ -2,7 +2,7 @@
 
 Dec 26, 2026 · @Alex Nguyen
 
-*Synced on 31 December 2026 with the Claude Doc https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23*
+*Synced on 1 January 2027 with the Claude Doc https://claude.ai/artifact/PHwWXfNs11QqPNRsLVVw23*
 
 This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. **Most of it was proved in Lean on 23 December** (LML commit `d69cc7c7`): the sphere formula with emptiness above the critical density, the cube formula at small density, the Hopfield free energy, and Hopfield overlaps with error K/N.
 
@@ -17,7 +17,7 @@ Later the same day came the interpolator theorem (step 9), the Hopfield free ene
 
 ## To-do list
 
-Order for what is left: step 24 first, because it is short; then step 16, because its hard part is done; then the first item of step 21, which is short; then step 25, which says when a pattern is retrieved. The larger Hopfield region (12c) comes last: since step 13 it is no longer needed for the free energy. The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. Step 26 is longer; its reduction and upper bound are done, its lower bound is not. As of 31 December, steps 24 and 25 are still open, and steps 16, 21 and 12c have not moved since 24 December. Nothing blocks them any more: by the team’s count, no proof in SpinGlasses/ is over 50 lines. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
+Order for what is left: step 24 first, because it is short; then step 16, because its hard part is done; then the first item of step 21, which is short; then step 25, which says when a pattern is retrieved. The larger Hopfield region (12c) comes last: since step 13 it is no longer needed for the free energy. The clean-up that 12c waited for is done: one structure, `IsPivotSignArray`, now holds the hypotheses on the patterns. Step 26 is longer; its reduction and upper bound are done, its lower bound is not. As of 1 January 2027 (commit b3c5b44de) nothing in this plan has moved since 31 December: steps 24 and 25 are still open, and steps 16, 21 and 12c have not moved since 24 December. Nothing blocks them any more: by the team’s count, no proof in SpinGlasses/ is over 50 lines. Sizes are estimates (S: days, M: weeks, L: a month or more, XL: longer). The code in brackets is the stage in the sections below.
 
 ### Do first
 
