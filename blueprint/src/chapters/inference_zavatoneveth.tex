@@ -1673,8 +1673,10 @@ Propositions 12.3.1 and 12.3.2 are replica computations. Rigorous parts are
 Theorem~\ref{thm:zv:unstructuredCurves}, Theorem~\ref{thm:zv:lowRankLayers} and
 Theorem~\ref{thm:zv:structuredAnisotropic}. For a positive ridge, depth $L=0$ with an isotropic random
 target is Theorem~\ref{thm:hdr:anisotropic-ridge}, and Theorem~\ref{thm:zv:randomFeatureRidge} below
-treats every depth conditionally on the features. The explicit curve (12.18) of Proposition 12.3.1,
-in terms of the spectra of the layer covariances, is not formalized for $L\ge1$.
+treats every depth conditionally on the features. For unstructured weights,
+Theorem~\ref{thm:zv:gaussianFeatureRidge} gives explicit limits at every depth and every $\lambda>0$.
+The curve (12.18) of Proposition 12.3.1 for structured layer covariances and a teacher in input space
+is not formalized for $L\ge1$.
 
 \begin{lemma}[From deterministic to random environments]
 \label{lem:zv:uniformSequence}
@@ -1717,6 +1719,56 @@ The second limit needs only $\mathbb P(\|S\|\le s)\to1$.
 For a deterministic sequence of features this is Theorem~\ref{thm:zv:gaussianSampleStatistics}; apply
 Lemma~\ref{lem:zv:uniformSequence} to the conditional probability of a deviation given $M$.
 \end{proof}
+
+\begin{theorem}[The second resolvent trace of a Gaussian product at a fixed ridge]
+\label{thm:zv:secondTraceFixedRidge}
+\lean{ProbabilityTheory.exists_resolventLimit_productEquation,
+  ProbabilityTheory.tendsto_measureReal_of_le_abs_trace_resolvent_sub,
+  ProbabilityTheory.tendsto_measureReal_secondTrace_resolvent_gaussianProduct}
+\leanok
+\litsource{An elementary consequence of the product equation; in this form in no source.}
+Let $K=Y^\top Y\in\mathbb R^{n_0\times n_0}$ for a normalized product $Y$ of $L$ Gaussian layers,
+$n_0/n_\ell\to c_\ell>0$, $\lambda>0$, and let $m\in(0,1)$ solve
+$\lambda m=(1-m)\prod_{\ell}(1-c_\ell m)$ with $c_\ell m<1$. Then in probability
+\[\frac1{n_0}\operatorname{tr}\bigl(K(K+\lambda)^{-1}\bigr)^2\to
+m-\Bigl(\frac1m+\frac1{1-m}+\sum_\ell\frac{c_\ell}{1-c_\ell m}\Bigr)^{-1}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+With $F(t)=\operatorname{tr}K(K+t)^{-1}$ the second trace is $F(\lambda)+\lambda F'(\lambda)$, and it
+lies between the expressions with difference quotients of $F$ on either side of $\lambda$. Now
+$F(t)/n_0\to g(t)$, where $g$ is a local inverse of $x\mapsto(1-x)\prod(1-c_\ell x)/x$, so that
+$g'(\lambda)=-\bigl(\lambda(\frac1m+\frac1{1-m}+\sum\frac{c_\ell}{1-c_\ell m})\bigr)^{-1}$.
+\end{proof}
+
+\begin{theorem}[The learning curve of ridge regression on deep linear Gaussian features]
+\label{thm:zv:gaussianFeatureRidge}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_variance_gaussianFeatures,
+  LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_gaussianFeatures,
+  LinearRegression.DoubleDescent.pi_map_mulVec_gaussian_apply_le_one}
+\leanok
+\uses{thm:zv:randomFeatureRidge, thm:zv:secondTraceFixedRidge}
+\litsource{Zavatone-Veth thesis, Proposition 12.3.1 (a replica computation). This explicit form, for
+unstructured weights and an isotropic signal in feature space, is not stated in the thesis.}
+In Theorem~\ref{thm:zv:randomFeatureRidge} let $M=Y^\top$ with $Y$ as in
+Theorem~\ref{thm:zv:secondTraceFixedRidge}, so $S=K$ and $d=n_0$, and let $d/n\to\alpha>0$. Let $m$
+solve
+\[\lambda m=(1-\alpha m)(1-m)\prod_\ell(1-c_\ell m),\qquad m<1,\quad\alpha m<1,\quad c_\ell m<1,\]
+put $\nu=\lambda/(1-\alpha m)$ and $\sigma=m-\bigl(\frac1m+\frac1{1-m}+\sum_\ell
+\frac{c_\ell}{1-c_\ell m}\bigr)^{-1}$. Then, in probability over the weights and the samples, the
+variance tends to $\alpha\sigma/(1-\alpha\sigma)$ and the bias for an isotropic signal in feature
+space ($A=I$) tends to $\nu(m-\sigma)/(1-\alpha\sigma)$.
+\end{theorem}
+\begin{proof}
+\leanok
+The effective ridge $\nu_n$ of $K$ converges to $\nu$, since $t\,(1-\operatorname{tr}K(K+t)^{-1}/n)$
+is increasing; the traces of $K(K+t)^{-1}$ and of its square decrease in $t$, so both converge at
+$t=\nu_n$. Finally $\nu^2\operatorname{tr}(GSG)/d=\nu(m-\sigma)+o(1)$ by
+$\nu G=I-SG$. Apply Theorem~\ref{thm:zv:randomFeatureRidge}.
+\end{proof}
+
+The equation for $m$ is the product equation with $L+1$ factors, the sample ratio $\alpha$ entering
+as one more layer, so it has exactly one solution with $0\le m$ and all factors positive.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}

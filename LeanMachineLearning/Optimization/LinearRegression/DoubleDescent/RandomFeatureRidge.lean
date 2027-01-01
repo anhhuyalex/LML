@@ -68,8 +68,9 @@ local notation "𝐓[" k ", " ω ", " ν "]" => (𝐏[k, ω] + ν • (1 : Matri
 
 omit [∀ k, MeasurableSpace (Ω k)] [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)]
   [∀ k, Nonempty (d k)] [∀ k, Nonempty (ι k)] in
-/-- The law of the features is a probability measure. -/
-private lemma design_le_one (k : ℕ) (N : Matrix (d k) (e k) ℝ) (B : Set (ι k → d k → ℝ)) :
+/-- The law of the samples `N g` of a standard Gaussian `g` gives every set mass at most one. -/
+theorem pi_map_mulVec_gaussian_apply_le_one (k : ℕ) (N : Matrix (d k) (e k) ℝ) (B : Set (ι k → d k
+  → ℝ)) :
     π[k, N] B ≤ 1 := by
   have hN : Measurable fun g : e k → ℝ => N *ᵥ g :=
     Measurable.of_eval fun i => by simp only [mulVec, dotProduct]; fun_prop
@@ -96,7 +97,8 @@ theorem tendsto_lintegral_ridge_bias_randomFeatures
             𝐓[k, ω, ν]).trace / Fintype.card (ι k))|} ∂μ k)
       atTop (𝓝 0) := by
   classical
-  refine tendsto_lintegral_of_forall_seq ENNReal.one_ne_top (fun k ω => design_le_one k _ _)
+  refine tendsto_lintegral_of_forall_seq ENNReal.one_ne_top (fun k ω =>
+    pi_map_mulVec_gaussian_apply_le_one k _ _)
     hbad fun x hx => ?_
   set good : ℕ → Prop := fun k => ‖M k (x k) * (M k (x k))ᵀ‖ ≤ s ∧ ‖A k (x k)‖ ≤ a
   set N : ∀ k, Matrix (d k) (e k) ℝ := fun k => if good k then M k (x k) else 0 with hN
@@ -143,7 +145,8 @@ theorem tendsto_lintegral_ridge_variance_randomFeatures
             𝐓[k, ω, ν]).trace / Fintype.card (ι k))|} ∂μ k)
       atTop (𝓝 0) := by
   classical
-  refine tendsto_lintegral_of_forall_seq ENNReal.one_ne_top (fun k ω => design_le_one k _ _)
+  refine tendsto_lintegral_of_forall_seq ENNReal.one_ne_top (fun k ω =>
+    pi_map_mulVec_gaussian_apply_le_one k _ _)
     hbad fun x hx => ?_
   set good : ℕ → Prop := fun k => ‖M k (x k) * (M k (x k))ᵀ‖ ≤ s
   set N : ∀ k, Matrix (d k) (e k) ℝ := fun k => if good k then M k (x k) else 0 with hN

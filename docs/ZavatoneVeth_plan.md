@@ -1556,7 +1556,11 @@ Open, in order:
 1. A teacher in input space: `y = x·w + ξ` with features `M x`. Split `w` into its projection on the
    row space of `M` and the orthogonal part, which acts as extra noise. Needs the independence of the
    two parts of the Gaussian input.
-2. Limits of `tr (S (S + ν)⁻¹) / n` and `tr (S G S G) / n` for product-Wishart `S`, which give the
-   explicit curve. The first follows from `existsUnique_productEquation` and the resolvent trace limit
-   of `GaussianProduct` for unstructured weights; the second is its derivative in `ν`.
+2. DONE for unstructured weights: `tendsto_measureReal_secondTrace_resolvent_gaussianProduct` and
+   `tendsto_lintegral_ridge_{variance,bias}_gaussianFeatures` (every depth, every `λ > 0`, isotropic
+   signal in feature space; `m` solves the product equation with `α` as one more factor).
 3. Structured layer covariances.
+
+Kept concrete in `GaussianFeatureRidge`: `Fin` widths (`matrixProduct` uses them) and the Gaussian
+layer law (the product resolvent limit needs it). `tendsto_measureReal_spectral_statistic` takes any
+`Ψ` continuous at the limit, so further statistics of `K` at the effective ridge need no new proof.

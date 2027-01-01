@@ -110,7 +110,7 @@ theorem exists_measurePreserving_join_matrixProduct (n : ℕ → ℕ) (l u : ℕ
 
 /-- If `m` solves the product equation at `λ` and the trace at `λ` stays `δ` away from `m` on the
 events `A k`, then these events have vanishing probability. -/
-private lemma tendsto_measureReal_of_le_abs_trace_resolvent_sub {n : ℕ → ℕ → ℕ} {L : ℕ}
+theorem tendsto_measureReal_of_le_abs_trace_resolvent_sub {n : ℕ → ℕ → ℕ} {L : ℕ}
     {c : ℕ → ℝ} {m lam δ : ℝ} (hc : ∀ ℓ < L, 0 < c ℓ)
     (hn0 : Tendsto (fun k => n k 0) atTop atTop)
     (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
