@@ -32,7 +32,7 @@ linear models.
 * `ProbabilityTheory.IsRegularOutputChannel.convexOn_outputFreeEntropy`: convexity.
 * `ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy`: supporting
   lines with bounded slopes.
-* `ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc`: the supremum in the
+* `ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_eq_iSup_Icc`: the supremum in the
   replica-symmetric formula is over a bounded interval.
 * `ProbabilityTheory.IsRegularOutputChannel.coe_glmRSFreeEntropy_eq_iSup_iInf`: the formula with the
   supremum over the overlap and the infimum over the signal-to-noise ratio.
@@ -123,14 +123,15 @@ theorem exists_supporting_slope_outputFreeEntropy {x : ℝ} (hx : x ∈ Icc 0 c)
 
 /-- **The supremum in the replica-symmetric formula is over a bounded interval**, for a regular
 output channel. The number `α` is the number of observations per coordinate of the signal. -/
-theorem glmRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {α R : ℝ}
-    (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) (hR : α * ∫ y, C y ^ 2 * M y ∂ν ≤ R) :
-    glmRSFreeEntropy μ ν f α = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
-      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
+theorem glmSideRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {α γ R : ℝ}
+    (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+    (hR : α * ∫ y, C y ^ 2 * M y ∂ν ≤ R) :
+    glmSideRSFreeEntropy μ ν f α γ = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
+      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ (γ + r) -
         1 / 2 * r * q) := by
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
   have hK := hf.integral_sq_mul_div_two_nonneg
-  refine ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc hμ hα
+  refine ProbabilityTheory.glmSideRSFreeEntropy_eq_iSup_Icc hμ hα hγ
     ((mul_nonneg hα (by linarith)).trans hR) (fun q hq => ?_)
     (K := (∫ y, C y ^ 2 * M y ∂ν) / 2) ((by ring : _ = _).trans_le hR)
   have h := (le_abs_self _).trans (hf.abs_outputFreeEntropy_sub_le hq (right_mem_Icc.2 hρ))

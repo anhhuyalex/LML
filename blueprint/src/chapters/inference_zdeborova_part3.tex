@@ -1776,11 +1776,11 @@ the prior $\mu$, and the free entropy $\Psi$ of the output channel for a Gaussia
 
 \begin{lemma}[The supremum is over a bounded interval]\label{lem:inference-zk:glm-bounded-supremum}
   \lean{iSup_Ici_iInf_eq_iSup_Icc,
-        ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc}
+        ProbabilityTheory.glmSideRSFreeEntropy_eq_iSup_Icc}
   \leanok
   \uses{def:inference-zk:glm}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, where $r$ is restricted to $[0,r_{\max}]$}
-Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$.
+Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$. The same holds if $\psi(r)$ is replaced by $\psi(\gamma+r)$ with $\gamma\ge0$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2481,7 +2481,7 @@ The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $
         ProbabilityTheory.IsRegularOutputChannel.convexOn_outputFreeEntropy,
         ProbabilityTheory.IsRegularOutputChannel.monotoneOn_outputFreeEntropy,
         ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy,
-        ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_eq_iSup_Icc,
         ProbabilityTheory.IsRegularOutputChannel.integrable_splitIntegral,
         ProbabilityTheory.splitIntegral_mul_log_gaussianReal_sq}
   \leanok
@@ -2572,6 +2572,25 @@ The infimum can be $-\infty$ for $q=\rho$.
 \begin{proof}
   \leanok
 By Lemma~\ref{lem:inference-zk:sup-inf-exchange} it is enough that $\psi$ has a supporting line with a slope in $[0,\rho/2]$ at every $r\ge0$, and that $\alpha\Psi_\rho$ has a supporting line with a nonnegative slope at every $q\in[0,\rho]$. For $\psi$ the slope is half the overlap of the scalar channel.
+\end{proof}
+
+\begin{theorem}[The replica-symmetric formula with a side channel]\label{thm:inference-zk:glm-side-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmSideFreeEntropy_sub,
+        ProbabilityTheory.IsRegularOutputChannel.glmSideFreeEntropy_inv_sqrt_card,
+        ProbabilityTheory.glmSideRSFreeEntropy,
+        ProbabilityTheory.glmSideRSFreeEntropy_zero}
+  \leanok
+  \uses{thm:inference-zk:adaptive-interpolation,lem:inference-zk:glm-adaptive,lem:inference-zk:glm-uniform-overlap,lem:inference-zk:glm-uniform-bounds,lem:inference-zk:regular-channel-free-entropy}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~5.3.1, Eqs.~(150)--(152)}
+In the generalized linear model of Definition~\ref{def:inference-zk:glm} let also $\sqrt\gamma X+Z'$ be observed, where $Z'$ is a standard Gaussian vector, and let $F_{m,n}(\gamma)$ be the free entropy of all observations. Let the output channel be regular and the prior bounded. If $n\to\infty$ and $m/n-\alpha_n\to0$ with $\alpha_n\in[0,A]$ and $\gamma_n\in[0,\Gamma]$, then
+\[
+  \frac1nF_{m,n}(\gamma_n)-\sup_{r\ge0}\ \inf_{0\le q\le\rho}\Big(\alpha_n\Psi(q)+\psi(\gamma_n+r)-\frac{rq}2\Big)\longrightarrow0.
+\]
+So the convergence is uniform for bounded $\gamma$. For $\gamma=0$ this is Theorem~\ref{thm:inference-zk:glm-replica-formula}.
+\end{theorem}
+\begin{proof}
+  \leanok
+The interpolation in the proof of Theorem~\ref{thm:inference-zk:glm-replica-formula} contains a side channel already. Its signal-to-noise ratio starts at $\gamma+b_0$ instead of $b_0$, and ends at $\gamma+b_0+r$. The bounds of the error are uniform for bounded signal-to-noise ratios. The source obtains the uniform convergence from the monotonicity of the free entropy in $\gamma$ with a theorem of Dini.
 \end{proof}
 
 \begin{theorem}[Mixtures of two output channels]\label{thm:inference-zk:output-channel-mixture}

@@ -30,11 +30,14 @@ its limit per coordinate of the signal, if `|κ| / |ι|` tends to `α`.
 * `ProbabilityTheory.glmLikelihood`: the density `Z` of the observations given the design.
 * `ProbabilityTheory.glmFreeEntropy`: the free entropy.
 * `ProbabilityTheory.glmRSFreeEntropy`: the replica-symmetric formula.
+* `ProbabilityTheory.glmSideRSFreeEntropy`: the formula if the signal is also observed through a
+  scalar Gaussian channel.
 
 ## Main results
 
-* `ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc`: in the formula the supremum over `r ≥ 0` can be
-  restricted to a bounded interval, if the free entropy of the output channel is Lipschitz.
+* `ProbabilityTheory.glmSideRSFreeEntropy_eq_iSup_Icc`: in the formula the supremum over
+  `r ≥ 0` can be restricted to a bounded interval, if the free entropy of the output
+  channel is Lipschitz.
 
 ## References
 
@@ -93,29 +96,51 @@ theorem glmRSFreeEntropy_def (μ : Measure ℝ) (ν : Measure Y) (f : Y → ℝ 
       (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
         1 / 2 * r * q) := (rfl)
 
+/-- The replica-symmetric free entropy of a generalized linear model in which every coordinate of
+the signal is also observed through a scalar Gaussian channel with the signal-to-noise ratio `γ`.
+This adds `γ` to the argument `r` of the free entropy of the scalar channel. -/
+noncomputable def glmSideRSFreeEntropy (μ : Measure ℝ) (ν : Measure Y) (f : Y → ℝ → ℝ)
+    (α γ : ℝ) : ℝ :=
+  ⨆ r : Ici (0 : ℝ), ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ), (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q +
+    scalarChannelFreeEntropy μ (γ + r) - 1 / 2 * r * q)
+
+theorem glmSideRSFreeEntropy_def (μ : Measure ℝ) (ν : Measure Y) (f : Y → ℝ → ℝ) (α γ : ℝ) :
+    glmSideRSFreeEntropy μ ν f α γ = ⨆ r : Ici (0 : ℝ), ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
+      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ (γ + r) -
+        1 / 2 * r * q) := (rfl)
+
+@[simp]
+theorem glmSideRSFreeEntropy_zero (μ : Measure ℝ) (ν : Measure Y) (f : Y → ℝ → ℝ) (α : ℝ) :
+    glmSideRSFreeEntropy μ ν f α 0 = glmRSFreeEntropy μ ν f α := by
+  simp only [glmSideRSFreeEntropy_def, glmRSFreeEntropy_def, zero_add]
+
 /-- **The supremum in the replica-symmetric formula is over a bounded interval.** If the free
 entropy of the output channel increases with slope at most `K`, then values `r > R` do not
 contribute, for every `R ≥ 2 α K`. -/
-theorem glmRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {ν : Measure Y}
-    {f : Y → ℝ → ℝ} {α K R : ℝ} (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α) (hR : 0 ≤ R)
+theorem glmSideRSFreeEntropy_eq_iSup_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ] {ν : Measure Y}
+    {f : Y → ℝ → ℝ} {α γ K R : ℝ} (hμ : Integrable (fun x => x ^ 2) μ) (hα : 0 ≤ α)
+    (hγ : 0 ≤ γ) (hR : 0 ≤ R)
     (hK : ∀ q ∈ Icc 0 (∫ x, x ^ 2 ∂μ), outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) (∫ x, x ^ 2 ∂μ) -
       outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q ≤ K * (∫ x, x ^ 2 ∂μ - q)) (hKR : 2 * α * K ≤ R) :
-    glmRSFreeEntropy μ ν f α = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
-      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
+    glmSideRSFreeEntropy μ ν f α γ = ⨆ r : Icc 0 R, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
+      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ (γ + r) -
         1 / 2 * r * q) := by
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
   have hL := lipschitzOnWith_scalarChannelFreeEntropy hμ
   refine iSup_Ici_iInf_eq_iSup_Icc
-    (A := fun q => α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q) one_half_pos.le hρ hR
+    (A := fun q => α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q)
+    (B := fun r => scalarChannelFreeEntropy μ (γ + r)) one_half_pos.le hρ hR
     (fun q hq => ?_) (fun r hr => ?_)
-    (isCompact_Icc.bddAbove_image (hL.continuousOn.mono Icc_subset_Ici_self))
+    (isCompact_Icc.bddAbove_image (hL.continuousOn.comp (by fun_prop) fun r hr =>
+      add_nonneg hγ hr.1))
   · rw [← mul_sub]
     refine (mul_le_mul_of_nonneg_left (hK q hq) hα).trans ?_
     rw [← mul_assoc]
     exact mul_le_mul_of_nonneg_right (by linarith) (sub_nonneg.2 hq.2)
-  · have h := hL.dist_le_mul r (hR.trans hr) R hR
-    rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr),
-      coe_toNNReal _ (by positivity)] at h
-    linarith [le_abs_self (scalarChannelFreeEntropy μ r - scalarChannelFreeEntropy μ R)]
+  · have h := hL.dist_le_mul (γ + r) (add_nonneg hγ (hR.trans hr)) (γ + R) (add_nonneg hγ hR)
+    rw [dist_add_left, Real.dist_eq, Real.dist_eq, coe_toNNReal _ (by positivity)] at h
+    rw [abs_of_nonneg (sub_nonneg.2 hr)] at h
+    linarith [le_abs_self (scalarChannelFreeEntropy μ (γ + r) -
+      scalarChannelFreeEntropy μ (γ + R))]
 
 end ProbabilityTheory
