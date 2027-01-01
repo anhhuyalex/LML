@@ -2232,32 +2232,118 @@ If $K/n$ is bounded and $V=O(n)$, then the right-hand side is $n$ times a consta
 Differentiate along the segment between the two points. The terms with first derivatives of the likelihood and the term of the side channel are at most a function of the observations times $Z$. The term with second derivatives is multiplied by the derivative of $a+e$ and by $\log Z+1$. It is bounded by Theorem~\ref{thm:inference-zk:glm-remainder} with a constant weight.
 \end{proof}
 
-\begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
-  \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
+\begin{definition}[Regular output channel]\label{def:inference-zk:regular-output-channel}
+  \lean{ProbabilityTheory.IsRegularOutputChannel,
+        ProbabilityTheory.IsRegularOutputChannel.integrable_of_le}
   \leanok
-  \uses{thm:inference-zk:glm-derivative-observations,lem:inference-zk:log-bounded-stability}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, has a different list of hypotheses; this form is ours}
+Let $f(y,s)$ be a measurable family of probability densities in $y$ relative to a measure $\nu$, where $s\in\mathbb R$ is the input. The channel is \emph{regular} if there are measurable functions $C,m,M$ with
+\[
+  0<m(y)\le f(y,s)\le M(y),\qquad |\partial_sf(y,s)|,\ |\partial_s^2f(y,s)|\le C(y)\,f(y,s),\qquad \int(1+C)^4M\,(1+|\log m|+|\log M|)^2\,d\nu<\infty,
+\]
+and $f(y,\cdot)$ is twice continuously differentiable.
+\end{definition}
+
+\begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
+  \lean{ProbabilityTheory.exists_isRegularOutputChannel_nonlinearKernel,
+        ProbabilityTheory.integral_nonlinearKernel}
+  \leanok
+  \uses{def:inference-zk:regular-output-channel,lem:inference-zk:log-bounded-stability}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, uses channels of this kind; the statement in this form is ours}
-Let the output for the input $s$ be $\varphi(s,A)+Z$ with a standard Gaussian variable $Z$ and an independent variable $A$. Let $\varphi$ be bounded and twice continuously differentiable in $s$ with bounded derivatives. Then the density of the output relative to the law of $Z$ satisfies the hypotheses of Theorem~\ref{thm:inference-zk:glm-derivative-observations}.
+Let the output for the input $s$ be $\varphi(s,A)+Z$ with a standard Gaussian variable $Z$ and an independent variable $A$. Let $\varphi$ be bounded and twice continuously differentiable in $s$ with bounded derivatives. Then the density of the output relative to the law of $Z$ is a regular output channel.
 \end{lemma}
 \begin{proof}
   \leanok
 The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $A$. The first two derivatives of the exponent are at most linear in $|y|$, so $C(y)$ is a polynomial in $|y|$. The bounds $m(y)$ and $M(y)$ are exponentials of linear functions of $|y|$, and these are integrable for the Gaussian law.
 \end{proof}
 
+\begin{lemma}[The free entropy of a regular output channel]\label{lem:inference-zk:regular-channel-free-entropy}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.abs_outputFreeEntropy_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.convexOn_outputFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.monotoneOn_outputFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.glmRSFreeEntropy_eq_iSup_Icc,
+        ProbabilityTheory.IsRegularOutputChannel.integrable_splitIntegral,
+        ProbabilityTheory.splitIntegral_mul_log_gaussianReal_sq}
+  \leanok
+  \uses{def:inference-zk:regular-output-channel,thm:inference-zk:output-free-entropy,thm:inference-zk:glm-end-values,thm:inference-zk:glm-lipschitz-variances,def:inference-zk:glm}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Propositions~18 and~19, for convexity and monotonicity; the Lipschitz constant is ours}
+For a regular output channel the free entropy $q\mapsto\Psi_c(q)$ is convex, nondecreasing and Lipschitz on $[0,c]$ with the constant $\frac12\int C^2M\,d\nu$, which does not depend on $c$. If $\alpha\int C^2M\,d\nu\le R$, then the supremum in the replica-symmetric formula is over $r\in[0,R]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Take one observation and no design in Theorem~\ref{thm:inference-zk:glm-lipschitz-variances}, with a constant total variance, and insert the values of Theorem~\ref{thm:inference-zk:glm-end-values}. Convexity and monotonicity hold for all channels.
+\end{proof}
+
+\begin{lemma}[Bounds that are uniform in the size]\label{lem:inference-zk:glm-uniform-bounds}
+  \lean{ProbabilityTheory.glmSideFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_variance_log_glmPartition_le,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_abs_glmSideFreeEntropy_sub_le}
+  \leanok
+  \uses{def:inference-zk:regular-output-channel,thm:inference-zk:glm-lipschitz-variances,thm:inference-zk:glm-variance}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4; the uniform statements are ours}
+Let the channel be regular, let $|x|\le B$ for $\mu$-almost every $x$, and let $A,D\ge0$. There are constants $V,L$ such that for all $n$, all $K\le An$, every design variance $\varphi^2\le1/n$, every strength $b\le D$ of the side channel and all variances of the noises, $\operatorname{Var}\log Z\le Vn$, and $F/n$ is Lipschitz with the constant $L$ in the variance of the known noise, in $b$, and in the total variance of the noise.
+\end{lemma}
+\begin{proof}
+  \leanok
+Insert $K\le An$ and $\varphi^2\le1/n$ in the bounds for a fixed model.
+\end{proof}
+
+\begin{lemma}[Overlap concentration, uniformly over the models]\label{lem:inference-zk:glm-uniform-overlap}
+  \lean{ProbabilityTheory.glmMeanOverlap, ProbabilityTheory.glmOverlapVariance,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_intervalIntegral_glmOverlapVariance_le,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_lintegral_sqrt_glmOverlapVariance_le,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_setLIntegral_glm_error_le,
+        ProbabilityTheory.IsRegularOutputChannel.glmOverlapVariance_le,
+        exists_forall_lintegral_sqrt_Icc_le}
+  \leanok
+  \uses{lem:inference-zk:glm-uniform-bounds,thm:inference-zk:glm-overlap}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Proposition~4; the uniform statement is ours}
+In the setting of Lemma~\ref{lem:inference-zk:glm-uniform-bounds} let $0<s<T$ and $\eta>0$. If $n$ is large, then the standard deviation of the overlap of two samples of the posterior law, integrated over the strength $b\in[s,T]$ of the side channel, is at most $\eta$, for all $K\le An$, all $\varphi^2\le1/n$ and all variances of the noises.
+\end{lemma}
+\begin{proof}
+  \leanok
+On $[s,2s]$ use Theorem~\ref{thm:inference-zk:glm-overlap} with $\delta=\frac s2n^{-1/3}$ and $\operatorname{Var}\log Z\le Vn$. Cover $[s,T]$ by finitely many intervals $[2^ks,2^{k+1}s]$, and use $2\sqrt x\le\gamma+x/\gamma$ for the square root.
+\end{proof}
+
+\begin{lemma}[The adaptive interpolation of a generalized linear model]\label{lem:inference-zk:glm-adaptive}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.isAdaptiveInterpolation_glm,
+        ProbabilityTheory.IsRegularOutputChannel.exists_forall_abs_glm_deriv_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.hasDerivAt_glmSideFreeEntropy,
+        Real.hasDerivAt_sqrt_add_mul}
+  \leanok
+  \uses{lem:inference-zk:glm-uniform-bounds,thm:inference-zk:glm-derivative-error,thm:inference-zk:glm-overlap-monotone,thm:inference-zk:adaptive-interpolation}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, Propositions~3 and~4}
+Let $\rho=\int x^2\,d\mu$ and $s>0$. At $(t,a,b)$ take the model with the design variance $(1-t)/n$, known noise of variance $a$, hidden noise of variance $\rho t+3s-a$, and a side channel of strength $b$. Its free entropy per coordinate satisfies the assumptions of the adaptive interpolation method, where the slope of $a$ is the mean overlap $q$. If the slope of $b$ is $r\in[0,R]$, then the derivative along the path is $\frac12rq$ up to a constant times the standard deviation of the overlap plus $n^{-1/2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative is in Theorem~\ref{thm:inference-zk:glm-derivative-error}. The mean overlap increases if a part of the hidden noise becomes known, and if the side channel becomes stronger.
+\end{proof}
+
+\begin{theorem}[The replica formula for generalized linear models]\label{thm:inference-zk:glm-replica-formula}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy_sub,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel}
+  \leanok
+  \uses{def:inference-zk:glm,lem:inference-zk:glm-adaptive,lem:inference-zk:glm-uniform-overlap,lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:nonlinear-channel-log-bounded,thm:inference-zk:adaptive-interpolation}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, under its hypotheses (H1)--(H3); Theorem~1 of the source has weaker hypotheses, see Remark~\ref{rem:inference-zk:glm-open}}
+Let the prior have bounded support, let the output channel be regular, and let the design be Gaussian. If $n\to\infty$ and $m/n\to\alpha$, then
+\[
+  \frac1nF_{m,n}\longrightarrow\sup_{r\ge0}\inf_{0\le q\le\rho}\Bigl(\alpha\Psi_\rho(q)+\psi(r)-\tfrac12rq\Bigr).
+\]
+More generally, $\frac1nF_{m,n}-f_{\mathrm{RS}}(\alpha_n)\to0$ for every bounded sequence $\alpha_n\ge0$ with $m/n-\alpha_n\to0$. The theorem applies to the channels $\varphi(s,A)+Z$ of Lemma~\ref{lem:inference-zk:nonlinear-channel-log-bounded}.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use Theorem~\ref{thm:inference-zk:adaptive-interpolation} with the interpolation of Lemma~\ref{lem:inference-zk:glm-adaptive}. The integral of the error over the starting points tends to zero by Lemma~\ref{lem:inference-zk:glm-uniform-overlap}. By the Lipschitz bound of Lemma~\ref{lem:inference-zk:glm-uniform-bounds}, the value at $t=0$ is $\frac1nF_{m,n}+O(s)$, and the value at $t=1$ is $\frac mn\Psi_\rho(x)+\psi(r)+O(s)$, if the slopes have the integrals $x$ and $r$. The function $\alpha_n\Psi_\rho$ has supporting lines with slopes in $[0,R/2]$ by Lemma~\ref{lem:inference-zk:regular-channel-free-entropy}.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{def:inference-zk:glm, thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
-        thm:inference-zk:output-free-entropy, thm:inference-zk:glm-overlap, thm:inference-zk:glm-remainder}
-\emph{Open.} The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized. In the notation of
-Definition~\ref{def:inference-zk:glm} it says that $\frac1nF_{m,n}\to f_{\mathrm{RS}}(\alpha)$ if $n\to\infty$ and $m/n\to\alpha$. The
-derivative of the free entropy along the path, the bound of its remainder, the bound $\operatorname{Var}\log Z=O(n)$ and the concentration of the overlap
-are proved above. These steps are missing.
-\begin{enumerate}
-\item The bound of the overlap term in the derivative by Theorem~\ref{thm:inference-zk:glm-overlap}, for an adapted path.
-\item The limits of the free entropy at $t=0$ and $t=1$.
-\item The conclusion with Theorem~\ref{thm:inference-zk:adaptive-interpolation}.
-\end{enumerate}
-\emph{Extra hypotheses.} With these steps the method gives the formula for a bounded prior, a Gaussian design and a bounded $\varphi$, as
-in Section~4 of the source. Its Theorem~1 assumes less. The relaxation (Appendix~C of the source) is open too. The formula here has the
-form $\sup_r\inf_q$; the source also has $\sup_q\inf_r$, by its Corollary~8.
+  \uses{thm:inference-zk:glm-replica-formula}
+\emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
+function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
+outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The formula here has the
+form $\sup_r\inf_q$; the source also has $\sup_q\inf_r$, by its Corollary~8. The optimal errors of the source are not formalized.
 \end{remark}

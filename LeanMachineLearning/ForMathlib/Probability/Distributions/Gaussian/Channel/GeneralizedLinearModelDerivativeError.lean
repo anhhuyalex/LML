@@ -53,6 +53,14 @@ local notation "γ" => Measure.pi fun _ : (κ × ι) ⊕ κ ⊕ ι => gaussianRe
 
 variable [SigmaFinite ν] {f : Y → ℝ → ℝ} {C m M : Y → ℝ}
 
+/-- The likelihood integrates to the likelihood of the side channel, if the output channel has
+probability densities. -/
+theorem integral_glmProductLikelihood_eq (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (u : (κ → ℝ) × ℝ) :
+    ∫ y, glmProductLikelihood f y u ∂Measure.pi (fun _ : κ => ν) = exp u.2 := by
+  simp only [glmProductLikelihood_def, integral_mul_const]
+  rw [integral_fintype_prod_eq_prod (fun k y => f y (u.1 k))]
+  simp [h1]
+
 /-- The mean of the partition function with respect to the reference law of the observations is
 one. -/
 theorem integral_integral_glmPartition_eq_one (hfm : Measurable (Function.uncurry f))
@@ -61,18 +69,13 @@ theorem integral_integral_glmPartition_eq_one (hfm : Measurable (Function.uncurr
     ∫ y, ∫ g, glmPartition μ (glmProductLikelihood f y) (glmParam φ c d σ g) ∂γ
       ∂Measure.pi (fun _ : κ => ν) = 1 := by
   have hh := glmProductLikelihood_mem_Icc (κ := κ) hm hf
-  have h2 (u : (κ → ℝ) × ℝ) :
-      ∫ y, glmProductLikelihood f y u ∂Measure.pi (fun _ : κ => ν) = exp u.2 := by
-    simp only [glmProductLikelihood_def, integral_mul_const]
-    rw [integral_fintype_prod_eq_prod (fun k y => f y (u.1 k))]
-    simp [h1]
   have key (a : ℝ) : ∫ y, a * ∫ g, glmPartition μ (glmProductLikelihood f y)
       (glmParam φ c d σ g) ∂γ ∂Measure.pi (fun _ : κ => ν) ≤ a :=
     integral_mul_integral_glmPartition_le (Ψ := fun _ => a) (measurable_glmProductLikelihood hfm)
       (fun y u => (mul_nonneg (Finset.prod_nonneg fun k _ => (hm (y k)).le)
         (exp_pos _).le).trans (hh y u).1)
       (fun y u => (hh y u).2) measurable_const ((Integrable.fintype_prod fun _ => hM).const_mul a)
-      (fun u => by rw [integral_const_mul, h2]) φ c d σ
+      (fun u => by rw [integral_const_mul, integral_glmProductLikelihood_eq h1]) φ c d σ
   have h3 := key 1
   have h4 := key (-1)
   simp only [integral_const_mul, one_mul] at h3 h4

@@ -37,7 +37,7 @@ namespace ProbabilityTheory
 
 /-- The bound of `intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le` for `δ = s / 2 *
 N ^ (-1 / 3)` and a variance of order `N` is of smaller order than `N ^ 2`. -/
-private theorem tendsto_sideBound_div_sq {s B C V : ℝ} (hs : 0 < s) :
+theorem tendsto_sideBound_div_sq {s B C V : ℝ} (hs : 0 < s) :
     Tendsto (fun N : ℕ => 4 * (N * C + 8 * (s / 2 * (N : ℝ) ^ (-(1 / 3 : ℝ))) * (N * C) ^ 2 +
         36 * (2 * (V * N) + 5 * B ^ 2 * s * N) * s / (s / 2 * (N : ℝ) ^ (-(1 / 3 : ℝ))) ^ 2 +
         B ^ 2 * N / 2) / (N : ℝ) ^ 2) atTop (𝓝 0) := by
@@ -167,8 +167,9 @@ theorem exists_forall_lintegral_sqrt_sideOverlap_le (B : ℝ) (V : ℝ → ℝ) 
   have hn' : (0 : ℝ) < (Fintype.card ι : ℝ) ^ 2 :=
     pow_pos (Nat.cast_pos.2 (Nat.lt_of_lt_of_le (Nat.succ_pos _) hn)) 2
   refine H (fun t => sideOverlapVariance ν b w v t)
-    ((continuous_sideOverlapVariance hw hv hwb hvb).comp (g := fun y : (K → ℝ) × ℝ =>
-      sideOverlapVariance ν y.1 w v y.2) (f := fun t : ℝ => (b, t)) (by fun_prop))
+    (((continuous_sideOverlapVariance hw hv hwb hvb).comp (g := fun y : (K → ℝ) × ℝ =>
+      sideOverlapVariance ν y.1 w v y.2) (f := fun t : ℝ => (b, t))
+        (by fun_prop)).intervalIntegrable)
     (sideOverlapVariance_nonneg ν b w v) fun k hk => ?_
   simp only [sideOverlapVariance_def, intervalIntegral.integral_div]
   exact (div_le_iff₀ hn').2 (hn₀ k α K ι ν w v b

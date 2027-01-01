@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelRemainder
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SqrtAffine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapTerm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelScore
 import LeanMachineLearning.ForMathlib.Probability.Moments.ProductScore
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The free entropy of a generalized linear model is Lipschitz in the variances
@@ -238,22 +238,10 @@ private theorem hasDerivAt_sqrt_segment {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤
   rcases (add_nonneg hx hy).eq_or_lt' with h | h
   · obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hx hy).1 h
     simp [hasDerivAt_const, continuousAt_const]
-  have hp (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) : 0 < x + s * (y - x) := by
-    rcases hx.eq_or_lt' with rfl | hx'
-    · simpa using mul_pos hs.1 (by simpa using h)
-    · nlinarith [mul_nonneg hs.1.le hy, mul_pos (sub_pos.2 hs.2) hx']
-  have hn := isOpen_Ioo.mem_nhds ht
-  refine ⟨?_, ?_, ?_⟩
-  · filter_upwards [hn] with s hs
-    have h : HasDerivAt (fun s => x + s * (y - x)) (y - x) s := by
-      simpa using ((hasDerivAt_id s).mul_const (y - x)).const_add x
-    exact h.sqrt (hp s hs).ne'
-  · filter_upwards [hn] with s hs
-    have := (sqrt_pos.2 (hp s hs)).ne'
-    fun_prop (disch := positivity)
-  · have h := (sqrt_pos.2 (hp t ht)).ne'
-    generalize √(x + t * (y - x)) = r at h
-    field_simp
+  refine Real.hasDerivAt_sqrt_add_mul ?_
+  rcases hx.eq_or_lt' with rfl | hx'
+  · simpa using mul_pos ht.1 (by simpa using h)
+  · nlinarith [mul_nonneg ht.1.le hy, mul_pos (sub_pos.2 ht.2) hx']
 
 /-- **The free entropy is Lipschitz in the variances** of the known noise, of the side channel and
 of the hidden noise. -/

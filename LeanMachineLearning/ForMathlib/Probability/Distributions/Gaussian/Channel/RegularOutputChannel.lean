@@ -83,6 +83,14 @@ theorem integrable_of_le {u : Y → ℝ} (hu : Measurable u) (hu0 : ∀ y, 0 ≤
       rw [norm_of_nonneg (mul_nonneg (hu0 y) (hf.upper_pos y).le)]
       exact (mul_le_mul_of_nonneg_right (h y) (hf.upper_pos y).le).trans_eq (by ring))
 
+theorem measurable_apply (y : Y) : Measurable (f y) := hf.measurable_density.of_uncurry_left
+
+theorem integrable_upper : Integrable M ν := by
+  refine (hf.integrable_of_le (u := fun _ => 1) measurable_const (fun _ => zero_le_one)
+    fun y => ?_).congr (.of_forall fun y => one_mul _)
+  exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hf.derivBound_nonneg y]))
+    (one_le_pow₀ (one_le_one_add_abs_log_add _ _))
+
 /-- The integrability condition for the derivative of the free entropy. -/
 theorem integrable_sq_mul : Integrable
     (fun y => (1 + C y) ^ 2 * (M y * (1 + |log (m y)| + |log (M y)|))) ν := by

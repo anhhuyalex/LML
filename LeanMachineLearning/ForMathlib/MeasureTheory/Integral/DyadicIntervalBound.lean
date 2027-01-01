@@ -70,8 +70,9 @@ theorem intervalIntegral_le_add_rpow_of_dyadic {f : ℝ → ℝ} {A B r s₀ : �
 
 /-- If the integral of `f ≥ 0` over `[s, 2 s]` is at most `η ^ 2 / s`, then the integral of `√f` is
 at most `η`. -/
-private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ} (hc : Continuous f)
-    (h0 : ∀ t, 0 ≤ f t) {s η : ℝ} (hs : 0 < s) (hη : 0 < η)
+private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ}
+    (hf : ∀ a b, IntervalIntegrable f volume a b) (h0 : ∀ t, 0 ≤ f t) {s η : ℝ} (hs : 0 < s)
+    (hη : 0 < η)
     (h : ∫ t in s..2 * s, f t ≤ η / s * η) :
     ∫⁻ t in Icc s (2 * s), ENNReal.ofReal (√(f t)) ≤ ENNReal.ofReal η := by
   have hγ : 0 < η / s := by positivity
@@ -85,7 +86,8 @@ private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ} (hc :
     rw [h2]
     positivity
   have hint : IntervalIntegrable (fun t => (η / s + f t / (η / s)) / 2)
-      volume s (2 * s) := Continuous.intervalIntegrable (by fun_prop) _ _
+      volume s (2 * s) := ((by simp : IntervalIntegrable (fun _ => η / s) volume s (2 * s)).add
+        ((hf _ _).div_const _)).div_const _
   refine (lintegral_mono fun t => ENNReal.ofReal_le_ofReal (hle t)).trans ?_
   rw [← restrict_Ioc_eq_restrict_Icc, ← ofReal_integral_eq_lintegral_ofReal
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).1 hint)
@@ -94,7 +96,7 @@ private theorem lintegral_sqrt_le_of_intervalIntegral_le {f : ℝ → ℝ} (hc :
   refine ENNReal.ofReal_le_ofReal ?_
   have h6 := intervalIntegral.integral_div (a := s) (b := 2 * s) (μ := volume) (η / s) f
   rw [intervalIntegral.integral_div, intervalIntegral.integral_add
-    (by simp) ((hc.div_const _).intervalIntegrable _ _), intervalIntegral.integral_const, h6]
+    (by simp) ((hf _ _).div_const _), intervalIntegral.integral_const, h6]
   have h4 : (∫ t in s..2 * s, f t) / (η / s) ≤ η := (div_le_iff₀ hγ).2 (h.trans_eq (mul_comm _ _))
   have h5 : (2 * s - s) • (η / s) = η := by rw [smul_eq_mul]; field_simp; ring
   linarith
@@ -116,15 +118,15 @@ private theorem setLIntegral_Icc_two_pow_le (f : ℝ → ℝ≥0∞) (s : ℝ) (
 
 /-- **Integral of a square root over `[s, T]` from the dyadic intervals.** For `0 < s` and `η > 0`
 there are a number `m` and an `ε > 0` such that the integral of `√f` over `[s, T]` is at most `η`
-for every continuous `f ≥ 0` whose integrals over the intervals `[2 ^ k * s, 2 ^ (k + 1) * s]`,
-`k < m`, are at most `ε`. -/
+for every locally integrable `f ≥ 0` whose integrals over the intervals
+`[2 ^ k * s, 2 ^ (k + 1) * s]`, `k < m`, are at most `ε`. -/
 theorem exists_forall_lintegral_sqrt_Icc_le {s η : ℝ} (hs : 0 < s) (T : ℝ) (hη : 0 < η) :
-    ∃ m : ℕ, ∃ ε > 0, ∀ f : ℝ → ℝ, Continuous f → (∀ t, 0 ≤ f t) →
+    ∃ m : ℕ, ∃ ε > 0, ∀ f : ℝ → ℝ, (∀ a b, IntervalIntegrable f volume a b) → (∀ t, 0 ≤ f t) →
       (∀ k < m, ∫ t in 2 ^ k * s..2 * (2 ^ k * s), f t ≤ ε) →
       ∫⁻ t in Icc s T, ENNReal.ofReal (√(f t)) ≤ ENNReal.ofReal η := by
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (T / s) one_lt_two
   have hη' : 0 < η / (m + 1) := by positivity
-  refine ⟨m, η / (m + 1) / (2 ^ m * s) * (η / (m + 1)), by positivity, fun f hc h0 h => ?_⟩
+  refine ⟨m, η / (m + 1) / (2 ^ m * s) * (η / (m + 1)), by positivity, fun f hf h0 h => ?_⟩
   rw [← restrict_Ioc_eq_restrict_Icc]
   refine (lintegral_mono_set (Ioc_subset_Ioc_right ((div_lt_iff₀ hs).1 hm).le)).trans
     ((setLIntegral_Icc_two_pow_le _ s m).trans ((Finset.sum_le_card_nsmul _ _
@@ -132,7 +134,7 @@ theorem exists_forall_lintegral_sqrt_Icc_le {s η : ℝ} (hs : 0 < s) (T : ℝ) 
   · have hk' := Finset.mem_range.1 hk
     have hle : (2 : ℝ) ^ k * s ≤ 2 ^ m * s :=
       mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hk'.le) hs.le
-    exact lintegral_sqrt_le_of_intervalIntegral_le hc h0 (by positivity) hη' ((h k hk').trans
+    exact lintegral_sqrt_le_of_intervalIntegral_le hf h0 (by positivity) hη' ((h k hk').trans
       (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_left hη'.le (by positivity) hle) hη'.le))
   · rw [Finset.card_range, nsmul_eq_mul, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by simp)]
     refine ENNReal.ofReal_le_ofReal ?_

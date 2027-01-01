@@ -14,7 +14,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
-import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 
 /-!
@@ -274,8 +273,8 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
       (fun _ _ => hfb _) (measurable_meanOverlap (hv₁ i)) (abs_meanOverlap_le
         fun _ _ => hfb _)).sqrt.const_mul _).measurable)
     (fun s i θ => by positivity)
-    (fun s _ i θ _ r _ => abs_bipartiteDeriv_sub_le (hv₁ i) (hv₂ i) (fun _ _ => hfb _)
-      (fun _ _ => hfb _) hlam θ r)
+    (fun s _ => .of_forall fun i θ _ r _ => abs_bipartiteDeriv_sub_le (hv₁ i) (hv₂ i)
+      (fun _ _ => hfb _) (fun _ _ => hfb _) hlam θ r)
     (fun s hs η hη => by
       obtain ⟨n₀, hn₀⟩ := exists_forall_lintegral_bipartiteError_le (A := A) hB hlam hs
         (2 * s + max (∫ x, x ^ 2 ∂μ₁) (lam * ∫ x, x ^ 2 ∂μ₂)) hη
@@ -289,13 +288,13 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
         hf₁ hf₂ hlam hA hcard hδ
       exact ⟨s, hs, h.mono fun i hi a₀ ha₀ b₀ hb₀ => ⟨(hi a₀ ha₀ b₀ hb₀).1,
         fun x hx r hr => (hi a₀ ha₀ b₀ hb₀).2 x hx.1 r hr.1⟩⟩)
-    (fun i x hx y hy => by
+    (.of_forall fun i x hx y hy => by
       have h := scalarChannelFreeEntropy_add_mul_sub_le h₂ (mul_nonneg (hk i) hx.1)
         (mul_nonneg (hk i) hy.1)
       linarith)
-    (fun i x hx => ⟨(mul_scalarChannelOverlap_mem_Icc h₂ (hk i) (mul_nonneg (hk i) hx.1)).1,
-      (mul_scalarChannelOverlap_mem_Icc h₂ (hk i) (mul_nonneg (hk i) hx.1)).2.trans_eq
-        (by field_simp)⟩)
+    (.of_forall fun i x hx =>
+      have h := mul_scalarChannelOverlap_mem_Icc h₂ (hk i) (mul_nonneg (hk i) hx.1)
+      ⟨h.1, h.2.trans_eq (by field_simp)⟩)
     (hA.mono fun i hi => lipschitzOnWith_const_mul_scalarChannelFreeEntropy h₁ (by positivity) hi _)
   refine key.congr fun i => ?_
   rw [spikeWishartRSFreeEntropy_eq_iSup_mul hlam]
