@@ -57,6 +57,39 @@ theorem eventually_lt_of_forall_add_mul_sub_le {ι : Type*} {l : Filter ι} {f :
   filter_upwards [hT.eventually (Iio_mem_nhds hy), hf y hyS] with i hi hfi
   exact ((le_div_iff₀ (sub_pos.2 hxy)).2 (by linarith)).trans_lt hi
 
+/-- **An upper bound for the limits of slopes of supporting lines at nearby points.** At every point
+`t ∈ S` let `f i` have a supporting line with the slope `d i t`, where `S` is a neighbourhood of `x`
+in `[x, ∞)`, and let `f i` converge to `g` pointwise on `S`. If `g` has the right derivative `g'` at
+`x` and `g' < c`, then for all `t > x` near `x` the bound `d i t < c` holds for `l`-eventually all
+`i`. -/
+theorem eventually_eventually_lt_of_forall_add_mul_sub_le {ι : Type*} {l : Filter ι}
+    {f d : ι → ℝ → ℝ} {g : ℝ → ℝ} {g' c x : ℝ} {S : Set ℝ} (hS : S ∈ 𝓝[≥] x)
+    (hf : ∀ t ∈ S, ∀ y ∈ S, ∀ᶠ i in l, f i t + d i t * (y - t) ≤ f i y)
+    (hlim : ∀ y ∈ S, Tendsto (fun i => f i y) l (𝓝 (g y))) (hg : HasDerivWithinAt g g' (Ici x) x)
+    (hc : g' < c) : ∀ᶠ t in 𝓝[>] x, ∀ᶠ i in l, d i t < c := by
+  have h1 := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 (hg.mono Ioi_subset_Ici_self)
+  have h2 : Tendsto (fun t => 2 * t - x) (𝓝[>] x) (𝓝[>] x) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨Tendsto.mono_left ?_ nhdsWithin_le_nhds, ?_⟩
+    · have h : Continuous fun t : ℝ => 2 * t - x := by fun_prop
+      simpa [two_mul] using h.tendsto x
+    · filter_upwards [self_mem_nhdsWithin] with t (ht : x < t)
+      exact mem_Ioi.2 (by linarith)
+  -- the slope between `t` and `2 * t - x` converges to `g'`
+  have h3 : Tendsto (fun t => 2 * slope g x (2 * t - x) - slope g x t) (𝓝[>] x) (𝓝 g') := by
+    simpa [two_mul] using ((h1.comp h2).const_mul 2).sub h1
+  have hS' : ∀ᶠ y in 𝓝[>] x, y ∈ S := nhdsWithin_mono x Ioi_subset_Ici_self hS
+  filter_upwards [hS', h2.eventually hS', h3.eventually (Iio_mem_nhds hc), self_mem_nhdsWithin]
+    with t ht hy htc (hxt : x < t)
+  have hT := ((hlim _ hy).sub (hlim t ht)).div_const (t - x)
+  have e : (g (2 * t - x) - g t) / (t - x) = 2 * slope g x (2 * t - x) - slope g x t := by
+    have : t - x ≠ 0 := (sub_pos.2 hxt).ne'
+    rw [slope_def_field, slope_def_field, show 2 * t - x - x = 2 * (t - x) by ring]
+    field_simp
+    ring
+  rw [e] at hT
+  filter_upwards [hT.eventually (Iio_mem_nhds htc), hf t ht _ hy] with i hi hfi
+  exact ((le_div_iff₀ (sub_pos.2 hxt)).2 (by linarith)).trans_lt hi
+
 /-- **Slopes of supporting lines converge at a point where the limit is differentiable.** At the
 point `x` let `f i` have a supporting line with the slope `d i`, and let `f i` converge to `g`
 pointwise on a neighbourhood of `x`. If `g` is differentiable at `x`, then `d i → deriv g x`. The

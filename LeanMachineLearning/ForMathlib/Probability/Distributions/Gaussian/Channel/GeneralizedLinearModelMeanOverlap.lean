@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelInterpolation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOptimalOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelUniformBounds
@@ -32,9 +33,9 @@ overlap. So the mean overlap converges to the optimal overlap.
 * `ProbabilityTheory.integral_log_glmPartition_eq_glmSideFreeEntropy`: the free entropy is the mean
   log-partition function under the joint law of the model.
 * `ProbabilityTheory.IsRegularOutputChannel.glmSideFreeEntropy_add_mul_sub_le`: the supporting line.
-* `ProbabilityTheory.IsRegularOutputChannel.tendsto_integral_glmOverlapIntegrand`: the limit for
+* `ProbabilityTheory.IsRegularOutputChannel.tendsto_glmMeanOverlap`: the limit for
   `γ > 0`, where the formula is differentiable.
-* `ProbabilityTheory.IsRegularOutputChannel.eventually_integral_glmOverlapIntegrand_lt`: the upper
+* `ProbabilityTheory.IsRegularOutputChannel.eventually_glmMeanOverlap_lt`: the upper
   bound for `γ ≥ 0`, if the optimal overlap is unique.
 
 ## References
@@ -90,9 +91,7 @@ coordinate**, as a function of the signal-to-noise ratio of the side channel. -/
 theorem glmSideFreeEntropy_add_mul_sub_le (κ ι : Type*) [Fintype κ] [Fintype ι] [Nonempty ι]
     (φ c σ : ℝ) {t s : ℝ} (ht : 0 ≤ t) (hs : 0 ≤ s) :
     (Fintype.card ι : ℝ)⁻¹ * glmSideFreeEntropy κ ι μ ν f φ c √t σ +
-        (∫ y : κ → Y, ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
-          glmOverlapIntegrand μ (glmProductLikelihood f y) (glmParam φ c √t σ g)
-            ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi fun _ => ν) / 2 * (s - t) ≤
+        glmMeanOverlap κ ι μ ν f φ c √t σ / 2 * (s - t) ≤
       (Fintype.card ι : ℝ)⁻¹ * glmSideFreeEntropy κ ι μ ν f φ c √s σ := by
   have hf0 (y : Y) (s : ℝ) : 0 < f y s := (hf.lower_pos y).trans_le (hf.mem_Icc y s).1
   have hi (d : ℝ) : Integrable
@@ -110,7 +109,7 @@ theorem glmSideFreeEntropy_add_mul_sub_le (κ ι : Type*) [Fintype κ] [Fintype 
     (fun y s => (hf.mem_Icc y s).2) hf.integral_eq_one φ c σ (hi 0) ht hs
   simp only [integral_log_glmPartition_eq_glmSideFreeEntropy hf.measurable_density
     (fun y s => (hf0 y s).le) φ c _ σ (hi _)] at h
-  rw [integral_glmOverlapIntegrand_eq_inv_card_mul hB hf.measurable_density
+  rw [glmMeanOverlap_def, integral_glmOverlapIntegrand_eq_inv_card_mul hB hf.measurable_density
     (fun y => (hf.hasLogBoundedDerivs y).contDiff.continuous) hf.lower_pos hf.mem_Icc
     hf.integrable_upper]
   have h' := mul_le_mul_of_nonneg_left h (inv_nonneg.2 (Nat.cast_nonneg (Fintype.card ι)))
@@ -124,15 +123,13 @@ and the number of observations per coordinate tends to `α`. If the replica-symm
 differentiable at the signal-to-noise ratio `γ > 0` of the side channel, then the mean overlap of
 the signal and a sample of its posterior law tends to the optimal overlap `q`. All but countably
 many `γ` satisfy this condition. -/
-theorem tendsto_integral_glmOverlapIntegrand (hγ : 0 < γ)
+theorem tendsto_glmMeanOverlap (hγ : 0 < γ)
     (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop)
     (hq : IsOptimalGLMOverlap μ ν f α γ q)
     (hdiff : DifferentiableAt ℝ (glmSideRSFreeEntropy μ ν f α) γ) :
-    Tendsto (fun i => ∫ y : κ i → Y, ∫ g : (κ i × ι i) ⊕ κ i ⊕ ι i → ℝ,
-      glmOverlapIntegrand μ (glmProductLikelihood f y)
-        (glmParam (√(Fintype.card (ι i)))⁻¹ 0 √γ 0 g)
-          ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi fun _ => ν) l (𝓝 q) := by
+    Tendsto (fun i => glmMeanOverlap (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 √γ 0) l
+      (𝓝 q) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
   have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity
@@ -147,14 +144,11 @@ theorem tendsto_integral_glmOverlapIntegrand (hγ : 0 < γ)
 infinity, and the number of observations per coordinate tends to `α`. Let `q` be the unique optimal
 overlap at the signal-to-noise ratio `γ ≥ 0` of the side channel. Then the mean overlap is
 eventually smaller than every `b > q`. The case `γ = 0` is the model without a side channel. -/
-theorem eventually_integral_glmOverlapIntegrand_lt (hγ : 0 ≤ γ)
+theorem eventually_glmMeanOverlap_lt (hγ : 0 ≤ γ)
     (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop)
     (hq : ∀ p, IsOptimalGLMOverlap μ ν f α γ p → p = q) {b : ℝ} (hb : q < b) :
-    ∀ᶠ i in l, ∫ y : κ i → Y, ∫ g : (κ i × ι i) ⊕ κ i ⊕ ι i → ℝ,
-      glmOverlapIntegrand μ (glmProductLikelihood f y)
-        (glmParam (√(Fintype.card (ι i)))⁻¹ 0 √γ 0 g)
-          ∂(Measure.pi fun _ => gaussianReal 0 1) ∂(Measure.pi fun _ => ν) < b := by
+    ∀ᶠ i in l, glmMeanOverlap (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 √γ 0 < b := by
   rcases l.eq_or_neBot with rfl | hl
   · exact eventually_bot
   have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity

@@ -226,6 +226,34 @@ theorem integral_log_glmPartition_add_mul_sub_le {B : ℝ} (hB0 : 0 ≤ B)
     (G := fun ζ ξ => ∑ i, ζ.1 i * ξ.1 i) (by fun_prop)]
   simpa only [hv] using h
 
+/-- **The moments of the overlap are nonnegative, and nondecreasing in the strength of the side
+channel**, for the generalized linear model with a side channel of strength `d ^ 2` or `e ^ 2`. The
+coordinates of the signal are bounded by `B`, and the density `f` of the observations is positive
+and bounded by `M y`. -/
+theorem integral_integral_tilted_glm_overlap_pow_nonneg_and_mono {B : ℝ} (hB0 : 0 ≤ B)
+    (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f)) (hf : ∀ y s, 0 < f y s)
+    {M : Y → ℝ} (hM : ∀ y s, f y s ≤ M y) (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (φ c σ : ℝ) {d e : ℝ}
+    (hde : |d| ≤ e) (k : ℕ) :
+    0 ≤ ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c d σ ∧
+      ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c d σ ≤
+      ∫ z, ∫ ξ : (ι → ℝ) × (κ → ℝ), (∑ i, z.1.2.1 i * ξ.1 i) ^ k ∂Measure.tilted 𝒫 (fun ξ =>
+          log (glmProductLikelihood f z.2 (glmStatistic ξ.1 ξ.2 (glmParam φ c e σ z.1.1))))
+        ∂glmJointLaw (κ := κ) ν f μ φ c e σ := by
+  obtain ⟨E, v, hEm, hvm, hv, hexp, hi, hP⟩ := exists_glm_energy (κ := κ) (ι := ι) (μ := μ) hfm hf
+    hM h1 φ c σ
+  have hvb (i : ι) : ∀ᵐ ξ ∂𝒫, |v i ξ| ≤ B := by
+    simp only [hv]
+    exact (ae_forall_abs_eval_fst_le hB).mono fun ξ h => h i
+  have hG (d : ℝ) := integral_integral_tilted_glm_eq (ν := ν) (μ := μ) hfm φ c d σ (hexp d)
+    (G := fun ζ ξ => (∑ i, ζ.1 i * ξ.1 i) ^ k) (by fun_prop)
+  rw [hG, hG]
+  simpa only [hv] using
+    integral_integral_tilted_overlap_pow_nonneg_and_mono hEm hi hP hvm hB0 hvb hde k
+
 /-- **Overlap concentration in the generalized linear model with a side channel.** The coordinates
 of the signal are bounded by `B`, the density `f` of the observations is positive and bounded by
 `M y`, and the side channel has the strength `t`. The log-partition function is square integrable

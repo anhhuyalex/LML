@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomPriorOverlapConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableIMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Tilted
@@ -45,6 +46,8 @@ channel. So the theorem follows from the one for a prior that depends on the dis
   signal plus independent Gaussian noise.
 * `ProbabilityTheory.integral_log_sideChannelEnergy_add_mul_sub_le`: half of the mean overlap is the
   slope of a supporting line of the free entropy in the strength of the side channel.
+* `ProbabilityTheory.integral_integral_tilted_overlap_pow_nonneg_and_mono`: the moments of the
+  overlap are nonnegative, and nondecreasing in the strength of the side channel.
 * `ProbabilityTheory.intervalIntegral_integral_tilted_sq_overlap_sub_mean_le`: the concentration of
   the overlap.
 
@@ -136,6 +139,14 @@ theorem isProbabilityMeasure_withDensity_exp_of_sideChannel (hE : Measurable (Fu
     MeasurableSet.univ.nullMeasurableSet
   rw [preimage_univ, h.measure_univ, ← univ_prod_univ, Measure.prod_prod] at h3
   exact ⟨by simpa using h3⟩
+
+omit [IsProbabilityMeasure μ] in
+/-- The posterior given the data, as a Markov kernel. -/
+private theorem exists_kernel_eq_tilted [NeZero μ] (hE : Measurable (Function.uncurry E))
+    (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ) :
+    ∃ κ : Kernel Ω X, (∀ ω, κ ω = μ.tilted (E ω)) ∧ IsMarkovKernel κ :=
+  ⟨⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩, fun _ => rfl,
+    ⟨fun ω => isProbabilityMeasure_tilted (hi ω)⟩⟩
 
 section Kernel
 
@@ -325,9 +336,7 @@ private theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le_of_foral
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * (4 * V) * s / δ ^ 2) := by
   have : Nonempty X := μ.nonempty_of_neZero
-  obtain ⟨κ, hκ⟩ : ∃ κ : Kernel Ω X, ∀ ω, κ ω = μ.tilted (E ω) :=
-    ⟨⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩, fun _ => rfl⟩
-  have hκM : IsMarkovKernel κ := ⟨fun ω => by rw [hκ]; exact isProbabilityMeasure_tilted (hi ω)⟩
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
   have hK := Measure.withDensity_compProd_tilted (ρ := ρ) hE hi hκ
   have hP₀ : IsProbabilityMeasure
       (ρ.withDensity fun ω => ENNReal.ofReal (∫ x, exp (E ω x) ∂μ)) := by
@@ -368,9 +377,7 @@ private theorem integral_log_sideChannelEnergy_add_mul_sub_le_of_forall [Standar
           ∂J[ρ,μ,E,v,√t]) / 2 * (s - t) ≤
       ∫ p, log (∫ x, exp (sideChannelEnergy E v (√s) p.1 x) ∂μ) ∂J[ρ,μ,E,v,√s] := by
   have : Nonempty X := μ.nonempty_of_neZero
-  obtain ⟨κ, hκ⟩ : ∃ κ : Kernel Ω X, ∀ ω, κ ω = μ.tilted (E ω) :=
-    ⟨⟨fun ω => μ.tilted (E ω), μ.measurable_tilted hE⟩, fun _ => rfl⟩
-  have hκM : IsMarkovKernel κ := ⟨fun ω => by rw [hκ]; exact isProbabilityMeasure_tilted (hi ω)⟩
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
   have hm : Measurable (Function.uncurry fun ξ x => ∑ j, v j ξ * v j x) := by
     simp only [Function.uncurry_def]; fun_prop
   have hb (ξ x : X) : |∑ j, v j ξ * v j x| ≤ Fintype.card ι * (B * B) := by
@@ -394,6 +401,52 @@ private theorem integral_log_sideChannelEnergy_add_mul_sub_le_of_forall [Standar
   rw [integral_add (hF (√t)).1 (hQ.1.mul_const _), integral_mul_const, hQ.2] at h
   rw [(hF (√t)).2, (hF (√s)).2]
   linarith
+
+/-- The case of features that are bounded everywhere. -/
+private theorem integral_integral_tilted_overlap_pow_nonneg_and_mono_of_forall
+    [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hvb : ∀ j x, |v j x| ≤ B) {a c : ℝ}
+    (hac : |a| ≤ c) (k : ℕ) :
+    0 ≤ ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ∧
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ≤
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v c p.1)
+        ∂J[ρ,μ,E,v,c] := by
+  have := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨κ, hκ, hκM⟩ := exists_kernel_eq_tilted (μ := μ) hE hi
+  have hb (ξ x : X) : |∑ j, v j ξ * v j x| ≤ Fintype.card ι * (B * B) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans
+      ((Finset.sum_le_card_nsmul _ _ (B * B) fun j _ => ?_).trans_eq (by simp))
+    exact abs_mul_le_mul_of_abs_le (hvb j ξ) (hvb j x)
+  have hQ (a : ℝ) := integrable_and_integral_quenchedPosterior_tilted_eq (ρ := ρ) hκ hi hE hv hP a
+    (G := fun ξ x => (∑ j, v j ξ * v j x) ^ k) (M := (Fintype.card ι * (B * B)) ^ k)
+    (by simp only [Function.uncurry_def]; fun_prop) fun ξ x => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hb ξ x) k
+  -- a power of the overlap is the overlap of the products of `k` features
+  have e (ξ x : X) : (∑ j, v j ξ * v j x) ^ k =
+      ∑ q : Fin k → ι, (∏ i, v (q i) ξ) * ∏ i, v (q i) x := by
+    simp only [Fintype.sum_pow, Finset.prod_mul_distrib]
+  have hgm (q : Fin k → ι) : Measurable fun x => ∏ i, v (q i) x :=
+    Finset.measurable_fun_prod _ fun i _ => hv (q i)
+  have hg2 (ω : Ω) (q : Fin k → ι) : MemLp (fun x => ∏ i, v (q i) x) 2 (κ ω) := by
+    refine .of_bound (hgm q).aestronglyMeasurable (B ^ k) (.of_forall fun x => ?_)
+    rw [norm_prod]
+    exact (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => hvb (q i) x).trans_eq
+      (by simp)
+  rw [← (hQ a).2, ← (hQ c).2]
+  refine ⟨integral_nonneg fun ω => ?_, integral_mono (hQ a).1 (hQ c).1 fun ω => ?_⟩
+  · simp only [e, Pi.zero_apply]
+    rw [quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω)]
+    exact Finset.sum_nonneg fun q _ => integral_nonneg fun p => sq_nonneg _
+  · simp only [e]
+    rw [quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω),
+      quenchedPosterior_sum_mul_eq _ hv hgm (hg2 ω)]
+    exact Finset.sum_le_sum fun q _ =>
+      integral_sq_separableMean_mono hv (fun _ => hac) (hgm q) (hg2 ω q)
 
 omit [SFinite ρ] [IsProbabilityMeasure μ] in
 /-- Features that are bounded almost everywhere can be replaced by features that are bounded
@@ -457,6 +510,28 @@ theorem integral_log_sideChannelEnergy_add_mul_sub_le [StandardBorelSpace X]
   simp only [id] at h1
   rw [h1] at h
   simpa only [hZ, hJ] using h
+
+/-- **The moments of the overlap are nonnegative, and nondecreasing in the strength of the side
+channel.** The `k`-th
+power of the overlap `∑ j, v j x * v j x'` is the sum over all `k`-tuples of features of the overlap
+of their product. Its mean is the second moment of the posterior mean of the product, which does not
+decrease if there are more data. -/
+theorem integral_integral_tilted_overlap_pow_nonneg_and_mono [StandardBorelSpace X]
+    (hE : Measurable (Function.uncurry E)) (hi : ∀ ω, Integrable (fun x => exp (E ω x)) μ)
+    (hP : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (exp (E p.1 p.2))))
+    (hv : ∀ j, Measurable (v j)) {B : ℝ} (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B) {a c : ℝ}
+    (hac : |a| ≤ c) (k : ℕ) :
+    0 ≤ ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ∧
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v a p.1)
+        ∂J[ρ,μ,E,v,a] ≤
+      ∫ p, ∫ x, (∑ j, v j p.2 * v j x) ^ k ∂μ.tilted (sideChannelEnergy E v c p.1)
+        ∂J[ρ,μ,E,v,c] := by
+  obtain ⟨u, hum, hub, -, -, hO⟩ := exists_forall_abs_le_sideChannelEnergy_eq (ρ := ρ) (E := E)
+    hv hB hvb
+  have h := integral_integral_tilted_overlap_pow_nonneg_and_mono_of_forall hE hi hP hum hub hac k
+  have h1 (a : ℝ) := hO a (· ^ k)
+  rwa [h1, h1] at h
 
 /-- **Overlap concentration for an inference problem given by its likelihood.** The data `ω` and the
 hidden variable `x` have the density `exp (E ω x)` with respect to `ρ ⊗ μ`, and for every feature
