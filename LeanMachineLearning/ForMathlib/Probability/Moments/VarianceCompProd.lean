@@ -23,6 +23,8 @@ mean. For a constant kernel this is the law of total variance on a product space
 * `ProbabilityTheory.memLp_two_compProd_of_ae_variance_le`: the converse for bounded conditional
   variances.
 * `ProbabilityTheory.variance_compProd_eq`: the law of total variance.
+* `ProbabilityTheory.variance_compProd_le_add_of_ae_variance_le`: the bound for conditional
+  variances that are at most a constant.
 -/
 
 public section
@@ -84,5 +86,16 @@ theorem variance_compProd_eq [IsProbabilityMeasure μ] [IsMarkovKernel κ]
   simp only [Pi.pow_apply]
   rw [Measure.integral_compProd hF2, Measure.integral_compProd (hF.integrable one_le_two)]
   ring
+
+/-- **A bound of the variance under a composition-product**: if the variance of `F (a, ·)` is at
+most `V` for almost every `a`, then the variance of `F` is at most `V` plus the variance of the
+conditional mean. -/
+theorem variance_compProd_le_add_of_ae_variance_le [IsProbabilityMeasure μ] [IsMarkovKernel κ]
+    (hF : MemLp F 2 (μ ⊗ₘ κ)) {V : ℝ} (h : ∀ᵐ a ∂μ, Var[fun b => F (a, b); κ a] ≤ V) :
+    Var[F; μ ⊗ₘ κ] ≤ V + Var[fun a => ∫ b, F (a, b) ∂κ a; μ] := by
+  rw [variance_compProd_eq hF]
+  refine add_le_add ((integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _)
+    (integrable_const V) h).trans_eq ?_) le_rfl
+  rw [integral_const, probReal_univ, one_smul]
 
 end ProbabilityTheory

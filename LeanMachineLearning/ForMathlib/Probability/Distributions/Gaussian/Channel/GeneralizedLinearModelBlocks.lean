@@ -70,7 +70,7 @@ local notation "q[" f "," φ "," c "," σ "," x "]" =>
   (f (Prod.snd (Prod.snd t)) (∑ i, φ * Prod.fst (Prod.fst t) i * x i + c * Prod.snd (Prod.fst t) +
     σ * Prod.fst (Prod.snd t)))
 
-private theorem measurable_blockDensity (hfm : Measurable (Function.uncurry f)) (φ c σ : ℝ) :
+theorem measurable_blockDensity (hfm : Measurable (Function.uncurry f)) (φ c σ : ℝ) :
     Measurable (Function.uncurry fun (r : (ι → ℝ) × (ι → ℝ)) (t : ((ι → ℝ) × ℝ) × (ℝ × Y)) =>
       q[f,φ,c,σ,r.2] t) := by
   have h : Measurable fun p : ((ι → ℝ) × (ι → ℝ)) × (((ι → ℝ) × ℝ) × (ℝ × Y)) =>

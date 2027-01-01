@@ -1828,6 +1828,10 @@ The partition function is the integral over the hidden variables of an exponenti
 
 \begin{theorem}[The joint law as a mixture over the signal]\label{thm:inference-zk:glm-blocks}
   \lean{ProbabilityTheory.compProd_pi_withDensity_eq,
+        ProbabilityTheory.exists_kernel_pi_withDensity,
+        ProbabilityTheory.measurable_blockDensity,
+        ProbabilityTheory.glmProductLikelihood_blocks_eq,
+        ProbabilityTheory.glmPartition_blocks_eq,
         ProbabilityTheory.glmSignalLaw,
         ProbabilityTheory.glmSignalLaw_def,
         ProbabilityTheory.measurable_glmProductLikelihood_glmStatistic,
@@ -1900,7 +1904,8 @@ Change the signal in one block at a time. All other blocks are fixed, so $Z=\int
 \begin{lemma}[The law of total variance for a kernel]\label{lem:inference-zk:total-variance-kernel}
   \lean{ProbabilityTheory.ae_memLp_two_and_memLp_two_integral_compProd,
         ProbabilityTheory.memLp_two_compProd_of_ae_variance_le,
-        ProbabilityTheory.variance_compProd_eq}
+        ProbabilityTheory.variance_compProd_eq,
+        ProbabilityTheory.variance_compProd_le_add_of_ae_variance_le}
   \leanok
 \litsource{Standard}
 Let $a$ have the law $\mu$ and let $b$ have the law $\kappa_a$ given $a$. If $F(a,b)$ is square integrable, then almost every section $F(a,\cdot)$ and the conditional mean $a\mapsto\int F(a,b)\,d\kappa_a(b)$ are square integrable, and
@@ -1912,6 +1917,42 @@ Conversely, $F$ is square integrable if the sections are square integrable with 
 \begin{proof}
   \leanok
 Integrate $F^2$ first over $b$ and use $\mathbb E\,X^2=\operatorname{Var}(X)+(\mathbb E X)^2$ for every section.
+\end{proof}
+
+\begin{lemma}[Lipschitz functions of the signal and the side channel]\label{lem:inference-zk:glm-signal-lipschitz}
+  \lean{ProbabilityTheory.measurePreserving_glmSignalLaw,
+        ProbabilityTheory.isProbabilityMeasure_glmSignalLaw,
+        ProbabilityTheory.memLp_and_variance_prod_pi_le_of_abs_sub_le,
+        ProbabilityTheory.memLp_and_variance_glmSignalLaw_le}
+  \leanok
+  \uses{thm:inference-zk:glm-blocks}
+\litsource{No source found; the proof uses the inequality of Efron and Stein}
+Let $x$ have independent coordinates with law $\mu$, supported in $[-B,B]$, and let $z=z'+dx$ with an independent standard Gaussian vector $z'$. Let $H(z,x)$ change by at most $a|z_i-t|$ if $z_i$ is replaced by $t$, and by at most $b|x_i-t|$ if $x_i$ is replaced by $t$. Then
+\[
+  \operatorname{Var}H(z,x)\le n\bigl(a^2+(a|d|+b)^2\operatorname{Var}\mu\bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+As a function of the independent variables $(z',x)$, the function $H(z'+dx,x)$ is Lipschitz with constant $a$ in $z'_i$ and $a|d|+b$ in $x_i$. By the inequality of Efron and Stein, its variance is at most the sum of the variances of $az'_i$ and $(a|d|+b)x_i$.
+\end{proof}
+
+\begin{theorem}[The variance of the free entropy]\label{thm:inference-zk:glm-variance}
+  \lean{ProbabilityTheory.abs_log_glmPartition_update_sideChannel_sub_le,
+        ProbabilityTheory.measurable_log_glmPartition,
+        ProbabilityTheory.memLp_and_variance_log_glmPartition_le}
+  \leanok
+  \uses{lem:inference-zk:glm-signal-lipschitz,lem:inference-zk:total-variance-kernel,thm:inference-zk:glm-signal-change,thm:inference-zk:glm-blocks}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~E.1, for the concentration of the free entropy; the proof here is different}
+Let the density of the channel satisfy $0<m(y)\le f(y,s)\le M(y)$, with first two derivatives in $s$ of at most $C(y)f(y,s)$, and let the prior $\mu$ be supported in $[-B,B]$. Let $n$ be the number of coordinates and $K$ the number of observations. Under the joint law of the model $\log Z$ is square integrable, and
+\[
+  \operatorname{Var}\log Z\le K\int M\,(|\log m|+|\log M|)^2\,d\nu+n\Bigl(d^2B^2+\bigl(d^2B+K\varphi^2B\,J\bigr)^2\operatorname{Var}\mu\Bigr),
+\]
+where $J=\int C\,M\,(|\log m|+|\log M|+C)\,d\nu$. If $K$ is of order $n$ and $\varphi^2$ is of order $1/n$, this is of order $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use the law of total variance for the signal and the side channel $(z,x)$. Given $(z,x)$, the variance is at most the first term by Theorem~\ref{thm:inference-zk:glm-blocks}. The conditional mean changes by at most $|d|B|z_i-t|$ if $z_i$ is replaced by $t$, because the energy $d\langle z,x\rangle$ changes by this amount. If $x_i$ is replaced by $t$, it changes by at most $K\varphi^2BJ|x_i-t|$ by Theorem~\ref{thm:inference-zk:glm-signal-change}. Lemma~\ref{lem:inference-zk:glm-signal-lipschitz} bounds its variance.
 \end{proof}
 
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
