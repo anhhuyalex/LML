@@ -1052,6 +1052,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.Lattice
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
+public import LeanMachineLearning.ForMathlib.NumberTheory.ModularForms.WeightTwoDivisorSum
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianCdf
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianQuadrature
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf

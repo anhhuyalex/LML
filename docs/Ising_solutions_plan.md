@@ -1388,6 +1388,8 @@ That claim was wrong for the modular tools: Tau Ceti has the Sturm bound for fin
 - [x] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`
   (`Combinatorics/ClosedWalkCount.lean`), from `Nat.card_words_sum_eq_sumElim`: words with a given sum on
   `α ⊕ β` in `G × H` are a binomial convolution.
+- [x] The right side of the identity is a modular form of weight 2 on Gamma0(12)
+  (`EisensteinSeries.exists_modularForm_gamma0_twelve`).
 - [ ] Duplicate: the walk count macro `𝔚` is declared in both `IsingEvenSubgraphCluster.lean` and
   `IsingEvenSubgraphLimit.lean`; share one notation.
 - [ ] Generalize `sum_range_two_mul_add_one` (a sum with vanishing odd terms) to a `Finset.sum_image` form in

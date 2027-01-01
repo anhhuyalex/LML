@@ -4663,6 +4663,24 @@ The form that steps 3 and 4 have to prove, found numerically and checked to orde
 By Theorem~\ref{thm:cubic_walk_recurrence} it is enough that the right side, as a series in $t^2$,
 satisfies the recurrence, which is a differential equation between modular forms of level $12$.
 
+\begin{theorem}[The right side is a modular form of level $12$]
+  \label{thm:weight_two_level_twelve}
+  \lean{EisensteinSeries.exists_modularForm_sum_divisors_correctedE2,
+    EisensteinSeries.exists_modularForm_gamma0_twelve}
+  \leanok
+  For $w \colon \mathbb{N} \to \mathbb{C}$ the function $\sum_{t \mid N} w(t) (E_2(\tau) - t E_2(t \tau))$ is
+  a modular form of weight $2$ on $\Gamma_0(N)$. In particular
+  \[
+    1 + 6 \sum_{n \ge 1} \sigma_1(n) \big(q^{2n} - 2 q^{4n} + 3 q^{6n} - 6 q^{12 n}\big)
+  \]
+  is a modular form of weight $2$ on $\Gamma_0(12)$. (The forms $E_2(\tau) - t E_2(t \tau)$ are in Tau Ceti.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Restrict each $E_2(\tau) - t E_2(t \tau)$ from $\Gamma_0(t)$ to $\Gamma_0(N)$ and add. The case of level
+  $12$ takes the weights $\pm 1/8$ at $t = 2, 4, 6, 12$.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
