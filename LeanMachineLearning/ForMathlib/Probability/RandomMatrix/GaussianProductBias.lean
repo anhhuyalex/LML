@@ -19,6 +19,8 @@ that ridge regression with penalty `t` misses concentrates: if `n_j / p → α_j
 
 ## Main results
 
+* `ProbabilityTheory.map_conj_comp_gram_matrixProduct`: a function of the Gram matrix which
+  commutes with an orthogonal conjugation has a conjugation invariant law.
 * `ProbabilityTheory.exists_measurePreserving_matrixProduct_mul_orthogonal`: the law of the Gram
   matrix of a Gaussian product is invariant under orthogonal conjugation.
 * `ProbabilityTheory.tendsto_measureReal_ridgeBias_gaussianProduct`: the limit of
@@ -213,6 +215,29 @@ private lemma abs_dotProduct_shrink_sub_lt {K : Matrix d d ℝ} (hK : K.PosSemid
 
 end Shrinkage
 
+/-- **Invariance of a function of the Gram matrix of a Gaussian product.** Let `f` commute with
+conjugation by the orthogonal matrix `Q` on positive semidefinite matrices. Then `f (XᵀX)` and
+`Q f (XᵀX) Qᵀ` have the same law. -/
+theorem map_conj_comp_gram_matrixProduct (n : ℕ → ℕ) (L : ℕ)
+    {f : Matrix (Fin (n 0)) (Fin (n 0)) ℝ → Matrix (Fin (n 0)) (Fin (n 0)) ℝ}
+    (hfm : Measurable fun X : ∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ =>
+      fun i j => f (𝐊[n, L, X]) i j)
+    (Q : Matrix (Fin (n 0)) (Fin (n 0)) ℝ) (hQ : Qᵀ * Q = 1)
+    (hf : ∀ K : Matrix (Fin (n 0)) (Fin (n 0)) ℝ, K.PosSemidef →
+      f (Q * K * Qᵀ) = Q * f K * Qᵀ) :
+    (Γ[n, L]).map (fun X i j => (Q * f (𝐊[n, L, X]) * Qᵀ) i j) =
+      (Γ[n, L]).map (fun X i j => f (𝐊[n, L, X]) i j) := by
+  have hQ' : Q * Qᵀ = 1 := mul_eq_one_comm.1 hQ
+  obtain ⟨g, hg, hK⟩ := exists_measurePreserving_matrixProduct_mul_orthogonal n L Qᵀ
+    (by rwa [transpose_transpose])
+  have e : (fun X i j => (Q * f (𝐊[n, L, X]) * Qᵀ) i j) =
+      (fun X i j => f (𝐊[n, L, X]) i j) ∘ g := by
+    funext X i j
+    have hpsd : (𝐊[n, L, X]).PosSemidef := by
+      simpa using posSemidef_conjTranspose_mul_self (matrixProduct n L X)
+    rw [Function.comp_apply, hK X, transpose_transpose, hf _ hpsd]
+  rw [e, ← Measure.map_map hfm hg.measurable, hg.map_eq]
+
 /-- The law of the squared shrinkage matrix of a Gaussian product is invariant under orthogonal
 conjugation. -/
 private lemma map_conj_shrink_sq (n : ℕ → ℕ) (L : ℕ) {lam : ℝ} (hlam : 0 < lam)
@@ -223,36 +248,24 @@ private lemma map_conj_shrink_sq (n : ℕ → ℕ) (L : ℕ) {lam : ℝ} (hlam :
         𝐒[n, L, lam, X] i j) * Qᵀ) i j) =
       (Γ[n, L]).map (fun X i j => 𝐒[n, L, lam, X] i j) := by
   have hQ' : Q * Qᵀ = 1 := mul_eq_one_comm.1 hQ
-  obtain ⟨g, hg, hK⟩ := exists_measurePreserving_matrixProduct_mul_orthogonal n L Qᵀ
-    (by rwa [transpose_transpose])
-  have hconj (X) : 𝐒[n, L, lam, g X] =
-      Q * 𝐒[n, L, lam, X] * Qᵀ := by
-    have hpsd : (𝐊[n, L, X]).PosSemidef := by
-      simpa using posSemidef_conjTranspose_mul_self (matrixProduct n L X)
-    set K := 𝐊[n, L, X] with hKdef
-    have hinv : (Q * K * Qᵀ + lam • 1)⁻¹ = Q * (K + lam • 1)⁻¹ * Qᵀ := by
-      refine inv_eq_right_inv ?_
-      have h : (K + lam • 1) * (K + lam • 1)⁻¹ = 1 := mul_nonsing_inv _
-        ((isUnit_iff_isUnit_det _).1 (hpsd.isUnit_add_smul_one hlam))
-      have e : Q * K * Qᵀ + lam • 1 = Q * (K + lam • 1) * Qᵀ := by
-        rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul]
-        rw [Matrix.smul_mul, Matrix.mul_one, hQ']
-      rw [e]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc Qᵀ Q, hQ, Matrix.one_mul, ← Matrix.mul_assoc (K + lam • 1)]
-      rw [h, Matrix.one_mul, hQ']
-    have hR : lam • (𝐊[n, L, g X] + lam • 1)⁻¹ = Q * (lam • (K + lam • 1)⁻¹) * Qᵀ := by
-      rw [hK X, transpose_transpose, ← hKdef]
-      rw [hinv, Matrix.mul_smul, Matrix.smul_mul]
-    rw [hR, sq, sq]
+  refine map_conj_comp_gram_matrixProduct n L
+    (f := fun K => (lam • (K + lam • 1)⁻¹) ^ 2) hAm Q hQ fun K hpsd => ?_
+  have hinv : (Q * K * Qᵀ + lam • 1)⁻¹ = Q * (K + lam • 1)⁻¹ * Qᵀ := by
+    refine inv_eq_right_inv ?_
+    have h : (K + lam • 1) * (K + lam • 1)⁻¹ = 1 := mul_nonsing_inv _
+      ((isUnit_iff_isUnit_det _).1 (hpsd.isUnit_add_smul_one hlam))
+    have e : Q * K * Qᵀ + lam • 1 = Q * (K + lam • 1) * Qᵀ := by
+      rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul]
+      rw [Matrix.smul_mul, Matrix.mul_one, hQ']
+    rw [e]
     simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Qᵀ Q, hQ, Matrix.one_mul]
-  have e : (fun X i j => (Q * Matrix.of (fun i j =>
-        𝐒[n, L, lam, X] i j) * Qᵀ) i j) =
-      (fun X i j => 𝐒[n, L, lam, X] i j) ∘ g := by
-    funext X i j
-    exact congrFun (congrFun (hconj X).symm i) j
-  rw [e, ← Measure.map_map hAm hg.measurable, hg.map_eq]
+    rw [← Matrix.mul_assoc Qᵀ Q, hQ, Matrix.one_mul, ← Matrix.mul_assoc (K + lam • 1)]
+    rw [h, Matrix.one_mul, hQ']
+  have hR : lam • (Q * K * Qᵀ + lam • 1)⁻¹ = Q * (lam • (K + lam • 1)⁻¹) * Qᵀ := by
+    rw [hinv, Matrix.mul_smul, Matrix.smul_mul]
+  rw [hR, sq, sq]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc Qᵀ Q, hQ, Matrix.one_mul]
 
 /-- The quadratic form of the squared shrinkage matrix at a fixed vector concentrates, by the
 orthogonal invariance of the law of the Gram matrix. -/

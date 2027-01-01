@@ -95,8 +95,8 @@ theorem separableFreeEntropy_prod (hu₁ : ∀ k, Measurable (u₁ k)) (hu₂ : 
       separableFreeEntropy μ a₁ u₁ + separableFreeEntropy ν a₂ u₂ := by
   have h₁ (ξ : α) := integrable_separableLogZ (ν := μ) hu₁ hub₁ a₁ (norm_le_pi_norm a₁) ξ
   have h₂ (ξ : β) := integrable_separableLogZ (ν := ν) hu₂ hub₂ a₂ (norm_le_pi_norm a₂) ξ
-  have hl := measurePreserving_pi_sum_inl (κ₁ := K₁) (κ₂ := K₂) (gaussianReal 0 1)
-  have hr := measurePreserving_pi_sum_inr (κ₁ := K₁) (κ₂ := K₂) (gaussianReal 0 1)
+  have hl := measurePreserving_pi_sum_inl (κ₁ := K₁) (κ₂ := K₂) fun _ => gaussianReal 0 1
+  have hr := measurePreserving_pi_sum_inr (κ₁ := K₁) (κ₂ := K₂) fun _ => gaussianReal 0 1
   have hz (ξ : α × β) : ∫ z, separableLogZ (μ.prod ν) (Sum.elim a₁ a₂)
       (Sum.elim (fun k x => u₁ k x.1) fun k x => u₂ k x.2) ξ z
         ∂Measure.pi (fun _ : K₁ ⊕ K₂ => gaussianReal 0 1) =

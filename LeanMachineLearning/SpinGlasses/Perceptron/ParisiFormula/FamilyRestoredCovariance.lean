@@ -110,7 +110,7 @@ theorem map_typeArrays_eq {N M m : ℕ} {Ω : Type*} [MeasurableSpace Ω] {Q : M
   have hd (θ : Θ) := measurable_deriv (f θ)
   have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
   have hΨ := measurePreserving_pi_sum_split_prodAssoc φ
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q
+    (fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) Q
   have hG : Measurable fun ω : (Fin M → Fin N → ℝ) × Ω => Measure.infinitePi fun _ : ℕ =>
       Measure.count.tilted fun σ : Fin N → ℤˣ =>
         ∑ b, f (τ b) patternField[N, σ, ω.1 b] + H ω.2 σ :=
@@ -164,7 +164,7 @@ theorem map_overlap_patterns_sum_eq {N : ℕ} {κ₁ κ₂ κ Ω : Type*} [Finty
           ∑ b, h b patternField[N, σ, ω.1 b] + H ω.2 σ).map
             fun σ k k' => overlap[N, σ k, σ k'] := by
   have hΨ := measurePreserving_pi_sum_split_prodAssoc φ
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) Q
+    (fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) Q
   have hG : Measurable fun ω : (κ₁ → Fin N → ℝ) × (κ₂ → Fin N → ℝ) × Ω =>
       Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin N → ℤˣ =>
         ∑ b, h (φ (Sum.inl b)) patternField[N, σ, ω.1 b] +

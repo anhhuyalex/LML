@@ -978,8 +978,7 @@ To do from that pass:
 * `measurePreserving_split_last` and `measurePreserving_snoc_layer` are two directions of one
   equivalence and could be derived from `measurePreserving_pi_sum_split` with `finSumFinEquiv`.
 * `measurePreserving_finSuccProd` (`PiSnoc.lean`) is another special case of the same split.
-* `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` are still for one repeated
-  law; generalize them when a caller needs it.
+* Done: `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` take families of laws.
 
 ## Generalisation pass for structured layers (done)
 
@@ -1123,12 +1122,11 @@ layers (`GibbsThermalVariance.lean`).
 Open:
 * (done) `lim κ` for unstructured Gaussian products (`GaussianProductRidge.lean`), giving
   `∏ (1 - 1/α_ℓ)`; structured weight covariances remain;
-* the same limit of `κ` gives `S / p` and `|κ (K + κ)⁻¹ θ|²` in (12.23) by differentiating the
-  product equation: next;
+* (done) `S / p` and `|κ (K + κ)⁻¹ θ|²` for unstructured weights, hence (12.25) at every depth;
 * `exists_ridgeParameter_layers` and the frame-to-sup transfer are used by two theorems here and one
   in `LowRankRandomLayers.lean`; unify when a fourth use appears;
 * exchange of the limits `β → ∞` and `p → ∞`;
-* Lemma 12.6.1 (scaling in `τ_ℓ`), which follows from `κ (c K) = c κ (K)` once stated;
+* (done) Lemma 12.6.1, as a statement about the formula (12.34);
 * `ρ = 0` in `tendsto_measure_thermalVariance_sub`: kept `ρ > 0` because the distance-to-span
   theorem controls the trace only to precision `o(r)`, not `o(p)`;
 * random layers in the case `rank < p`: needs almost sure full rank of `Uᵀ G` for the random `U`.
@@ -1185,8 +1183,8 @@ Done for reuse: the shrinkage facts are matrix lemmas in `RidgeResolvent.lean`
 `map_gaussianMatrix_mul_orthonormal` moved to `ForMathlib` (`PiMulVec.lean`).
 
 To do (generalize):
-* `map_conj_shrink_sq` holds for any matrix function `f` of `K`: state conjugation invariance of
-  the law of `f K` once, from `exists_measurePreserving_matrixProduct_mul_orthogonal`.
+* Done: conjugation invariance of the law of `f K`, for `f` commuting with the conjugation, is
+  `map_conj_comp_gram_matrixProduct`; the shrinkage matrix is an instance.
 * The bias concentration uses only the second trace of `f(K) = (λ (K + λ)⁻¹)²`; a second caller
   should take `f` as an argument.
 * `BiasProjector.lean` and `map_frame_gaussianMatrix` (`LowRankRidgeless.lean`) argue rotation
@@ -1241,9 +1239,8 @@ To do (generalize):
 ## Duplicate pass after Sections 12.6 and 13.4 (Octo, LeanExplore, grep)
 
 To do (generalize):
-* `continuousOn_of_integral_div_add_eq` is a fact about right inverses of strictly antitone
-  functions; Mathlib has only `StrictMonoOn.continuousOn_invFunOn_Icc`. State it over linear orders
-  when a second caller appears.
+* Done: `continuousOn_of_integral_div_add_eq` is derived from `continuousOn_of_strictAntiOn_apply_eq`
+  (`Topology/Order/ParametricRoot.lean`), which already states the general fact.
 * `tendsto_prod_atTop_atTop` (private, `RidgeSelfConsistent.lean`) is model independent; Mathlib has
   no such statement. Move to `ForMathlib/Order` on the second use.
 * `tendsto_integral_mul_div_integral` (private, `ScaleMixturePosterior.lean`) is a dominated
@@ -1267,8 +1264,7 @@ a third moment would suffice, using `abs_sub_add_div_le_of_ridgeless_selfConsist
 bounded spectra and every `c ≠ P`, `eventually_exists_selfConsistentVariance_of_bounded`. At `c = P`
 the roots are infinite, so that case is excluded. It uses
 `StrictMonoOn.exists_continuous_rightInverse_Icc` (`ForMathlib/Topology/StrictMonoInverse.lean`), a
-candidate for Tau Ceti. To do: `continuousOn_of_integral_div_add_eq` treats the positive roots
-separately and could be derived from the inverse in `s = 1/ν`.)
+candidate for Tau Ceti.)
 
 ## Section 13.2.2, small prior scale
 

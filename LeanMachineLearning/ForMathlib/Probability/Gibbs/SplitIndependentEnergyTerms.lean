@@ -78,7 +78,7 @@ theorem integral_pi_count_tilted_sum_split_eq [Finite S] {ι κ₁ κ₂ R : Typ
   set V : (κ₂ → X) → S → ℝ := fun ω s => ∑ j, u s (ω j)
   set Φ : ((κ₁ → X) × T) × (κ₂ → X) → ℝ := fun p => ∫ σ, Y p.2 σ ∂Measure.pi
     (fun _ => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s)
-  have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ
+  have hΘ := measurePreserving_pi_sum_split_prod φ (fun _ => ρ) τ
   have hG : Measurable fun p : ((κ₁ → X) × T) × (κ₂ → X) =>
       Measure.pi fun _ : R => (Measure.count : Measure S).tilted fun s => E p.1 s + V p.2 s :=
     Measure.measurable_pi_family fun _ => (measurable_count_tilted _ fun s => by
@@ -128,7 +128,7 @@ theorem integral_log_sum_exp_sum_split_sub {ι κ₁ κ₂ : Type*} [Fintype ι]
     integrable_sum_comp_eval fun _ => hu s
   have h := (integral_log_sum_exp_add_prod_eq (E := Unit) hE₁ fun x => hE₂ x.1).2
   simp only [Fintype.sum_prod_type, Finset.univ_unique, Finset.sum_singleton] at h
-  have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ
+  have hΘ := measurePreserving_pi_sum_split_prod φ (fun _ => ρ) τ
   rw [sub_eq_iff_eq_add', ← h, ← hΘ.map_eq, integral_map hΘ.measurable.aemeasurable
     (hΘ.map_eq ▸ (integrable_log_sum_exp fun s =>
       ((hE₁ s).comp_fst _).add ((hE₂ s).comp_snd _)).aestronglyMeasurable)]
