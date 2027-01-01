@@ -2859,6 +2859,18 @@ $\sum_iu_i^2(1+ts_i)/(1+s_i(1+ts_i)\,l_t)$. Its difference quotients are within 
 $(1+v)\sum_iu_i^2s_i(1+s_il_0)^{-2}$.
 \end{proof}
 
+\begin{remark}[Corollary 12.3.1: the case $\alpha_0>1$ of (12.24)]
+For linear regression ($L=0$) with noise variance $\eta^2$ the excess risk of the interpolator,
+averaged over the noise, is the bias plus $\eta^2$ times the variance term, so by
+Theorem~\ref{thm:zv:interpolationBias} it differs by $o(1)$ in probability from
+\[
+  (1+v)\,\kappa^2\sum_i\frac{u_i^2s_i}{(s_i+\kappa)^2}+v\,\eta^2 .
+\]
+With $\mu=1-S/r$ one has $1+v=1/\mu$ and $v=(1-\mu)/\mu$, and with $\psi(z)=\sum_iu_i^2s_i/(z+s_i)$
+the sum is $-\psi'(\kappa)$. This is the first case of (12.24), in the un-normalised units of this
+theorem, at finite size and without the replica method.
+\end{remark}
+
 \begin{theorem}[Isotropic teacher; Corollary 12.3.4, (12.27), second case]
 \label{thm:zv:matchedTeacher}
 \lean{LinearRegression.DoubleDescent.tendsto_measure_structuredDeepMatchedRisk_deviation}
