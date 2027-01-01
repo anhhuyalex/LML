@@ -4681,7 +4681,7 @@ Put $L=\log N$ and let $M$ be the number in the statement. For $t\ge1$ the maxim
         ProbabilityTheory.integral_sup'_le_two_mul_log_div_of_hasPoissonUpperMGF,
         ProbabilityTheory.log_sub_log_log_le_of_mul_exp_eq,
         ProbabilityTheory.integral_sup'_le_div_log_sub_log_log,
-        ProbabilityTheory.hasPoissonUpperMGF_card_filter_eq}
+        ProbabilityTheory.hasPoissonUpperMGF_card_filter_mem}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Exercises~2.18, 2.19 and~2.20, there for Poisson variables with mean $1$, binomial variables and the numbers of balls in the boxes}
 Let $Z_1,\dots,Z_n$ satisfy $\mathbb Ee^{\lambda Z_i}\le e^{m(e^\lambda-1)}$ for $\lambda\ge0$; they may be dependent. Then
@@ -5039,6 +5039,57 @@ For $0\le b\le a$, $(\sqrt a-\sqrt b)^2a\le(a-b)^2$. So the sum of the mean squa
 \litsource{Boucheron--Lugosi--Massart, Exercises~3.1, 3.3, 3.6, 3.9, 3.12, 3.16, 3.19, 3.20, 3.21, 3.22 and~3.24}
 Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is not formalized. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are not formalized. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
 \end{remark}
+
+\begin{theorem}[Shortest-path routing on the cube]\label{thm:boucheron:hypercube-routing}
+  \lean{HypercubeRouting.crosses_iff,
+        HypercubeRouting.card_crosses_le,
+        HypercubeRouting.exists_perm_card_crosses_eq,
+        HypercubeRouting.sum_card_crosses}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Example~3.16 and Exercise~3.14, there with the lower bound $2^{n/2}/n$; Valiant (1982)}
+Each vertex $u$ of the cube $\{0,1\}^n$ sends a packet to $\sigma(u)$. The packet changes the coordinates with $u_j\ne\sigma(u)_j$ in increasing order. The congestion of an edge is the number of packets that use it.
+\begin{enumerate}
+\item If $\sigma$ is injective, then the congestion of every edge is at most $2^{\lceil n/2\rceil}$.
+\item For every $n\ge1$ there are a permutation $\sigma$ and an edge with congestion $2^{\lceil n/2\rceil}$.
+\item For every edge, exactly $2^n$ of the $4^n$ pairs $(u,v)$ have a route from $u$ to $v$ that uses this edge.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The route from $u$ to $v$ uses the edge in direction $i$ at the vertex $x$ if and only if $u_i\ne v_i$, $v_j=x_j$ for $j<i$ and $u_j=x_j$ for $j>i$. So $u$ is determined up to its first $i$ coordinates, and $v$ up to its last $n-i+1$ coordinates. This gives~(3), and for injective $\sigma$ the congestion is at most $2^{\min(i,\,n-i+1)}\le2^{\lceil n/2\rceil}$. For~(2) let $i=\lceil n/2\rceil$ and $x=0$. Let $\sigma$ reverse the order of the coordinates, except for the coordinates $i$ and $n+1-i$, which stay in their places, and then change the coordinate $i$. If $u_j=0$ for all $j>i$, then $\sigma(u)_j=u_{n+1-j}=0$ for $j<i$, so all these $2^i$ packets use the edge.
+\end{proof}
+
+\begin{theorem}[The largest number of independent events that occur together]\label{thm:boucheron:largest-event-count}
+  \lean{ProbabilityTheory.isGreatest_sup'_card_filter_mem,
+        ProbabilityTheory.variance_sup'_card_filter_mem_le_integral}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{Boucheron--Lugosi--Massart, Example~3.16, there for the congestion of the edges of a cube}
+Let $Y_1,\dots,Y_m$ be independent, and for every $e$ in a finite set $E$ let $A_{e,1},\dots,A_{e,m}$ be measurable sets. Then $Z=\max_{e\in E}\#\{k:Y_k\in A_{e,k}\}$ satisfies $\operatorname{Var}Z\le\mathbb EZ$. For example, $Z$ is the number of balls in the fullest box if balls are thrown independently.
+\end{theorem}
+\begin{proof}
+  \leanok
+Call a set $s$ of indices a configuration if there is an $e$ with $Y_k\in A_{e,k}$ for all $k\in s$. Subsets of configurations are configurations, and $Z$ is the size of a largest one. So $Z$ is self-bounding.
+\end{proof}
+
+\begin{theorem}[Randomized routing on the cube]\label{thm:boucheron:randomized-routing}
+  \lean{HypercubeRouting.hasPoissonUpperMGF_card_crosses,
+        HypercubeRouting.hasPoissonUpperMGF_card_crosses_perm,
+        HypercubeRouting.integral_sup'_card_crosses_le,
+        HypercubeRouting.variance_sup'_card_crosses_le}
+  \leanok
+  \uses{thm:boucheron:hypercube-routing,thm:boucheron:largest-event-count,thm:boucheron:poisson-maximum}
+\litsource{Boucheron--Lugosi--Massart, Example~3.16 and Exercise~3.15, there with $O(n)$; Valiant and Brebner (1981). The constant $5$ is not in the book}
+Let $\sigma$ be a permutation of the vertices of $\{0,1\}^n$, $n\ge1$, and let the vertices $W(u)$ be independent and uniform. The packet of $u$ goes first from $u$ to $W(u)$ and then from $W(u)$ to $\sigma(u)$, each time on the shortest path of Theorem~\ref{thm:boucheron:hypercube-routing}.
+\begin{enumerate}
+\item The expected maximal congestion is at most $5n$, also if a packet that uses an edge in both phases is counted twice.
+\item Let $Z$ be the largest number of packets that use the same edge. Then $\operatorname{Var}Z\le\mathbb EZ\le5n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix an edge. In the first phase the number of packets that use it is a sum of independent indicators. By part~(3) of Theorem~\ref{thm:boucheron:hypercube-routing} its mean is $2^n/2^n=1$. The same holds in the second phase, because $\sigma$ is a bijection. So both numbers have Poisson tails with parameter $1$. There are at most $n2^n$ edges, and the maximal inequality with $\lambda=1$ bounds the expected maximum of each phase by $\log(n2^n)+e-1\le\frac52n$. Part~(2) is Theorem~\ref{thm:boucheron:largest-event-count}, where $e$ runs through the edges.
+\end{proof}
 
 \section{The exercises of Chapter~4}\label{sec:boucheron:exercises-four}
 

@@ -24,7 +24,7 @@ which is not needed for the statements.
 * `ProbabilityTheory.integral_sup'_le_mul_exp_of_hasPoissonUpperMGF`: the bound with `w`.
 * `ProbabilityTheory.integral_sup'_le_two_mul_log_div_of_hasPoissonUpperMGF`,
   `ProbabilityTheory.integral_sup'_le_div_log_sub_log_log`: explicit bounds.
-* `ProbabilityTheory.hasPoissonUpperMGF_card_filter_eq`: random allocations.
+* `ProbabilityTheory.hasPoissonUpperMGF_card_filter_mem`: random allocations.
 * `ProbabilityTheory.exp_three_le_and_div_log_sub_log_log_lt_one`: a counterexample to the range of
   the last explicit bound in the book.
 
@@ -164,26 +164,24 @@ theorem exp_three_le_and_div_log_sub_log_log_lt_one :
   rw [div_lt_one (by linarith)]
   linarith
 
-/-- **Random allocations.** The number of independent variables `Y k` with the value `i` has Poisson
-tails, with any parameter `m ≥ ∑ₖ P (Y k = i)`. For `n` balls that are thrown independently, this is
-the number of balls in the box `i`. -/
-theorem hasPoissonUpperMGF_card_filter_eq {κ β : Type*} [Fintype κ] [DecidableEq β]
-    [MeasurableSpace β] [MeasurableSingletonClass β] {Y : κ → Ω → β} (hind : iIndepFun Y μ)
-    (hY : ∀ k, AEMeasurable (Y k) μ) {i : β} (hm : ∑ k, μ.real {ω | Y k ω = i} ≤ m) :
-    HasPoissonUpperMGF (fun ω ↦ (#{k | Y k ω = i} : ℝ)) m μ := by
-  have hf : Measurable (({i} : Set β).indicator (1 : β → ℝ)) :=
-    measurable_one.indicator (measurableSet_singleton i)
-  have h := ((hind.comp (fun _ ↦ ({i} : Set β).indicator (1 : β → ℝ))
-    fun _ ↦ hf).mgf_sum_le_prod_of_mem_Icc (s := Finset.univ)
-    (fun k _ ↦ hf.comp_aemeasurable (hY k)) (fun k _ ↦ .of_forall fun ω ↦ by
-      by_cases h : Y k ω = i <;> simp [h])).2.1 m ?_
+/-- **Random allocations.** Let `Y k` be independent. The number of `k` with `Y k ∈ A k` has Poisson
+tails, with any parameter `m ≥ ∑ₖ P (Y k ∈ A k)`. If `n` balls are thrown independently and
+`A k = {i}`, then this is the number of balls in the box `i`. -/
+theorem hasPoissonUpperMGF_card_filter_mem {κ : Type*} [Fintype κ] {β : κ → Type*}
+    [∀ k, MeasurableSpace (β k)] {Y : ∀ k, Ω → β k} (hind : iIndepFun Y μ)
+    (hY : ∀ k, AEMeasurable (Y k) μ) {A : ∀ k, Set (β k)} (hA : ∀ k, MeasurableSet (A k))
+    [∀ ω, DecidablePred fun k ↦ Y k ω ∈ A k] (hm : ∑ k, μ.real (Y k ⁻¹' A k) ≤ m) :
+    HasPoissonUpperMGF (fun ω ↦ (#{k | Y k ω ∈ A k} : ℝ)) m μ := by
+  classical
+  have hf (k : κ) : Measurable ((A k).indicator (1 : β k → ℝ)) := measurable_one.indicator (hA k)
+  have h := ((hind.comp (fun k ↦ (A k).indicator (1 : β k → ℝ)) hf).mgf_sum_le_prod_of_mem_Icc
+    (s := Finset.univ) (fun k _ ↦ (hf k).comp_aemeasurable (hY k))
+    (fun k _ ↦ .of_forall fun ω ↦ by by_cases h : Y k ω ∈ A k <;> simp [h])).2.1 m ?_
   · convert h using 2 with ω
-    simp only [Function.comp_apply, Set.indicator_apply, mem_singleton_iff, Pi.one_apply,
-      Finset.sum_boole]
+    simp only [Function.comp_apply, Set.indicator_apply, Pi.one_apply, Finset.sum_boole]
   · refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans_le hm
-    have hs : NullMeasurableSet {ω | Y k ω = i} μ :=
-      (hY k).nullMeasurableSet_preimage (measurableSet_singleton i)
-    refine Eq.trans ?_ ((integral_indicator₀ (f := fun _ ↦ (1 : ℝ)) hs).trans (by simp))
+    refine Eq.trans ?_ ((integral_indicator₀ (f := fun _ ↦ (1 : ℝ))
+      ((hY k).nullMeasurableSet_preimage (hA k))).trans (by simp))
     rfl
 
 end ProbabilityTheory

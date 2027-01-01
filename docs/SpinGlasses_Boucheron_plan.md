@@ -57,7 +57,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 3.10 | done: `SimpleGraph/{MinimalWeightWalk,LatticeGraphDistance}.lean`, any graph, weights in an ordered field |
 | Exercise 3.11 | done: `Combinatorics/RandomGraphEigenvalue.lean` |
 | Exercise 3.12 | the limit is in Tau Ceti (`ConnectivityThreshold.lean`). Open: the explicit bound |
-| Exercises 3.13, 3.14, 3.15 | Open (assignment problem, routing on the cube) |
+| Exercise 3.13 | Open (assignment problem) |
+| Exercises 3.14, 3.15, Example 3.16 | done: `Combinatorics/HypercubeRouting.lean` (the worst congestion is exactly `2 ^ ⌈n / 2⌉`), `Probability/Combinatorics/RandomizedRouting.lean` (expected congestion `≤ 5 n`, variance at most the mean), `Concentration/LargestEventCount.lean` (any independent events). The cube is `ι → Bool` for a finite linear order `ι`. Kept: `Fin n` in the sharp bounds, because their value depends on the position of the middle coordinate; the bound of Valiant for all oblivious algorithms is only mentioned in the book |
 | Section 3.6, Exercise 3.17 | done with the constant 2 in place of 8 and without the condition on `Q_{1-γ}`: `Probability/EfronSteinQuantiles.lean`; the general lemmas `QuantileLevels.lean` and `measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min` also shortened `QuantileSpacing.lean` |
 | Exercise 3.18 | done, corrected (tail of `√Z`): `EfronSteinQuantiles.lean`; counterexample to the printed bound: `Concentration/SelfBoundingTailCounterexample.lean` |
 | Exercises 3.20, 3.23 | done: `Probability/SquareRootVariance.lean`; 3.20 needs `W ≥ 0` |

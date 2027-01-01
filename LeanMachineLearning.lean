@@ -453,6 +453,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringIteration
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringMomentCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringSupNorm
+public import LeanMachineLearning.ForMathlib.Combinatorics.HypercubeRouting
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
@@ -1169,6 +1170,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MonotoneI
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.PivotalIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomGraphEigenvalue
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomSubgraphConnectivity
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomizedRouting
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ThresholdWidth
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TravellingSalesman
@@ -1203,6 +1205,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Inclusion
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Isoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Janson
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestConfiguration
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestEventCount
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestPacking
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MarkovChainBoundedDifferences
