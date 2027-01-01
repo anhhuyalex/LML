@@ -1390,8 +1390,10 @@ bound; here the monotonicity of the mean slope in $r$ takes the place of the sec
 
 \begin{lemma}[A sum of a known and a hidden variable]\label{lem:inference-zk:convolution-split}
   \lean{MeasureTheory.splitIntegral, MeasureTheory.splitIntegral_conv_le,
-        MeasureTheory.monotoneOn_splitIntegral, MeasureTheory.monotoneOn_integral_sq_div}
+        MeasureTheory.monotoneOn_splitIntegral, MeasureTheory.monotoneOn_integral_norm_sq_div,
+        MeasureTheory.integral_norm_sq_div_conv_le}
   \leanok
+  \uses{lem:inference-zk:sq-div-average}
 \litsource{Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Proposition~6, for
 the overlap of a generalized linear model; there the two partial derivatives are computed. No source found for this general form}
 Let $V\sim\kappa$, $U\sim\delta$ and $W\sim\rho$ be independent, let $F$ be measurable with values in a compact set $K$, and let $J$ be convex and
@@ -1400,16 +1402,16 @@ continuous on $K$. Then
  \mathbb E\,J\bigl(\mathbb E[F(V+U+W)\mid V]\bigr)\le\mathbb E\,J\bigl(\mathbb E[F(V+U+W)\mid V,U]\bigr).
 \]
 Let $(\gamma_t)_{t\ge0}$ be probability measures with $\gamma_s*\gamma_t=\gamma_{s+t}$, and let $V\sim\gamma_q$ and $W\sim\gamma_{c-q}$ be independent.
-If $u$ is bounded and $z\in[m,M]$ with $m>0$, then
+Let $u$ have values in a normed space, let $z>0$, and let $z$ and $\|u\|^2/z$ be integrable with respect to $\gamma_c$. Then
 \[
- q\mapsto\mathbb E\Bigl[\frac{\mathbb E[u(V+W)\mid V]^2}{\mathbb E[z(V+W)\mid V]}\Bigr]
+ q\mapsto\mathbb E\Bigl[\frac{\|\mathbb E[u(V+W)\mid V]\|^2}{\mathbb E[z(V+W)\mid V]}\Bigr]
 \]
 is nondecreasing on $[0,c]$. For the likelihood $z$ of an observation and $u=xz$ this is the contribution of the observation to the
 overlap.
 \end{lemma}
 \begin{proof}
   \leanok
-The first claim is Jensen's inequality in $U$. The second is the case $J(u,z)=u^2/z$, which is convex for $z>0$.
+The first claim is Jensen's inequality in $U$. The second is Jensen's inequality for $\|u\|^2/z$ (Lemma~\ref{lem:inference-zk:sq-div-average}), which needs no compact set.
 \end{proof}
 
 \begin{lemma}[Subadditivity of the entropy and the known part]\label{lem:inference-zk:entropy-split}
@@ -1795,6 +1797,7 @@ The terms $g_k/f_k$ are independent, centred and square integrable, so their var
         ProbabilityTheory.measurable_glmEntropyDeriv,
         ProbabilityTheory.continuous_glmPartition,
         ProbabilityTheory.measurable_uncurry_glmPartition,
+        ProbabilityTheory.continuous_integral_integral_glmParam,
         MeasureTheory.stronglyMeasurable_uncurry_fderiv_apply}
   \leanok
   \uses{thm:inference-zk:glm-derivative-observations,lem:inference-zk:glm-derivative-bound}
@@ -1804,6 +1807,41 @@ Under the hypotheses of Theorem~\ref{thm:inference-zk:glm-derivative-observation
 \begin{proof}
   \leanok
 For fixed observations the averages over the hidden variables are continuous by dominated convergence, and $Z>0$. Lemma~\ref{lem:inference-zk:glm-derivative-bound} bounds the derivative by a locally bounded function of the variances, times an integrable function of the observations, times an exponential of the side channel. So dominated convergence applies again.
+\end{proof}
+
+\begin{lemma}[Averaging out decreases the mean of a square divided by a weight]\label{lem:inference-zk:sq-div-average}
+  \lean{MeasureTheory.norm_sq_integral_div_integral_le,
+        MeasureTheory.integral_norm_sq_integral_div_integral_le,
+        MeasureTheory.integrable_norm_sq_integral_div_integral,
+        MeasureTheory.integrable_of_norm_sq_div,
+        ProbabilityTheory.integral_sq_div_integral_pi_gaussianReal_le,
+        ProbabilityTheory.map_mul_add_mul_prod_pi_gaussianReal}
+  \leanok
+\litsource{No source found; Jensen's inequality for the convex function $(u,z)\mapsto\|u\|^2/z$}
+Let $z>0$ and $\|u\|^2/z$ be integrable, where $u$ has values in a normed space. Then $\|\int u\|^2/\int z\le\int\|u\|^2/z$. For a product measure it follows that averaging $u$ and $z$ over a part of the variables decreases the mean of $\|u\|^2/z$. In particular let $G$, $G'$ and $G''$ be standard Gaussian vectors, $G'$ independent of $G$, and $c_j^2=a_j^2+b_j^2$ for all $j$. Then
+\[ \mathbb E\,\frac{\bigl(\mathbb E_{G'}U(aG+bG')\bigr)^2}{\mathbb E_{G'}V(aG+bG')}\le\mathbb E\,\frac{U(cG'')^2}{V(cG'')} , \]
+where the vectors are multiplied coordinate by coordinate.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $l=\int\|u\|/\int z$. Integrate $\|u\|^2/z\ge2l\|u\|-l^2z$. The second statement is Fubini's theorem, and the third one holds because $aG+bG'$ has the law of $cG''$.
+\end{proof}
+
+\begin{theorem}[The mean overlap of the interpolating model]\label{thm:inference-zk:glm-overlap-monotone}
+  \lean{ProbabilityTheory.integral_integral_glmOverlapIntegrand_mono,
+        ProbabilityTheory.integral_glmOverlapIntegrand_mono,
+        ProbabilityTheory.integral_integral_glmOverlapIntegrand_mem_Icc,
+        ProbabilityTheory.continuous_integral_integral_glmOverlapIntegrand,
+        ProbabilityTheory.integral_mul_comp_glmStatistic_eq_integral,
+        ProbabilityTheory.glmOverlapIntegrand}
+  \leanok
+  \uses{lem:inference-zk:sq-div-average,thm:inference-zk:glm-continuity}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Proposition~6; there the two partial derivatives are computed}
+Let the prior be bounded and let the likelihood $h_y(u)$ lie between $m(y)e^{u_2}$ and $M(y)e^{u_2}$ with $m>0$ and $\int M\,d\nu<\infty$, where $u_2$ is the statistic of the side channel. The mean overlap $\mathbb E\langle\frac1n\sum_ix_ix_i'\rangle$ of two samples of the posterior law is a continuous function of the standard deviations $(\varphi,c,d,\sigma)$. If $h_y(u)=h_y(u_1,0)e^{u_2}$, then it is nondecreasing in $c^2$ and in $d^2$ for a fixed total variance $c^2+\sigma^2$ of the noise. If $\int h_y(u)\,d\nu(y)=e^{u_2}$, then it lies between $0$ and $\int x^2\,d\mu(x)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $c^2\le c'^2$ and $d^2\le d'^2$. Split the observed parameters for $(c',d')$ into the ones for $(c,d)$ and an independent Gaussian part. If the likelihood for $(c',d')$ is averaged over this part, then the variances of the two parts of the noise add up to $\sigma^2$, and the factor $e^{u_2}$ of the side channel averages to the one with the strength $d^2$. So Lemma~\ref{lem:inference-zk:sq-div-average} applies to $U=\int x_ih$ and $V=\int h$. The upper bound is Jensen's inequality for the posterior law, and the continuity is dominated convergence as in Theorem~\ref{thm:inference-zk:glm-continuity}.
 \end{proof}
 
 \begin{lemma}[The second-order scores of the channel]\label{lem:inference-zk:glm-second-score}

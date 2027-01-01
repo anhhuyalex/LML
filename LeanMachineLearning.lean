@@ -785,6 +785,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Relat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SquareDiv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SupMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailSetIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
@@ -1266,6 +1267,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelFreeEntropyVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelObservations
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelProduct

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SquareDiv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianShift
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.MeasureTheory.Measure.Tilted
@@ -119,22 +119,16 @@ omit [SecondCountableTopology E] [FiniteDimensional ℝ F] [MeasurableSpace F] [
 /-- Jensen's inequality for the posterior: `N² / D ≤ M`. -/
 private lemma sq_integral_likelihood_div_le (o : F) {g : E → ℝ} (hg : MemLp g 2 ν) :
     (∫ z, Λ[o, z] * g z ∂ν) ^ 2 / ∫ z, Λ[o, z] ∂ν ≤ ∫ z, Λ[o, z] * g z ^ 2 ∂ν := by
-  set φ : E → ℝ := fun z => ⟪o, A z⟫ - ‖A z‖ ^ 2 / 2 with hφ
-  have he : Integrable (fun z => exp (φ z)) ν := by
+  have he : Integrable (fun z => Λ[o, z]) ν := by
     simpa using integrable_exp_inner_clm_sub_mul ν A o (integrable_const (1 : ℝ))
-  have hD : 0 < ∫ z, exp (φ z) ∂ν := integral_exp_pos he
-  have := isProbabilityMeasure_tilted he
-  have htilt (k : E → ℝ) : ∫ z, k z ∂ν.tilted φ
-      = (∫ z, exp (φ z) * k z ∂ν) / ∫ z, exp (φ z) ∂ν := by
-    rw [integral_tilted, ← integral_div]
-    exact integral_congr_ae (ae_of_all _ fun z => by simp only [smul_eq_mul]; ring)
-  have hsq : Integrable (fun z => g z ^ 2) (ν.tilted φ) := by
-    rw [integrable_tilted_iff he]
-    exact integrable_exp_inner_clm_sub_mul ν A o hg.integrable_sq
-  have h := MeasureTheory.sq_integral_le_integral_sq hsq
-  rw [htilt, htilt, div_pow, sq (∫ z, exp (φ z) ∂ν), ← div_div,
-    div_le_div_iff_of_pos_right hD] at h
-  exact h
+  have hsq (z : E) : ‖Λ[o, z] * g z‖ ^ 2 / Λ[o, z] = Λ[o, z] * g z ^ 2 := by
+    rw [Real.norm_eq_abs, sq_abs, mul_pow, div_eq_iff (exp_pos _).ne']
+    ring
+  have h := norm_sq_integral_div_integral_le (.of_forall fun z => exp_pos _) he
+    (integrable_exp_inner_clm_sub_mul ν A o (hg.integrable one_le_two)).aestronglyMeasurable
+    (by simpa only [hsq] using integrable_exp_inner_clm_sub_mul ν A o hg.integrable_sq)
+  simp only [hsq] at h
+  simpa only [Real.norm_eq_abs, sq_abs] using h
 
 omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [IsProbabilityMeasure ν] in
 /-- A linear functional of the transformed signal is square integrable. -/
