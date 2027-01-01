@@ -298,3 +298,11 @@ sets `G k` have probability tending to one and `f k (x k) → 0` for every event
 then `∫⁻ f k → 0`, with spaces depending on `k` and no measurability. Useful for any conditional
 limit theorem in random matrix theory or high-dimensional statistics. Checked only against the LML
 tree; search Tau Ceti again before proposing it.
+
+## Bounds for `M (M + t)⁻¹`, `M ≥ 0` (2027-01-01)
+
+In `LeanMachineLearning/ForMathlib/LinearAlgebra/Matrix/RidgeResolvent.lean`:
+`Matrix.PosSemidef.norm_mul_inv_add_smul_one_le_one` (`‖M (M + t)⁻¹‖ ≤ 1`) and
+`norm_mul_inv_add_smul_one_sub_le` (Lipschitz in `(M, t)` for `t ≥ λ`). Both are model-independent.
+A local grep of Tau Ceti's `Analysis/Matrix` found no counterpart; LeanExplore was down, so search
+again before proposing.
