@@ -1406,17 +1406,22 @@ convergence of the ridge parameters of the finite spectra `zeta (n/j)^p`. Open: 
 
 ## Route to (12.27), first case, with structured data at depth one (next)
 
-With `x ~ N(0, Σ)` and one unstructured Gaussian layer, the feature Gram matrix in whitened
-coordinates is `K = Σ^{1/2} G Gᵀ Σ^{1/2} = r Ĉ`, `Ĉ` the sample covariance of `r = n_1` samples
-from `N(0, Σ)`. Available: `tendsto_integral_abs_ridge_bias_sub` (`RidgeAnisotropic.lean`, Bach) and
-the equivalents of `DeterministicEquivalent(Deriv)`, all at a fixed ridge `λ`, for normalised traces
-with bounded `‖A‖`. Steps:
-1. `tr (K (K + rλ)⁻¹) / r` at fixed `λ`, from `DeterministicEquivalent`.
-2. Trap the random `κ` solving `tr (K (K + κ)⁻¹) = p` by monotonicity, as in
-   `exists_ridgeParameter_layers`.
-3. The second trace by difference quotients (`PosSemidef.trace_sq_mul_inv_add_smul_one_mem`).
-4. The bias averaged over a Gaussian target is `κ² tr ((K + κ)⁻¹ Σ (K + κ)⁻¹)`: Bach's bias with
-   `A = 1`, at the random `κ`.
-5. Insert into `exists_tendsto_measure_lowRankRisk` (check that it allows a random target).
-A fixed target is out of reach of these tools: it needs a quadratic form `θᵀ R θ`, that is `A` of
-rank one and norm `d`, where the bounds do not vanish.
+With `x ~ N(0, Σ)`, `s0 ≤ Σ ≤ s1`, and one unstructured Gaussian layer of width `r < d`, `p < r`
+samples, the features in whitened coordinates are `M = Σ^{1/2} G / √r` (the risk depends only on
+their column space), so `K = M Mᵀ = Ĉ` is the sample covariance of `r` samples from `N(0, Σ)`.
+
+Derivation, checked by hand against the thesis. Let `df(ν) = tr Σ (Σ + ν)⁻¹`, `T = (Σ + ν)⁻¹`,
+`Υ = tr (Σ T Σ T) / r`.
+* At a fixed ridge `λ`, `tr Ĉ (Ĉ + λ)⁻¹ ≈ df(ν)` with `λ = ν (1 - df(ν) / r)`.
+* So the `κ` with `p` degrees of freedom is `≈ ν (1 - p / r)`, `df(ν) = p`.
+* `S = tr (Ĉ (Ĉ + λ)⁻¹)² ≈ p - (1 - p/r) ν tr (Σ T²) / (1 - Υ)`.
+* Bias, averaged over `θ = Σ^{1/2} w`: `κ² tr (R Σ R) ≈ ν² tr (Σ T²) / (1 - Υ)`.
+* Hence `p / (p - S) * bias ≈ p ν / (1 - p/r)`, and `p / (p - S) - 1 = (1 - μ0)/μ0 + 1/(α1 - 1)`,
+  `μ0 = 1 - tr (Σ T Σ T) / p`, `α1 = r / p`. This is (12.27), first case, exactly.
+
+Ingredients: `integral_sq_trace_resolvent_add_sub_le` (`P = 0`),
+`tendsto_integral_sq_trace_cov_resolvent_sq_sub` (`A = 1`), `tendsto_integral_abs_ridge_bias_sub`
+(`A = 1`), `tendsto_measure_lowRankRisk_sub_resolvent`. The equivalents need a fixed `λ`, while
+`ν (1 - p/r)` moves with the size: pass to a convergent subsequence and use the Lipschitz dependence
+on `λ`; then trap the random `κ` by monotonicity. A fixed target is out of reach of these tools: it
+needs a quadratic form `θᵀ R θ`, that is `A` of rank one and norm `d`.
