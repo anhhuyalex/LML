@@ -1361,6 +1361,14 @@ Duplicates and generalizations (29 December, after the continuity results):
   (`ConstantExtension.lean`, `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`). Open: that
   `H, H'` are algebraically independent (Proposition E.2, needs the modular product), hence the
   transcendence degree in Theorem 4.4, and the meromorphic functions of Theorem 4.6.
+- [x] Proposition E.7, arithmetic algebraization (`ForMathlib/Analysis/Complex/Algebraization.lean`,
+  `PowerSeries.isAlgebraic_of_meromorphic_relation`), by a route without Riemann surfaces: a Schwarz lemma for the
+  product of the branches over a connected component, three circles and Siegel's lemma.
+- [ ] Theorem 4.6 for `F = log G`: E.7 and the transcendence of `F` over `ℚ(z)` are done; left are convergence of
+  `F` near `0` (a geometric bound on the coefficients of `G`) and denominators bounded by `lcm (1, …, N)`.
+  Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over
+  any connected Riemann surface; `natCast_le_analyticOrderAt_of_norm_le_pow` for normed-space-valued functions.
 - [x] Theorem 4.4, the step from `(F', F'')` to `(F, F', F'')`, for any set of derivatives and `d ≥ 2`
   (`Ising.trdeg_adjoin_insert_log_torus_free_energy`). Open: `trdeg (F', F'') = 2` (Proposition E.2).
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification

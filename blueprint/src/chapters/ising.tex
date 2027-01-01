@@ -4431,6 +4431,56 @@ $\sigma \in \{-1, 1\}^\iota$.
   a transcendental element raises the transcendence degree by one.
 \end{proof}
 
+\begin{lemma}[Smallness of a product spreads to every branch]
+  \label{lem:branch_smallness}
+  \lean{Complex.norm_le_sqrt_of_norm_le_on_small_disk,
+    Complex.exists_forall_norm_le_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.exists_ball_isRootBranches,
+    Polynomial.IsSeparableFamily.exists_norm_le_rpow_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.norm_prod_componentRoots_le}
+  \leanok
+  Let $F_z$, $z \in \Omega \subset \mathbb{C}$, be separable polynomials of constant degree with
+  holomorphic coefficients, $C$ a connected component of $\{(z, w) : F_z(w) = 0\}$ and $L \subset C$
+  compact. There are a small circle about the base point, a compact $K \subset \Omega$ and
+  $\kappa > 0$ such that every entire $g$ with $|g| \le 1$ over $K$, whose product over the roots in
+  $C$ is at most $\varepsilon \le 1$ on the circle, satisfies $|g| \le \varepsilon^\kappa$ on $L$.
+  If $g$ vanishes to order $t$ along one branch at $0$, that product is at most $(|z|/R)^t$.
+  We did not find these statements in a source; they replace the Green function of the Riemann
+  surface in Proposition~E.7 below.
+\end{lemma}
+\begin{proof}\leanok
+  If a product of $n$ functions bounded by one is at most $\varepsilon$ on a circle, the
+  Poisson--Jensen inequality gives one factor which is at most $\varepsilon^{1/(3n)}$ on the disk of
+  half the radius. Along a branch the three-circle theorem, applied on a chain of disks, carries this
+  smallness to any compact subset of the component: the set of points to which it spreads is open and
+  closed. For the order statement the product over $C$ is holomorphic off the discrete set
+  $\mathbb{C} \setminus \Omega$ and bounded, hence extends; apply the Schwarz lemma.
+\end{proof}
+
+\begin{theorem}[Arithmetic algebraization]
+  \label{thm:arithmetic_algebraization}
+  \lean{PowerSeries.exists_isSeparableFamily_of_relation,
+    PowerSeries.exists_intVec_coeff_sum_eq_zero,
+    Complex.norm_le_on_circle_of_transfer,
+    PowerSeries.isAlgebraic_of_meromorphic_relation}
+  \leanok
+  \uses{lem:branch_smallness}
+  Let $f \in \mathbb{Q}[[z]]$ converge near $0$, with the coefficients up to degree $N$ having a common
+  denominator at most $D^{N+1}$. If the germ of $f$ at $0$ is algebraic over the field of meromorphic
+  functions on $\mathbb{C}$, then $f$ is algebraic over $\mathbb{Q}[z]$. This is Proposition~E.7 of
+  Li, Li, Qi and Sun (arXiv:2612.02396).
+\end{theorem}
+\begin{proof}\leanok
+  Suppose $f$ is transcendental. Siegel's lemma gives a nonzero $P \in \mathbb{Z}[z, w]$ of degrees
+  $n$ and $m$ with $P(z, f)$ of order $t \ge (m+1)(n+1)/2$. The germ is a root of a separable family
+  off a closed countable set, and a polynomial $q$ clears the poles of all roots on the disk of radius
+  $R$. By Lemma~\ref{lem:branch_smallness}, $q(z)^m P(z, f(z))$ is at most
+  $H R^{-t\kappa}$ on a small circle, where $H$ bounds it on the disk of radius $R$. Cauchy's estimate
+  then contradicts the arithmetic lower bound for the leading coefficient of $P(z, f)$ once $m$, then
+  $R$, then $n$ are large. The source argues on the Riemann surface with Green functions; this proof
+  uses no Riemann surface theory beyond the field of meromorphic functions.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
