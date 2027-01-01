@@ -1378,6 +1378,19 @@ Duplicates and generalizations (29 December, after the continuity results):
   `G mod 2` over `𝔽₂(z)`, by `PowerSeries.not_meromorphic_relation_of_transcendental_intCast` (any integer series).
 - [ ] That statement itself. It is weaker than Theorem 4.1 (no derivatives), but no route without Bertin's
   identity is known to us.
+#### Route to `G mod 2` (1 January 2027; replaces "none of this is in Mathlib or Tau Ceti")
+
+That claim was wrong for the modular tools: Tau Ceti has the Sturm bound for finite index subgroups
+(`ModularForms/SturmBound.lean`), the transformation law of `η` and the eta quotient criterion
+(`ModularForms/DedekindEta/{Quotient,Nebentypus,QExpansion}.lean`). Bertin's identity is not there.
+
+- [x] Recurrence of `b n = ∑ k, (n choose k)² (2k choose k)` (`Combinatorics/DombRecurrence.lean`).
+- [ ] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`, by the general step
+  `W_{d+1}(2n) = ∑ i, (2n choose 2i) (2i choose i) W_d(2n - 2i)`.
+- [ ] Bertin's eta quotients as modular forms of level 12 (eta quotient criterion).
+- [ ] The Picard-Fuchs equation as a modular identity, by the Sturm bound.
+- [ ] Integrate, reduce modulo two; then the cyclic Igusa tower and pole orders (not in any library).
+
 - To generalize: `norm_coeff_le_of_zero_free_pow` to holomorphic `E` in place of polynomials (no caller);
   `norm_sum_pow_card_even_cayley` from Cayley multigraphs to every finite graph of maximal degree `Δ`.
 - Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over

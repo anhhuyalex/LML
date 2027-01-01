@@ -4579,6 +4579,40 @@ This is the part of Theorem~4.6 of Li, Li, Qi and Sun for $G$ that needs no modu
 hypothesis on $G \bmod 2$ is \emph{not} formalized: the paper obtains it from the stronger
 Theorem~4.1, through Bertin's identity and a tower of Igusa curves.
 
+\subsubsection*{Towards the hypothesis on $G \bmod 2$}
+
+Li, Li, Qi and Sun reach $G \bmod 2$ through Bertin's parametrization of the walk series of
+$\mathbb{Z}^3$ by eta quotients. The planned steps are:
+\begin{enumerate}
+  \item the number of closed walks of length $2n$ is $\binom{2n}{n} b_n$ with
+    $b_n = \sum_k \binom{n}{k}^2 \binom{2k}{k}$;
+  \item the recurrence of $b_n$ (Theorem~\ref{thm:domb_recurrence}, done);
+  \item the eta quotients of Bertin's identity are modular forms of level $12$, by the eta quotient
+    criterion of Tau Ceti;
+  \item the differential equation of the walk series, as an identity of modular forms checked
+    with the Sturm bound of Tau Ceti;
+  \item integration and reduction modulo $2$;
+  \item the tower of cyclic extensions of $\mathbb{F}_2(x)$ and its pole orders (Appendix~D).
+\end{enumerate}
+
+\begin{theorem}[Recurrence of the cubic lattice walk numbers]
+  \label{thm:domb_recurrence}
+  \lean{Nat.sum_choose_sq_mul_centralBinom_recurrence}
+  \leanok
+  For all $n$,
+  $(n + 2)^2 b_{n + 2} + 9 (n + 1)^2 b_n = (10 n^2 + 30 n + 23) b_{n + 1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  With $G(n, k) = (3k - 4n - 8) k \binom{n + 1}{k - 1}^2 \binom{2k}{k}$ and
+  $F(n, k) = \binom{n}{k}^2 \binom{2k}{k}$,
+  \[
+    (n + 2)^2 F(n + 2, k) - (10 n^2 + 30 n + 23) F(n + 1, k) + 9 (n + 1)^2 F(n, k)
+      = G(n, k + 1) - G(n, k) .
+  \]
+  Sum over $0 \le k \le n + 2$: the right side telescopes to $0$.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
