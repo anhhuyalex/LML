@@ -337,38 +337,8 @@ theorem integrable_and_cgf_sqrt_pi_le_of_drop_le_mul {W : (∀ i, α i) → ℝ}
     (ht : 0 < t) (ha : t ^ 2 < 2 * a) (hWa : Integrable (fun x ↦ exp (a * W x)) (Measure.pi P)) :
     Integrable (fun x ↦ exp (t * √(f x))) (Measure.pi P) ∧
       cgf (fun x ↦ √(f x)) (Measure.pi P) t ≤ t * ∫ x, √(f x) ∂Measure.pi P +
-        t ^ 2 / (2 * a - t ^ 2) * cgf W (Measure.pi P) a := by
-  -- The drops of `√f` are at most the drops of `f` divided by `√f`.
-  have hsq {x y : ∀ i, α i} (hx : 0 ≤ f x) (hy : 0 ≤ f y) :
-      max (√(f x) - √(f y)) 0 ^ 2 ≤ (f x)⁻¹ * max (f x - f y) 0 ^ 2 := by
-    rcases le_total (f x) (f y) with h | h
-    · rw [max_eq_right (sub_nonpos.2 (sqrt_le_sqrt h)), max_eq_right (sub_nonpos.2 h)]
-      simp
-    rcases hx.eq_or_lt with h0 | h0
-    · rw [← h0, h.trans_eq h0.symm |>.antisymm hy]
-      simp
-    rw [max_eq_left (sub_nonneg.2 (sqrt_le_sqrt h)), max_eq_left (sub_nonneg.2 h),
-      le_inv_mul_iff₀ h0]
-    nth_rw 1 [← sq_sqrt h0.le]
-    rw [← mul_pow]
-    refine pow_le_pow_left₀ (mul_nonneg (sqrt_nonneg _) (sub_nonneg.2 (sqrt_le_sqrt h))) ?_ 2
-    nlinarith only [sq_sqrt hx, sq_sqrt hy, sqrt_nonneg (f y), sqrt_le_sqrt h]
-  have hle' : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
-      ENNReal.ofReal (max (√(f x) - √(f (update x i y))) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (W x) := by
-    filter_upwards [hle, hW, hf0, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i hf0]
-      with x hx hWx hfx hu
-    have h0 : 0 ≤ (f x)⁻¹ := inv_nonneg.2 hfx
-    calc ∑ i, ∫⁻ y, ENNReal.ofReal (max (√(f x) - √(f (update x i y))) 0 ^ 2) ∂(P i)
-        ≤ ∑ i, ∫⁻ y, ENNReal.ofReal (f x)⁻¹ *
-            ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) :=
-          Finset.sum_le_sum fun i _ ↦ lintegral_mono_ae ((hu i).mono fun y hy ↦
-            (ENNReal.ofReal_le_ofReal (hsq hfx hy)).trans_eq (ENNReal.ofReal_mul h0))
-      _ ≤ ENNReal.ofReal (f x)⁻¹ * ENNReal.ofReal (W x * f x) := by
-          simp only [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← Finset.mul_sum]
-          exact mul_le_mul_right hx _
-      _ ≤ ENNReal.ofReal (W x) := by
-          rw [← ENNReal.ofReal_mul h0, mul_left_comm]
-          exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right hWx inv_mul_le_one)
-  exact integrable_and_cgf_pi_le_of_drop_le hf.sqrt ht ha hW hle' hWa
+        t ^ 2 / (2 * a - t ^ 2) * cgf W (Measure.pi P) a :=
+  integrable_and_cgf_pi_le_of_drop_le hf.sqrt ht ha hW
+    (ae_sum_lintegral_sq_max_sqrt_le hf0 hW hle) hWa
 
 end ProbabilityTheory

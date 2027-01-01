@@ -23,6 +23,7 @@ exponential moments of `X` are finite is then a conclusion, by Fatou's lemma.
 
 ## Main results
 
+* `ProbabilityTheory.integrable_and_cgf_le_of_cgf_min_le`: passing from the truncations to `X`.
 * `ProbabilityTheory.integrable_and_mgf_le_of_entropy_min_le`: the bound at one point `t`.
 * `ProbabilityTheory.hasSubgammaMGF_sub_integral_of_entropy_min_le`: the bound for all `t ≥ 0`.
 * `ProbabilityTheory.integrable_and_cgf_le_of_entropy_min_le_integral_mul`: the bound by an
@@ -43,6 +44,25 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
 
+/-- A bound for the exponential moments of all truncations `min X n` from above is a bound for the
+exponential moment of `X`, which is then finite. -/
+theorem integrable_and_cgf_le_of_cgf_min_le (hX : AEMeasurable X μ) {t B : ℝ} (ht : 0 ≤ t)
+    (h : ∀ n : ℕ, cgf (fun ω ↦ min (X ω) n) μ t ≤ B) :
+    Integrable (fun ω ↦ exp (t * X ω)) μ ∧ cgf X μ t ≤ B := by
+  have he (n : ℕ) : Integrable (fun ω ↦ exp (t * min (X ω) n)) μ :=
+    integrable_exp_mul_of_le t n ht (hX.min aemeasurable_const)
+      (ae_of_all _ fun ω ↦ min_le_right _ _)
+  have hlim := integrable_and_integral_exp_le_of_ae_tendsto (l := atTop) (X := fun ω ↦ t * X ω)
+    (B := exp B) (Y := fun (n : ℕ) ω ↦ t * min (X ω) n) he (ae_of_all _ fun ω ↦ ?_) fun n ↦ ?_
+  · refine ⟨hlim.1, ?_⟩
+    rw [cgf, ← log_exp B]
+    exact log_le_log (mgf_pos hlim.1) hlim.2
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop ⌈X ω⌉₊] with n hn
+    rw [min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))]
+  · rw [← mgf, ← exp_cgf (he n)]
+    exact exp_le_exp.2 (h n)
+
 /-- **Herbst's argument with truncations, on a finite interval.** If
 `Ent (exp (s min (X, n))) ≤ (s² v / 2) E exp (s min (X, n))` for `0 < s < t` and all `n`, then
 `exp (t X)` is integrable and `E exp (t X) ≤ exp (t E X + v t² / 2)`. -/
@@ -55,15 +75,12 @@ theorem integrable_and_mgf_le_of_entropy_min_le (hX : Integrable X μ) {v t : �
   have hT (n : ℕ) : Integrable (fun ω ↦ min (X ω) n) μ := hX.inf (integrable_const _)
   have he (n : ℕ) : Integrable (fun ω ↦ exp (t * min (X ω) n)) μ :=
     integrable_exp_mul_of_le t n ht.le (hT n).aemeasurable (ae_of_all _ fun ω ↦ min_le_right _ _)
-  refine integrable_and_integral_exp_le_of_ae_tendsto (l := atTop)
-    (Y := fun (n : ℕ) ω ↦ t * min (X ω) n) he (ae_of_all _ fun ω ↦ ?_) fun n ↦ ?_
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈X ω⌉₊] with n hn
-    rw [min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))]
-  · have key := TauCeti.cgf_le_of_entropy_le (hT n) ht (he n) (h n)
-    rw [← mgf, ← exp_cgf (he n)]
-    exact exp_le_exp.2 (key.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-      (integral_mono (hT n) hX fun ω ↦ min_le_left _ _) ht.le) _))
+  have h' := integrable_and_cgf_le_of_cgf_min_le hX.aemeasurable ht.le fun n ↦
+    (TauCeti.cgf_le_of_entropy_le (hT n) ht (he n) (h n)).trans (add_le_add_left
+      (mul_le_mul_of_nonneg_left (integral_mono (hT n) hX fun ω ↦ min_le_left _ _) ht.le) _)
+  refine ⟨h'.1, ?_⟩
+  rw [← exp_cgf h'.1]
+  exact exp_le_exp.2 h'.2
 
 /-- **Herbst's argument with truncations.** If
 `Ent (exp (s min (X, n))) ≤ (s² v / 2) E exp (s min (X, n))` for all `s > 0` and `n`, then the upper
@@ -94,16 +111,7 @@ theorem integrable_and_cgf_le_of_entropy_min_le_integral_mul (hX : Integrable X 
   have he (n : ℕ) (s : ℝ) (hs : 0 ≤ s) :
       Integrable (fun ω ↦ exp (s * min (X ω) n)) μ :=
     integrable_exp_mul_of_le s n hs (hF n).aemeasurable (ae_of_all _ fun ω ↦ min_le_right _ _)
-  have hlim := integrable_and_integral_exp_le_of_ae_tendsto (l := atTop) (X := fun ω ↦ t * X ω)
-    (B := exp (t * ∫ ω, X ω ∂μ + c * t ^ 2 / (a - c * t ^ 2) * cgf V μ a))
-    (Y := fun (n : ℕ) ω ↦ t * min (X ω) n) (fun n ↦ he n t ht.le) (ae_of_all _ fun ω ↦ ?_)
-    fun n ↦ ?_
-  · refine ⟨hlim.1, ?_⟩
-    rw [cgf, ← log_exp (_ + _)]
-    exact log_le_log (mgf_pos hlim.1) hlim.2
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈X ω⌉₊] with n hn
-    rw [min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))]
+  refine integrable_and_cgf_le_of_cgf_min_le hX.aemeasurable ht.le fun n ↦ ?_
   have hac : c * (a / c) = a := mul_div_cancel₀ a hc0.ne'
   have hVc : (fun ω ↦ exp (a / c * (c * V ω))) = fun ω ↦ exp (a * V ω) := by
     simp only [← mul_assoc, div_mul_cancel₀ a hc0.ne']
@@ -114,11 +122,11 @@ theorem integrable_and_cgf_le_of_entropy_min_le_integral_mul (hX : Integrable X 
       simp only [cgf, mgf, hVc]
     have h2 : t ^ 2 / (a / c - t ^ 2) = c * t ^ 2 / (a - c * t ^ 2) := by
       rw [← mul_div_mul_left _ _ hc0.ne', mul_sub, hac]
-    rw [← mgf, ← exp_cgf (he n t ht.le)]
     rw [h1, h2] at key
-    exact exp_le_exp.2 (key.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-      (integral_mono (hF n) hX fun ω ↦ min_le_left _ _) ht.le) _))
+    exact key.trans (add_le_add_left (mul_le_mul_of_nonneg_left
+      (integral_mono (hF n) hX fun ω ↦ min_le_left _ _) ht.le) _)
   · refine (hent n s hs).trans_eq ?_
     simp only [mul_assoc c, integral_const_mul]
     ring
+
 end ProbabilityTheory

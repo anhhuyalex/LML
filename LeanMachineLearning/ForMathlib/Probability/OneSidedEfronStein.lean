@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.ExpDrop
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
@@ -219,6 +220,53 @@ theorem ae_sum_lintegral_sq_max_le_of_le {g : ι → (∀ i, α i) → ℝ}
   rw [hgi] at h
   exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _)
     (max_le (by linarith) (sub_nonneg.2 (hx i))) 2)
+
+/-- **The drops of a function of `f`.** Let `φ` be increasing on a set `S` of values of `f`, with
+`(φ u - φ v)² ≤ ρ u (u - v)²` for `v ≤ u`. If the sum of the mean squared drops of `f` is at most
+`V`, then the one of `φ ∘ f` is at most `ρ (f) V`. -/
+theorem ae_sum_lintegral_sq_max_comp_le {S : Set ℝ} (hfS : ∀ᵐ x ∂Measure.pi P, f x ∈ S)
+    {φ ρ : ℝ → ℝ} (hφm : MonotoneOn φ S) (hρ : ∀ u ∈ S, 0 ≤ ρ u)
+    (hφ : ∀ u ∈ S, ∀ v ∈ S, v ≤ u → (φ u - φ v) ^ 2 ≤ ρ u * (u - v) ^ 2)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x)) :
+    ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (φ (f x) - φ (f (update x i y))) 0 ^ 2) ∂(P i) ≤
+        ENNReal.ofReal (ρ (f x) * V x) := by
+  have key {u v : ℝ} (hu : u ∈ S) (hv : v ∈ S) :
+      max (φ u - φ v) 0 ^ 2 ≤ ρ u * max (u - v) 0 ^ 2 := by
+    rcases le_total u v with huv | huv
+    · rw [max_eq_right (sub_nonpos.2 (hφm hu hv huv)), max_eq_right (sub_nonpos.2 huv)]
+      simp
+    · rw [max_eq_left (sub_nonneg.2 (hφm hv hu huv)), max_eq_left (sub_nonneg.2 huv)]
+      exact hφ u hu v hv huv
+  filter_upwards [h, hfS, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i hfS] with x hx hxS hu
+  calc ∑ i, ∫⁻ y, ENNReal.ofReal (max (φ (f x) - φ (f (update x i y))) 0 ^ 2) ∂(P i)
+      ≤ ∑ i, ∫⁻ y, ENNReal.ofReal (ρ (f x)) *
+          ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) :=
+        Finset.sum_le_sum fun i _ ↦ lintegral_mono_ae ((hu i).mono fun y hy ↦
+          (ENNReal.ofReal_le_ofReal (key hxS hy)).trans_eq (ENNReal.ofReal_mul (hρ _ hxS)))
+    _ ≤ ENNReal.ofReal (ρ (f x) * V x) := by
+        simp only [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← Finset.mul_sum]
+        exact (mul_le_mul_right hx _).trans_eq (ENNReal.ofReal_mul (hρ _ hxS)).symm
+
+/-- The drops of `√f` are at most the drops of `f` divided by `√f`. If the sum of the mean squared
+drops of `f ≥ 0` is at most `V f`, then the one of `√f` is at most `V`. -/
+theorem ae_sum_lintegral_sq_max_sqrt_le (hf0 : 0 ≤ᵐ[Measure.pi P] f) (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x * f x)) :
+    ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (√(f x) - √(f (update x i y))) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x) := by
+  have h' := ae_sum_lintegral_sq_max_comp_le (S := Set.Ici 0) (φ := Real.sqrt) (ρ := fun u ↦ u⁻¹)
+    hf0 (fun _ _ _ _ h ↦ Real.sqrt_le_sqrt h) (fun u hu ↦ inv_nonneg.2 hu)
+    (fun u hu v hv huv ↦ ?_) h
+  · filter_upwards [h', hV] with x hx hVx
+    refine hx.trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [mul_left_comm]
+    exact mul_le_of_le_one_right hVx inv_mul_le_one
+  · rcases (Set.mem_Ici.1 hu).eq_or_lt with h0 | h0
+    · simp [← h0, huv.trans_eq h0.symm |>.antisymm hv]
+    · have := Real.sq_sqrt_sub_le h0 (Real.sqrt_nonneg v)
+      rwa [Real.sq_sqrt hv, div_eq_inv_mul] at this
 
 /-- **The variance under a bound for the mean squared drops.** Let the sum over the coordinates of
 the mean squared drop of `f` under resampling be at most `V`. Then `f` is square integrable and
