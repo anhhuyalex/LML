@@ -1768,29 +1768,51 @@ $t=\nu_n$. Finally $\nu^2\operatorname{tr}(GSG)/d=\nu(m-\sigma)+o(1)$ by
 $\nu G=I-SG$. Apply Theorem~\ref{thm:zv:randomFeatureRidge}.
 \end{proof}
 
+\begin{theorem}[Ridge regression with a teacher on the latent Gaussian variables]
+\label{thm:zv:latentTeacher}
+\lean{LinearRegression.DoubleDescent.ridge_latent_sub_one_eq,
+  LinearRegression.DoubleDescent.tendsto_lintegral_ridge_latentTeacher}
+\leanok
+\uses{thm:zv:randomFeatureRidge}
+\litsource{The deterministic equivalent for a teacher on the features is Bach (2024). This extension
+to a teacher on the latent variables, with a possibly singular Gram matrix, is not taken from a source.}
+Let $g_i\sim\mathcal N(0,I_n)$, $i\le p$, $\hat\Sigma=\frac1p\sum_ig_ig_i^\top$, features $Mg$ and
+labels $g\cdot w$. The ridge solution $v$ satisfies $M^\top v-w=-\lambda(G\hat\Sigma+\lambda)^{-1}w$
+with $G=M^\top M$. Let $G$ be any random positive semidefinite matrix, independent of the samples,
+with $\|G\|\le s$ with probability tending to one, and $n/p\to\alpha>0$. Then
+$\lambda^2\operatorname{tr}(P^\top P)/n$, $P=(G\hat\Sigma+\lambda)^{-1}$, is close in probability to
+\[\frac{1-2\operatorname{tr}F/n+\operatorname{tr}F^2/n}{1-\operatorname{tr}F^2/p},\qquad
+  F=G(G+t)^{-1},\quad t-\lambda=t\operatorname{tr}F/p.\]
+\end{theorem}
+\begin{proof}
+\leanok
+For $\eta>0$ the matrix $G+\eta$ is $H^\top H$ with $H$ invertible, and $g\cdot w=(Hg)\cdot(H^{-\top}w)$
+is a teacher on the features $Hg$ with bounded covariance: apply
+Theorem~\ref{thm:zv:randomFeatureRidge}. The error is Lipschitz in $G$ when $\|\hat\Sigma\|$ is
+bounded. So is the equivalent, because $t$ is Lipschitz in $G$:
+$t\mapsto\operatorname{tr}F/p-1+\lambda/t$ is decreasing with slope at least $\lambda/T^2$ on $t\le T$.
+Let $\eta\downarrow0$.
+\end{proof}
+
 \begin{theorem}[Ridge regression on deep linear Gaussian features, teacher on the inputs]
 \label{thm:zv:inputTeacherRidge}
 \lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_inputTeacher,
   Matrix.PosSemidef.antitoneOn_trace_mul_inv_add_smul_one_pow,
   Matrix.PosSemidef.mul_trace_inv_mul_self_mul_inv}
 \leanok
-\uses{thm:zv:randomFeatureRidge, thm:zv:secondTraceFixedRidge, thm:zv:gaussianFeatureRidge}
+\uses{thm:zv:latentTeacher, thm:zv:secondTraceFixedRidge, thm:zv:gaussianFeatureRidge}
 \litsource{Zavatone-Veth thesis, Proposition 12.3.1 (a replica computation). This closed form for
 unstructured weights is not stated in the thesis.}
 Let the features be $Mg$ with $M=Y\in\mathbb R^{n_L\times n_0}$, $g\sim\mathcal N(0,I_{n_0})$, let
-$y=g\cdot w$, and let $v$ be the ridge solution on the features. Assume $c_\ell<1$ for all $\ell$.
-Then the error $|M^\top v-w|^2$, averaged over an isotropic $w$ with $\mathbb E|w|^2=1$, tends in
-probability to
+$y=g\cdot w$, and let $v$ be the ridge solution on the features. For hidden widths in any proportion
+$c_\ell>0$, including bottlenecks narrower than the input, the error $|M^\top v-w|^2$, averaged over an
+isotropic $w$ with $\mathbb E|w|^2=1$, tends in probability to
 \[\frac{1-2m+\sigma}{1-\alpha\sigma},\]
 with $m,\sigma$ as in Theorem~\ref{thm:zv:gaussianFeatureRidge}.
 \end{theorem}
 \begin{proof}
 \leanok
-The Gram matrix $G=M^\top M$ is bounded below with high probability. So $M$ is injective and
-$y=(Mg)\cdot a$ with $a=MG^{-1}w$: a teacher on the features with covariance proportional to
-$MG^{-2}M^\top$. Apply Theorem~\ref{thm:zv:randomFeatureRidge}, reduce all traces to $G$ with
-$(MM^\top+\nu)^{-1}M=M(G+\nu)^{-1}$, and note that
-$\nu^2\operatorname{tr}(G+\nu)^{-2}=\operatorname{tr}\bigl(I-G(G+\nu)^{-1}\bigr)^2$.
+Apply Theorem~\ref{thm:zv:latentTeacher} with $G=Y^\top Y$ and the limits of the two traces of $G$.
 \end{proof}
 
 \begin{theorem}[Ridgeless limit of the learning curve on deep linear Gaussian features]
@@ -1816,7 +1838,7 @@ teacher on the inputs:
 \end{enumerate}
 With $\alpha_0=\alpha$ and $\alpha_\ell=\alpha/c_{\ell-1}$, the input-teacher limits are the three cases
 of (12.25). These are limits of the closed forms: first the dimensions grow at a fixed $\lambda>0$,
-then $\lambda\downarrow0$. The input-teacher curve itself is proved only for $c_\ell<1$, and the ties
+then $\lambda\downarrow0$. The ties
 $\alpha=A>1$ with $\alpha=c_\ell$, and $\alpha=1=A$, are not covered.
 \end{theorem}
 \begin{proof}

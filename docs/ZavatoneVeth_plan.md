@@ -1594,3 +1594,16 @@ both biases, all three regimes of (12.25)) and the model-independent
 family of factors over an ordered field). Searched Octo and Tau Ceti, no counterpart. Not covered:
 ties between the sample ratio and another pole; the limit taken jointly with the dimensions.
 Kept concrete: the three factor types `1`, `α`, `c ℓ`, because `σ` treats `α` differently.
+
+## Teacher on the latent variables; bottlenecks done (2027-01-01)
+
+`LatentTeacherRidge.lean` proves the error formula for any random positive semidefinite latent Gram
+matrix, singular or not, by perturbing `G` to `G + η`. The input-teacher curve of
+`GaussianFeatureRidge.lean` now holds for all `c ℓ > 0`. This closes to-dos (1), (3) and (6) above:
+`tendsto_lintegral_of_good` and the smallest-eigenvalue argument are deleted, and
+`norm_inputTeacher_le` is now used with `b = η`.
+
+Still to do from this pass: (a) `exists_tendsto_measure_norm_sampleCov` is general and could move to
+`ForMathlib` next to `GaussianMatrixNorm`; (b) the perturbation lemmas for `G (G + t)⁻¹`
+(`norm_resolvent_sub_le`, `abs_ridgeRoot_sub_le`) are model-independent and could move to
+`ForMathlib/LinearAlgebra/Matrix`; no second caller yet.
