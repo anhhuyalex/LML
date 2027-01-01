@@ -1722,7 +1722,8 @@ If $f_1,f_2$ satisfy the bounds with $C_1,C_2$, then the product satisfies them 
 \begin{lemma}[Scores of product densities]\label{lem:inference-zk:product-scores}
   \lean{MeasureTheory.integral_deriv_eq_zero_of_integral_eq_const,
         MeasureTheory.integral_sum_div_mul_prod_eq_zero,
-        MeasureTheory.integral_sq_sum_div_mul_prod_eq}
+        MeasureTheory.integral_sq_sum_div_mul_prod_eq,
+        MeasureTheory.integrable_sq_sum_div_mul_prod}
   \leanok
 \litsource{Standard; for first derivatives this is the additivity of the Fisher information}
 Let $f_k>0$ be probability densities relative to $\sigma$-finite measures $\nu_k$, and let $g_k$ be functions with $\int g_k\,d\nu_k=0$ and $\int g_k^2/f_k\,d\nu_k<\infty$. Under the density $\prod_kf_k$ the sum $\sum_kg_k/f_k$ has the mean $0$ and the second moment $\sum_k\int g_k^2/f_k\,d\nu_k$. The condition $\int g_k=0$ holds if $g_k$ is the derivative of a family of densities in a parameter and the derivatives have an integrable bound.
@@ -1735,7 +1736,8 @@ The terms $g_k/f_k$ are independent, centred and square integrable, so their var
 \begin{lemma}[The second-order scores of the channel]\label{lem:inference-zk:glm-second-score}
   \lean{ProbabilityTheory.fderiv_fderiv_glmProductLikelihood_single,
         ProbabilityTheory.integral_sum_score_mul_prod_eq_zero,
-        ProbabilityTheory.integral_sq_sum_score_mul_prod_le}
+        ProbabilityTheory.integral_sq_sum_score_mul_prod_le,
+        ProbabilityTheory.integrable_sq_sum_score_mul_prod}
   \leanok
   \uses{lem:inference-zk:product-scores,def:inference-zk:log-bounded-derivs,thm:inference-zk:glm-derivative-observations}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, in the proof that $A_n\to0$; the constant is ours}
@@ -1744,6 +1746,49 @@ For $h(u,u_0)=e^{u_0}\prod_kf(y_k,u_k)$ one has $\partial_k^2h=\frac{f''(y_k,u_k
 \begin{proof}
   \leanok
 The derivatives of $f$ in $s$ are at most $(1+C)^2M$, so $\int f''\,d\nu=0$. Moreover $(f'')^2/f\le C^2f\le(1+C)^2M$. Apply Lemma~\ref{lem:inference-zk:product-scores}.
+\end{proof}
+
+\begin{lemma}[A conditionally centred factor]\label{lem:inference-zk:conditionally-centred}
+  \lean{ProbabilityTheory.memLp_mul_of_condSecondMoment_le,
+        ProbabilityTheory.integral_mul_eq_zero_of_condMean_eq_zero,
+        ProbabilityTheory.integral_sq_mul_le_of_condSecondMoment_le,
+        ProbabilityTheory.sq_integral_mul_mul_le_mul_variance,
+        ProbabilityTheory.integrable_mul_mul_density,
+        ProbabilityTheory.sq_integral_mul_mul_density_le_mul_variance}
+  \leanok
+\litsource{Standard; the Cauchy--Schwarz inequality for a covariance}
+Let $\delta$ have a finite law $Q$ and let $y$ have the law $\kappa_\delta$ given $\delta$. Let $W(\delta,y)$ have the conditional mean $0$ and a conditional second moment of at most $V$, and let $\int a^2\,dQ<\infty$. Then $a(\delta)W(\delta,y)$ has the mean $0$ and a second moment of at most $V\int a^2\,dQ$. For every square integrable $L(\delta,y)$,
+\[
+  \bigl(\mathbb E\,a\,W\,L\bigr)^2\le V\int a^2\,dQ\;\operatorname{Var}(L).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate first over $y$ and then over $\delta$. Since $\mathbb E\,aW=0$, the mean of $aWL$ does not change if $L$ is replaced by $L-\mathbb E L$. Apply the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[The remainder for generalized linear models]\label{thm:inference-zk:glm-remainder}
+  \lean{ProbabilityTheory.glmJointLaw,
+        ProbabilityTheory.glmJointLaw_def,
+        ProbabilityTheory.isProbabilityMeasure_glmJointLaw,
+        ProbabilityTheory.integral_exp_glmStatistic_snd,
+        ProbabilityTheory.integrable_mul_sum_score_mul,
+        ProbabilityTheory.sq_integral_mul_sum_score_mul_le,
+        ProbabilityTheory.sq_integral_mul_integral_fderiv_fderiv_glm_le,
+        ProbabilityTheory.sq_integral_log_glmPartition_add_one_mul_le}
+  \leanok
+  \uses{lem:inference-zk:conditionally-centred,lem:inference-zk:glm-second-score,lem:inference-zk:glm-derivative-adaptive}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, the bound of $A_n$; the explicit constant is ours}
+Let the hypotheses of Lemma~\ref{lem:inference-zk:glm-second-score} hold, let the coordinates of the signal $x$ be independent with a bounded law, and let $\rho=\mathbb E x_1^2$. Let $Z$ be the partition function of the interpolating model with $n$ coordinates and $K$ observations. The joint law of the Gaussian parameters $g$, the hidden variables $\xi=(x,w)$ and the observations $y$ has the likelihood $h$ as density, and it is a probability measure. If $\log Z$ is square integrable under this law, then
+\[
+  \Bigl(\int\!\!\int(\log Z+1)\int\Bigl(\rho-\frac{|x|^2}n\Bigr)\sum_{k\le K}\partial_k^2h\,d\xi\,dg\,dy\Bigr)^2
+  \le\frac Kn\,J\,\operatorname{Var}(x_1^2)\,\operatorname{Var}(\log Z),
+\]
+where the last variance is taken under the joint law. So the last term in the derivative of the free entropy, divided by $n$, is of order $n^{-1/2}$ if $K/n$ stays bounded and $\operatorname{Var}(\log Z)=O(n)$. This bound of the variance is not part of the theorem.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum $\sum_k\partial_k^2h$ is $h$ times the sum of the second-order scores. For fixed $(g,\xi)$ this sum has the mean $0$ and a second moment of at most $K\,J$. The density of $(g,\xi)$ is $e^{u_0}$, whose mean over $g$ is $1$ for every $\xi$, so $x$ keeps its prior law and $\mathbb E(\rho-|x|^2/n)^2=\operatorname{Var}(x_1^2)/n$. Apply Lemma~\ref{lem:inference-zk:conditionally-centred} with $L=\log Z+1$, which has the same variance as $\log Z$.
 \end{proof}
 
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
