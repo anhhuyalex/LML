@@ -221,7 +221,7 @@ private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam :
     (continuousOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).mono Icc_subset_Ici_self
   obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelFreeEntropy μ)
     (fun s => scalarChannelOverlap μ s / 2) (mul_pos hlam ht_pos) hlt_cont
-    (fun s hs => hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hs.1)
+    (fun s hs => hasDerivAt_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ) hs.1)
   rw [sub_zero, eq_div_iff (mul_pos hlam ht_pos).ne'] at hmv
   have hqc : scalarChannelOverlap μ 0 ≤ scalarChannelOverlap μ c :=
     hq_mono (mem_Ici.2 le_rfl) (mem_Ici.2 hc.1.le) hc.1.le
@@ -284,8 +284,8 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
     (hm : m ∈ Icc 0 (R ^ 2))
     (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) m) :
     m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
-  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hm.1), sub_sub_cancel,
-    scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
+  rw [scalarChannelMMSE_eq (integrable_sq_of_ae_abs_le hμ) (mul_nonneg hlam.le hm.1),
+    sub_sub_cancel, scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax]
 
 /-- **The self-consistent equation (8.2) at every maximizer over all `m ≥ 0`**, not only over
 `[0, R²]`. -/

@@ -29,6 +29,8 @@ convexity of the free entropy in the signal-to-noise ratio are in `SeparableIMMS
   estimator.
 * `ProbabilityTheory.integral_sq_separableMean_mono`: the second moment of a posterior mean
   increases with the signal strengths.
+* `ProbabilityTheory.integral_mul_integral_separablePosterior_eq`: the Nishimori identity for the
+  overlap.
 * `ProbabilityTheory.integral_sq_sub_separableMean_eq`: the error of the posterior means.
 * `ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt_add_mul`: the derivative of the free
   entropy along a line of signal-to-noise ratios, for bounded features.
@@ -221,6 +223,26 @@ theorem integral_sq_sub_separablePosterior_anti (hu : ∀ k, Measurable (u k)) {
   have hmL := (memLp_two_integral_separablePosterior hu hg hg2 a).comp_measurePreserving hF1
   simpa only [Function.comp_def, separableMean_eq_postAvg, Sum.elim_inl] using hmL
 
+/-- **Nishimori identity for the overlap** of a square-integrable function `g` of the signal with
+its posterior mean: `E g(ξ) ⟨g⟩ = E ⟨g⟩²`. -/
+theorem integral_mul_integral_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
+    (hg : Measurable g) (hg2 : MemLp g 2 ν) :
+    ∫ p, g p.1 * ∫ x, g x ∂separablePosterior ν a u p.1 p.2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) =
+      ∫ p, (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  have hi := (hg2.comp_fst (Measure.pi fun _ : K => gaussianReal 0 1)).integrable_mul
+    (memLp_two_integral_separablePosterior hu hg hg2 a)
+  simp only [Pi.mul_def, separableMean_eq_postAvg] at hi ⊢
+  have h := (integrable_and_integral_tilted_gaussianSignal_eq (ν := ν)
+    (g := fun x k => a k * u k x) (measurable_separableSignal hu a)
+    (F := fun x y => g x * postAvg ν a u g y)
+    ((hg.comp measurable_fst).mul ((measurable_postAvg hu a hg).comp measurable_snd)) hi).2
+  refine h.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
+  dsimp only
+  rw [integral_mul_const, sq]
+  rfl
+
 /-- The error of the posterior mean of a square-integrable function `g` is `E g² - E ⟨g⟩²`. -/
 theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (hg : Measurable g) (hg2 : MemLp g 2 ν) :
@@ -230,27 +252,14 @@ theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a 
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
   set P := ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) with hP
   have hmL := memLp_two_integral_separablePosterior hu hg hg2 a
-  have hgL : MemLp (fun p : α × (K → ℝ) => g p.1) 2 P :=
-    hg2.comp_measurePreserving measurePreserving_fst
-  have hi := hgL.integrable_mul hmL
-  have hcross : ∫ p, g p.1 * (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ∂P =
-      ∫ p, (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ^ 2 ∂P := by
-    simp only [Pi.mul_def, separableMean_eq_postAvg] at hi ⊢
-    have h := (integrable_and_integral_tilted_gaussianSignal_eq (ν := ν)
-      (g := fun x k => a k * u k x) (measurable_separableSignal hu a)
-      (F := fun x y => g x * postAvg ν a u g y)
-      ((hg.comp measurable_fst).mul ((measurable_postAvg hu a hg).comp measurable_snd)) hi).2
-    refine h.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
-    dsimp only
-    rw [integral_mul_const, sq]
-    rfl
+  have hgL : MemLp (fun p : α × (K → ℝ) => g p.1) 2 P := hg2.comp_fst _
   have h1 : Integrable (fun p : α × (K → ℝ) => 2 * (g p.1 *
-      ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := hi.const_mul 2
+      ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := (hgL.integrable_mul hmL).const_mul 2
   have h2 : Integrable (fun p : α × (K → ℝ) => g p.1 ^ 2 - 2 * (g p.1 *
       ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := hgL.integrable_sq.sub h1
   simp only [sub_sq, mul_assoc]
   rw [integral_add h2 hmL.integrable_sq, integral_sub hgL.integrable_sq h1, integral_const_mul,
-    hcross]
+    integral_mul_integral_separablePosterior_eq hu a hg hg2]
   have hfst : ∫ p : α × (K → ℝ), g p.1 ^ 2 ∂P = ∫ x, g x ^ 2 ∂ν := by
     rw [integral_fun_fst (fun x => g x ^ 2), probReal_univ, one_smul]
   linear_combination hfst

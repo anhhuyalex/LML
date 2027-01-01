@@ -62,7 +62,8 @@ theorem tendsto_mul_sum_integral_sq_separableMean (hu : ∀ i k, Measurable (u i
         ∂(ν i).prod (Measure.pi fun _ : K i => gaussianReal 0 1)) l (𝓝 (2 * deriv g lam)) := by
   have h := (tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo hlam
     (.of_forall fun i => ((convexOn_separableFreeEntropy_sqrt (hu i) (h2 i) (hc i)).subset
-      (Ioo_subset_Ioi_self.trans (Ioi_subset_Ioi ha)) (convex_Ioo a b)).smul (hr i))
+      (Ioo_subset_Ioi_self.trans ((Ioi_subset_Ioi ha).trans Ioi_subset_Ici_self))
+      (convex_Ioo a b)).smul (hr i))
     (.of_forall fun i => (hasDerivAt_separableFreeEntropy_sqrt (hu i) (h2 i) (hc i)
       (ha.trans_lt hlam.1)).const_mul (r i)) hlim hg).const_mul 2
   refine h.congr fun i => ?_

@@ -6815,13 +6815,7 @@ the product of the prior and the Gaussian likelihood is the stated unnormalized 
 \end{proof}
 
 \begin{theorem}[Section 7.2.5, Theorem 14 and Exercise 7.3: the I-MMSE relation on the scalar Gaussian channel]\label{thm:inference-zk:immse}
-  \lean{ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le,
-        ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le,
-        ProbabilityTheory.scalarChannelMMSE_eq_of_ae_abs_le,
-        ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le,
-        ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar,
-        ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_ae_abs_le,
-        ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_ae_abs_le,
+  \lean{ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar,
         MeasureTheory.hasDerivAt_integral_of_continuousOn_of_ae_mem,
         ProbabilityTheory.integral_id_mul_sub_gaussianReal_eq,
         ProbabilityTheory.measurePreserving_scalarChannel,
@@ -6834,32 +6828,42 @@ the product of the prior and the Gaussian likelihood is the stated unnormalized 
         ProbabilityTheory.concaveOn_scalarChannelMutualInfo,
         ProbabilityTheory.tendsto_scalarChannelFreeEntropy,
         ProbabilityTheory.tendsto_integral_scalarChannel_observable,
+        ProbabilityTheory.scalarChannelFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.integral_scalarChannel_map_eq,
+        ProbabilityTheory.separableMean_unit_eq,
         MeasureTheory.tendsto_integral_of_norm_le_of_tendsto_integral}
   \leanok
+  \uses{thm:inference-zk:prior-comparison, lem:inference-zk:posterior-second-moments}
 \zksource{Chapter 7, Section~7.2.5, Theorem~14, (7.42)--(7.50), Exercise~7.3}
 Let $\mu$ be a probability measure on $\mathbb R$ with a finite second moment, $x_0\sim\mu$, $Y=\sqrt\lambda\,x_0+z$ with $z\sim N(0,1)$, $\langle x\rangle$ the mean of
 the posterior of $x_0$ given $Y$, $F(\lambda)=\mathbb E\log\mathcal Z(\lambda,Y)$, $q(\lambda)=\mathbb E\langle x\rangle^2$,
 $\mathrm{MMSE}(\lambda)=\mathbb E(x_0-\langle x\rangle)^2$ and $I(\lambda)=\tfrac\lambda2\mathbb E x_0^2-F(\lambda)$. For every $\lambda>0$:
 $F'(\lambda)=q(\lambda)/2$; the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$ holds and gives $\mathrm{MMSE}(\lambda)=\mathbb E x_0^2-q(\lambda)$;
-hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $F$ is convex and $I$ is concave on $(0,\infty)$, and if $\mu$ is supported in a bounded
+hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $F$ is convex and $I$ is concave on $[0,\infty)$, and if $\mu$ is supported in a bounded
 interval then $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$.
 \end{theorem}
 \begin{proof}
 \leanok
-Transfer every expectation over $(x_0,z)$ to an integral over $y$ against the density $\mathcal Z(\lambda,y)$ of $Y$ relative to $N(0,1)$
-(\texttt{integral\_prod\_comp\_add\_eq\_integral}). Differentiating $\mathcal Z\log\mathcal Z$ in $\lambda$ under the integral (compact support of $\mu$ and
-\texttt{hasDerivAt\_integral\_of\_continuousOn\_of\_ae\_mem}) and applying Stein's lemma in $y$
-(\texttt{integral\_id\_mul\_sub\_gaussianReal\_eq}) cancels the $\log\mathcal Z$ terms and leaves $\int\mathcal Z\,\langle x\rangle^2\,dN(0,1)/2$, which is $q/2$.
-Nishimori follows by Bayes' formula in $y$. For $q'$, differentiate $\int\langle x\rangle^2\mathcal Z$ the same way: after Stein's lemma the integrand is
-$\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
-Convexity follows from $F''=q'/2\ge0$ and concavity from $I''=-F''$.
+\uses{thm:inference-zk:prior-comparison, lem:inference-zk:posterior-second-moments}
+The scalar channel is a separable channel with the single feature $x_0$. For that channel, and for every $\lambda,s\ge0$, the convexity of the
+free entropy in the strength gives the supporting line
+\[
+  F(\lambda)+\tfrac12q(\lambda)(s-\lambda)\le F(s).
+\]
+It is proved first for bounded features. For a feature with a finite second moment, truncate it to $[-n,n]$: the free entropies converge by the
+comparison of two priors, and the overlaps converge by Pratt's lemma (dominated convergence with moving bounds), with bounds whose expectations
+converge by the Nishimori identity $\mathbb E\langle x^2\rangle=\mathbb Ex_0^2$. The same two limits show that $F$ and $q$ are continuous on
+$[0,\infty)$, and they give the supporting lines at $\lambda=0$.
 
-This proves the claims for a bounded prior. For a finite second moment, truncate the signal to $[-n,n]$. The free entropy converges by dominated
-convergence, since $-(\sqrt\lambda|y|\,\mathbb E|x_0|+\lambda\mathbb Ex_0^2/2)\le\log\mathcal Z\le y^2/2$. The expectation of an observable
-$\varphi(x_0,\langle x\rangle)$ with quadratic growth converges by Pratt's lemma (dominated convergence with moving bounds), with the bounds
-$C(1+x_0^2+\langle x^2\rangle)$, whose expectations converge by the Nishimori identity $\mathbb E\langle x^2\rangle=\mathbb Ex_0^2$. So $q$ and the MMSE are
-limits, the integrated identity $F(c)-F(b)=\int_b^cq/2$ passes to the limit, $q$ is continuous (the same two statements applied in $\lambda$), and
-convexity is preserved by pointwise limits.
+A function with a supporting line of slope $q(\lambda)/2$ at every point is convex, and at a point where $q$ is continuous its derivative is
+$q(\lambda)/2$. This gives $F'=q/2$ and the convexity of $F$. Concavity of $I$ follows, since $I$ is a linear function minus $F$. Given $Y$, the
+signal and a sample from the posterior have the same law. This is the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$, and expanding the
+square gives the formula for the MMSE.
+
+For $q'$ let $\mu$ have a bounded support. Transfer the expectation over $(x_0,z)$ to an integral over $y$ against the density $\mathcal Z(\lambda,y)$ of $Y$
+relative to $N(0,1)$ (\texttt{integral\_prod\_comp\_add\_eq\_integral}), and differentiate $\int\langle x\rangle^2\mathcal Z$ in $\lambda$ under the integral
+(\texttt{hasDerivAt\_integral\_of\_continuousOn\_of\_ae\_mem}). After Stein's lemma in $y$ (\texttt{integral\_id\_mul\_sub\_gaussianReal\_eq}) the
+integrand is $\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
 \end{proof}
 
 \begin{theorem}[Section 7.3, Theorem 15 and Lemmas 8--9: free entropy of sparse vector denoising]\label{thm:inference-zk:sparse-vector-free-entropy}
@@ -8067,14 +8071,19 @@ containing $i$ move when $x^\star_i$ changes, so $c_i=O(1)$.
         ProbabilityTheory.integrable_and_integral_integral_separablePosterior,
         ProbabilityTheory.memLp_two_integral_separablePosterior,
         ProbabilityTheory.tendsto_integral_separablePosterior,
-        ProbabilityTheory.tendsto_integral_sq_integral_separablePosterior}
+        ProbabilityTheory.tendsto_integral_sq_integral_separablePosterior,
+        ProbabilityTheory.tendsto_integral_comp_integral_separablePosterior,
+        ProbabilityTheory.integral_sq_integral_separablePosterior_le,
+        ProbabilityTheory.integrable_separableLogZ_of_memLp_two}
   \leanok
 \zksource{Chapter 8, for the Nishimori identity; no source found for the continuity statement}
 Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$, a finite number of measurable features $u_k$ and
 $x^\star\sim\nu$. If $g$ is integrable with respect to $\nu$, then $g$ is integrable with respect to every posterior law, and
 $\mathbb E\langle g\rangle=\mathbb E\,g(x^\star)$. Let $a^{(n)}\to a$, and let $u^{(n)}_k\to u_k$ and $g_n\to g$ pointwise, where
 $|g_n|\le|g|$ and $g$ is square-integrable. Then $\mathbb E\langle g_n\rangle_n^2\to\mathbb E\langle g\rangle^2$, where
-$\langle\cdot\rangle_n$ is the posterior mean for $a^{(n)}$ and $u^{(n)}$.
+$\langle\cdot\rangle_n$ is the posterior mean for $a^{(n)}$ and $u^{(n)}$. More generally
+$\mathbb E\,\varphi(g_n(x^\star),\langle g_n\rangle_n)\to\mathbb E\,\varphi(g(x^\star),\langle g\rangle)$ for every continuous $\varphi$
+with $|\varphi(x,m)|\le C(1+x^2+m^2)$. If the features are square-integrable, the log-partition function is integrable.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -8098,7 +8107,7 @@ Nishimori identity. Pratt's lemma gives the limit.
 Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and square-integrable features $u_k$. The minimum mean square
 error of a square-integrable function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
 $a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
-$c_k\ge0$ it is convex on $(0,\infty)$.
+$c_k\ge0$ it is convex on $[0,\infty)$.
 \end{theorem}
 \begin{proof}
 \leanok

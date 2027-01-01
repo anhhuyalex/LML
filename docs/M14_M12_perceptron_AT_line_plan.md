@@ -2335,7 +2335,8 @@ Source: Barbier, Krzakala, Macris, Miolane and Zdeborová, arXiv:1708.03395, The
     - the phase transition λ_c(α) (Miolane, Eq. (14));
     - `hasDerivAt_sSup_spikeRSFreeEntropy` and the convexity for the spiked Wigner model by supporting lines, for finite second moments.
   - [ ] To do (duplicates and generalizations found during L.6f):
-    - `IMMSEFiniteMoment.lean` proves the scalar I-MMSE theorem for finite second moments by the same route (Pratt's lemma for the moments of the posterior). It should follow from `SeparableIMMSE.lean` and `SeparablePosteriorMoments.lean` with one feature, which would remove several hundred lines. `PriorComparison.lean` imports that file, so the order of the files has to change.
+    - Done 1 January: `IMMSEFiniteMoment.lean` is now the case of one feature of the separable channel (783 lines became about 380). Twelve theorems of `IMMSE.lean` for bounded priors are deleted, because the versions for finite second moments do not use them any more; `IMMSE.lean` keeps the definitions and the overlap derivative. The supporting lines, and so the convexity of `F` and the concavity of `I`, now hold on `[0, ∞)` instead of `(0, ∞)`, also for separable channels.
+    - Kept in `IMMSE.lean` with a bounded prior: the overlap derivative `q' = E Var²`. The version for finite second moments has not been tried.
     - `hasDerivAt_separableFreeEntropy_sumElim_sqrt`, `convexOn_separableFreeEntropy_sumElim_sqrt` and `hasDerivAt_separableFreeEntropy_sqrt_add_mul` still ask for bounded features; the argument of `SeparableIMMSE.lean` applies.
     - `integral_tilted_gaussianSignal_pair_eq` asks for a bounded function of two replicas; integrability is enough.
     - `separableFreeEntropy_site_eq_mul` and `separableFreeEntropy_prod` ask for bounded features; square integrable features are enough, by the comparison theorem or directly.

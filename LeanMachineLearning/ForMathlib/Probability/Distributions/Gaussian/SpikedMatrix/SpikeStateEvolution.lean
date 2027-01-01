@@ -144,7 +144,7 @@ theorem exists_tendsto_iterate_scalarChannelOverlap_from_top (hlam : 0 < lam) {m
     hlam.le hR2 (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hR2.1)).2
   have hmfix := scalarChannelOverlap_eq_self_of_isMaxOn hμ hlam hm hmax
   refine ⟨L, hL, ?_, hgreat m ⟨hm.1, hm.2⟩ hmfix, hlim⟩
-  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (mul_nonneg hlam.le hL.1)]
+  rw [scalarChannelMMSE_eq (integrable_sq_of_ae_abs_le hμ) (mul_nonneg hlam.le hL.1)]
   linarith
 
 end ProbabilityTheory

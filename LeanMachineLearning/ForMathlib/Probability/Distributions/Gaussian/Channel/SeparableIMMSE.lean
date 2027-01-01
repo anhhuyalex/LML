@@ -76,16 +76,8 @@ theorem tendsto_separableFreeEntropy_truncation (hu : ∀ k, Measurable (u k))
     TauCeti.abs_max_min_le_abs n.cast_nonneg _
   have hL (n : ℕ) (k : K) : MemLp (fun x => max (-(n : ℝ)) (min n (u k x))) 2 ν :=
     (h2 k).mono (hm n k).aestronglyMeasurable (ae_of_all _ (hle n k))
-  have hD : Tendsto (fun n : ℕ => ∑ k, a k ^ 2 *
-      ∫ x, (u k x - max (-(n : ℝ)) (min n (u k x))) ^ 2 ∂ν) atTop (𝓝 0) := by
-    simpa using tendsto_finsetSum Finset.univ fun k _ =>
-      (tendsto_integral_sq_sub_truncation_comp (hu k) (h2 k)).const_mul (a k ^ 2)
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_)
-    (by simpa using hD.sqrt.const_mul √(∑ k, a k ^ 2 * ∫ x, u k x ^ 2 ∂ν)))
-  rw [Real.norm_eq_abs, abs_sub_comm]
-  refine abs_separableFreeEntropy_sub_le hu (hm n) h2 (hL n) a le_rfl
-    (Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)) le_rfl
-  exact integral_mono (hL n k).integrable_sq (h2 k).integrable_sq fun x => sq_le_sq.2 (hle n k x)
+  exact tendsto_separableFreeEntropy hu h2 hm hL (fun _ => tendsto_const_nhds)
+    fun k => tendsto_integral_sq_sub_truncation_comp (hu k) (h2 k)
 
 variable [StandardBorelSpace α] [Nonempty α]
 
@@ -107,10 +99,8 @@ private theorem tendsto_sum_integral_sq_separableMean {T : Type*} {l : Filter T}
     (fun i => hv i k) (hu k) (h2 k) (fun i => hvb i k) (fun j => ht.sqrt.mul_const (c j)) hvu
     (hvu k)).const_mul _
 
-/-- **Supporting lines of the free entropy** of the channel `Y_k = √s c_k u_k(ξ) + z_k` with
-square-integrable features, as a function of `s > 0`. The slope at `lam` is
-`∑ k, c_k² E ⟨u_k⟩² / 2`. -/
-theorem separableFreeEntropy_add_mul_sub_le (hu : ∀ k, Measurable (u k))
+/-- The supporting lines at positive signal-to-noise ratios. -/
+private theorem separableFreeEntropy_add_mul_sub_le_of_pos (hu : ∀ k, Measurable (u k))
     (h2 : ∀ k, MemLp (u k) 2 ν) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) {lam s : ℝ} (hlam : 0 < lam)
     (hs : 0 < s) :
     separableFreeEntropy ν (fun k => √lam * c k) u +
@@ -138,6 +128,27 @@ theorem separableFreeEntropy_add_mul_sub_le (hu : ∀ k, Measurable (u k))
     (hslope.mul_const (s - lam))) (tendsto_separableFreeEntropy_truncation hu h2 _) fun n => ?_
   exact (hconv n).add_mul_sub_le_of_hasDerivWithinAt hlam hs (hd n hlam).hasDerivWithinAt
 
+/-- **Supporting lines of the free entropy** of the channel `Y_k = √s c_k u_k(ξ) + z_k` with
+square-integrable features, as a function of `s ≥ 0`. The slope at `lam ≥ 0` is
+`∑ k, c_k² E ⟨u_k⟩² / 2`. -/
+theorem separableFreeEntropy_add_mul_sub_le (hu : ∀ k, Measurable (u k))
+    (h2 : ∀ k, MemLp (u k) 2 ν) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) {lam s : ℝ} (hlam : 0 ≤ lam)
+    (hs : 0 ≤ s) :
+    separableFreeEntropy ν (fun k => √lam * c k) u +
+        (∑ k, c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √lam * c k) u p.1 p.2 k ^ 2
+          ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) * (s - lam) ≤
+      separableFreeEntropy ν (fun k => √s * c k) u := by
+  have hε (t : ℝ) : Tendsto (fun ε => t + ε) (𝓝[>] 0) (𝓝 t) := by
+    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).const_add t
+  have hF (t : ℝ) := tendsto_separableFreeEntropy (v := fun _ : ℝ => u) hu h2 (fun _ => hu)
+    (fun _ => h2) (fun k => (hε t).sqrt.mul_const (c k)) (by simp)
+  refine le_of_tendsto_of_tendsto ((hF lam).add ((tendsto_sum_integral_sq_separableMean hu h2 c
+    (fun _ => hu) (fun _ _ _ => le_rfl) (fun _ _ => tendsto_const_nhds) (hε lam)).mul
+      ((hε s).sub (hε lam)))) (hF s) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε0
+  exact separableFreeEntropy_add_mul_sub_le_of_pos hu h2 hc (add_pos_of_nonneg_of_pos hlam hε0)
+    (add_pos_of_nonneg_of_pos hs hε0)
+
 /-- **I-MMSE for a separable channel**: at strengths `√lam c_k`, the derivative in `lam` of the
 free entropy is `∑_k c_k² E ⟨u_k⟩² / 2`. The features are square-integrable. -/
 theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k))
@@ -148,7 +159,7 @@ theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k))
   hasDerivAt_of_continuousAt_of_le (Ioi_mem_nhds hlam)
     (g := fun r => ∑ k, c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √r * c k) u p.1 p.2 k ^ 2
       ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1))
-    (fun _ hy _ hz => separableFreeEntropy_add_mul_sub_le hu h2 hc hy hz)
+    (fun _ hy _ hz => separableFreeEntropy_add_mul_sub_le hu h2 hc (le_of_lt hy) (le_of_lt hz))
     (tendsto_sum_integral_sq_separableMean hu h2 c (fun _ => hu) (fun _ _ _ => le_rfl)
       (fun _ _ => tendsto_const_nhds) tendsto_id)
 
@@ -156,8 +167,8 @@ theorem hasDerivAt_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k))
 square-integrable features. -/
 theorem convexOn_separableFreeEntropy_sqrt (hu : ∀ k, Measurable (u k))
     (h2 : ∀ k, MemLp (u k) 2 ν) {c : K → ℝ} (hc : ∀ k, 0 ≤ c k) :
-    ConvexOn ℝ (Ioi 0) fun lam => separableFreeEntropy ν (fun k => √lam * c k) u :=
-  convexOn_of_forall_exists_add_mul_sub_le (convex_Ioi 0) fun _ hm =>
+    ConvexOn ℝ (Ici 0) fun lam => separableFreeEntropy ν (fun k => √lam * c k) u :=
+  convexOn_of_forall_exists_add_mul_sub_le (convex_Ici 0) fun _ hm =>
     ⟨_, fun _ hx => separableFreeEntropy_add_mul_sub_le hu h2 hc hm hx⟩
 
 end ProbabilityTheory

@@ -8,45 +8,33 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import Mathlib.Analysis.Convex.Deriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-import TauCeti.MeasureTheory.Function.EssSup.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
-# The I-MMSE theorem, the overlap derivative, and convexity of the Gaussian channel
+# The scalar Gaussian channel: free entropy, overlap and the overlap derivative
 
-This file formalizes Section 7.2.5 (Theorem 14, Eqs. (7.42)--(7.50)) and Exercise 7.3 of
-Krzakala--Zdeborová, *Statistical physics of inference*, for a probability prior `μ` on `ℝ` with
-bounded support. With `Y = √lam * x₀ + z`, `z ∼ N(0, 1)`:
+This file defines the quantities of Section 7.2.5 and proves a part of Exercise 7.3 of
+Krzakala--Zdeborová, *Statistical physics of inference*, for a probability prior `μ` on `ℝ`.
+With `Y = √lam * x₀ + z`, `z ∼ N(0, 1)`:
 
 * `scalarChannelFreeEntropy μ lam = 𝔼 [log Z(lam, Y)]` is the free entropy `F`;
 * `scalarChannelOverlap μ lam = 𝔼 [⟨x⟩²]` is the overlap `q`;
 * `scalarChannelMMSE μ lam = 𝔼 [(x₀ - ⟨x⟩)²]` and
   `scalarChannelMutualInfo μ lam = lam 𝔼[X²] / 2 - F(lam)`.
 
-Every expectation over `(x₀, z)` is transferred to a Gaussian integral over `y` with density `Z`
-(`integral_prod_comp_add_eq_integral`). Stein's lemma in `y` then makes the `log Z` terms cancel in
-`F'`, and the same cancellation structure gives `q'`.
+The theorems of this file assume that the prior has a bounded support, `∀ᵐ x ∂μ, |x| ≤ R`. Every
+expectation over `(x₀, z)` is transferred to a Gaussian integral over `y` with density `Z`
+(`integral_prod_comp_add_eq_integral`). Stein's lemma in `y` then gives `q'`.
+
+The I-MMSE theorem, the Nishimori identity and the convexity of `F` are in `IMMSEFiniteMoment.lean`.
+They need only a finite second moment.
 
 ## Main results
 
-* `ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le`:
-  `F'(lam) = q(lam) / 2` (7.43).
-* `ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le`:
-  the Nishimori identity `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²]`.
-* `ProbabilityTheory.scalarChannelMMSE_eq_of_ae_abs_le`: `MMSE(lam) = 𝔼 [X²] - q(lam)`.
-* `ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le`: the I-MMSE theorem
-  `I'(lam) = MMSE(lam) / 2` (7.42).
+* `ProbabilityTheory.scalarChannelFreeEntropy_eq_integral`: `F(lam) = ∫ Z log Z ∂N(0, 1)`.
 * `ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar`:
   `q'(lam) = 𝔼 [Var(x | Y)²]` (Exercise 7.3).
-* `ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_ae_abs_le`,
-  `ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_ae_abs_le`:
-  convexity of `F` and concavity of `I` on `(0, ∞)` (Exercise 7.3).
-
-The book needs only a finite second moment. Here `∀ᵐ x ∂μ, |x| ≤ R`, so that every differentiation
-under the integral sign is elementary. `IMMSEFiniteMoment.lean` removes this assumption by
-truncation. The theorems there have the plain names, and those here have the suffix
-`_of_ae_abs_le`.
 
 ## References
 
@@ -117,116 +105,6 @@ theorem integrable_scalarChannelZ_mul_log (hlam : 0 ≤ lam) :
       (continuous_log_scalarChannelZ hμ hlam)).aestronglyMeasurable (.of_forall fun y => ?_)
   rw [norm_mul, add_mul, exp_add]
   exact (mul_le_mul (h _ hl y) (h' _ hl y) (abs_nonneg _) (by positivity)).trans_eq (by ring)
-
-theorem hasDerivAt_scalarChannelZ_mul_log_lam (hlam : 0 < lam) (y : ℝ) :
-    HasDerivAt (fun t => Z[μ, t, y] * log (Z[μ, t, y]))
-      ((log (Z[μ, lam, y]) + 1) *
-        (y * (√lam)⁻¹ / 2 * Mom[1, μ, lam, y] -
-          Mom[2, μ, lam, y] / 2)) lam := by
-  have hZ := hasDerivAt_scalarChannelZ_lam hμ hlam y
-  have hne := (scalarChannelZ_pos hμ hlam.le y).ne'
-  refine (hZ.mul (hZ.log hne)).congr_deriv ?_
-  generalize Z[μ, lam, y] = Z at *
-  generalize Mom[1, μ, lam, y] = M1 at *
-  generalize Mom[2, μ, lam, y] = M2 at *
-  field_simp
-
-theorem isExpBdd_integrand_dFreeEntropy (hlam : 0 < lam) :
-    IsExpBdd (Icc (lam / 2) (2 * lam)) (fun t y =>
-      (log (Z[μ, t, y]) + 1) * (y * (√t)⁻¹ / 2 * Mom[1, μ, t, y] -
-        Mom[2, μ, t, y] / 2)) := by
-  have hsub : Icc (lam / 2) (2 * lam) ⊆ Icc 0 (2 * lam) := Icc_subset_Icc (by positivity) le_rfl
-  have hu : 0 ≤ 2 * lam := by positivity
-  have h1 := ((isExpBdd_log_Z hμ hu).mono hsub).add (.const 1)
-  have h2 := (((IsExpBdd.id_y (Λ := Icc (lam / 2) (2 * lam))).mul
-    (isExpBdd_sqrt_inv (u := 2 * lam) (by positivity))).div_const 2).mul
-    ((isExpBdd_moment_pow hμ 1 (u := 2 * lam)).mono hsub)
-  have h3 := (isExpBdd_moment_pow hμ 2 (u := 2 * lam)).mono hsub |>.div_const 2
-  exact h1.mul (h2.sub h3)
-
-
-/-- **Free entropy derivative before Stein's lemma:**
-`F'(lam) = 𝔼_y [(log Z + 1) (y a / (2 √lam) - b / 2)]` with `a = ∫ x e^E`, `b = ∫ x² e^E`. -/
-theorem hasDerivAt_scalarChannelFreeEntropy_aux (hlam : 0 < lam) :
-    HasDerivAt (scalarChannelFreeEntropy μ)
-      (∫ y, (log (Z[μ, lam, y]) + 1) *
-        (y * (√lam)⁻¹ / 2 * Mom[1, μ, lam, y] -
-          Mom[2, μ, lam, y] / 2) ∂gaussianReal 0 1) lam := by
-  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_integrand_dFreeEntropy hμ hlam
-  have hu : 0 ≤ 2 * lam := by positivity
-  have hball : Metric.ball lam (lam / 2) ⊆ Icc (lam / 2) (2 * lam) := fun t ht => by
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at ht; constructor <;> linarith [ht.1, ht.2]
-  have hΦ (t : ℝ) (ht : 0 ≤ t) : Continuous fun y =>
-      Z[μ, t, y] * log (Z[μ, t, y]) :=
-    (continuous_scalarChannelZ hμ t).mul (continuous_log_scalarChannelZ hμ ht)
-  have h := hasDerivAt_integral_gaussianReal_of_le_exp_abs (m := 0) (v := 1) (t₀ := lam)
-    (δ := lam / 2) (by positivity)
-    (G := fun t y => Z[μ, t, y] * log (Z[μ, t, y]))
-    (G' := fun t y => (log (Z[μ, t, y]) + 1) *
-      (y * (√t)⁻¹ / 2 * Mom[1, μ, t, y] - Mom[2, μ, t, y] / 2))
-    (fun t ht => (hΦ t (by linarith [(hball ht).1])).aestronglyMeasurable) ?_
-    (fun y t ht => hasDerivAt_scalarChannelZ_mul_log_lam hμ (by linarith [(hball ht).1]) y)
-    (fun y t ht => hb t (hball ht) y)
-  · refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hlam] with t ht
-    exact scalarChannelFreeEntropy_eq_integral hμ (le_of_lt ht)
-  · obtain ⟨C', c', hC', hc', hb'⟩ := (isExpBdd_Z hμ (u := lam)).mul (isExpBdd_log_Z hμ hlam.le)
-    exact integrable_of_le_exp_abs_gaussianReal (hΦ lam hlam.le).aestronglyMeasurable
-      fun y => hb' lam ⟨hlam.le, le_rfl⟩ y
-
-
-theorem hasDerivAt_dFreeEntropy_steinFn (hlam : 0 < lam) (y : ℝ) :
-    HasDerivAt (fun y => (log (Z[μ, lam, y]) + 1) *
-    ((√lam)⁻¹ / 2 * Mom[1, μ, lam, y]))
-    (Mom[1, μ, lam, y] ^ 2 / (2 * Z[μ, lam, y]) +
-      (log (Z[μ, lam, y]) + 1) * (Mom[2, μ, lam, y] / 2)) y := by
-  have hZ := hasDerivAt_scalarChannelZ_y hμ lam y
-  have hne := (scalarChannelZ_pos hμ hlam.le y).ne'
-  have ha : HasDerivAt (fun t => Mom[1, μ, lam, t])
-      (√lam * Mom[2, μ, lam, y]) y :=
-    hasDerivAt_scalarChannelMoment_pow_y hμ 1 lam y
-  refine (((hZ.log hne).add_const 1).mul (ha.const_mul ((√lam)⁻¹ / 2))).congr_deriv ?_
-  have : √lam ≠ 0 := (sqrt_pos.2 hlam).ne'
-  generalize Z[μ, lam, y] = Z at *
-  generalize Mom[1, μ, lam, y] = M1 at *
-  generalize Mom[2, μ, lam, y] = M2 at *
-  field_simp
-
-/-- **Stein step for the free entropy:** the `log Z` terms cancel and
-`∫ (log Z + 1) (y a / (2 √lam) - b / 2) ∂N(0,1) = ∫ a² / (2 Z) ∂N(0,1)`. -/
-theorem integral_dFreeEntropy_eq (hlam : 0 < lam) :
-    ∫ y, (log (Z[μ, lam, y]) + 1) *
-        (y * (√lam)⁻¹ / 2 * Mom[1, μ, lam, y] -
-          Mom[2, μ, lam, y] / 2) ∂gaussianReal 0 1 =
-      ∫ y, Mom[1, μ, lam, y] ^ 2 / (2 * Z[μ, lam, y])
-        ∂gaussianReal 0 1 := by
-  have hsub : Icc (lam / 2) (2 * lam) ⊆ Icc 0 (2 * lam) := Icc_subset_Icc (by positivity) le_rfl
-  have hu : 0 ≤ 2 * lam := by positivity
-  have hmem : lam ∈ Icc (lam / 2) (2 * lam) := ⟨by linarith, by linarith⟩
-  have hs : (√lam)⁻¹ ≠ 0 := (inv_pos.2 (sqrt_pos.2 hlam)).ne'
-  -- the Stein pair `h`, `h'`
-  have hd := hasDerivAt_dFreeEntropy_steinFn hμ hlam
-  have hH := ((isExpBdd_sqrt_inv (u := 2 * lam) (by positivity)).div_const 2).mul
-    ((isExpBdd_moment_pow hμ 1 (u := 2 * lam)).mono hsub)
-  have hlog := ((isExpBdd_log_Z hμ hu).mono hsub).add (.const 1)
-  have hK := hlog.mul ((isExpBdd_moment_pow hμ 2 (u := 2 * lam)).mono hsub |>.div_const 2)
-  have hA : IsExpBdd (Icc (lam / 2) (2 * lam)) (fun t y =>
-      Mom[1, μ, t, y] ^ 2 / (2 * Z[μ, t, y])) :=
-    (((isExpBdd_moment_pow hμ 1 (u := 2 * lam)).mono hsub).mul
-      ((isExpBdd_moment_pow hμ 1 (u := 2 * lam)).mono hsub) |>.mul
-      ((isExpBdd_Z_inv hμ (u := 2 * lam)).mono hsub |>.div_const 2)).congr
-      fun t y => by ring
-  obtain ⟨C₁, c₁, -, -, hb₁⟩ := hlog.mul hH
-  obtain ⟨C₂, c₂, -, -, hb₂⟩ := hA.add hK
-  obtain ⟨C₃, c₃, -, -, hb₃⟩ := hK
-  have cK : Continuous fun y => (log (Z[μ, lam, y]) + 1) *
-      (Mom[2, μ, lam, y] / 2) :=
-    ((continuous_log_scalarChannelZ hμ hlam.le).add continuous_const).mul
-      ((continuous_scalarChannelMoment_pow hμ 2 lam).div_const 2)
-  have hst := integral_id_mul_sub_gaussianReal_eq hd cK
-    (fun y => by simpa using hb₁ lam hmem y) (fun y => hb₂ lam hmem y) (fun y => hb₃ lam hmem y)
-  exact (integral_congr_ae (.of_forall fun y => by ring)).trans
-    (hst.trans (integral_congr_ae (.of_forall fun y => by ring)))
 
 end Entropy
 
@@ -316,15 +194,6 @@ theorem scalarChannelOverlap_eq_integral (hlam : 0 ≤ lam) :
   generalize Mom[1, μ, lam, y] = M1 at *
   field_simp
 
-
-/-- **Free entropy derivative (7.43):** `F'(lam) = q(lam) / 2`. -/
-theorem hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le (hlam : 0 < lam) :
-    HasDerivAt (scalarChannelFreeEntropy μ) (scalarChannelOverlap μ lam / 2) lam := by
-  refine (hasDerivAt_scalarChannelFreeEntropy_aux hμ hlam).congr_deriv ?_
-  rw [integral_dFreeEntropy_eq hμ hlam, scalarChannelOverlap_eq_integral hμ hlam.le,
-    ← integral_div]
-  exact integral_congr_ae (.of_forall fun y => by ring)
-
 theorem scalarChannelPosteriorVar_eq (hlam : 0 ≤ lam) (y : ℝ) :
     postVar[μ, lam, y] = Mom[2, μ, lam, y] /
       Z[μ, lam, y] - (Mom[1, μ, lam, y] /
@@ -343,78 +212,7 @@ theorem scalarChannelPosteriorVar_eq (hlam : 0 ≤ lam) (y : ℝ) :
   simp only [Pi.pow_apply, id]
   rw [h2, ← h1]
 
-/-- **Nishimori identity for the scalar Gaussian channel:** `𝔼 [x₀ ⟨x⟩] = 𝔼 [⟨x⟩²] = q(lam)`. -/
-theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le (hlam : 0 ≤ lam) :
-    ∫ p : ℝ × ℝ, p.1 * postMean[μ, lam, (√lam * p.1 + p.2)]
-      ∂μ.prod (gaussianReal 0 1) = scalarChannelOverlap μ lam := by
-  have hm := abs_scalarChannelPosteriorMean_le hμ hlam
-  have h := integral_prod_comp_add_eq_integral hμ hlam (φ := fun x => x)
-    (g := fun y => postMean[μ, lam, y]) continuous_id
-    (continuous_scalarChannelPosteriorMean hμ hlam) (C := R) (c := 0)
-    (fun y => by simpa using hm y)
-  rw [h, scalarChannelOverlap_eq_integral hμ hlam]
-  refine integral_congr_ae (.of_forall fun y => ?_)
-  beta_reduce
-  rw [scalarChannelPosteriorMean_eq y]
-  have : (∫ x₁, (x₁) * exp (√lam * x₁ * y - lam * x₁ ^ 2 / 2) ∂μ) = Mom[1, μ, lam, y] := by
-    simp []
-  rw [this]
-  have hZ := (scalarChannelZ_pos hμ hlam y).ne'
-  generalize Z[μ, lam, y] = Z at *
-  generalize Mom[1, μ, lam, y] = M1 at *
-  field_simp
-
-/-- **Nishimori identity, MMSE form:** `MMSE(lam) = 𝔼[X²] - q(lam)`. -/
-theorem scalarChannelMMSE_eq_of_ae_abs_le (hlam : 0 ≤ lam) :
-    scalarChannelMMSE μ lam = (∫ x, x ^ 2 ∂μ) - scalarChannelOverlap μ lam := by
-  have hR := TauCeti.nonneg_of_ae_abs_le hμ
-  have hm := abs_scalarChannelPosteriorMean_le hμ hlam
-  have hmc : Continuous fun p : ℝ × ℝ =>
-      postMean[μ, lam, (√lam * p.1 + p.2)] :=
-    (continuous_scalarChannelPosteriorMean hμ hlam).comp (by fun_prop)
-  have hp : ∀ᵐ p ∂μ.prod (gaussianReal 0 1), |p.1| ≤ R :=
-    Measure.quasiMeasurePreserving_fst.ae hμ
-  have iB : ∀ f : ℝ × ℝ → ℝ, Continuous f → (∀ p, |p.1| ≤ R → |f p| ≤ R ^ 2) →
-      Integrable f (μ.prod (gaussianReal 0 1)) := fun f hf hb =>
-    (integrable_const (R ^ 2)).mono' hf.aestronglyMeasurable (hp.mono fun p hp => hb p hp)
-  have i1 : Integrable (fun p : ℝ × ℝ => p.1 ^ 2) (μ.prod (gaussianReal 0 1)) :=
-    iB _ (by fun_prop) fun p hp => by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) hp 2
-  have i2 : Integrable (fun p : ℝ × ℝ => p.1 *
-      postMean[μ, lam, (√lam * p.1 + p.2)]) (μ.prod (gaussianReal 0 1)) :=
-    iB _ (by fun_prop) fun p hp => by
-      rw [abs_mul, sq]; exact mul_le_mul hp (hm _) (abs_nonneg _) hR
-  have i3 : Integrable (fun p : ℝ × ℝ => postMean[μ, lam, (√lam * p.1 + p.2)] ^ 2)
-      (μ.prod (gaussianReal 0 1)) :=
-    iB _ (by fun_prop) fun p _ => by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hm _) 2
-  have hx2 : ∫ p : ℝ × ℝ, p.1 ^ 2 ∂μ.prod (gaussianReal 0 1) = ∫ x, x ^ 2 ∂μ := by
-    rw [integral_prod _ i1]; simp
-  calc scalarChannelMMSE μ lam
-      = ∫ p : ℝ × ℝ, (p.1 ^ 2 - 2 * (p.1 * postMean[μ, lam, (√lam * p.1 + p.2)]) +
-          postMean[μ, lam, (√lam * p.1 + p.2)] ^ 2) ∂μ.prod (gaussianReal 0 1) :=
-        integral_congr_ae (.of_forall fun p => by ring)
-    _ = _ := by
-        have iA : Integrable (fun p : ℝ × ℝ => p.1 ^ 2 - 2 * (p.1 *
-            postMean[μ, lam, (√lam * p.1 + p.2)])) (μ.prod (gaussianReal 0 1)) :=
-          i1.sub (i2.const_mul 2)
-        have hA := integral_sub i1 (i2.const_mul 2)
-        rw [integral_const_mul, hx2,
-          integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hlam] at hA
-        rw [integral_add iA i3, hA, ← scalarChannelOverlap_def]
-        ring
-
-
-/-- **The I-MMSE theorem (7.42):** `I'(lam) = MMSE(lam) / 2`. -/
-theorem hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le (hlam : 0 < lam) :
-    HasDerivAt (scalarChannelMutualInfo μ) (scalarChannelMMSE μ lam / 2) lam := by
-  refine ((((hasDerivAt_id lam).mul_const (∫ x, x ^ 2 ∂μ)).div_const 2).sub
-    (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hlam)).congr_deriv ?_
-  rw [scalarChannelMMSE_eq_of_ae_abs_le hμ hlam.le]
-  ring
-
 end Posterior
-
 
 /-! ### The overlap derivative (Exercise 7.3) -/
 
@@ -445,7 +243,6 @@ theorem hasDerivAt_scalarChannelMoment_sq_div_Z_lam (hlam : 0 < lam) (y : ℝ) :
   generalize Mom[3, μ, lam, y] = M3 at *
   field_simp
   ring
-
 
 /-- The overlap derivative before Stein's lemma. -/
 theorem hasDerivAt_scalarChannelOverlap_aux (hlam : 0 < lam) :
@@ -491,7 +288,6 @@ theorem hasDerivAt_scalarChannelOverlap_aux (hlam : 0 < lam) :
   · exact integrable_of_le_exp_abs_gaussianReal (C := C') (c := c')
       (hcont lam hlam.le).aestronglyMeasurable fun y => by
         simpa [div_eq_mul_inv] using hb' lam ⟨by linarith, by linarith⟩ y
-
 
 theorem hasDerivAt_dOverlap_steinFn (hlam : 0 < lam) (y : ℝ) :
     HasDerivAt (fun y => (√lam)⁻¹ / 2 * (2 * Mom[1, μ, lam, y] *
@@ -576,7 +372,6 @@ theorem integral_dOverlap_eq (hlam : 0 < lam) :
     field_simp
     ring
 
-
 /-- **The overlap derivative (Exercise 7.3):** `q'(lam) = ∫ Z (b / Z - (a / Z)²)² ∂N(0, 1)`, the
 posterior variance squared averaged over the output law. -/
 theorem hasDerivAt_scalarChannelOverlap (hlam : 0 < lam) :
@@ -617,56 +412,6 @@ theorem hasDerivAt_scalarChannelOverlap_posteriorVar (hlam : 0 < lam) :
   beta_reduce
   rw [scalarChannelPosteriorVar_eq hμ hlam.le y]
   ring
-
-theorem integral_overlap_deriv_nonneg (hlam : 0 ≤ lam) :
-    0 ≤ ∫ y, Z[μ, lam, y] * (Mom[2, μ, lam, y] /
-      Z[μ, lam, y] - (Mom[1, μ, lam, y] /
-        Z[μ, lam, y]) ^ 2) ^ 2 ∂gaussianReal 0 1 :=
-  integral_nonneg fun y => mul_nonneg (scalarChannelZ_pos hμ hlam y).le (sq_nonneg _)
-
-/-- **Convexity of the free entropy (Exercise 7.3).** -/
-theorem convexOn_scalarChannelFreeEntropy_of_ae_abs_le :
-    ConvexOn ℝ (Ioi 0) (scalarChannelFreeEntropy μ) := by
-  refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ioi 0)
-    (f' := fun x => scalarChannelOverlap μ x / 2)
-    (f'' := fun x => (∫ y, Z[μ, x, y] * (Mom[2, μ, x, y] /
-      Z[μ, x, y] - (Mom[1, μ, x, y] /
-        Z[μ, x, y]) ^ 2) ^ 2 ∂gaussianReal 0 1) / 2)
-    (fun x hx =>
-      (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hx).continuousAt.continuousWithinAt)
-    (fun x hx => by
-      rw [interior_Ioi] at hx ⊢
-      exact (hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le hμ hx).hasDerivWithinAt)
-    (fun x hx => by
-      rw [interior_Ioi] at hx ⊢
-      exact ((hasDerivAt_scalarChannelOverlap hμ hx).div_const 2).hasDerivWithinAt)
-    (fun x hx => by
-      rw [interior_Ioi] at hx
-      exact div_nonneg (integral_overlap_deriv_nonneg hμ (le_of_lt hx)) zero_le_two)
-
-/-- **Concavity of the mutual information (Exercise 7.3).** -/
-theorem concaveOn_scalarChannelMutualInfo_of_ae_abs_le :
-    ConcaveOn ℝ (Ioi 0) (scalarChannelMutualInfo μ) := by
-  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Ioi 0)
-    (f' := fun x => scalarChannelMMSE μ x / 2)
-    (f'' := fun x => -(∫ y, Z[μ, x, y] * (Mom[2, μ, x, y] /
-      Z[μ, x, y] - (Mom[1, μ, x, y] /
-        Z[μ, x, y]) ^ 2) ^ 2 ∂gaussianReal 0 1) / 2)
-    (fun x hx =>
-      (hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le hμ hx).continuousAt.continuousWithinAt)
-    (fun x hx => by
-      rw [interior_Ioi] at hx ⊢
-      exact (hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le hμ hx).hasDerivWithinAt)
-    (fun x hx => by
-      rw [interior_Ioi] at hx ⊢
-      have h := ((hasDerivAt_scalarChannelOverlap hμ hx).const_sub (∫ x, x ^ 2 ∂μ)).div_const 2
-      refine (h.congr_of_eventuallyEq ?_).hasDerivWithinAt
-      filter_upwards [Ioi_mem_nhds (mem_Ioi.1 hx)] with t ht
-      rw [scalarChannelMMSE_eq_of_ae_abs_le hμ (le_of_lt ht)])
-    (fun x hx => by
-      rw [interior_Ioi] at hx
-      have := integral_overlap_deriv_nonneg hμ (le_of_lt hx)
-      linarith)
 
 end Overlap
 

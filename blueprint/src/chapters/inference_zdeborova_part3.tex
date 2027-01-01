@@ -1352,7 +1352,8 @@ $m$ by the Gaussian Poincar\'e inequality in the noise and the Efron--Stein ineq
         ProbabilityTheory.separableFreeEntropy_sub_le,
         ProbabilityTheory.abs_separableFreeEntropy_sub_le,
         ProbabilityTheory.scalarChannelFreeEntropy_map_eq,
-        ProbabilityTheory.abs_scalarChannelFreeEntropy_map_sub_le}
+        ProbabilityTheory.abs_scalarChannelFreeEntropy_map_sub_le,
+        ProbabilityTheory.tendsto_separableFreeEntropy}
   \leanok
   \uses{thm:inference-zk:gaussian-channel}
 \litsource{No source found for this form of the statement}
@@ -1360,7 +1361,7 @@ Let $X,X'$ be square-integrable random vectors in $\mathbb R^d$ on one probabili
 \[
   F_X(\lambda)-F_{X'}(\lambda)\le\lambda\,\bigl(\mathbb E\|X\|^2\bigr)^{1/2}\bigl(\mathbb E\|X-X'\|^2\bigr)^{1/2}.
 \]
-The same bound holds for two families of square-integrable features of a separable channel and for scalar channels.
+The same bound holds for two families of square-integrable features of a separable channel and for scalar channels. So the free entropy of a separable channel is continuous in the strengths and, in $L^2$, in the features.
 \end{theorem}
 \begin{proof}
   \leanok

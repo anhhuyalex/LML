@@ -138,12 +138,10 @@ theorem convexOn_sSup_spikeRSFreeEntropy :
   · have hlin : ConvexOn ℝ (Ioi 0) fun l : ℝ => -(l * (m : ℝ) ^ 2 / 4) :=
       ⟨convex_Ioi 0, fun x _ y _ a b _ _ _ => le_of_eq (by simp only [smul_eq_mul]; ring)⟩
     have hψ : ConvexOn ℝ (Ioi 0) fun l : ℝ => scalarChannelFreeEntropy μ (l * m) := by
-      rcases m.property.1.eq_or_lt with h0 | h0
-      · simpa only [← h0, mul_zero] using convexOn_const _ (convex_Ioi 0)
-      · refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
-        have h := (convexOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).2
-          (mul_pos hx h0) (mul_pos hy h0) ha hb hab
-        simpa only [smul_eq_mul, add_mul, mul_assoc] using h
+      refine ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab => ?_⟩
+      have h := (convexOn_scalarChannelFreeEntropy (integrable_sq_of_ae_abs_le hμ)).2
+        (mul_nonneg (le_of_lt hx) m.property.1) (mul_nonneg (le_of_lt hy) m.property.1) ha hb hab
+      simpa only [smul_eq_mul, add_mul, mul_assoc] using h
     refine (hψ.add hlin).congr fun l _ => ?_
     simp only [Pi.add_apply, spikeRSFreeEntropy_def, sub_eq_add_neg]
   · have h := (isCompact_Icc.image_of_continuousOn

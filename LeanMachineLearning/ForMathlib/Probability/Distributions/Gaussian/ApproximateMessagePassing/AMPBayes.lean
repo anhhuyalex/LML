@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeStateEvolution
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPRecursion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
 
 /-!
@@ -146,7 +147,8 @@ theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hl
         postMean[μ, s, (√s * p.1 + p.2)] := ampBayesDenoiser_succ_apply hlam hm0 p
     rw [ampStateEvolutionAt_succ, Fin.val_last, ih, hnext]
     simp only [id_eq, hf]
-    rw [integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hs0,
+    rw [integral_mul_scalarChannelPosteriorMean_eq_overlap
+      (integrable_sq_of_ae_abs_le hμ) hs0,
       ← scalarChannelOverlap_def]
 
 /-- **State evolution of Bayes-optimal approximate message passing** (Zdeborová, (9.45)): the
@@ -230,7 +232,8 @@ private theorem tendsto_ampBayes_averages (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hla
     simp [c, h1, h2]
   refine ⟨?_, ?_, ?_⟩
   · simp only [hη, hq, ← scalarChannelOverlap_def]
-  · rw [hq, ← integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le hμ hs0]
+  · rw [hq, ← integral_mul_scalarChannelPosteriorMean_eq_overlap
+      (integrable_sq_of_ae_abs_le hμ) hs0]
     refine integral_congr_ae ?_
     filter_upwards [hc] with p hp
     rw [hp, hη, mul_comm]
