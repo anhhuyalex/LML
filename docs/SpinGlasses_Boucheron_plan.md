@@ -85,7 +85,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercises 6.7, 6.8 | done: `Concentration/AssociatedVarianceProxy.lean`; erratum for 6.8 |
 | Exercise 6.9 | done: `Concentration/{SelfControlledVarianceProxy,QuadraticFormSupremum,RademacherChaosScale}.lean`; erratum for the scale. Kept: finitely many matrices |
 | Exercises 6.11–6.13 | done: `Distributions/GammaLogSobolev.lean`, `Distributions/Poisson/{MonotoneConcentration,FisherInformation,EntropicRareEvents}.lean`; erratum for 6.13. Kept: shapes `k / 2` in 6.11, because of the Gaussian representation |
-| Exercise 6.14 | open: the fluctuations of the largest degree of `G(n, p)` need a second moment argument for the degrees with sharp binomial tails |
+| Exercise 6.14 | false for slowly growing `a_n` (proved for `p = 1/2` and `a_n ≤ log log n / 4`): `Combinatorics/MaximumDegree.lean`. The upper half is done, also for `p = p_n`. Tools: `Distributions/BinomialUpperTail.lean`. Kept: the lower bound with the corrected centring needs a second moment argument and a lower bound for binomial tails |
 | Exercises 7.1–7.3 | done: `Concentration/Isoperimetry.lean`, for any bounding function; erratum for 7.2 |
 | Exercise 7.5 | done: `Concentration/ExponentialMomentsProduct.lean`, for costs in place of distances. Kept: `c i x` integrable for every `x`, so that the partial means satisfy the same bound |
 | Exercise 7.9 | done: `Probability/UniformSphereCap.lean`, for any Euclidean space; bounds of the correct order for all `0 < s ≤ 1` |

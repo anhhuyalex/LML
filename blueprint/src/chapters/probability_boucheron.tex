@@ -1885,7 +1885,7 @@ The exercise does not exclude $n=1$. There $\log n=0$, so the second term must b
   \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Section~2.4, for the event $\{X>\sqrt{2vt}+ct\}$}
-Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, with $v>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12.
+Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, where $v>0$ or $c>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -5750,6 +5750,66 @@ For $p=1$ the quotients are read as $0$.
 (3) Let $m=\mathbb EZ>0$ and $x=\frac t{(K+1)\sqrt m}$. Then $x\le(K-1)\sqrt m$, so $(\sqrt m+x)^2=m+x(2\sqrt m+x)\le m+t$. Since $\mathbb E\sqrt Z\le\sqrt m$, the event $Z\ge m+t$ implies $\sqrt Z\ge\mathbb E\sqrt Z+x$. Use (2).
 \end{proof}
 
+\begin{lemma}[Upper tails of the binomial law]\label{lem:boucheron:binomial-upper-tail}
+  \lean{ProbabilityTheory.setIntegral_Ici_sub_binomial,
+        ProbabilityTheory.sub_mul_binomial_real_Ici_le,
+        Nat.choose_two_mul_add_le_centralBinom_mul_exp,
+        ProbabilityTheory.mul_binomial_half_real_Ici_le,
+        ProbabilityTheory.binomial_half_real_le,
+        ProbabilityTheory.hasSubgammaMGF_sub_map_cast_binomial}
+  \leanok
+\litsource{(1) is de Moivre's identity; (2) is not in the book; (3) is Bernstein's inequality, Boucheron--Lugosi--Massart, Theorem~2.10, for the binomial law}
+(1) Let $S$ have the binomial law with parameters $n$ and $p$. Then $\sum_{k\ge j}(k-np)\,\mathbb P\{S=k\}=j(1-p)\,\mathbb P\{S=j\}$, and so $(j-np)\,\mathbb P\{S\ge j\}\le j(1-p)\,\mathbb P\{S=j\}$.
+
+(2) If $n=2m$ and $p=\frac12$, then for $w>0$
+\[
+\mathbb P\{S\ge m+w\}\le\frac{1+m/w}{2\sqrt{\pi m}}\exp\Big(-\frac{w^2}{m+w}\Big).
+\]
+
+(3) $\log\mathbb Ee^{\lambda(S-np)}\le\frac{np(1-p)\lambda^2}{2(1-\lambda/3)}$ for $0\le\lambda<3$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) With $f(k)=k(1-p)\,\mathbb P\{S=k\}$ the terms are $f(k)-f(k+1)$. (2) The quotient of $\binom{2m}{m+y+1}$ and $\binom{2m}{m+y}$ is $1-\frac{2y+1}{m+y+1}$, so by induction $\binom{2m}{m+y}\le\binom{2m}me^{-y^2/(m+y)}$. Use (1), $\binom{2m}m\sqrt{\pi m}\le4^m$, and $y=\lceil w\rceil$. (3) Apply Bernstein's bound to one trial.
+\end{proof}
+
+\begin{theorem}[The largest degree of a random graph]\label{thm:boucheron:maximum-degree}
+  \lean{SimpleGraph.hasLaw_degree_binomialRandom,
+        SimpleGraph.binomialRandom_real_le_iSup_degree_le,
+        SimpleGraph.binomialRandom_real_sqrt_add_le_iSup_degree_le,
+        SimpleGraph.tendsto_binomialRandom_real_iSup_degree_ge}
+  \leanok
+  \uses{lem:boucheron:binomial-upper-tail, lem:boucheron:sub-gamma-quantile}
+\litsource{Boucheron--Lugosi--Massart, Exercise~6.14, only the upper bound for $D$; (1) is not in the book}
+Let $D$ be the largest degree of $G(n,p)$.
+
+(1) For $s\ge0$ and $v=(n-1)p(1-p)$, $\mathbb P\big\{D\ge(n-1)p+\sqrt{2v(\log n+s)}+\frac{\log n+s}3\big\}\le e^{-s}$.
+
+(2) Let $a_n\to\infty$, and let $p=p_n$ with $np(1-p)/(\log n)^3\to\infty$; this holds for a fixed $p\in(0,1)$. Then
+\[
+\mathbb P\Big\{D\ge np+\sqrt{2p(1-p)n\log n}+a_n\sqrt{\frac{p(1-p)n}{\log n}}\Big\}\to0.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Every degree is binomial with parameters $n-1$ and $p$. (1) Use the quantile form of the sub-gamma tail at $\log n+s$ and the union bound. (2) Use (1) with $s=\min(a_n,\log n)$.
+\end{proof}
+
+\begin{remark}[Erratum to Exercise~6.14]\label{rem:boucheron:maximum-degree}
+  \lean{SimpleGraph.binomialRandom_half_real_sub_le_iSup_degree_le,
+        SimpleGraph.tendsto_binomialRandom_half_real_abs_iSup_degree_sub_le}
+  \leanok
+  \uses{thm:boucheron:maximum-degree, lem:boucheron:binomial-upper-tail}
+\litsource{Boucheron--Lugosi--Massart, Exercise~6.14; the counterexample is not in the book}
+The exercise claims that for every sequence $a_n\to\infty$
+\[
+\Big|D-np-\sqrt{2p(1-p)n\log n}\Big|\le a_n\sqrt{\frac{p(1-p)n}{\log n}}
+\]
+with a probability that tends to $1$. This is false if $a_n$ grows slowly. Let $p=\frac12$ and $a_n\le\frac14\log\log n$ for large $n$. Then the probability tends to $0$ along the odd numbers $n$.
+
+In fact, let $L=\log n$. The tail of a degree at the lower end of the interval has the factor $\frac1{\sqrt L}$ in front of the exponential function, by Lemma~\ref{lem:boucheron:binomial-upper-tail}~(2), and the exponential function is at most $\frac enL^{3/8}$. By the union bound the largest degree is above the lower end with probability at most $2eL^{3/8-1/2}=2eL^{-1/8}$. The first-order value must be corrected by $-\frac{\log\log n}{2\sqrt2}\sqrt{p(1-p)n/\log n}$. That the exercise is true with this correction, for a fixed $p$, is not formalized.
+\end{remark}
+
 \begin{theorem}[A lower bound for the upper tail of the number of triangles]\label{thm:boucheron:triangle-lower-bound}
   \lean{SimpleGraph.IsClique.choose_le_card_cliqueFinset,
         SimpleGraph.exp_le_measureReal_integral_triangleCount_add_lt}
@@ -7684,6 +7744,7 @@ See Tau~Ceti.
 \item Exercise~6.8: the function $f$ must be increasing; see Remark~\ref{rem:boucheron:almost-bounded-differences}.
 \item Exercise~6.9: the scale $64B$ in the last bound must be a multiple of $\sqrt B$; see Remark~\ref{rem:boucheron:chaos-scale}.
 \item Exercise~6.13: the support of $X$ must have no gaps; see Remark~\ref{rem:boucheron:entropic-rare-events}.
+\item Exercise~6.14: the claim is false for slowly growing sequences $a_n$; the centring needs a term of the order $\log\log n$; see Remark~\ref{rem:boucheron:maximum-degree}.
 \item Exercise~6.15: the clique must fit into the graph, which needs an upper bound for $p$; see Remark~\ref{rem:boucheron:triangle-lower-bound}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
 \item Exercise~7.13: the exceptional sets have a boundary that is not smaller, but for $n\le2$ it is not larger; see Remark~\ref{rem:boucheron:harper-exercise}.

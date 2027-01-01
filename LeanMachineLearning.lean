@@ -1166,6 +1166,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestCo
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestIncreasingSubsequence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MaximumDegree
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MonotoneGraphConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MonotoneInfluence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.PivotalIsoperimetry
@@ -1267,6 +1268,7 @@ public import LeanMachineLearning.ForMathlib.Probability.CramerVonMisesMean
 public import LeanMachineLearning.ForMathlib.Probability.CubeIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.BinomialUpperTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun

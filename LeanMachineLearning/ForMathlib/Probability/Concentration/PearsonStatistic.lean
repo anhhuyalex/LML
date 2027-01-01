@@ -232,7 +232,8 @@ theorem measureReal_le_sqrt_pearson_le {b : ℝ≥0} (hb : 0 < b)
   set m := ∫ y : ι → J, √(∑ j, ((#{i | y i = j} : ℝ) - Fintype.card ι * ρ.real {j}) ^ 2 /
     (Fintype.card ι * ρ.real {j})) ∂Measure.pi fun _ ↦ ρ
   have hm0 : 0 ≤ m := integral_nonneg fun y ↦ sqrt_nonneg _
-  refine (measureReal_mono fun y hy ↦ ?_).trans (h.measureReal_ge_sqrt_add_le (by positivity) ht)
+  refine (measureReal_mono fun y hy ↦ ?_).trans
+    (h.measureReal_ge_sqrt_add_le (.inl (by positivity)) ht)
   simp only [Set.mem_ofPred_eq] at hy ⊢
   push_cast [Real.coe_toNNReal _ hm0]
   have h1 : √(2 * (1 + 2 * b * m) * t) ≤ √(2 * t) + √(4 * (ε * m) * (ε⁻¹ * b * t)) := by
