@@ -1,8 +1,8 @@
 # Plan for step 75: Mori’s conjecture on long-range spin glasses
 
-*Synced on 31 December 2026 with the Claude Doc https://claude.ai/artifact/S3yXUw2kRwyJEy9qMficmS*
+*Synced on 1 January 2027 with the Claude Doc https://claude.ai/artifact/S3yXUw2kRwyJEy9qMficmS*
 
-The conjecture follows from LML’s comparison theorem in about one page, with an explicit rate. It is not a new theorem: at least three works of June to December 2026 already imply the limit, although none that we read names Mori. The goal is a short Lean proof with a rate, as a corollary, not a paper of its own.
+The conjecture follows from LML’s comparison theorem in about one page, with an explicit rate. It is not a new theorem: at least three works of June to December 2026 already imply the limit, although none that we read names Mori. LML has a short Lean proof with a rate since 31 December. It is a corollary, not a paper of its own.
 
 ## The conjecture
 
@@ -48,7 +48,7 @@ Theorems A and B and the limit are in Lean since 31 December (`SpinGlasses/Edwar
 2. Since Σ lᵢ² = tr w² = N s, the Cauchy–Schwarz inequality gives B = √(5K² s/(2η)).
 3. Put x = s^(−1/5), which is at least 1. Take η = 1/x and K = ⌈x⌉, and let r = K/x, so 1 ≤ r ≤ 2. Then 13/K + B = (13/r + √2.5 r)/x ≤ 16/x. This is the claim.
 
-**Theorem B (power laws).** Let 0 ≤ α ≤ d and L ≥ 3, and let w(x) be proportional to |x|^(−α) on the torus of side L. The distance to SK is at most (1 + 4β²) (d^(d/2) / log(L/2))^(1/5). The bound is the same for all α in \[0, d\].
+**Theorem B (power laws).** Let 0 ≤ α ≤ d and L ≥ 3, and let w(x) be proportional to |x|^(−α) on the torus of side L. The distance to SK is at most (1 + 4β²) (d^(d/2) / log(⌊L/2⌋ + 1))^(1/5). The bound is the same for all α in \[0, d\].
 
 1. Since w sums to 1, s is at most the largest value of w. That value is at most 1/S(α), where S(α) is the sum of |x|^(−α) over the torus without 0.
 2. All distances are at least 1, so S(α) ≥ S(d) for α ≤ d.
@@ -60,7 +60,7 @@ Theorems A and B and the limit are in Lean since 31 December (`SpinGlasses/Edwar
 
 ## Steps in Lean
 
-Steps 1 to 3 are the goal, a few days in all. The rest is optional. New file: `SpinGlasses/EdwardsAnderson/PowerLaw.lean`.
+Steps 1 to 3 were the goal and are done since 31 December 2026. The rest is optional, a day or so each. Main file: `SpinGlasses/EdwardsAnderson/LongRange.lean`.
 
 - [x] **1. Theorem A (S).** **Done 31 December**: `abs_integral_log_sub_le_rpow_sum_sq` and, with traces of powers, `abs_integral_log_sub_le_trace_pow`. The theorem for graphs is a case of it. Generalize `abs_edwardsAndersonFreeEnergy_sub_top_le_trace_pow` and `…_rpow_degree` from graphs to a function w on unordered pairs. The proofs carry over. The lemma for the choice of K must hold for real x ≥ 1, not only for x = z^(1/5) with an integer z. The theorem for graphs becomes the case s = 1/z.
 - [x] **2. The sums over the torus (S).** **Done 31 December** for the sup norm (`ForMathlib/Combinatorics/TorusShellSum.lean`): the sum of |x|^(−α) is at least log(⌊L/2⌋ + 1) for α ≤ d. The lower bound S(d) ≥ d^(−d/2) log(L/2), by counting sites with a given largest coordinate. For the statement, use the sup norm or the Euclidean norm of the representative closest to 0.
