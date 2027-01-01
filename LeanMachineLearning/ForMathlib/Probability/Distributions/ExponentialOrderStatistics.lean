@@ -157,8 +157,8 @@ theorem map_orderStatistics_pi_expMeasure (hr : 0 < r) (n : ℕ) :
       (fun _ ↦ (0 : ℝ)) + partialSumsLinearEquiv ℝ n x = partialSumsLinearEquiv ℝ n x :=
     zero_add _
   simp only [h0, prod_expDensity_sub_eq hr] at h
-  rw [map_orderStatistics_pi, pi_expMeasure_eq_withDensity, pi_expMeasure_eq_withDensity, h,
-    withDensity_indicator hS, restrict_withDensity hS, ← Nat.cast_smul_eq_nsmul ℝ≥0∞,
+  rw [map_orderStatistics_pi, pi_expMeasure_eq_withDensity, pi_expMeasure_eq_withDensity, h]
+  rw [withDensity_indicator hS, restrict_withDensity hS, ← Nat.cast_smul_eq_nsmul ℝ≥0∞,
     ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _)]
   rfl
 
@@ -215,8 +215,9 @@ theorem map_orderStatistic_sub_pi_expMeasure (hr : 0 < r) {k : ℕ} (hk : k + 1 
     ext i
     simp only [Finset.mem_Iic, Finset.mem_insert, Fin.le_def, Fin.ext_iff]
     omega
-  rw [Function.comp_apply, partialSumsLinearEquiv_apply_eq_sum_Iic,
-    partialSumsLinearEquiv_apply_eq_sum_Iic, hI, Finset.sum_insert (by simp [Fin.le_def])]
+  rw [Function.comp_apply]
+  rw [partialSumsLinearEquiv_apply_eq_sum_Iic, partialSumsLinearEquiv_apply_eq_sum_Iic, hI]
+  rw [Finset.sum_insert (by simp [Fin.le_def])]
   exact add_sub_cancel_right _ _
 
 /-- **The mean and the variance of an order statistic of an exponential sample**: they are

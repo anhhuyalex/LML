@@ -50,7 +50,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
 | Exercises 3.1, 3.9, 3.16 | Tau Ceti: `Chi/Gaussian.lean`, `BinomialRandomGraph/TriangleCount.lean`, `Matrix/HoffmanWielandt.lean` |
 | Exercises 3.2, 3.5 | done: `Probability/EfronSteinComparison.lean`, any product space, extended variances |
-| Exercises 3.3, 3.6 | done: the variance bounds are in `OrderStatisticVariance.lean`, the explicit values (for every order statistic) in `Distributions/ExponentialOrderStatistics.lean` (Rényi's representation, also the new proof for `ExponentialMaximum.lean`) and `Distributions/UniformOrderStatistics.lean`. Open: the limit law of the jackknife estimate |
+| Exercises 3.3, 3.6 | done: the variance bounds are in `OrderStatisticVariance.lean`, the explicit values (for every order statistic) in `Distributions/ExponentialOrderStatistics.lean` (Rényi's representation, also the new proof for `ExponentialMaximum.lean`) and `Distributions/UniformOrderStatistics.lean`, with the limit law of the jackknife estimate for every quantile. The exercise indexes the bound by `X_(n/2) - X_(n/2-1)`; the gap above `X_(n/2)` has the same law |
 | Exercise 3.4 | done, corrected, with a counterexample: `Probability/JackknifeBias.lean`. Kept: real-valued estimates |
 | Exercise 3.7 | done: `Concentration/RademacherAverageSelfBounding.lean`, any centered weights in `[-1, 1]`. Kept: a finite `T`, because Tau Ceti's `maxCoord` has it |
 | Exercise 3.8 | done: `Combinatorics/DistinctValues.lean`, variables with different laws. Kept: a finite set of values in the exact variance; a countable set needs summability and has no caller |

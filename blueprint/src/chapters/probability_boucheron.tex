@@ -6163,6 +6163,26 @@ For $k=n$ the two sides of the inequality $\operatorname{Var}X_{(n)}\le\mathbb E
 $X_{(k)}$ has the beta law with the parameters $k$ and $n-k+1$. The vector of the $n+1$ gaps, with the endpoints $0$ and $1$ included, has the Dirichlet law with all parameters $1$. Both laws are in Tau~Ceti.
 \end{proof}
 
+\begin{theorem}[The jackknife estimate of the variance of a uniform quantile]\label{thm:boucheron:jackknife-quantile}
+  \lean{ProbabilityTheory.map_orderStatistic_sub_pi_uniformMeasure,
+        ProbabilityTheory.cdf_betaMeasure_one_natCast,
+        ProbabilityTheory.tendstoInDistribution_natCast_mul_orderStatistic_sub,
+        ProbabilityTheory.tendstoInDistribution_jackknife_orderStatistic,
+        ProbabilityTheory.tendsto_natCast_mul_variance_orderStatistic}
+  \leanok
+  \uses{thm:boucheron:uniform-order-statistics, thm:vanhandel:order-statistics}
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.6, there for the median, $p=\frac12$}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent uniform variables on $[0,1]$, and let $k=k_n<n$ with $k_n/n\to p$. By Theorem~\ref{thm:vanhandel:order-statistics}, $\operatorname{Var}X_{(k)}\le\mathbb E\widehat V_n$ with the estimate $\widehat V_n=k\,(X_{(k+1)}-X_{(k)})^2$. As $n\to\infty$,
+\[
+n\operatorname{Var}X_{(k)}\to p(1-p),\qquad n\,\mathbb E\widehat V_n\to2p,\qquad n\,\widehat V_n\to p\,E^2\ \text{in distribution},
+\]
+where $E$ is exponential with rate $1$. For the median the two limits are $\frac14$ and $1$. If $0<p<1$, the quotient $\widehat V_n/\operatorname{Var}X_{(k)}$ converges in distribution to $E^2/(1-p)$, which is not constant, so the estimate is not consistent.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every gap has the beta law with the parameters $1$ and $n$, so $\mathbb P(n(X_{(k+1)}-X_{(k)})>t)=(1-t/n)^n\to e^{-t}$ for $t\ge0$. The square is a continuous function, and $n\widehat V_n=\frac kn\bigl(n(X_{(k+1)}-X_{(k)})\bigr)^2$. The other two limits follow from the formulas in Theorem~\ref{thm:boucheron:uniform-order-statistics}.
+\end{proof}
+
 \begin{theorem}[The maximum of exponential variables]\label{thm:boucheron:exponential-maximum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_iSup_expMeasure,
         ProbabilityTheory.iIndepFun.integral_and_variance_iSup_expMeasure,
