@@ -20,6 +20,8 @@ public import TauCeti.Analysis.Real.Sqrt
 * `Real.sq_sqrt_sub_le_abs_sub`: `(√a - √b)² ≤ |a - b|` for all `a, b`.
 * `Real.abs_sqrt_sub_sqrt_le_div`: `|√a - √b| ≤ |a - b| / √b` for `b > 0` and all `a`.
 * `Real.sq_sqrt_sub_le`: `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`.
+* `Real.sqrt_div_two_mul_mul_self`, `Real.sqrt_two_mul_mul_le`: the tangent of `x ↦ √(2 v x)` at
+  `a > 0` is `x ↦ √(2 v a) / 2 + √(v / (2 a)) x`, and it lies above the function.
 * `Real.sq_sqrt_add_one_sub_sqrt_le`: `(√(x + 1) - √x)² ≤ 1 / (4 x + 1)` for `x ≥ 0`.
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
@@ -82,6 +84,26 @@ theorem sq_sqrt_sub_le {q a : ℝ} (hq : 0 < q) (ha : 0 ≤ a) :
     linarith
   have := key (Real.sqrt q) (Real.sqrt_pos.mpr hq)
   rwa [Real.sq_sqrt hq.le] at this
+
+/-- The linear part of the tangent of `x ↦ √(2 v x)` at `a > 0` has the value `√(2 v a) / 2` at the
+point `a` itself. -/
+theorem sqrt_div_two_mul_mul_self {v a : ℝ} (ha : 0 < a) :
+    √(v / (2 * a)) * a = √(2 * v * a) / 2 := by
+  have h : 2 * v * a = v / (2 * a) * (2 * a) ^ 2 := by field_simp
+  rw [h, sqrt_mul' _ (sq_nonneg _), sqrt_sq (by positivity)]
+  ring
+
+/-- **The tangent of `x ↦ √(2 v x)` at `a > 0` lies above the function.** -/
+theorem sqrt_two_mul_mul_le {v a x : ℝ} (hv : 0 ≤ v) (ha : 0 < a) (hx : 0 ≤ x) :
+    √(2 * v * x) ≤ √(2 * v * a) / 2 + √(v / (2 * a)) * x := by
+  rw [← sqrt_div_two_mul_mul_self ha]
+  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  have h : √(v / (2 * a)) ^ 2 * (4 * a) = 2 * v := by
+    rw [sq_sqrt (by positivity)]
+    field_simp
+    norm_num
+  rw [← h]
+  linarith [mul_nonneg (sq_nonneg √(v / (2 * a))) (sq_nonneg (a - x))]
 
 /-- `(√(x + 1) - √x)² ≤ 1 / (4 x + 1)` for `x ≥ 0`, because `(√(x + 1) + √x)² ≥ 4 x + 1`. -/
 theorem sq_sqrt_add_one_sub_sqrt_le {x : ℝ} (hx : 0 ≤ x) :

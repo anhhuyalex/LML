@@ -81,7 +81,8 @@ theorem isSelfBounding_div_of_isLUB (hF : ∀ w ∈ K, IsLUB (range fun t ↦ �
       _ ≤ ∑ i, (ℓ t (X i (x i)) + ε / (Fintype.card ι + 1)) := Finset.sum_le_sum fun i _ ↦ by
           linarith only [hle t (hK (Finset.univ.erase i) x), hsplit t i x, ht]
       _ = ℓ t (∑ i, X i (x i)) + Fintype.card ι * (ε / (Fintype.card ι + 1)) := by
-          rw [Finset.sum_add_distrib, map_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+          simp only [Finset.sum_add_distrib, map_sum, Finset.sum_const, Finset.card_univ,
+            nsmul_eq_mul]
       _ ≤ F (∑ i, X i (x i)) + ε := add_le_add (hle t (hK _ x)) (by
           rw [mul_div_assoc', div_le_iff₀ (by positivity)]
           linarith only [hε])
@@ -128,8 +129,8 @@ theorem variance_le_mul_integral_of_isLUB (hF : ∀ w ∈ K, IsLUB (range fun t 
       a * ∫ x, F (∑ i, X i (x i)) ∂Measure.pi P := by
   classical
   obtain ⟨f, g, h, hf, hg, hfF⟩ := exists_isSelfBounding_of_isLUB hF hℓ hFc ha hXm hX hXa
-  rw [variance_congr hfF, integral_congr_ae hfF, variance_const_mul, integral_const_mul, sq,
-    mul_assoc]
+  rw [variance_congr hfF, integral_congr_ae hfF]
+  simp only [variance_const_mul, integral_const_mul, sq, mul_assoc]
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (h.variance_le_integral P hf hg) ha.le)
     ha.le
 

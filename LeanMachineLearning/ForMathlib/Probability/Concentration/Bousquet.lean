@@ -200,7 +200,8 @@ theorem hasSubgammaMGF_iSup_sum_sub_integral (hfm : ∀ t i, Measurable (f t i))
           rw [mul_comm (b : ℝ) s]
           linarith only [hexp]
       _ = _ := by
-          rw [show (b : ℝ) / 3 * s = s * b / 3 by ring]
+          have hbs : (b : ℝ) / 3 * s = s * b / 3 := by ring
+          rw [hbs]
           field_simp
           ring
   · simp only [mul_pow, integral_const_mul]

@@ -277,8 +277,9 @@ theorem measure_le_iSup_abs_measureReal_empirical_sub_le [Nonempty ι] (μ : Mea
     rw [Real.mul_iSup_of_nonneg hn.le]
     refine iSup_congr fun A ↦ ?_
     rw [sum_indicator_eq_card_mul_empiricalFiniteMeasure z (hm A.val A.property),
-      integral_indicator_one (hm A.val A.property), ← abs_of_pos hn, ← abs_mul, abs_of_pos hn]
-    simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_sub]
+      integral_indicator_one (hm A.val A.property)]
+    simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, ← mul_sub, abs_mul,
+      abs_of_pos hn]
   simp only [h1, mul_le_mul_iff_right₀ hn] at h
   refine h.trans_eq ?_
   congr 4

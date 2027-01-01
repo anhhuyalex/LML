@@ -1758,15 +1758,15 @@ For finite $T$ this is in Tau Ceti. The variance factor of a finite subfamily is
   \leanok
   \uses{lem:boucheron:countable-supremum}
 \litsource{Boucheron--Lugosi--Massart, Theorem~12.5 and the upper bounds of Corollary~12.12; the case of finite $T$ is \texttt{TauCeti.bousquet\_mgf\_le}}
-Let the $X_i$ have the same law, let $f_{t,i}=f_t$ with $\mathbb Ef_t(X_1)\ge0$ and $f_t(X_1)$ square integrable, and let $n\,\mathbb Ef_t(X_1)^2\le\sigma^2$ for all $t$.
+Let $\mathbb Ef_{t,i}(X_i)\ge0$, let $f_{t,i}(X_i)$ be square integrable, and let $n\,\mathbb Ef_{t,i}(X_i)^2\le\sigma^2$ for all $t$ and $i$. The $X_i$ need not have the same law.
 \begin{enumerate}
-\item If $f_t\le1$ almost surely, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(2\,\mathbb EZ+\sigma^2)(e^\lambda-\lambda-1)$ for $\lambda\ge0$.
-\item If $f_t\le b$ almost surely with $b>0$, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{(\sigma^2+2b\,\mathbb EZ)\lambda^2}{2(1-b\lambda/3)}$ for $0\le\lambda<\frac3b$.
+\item If $f_{t,i}\le1$ almost surely, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(2\,\mathbb EZ+\sigma^2)(e^\lambda-\lambda-1)$ for $\lambda\ge0$.
+\item If $f_{t,i}\le b$ almost surely with $b>0$, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{(\sigma^2+2b\,\mathbb EZ)\lambda^2}{2(1-b\lambda/3)}$ for $0\le\lambda<\frac3b$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-For finite $T$, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). Lemma~\ref{lem:boucheron:countable-supremum} extends it to countable $T$. For (2) apply (1) to $f_t/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$.
+For finite $T$ and identical laws, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). The same steps work for different laws, because $\mathbb Ef_{t,i}(X_i)^2\le\frac{\sigma^2}n$ is used for each $i$ separately. Lemma~\ref{lem:boucheron:countable-supremum} extends the result to countable $T$. For (2) apply (1) to $f_{t,i}/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$.
 \end{proof}
 
 \begin{theorem}[Deviations relative to the mean]\label{thm:boucheron:relative-deviation}
@@ -1854,7 +1854,7 @@ For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability 
   \leanok
   \uses{thm:boucheron:bousquet}
 \litsource{Boucheron--Lugosi--Massart, Section~12.6, there for the Euclidean norm of the vector of Pearson's statistic}
-Let $X_1,\dots,X_n$ be independent with the same law in a separable normed space, let $\|X_1\|\le b$ almost surely with $b>0$, and let $\mathbb E\varphi(X_1)=0$ for all continuous linear functionals $\varphi$. Let $n\,\mathbb E\varphi(X_1)^2\le\sigma^2$ whenever $\|\varphi\|\le1$. With $S=\sum_iX_i$, for $0\le\lambda<\frac3b$,
+Let $X_1,\dots,X_n$ be independent in a separable normed space, let $\|X_i\|\le b$ almost surely with $b>0$, and let $\mathbb E\varphi(X_i)=0$ for all continuous linear functionals $\varphi$. Let $n\,\mathbb E\varphi(X_i)^2\le\sigma^2$ whenever $\|\varphi\|\le1$. With $S=\sum_iX_i$, for $0\le\lambda<\frac3b$,
 \[
 \log\mathbb Ee^{\lambda(\|S\|-\mathbb E\|S\|)}\le\frac{(\sigma^2+2b\,\mathbb E\|S\|)\lambda^2}{2(1-b\lambda/3)} .
 \]
@@ -5957,6 +5957,219 @@ Let $\sigma^2=\sup_t\sum_i\mathbb EX_{i,t}^2$. By Corollary~\ref{cor:boucheron:t
 \end{itemize}
 \end{remark}
 
+\section{The exercises of Chapter~12}\label{sec:boucheron:exercises-twelve}
+
+Here $Z=\sup_{t\in T}\sum_{i\le n}f_{t,i}(X_i)$ for independent $X_1,\dots,X_n$ and a countable set $T$, unless something else is stated, and $\phi(x)=e^x-x-1$.
+
+\begin{theorem}[The Vapnik--Chervonenkis inequality]\label{thm:boucheron:vapnik-chervonenkis}
+  \lean{ProbabilityTheory.lintegral_exp_iSup_abs_sum_sub_integral_le,
+        ProbabilityTheory.measure_le_iSup_abs_sum_sub_integral_le,
+        ProbabilityTheory.measure_le_iSup_abs_measureReal_empirical_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.1, there for classes of sets and with larger bounds}
+Let $a_i\le f_{t,i}(X_i)\le b_i$ for all $t$, and let $N$ be the number of different vectors $(f_{t,i}(X_i))_{i\le n}$, $t\in T$. For $y\ge0$,
+\[\mathbb P\Big(\sup_t\Big|\sum_i\big(f_{t,i}(X_i)-\mathbb Ef_{t,i}(X_i)\big)\Big|\ge y\Big)\le2\,\mathbb E[N]\exp\Big(-\frac{y^2}{2\sum_i(b_i-a_i)^2}\Big).\]
+Let $\mathcal C$ be a countable class of measurable sets, let $P_n$ be the empirical measure of $n$ independent points with law $P$, and let $2^{h(X_1,\dots,X_n)}$ be the number of different sets $A\cap\{X_1,\dots,X_n\}$ with $A\in\mathcal C$. Then
+\[\mathbb P\Big(\sup_{A\in\mathcal C}|P_n(A)-P(A)|\ge2\varepsilon\Big)\le2\,\mathbb E\big[2^{h(X_1,\dots,X_n)}\big]e^{-2n\varepsilon^2}.\]
+Both bounds of the exercise follow. They have $e^{-n\varepsilon^2/2}$ in place of $e^{-2n\varepsilon^2}$, and the first one also has the factor $4$ and a sample of size $2n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\lambda\ge0$. By symmetrization the exponential moment of $\lambda$ times the supremum is at most that of $2\lambda\sup_t|\sum_i\varepsilon_i(f_{t,i}(X_i)-\frac{a_i+b_i}2)|$ with independent uniform signs $\varepsilon_i$. For fixed values of the $X_i$ this is a maximum of $N$ variables, each with exponential moment at most $2\exp(\frac{\lambda^2}2\sum_i(b_i-a_i)^2)$. Sum these bounds, take the mean, and choose the best $\lambda$.
+\end{proof}
+
+\begin{remark}[The intermediate step of the hint]\label{rem:boucheron:vc-hint}
+  \lean{ProbabilityTheory.two_mul_exp_neg_two_lt_measureReal_abs_indicator_sub}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.1, hint; the counterexample is not in the book}
+The hint claims that $\mathbb P(\sup_A|P_n(A)-P_n'(A)|\ge\varepsilon)\le2\,\mathbb E[2^{h(X_1,\dots,X_{2n})}]e^{-2n\varepsilon^2}$ for two independent samples. This is false. For $n=1$, $\varepsilon=1$ and one set $A$ with $P(A)=\frac12$ the left-hand side is $\frac12$ and the right-hand side is $2e^{-2}<\frac12$. The correct exponent is $-n\varepsilon^2/2$.
+\end{remark}
+
+\begin{theorem}[Relative deviations]\label{thm:boucheron:vc-relative}
+  \lean{ProbabilityTheory.lintegral_iSup_exp_sq_sum_sub_div_le,
+        ProbabilityTheory.measure_le_iSup_le_of_le_sqrt_sq_sub_div_add,
+        ProbabilityTheory.measure_le_iSup_abs_sub_div_sqrt_add_le,
+        ProbabilityTheory.measure_le_iSup_sub_div_sqrt_measureReal_le,
+        ProbabilityTheory.measure_le_iSup_sub_div_sqrt_empirical_le}
+  \leanok
+  \uses{thm:boucheron:vapnik-chervonenkis}
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.3 and~12.4, there with the factor $2$ in place of $\sqrt2$; the symmetric form is not in the book}
+Let $\mathcal C$, $P$, $P_n$ and $h$ be as in Theorem~\ref{thm:boucheron:vapnik-chervonenkis}, and let $R(A)$ be one of
+\[\frac{P(A)-P_n(A)}{\sqrt{P(A)}},\qquad\frac{P_n(A)-P(A)}{\sqrt{P_n(A)}},\qquad\frac{|P_n(A)-P(A)|}{\sqrt{(P_n(A)+P(A))/2}}.\]
+Then $\mathbb P(\sup_{A\in\mathcal C}R(A)\ge2\varepsilon)\le\sqrt2\,\mathbb E[2^{h(X_1,\dots,X_{2n})}]e^{-n\varepsilon^2/2}$ for $\varepsilon\ge0$. The Lean statement also has a version for functions with values in $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $S_t=\sum_if_{t,i}(X_i)$ and $m_t=\mathbb ES_t$ for functions with values in $[0,1]$. The function $s\mapsto\frac{(s-m_t)^2}{s+m_t}$ is the largest of the functions $2r(s-m_t)-r^2(s+m_t)$. So by Jensen's inequality $\exp(c\frac{(S_t-m_t)^2}{S_t+m_t})$ is at most the conditional mean of $\exp(c\frac{(S_t-S_t')^2}{S_t+S_t'})$, where $S_t'$ belongs to an independent copy. The law of the pair does not change if $X_i$ and $X_i'$ are exchanged at random, and $|f-f'|^2\le f+f'$ for numbers in $[0,1]$. Hence for fixed values of the $2n$ points the exponential moment of each term is at most $(1-2c)^{-1/2}$. Sum over the different value vectors. Take $c=\frac14$.
+\end{proof}
+
+\begin{theorem}[Bernstein's inequality for functions with sub-gamma increments]\label{thm:boucheron:subgamma-increments}
+  \lean{ProbabilityTheory.hasSubgammaMGF_sub_integral_of_abs_sub_le,
+        ProbabilityTheory.hasSubgammaMGF_iSup_sum_mul_sub_integral,
+        ConvexOn.hasSubgammaMGF_comp_sum_sub_integral}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.5, there for (1) with the larger variance factor $v+2\,\mathbb EZ$; (2) and (3) are not in the book}
+Let $V_1,\dots,V_n\ge0$ be functions with $\sum_i\mathbb EV_i(X_i)^q\le\frac{q!}2v\,c^{q-2}$ for all integers $q\ge2$. In each of the following cases $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$.
+\begin{enumerate}
+\item $Z=\sup_{t\in T}\sum_i\alpha_{i,t}X_i$ with centered real $X_i$, $V_i(X_i)=|X_i|$ and $|\alpha_{i,t}|\le1$. The set $T$ is arbitrary.
+\item $Z=\Phi(\sum_iX_i)$ with centered vectors $X_i$ in a Banach space, $V_i(X_i)=\|X_i\|$, and a convex function $\Phi$ with the Lipschitz constant $1$, for example the norm.
+\item $Z=f(X_1,\dots,X_n)$, if there are functions $g_i$ that do not depend on $X_i$ with $|f-g_i|\le V_i(X_i)$ and $g_i\le\mathbb E^{(i)}f$, where $\mathbb E^{(i)}$ is the mean in $X_i$ only.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(3) Let $D=f-g_i$. By the variational formula for the entropy, $\operatorname{Ent}^{(i)}(e^{\lambda f})\le\mathbb E^{(i)}[\lambda De^{\lambda f}-e^{\lambda f}+e^{\lambda g_i}]=e^{\lambda g_i}\,\mathbb E^{(i)}[\lambda De^{\lambda D}-e^{\lambda D}+1]$. The function $xe^x-e^x+1$ is at most $\sum_{q\ge2}\frac{|x|^q}{q\,(q-2)!}$, and $e^{\lambda g_i}\le\mathbb E^{(i)}e^{\lambda f}$ by Jensen's inequality. Sum over $i$ with the moment bounds: the entropy of $e^{\lambda f}$ is at most $\frac{v\lambda^2}{2(1-c\lambda)^2}\mathbb Ee^{\lambda f}$. Integrate this differential inequality. (1) and (2) are cases of (3) with $g_i$ the same function without the summand $i$.
+\end{proof}
+
+\begin{theorem}[The log-Laplace transform of a self-bounding function]\label{thm:boucheron:self-bounding-laplace}
+  \lean{ProbabilityTheory.sum_cgf_sub_cgf_le_cgf,
+        ProbabilityTheory.sum_mgf_sub_mgf_le_mgf_mul_log,
+        ProbabilityTheory.sum_cgf_iSup_sum_sub_le_cgf,
+        ProbabilityTheory.mul_cgf_iSup_sum_succ_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.6 and~12.7, there for suprema of sums}
+Let $g_i$ be a function of $X=(X_1,\dots,X_n)$ that does not depend on $X_i$, and let $\sum_i(f-g_i)\le f$. Let $\lambda\ge0$, let $\mathbb E|f|e^{\lambda f}<\infty$ and $\mathbb Ee^{\lambda g_i}<\infty$, and let $L=\log\mathbb Ee^{\lambda f}$ and $L_i=\log\mathbb Ee^{\lambda g_i}$. Then
+\[\sum_i(L-L_i)\le L\qquad\text{and}\qquad\sum_i\mathbb E\big[e^{\lambda f}-e^{\lambda g_i}\big]\le\mathbb Ee^{\lambda f}\,\log\mathbb Ee^{\lambda f}.\]
+This holds for $f=Z$ and the suprema $g_i$ of the sums without the summand $i$, if the $f_{t,i}$ are bounded above. If moreover all summands have the same law, then $\frac1nL^{(n)}$ is nonincreasing in $n$, where $L^{(n)}$ belongs to $n$ summands.
+\end{theorem}
+\begin{proof}
+  \leanok
+The modified logarithmic Sobolev inequality with $g_i$ gives $\operatorname{Ent}(e^{\lambda f})\le\sum_i(\mathbb Ee^{\lambda g_i}-\mathbb Ee^{\lambda f})+\lambda\,\mathbb E[\sum_i(f-g_i)e^{\lambda f}]$. Replace $g_i$ by $g_i+\frac1\lambda(L-L_i)$. Then the first sum vanishes, and the inequality becomes $\lambda\,\mathbb Efe^{\lambda f}-L\,\mathbb Ee^{\lambda f}\le\lambda\,\mathbb Efe^{\lambda f}-\sum_i(L-L_i)\,\mathbb Ee^{\lambda f}$, which is the first claim. The second claim follows by $1-e^{-x}\le x$ with $x=L-L_i$.
+\end{proof}
+
+\begin{theorem}[A refinement of Bousquet's inequality]\label{thm:boucheron:bousquet-refined}
+  \lean{ProbabilityTheory.cgf_iSup_sum_sub_integral_le,
+        Real.one_sub_exp_add_mul_exp_mul_le}
+  \leanok
+  \uses{thm:boucheron:self-bounding-laplace}
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.8 and~12.9, there for identical laws; due to Rio (2012)}
+Let $f_{t,i}(X_i)\le1$, $\mathbb Ef_{t,i}(X_i)\ge0$ and $\mathbb Ef_{t,i}(X_i)^2\le\sigma^2$, and let $E=\frac1n\mathbb EZ<1$ and $\tilde v=n\sigma^2+(2-E)\,\mathbb EZ$. For $\lambda\ge0$,
+\[\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{\tilde v}{(1-E)^2}\,\phi\big((1-E)\lambda\big).\]
+The $X_i$ need not have the same law.
+
+The proof uses the following fact, for $y>0$: among all $x\le y$ the quotient of $e^x\phi(-x)$ and $y\phi(x)+\frac{x^2}2$ is largest for $x=y$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Follow the steps of the exercise. Apply the modified logarithmic Sobolev inequality with $Z_i+E$, where $Z_i$ is the supremum without the summand $i$. Bound each term by the fact above with $x=\lambda(Z-Z_i-E)$ and $y=\lambda(1-E)$. Use Theorem~\ref{thm:boucheron:self-bounding-laplace} for the exponential moments of the $Z_i$. This gives a differential inequality for $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}$, which is solved by comparison with the right-hand side.
+\end{proof}
+
+\begin{theorem}[Suprema of sums of nonnegative terms]\label{thm:boucheron:cone-self-bounding}
+  \lean{ProbabilityTheory.isSelfBounding_div_of_isLUB,
+        ProbabilityTheory.variance_le_mul_integral_of_isLUB,
+        ProbabilityTheory.integrable_exp_and_mgf_le_of_isLUB,
+        ProbabilityTheory.measureReal_le_exp_bennett_of_isLUB}
+  \leanok
+\litsource{A generalization of Boucheron--Lugosi--Massart, Exercise~12.11; the general form is not in the book}
+Let $K$ be a set of vectors that is closed under addition and contains $0$. Let $F$ be continuous, and on $K$ the supremum of a family of additive functions that are nonnegative on $K$. Let $X_1,\dots,X_n$ be independent with values in $K$ and $F(X_i)\le a$, where $a>0$. Let $Z=F(\sum_iX_i)$ and $m=\mathbb EZ$. Then $\frac Za$ is self-bounding, and
+\[\operatorname{Var}Z\le a\,m,\qquad\log\mathbb Ee^{\lambda(Z-m)}\le\frac ma\,\phi(a\lambda)\quad(\lambda\in\mathbb R).\]
+With $H(u)=(1+u)\log(1+u)-u$, for $r\ge0$,
+\[\mathbb P(Z\ge m+r)\le e^{-\frac maH(r/m)},\qquad\mathbb P(Z\le m-r)\le e^{-\frac maH(-r/m)}.\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If one summand is left out, $F$ does not increase, because the additive functions are nonnegative on $K$. It decreases by at most $F(X_i)\le a$. Let $\ell$ be one of the additive functions with $\ell(\sum_iX_i)\ge Z-\delta$. Then the decreases add up to at most $\sum_i(\ell(X_i)+\delta)\le Z+n\delta$. So $\frac Za$ is self-bounding. The bounds are those for self-bounding functions.
+\end{proof}
+
+\begin{corollary}[Norms and eigenvalues of sums of positive operators]\label{cor:boucheron:positive-operators}
+  \lean{ProbabilityTheory.variance_norm_sum_le_and_mgf_le,
+        ProbabilityTheory.variance_kyFanSum_sum_le_and_measureReal_le,
+        ProbabilityTheory.variance_kyFanSum_gram_le_and_measureReal_le}
+  \leanok
+  \uses{thm:boucheron:cone-self-bounding}
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.11 and~12.12, there for matrices and, in the second one, for identical laws}
+\begin{enumerate}
+\item Let $X_1,\dots,X_n$ be independent positive bounded operators of a real or complex inner product space with $\|X_i\|\le a$. Theorem~\ref{thm:boucheron:cone-self-bounding} holds for $Z=\|\sum_iX_i\|$.
+\item In a space of finite dimension it holds if $Z$ is the sum of the $k$ largest eigenvalues of $\sum_iX_i$, and $a$ is a bound for the sum of the $k$ largest eigenvalues of every $X_i$.
+\item Let $Y_1,\dots,Y_n$ be independent vectors in a space of finite dimension with $\|Y_i\|^2\le a$. It holds if $Z$ is the sum of the $k$ largest eigenvalues of the Gram matrix $(\langle Y_i,Y_j\rangle)_{i,j}$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+  \leanok
+The norm of a positive operator $A$ is the supremum of $\langle Ax,x\rangle$ over unit vectors $x$. The sum of the $k$ largest eigenvalues is the supremum of $\sum_{j\le k}\langle Ax_j,x_j\rangle$ over orthonormal vectors $x_1,\dots,x_k$. Both are suprema of additive functions that are nonnegative on positive operators. In (3) the nonzero eigenvalues of the Gram matrix are those of $\sum_iX_i$ for the operators $X_i(x)=\langle x,Y_i\rangle Y_i$, whose only nonzero eigenvalue is $\|Y_i\|^2$.
+\end{proof}
+
+\begin{theorem}[Comparison with the maximum of exponential variables]\label{thm:boucheron:maximum-comparison}
+  \lean{ProbabilityTheory.iIndepFun.cdf_map_hypoexponentialMeasure_le,
+        MeasureTheory.lintegral_le_lintegral_of_cdf_le,
+        MeasureTheory.integral_le_integral_of_cdf_le}
+  \leanok
+  \uses{thm:boucheron:exponential-maximum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.13, hint, for the functions $h(t)=\mu+\sqrt{2vt}+ct$}
+Let $X_1,\dots,X_n$ be independent and let $h$ be a measurable function with $\mathbb P(X_i>h(t))\le e^{-t}$ for all $t\ge0$ and all $i$. Let $E$ be the maximum of $n$ independent exponential variables with mean $1$. Then $\mathbb P(\max_iX_i\le x)\ge\mathbb P(h(E)\le x)$ for all $x$. Hence $\mathbb E\varphi(\max_iX_i)\le\mathbb E\varphi(h(E))$ for every monotone $\varphi$ for which both means exist.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p$ be the largest of the numbers $\mathbb P(X_i>x)$. Then $\mathbb P(\max_iX_i\le x)\ge(1-p)^n$. If $h(t)\le x$ with $t\ge0$, then $p\le e^{-t}$, that is, $t\le\log\frac1p$. So $\mathbb P(h(E)\le x)\le\mathbb P(E\le\log\frac1p)=(1-p)^n$. For the second claim take variables with the laws of $\max_iX_i$ and $h(E)$ such that the first is at most the second. They exist by the monotone coupling, which is in Tau Ceti.
+\end{proof}
+
+\begin{theorem}[The maximum of sub-gamma variables]\label{thm:boucheron:maximum-moments}
+  \lean{ProbabilityTheory.iIndepFun.integral_iSup_le_of_measureReal_gt_le,
+        ProbabilityTheory.iIndepFun.integral_sq_posPart_iSup_le_of_measureReal_gt_le,
+        ProbabilityTheory.iIndepFun.integral_exp_mul_iSup_le_of_measureReal_gt_le}
+  \leanok
+  \uses{thm:boucheron:maximum-comparison, thm:boucheron:exponential-maximum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.13, the second and the third bound corrected}
+Let $v,c\ge0$, and let $X_1,\dots,X_n$ be independent with $\mathbb P(X_i>\mu+\sqrt{2vt}+ct)\le e^{-t}$ for all $t\ge0$. Let $M=\max_iX_i$, $H=\sum_{k\le n}\frac1k$ and $b=\mu+\sqrt{2vH}+cH$.
+\begin{enumerate}
+\item If $M$ is integrable, then $\mathbb EM\le b$.
+\item If $\mu\ge0$, then $\mathbb E\max(M,0)^2\le b^2+\frac{2\pi^2}3\,\frac vH+\frac{\pi^2c^2}3$.
+\item Let $s=c+\sqrt{\frac v{2H}}$. For $0\le\lambda<\frac1s$,
+\[\log\mathbb Ee^{\lambda M}\le\lambda b+\frac{\pi^2}6\cdot\frac{(\lambda s)^2}{2(1-\lambda s)}.\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:boucheron:maximum-comparison} $M$ may be replaced by $h(E)$ with $h(t)=\mu+\sqrt{2vt}+ct$. By Theorem~\ref{thm:boucheron:exponential-maximum} $E$ has mean $H$ and variance at most $\frac{\pi^2}6$. (1) By Jensen's inequality $\mathbb E\sqrt E\le\sqrt H$. (2) We have $|\sqrt E-\sqrt H|\le\frac{|E-H|}{\sqrt H}$, hence $\operatorname{Var}h(E)\le\mathbb E(h(E)-h(H))^2\le(\frac{4v}H+2c^2)\operatorname{Var}E$. (3) The inequality $\sqrt{2vt}\le\sqrt{\frac{vH}2}+t\sqrt{\frac v{2H}}$ bounds $h(E)$ by a linear function of $E$. Since $E$ has the law of $\sum_{k\le n}\frac{E_k}k$, its logarithmic moment generating function is $-\sum_k\log(1-\frac\lambda k)\le\lambda H+\frac{\pi^2}6\,\frac{\lambda^2}{2(1-\lambda)}$.
+\end{proof}
+
+\begin{remark}[Two bounds of Exercise~12.13 are false]\label{rem:boucheron:maximum-moments}
+  \lean{ProbabilityTheory.exp_lt_mgf_id_hypoexponentialMeasure_two}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.13; the counterexamples are not in the book}
+The exercise assumes $\mathbb EX_i\le\mu$ and $\mathbb P(X_i\ge\mu+\sqrt{2vt}+ct)\le e^{-t}$.
+\begin{enumerate}
+\item It bounds $\mathbb EM^2$ in place of $\mathbb E\max(M,0)^2$. Nothing bounds the $X_i$ from below. If $X_i=-1$ for all $i$ and $\mu=v=c=0$, then the left-hand side is $1$ and the right-hand side is $0$.
+\item It claims $\log\mathbb Ee^{\lambda M}\le\lambda(\mu+2\sqrt{vH}+cH)+\frac{\lambda^2s^2}{2(1-\lambda s)}$ with $s=c+\sqrt{v/H}$, without the factor $\frac{\pi^2}6$. Let $n=2$, $\mu=v=0$, $c=1$ and $\lambda=\frac1{10}$. If $X_1$ and $X_2$ are exponential variables with mean $1$, then the tail condition holds, and $\mathbb Ee^{\lambda M}=\frac{200}{171}>e^{7/45}$, which is the bound of the exercise. This is the Lean statement. To get variables with mean $0$ as well, replace the values below $a=0.03$ by the constant $-d$ for which the mean is $0$. This changes $M$ only if both values are below $a$, so that $\mathbb Ee^{\lambda M}\ge\frac{200}{171}-e^{\lambda a}(1-e^{-a})^2>1.1687$, and $e^{7/45}<1.1684$.
+\end{enumerate}
+\end{remark}
+
+\begin{theorem}[Sums of the large values]\label{thm:boucheron:rare-sums}
+  \lean{ProbabilityTheory.integral_sum_le_of_measureReal_pos_le,
+        ProbabilityTheory.iIndepFun.integral_exp_mul_sum_le_of_measureReal_pos_le,
+        ProbabilityTheory.iIndepFun.measureReal_le_sum_le_of_measureReal_pos_le,
+        ProbabilityTheory.iIndepFun.sum_indicator_le_of_measureReal_ge_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~12.14, there for (1) and for weaker forms of (2) and (3)}
+Let $n\ge2$ and $v,c\ge0$, and let $X_1,\dots,X_n$ be independent with $\mathbb P(X_i\ge\sqrt{2vt}+ct)\le e^{-t}$ for all $t\ge\log n$. Let $\tau=\sqrt{2v\log n}+c\log n$, $\sigma=c+\sqrt{\frac v{2\log n}}$ and $Z=\sum_iX_i\mathbf 1_{|X_i|\ge\tau}$.
+\begin{enumerate}
+\item $\mathbb EZ\le\tau+\sigma$.
+\item $\log\mathbb Ee^{\lambda Z}\le\frac{e^{\lambda\tau}}{1-\lambda\sigma}-1$ for $0\le\lambda<\frac1\sigma$.
+\item If $n\ge3$, then $\mathbb P(Z\ge t)\le2e^{-t/(4\tau)}$ for all real $t$.
+\end{enumerate}
+The same bounds hold for $\sum_iW_i$ with independent $W_i$ that are positive with probability at most $\frac1n$ and satisfy $\mathbb P(W_i>\sqrt{2vt}+ct)\le e^{-t}$ for $t>\log n$. Independence is not needed in (1).
+
+For $n\ge3$ we have $\sigma\le\tau$, so (2) gives the bound $\frac{e^{\lambda\tau}+\lambda\tau-1}{1-\lambda\tau}$ of the exercise for $0\le\lambda<\frac1\tau$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $W=X_i\mathbf 1_{|X_i|\ge\tau}$, and let $\varphi$ be monotone with $\varphi(0)=0$. Then $W>0$ has probability at most $\frac1n$. Moreover $\sqrt{2v(\log n+t)}+c(\log n+t)\le\tau+\sigma t$, so $W>\tau+\sigma t$ has probability at most $\frac1ne^{-t}$. Hence $n\,\mathbb E\varphi(\max(W,0))\le\int_0^\infty\varphi(\tau+\sigma t)e^{-t}\,dt$. For $\varphi(x)=x$ this is (1). For $\varphi(x)=e^{\lambda x}-1$ the right-hand side is the bound in (2), and (2) follows from $1+x\le e^x$. (3) Take $\lambda=\frac1{4\tau}$ in the exponential Markov inequality. Since $\sigma\le\frac\tau{\log n}\le\frac\tau{\log3}$, the factor is at most $\exp\big(\frac{e^{1/4}}{1-1/(4\log3)}-1\big)<2$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~12]\label{rem:boucheron:exercises-twelve}
+  \lean{MeasureTheory.measureReal_dirac_zero_mul_sqrt_sum_sq_le_sum,
+        ProbabilityTheory.exp_sub_sub_one_le_mul_exp_sub}
+  \leanok
+  \uses{thm:vanhandel:self-normalized-symmetric, thm:boucheron:bousquet, thm:boucheron:relative-deviation, thm:boucheron:adamczak}
+\litsource{Boucheron--Lugosi--Massart, Exercises~12.2, 12.10, 12.15 and~12.16}
+\begin{itemize}
+\item Exercise~12.2 is Theorem~\ref{thm:vanhandel:self-normalized-symmetric}, with the condition that not all $X_i$ vanish. If all $X_i$ are $0$, then the quotient in the exercise has no value, and $\sum_iX_i\ge t(\sum_iX_i^2)^{1/2}$ has probability $1$.
+\item Exercise~12.10 is weaker than Theorem~\ref{thm:boucheron:bousquet}, because $2\phi(\lambda)\le\lambda(e^\lambda-1)$ for $\lambda\ge0$.
+\item Exercise~12.15 is part~(2) of Theorem~\ref{thm:boucheron:relative-deviation} with $b=1$, $\theta=\eta$ and $q=\frac1{1+\delta}$. That bound is a maximum in place of a sum, and $\eta\le1$ is not needed.
+\item Exercise~12.16 treats suprema of unbounded terms by truncation. The general result is Theorem~\ref{thm:boucheron:adamczak}, which has other numerical constants and does not need symmetric variables.
+\end{itemize}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -6321,6 +6534,10 @@ See Tau~Ceti.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
+\item Exercise~12.1, hint: the exponent $-2n\varepsilon^2$ in the bound for two samples must be $-n\varepsilon^2/2$; see Remark~\ref{rem:boucheron:vc-hint}.
+\item Exercise~12.5: the variance factor $\sigma^2+2\,\mathbb EZ$ adds a square and a first power of the scale of the $X_i$. The statement is correct, and the summand $2\,\mathbb EZ$ can be omitted; see Theorem~\ref{thm:boucheron:subgamma-increments}.
+\item Exercise~12.13: the bound of $\mathbb EM^2$ holds only for the positive part of $M$, and the bound of $\log\mathbb Ee^{\lambda M}$ needs a larger constant in the quadratic term; see Remark~\ref{rem:boucheron:maximum-moments}.
+\item Exercise~12.14: the condition $0\le\lambda\le\tau_n/2$ compares a number with its reciprocal scale and must be replaced by $0\le\lambda<1/\tau_n$; the right-hand side is negative for $\lambda>1/\tau_n$. See Theorem~\ref{thm:boucheron:rare-sums}.
 \item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.

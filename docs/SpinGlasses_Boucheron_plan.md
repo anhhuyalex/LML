@@ -120,6 +120,18 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 11.17 | done: `Concentration/SupremumVariance.lean`, added to Theorem 11.10 |
 | Exercise 11.18 | done for centered variables with the constant `20 q`: `Moments/IndependentSum/AbsoluteSupremumMoments.lean` |
 | Exercise 11.20 | done: `Concentration/NormIndependentCoordinates.lean`; the variance of the norm is at most the mean of the largest squared coordinate, for blocks in normed spaces. Kept: bounded real coordinates in the tail bound, because the concentration theorem for convex functions needs them |
+| Exercise 12.1 | done with better constants, also for functions: `Concentration/VapnikChervonenkis.lean`; a step of the hint is false (erratum) |
+| Exercise 12.2 | was in LML: `Moments/SelfNormalizedSum.lean` |
+| Exercises 12.3, 12.4 | done with `√2` in place of `2`: `Concentration/RelativeDeviation.lean`. Kept: values in `[0, 1]`, since rescaling changes the bound |
+| Exercise 12.5 | done without the summand `2 𝔼 Z`, also for general functions and for convex functions of sums in Banach spaces: `Concentration/SubgammaIncrements.lean`. Kept: the increment bound holds everywhere, which gives the integrability; Lipschitz constant 1 (rescale the norm) |
+| Exercises 12.6, 12.7 | done for general functions: `Concentration/SelfBoundingLogLaplace.lean`. Kept: `exp (t g i)` integrable |
+| Exercises 12.8, 12.9 | done for different laws: `Concentration/RefinedBousquet.lean`. Kept: countable families; `0 ≤ v` in Bousquet's inequality, needed if there are no summands |
+| Exercise 12.10 | weaker than Theorem 12.5; the elementary inequality is `exp_sub_sub_one_le_mul_exp_sub` |
+| Exercises 12.11, 12.12 | done as cases of a theorem on suprema of additive functions on a cone: `Concentration/{SublinearSelfBounding,PositiveOperatorSums}.lean`, `Analysis/InnerProductSpace/PositiveOperatorSuprema.lean`. Kept: finite dimension for sums of eigenvalues |
+| Exercise 12.13 | done, two bounds corrected: `Concentration/MaximumExponentialComparison.lean`, `MeasureTheory/Integral/CdfOrderComparison.lean`. The general comparison needs no monotone quantile function. Open: whether the third bound of the book holds if the sub-gamma condition is a bound of the moment generating function |
+| Exercise 12.14 | done with sharper bounds and for all rarely positive variables: `Concentration/RareSubgammaSum.lean`. Kept: `n ≥ 3` for the tail bound, where the factor 2 uses `log n ≥ 1.04` |
+| Exercise 12.15 | was in LML: `Concentration/Bousquet.lean` |
+| Exercise 12.16 | covered by Exercise 15.10: `Concentration/UnboundedSupremumTail.lean` |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |

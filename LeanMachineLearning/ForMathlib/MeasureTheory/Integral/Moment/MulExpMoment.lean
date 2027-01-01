@@ -102,8 +102,7 @@ theorem integrable_exp_mul_of_integrable_mul_exp [IsFiniteMeasure μ] (hSm : AEM
   refine ((integrable_const (exp |c|)).add hU.norm).mono'
     (measurable_exp.comp_aemeasurable (hSm.const_mul c)).aestronglyMeasurable
     (.of_forall fun x => ?_)
-  rw [Pi.add_apply, Real.norm_of_nonneg (exp_pos _).le, norm_mul,
-    Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
+  simp only [Pi.add_apply, norm_mul, Real.norm_eq_abs, abs_exp]
   rcases le_total |S x| 1 with h | h
   · refine le_add_of_le_of_nonneg (exp_le_exp.2 ((le_abs_self _).trans ?_)) (by positivity)
     rw [abs_mul]

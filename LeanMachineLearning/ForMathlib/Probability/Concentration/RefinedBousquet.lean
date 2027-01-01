@@ -129,8 +129,9 @@ private theorem memLp_and_integral_sq_div_two_sub_le (hD : AEMeasurable D μ)
     (hX.integrable_sq.div_const 2).sub (hXI.const_mul _)
   refine (integral_mono_ae hDI (hI.add (integrable_const _)) hle').trans ?_
   simp only [Pi.add_apply]
-  rw [integral_add hI (integrable_const _), integral_sub (hX.integrable_sq.div_const 2)
-    (hXI.const_mul _), integral_div, integral_const_mul, integral_const, probReal_univ, one_smul]
+  rw [integral_add hI (integrable_const _),
+    integral_sub (hX.integrable_sq.div_const 2) (hXI.const_mul _)]
+  simp only [integral_div, integral_const_mul, integral_const, probReal_univ, one_smul]
   have h1 := mul_nonneg (by linarith : 0 ≤ 1 + δ) hX0
   have h2 : δ ^ 2 ≤ δ := by rw [sq]; exact mul_le_of_le_one_left hδ hδ1
   linarith
@@ -199,8 +200,9 @@ private theorem lintegral_exp_mul_sub_one_le {s e : ℝ} (hs : 0 < s) (he : e < 
       (s ^ 2 * (D ω ^ 2 / 2 - D ω + (e - e ^ 2 / 2)) - s * (1 - e)) * exp (s * (A + e))) ∂μ ≤
       θ * (s * (1 - e) * ∫ ω, exp (s * (A + D ω)) ∂μ +
         (s ^ 2 * (σ / 2 + (e - e ^ 2 / 2)) - s * (1 - e)) * exp (s * (A + e))) := by
-    rw [integral_const_mul, integral_add (hE.const_mul _) hC, integral_const_mul,
-      integral_mul_const, integral_sub (hDc.const_mul _) (integrable_const _), integral_const_mul]
+    rw [integral_const_mul, integral_add (hE.const_mul _) hC, integral_mul_const,
+      integral_sub (hDc.const_mul _) (integrable_const _)]
+    simp only [integral_const_mul]
     have h1 : ∫ ω, (D ω ^ 2 / 2 - D ω + (e - e ^ 2 / 2)) ∂μ ≤ σ / 2 + (e - e ^ 2 / 2) := by
       rw [integral_add hDI (integrable_const _)]
       simpa using hDσ
@@ -375,8 +377,8 @@ private theorem mul_le_of_le_sum {E w q y κ M L : ℝ} {a : ι → ℝ} (hq : 0
     (hE : E ≤ ∑ i, w / (y * q) * (y * M + (s ^ 2 * κ - y) * a i)) :
     q * E ≤ w * (s ^ 2 / y * (Fintype.card ι * κ) + (L - s * (Fintype.card ι * e))) * M := by
   have h1 := mul_le_mul_of_nonneg_left hE hq.le
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum] at h1
+  simp only [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at h1
   have h2 := mul_le_mul_of_nonpos_left ha (sub_nonpos.2 hκ)
   have h3 : 0 ≤ M * (s ^ 2 * κ) * (L - s * (Fintype.card ι * e)) :=
     mul_nonneg (by positivity) (sub_nonneg.2 hL)

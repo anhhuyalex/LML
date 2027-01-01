@@ -92,8 +92,9 @@ private theorem exp_mul_sq_sub_div_add_le_integral {Ω : Type*} [MeasurableSpace
       ring
   have hL : Integrable (fun ω ↦ 2 * r * (X ω - a) - r ^ 2 * (X ω + a)) P := by fun_prop
   have hLm : ∫ ω, (2 * r * (X ω - a) - r ^ 2 * (X ω + a)) ∂P = (a - m) ^ 2 / (a + m) := by
-    rw [hmr, integral_sub (by fun_prop) (by fun_prop), integral_const_mul, integral_const_mul,
-      integral_sub hX (by fun_prop), integral_add hX (by fun_prop)]
+    rw [hmr, integral_sub (by fun_prop) (by fun_prop)]
+    simp only [integral_const_mul]
+    rw [integral_sub hX (by fun_prop), integral_add hX (by fun_prop)]
     simp [hm]
   have hJ := ofReal_mul_exp_integral_mul_div_le_lintegral (μ := P)
     (g := fun _ ↦ 1) (f := fun ω ↦ c * (2 * r * (X ω - a) - r ^ 2 * (X ω + a)))

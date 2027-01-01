@@ -709,6 +709,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CdfOrderComparison
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
@@ -1174,6 +1175,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestCo
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestPacking
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MarkovChainBoundedDifferences
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.MaximumExponentialComparison
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MeanSquaredChanges
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MeanSquaredDrops
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovski
@@ -1191,6 +1193,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Quadratic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.RademacherAverageSelfBounding
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.RademacherChaosScale
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.RareSubgammaSum
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.RefinedBousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.RelativeDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ResamplingVarianceProxy

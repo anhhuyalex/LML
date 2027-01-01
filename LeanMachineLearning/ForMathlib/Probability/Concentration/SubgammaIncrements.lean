@@ -150,8 +150,7 @@ theorem integrable_exp_mul_of_abs_sub_update_le (hf : Measurable f)
   have h := (Integrable.fintype_prod_dep hVi).const_mul
     (exp (t * f y) * exp (|t| * ∑ i, V i (y i)))
   refine h.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le, ← exp_sum, ← exp_add, ← exp_add, exp_le_exp,
-    ← Finset.mul_sum]
+  simp only [Real.norm_eq_abs, abs_exp, ← exp_sum, ← exp_add, exp_le_exp, ← Finset.mul_sum]
   have h1 := abs_sub_le_sum_add_sum_of_abs_sub_le hgi hfg x y
   rw [Finset.sum_add_distrib] at h1
   have h2 := (le_abs_self (t * (f x - f y))).trans_eq (abs_mul _ _)
@@ -249,8 +248,8 @@ theorem hasSubgammaMGF_sub_integral_of_abs_sub_le (hf : Measurable f) (hg : ∀ 
     c.coe_nonneg hct (fun s hs ↦ by linarith [hlt hs]) (.of_forall fun x ↦ by simp)
     (ρ := fun s ↦ s ^ 2 / (2 * (1 - c * s) ^ 2)) (fun s hs ↦ ?_)
     fun s hs ↦ hent hs.1 (sub_pos.1 (hlt hs))
-  · rw [mgf_sub_const, ← exp_cgf (hsub hct'), ← exp_add, exp_le_exp, mul_div_assoc]
-    simp only [zero_mul, zero_add] at h
+  · rw [mgf_sub_const, ← exp_cgf (hsub hct'), ← exp_add, exp_le_exp]
+    simp only [zero_mul, zero_add, ← mul_div_assoc] at h
     linarith
   · have h0 := (hlt hs).ne'
     refine le_of_eq ?_
@@ -301,8 +300,8 @@ private theorem hasSubgammaMGF_comp_sum_of_stronglyMeasurable {E : Type*} [Norme
     have hi' : Integrable (fun y ↦ X i y + w) (P i) := (hi i).add (integrable_const w)
     have h := hΦ.map_integral_le (μ := P i) hL.continuous.continuousOn isClosed_univ
       (.of_forall fun y ↦ mem_univ _) hi' ?_
-    · rwa [integral_add (hi i) (integrable_const w), hX0, integral_const, probReal_univ, one_smul,
-        zero_add] at h
+    · rw [integral_add (hi i) (integrable_const w), hX0] at h
+      simpa using h
     · exact hL.integrable_comp hi'
 
 omit [DecidableEq ι] in

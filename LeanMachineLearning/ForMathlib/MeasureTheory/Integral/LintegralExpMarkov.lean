@@ -38,8 +38,11 @@ theorem measure_le_mul_ofReal_exp_neg {Ω : Type*} [MeasurableSpace Ω] {μ : Me
   refine (measure_mono_ae (t := {ω | ENNReal.ofReal (exp a) ≤ G ω})
     (Filter.eventuallySubset_iff.2 hs)).trans ?_
   have hM := (mul_meas_ge_le_lintegral₀ hG (ENNReal.ofReal (exp a))).trans h
-  rw [exp_neg, ENNReal.ofReal_mul hK, ENNReal.ofReal_inv_of_pos (exp_pos _), ← mul_assoc,
-    ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (.inl (by simp [exp_pos])) (.inl (by simp))]
-  rwa [mul_comm]
+  have hK' : N * ENNReal.ofReal (K * exp (-a)) =
+      N * ENNReal.ofReal K / ENNReal.ofReal (exp a) := by
+    simp only [exp_neg, ENNReal.ofReal_mul hK, ENNReal.ofReal_inv_of_pos (exp_pos _),
+      div_eq_mul_inv, mul_assoc]
+  rw [hK', ENNReal.le_div_iff_mul_le (.inl (by simp [exp_pos])) (.inl (by simp)), mul_comm]
+  exact hM
 
 end MeasureTheory

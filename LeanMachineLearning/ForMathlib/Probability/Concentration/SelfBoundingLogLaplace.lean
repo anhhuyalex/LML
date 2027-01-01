@@ -131,7 +131,8 @@ theorem sum_cgf_sub_cgf_le_cgf (hf : Measurable f) (hg : ∀ i, Measurable (g i)
   have hgM (i : ι) : mgf (fun x ↦ g i x + c i / t) (Measure.pi P) t = mgf f (Measure.pi P) t := by
     simp only [mgf, hexp, integral_mul_const]
     change mgf (g i) (Measure.pi P) t * _ = _
-    rw [hc, exp_sub, exp_cgf hF, exp_cgf (hge i), mul_div_cancel₀ _ (mgf_pos (hge i)).ne']
+    rw [hc, exp_sub, exp_cgf hF, exp_cgf (hge i)]
+    rw [mul_div_cancel₀ _ (mgf_pos (hge i)).ne']
     rfl
   have hmul (x : ∀ i, α i) : (f x - (∑ i, c i) / t) * exp (t * f x) =
       f x * exp (t * f x) - (∑ i, c i) / t * exp (t * f x) := sub_mul _ _ _
