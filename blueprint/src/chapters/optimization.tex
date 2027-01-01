@@ -18,6 +18,7 @@ The chapter is organized as follows:
   \item Section~\ref{sec:convexity}: Convexity and smooth+convex rates.
   \item Section~\ref{sec:strong-convexity}: Strong convexity and exponential rates.
   \item Section~\ref{sec:sgd}: Stochastic gradients and high-probability bounds.
+  \item Section~\ref{sec:opt:near-initialization}: Gradient flow near the initialization.
   \item Section~\ref{sec:opt:errata}: Errata of the source.
 \end{enumerate}
 
@@ -648,6 +649,106 @@ Earlier versions of four Lean statements used in this section lacked a hypothesi
 \end{enumerate}
 \end{remark}
 
+
+\section{Gradient flow near the initialization}
+\label{sec:opt:near-initialization}
+
+This section follows Section~8.1 of the notes. A nonlinear model is trained by gradient flow on the squared loss. If the derivative of the model at the initialization is onto and changes slowly, the flow stays near the initialization and the loss converges to zero. The proof uses one inequality, which also applies to other losses: the Polyak--{\L}ojasiewicz inequality $c\,(f-f_\star)\le\|\nabla f\|^2$. It only has to hold in a ball.
+
+\begin{lemma}[The distance moved by a curve with a decreasing potential]\label{lem:curveLength}
+  \lean{norm_sub_le_sub_of_hasDerivAt, sqrt_mul_norm_sub_le_of_dissipation}
+  \leanok
+\litsource{the general form behind Telgarsky, Lemma~8.2; not in the notes}
+Let $w$ be a curve in a real normed space which is continuous on $[a,b]$ and differentiable in $(a,b)$.
+\begin{enumerate}
+  \item If $\|w'(t)\|\le-\Psi'(t)$ for a continuous function $\Psi$, then $\|w(b)-w(a)\|\le\Psi(a)-\Psi(b)$.
+  \item Let $D\ge0$ be continuous with $D'\le-\|w'\|^2$ and $cD\le\|w'\|^2$ in $(a,b)$. Then $\sqrt c\,\|w(b)-w(a)\|\le2\bigl(\sqrt{D(a)}-\sqrt{D(b)}\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \leanok
+(1) Take a functional $\varphi$ of norm at most one with $\varphi(w(b)-w(a))=\|w(b)-w(a)\|$. The function $\varphi(w(t))+\Psi(t)$ is nonincreasing.
+
+(2) While $D>0$, apply (1) to $\sqrt c\,w$ and $\Psi=2\sqrt D$, since $-\Psi'=-D'/\sqrt D\ge\|w'\|\cdot\|w'\|/\sqrt D\ge\sqrt c\,\|w'\|$. Let $s$ be the first zero of $D$. Since $D$ is nonincreasing and nonnegative, it is zero after $s$. Then $D'=0$ there, so $w'=0$ and the curve does not move after $s$.
+\end{proof}
+
+\begin{theorem}[Gradient flow under a local Polyak--{\L}ojasiewicz inequality]\label{thm:localPL}
+  \uses{lem:curveLength}
+  \lean{ConvexOpt.sqrt_mul_norm_sub_le_of_flow,
+    ConvexOpt.ForwardGFTrajectory.norm_sub_le_and_sub_le_of_ball,
+    ConvexOpt.ForwardGFTrajectory.exists_tendsto_of_ball}
+  \leanok
+\litsource{the general form of the proof of Telgarsky, Theorem~8.1; not in the notes}
+Let $c>0$ and $\rho=2\sqrt{(f(w_0)-f_\star)/c}$. Let $r>\rho$, and suppose that in the closed ball of radius $r$ around $w_0$ the function $f$ is differentiable with $f\ge f_\star$ and $c\,(f-f_\star)\le\|\nabla f\|^2$. Let $w'=-\nabla f(w)$ and $w(0)=w_0$. For every $t\ge0$
+\[
+  \|w(t)-w_0\|\le\rho,\qquad f(w(t))-f_\star\le(f(w_0)-f_\star)\,e^{-ct}.
+\]
+Moreover $w(t)$ converges to a point $z$ with $f(z)=f_\star$ and $\|z-w_0\|\le\rho$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+While the curve is in the ball, $D(t)=f(w(t))-f_\star$ satisfies $D'=-\|w'\|^2$ and $cD\le\|w'\|^2$. By Lemma~\ref{lem:curveLength} the distance from $w_0$ is at most $\rho<r$. By continuity the curve never leaves the ball. Now $D'\le-cD$ gives the exponential decay. By the lemma on $[s,t]$, $\|w(t)-w(s)\|\le2\sqrt{D(s)/c}\to0$, so the limit $z$ exists, and $f(z)=f_\star$ by continuity.
+\end{proof}
+
+\begin{lemma}[The residual and the parameters under a kernel that depends on time]\label{lem:timeKernel}
+  \uses{lem:curveLength}
+  \lean{ConvexOpt.norm_sub_le_mul_exp_of_hasDerivAt, ConvexOpt.mul_norm_sub_le_of_hasDerivAt_adjoint}
+  \leanok
+\litsource{Telgarsky, Lemmas~8.1 and~8.2, Remark~8.6}
+\begin{enumerate}
+  \item Let $z'(t)=-Q(t)(z(t)-y)$ with $\langle Q(t)v,v\rangle\ge\lambda\|v\|^2$ for all $v$. Then $\|z(t)-y\|\le\|z(0)-y\|\,e^{-\lambda t}$.
+  \item Let $v'(t)=-S(t)^*r(t)$ and $r'(t)=-S(t)S(t)^*r(t)$ with $\|S(t)^*u\|\ge\sigma\|u\|$ for all $u$. Then $\sigma\,\|v(t)-v(0)\|\le\|r(0)\|-\|r(t)\|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \leanok
+(1) $(\|z-y\|^2)'=-2\langle Q(z-y),z-y\rangle\le-2\lambda\|z-y\|^2$. (2) Apply Lemma~\ref{lem:curveLength} with $D=\|r\|^2/2$, since $D'=-\|S^*r\|^2=-\|v'\|^2$.
+\end{proof}
+
+\begin{remark}[No upper bound for the kernel is needed]\label{rem:timeKernel}
+Lemma~8.2 of the notes assumes that the eigenvalues of $Q=SS^{\mathsf T}$ are in $[\lambda,\lambda_1]$ and proves $\|v(t)-v(0)\|\le\frac{\sqrt{\lambda_1}}{\lambda}\|r(0)\|$. With $\sigma=\sqrt\lambda$, the bound above is $\frac1{\sqrt\lambda}\|r(0)\|$, which is smaller and does not depend on $\lambda_1$.
+\end{remark}
+
+\begin{theorem}[Nonlinear least squares]\label{thm:nonlinearLeastSquares}
+  \uses{thm:localPL}
+  \lean{ConvexOpt.ForwardGFTrajectory.leastSquares_of_ball, ConvexOpt.hasGradientAt_norm_sub_sq_div_two}
+  \leanok
+\litsource{the general form of Telgarsky, Theorem~8.1; not in the notes}
+Let $f:E\to F$ be a map between Hilbert spaces, $y\in F$ and $\sigma>0$. Let $r>\|f(w_0)-y\|/\sigma$. Suppose that in the closed ball of radius $r$ around $w_0$ the map $f$ has the derivative $J_x$ with $\|J_x^*v\|\ge\sigma\|v\|$ for all $v$. Along the gradient flow of $\frac12\|f(x)-y\|^2$ from $w_0$, for every $t\ge0$,
+\[
+  \|w(t)-w_0\|\le\frac{\|f(w_0)-y\|}{\sigma},\qquad\|f(w(t))-y\|\le\|f(w_0)-y\|\,e^{-\sigma^2t}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The gradient is $J_x^*(f(x)-y)$, so Theorem~\ref{thm:localPL} applies with $c=2\sigma^2$ and $f_\star=0$.
+\end{proof}
+
+\begin{theorem}[Lazy training of a scaled model]\label{thm:scaledLeastSquares}
+  \uses{thm:nonlinearLeastSquares}
+  \lean{ConvexOpt.ForwardGFTrajectory.leastSquares_scaled, ConvexOpt.sub_mul_norm_le_norm_adjoint_apply}
+  \leanok
+\litsource{Telgarsky, Theorem~8.1 and Lemma~8.3, with a weaker condition on $\alpha$; the theorem is a simplification of a theorem of Chizat and Bach}
+Let $f:E\to F$ have the derivative $J_x$ at $x$, with $\|J_x-J_{w_0}\|\le\beta\|x-w_0\|$ and $\|J_{w_0}^*v\|\ge\sigma\|v\|$ for all $v$, where $\sigma>0$. Let $\alpha>0$ and $\rho=\|\alpha f(w_0)-y\|$ with $4\beta\rho<\alpha\sigma^2$. Along the gradient flow of $\frac12\|\alpha f(x)-y\|^2$ from $w_0$, for every $t\ge0$,
+\[
+  \|w(t)-w_0\|\le\frac{2\rho}{\alpha\sigma},\qquad\|\alpha f(w(t))-y\|\le\rho\,e^{-\alpha^2\sigma^2t/4}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $r=\sigma/(2\beta)$ if $\beta>0$. For $\|x-w_0\|\le r$ one has $\|(J_x-J_{w_0})^*v\|\le\frac\sigma2\|v\|$, so $\|\alpha J_x^*v\|\ge\frac{\alpha\sigma}2\|v\|$. The condition on $\alpha$ says that $2\rho/(\alpha\sigma)<r$. Apply Theorem~\ref{thm:nonlinearLeastSquares} to $\alpha f$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:scaledLeastSquares}
+Let $\widehat{\mathcal R}_0=\rho^2/2$, and let $\sigma_{\min}\le\sigma_{\max}$ be the smallest and largest singular values of $J_{w_0}$. The notes assume $\alpha\ge\beta\sqrt{1152\,\sigma_{\max}^2\widehat{\mathcal R}_0}/\sigma_{\min}^3$, which is $\alpha\sigma_{\min}^2\ge24\,\beta\rho\,\sigma_{\max}/\sigma_{\min}$. This implies the condition $4\beta\rho<\alpha\sigma_{\min}^2$ above. The rate for the risk is the same. The distance in the notes is $3\sigma_{\max}/\sigma_{\min}\ge3$ times the one above. The largest singular value is not needed, because Lemma~\ref{lem:curveLength} compares the speed with the decrease of the square root of the risk.
+
+For the linearized model $u\mapsto f(w_0)+J_{w_0}(u-w_0)$ the derivative is constant. Theorem~\ref{thm:nonlinearLeastSquares} then gives the distance $\rho/(\alpha\sigma)$ and the rate $e^{-\alpha^2\sigma^2t}$ for the residual, for every $\alpha>0$. For networks with random weights, the lower bound for the kernel and the slow change of the derivative are proved in Chapter~\ref{chap:ntkgf}.
+\end{remark}
 
 \section{Errata of the source}
 \label{sec:opt:errata}

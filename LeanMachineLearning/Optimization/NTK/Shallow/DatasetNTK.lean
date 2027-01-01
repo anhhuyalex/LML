@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 import TauCeti.Analysis.Calculus.Gradient
+import LeanMachineLearning.Optimization.ConvexOpt.NonlinearLeastSquares
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import Mathlib.Analysis.Matrix.Normed
 
@@ -161,7 +162,7 @@ theorem empiricalNTKMatrix_quad_form_nonneg (f : ι → EuclideanSpace ℝ (Fin 
 
 /-- Chain rule for a differentiable scalar function of a differentiable scalar-valued map: the
 map `θ ↦ ℓ' (g θ)` has gradient `r • ∇g` when `ℓ'` has derivative `r` at `g θ`. This is the basic
-step for any pointwise loss; `hasFDerivAt_sq_diff` is the squared-loss case. -/
+step for any pointwise loss. -/
 lemma hasFDerivAt_generalizedLoss_term (θ : EuclideanSpace ℝ (Fin P))
     {g : EuclideanSpace ℝ (Fin P) → ℝ} (hg : DifferentiableAt ℝ g θ)
     {ℓ' : ℝ → ℝ} {r : ℝ} (hℓ : HasDerivAt ℓ' r (g θ)) :
@@ -178,17 +179,6 @@ lemma hasFDerivAt_generalizedLoss_term (θ : EuclideanSpace ℝ (Fin P))
   rw [h_eq]
   exact h
 
-/-- The squared-loss case of `hasFDerivAt_generalizedLoss_term`. -/
-lemma hasFDerivAt_sq_diff (θ : EuclideanSpace ℝ (Fin P)) {g : EuclideanSpace ℝ (Fin P) → ℝ}
-    (hg : DifferentiableAt ℝ g θ) (c : ℝ) :
-    HasFDerivAt (fun θ' => (g θ' - c) ^ 2)
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin P))
-        ((2 * (g θ - c)) • gradient g θ)) θ := by
-  have hℓ : HasDerivAt (fun u : ℝ => (u - c) ^ 2) (2 * (g θ - c)) (g θ) := by
-    have h := (hasDerivAt_pow 2 (g θ - c)).comp (g θ) ((hasDerivAt_id (g θ)).sub_const c)
-    simpa [Function.comp_def] using h
-  exact hasFDerivAt_generalizedLoss_term θ hg hℓ
-
 /-- The empirical MSE loss has gradient
   `(1 / m) ∑_α (f(x^α; θ) - y^α) ∇_θ f(x^α; θ)`
 at `θ`, in the `HasGradientAt` form needed for chain rules along curves. -/
@@ -197,39 +187,17 @@ theorem hasGradientAt_mseLoss (f : ι → EuclideanSpace ℝ (Fin P) → ℝ) (X
     (hdiff : ∀ α : Fin m, DifferentiableAt ℝ (fun θ' => f (X α) θ') θ) :
     HasGradientAt (mseLoss f X y)
       ((m : ℝ)⁻¹ • ∑ α : Fin m, (trainingResidual f X y θ α) • tangentFeature f (X α) θ) θ := by
-  have h_term : ∀ α ∈ (Finset.univ : Finset (Fin m)),
-      HasFDerivAt (fun θ' => (f (X α) θ' - y α) ^ 2)
-        (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin P))
-          ((2 * (trainingResidual f X y θ α)) • tangentFeature f (X α) θ)) θ := by
-    intro α _
-    exact hasFDerivAt_sq_diff θ (hdiff α) (y α)
-  have h_sum := HasFDerivAt.sum (u := Finset.univ) (A := fun α θ' => (f (X α) θ' - y α) ^ 2) h_term
-  have h_sum_eq : (∑ α ∈ (Finset.univ : Finset (Fin m)), fun θ' => (f (X α) θ' - y α) ^ 2) =
-      (fun θ' => ∑ α : Fin m, (f (X α) θ' - y α) ^ 2) := by
-    ext θ'
-    simp only [Finset.sum_apply]
-  rw [h_sum_eq] at h_sum
-  have h_scaled := h_sum.const_smul (2 * (m : ℝ))⁻¹
-  have h_loss_eq : mseLoss f X y =
-      fun θ' => (2 * (m : ℝ))⁻¹ * ∑ α : Fin m, (f (X α) θ' - y α) ^ 2 :=
-    funext (mseLoss_eq_sum f X y)
-  rw [h_loss_eq]
-  have h_grad : HasGradientAt (fun θ' => (2 * (m : ℝ))⁻¹ * ∑ α : Fin m, (f (X α) θ' - y α) ^ 2)
-      ((m : ℝ)⁻¹ • ∑ α : Fin m, (trainingResidual f X y θ α) • tangentFeature f (X α) θ) θ := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    convert h_scaled using 1
-    ext v
-    simp only [smul_apply, sum_apply,
-      InnerProductSpace.toDual_apply_apply, smul_eq_mul]
-    rw [inner_smul_left]
-    simp only [starRingEnd_apply, star_trivial]
-    rw [sum_inner]
-    simp only [inner_smul_left, starRingEnd_apply, star_trivial]
-    rw [Finset.mul_sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro α _
-    ring
-  exact h_grad
+  have hJ := ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin m ↦ ℝ).symm.hasFDerivAt.comp θ
+    (hasFDerivAt_pi.2 fun α ↦ (hdiff α).hasFDerivAt))
+  have h := ((ConvexOpt.hasGradientAt_norm_sub_sq_div_two hJ y).hasFDerivAt.const_mul (m : ℝ)⁻¹)
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun θ' ↦ ?_)
+  · ext v
+    simp [ContinuousLinearMap.adjoint_inner_left, PiLp.inner_apply, trainingResidual,
+      tangentFeature, mul_comm, sub_mul, Finset.sum_sub_distrib]
+  · simp only [mseLoss, trainingResidual, mul_inv]
+    ring_nf
+    rfl
 
 /-- The gradient of the empirical MSE loss with respect to parameters:
   `∇_θ L(θ) = (1 / m) ∑_α (f(x^α; θ) - y^α) ∇_θ f(x^α; θ)`. -/

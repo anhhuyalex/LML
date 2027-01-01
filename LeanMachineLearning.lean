@@ -95,6 +95,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.MinimumNor
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Clarke.PathDifferentiable
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ConstantOnHalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CurveLength
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
@@ -2813,8 +2814,10 @@ public import LeanMachineLearning.Optimization.Approximation.Universal
 public import LeanMachineLearning.Optimization.ConvexOpt
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+public import LeanMachineLearning.Optimization.ConvexOpt.GradientDominance
 public import LeanMachineLearning.Optimization.ConvexOpt.GradientFlowExistence
 public import LeanMachineLearning.Optimization.ConvexOpt.HomogeneousModel
+public import LeanMachineLearning.Optimization.ConvexOpt.NonlinearLeastSquares
 public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
 public import LeanMachineLearning.Optimization.ConvexOpt.StochasticGradient
 public import LeanMachineLearning.Optimization.ConvexOpt.StrongConvexity

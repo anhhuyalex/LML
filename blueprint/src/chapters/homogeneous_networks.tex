@@ -415,6 +415,7 @@ multiplied by its label. We assume that some $u$ with $\|u\|\le1$ has $\langle x
 all $i$, and that $\|x_i\|\le R$. The notes take $R=1$.
 
 \begin{lemma}[The distance moved by a gradient flow]\label{lem:flowPathLength}
+  \uses{lem:curveLength}
   \lean{ConvexOpt.mul_norm_sub_le_sub_of_flow}
   \leanok
 \litsource{the step $\int\dot u\ge\gamma\,\|w(t)-w(0)\|$ in the proofs of Telgarsky, Theorems~10.1
@@ -425,9 +426,8 @@ $\gamma\,\|w(T)-w(0)\|\le F(w(0))-F(w(T))$.
 
 \begin{proof}
   \leanok
-Put $e=w(T)-w(0)$. The derivative of $\gamma\langle w(t),e\rangle+\|e\|F(w(t))$ is
-$-a\bigl(\gamma\langle\nabla F,e\rangle+\|e\|\,\|\nabla F\|^2\bigr)\le0$. Compare the values at $0$ and $T$,
-and divide by $\|e\|$.
+Apply part (1) of Lemma~\ref{lem:curveLength} to $\gamma w$ and $\Psi=F\circ w$, since
+$-\Psi'=a\|\nabla F\|^2\ge\gamma a\|\nabla F\|=\gamma\|w'\|$.
 \end{proof}
 
 \begin{lemma}[Rates under a lower bound for the gradient]\label{lem:flowLowerGradient}

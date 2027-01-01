@@ -13,7 +13,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 4 | NTK, Theorem 4.1, §4.3 | done | `ntk*.tex`; Theorem 4.1 on 2027-01-01 |
 | 5 | Theorems 5.1–5.4, Lemmas 5.1–5.5 | done | `depth.tex` |
 | 7 | Theorems 7.1–7.8, Lemmas 7.2, 7.3 | done | `optimization.tex`; Lemma 7.1 (l. 2025) to be checked |
-| 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | open | for a model `f : E → F` between Hilbert spaces |
+| 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | done | `ConvexOpt/{GradientDominance,NonlinearLeastSquares}.lean`; weaker condition on `α`, no largest singular value. Remark 8.3: the constants for shallow networks are in the NTK files |
 | 9 | Lemma 9.2 (l. 2774) | done | `Clarke/EulerIdentity.lean`; any normed space, any real degree, no Rademacher theorem. Lemma 9.1 is Jensen's inequality, Mathlib `ConvexOn.map_integral_le` |
 | 9 | Lemma 9.3 (l. 2803) | done | `Clarke/FlowConservation.lean`; only invariance under opposite scaling of two layers, no chain rule |
 | 9 | Lemma 9.4 (l. 2864) | done | `ConvexOpt/HomogeneousModel.lean`; convex loss with `(ℓ')² ≤ ℓ`, any generalized gradients and step sizes |
@@ -74,3 +74,15 @@ constant `log n` is the logarithm of the loss at `0`; the exponential loss, beca
 the general parts are in `ForMathlib/Analysis/Calculus/Clarke` and in the namespace `ConvexOpt`. Q4: all proofs
 have at most 45 lines. Q5: path differentiability is used in Theorem 10.3 and in the theorem on networks.
 Possible addition: continuous convex functions are path differentiable. No result here needs it.
+
+**Section 8 (2027-01-01).** Q1: Octo and text searches found no curve-length bound of this form; Mathlib's
+fencing theorems need a derivative at the left endpoint. Tau Ceti's `ContinuousLinearMap.hasGradientAt_leastSquares`
+is the case of a linear model. Q2: the curve-length lemma holds in every normed space, and it gives both the
+distance in Section 8 and the path length in Section 10. The model maps between Hilbert spaces, and the lower
+bound for the adjoint is only needed in a ball. Q3: `ForMathlib/Analysis/Calculus/CurveLength.lean` is general,
+the rest is in `ConvexOpt`. Q4: the case of a positive potential is a separate private lemma. Q5: used in
+`LinearSeparable.lean`.
+Unified on 2027-01-01: `NTK.hasGradientAt_mseLoss` now follows from `hasGradientAt_norm_sub_sq_div_two`, and
+`NTK.residual_norm_*_timeVarying_Icc` from `norm_sub_le_mul_exp_of_hasDerivAt`; `NTK.hasFDerivAt_sq_diff` had no
+other use and was deleted. Kept: `NTK.lazy_training_displacement_bound`, because it assumes differentiability
+only along the curve, while `norm_sub_le_and_sub_le_of_ball` needs it in the ball.

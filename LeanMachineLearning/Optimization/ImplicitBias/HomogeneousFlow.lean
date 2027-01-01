@@ -229,7 +229,8 @@ theorem monotoneOn_smoothedMargin_of_clarke_flow (hL : 0 < L) (hT : t₀ ≤ T)
   refine ⟨-((∑ i, Real.exp (-m i (w t)))⁻¹ • (InnerProductSpace.toDual ℝ E).symm ζ),
     ∑ i, Real.exp (-m i (w t)), h𝓛.le, by rwa [smul_neg, smul_inv_smul₀ h𝓛.ne'], ?_, ?_⟩
   · refine ((hchain hmem ζ hζ hd).2.log h𝓛.ne').neg.congr_deriv ?_
-    rw [norm_neg, norm_smul, LinearIsometryEquiv.norm_map, norm_inv, Real.norm_of_nonneg h𝓛.le]
+    simp only [norm_neg, norm_smul, LinearIsometryEquiv.norm_map, norm_inv,
+      Real.norm_of_nonneg h𝓛.le]
     field_simp
   · simp only [inner_neg_left, real_inner_smul_left, InnerProductSpace.toDual_symm_apply, ← mul_neg]
     rw [le_inv_mul_iff₀ h𝓛]

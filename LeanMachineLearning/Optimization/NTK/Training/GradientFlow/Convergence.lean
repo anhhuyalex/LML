@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotPro
 import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.Optimization.ConvexOpt.NonlinearLeastSquares
 import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
@@ -79,23 +79,9 @@ theorem deriv_norm_sq_timeVarying_ode
     (hr : HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t) :
     HasDerivAt (fun s => ‖r s‖ ^ 2)
       (-(2 / (m : ℝ)) * ((r t).ofLp ⬝ᵥ (K t *ᵥ (r t).ofLp))) t := by
-  have h_inner : HasDerivAt (fun s => ⟪r s, r s⟫)
-      (⟪r t, WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))⟫ +
-       ⟪WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp)), r t⟫) t :=
-    HasDerivAt.inner ℝ hr hr
-  have h_symm : ⟪WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp)), r t⟫ =
-      ⟪r t, WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))⟫ := real_inner_comm _ _
-  rw [h_symm, ← two_mul] at h_inner
-  have h_dot : ⟪r t, WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))⟫ =
-      -(m : ℝ)⁻¹ * ((r t).ofLp ⬝ᵥ (K t *ᵥ (r t).ofLp)) := by
-    rw [EuclideanSpace.real_inner_eq_dotProduct, WithLp.ofLp_toLp, dotProduct_smul, smul_eq_mul]
-  rw [h_dot] at h_inner
-  have h_norm_sq : (fun s => ‖r s‖ ^ 2) = (fun s => ⟪r s, r s⟫) := by
-    ext s
-    exact (real_inner_self_eq_norm_sq (r s)).symm
-  rw [h_norm_sq]
-  convert h_inner using 1
-  ring_nf
+  refine hr.norm_sq.congr_deriv ?_
+  rw [EuclideanSpace.real_inner_eq_dotProduct, WithLp.ofLp_toLp, dotProduct_smul, smul_eq_mul]
+  ring
 
 /-- Step 1 (Time Derivative of Squared Residual Norm - Autonomous Specialization):
 Along any trajectory satisfying `∂_t r(t) = - (1 / m) K_inf r(t)`:
@@ -146,6 +132,32 @@ theorem deriv_norm_sq_le_of_rayleighRitz
         -(2 * lambda_min / (m : ℝ)) * ‖r t‖ ^ 2 :=
   deriv_norm_sq_le_of_rayleighRitz_timeVarying (fun _ => K_inf) lambda_min r t h_rr hr hm
 
+/-- Exponential Decay of Residual Norm on a Closed Interval `[0, T]`:
+  `‖r(t)‖ ≤ ‖r(0)‖ * exp(- (lambda_min / m) t)` for any `t ∈ [0, T]`. -/
+theorem residual_norm_exponential_decay_timeVarying_Icc
+    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ)
+    (r : ℝ → EuclideanSpace ℝ (Fin m))
+    (h_rr : ∀ s ∈ Set.Icc 0 T, ∀ v : EuclideanSpace ℝ (Fin m),
+      lambda_min * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (K s *ᵥ v.ofLp))
+    (hrc : ContinuousOn r (Set.Icc 0 T))
+    (hr : ∀ t ∈ Set.Ioo 0 T,
+      HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t)
+    (hm : 0 < (m : ℝ)) (t : ℝ) (ht : t ∈ Set.Icc 0 T) :
+    ‖r t‖ ≤ ‖r 0‖ * Real.exp (-(lambda_min / (m : ℝ)) * t) := by
+  have h := norm_sub_le_mul_exp_of_hasDerivAt (y := 0) (q := lambda_min / m)
+    (Q := fun s ↦ (m : ℝ)⁻¹ • Matrix.toEuclideanCLM (𝕜 := ℝ) (K s)) hrc (fun s hs ↦ ?_)
+    (fun s hs v ↦ ?_) ht
+  · simpa only [sub_zero] using h
+  · refine (hr s hs).congr_deriv ?_
+    ext i
+    simp
+  · have h := mul_le_mul_of_nonneg_left (h_rr s (Set.Ioo_subset_Icc_self hs) v)
+      (inv_nonneg.2 hm.le)
+    rw [smul_apply, real_inner_smul_left, real_inner_comm]
+    refine (le_of_eq (by ring)).trans (h.trans_eq ?_)
+    rw [← inner_toLp_mulVec_eq_dotProduct]
+    rfl
+
 /-- Grönwall Integration for Squared Residual Norm on a Closed Interval `[0, T]`:
 Under a Rayleigh quotient lower bound on `K(s)` holding for all `s ∈ [0, T]`, the squared
 residual norm decays exponentially:
@@ -161,42 +173,13 @@ theorem residual_norm_sq_exponential_decay_timeVarying_Icc
       HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t)
     (hm : 0 < (m : ℝ)) (t : ℝ) (ht : t ∈ Set.Icc 0 T) :
     ‖r t‖ ^ 2 ≤ ‖r 0‖ ^ 2 * Real.exp (-(2 * lambda_min / (m : ℝ)) * t) := by
-  have hE : ∀ s ∈ Set.Ioo 0 T, HasDerivAt (fun u => ‖r u‖ ^ 2)
-      (-(2 / (m : ℝ)) * ((r s).ofLp ⬝ᵥ (K s *ᵥ (r s).ofLp))) s :=
-    fun s hs => deriv_norm_sq_timeVarying_ode K r s (hr s hs)
-  have hbound : ∀ s ∈ Set.Ioo 0 T,
-      -(2 / (m : ℝ)) * ((r s).ofLp ⬝ᵥ (K s *ᵥ (r s).ofLp)) ≤
-        -(2 * lambda_min / (m : ℝ)) * ‖r s‖ ^ 2 := by
-    intro s hs
-    exact (deriv_norm_sq_le_of_rayleighRitz_timeVarying K lambda_min r s
-      (h_rr s (Set.Ioo_subset_Icc_self hs)) (hr s hs) hm).2
-  simpa only [sub_zero] using
-    gronwall_exponential_decay_Icc (E := fun s => ‖r s‖ ^ 2) (hrc.norm.pow 2) hE hbound ht
-
-/-- Exponential Decay of Residual Norm on a Closed Interval `[0, T]`:
-  `‖r(t)‖ ≤ ‖r(0)‖ * exp(- (lambda_min / m) t)` for any `t ∈ [0, T]`. -/
-theorem residual_norm_exponential_decay_timeVarying_Icc
-    (K : ℝ → Matrix (Fin m) (Fin m) ℝ) (lambda_min T : ℝ)
-    (r : ℝ → EuclideanSpace ℝ (Fin m))
-    (h_rr : ∀ s ∈ Set.Icc 0 T, ∀ v : EuclideanSpace ℝ (Fin m),
-      lambda_min * ‖v‖ ^ 2 ≤ v.ofLp ⬝ᵥ (K s *ᵥ v.ofLp))
-    (hrc : ContinuousOn r (Set.Icc 0 T))
-    (hr : ∀ t ∈ Set.Ioo 0 T,
-      HasDerivAt r (WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))) t)
-    (hm : 0 < (m : ℝ)) (t : ℝ) (ht : t ∈ Set.Icc 0 T) :
-    ‖r t‖ ≤ ‖r 0‖ * Real.exp (-(lambda_min / (m : ℝ)) * t) := by
-  have h_sq :=
-    residual_norm_sq_exponential_decay_timeVarying_Icc K lambda_min T r h_rr hrc hr hm t ht
-  have h_sqrt := Real.sqrt_le_sqrt h_sq
-  rw [Real.sqrt_mul (sq_nonneg _)] at h_sqrt
-  rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq (norm_nonneg _)] at h_sqrt
-  have h_exp_sqrt : Real.sqrt (Real.exp (-(2 * lambda_min / (m : ℝ)) * t)) =
-      Real.exp (-(lambda_min / (m : ℝ)) * t) := by
-    rw [← Real.exp_half]
-    congr 1
-    ring
-  rw [h_exp_sqrt] at h_sqrt
-  exact h_sqrt
+  have h := pow_le_pow_left₀ (norm_nonneg _)
+    (residual_norm_exponential_decay_timeVarying_Icc K lambda_min T r h_rr hrc hr hm t ht) 2
+  rw [mul_pow, ← Real.exp_natCast_mul] at h
+  refine h.trans_eq ?_
+  congr 2
+  push_cast
+  ring
 
 /-- Step 3 (Grönwall Integration for Squared Residual Norm under Time-Varying Kernel):
 Under a uniform-in-time Rayleigh lower bound on `K(t)`:

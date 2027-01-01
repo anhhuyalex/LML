@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.GradientDominance
 import LeanMachineLearning.Optimization.ImplicitBias.SmoothedMargin
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -20,15 +21,10 @@ Suppose that some `u` with `‖u‖ ≤ 1` has margins `⟪x i, u⟫ ≥ γ > 0`
 converges to the maximal one, at the rate `log n / log t`. Gradient flow on `log 𝓛` follows the same
 path faster, and has the rate `log n / t`.
 
-The main step is a bound for the length of the path of a gradient flow. If `‖∇F‖ ≥ γ` along the
-curve, then `F` decreases by at least `γ` times the distance which the curve moves. This does not
-depend on the parametrization of the curve, so it holds for both flows, with `F = log 𝓛`.
+The main step is the bound `ConvexOpt.mul_norm_sub_le_sub_of_flow` for the distance which a gradient
+flow moves. It does not depend on the parametrization of the curve, so it holds for both flows, with
+`F = log 𝓛`.
 
-* `ConvexOpt.mul_norm_sub_le_sub_of_flow`: the bound `γ * ‖w t - w 0‖ ≤ F (w 0) - F (w t)`.
-* `ConvexOpt.ForwardGFTrajectory.add_mul_le`: if `‖∇f‖ ≥ γ`, then `f` decreases along gradient flow
-  at least at the rate `γ²`.
-* `ConvexOpt.ForwardGFTrajectory.inv_add_mul_le_inv`: if `‖∇f‖ ≥ γ f > 0`, then `1 / f` grows along
-  gradient flow at least at the rate `γ²`.
 * `ImplicitBias.sum_exp_neg_inner_le_of_forwardGF`: the loss at time `t` is at most
   `n / (1 + n γ² t)`.
 * `ImplicitBias.sub_div_log_le_smoothedMargin_of_forwardGF`,
@@ -50,93 +46,6 @@ open Finset Set
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-namespace ConvexOpt
-
-/-- **The distance moved by a gradient flow is controlled by the decrease of the function.** Let `w`
-move along `-∇F` with any nonnegative speed factor `a t`, and let `‖∇F (w t)‖ ≥ γ ≥ 0` for
-`0 < t < T`. Then `γ * ‖w T - w 0‖ ≤ F (w 0) - F (w T)`. The function `F` is differentiable at the
-points `w t`, and `w` is continuous on `[0, T]`. -/
-theorem mul_norm_sub_le_sub_of_flow {F : E → ℝ} {w : ℝ → E} {a : ℝ → ℝ} {γ T : ℝ} (hγ0 : 0 ≤ γ)
-    (hT : 0 ≤ T) (hw : ContinuousOn w (Icc 0 T))
-    (hF : ∀ t ∈ Icc 0 T, DifferentiableAt ℝ F (w t))
-    (hflow : ∀ t ∈ Ioo 0 T, HasDerivAt w (-(a t • gradient F (w t))) t)
-    (ha : ∀ t ∈ Ioo 0 T, 0 ≤ a t) (hγ : ∀ t ∈ Ioo 0 T, γ ≤ ‖gradient F (w t)‖) :
-    γ * ‖w T - w 0‖ ≤ F (w 0) - F (w T) := by
-  have hderiv (t : ℝ) (ht : t ∈ Ioo 0 T) :
-      HasDerivAt (fun t ↦ F (w t)) (-(a t * ‖gradient F (w t)‖ ^ 2)) t := by
-    have h := (hF t (Ioo_subset_Icc_self ht)).hasGradientAt.hasFDerivAt.comp_hasDerivAt t
-      (hflow t ht)
-    rwa [InnerProductSpace.toDual_apply_apply, inner_neg_right, real_inner_smul_right,
-      real_inner_self_eq_norm_sq] at h
-  have key (e : E) : γ * ⟪w T - w 0, e⟫ ≤ ‖e‖ * (F (w 0) - F (w T)) := by
-    have hanti : AntitoneOn (fun t ↦ γ * ⟪w t, e⟫ + ‖e‖ * F (w t)) (Icc 0 T) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
-        (((hw.inner continuousOn_const).const_mul γ).add (ContinuousOn.const_mul (fun t ht ↦
-          (hF t ht).continuousAt.comp_continuousWithinAt (hw t ht)) ‖e‖))
-        (f' := fun t ↦ γ * ⟪-(a t • gradient F (w t)), e⟫ + ‖e‖ * -(a t * ‖gradient F (w t)‖ ^ 2))
-        (fun t ht ↦ ?_) fun t ht ↦ ?_
-      all_goals rw [interior_Icc] at ht
-      · have h := ((hflow t ht).inner ℝ (hasDerivAt_const t e)).const_mul γ
-        simp only [inner_zero_right, zero_add] at h
-        exact (h.add ((hderiv t ht).const_mul ‖e‖)).hasDerivWithinAt
-      · have h₁ : γ * -⟪gradient F (w t), e⟫ ≤ ‖gradient F (w t)‖ * (‖gradient F (w t)‖ * ‖e‖) :=
-          (mul_le_mul_of_nonneg_left ((neg_le_abs _).trans (abs_real_inner_le_norm _ _)) hγ0).trans
-            (mul_le_mul_of_nonneg_right (hγ t ht) (by positivity))
-        have h₂ := mul_le_mul_of_nonneg_left h₁ (ha t ht)
-        rw [inner_neg_left, real_inner_smul_left]
-        linarith
-    have h := hanti (left_mem_Icc.2 hT) (right_mem_Icc.2 hT) hT
-    simp only [inner_sub_left] at h ⊢
-    linarith
-  rcases eq_or_ne (w T - w 0) 0 with h0 | h0
-  · simp [sub_eq_zero.1 h0]
-  · have h := key (w T - w 0)
-    rw [real_inner_self_eq_norm_sq, sq, mul_left_comm] at h
-    exact le_of_mul_le_mul_left h (norm_pos_iff.2 h0)
-
-/-- If `‖∇f‖ ≥ γ ≥ 0` along the gradient flow of `f`, then `f` decreases at least at the rate
-`γ²`. -/
-theorem ForwardGFTrajectory.add_mul_le {f : E → ℝ} {w₀ : E} {w : ℝ → E} {γ T : ℝ}
-    (hw : ForwardGFTrajectory f w₀ w) (hγ0 : 0 ≤ γ) (hT : 0 ≤ T)
-    (hf : ∀ t ∈ Icc 0 T, DifferentiableAt ℝ f (w t))
-    (hγ : ∀ t ∈ Ioo 0 T, γ ≤ ‖gradient f (w t)‖) : f (w T) + γ ^ 2 * T ≤ f w₀ := by
-  have hanti : AntitoneOn (fun t ↦ f (w t) + γ ^ 2 * t) (Icc 0 T) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
-      ((hw.continuousOn_comp hf).add (by fun_prop))
-      (f' := fun t ↦ -‖gradient f (w t)‖ ^ 2 + γ ^ 2 * 1) (fun t ht ↦ ?_) fun t ht ↦ ?_
-    all_goals rw [interior_Icc] at ht
-    · exact ((hw.hasDerivAt_comp ht.1 (hf t (Ioo_subset_Icc_self ht))).add
-        ((hasDerivAt_id t).const_mul (γ ^ 2))).hasDerivWithinAt
-    · linarith [pow_le_pow_left₀ hγ0 (hγ t ht) 2]
-  have h := hanti (left_mem_Icc.2 hT) (right_mem_Icc.2 hT) hT
-  simpa [hw.init] using h
-
-/-- **The reciprocal of a function along its gradient flow.** If `f > 0` and `‖∇f‖ ≥ γ f` along the
-curve, with `γ ≥ 0`, then `1 / f (w t)` grows at least at the rate `γ²`. -/
-theorem ForwardGFTrajectory.inv_add_mul_le_inv {f : E → ℝ} {w₀ : E} {w : ℝ → E} {γ T : ℝ}
-    (hw : ForwardGFTrajectory f w₀ w) (hγ0 : 0 ≤ γ) (hT : 0 ≤ T)
-    (hf : ∀ t ∈ Icc 0 T, DifferentiableAt ℝ f (w t)) (hpos : ∀ t ∈ Icc 0 T, 0 < f (w t))
-    (hγ : ∀ t ∈ Ioo 0 T, γ * f (w t) ≤ ‖gradient f (w t)‖) :
-    (f w₀)⁻¹ + γ ^ 2 * T ≤ (f (w T))⁻¹ := by
-  have hmono : MonotoneOn (fun t ↦ (f (w t))⁻¹ - γ ^ 2 * t) (Icc 0 T) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 T)
-      (((hw.continuousOn_comp hf).inv₀ fun t ht ↦ (hpos t ht).ne').sub (by fun_prop))
-      (f' := fun t ↦ -(-‖gradient f (w t)‖ ^ 2) / f (w t) ^ 2 - γ ^ 2 * 1)
-      (fun t ht ↦ ?_) fun t ht ↦ ?_
-    all_goals rw [interior_Icc] at ht
-    · exact (((hw.hasDerivAt_comp ht.1 (hf t (Ioo_subset_Icc_self ht))).inv
-        (hpos t (Ioo_subset_Icc_self ht)).ne').sub
-          ((hasDerivAt_id t).const_mul (γ ^ 2))).hasDerivWithinAt
-    · have h0 := hpos t (Ioo_subset_Icc_self ht)
-      simp only [neg_neg, mul_one, sub_nonneg]
-      rw [le_div_iff₀ (by positivity), ← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) (hγ t ht) 2
-  have h := hmono (left_mem_Icc.2 hT) (right_mem_Icc.2 hT) hT
-  simp only [hw.init, mul_zero, sub_zero] at h
-  linarith
-
-end ConvexOpt
 
 namespace ImplicitBias
 
