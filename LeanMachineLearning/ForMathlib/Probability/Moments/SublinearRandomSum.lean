@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.TruncatedMean
 import LeanMachineLearning.ForMathlib.Probability.Independence.ConvexAdd
-import LeanMachineLearning.ForMathlib.Probability.Independence.IdenticalSums
+import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
 # Sublinear functionals of sums with a random number of terms
@@ -63,10 +63,13 @@ theorem iIndepFun.natCast_mul_integral_comp_sum_range_succ_le
   have hXi (i : ℕ) : Integrable (X i) P := (hX 0 i).integrable_iff.1 hi
   have hint (s : Finset ℕ) : Integrable (fun ω ↦ Φ (∑ i ∈ s, X i ω)) P :=
     (integrable_finsetSum _ fun i _ ↦ hXi i).comp_of_sublinear hΦc hsmul
+  have hlaw (s : Finset ℕ) := hind.hasLaw_finset_sum_convolutionPower (μ := P.map (X 0))
+    (fun i ↦ ⟨(hX i 0).aemeasurable_fst, (hX i 0).map_eq⟩) s
   have heq (i : ℕ) (hir : i ∈ range (k + 1)) :
-      ∫ ω, Φ (∑ j ∈ (range (k + 1)).erase i, X j ω) ∂P = ∫ ω, Φ (∑ j ∈ range k, X j ω) ∂P :=
-    ((hind.identDistrib_sum_of_card_eq hX (by rw [card_erase_of_mem hir]; simp)).comp
-      hΦc.measurable).integral_eq
+      ∫ ω, Φ (∑ j ∈ (range (k + 1)).erase i, X j ω) ∂P = ∫ ω, Φ (∑ j ∈ range k, X j ω) ∂P := by
+    have hcard : #((range (k + 1)).erase i) = #(range k) := by rw [card_erase_of_mem hir]; simp
+    have h := (((hlaw _).identDistrib (hcard ▸ hlaw (range k))).comp hΦc.measurable).integral_eq
+    simpa only [Function.comp_def, Finset.sum_apply] using h
   have hpt (ω : Ω) : k * Φ (∑ i ∈ range (k + 1), X i ω) ≤
       ∑ i ∈ range (k + 1), Φ (∑ j ∈ (range (k + 1)).erase i, X j ω) := by
     have h1 : (k : ℝ) • ∑ i ∈ range (k + 1), X i ω =

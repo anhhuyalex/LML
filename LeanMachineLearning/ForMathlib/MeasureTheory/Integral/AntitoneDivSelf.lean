@@ -37,8 +37,8 @@ theorem AntitoneOn.integral_comp_le_two_mul {Ω : Type*} [MeasurableSpace Ω] {P
   · have hz := (integral_eq_zero_iff_of_nonneg_ae hX0 hX).1 h.symm
     have : ∫ ω, ψ (X ω) ∂P = ∫ _, ψ 0 ∂P := integral_congr_ae (by
       filter_upwards [hz] with ω hω; simp [hω])
-    rw [this, ← h, integral_const, probReal_univ, one_smul]
-    linarith
+    rw [this, ← h]
+    simpa [two_mul] using h0
   · have hnn : 0 ≤ᵐ[P] fun ω ↦ ψ (X ω) := by
       filter_upwards [hX0] with ω hω using h0.trans (hmono self_mem_Ici hω hω)
     have hint : Integrable (fun ω ↦ 1 + X ω / ∫ ω, X ω ∂P) P :=

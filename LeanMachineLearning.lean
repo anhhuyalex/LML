@@ -1611,10 +1611,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.B
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMecke
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPhiEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CountableSumLaw
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.EntropicRareEvents
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.FisherInformation
@@ -1974,7 +1976,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.AlmostSure
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
 public import LeanMachineLearning.ForMathlib.Probability.Independence.ConvexAdd
-public import LeanMachineLearning.ForMathlib.Probability.Independence.IdenticalSums
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
