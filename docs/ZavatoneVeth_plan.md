@@ -1425,3 +1425,19 @@ Ingredients: `integral_sq_trace_resolvent_add_sub_le` (`P = 0`),
 `ν (1 - p/r)` moves with the size: pass to a convergent subsequence and use the Lipschitz dependence
 on `λ`; then trap the random `κ` by monotonicity. A fixed target is out of reach of these tools: it
 needs a quadratic form `θᵀ R θ`, that is `A` of rank one and norm `d`.
+
+## Duplicate and generalization pass after the power law and forward existence results
+
+Searched Octo (reflection of limits by a monotone function; Riemann sums of monotone functions).
+Done: the trap argument for a solution of `F x = y_k` is now `AntitoneOn.tendsto_of_tendsto_comp`
+(`Topology/Order/ParametricRoot.lean`), linear orders, no continuity.
+To do:
+* `exists_ridgeParameter_layers` and the trap in `GaussianProductRidge.lean` trap random roots with
+  a probability bound; see whether a version of the lemma for a filter on the product serves them.
+* `AntitoneOn.sum_div_mem_Icc_integral`: on `[a, b]`, for monotone `f`, and with values in an ordered
+  Banach space; no caller yet.
+* `integral_rpow_div_one_add_rpow`: complex exponents (the Mellin transform of `1 / (1 + x)`); no
+  caller.
+* `exists_forall_nonneg_hasDerivAt_of_forall_isCompact`: maximal time for a field on an open subset
+  of `ℝ × E` (not a product); no caller.
+* `ODE.existsUnique_forward_eq_forcing_add_integral`: a Hilbert space with `b` Lipschitz on balls.

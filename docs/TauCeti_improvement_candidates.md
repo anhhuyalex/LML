@@ -234,3 +234,5 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
 - `PowerSeries.norm_coeff_le_of_zero_free_pow` (`LogCoeffBound`): radius of convergence of a free energy from zero
   free finite volume polynomials.
 
+| `AntitoneOn.tendsto_of_tendsto_comp` | `ForMathlib/Topology/Order/ParametricRoot.lean` | `f (g i) → f c` gives `g i → c` for a decreasing `f` taking the value `f c` once; linear orders, no continuity. |
+| `AntitoneOn.sum_div_mem_Icc_integral` | `ForMathlib/Analysis/RiemannSumAntitone.lean` | Right Riemann sum on `[0, 1]` of an antitone function, with error `(f 0 - f 1) / n`. |
