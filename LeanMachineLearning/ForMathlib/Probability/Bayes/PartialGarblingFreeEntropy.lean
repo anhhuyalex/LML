@@ -34,6 +34,8 @@ the parameter; then the information is a mean square of a posterior mean.
 * `ProbabilityTheory.integrable_mul_log_integral_prod`: the free entropy of independent
   observations is an absolutely convergent integral.
 * `ProbabilityTheory.evidenceEntropy_partialGarbling_sub_le`: the comparison.
+* `ProbabilityTheory.integral_evidenceEntropy_partialGarbling_sub_le`: the same comparison, averaged
+  over a random design that is known.
 
 ## References
 
@@ -56,23 +58,17 @@ section Product
 variable {O : J → Type*} [∀ j, MeasurableSpace (O j)] {ν : ∀ j, Measure (O j)}
   [∀ j, SigmaFinite (ν j)] {L : ∀ j, O j → X → ℝ} {m M : ∀ j, O j → ℝ}
 
-/-- **The free entropy of independent observations is an absolutely convergent integral** if the
-density `L j y x` is between `m j y > 0` and `M j y` for all `x`, and the functions
-`M j * (1 + |log (m j)| + |log (M j)|)` are integrable. -/
-theorem integrable_mul_log_integral_prod [IsProbabilityMeasure μ]
+omit [∀ j, SigmaFinite (ν j)] in
+/-- The evidence `Z` of independent observations satisfies
+`|Z log Z| ≤ ∏ j, M j (1 + |log (m j)| + |log (M j)|)`, if the density of the observation `j` is
+between `m j > 0` and `M j`. -/
+theorem abs_mul_log_integral_prod_le [IsProbabilityMeasure μ]
     (hL : ∀ j, Measurable (Function.uncurry (L j))) (hm : ∀ j y, 0 < m j y)
-    (hLm : ∀ j y x, L j y x ∈ Icc (m j y) (M j y))
-    (hi : ∀ j, Integrable (fun y => M j y * (1 + |log (m j y)| + |log (M j y)|)) (ν j)) :
-    Integrable (fun y : ∀ j, O j => (∫ x, ∏ j, L j (y j) x ∂μ) * log (∫ x, ∏ j, L j (y j) x ∂μ))
-      (Measure.pi ν) := by
-  have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
-  obtain ⟨x₀⟩ := hX
+    (hLm : ∀ j y x, L j y x ∈ Icc (m j y) (M j y)) (y : ∀ j, O j) :
+    |(∫ x, ∏ j, L j (y j) x ∂μ) * log (∫ x, ∏ j, L j (y j) x ∂μ)| ≤
+      ∏ j, M j (y j) * (1 + |log (m j (y j))| + |log (M j (y j))|) := by
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
   have hM (j : J) (y : O j) : 0 < M j y := (hm j y).trans_le ((hLm j y x₀).1.trans (hLm j y x₀).2)
-  have hZ : Measurable fun y : ∀ j, O j => ∫ x, ∏ j, L j (y j) x ∂μ :=
-    (StronglyMeasurable.integral_prod_right' (ν := μ)
-      (measurable_prod_likelihood hL).stronglyMeasurable).measurable
-  refine (Integrable.fintype_prod_dep hi).mono' (hZ.mul hZ.log).aestronglyMeasurable
-    (.of_forall fun y => ?_)
   have hprod (x : X) : ∏ j, L j (y j) x ∈ Icc (∏ j, m j (y j)) (∏ j, M j (y j)) :=
     ⟨Finset.prod_le_prod₀ (fun j _ => (hm j _).le) fun j _ => (hLm j _ x).1,
       Finset.prod_le_prod₀ (fun j _ => (hm j _).le.trans (hLm j _ x).1) fun j _ => (hLm j _ x).2⟩
@@ -84,11 +80,26 @@ theorem integrable_mul_log_integral_prod [IsProbabilityMeasure μ]
     ⟨by simpa using integral_mono (integrable_const _) hint fun x => (hprod x).1,
       by simpa using integral_mono hint (integrable_const _) fun x => (hprod x).2⟩
   have h0 : 0 < ∏ j, m j (y j) := Finset.prod_pos fun j _ => hm j _
-  rw [norm_mul, norm_of_nonneg (h0.le.trans hZm.1), norm_eq_abs]
+  rw [abs_mul, abs_of_nonneg (h0.le.trans hZm.1)]
   refine le_trans ?_ (prod_mul_one_add_abs_log_le (fun j => hm j (y j)) fun j => hM j (y j))
   refine mul_le_mul hZm.2 ((abs_log_le_of_mem_Icc h0 hZm).trans ?_) (abs_nonneg _)
     (Finset.prod_nonneg fun j _ => (hM j _).le)
   linarith
+
+/-- **The free entropy of independent observations is an absolutely convergent integral** if the
+density `L j y x` is between `m j y > 0` and `M j y` for all `x`, and the functions
+`M j * (1 + |log (m j)| + |log (M j)|)` are integrable. -/
+theorem integrable_mul_log_integral_prod [IsProbabilityMeasure μ]
+    (hL : ∀ j, Measurable (Function.uncurry (L j))) (hm : ∀ j y, 0 < m j y)
+    (hLm : ∀ j y x, L j y x ∈ Icc (m j y) (M j y))
+    (hi : ∀ j, Integrable (fun y => M j y * (1 + |log (m j y)| + |log (M j y)|)) (ν j)) :
+    Integrable (fun y : ∀ j, O j => (∫ x, ∏ j, L j (y j) x ∂μ) * log (∫ x, ∏ j, L j (y j) x ∂μ))
+      (Measure.pi ν) := by
+  have hZ : Measurable fun y : ∀ j, O j => ∫ x, ∏ j, L j (y j) x ∂μ :=
+    (StronglyMeasurable.integral_prod_right' (ν := μ)
+      (measurable_prod_likelihood hL).stronglyMeasurable).measurable
+  exact (Integrable.fintype_prod_dep hi).mono' (hZ.mul hZ.log).aestronglyMeasurable
+    (.of_forall (abs_mul_log_integral_prod_le hL hm hLm))
 
 /-- One observation is separated from the others in the free entropy. -/
 private theorem evidenceEntropy_prod_eq [DecidableEq J] (i : J) :
@@ -389,6 +400,91 @@ theorem evidenceEntropy_partialGarbling_sub_le [IsProbabilityMeasure μ] [Decida
         ⟨(min_le_left a 1).trans (hab j w y).1, (hab j w y).2.trans (le_max_left b 1)⟩,
         ⟨min_le_right a 1, le_max_right b 1⟩, hg1 j y, by simp]
   simpa only [hG, Finset.mem_univ, ite_true, Finset.notMem_empty, ite_false] using key Finset.univ
+
+/-- The free entropy of partly garbled observations is integrable over a random design. -/
+private theorem integrable_evidenceEntropy_partialGarbling [IsProbabilityMeasure μ] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {p : Ω → ∀ j, Y j → X → ℝ}
+    (hp : ∀ j, Measurable (Function.uncurry fun (y : Y j) (z : Ω × X) => p z.1 j y z.2))
+    (hmm : ∀ j, Measurable (m j)) (hMm : ∀ j, Measurable (M j)) (hm : ∀ j y, 0 < m j y)
+    (hpm : ∀ ω j y x, p ω j y x ∈ Icc (m j y) (M j y))
+    (hp1 : ∀ ω j x, ∫ y, p ω j y x ∂ν j = 1)
+    (hi : ∀ j, Integrable (fun y => M j y * (1 + |log (m j y)| + |log (M j y)|)) (ν j))
+    (hε : ε ∈ Ioo 0 1) (ha : 0 < a) (hg : ∀ j, Measurable (Function.uncurry (g j)))
+    (hab : ∀ j w y, g j w y ∈ Icc a b) :
+    Integrable (fun ω => evidenceEntropy (Measure.pi fun j => (ν j).map Sum.inl +
+      (ρ j).map Sum.inr) μ fun z x => ∏ j, partialGarblingDensity (ν j) ε (g j)
+        (fun y => p ω j y x) (z j)) P := by
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
+  rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
+  · exact .of_subsingleton
+  have hpω (ω : Ω) (j : J) : Measurable (Function.uncurry (p ω j)) :=
+    (hp j).comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))
+  have hjoint := measurable_prod_likelihood (X := Ω × X) fun j =>
+    measurable_partialGarblingDensity (ν := ν j) (ε := ε) (hp j) (hg j)
+  refine integrable_evidenceEntropy (P := P) (μ := μ)
+    (A := fun ω z x => ∏ j, partialGarblingDensity (ν j) ε (g j) (fun y => p ω j y x) (z j))
+    (hjoint.comp (measurable_fst.snd.prodMk (measurable_fst.fst.prodMk measurable_snd)))
+    (Integrable.fintype_prod_dep fun j => integrable_bound_partialGarbling (ρ := ρ j) (a := a)
+      (b := b) hε
+      (hmm j) (hMm j) (hm j)
+      (fun y => (hm j y).trans_le ((hpm ω₀ j y x₀).1.trans (hpm ω₀ j y x₀).2)) (hi j))
+    fun ω => abs_mul_log_integral_prod_le (μ := μ)
+      (L := fun j z x => partialGarblingDensity (ν j) ε (g j) (fun y => p ω j y x) z)
+      (fun j => measurable_partialGarblingDensity (hpω ω j) (hg j)) ?_
+      fun j => partialGarblingDensity_mem_Icc hε (hm j) (hpm ω j) (hp1 ω j) (hg j) (hab j)
+  rintro j (y | w)
+  exacts [mul_pos (sub_pos.2 hε.2) (hm j y), mul_pos hε.1 ha]
+
+/-- **The comparison for a random design.** The densities `p ω j · x` of the observations depend on
+a design `ω` that is known, with the law `P`. The bound for a fixed design is averaged over `ω`. -/
+theorem integral_evidenceEntropy_partialGarbling_sub_le [IsProbabilityMeasure μ] [DecidableEq J]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {p : Ω → ∀ j, Y j → X → ℝ}
+    (hp : ∀ j, Measurable (Function.uncurry fun (y : Y j) (z : Ω × X) => p z.1 j y z.2))
+    (hmm : ∀ j, Measurable (m j)) (hMm : ∀ j, Measurable (M j)) (hm : ∀ j y, 0 < m j y)
+    (hpm : ∀ ω j y x, p ω j y x ∈ Icc (m j y) (M j y))
+    (hp1 : ∀ ω j x, ∫ y, p ω j y x ∂ν j = 1)
+    (hi : ∀ j, Integrable (fun y => M j y * (1 + |log (m j y)| + |log (M j y)|)) (ν j))
+    (hε : ε ∈ Ioo 0 1) (ha : 0 < a) (hg : ∀ j, Measurable (Function.uncurry (g j)))
+    (hab : ∀ j w y, g j w y ∈ Icc a b) (hg1 : ∀ j y, ∫ w, g j w y ∂ρ j = 1) :
+    ∫ ω, evidenceEntropy (Measure.pi fun j => (ν j).map Sum.inl + (ρ j).map Sum.inr) μ
+        (fun z x => ∏ j, partialGarblingDensity (ν j) ε (g j) (fun y => p ω j y x) (z j)) ∂P -
+      ∫ ω, evidenceEntropy (Measure.pi fun j => (ν j).map Sum.inl + (ρ j).map Sum.inr) μ
+        (fun z x => ∏ j, partialGarblingDensity (ν j) ε (fun _ _ => 1) (fun y => p ω j y x) (z j))
+          ∂P ≤
+      ε * ∑ i, ∫ ω, observationInformation (Measure.pi fun j : {j // j ≠ i} => ν j) μ (ρ i)
+        (fun y x => ∏ j : {j // j ≠ i}, p ω j (y j) x)
+        (fun w x => ∫ y, g i w y * p ω i y x ∂ν i) ∂P := by
+  have hpω (ω : Ω) (j : J) : Measurable (Function.uncurry (p ω j)) :=
+    (hp j).comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))
+  have hp0 (ω : Ω) (j : J) (y : Y j) (x : X) : 0 ≤ p ω j y x := (hm j y).le.trans (hpm ω j y x).1
+  have hI (i : J) : Integrable (fun ω => observationInformation
+      (Measure.pi fun j : {j // j ≠ i} => ν j) μ (ρ i)
+      (fun y x => ∏ j : {j // j ≠ i}, p ω j (y j) x)
+      (fun w x => ∫ y, g i w y * p ω i y x ∂ν i)) P := by
+    have h1 := measurable_prod_likelihood (X := Ω × X) fun j : {j // j ≠ i} => hp j
+    have h2 := measurable_integral_mul (X := Ω × X) (ν := ν i) (hp i) (hg i)
+    refine integrable_observationInformation (b := max |a| |b|)
+      (A := fun ω (y : ∀ j : {j // j ≠ i}, Y j) x => ∏ j : {j // j ≠ i}, p ω j (y j) x)
+      (q := fun ω w x => ∫ y, g i w y * p ω i y x ∂ν i)
+      (h1.comp (measurable_fst.snd.prodMk (measurable_fst.fst.prodMk measurable_snd)))
+      (fun ω y x => Finset.prod_nonneg fun j _ => hp0 ω j _ x) (fun ω x => ?_)
+      (h2.comp (measurable_fst.snd.prodMk (measurable_fst.fst.prodMk measurable_snd)))
+      fun ω w x => ?_
+    · rw [integral_fintype_prod_eq_prod fun (j : {j // j ≠ i}) y => p ω j y x]
+      simp [hp1]
+    · have h := (integral_mul_mem_Icc (fun y => hp0 ω i y x) (hp1 ω i x)
+        ((hg i).comp (measurable_prodMk_left (x := w))) (hab i w)).2
+      exact abs_le_max_abs_abs h.1 h.2
+  have hF1 := integrable_evidenceEntropy_partialGarbling (μ := μ) (ρ := ρ) (P := P) hp hmm hMm hm
+    hpm hp1 hi hε ha hg hab
+  have hF2 := integrable_evidenceEntropy_partialGarbling (μ := μ) (ρ := ρ) (P := P)
+    (g := fun _ _ _ => 1) hp hmm hMm hm hpm hp1 hi hε one_pos (fun _ => measurable_const)
+    fun _ _ _ => left_mem_Icc.2 (le_refl 1)
+  rw [← integral_sub hF1 hF2, ← integral_finsetSum _ fun i _ => hI i, ← integral_const_mul]
+  exact integral_mono (hF1.sub hF2) ((integrable_finsetSum _ fun i _ => hI i).const_mul ε)
+    fun ω => evidenceEntropy_partialGarbling_sub_le (hpω ω) hmm hMm hm (hpm ω) (hp1 ω) hi hε ha hg
+      hab hg1
 
 end Comparison
 

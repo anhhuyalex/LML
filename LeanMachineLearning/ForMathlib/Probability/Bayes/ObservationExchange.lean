@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointUnion
 import LeanMachineLearning.ForMathlib.Probability.Bayes.ConditionalMeanComparison
 
@@ -35,6 +36,9 @@ replaced by a random function of them.
 * `ProbabilityTheory.integral_mul_log_mul_integral_eq`: the exchange for fixed data.
 * `ProbabilityTheory.evidenceEntropy_sumElim_sub_eq`: the difference of the free entropies.
 * `ProbabilityTheory.observationInformation_le_of_comp`: a loss of information in the data.
+* `ProbabilityTheory.integrable_evidenceEntropy`,
+  `ProbabilityTheory.integrable_observationInformation`: both quantities are integrable if the
+  densities depend on a random design.
 -/
 
 public section
@@ -204,12 +208,12 @@ private theorem integral_mul_integral_mul_log_eq [SFinite μ] [SFinite τ] [IsFi
   have hqb (w : W) (x : X) : |q w x| ≤ b :=
     (abs_of_nonneg (ha.le.trans (hqa w x).1)).trans_le (hqa w x).2
   have hZ : Measurable fun r => ∫ x, A r x ∂μ :=
-    (StronglyMeasurable.integral_prod_right' (ν := μ) hA.stronglyMeasurable).measurable
+    hA.integral_prod_right'
   have hN : Measurable fun p : R × W => ∫ x, q p.2 x * A p.1 x ∂μ := by
     have h : Measurable fun z : (R × W) × X => q z.1.2 z.2 * A z.1.1 z.2 :=
       (hq.comp (measurable_fst.snd.prodMk measurable_snd)).mul
         (hA.comp (measurable_fst.fst.prodMk measurable_snd))
-    exact (StronglyMeasurable.integral_prod_right' (ν := μ) h.stronglyMeasurable).measurable
+    exact h.integral_prod_right'
   have hi : Integrable (fun p : R × W => (∫ x, A p.1 x ∂μ) *
       φ ((∫ x, q p.2 x * A p.1 x ∂μ) / ∫ x, A p.1 x ∂μ)) (τ.prod ρ) := by
     refine (hAi.integral_prod_left.comp_fst ρ).mul_bdd (c := B)
@@ -271,5 +275,82 @@ theorem observationInformation_le_of_comp {D Z : Type*} [MeasurableSpace D]
     (hq.comp measurable_prodMk_left) (fun x => (abs_of_nonneg (ha.le.trans (hqa w x).1)).trans_le
       (hqa w x).2) hb.le hφ.measurable (fun t ht => hB t (abs_le.1 ht)) hc.measurable
     (fun t ht => hC t (abs_le.1 ht)) fun s t _ _ => tangent_mul_log_le ha s t
+
+section RandomDesign
+
+/-- Probability densities `A · x` that depend on a parameter `x` with a finite law are jointly
+integrable. -/
+theorem integrable_uncurry_of_integral_eq_one [IsFiniteMeasure μ] [SFinite τ] {A : R → X → ℝ}
+    (hA : Measurable (Function.uncurry A)) (hA0 : ∀ r x, 0 ≤ A r x)
+    (hA1 : ∀ x, ∫ r, A r x ∂τ = 1) : Integrable (Function.uncurry A) (τ.prod μ) := by
+  refine (integrable_prod_iff' hA.aestronglyMeasurable).2
+    ⟨.of_forall fun x => .of_integral_ne_zero ((hA1 x).trans_ne one_ne_zero), ?_⟩
+  simp only [Function.uncurry_apply_pair, norm_of_nonneg (hA0 _ _), hA1]
+  exact integrable_const _
+
+/-- The evidence of data has the total mass of the law of the parameter. -/
+theorem integral_integral_eq_measureReal_univ [IsFiniteMeasure μ] [SFinite τ] {A : R → X → ℝ}
+    (hA : Measurable (Function.uncurry A)) (hA0 : ∀ r x, 0 ≤ A r x)
+    (hA1 : ∀ x, ∫ r, A r x ∂τ = 1) : ∫ r, ∫ x, A r x ∂μ ∂τ = μ.real univ := by
+  rw [integral_integral_swap (integrable_uncurry_of_integral_eq_one hA hA0 hA1)]
+  simp [hA1]
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The free entropy for a random model is integrable if `|Z log Z|` has an integrable bound that
+does not depend on the model. -/
+theorem integrable_evidenceEntropy [IsFiniteMeasure P] [SFinite μ] [SFinite τ] {A : Ω → R → X → ℝ}
+    (hA : Measurable fun z : (Ω × R) × X => A z.1.1 z.1.2 z.2) {B : R → ℝ} (hB : Integrable B τ)
+    (hAB : ∀ ω r, |(∫ x, A ω r x ∂μ) * log (∫ x, A ω r x ∂μ)| ≤ B r) :
+    Integrable (fun ω => evidenceEntropy τ μ (A ω)) P := by
+  have hZ : Measurable fun s : Ω × R => ∫ x, A s.1 s.2 x ∂μ :=
+    hA.integral_prod_right'
+  have hm : Measurable fun ω => ∫ r, (∫ x, A ω r x ∂μ) * log (∫ x, A ω r x ∂μ) ∂τ :=
+    (hZ.mul hZ.log).integral_prod_right'
+  simp only [evidenceEntropy_def]
+  exact .of_bound hm.aestronglyMeasurable (∫ r, B r ∂τ)
+    (.of_forall fun ω => norm_integral_le_of_norm_le hB (.of_forall (hAB ω)))
+
+/-- The information of one more observation is integrable for a random model, if the densities of
+the observation are between two positive constants. -/
+theorem integrable_observationInformation [IsFiniteMeasure P] [IsFiniteMeasure μ] [SFinite τ]
+    [IsFiniteMeasure ρ] {A : Ω → R → X → ℝ}
+    (hA : Measurable fun z : (Ω × R) × X => A z.1.1 z.1.2 z.2) (hA0 : ∀ ω r x, 0 ≤ A ω r x)
+    (hA1 : ∀ ω x, ∫ r, A ω r x ∂τ = 1) {q : Ω → W → X → ℝ}
+    (hq : Measurable fun z : (Ω × W) × X => q z.1.1 z.1.2 z.2) {b : ℝ}
+    (hqb : ∀ ω w x, |q ω w x| ≤ b) :
+    Integrable (fun ω => observationInformation τ μ ρ (A ω) (q ω)) P := by
+  have hZ : Measurable fun s : Ω × R => ∫ x, A s.1 s.2 x ∂μ :=
+    hA.integral_prod_right'
+  have hN : Measurable fun s : (Ω × R) × W => ∫ x, q s.1.1 s.2 x * A s.1.1 s.1.2 x ∂μ :=
+    ((hq.comp ((measurable_fst.fst.fst.prodMk measurable_fst.snd).prodMk measurable_snd)).mul
+      (hA.comp (measurable_fst.fst.prodMk measurable_snd))).integral_prod_right'
+  have hψ : Measurable fun s : (Ω × R) × W =>
+      (∫ x, q s.1.1 s.2 x * A s.1.1 s.1.2 x ∂μ) / (∫ x, A s.1.1 s.1.2 x ∂μ) *
+        log ((∫ x, q s.1.1 s.2 x * A s.1.1 s.1.2 x ∂μ) / ∫ x, A s.1.1 s.1.2 x ∂μ) :=
+    (hN.div (hZ.comp measurable_fst)).mul (hN.div (hZ.comp measurable_fst)).log
+  have hI : Measurable fun s : Ω × R => (∫ x, A s.1 s.2 x ∂μ) *
+      ∫ w, (∫ x, q s.1 w x * A s.1 s.2 x ∂μ) / (∫ x, A s.1 s.2 x ∂μ) *
+        log ((∫ x, q s.1 w x * A s.1 s.2 x ∂μ) / ∫ x, A s.1 s.2 x ∂μ) ∂ρ :=
+    hZ.mul hψ.integral_prod_right'
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := -(max b 0)) (b := max b 0)).exists_bound_of_continuousOn
+    continuous_mul_log.continuousOn
+  have hAω (ω : Ω) : Measurable (Function.uncurry (A ω)) :=
+    hA.comp ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
+  have hAi (ω : Ω) := integrable_uncurry_of_integral_eq_one (μ := μ) (hAω ω) (hA0 ω) (hA1 ω)
+  simp only [observationInformation_def]
+  refine .of_bound hI.integral_prod_right'.aestronglyMeasurable
+    (μ.real univ * (C * ρ.real univ)) (.of_forall fun ω => ?_)
+  rw [← integral_integral_eq_measureReal_univ (μ := μ) (hAω ω) (hA0 ω) (hA1 ω),
+    ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((hAi ω).integral_prod_left.mul_const _)
+    (.of_forall fun r => ?_)
+  have hZ0 : 0 ≤ ∫ x, A ω r x ∂μ := integral_nonneg (hA0 ω r)
+  rw [norm_mul, norm_of_nonneg hZ0]
+  refine mul_le_mul_of_nonneg_left (norm_integral_le_of_norm_le_const (.of_forall fun w => ?_)) hZ0
+  exact hC _ (abs_le.1 (abs_integral_mul_div_integral_le
+    (fun x => (hqb ω w x).trans (le_max_left b 0)) (le_max_right b 0) (hA0 ω r)))
+
+end RandomDesign
 
 end ProbabilityTheory

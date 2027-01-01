@@ -2886,6 +2886,59 @@ where $w_i$ is the garbled observation $i$, and the other observations $y_j$ are
 Replace the garbled observations by noise, one after the other. By Theorem~\ref{thm:inference-zk:observation-exchange} each step costs $\varepsilon$ times the information of $w_i$ given the other observations, some of which are partly garbled and some of which are partly noise. In both cases they are random functions of the true observations, with independent Markov kernels. So the information is at most the one given the true observations.
 \end{proof}
 
+\begin{theorem}[Independent design rows]\label{thm:inference-zk:partial-garbling-design}
+  \lean{ProbabilityTheory.integral_evidenceEntropy_option_sub_le,
+        ProbabilityTheory.integral_evidenceEntropy_partialGarbling_sub_le,
+        ProbabilityTheory.integrable_evidenceEntropy,
+        ProbabilityTheory.integrable_observationInformation,
+        MeasureTheory.MeasurePreserving.observationInformation_comp}
+  \leanok
+  \uses{thm:inference-zk:partial-garbling}
+\litsource{No source found for this form}
+In Theorem~\ref{thm:inference-zk:partial-garbling} let the densities depend on a random design that is known, with bounds $m_j$ and $M_j$ that do not depend on the design. Then the inequality holds for the averages over the design. If there are $|J|+1$ observations with the densities $p(\omega_j;y,x)$, where the rows $\omega_j$ of the design are independent with a common law, then the right side is $\varepsilon(|J|+1)$ times the information of one new garbled observation with a new row, given $|J|$ observations that are not garbled.
+\end{theorem}
+\begin{proof}
+  \leanok
+The free entropies and the information are bounded functions of the design, so the inequality can be integrated. For independent rows with a common law, every term of the sum over $i$ is the same: separate the row $\omega_i$ from the other rows, and rename the other observations.
+\end{proof}
+
+\begin{lemma}[The information of a weak random sign]\label{lem:inference-zk:sign-observation}
+  \lean{ProbabilityTheory.observationInformation_sign,
+        ProbabilityTheory.observationInformation_sign_le,
+        ProbabilityTheory.integral_observationInformation_sign_le}
+  \leanok
+  \uses{def:inference-zk:observation-information}
+\litsource{No source found for this form}
+Let the sign $u=\pm1$ have the density $1+\delta u k(x)$ with respect to the uniform law, where $k$ is bounded, and let $m(r)=\mathbb E[k(x)\mid r]$. Then
+\[
+  I(u)=\int Z(r)\Bigl(\log 2-H\bigl(\tfrac{1+\delta m(r)}2\bigr)\Bigr)\,\mathrm d\tau(r),
+\]
+where $H$ is the binary entropy. If $|k|\le1$, $|\delta|\le\frac12$ and $\int Z\,\mathrm d\tau=1$, then $I(u)\le\frac{\delta^2}2\int Zm^2\,\mathrm d\tau+3\delta^4$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The predictive density of $u$ is $1+\delta um(r)$. For the bound use $|H(\frac{1+t}2)-\log2+\frac{t^2}2|\le3t^4$ for $|t|\le\frac12$.
+\end{proof}
+
+\begin{theorem}[Weak random signs in a generalized linear model]\label{thm:inference-zk:glm-sign-observation}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.glmFreeEntropy_sign_sub_le,
+        ProbabilityTheory.glmPredictionSecondMoment,
+        ProbabilityTheory.glmFreeEntropy_eq_integral_evidenceEntropy}
+  \leanok
+  \uses{thm:inference-zk:partial-garbling-design,lem:inference-zk:sign-observation,thm:inference-zk:glm-replica-formula}
+\litsource{No source found for this form; the use of a few additional observations is from Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1}
+Consider a generalized linear model with a regular output channel $f$, a standard Gaussian design and $m+1$ observations. Let $|h|\le1$, $|\delta|\le\frac12$ and $\varepsilon\in(0,1)$. Replace every observation $y$ with probability $\varepsilon$ by a sign with the density $1+\delta uh(y)$, or in the reference model by a fair sign. The difference of the free entropies is at most
+\[
+  \varepsilon(m+1)\Bigl(\frac{\delta^2}2\,\mathbb E\bigl\langle k(s_{\mathrm{new}})\bigr\rangle^2+3\delta^4\Bigr),\qquad
+  k(s)=\int h(y)f(y,s)\,\mathrm d\nu(y),
+\]
+where $s_{\mathrm{new}}$ is the normalized product of a new row of the design with the signal, and $\langle\cdot\rangle$ is the posterior mean given $m$ observations.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use Theorem~\ref{thm:inference-zk:partial-garbling-design} with the rows of the design, and then Lemma~\ref{lem:inference-zk:sign-observation}. Given the signal, the sign of a new observation has the density $1+\delta uk(s_{\mathrm{new}})$.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok
