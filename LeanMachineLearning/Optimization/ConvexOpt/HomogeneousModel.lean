@@ -134,8 +134,8 @@ theorem lipschitzWith_sum_mul_comp_inner {ι F : Type*} [Fintype ι] [NormedAddC
     [InnerProductSpace ℝ F] {σ : ℝ → ℝ} (hσ : LipschitzWith 1 σ) {a : ι → ℝ}
     (ha : ∑ j, a j ^ 2 ≤ 1) {x : F} (hx : ‖x‖ ≤ 1) :
     LipschitzWith 1 fun v : PiLp 2 fun _ : ι ↦ F ↦ ∑ j, a j * σ ⟪v j, x⟫ := by
-  refine LipschitzWith.of_dist_le_mul fun v v' ↦ ?_
-  rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm, ← sum_sub_distrib]
+  refine LipschitzWith.mk_one fun v v' ↦ ?_
+  rw [Real.dist_eq, dist_eq_norm, ← sum_sub_distrib]
   have h (j : ι) : |a j * σ ⟪v j, x⟫ - a j * σ ⟪v' j, x⟫| ≤ |a j| * ‖(v - v') j‖ := by
     rw [← mul_sub, abs_mul]
     gcongr
@@ -176,10 +176,11 @@ theorem norm_sub_sq_add_sum_le_of_shallow {ι F : Type*} [Fintype ι] [NormedAdd
         ∑ k, p k * Real.log (1 + Real.exp ⟪z, φ i k⟫) := by
   have hm (k : κ) : LipschitzWith 1 fun v : PiLp 2 fun _ : ι ↦ F ↦
       -(y k * ∑ j, a j * σ ⟪v j, x k⟫) := by
-    refine LipschitzWith.of_dist_le_mul fun v v' ↦ ?_
-    rw [dist_neg_neg, Real.dist_eq, ← mul_sub, abs_mul, ← Real.dist_eq]
-    exact (mul_le_of_le_one_left dist_nonneg (hy k)).trans
-      ((lipschitzWith_sum_mul_comp_inner hσ ha (hx k)).dist_le_mul v v')
+    refine LipschitzWith.mk_one fun v v' ↦ ?_
+    have h := (lipschitzWith_sum_mul_comp_inner hσ ha (hx k)).dist_le_mul v v'
+    rw [NNReal.coe_one, one_mul, Real.dist_eq] at h
+    rw [dist_neg_neg, Real.dist_eq, ← mul_sub, abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (hy k)).trans h
   have h := norm_sub_sq_add_sum_le_of_homogeneous hp hp1 Real.log_one_add_exp_add_sigmoid_mul_le
     Real.sigmoid_sq_le_log_one_add_exp hm (fun k c hc v ↦ ?_) hφ hη hstep z
   · refine le_trans (add_le_add_right (sum_le_sum fun i hi ↦ ?_) _) h

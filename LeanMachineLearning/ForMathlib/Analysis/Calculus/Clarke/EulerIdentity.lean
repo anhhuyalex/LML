@@ -80,8 +80,9 @@ theorem LipschitzOnWith.tendsto_slope_of_map_eq_mul (hf : LipschitzOnWith K f U)
     congr 1
     abel
   have hlip := hf.dist_le_mul _ hp₁ _ hp₂
-  rw [dist_eq_norm, dist_eq_norm, hnorm, hp, Real.norm_eq_abs] at hlip
-  rw [dist_comm, Real.dist_eq, div_mul_eq_mul_div, ← sub_div, abs_div, div_le_iff₀ (by positivity)]
+  rw [Real.dist_eq, dist_eq_norm, hnorm, hp] at hlip
+  rw [dist_comm, Real.dist_eq]
+  rw [div_mul_eq_mul_div, ← sub_div, abs_div, div_le_iff₀ (by positivity)]
   convert hlip using 1
   · congr 1
     ring

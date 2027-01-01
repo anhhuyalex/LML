@@ -134,13 +134,13 @@ theorem norm_sub_sq_eq_add_sum_of_step {w g : ℕ → E} {η : ℕ → ℝ} {t :
   induction t with
   | zero => simp
   | succ t ih =>
-    have h : w (t + 1) - z = (w t - z) - η t • g t := by
-      rw [hstep t t.lt_succ_self, sub_right_comm]
-    rw [Finset.sum_range_succ, ← add_assoc, ← ih fun i hi ↦ hstep i (hi.trans t.lt_succ_self), h,
-      norm_sub_sq_real, ← neg_sub (w t) z]
-    rw [real_inner_smul_right, real_inner_comm, inner_neg_right, norm_smul, mul_pow,
-      Real.norm_eq_abs, sq_abs]
-    ring
+    have h : ‖w (t + 1) - z‖ ^ 2 = ‖w t - z‖ ^ 2 +
+        (2 * η t * inner ℝ (g t) (z - w t) + η t ^ 2 * ‖g t‖ ^ 2) := by
+      rw [hstep t t.lt_succ_self, sub_right_comm, norm_sub_sq_real, ← neg_sub (w t) z]
+      simp only [real_inner_smul_right, real_inner_comm (g t), inner_neg_right, norm_smul, mul_pow,
+        Real.norm_eq_abs, sq_abs]
+      ring
+    rw [h, ih fun i hi ↦ hstep i (hi.trans t.lt_succ_self), Finset.sum_range_succ, add_assoc]
 
 /-! ### Gradient flow (Definition 6.2) -/
 

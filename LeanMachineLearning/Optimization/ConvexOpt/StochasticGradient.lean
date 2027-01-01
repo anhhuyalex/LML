@@ -70,11 +70,15 @@ theorem sum_sub_le_of_approxGD {f : E → ℝ} (hcvx : IsConvex f) {η : ℝ} (h
     {w g : ℕ → E} {t : ℕ} (hstep : ∀ i < t, w (i + 1) = w i - η • g i) (z : E) :
     2 * η * ∑ i ∈ range t, (f (w i) - f z) + ‖w t - z‖ ^ 2 ≤
       ‖w 0 - z‖ ^ 2 + ∑ i ∈ range t, (2 * η * approxNoiseTerm f g w z i + η ^ 2 * ‖g i‖ ^ 2) := by
-  rw [norm_sub_sq_eq_add_sum_of_step hstep z, mul_sum, ← add_assoc, add_comm _ (‖w 0 - z‖ ^ 2),
-    add_assoc, ← sum_add_distrib]
-  refine add_le_add_right (sum_le_sum fun i _ ↦ ?_) _
-  have h := mul_le_mul_of_nonneg_left (hcvx (w i) z) (mul_nonneg zero_le_two hη)
-  rw [approxNoiseTerm, inner_sub_left]
+  have h : ∑ i ∈ range t, (2 * η * (f (w i) - f z) +
+      (2 * η * inner ℝ (g i) (z - w i) + η ^ 2 * ‖g i‖ ^ 2)) ≤
+      ∑ i ∈ range t, (2 * η * approxNoiseTerm f g w z i + η ^ 2 * ‖g i‖ ^ 2) := by
+    refine sum_le_sum fun i _ ↦ ?_
+    have h := mul_le_mul_of_nonneg_left (hcvx (w i) z) (mul_nonneg zero_le_two hη)
+    rw [approxNoiseTerm, inner_sub_left]
+    linarith
+  rw [sum_add_distrib, ← mul_sum] at h
+  rw [norm_sub_sq_eq_add_sum_of_step hstep z]
   linarith
 
 /-- Lemma 7.2 for any iterates with `w_{i+1} = wᵢ - (c/√t) gᵢ` and `‖gᵢ‖ ≤ G`, `i < t`. -/
