@@ -97,10 +97,10 @@ theorem hasDerivAt_scalarChannelZ_lam (hlam : 0 < lam) (y : ℝ) :
 theorem scalarChannelFreeEntropy_eq_integral (hlam : 0 ≤ lam) :
     scalarChannelFreeEntropy μ lam =
       ∫ y, Z[μ, lam, y] * log (Z[μ, lam, y]) ∂gaussianReal 0 1 := by
-  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hlam
+  obtain ⟨C, c, -, -, hb⟩ := isExpBdd_log_Z hμ hlam
   have h := integral_prod_comp_add_eq_integral hμ hlam (φ := fun _ => 1)
     (g := fun y => log (Z[μ, lam, y])) continuous_const
-    (continuous_log_scalarChannelZ hμ hlam) hc (fun y => hb lam ⟨hlam, le_rfl⟩ y)
+    (continuous_log_scalarChannelZ hμ hlam) (fun y => hb lam ⟨hlam, le_rfl⟩ y)
   simp only [one_mul] at h
   rw [scalarChannelFreeEntropy_def, h]
   refine integral_congr_ae (.of_forall fun y => ?_)
@@ -302,7 +302,7 @@ theorem scalarChannelOverlap_eq_integral (hlam : 0 ≤ lam) :
       ∫ y, Mom[1, μ, lam, y] ^ 2 / Z[μ, lam, y] ∂gaussianReal 0 1 := by
   have h := integral_prod_comp_add_eq_integral hμ hlam (φ := fun _ => 1)
     (g := fun y => postMean[μ, lam, y] ^ 2) continuous_const
-    ((continuous_scalarChannelPosteriorMean hμ hlam).pow 2) (C := R ^ 2) (c := 0) le_rfl
+    ((continuous_scalarChannelPosteriorMean hμ hlam).pow 2) (C := R ^ 2) (c := 0)
     (fun y => by
       simpa [sq_abs] using
         pow_le_pow_left₀ (abs_nonneg _) (abs_scalarChannelPosteriorMean_le hμ hlam y) 2)
@@ -350,7 +350,7 @@ theorem integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le (hlam : 
   have hm := abs_scalarChannelPosteriorMean_le hμ hlam
   have h := integral_prod_comp_add_eq_integral hμ hlam (φ := fun x => x)
     (g := fun y => postMean[μ, lam, y]) continuous_id
-    (continuous_scalarChannelPosteriorMean hμ hlam) (C := R) (c := 0) le_rfl
+    (continuous_scalarChannelPosteriorMean hμ hlam) (C := R) (c := 0)
     (fun y => by simpa using hm y)
   rw [h, scalarChannelOverlap_eq_integral hμ hlam]
   refine integral_congr_ae (.of_forall fun y => ?_)
@@ -605,7 +605,7 @@ theorem hasDerivAt_scalarChannelOverlap_posteriorVar (hlam : 0 < lam) :
         fun y => (scalarChannelZ_pos hμ hlam.le y).ne').pow 2)
   have h := integral_prod_comp_add_eq_integral hμ hlam.le (φ := fun _ => 1)
     (g := fun y => postVar[μ, lam, y] ^ 2) continuous_const (hvc.pow 2)
-    (C := R ^ 4) (c := 0) le_rfl (fun y => by
+    (C := R ^ 4) (c := 0) (fun y => by
       have := scalarChannelPosteriorVar_mem_Icc hμ hlam.le y
       rw [abs_of_nonneg (sq_nonneg _), zero_mul, exp_zero, mul_one]
       calc postVar[μ, lam, y] ^ 2 ≤ (R ^ 2) ^ 2 := by

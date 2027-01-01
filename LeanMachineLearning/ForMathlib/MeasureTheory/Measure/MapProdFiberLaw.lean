@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
 # A function whose fibre laws are constant is independent of the parameter
@@ -17,7 +18,7 @@ If `F : α × β → γ` has, for almost every parameter `a`, the same law `lam`
 `indepFun_fst_comp_of_measurePreserving` transports it along a measure preserving map into the
 product, e.g. the split of the disorder of an `(N+1)`-spin system into old and new couplings.
 `map_prodMk_prod_congr` is the general form: fibre laws that agree, possibly depending on `a`, give
-equal joint laws.
+equal joint laws. `map_prod_fst_eq_withDensity` is the form for fibre laws with densities.
 -/
 
 @[expose] public section
@@ -59,16 +60,31 @@ theorem map_prodMk_prod_congr {δ : Type*} [MeasurableSpace δ] (A : Measure α)
   rw [map_apply hFa hs', map_apply hGa hs'] at hx
   exact hx
 
+/-- **Fibre laws with densities give a joint density.** If, for `A`-a.e. `a`, the law of
+`b ↦ F (a, b)` under `B` has the density `D (a, ·)` with respect to `lam`, then `(a, F (a, b))` has
+the density `D` with respect to `A ⊗ lam` under `A ⊗ B`. -/
+theorem map_prod_fst_eq_withDensity (A : Measure α) (B : Measure β) [SFinite B]
+    {lam : Measure γ} [SFinite lam] {F : α × β → γ} (hF : Measurable F) {D : α × γ → ENNReal}
+    (hD : AEMeasurable D (A.prod lam))
+    (h : ∀ᵐ a ∂A, B.map (fun b => F (a, b)) = lam.withDensity fun c => D (a, c)) :
+    (A.prod B).map (fun w => (w.1, F w)) = (A.prod lam).withDensity D := by
+  ext s hs
+  have hF' : Measurable fun w : α × β => (w.1, F w) := measurable_fst.prodMk hF
+  rw [map_apply hF' hs, prod_apply (hF' hs), withDensity_prod_apply hD hs]
+  refine lintegral_congr_ae (h.mono fun a ha => ?_)
+  have hs' : MeasurableSet (Prod.mk a ⁻¹' s) := measurable_prodMk_left hs
+  have hx := congrArg (fun m : Measure γ => m (Prod.mk a ⁻¹' s)) ha
+  rw [map_apply (by fun_prop) hs', withDensity_apply _ hs'] at hx
+  exact hx
+
 /-- **Constant fibre law ⟹ product law.**  If, for `A`-a.e. `a`, the law of `b ↦ F (a, b)` under
 `B` is `lam`, then `(a, F (a, b))` has the law `A ⊗ lam` under `A ⊗ B`. -/
 theorem map_prod_fst_eq_prod (A : Measure α) (B : Measure β) [SFinite B]
     {lam : Measure γ} [SFinite lam] {F : α × β → γ} (hF : Measurable F)
     (h : ∀ᵐ a ∂A, B.map (fun b => F (a, b)) = lam) :
     (A.prod B).map (fun w => (w.1, F w)) = A.prod lam := by
-  refine (map_prodMk_prod_congr A (C := lam) (G := Prod.snd) hF measurable_snd ?_).trans
-    Measure.map_id
-  filter_upwards [h] with a ha
-  exact ha.trans Measure.map_id.symm
+  simpa only [withDensity_one] using map_prod_fst_eq_withDensity A B hF (D := 1)
+    measurable_one.aemeasurable (h.mono fun a ha => ha.trans withDensity_one.symm)
 
 end MeasureTheory.Measure
 
