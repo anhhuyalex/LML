@@ -58,38 +58,6 @@ theorem measurable_clamp_coord {ι : Type*} (R : ℝ) (i : ι) :
 
 end Clamp
 
-section DropOut
-
-variable {α K K₁ K₂ : Type*} [MeasurableSpace α] [Fintype K] [Fintype K₁] [Fintype K₂]
-  {ν : Measure α} [IsProbabilityMeasure ν]
-
-/-- **Zero-strength coordinates drop out of the free entropy** (left block). -/
-theorem separableFreeEntropy_elim_zero_left {u₂ : K₂ → α → ℝ} (hu₂ : ∀ k, Measurable (u₂ k))
-    (a : K₂ → ℝ) (u₁ : K₁ → α → ℝ) :
-    separableFreeEntropy ν (Sum.elim (fun _ => 0) a) (Sum.elim u₁ u₂) =
-      separableFreeEntropy ν a u₂ := by
-  simp only [separableFreeEntropy_def]
-  exact integral_congr_ae (.of_forall (integral_separableLogZ_elim_zero_left hu₂ a u₁))
-
-/-- **Zero-strength coordinates drop out of the free entropy** (right block). -/
-theorem separableFreeEntropy_elim_zero_right {u₁ : K₁ → α → ℝ} (hu₁ : ∀ k, Measurable (u₁ k))
-    (a : K₁ → ℝ) (u₂ : K₂ → α → ℝ) :
-    separableFreeEntropy ν (Sum.elim a fun _ => 0) (Sum.elim u₁ u₂) =
-      separableFreeEntropy ν a u₁ := by
-  simp only [separableFreeEntropy_def]
-  exact integral_congr_ae (.of_forall (integral_separableLogZ_elim_zero_right hu₁ a u₂))
-
-omit [IsProbabilityMeasure ν] in
-/-- **Features that agree almost everywhere give the same free entropy.** -/
-theorem separableFreeEntropy_congr_ae {u u' : K → α → ℝ}
-    (h : ∀ᵐ x ∂ν, ∀ k, u k x = u' k x) (a : K → ℝ) :
-    separableFreeEntropy ν a u = separableFreeEntropy ν a u' := by
-  refine integral_congr_ae ?_
-  filter_upwards [h] with ξ hξ
-  exact integral_congr_ae (.of_forall (separableLogZ_congr_ae hξ h a))
-
-end DropOut
-
 section Endpoints
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
