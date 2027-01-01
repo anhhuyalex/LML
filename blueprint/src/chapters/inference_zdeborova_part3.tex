@@ -1561,10 +1561,12 @@ $\Phi$ is differentiable. The limit of the error at $\lambda'$ is below $\rho_1\
 most the error at $\lambda'$ by Theorem~\ref{thm:inference-zk:separable-mmse}.
 \end{proof}
 
-\begin{theorem}[The threshold for centred priors]\label{thm:inference-zk:spike-wishart-threshold-centred}
+\begin{theorem}[The value of the threshold]\label{thm:inference-zk:spike-wishart-threshold-centred}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_pos,
         ProbabilityTheory.spikeWishartThreshold_le,
-        ProbabilityTheory.spikeWishartThreshold_gaussianReal}
+        ProbabilityTheory.spikeWishartThreshold_gaussianReal,
+        ProbabilityTheory.spikeWishartThreshold_eq_zero,
+        ProbabilityTheory.spikeWishartThreshold_lt_top}
   \leanok
   \uses{thm:inference-zk:spike-wishart-threshold, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
 \litsource{No source found for these statements in this form. For unit variances and $\alpha=1$ the bound is $\lambda=1$, the
@@ -1572,6 +1574,9 @@ threshold of the top singular value given in the introduction of Miolane,
 \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}}
 Let the priors have mean zero and variances $v_1,v_2>0$. Then $\lambda_c(\alpha)\le1/(v_1v_2\sqrt\alpha)$. For the Gaussian priors
 $N(0,v_1)$ and $N(0,v_2)$ this is an equality.
+
+If one prior has a mean $\ne0$ and the other has a positive variance, then $\lambda_c(\alpha)=0$. So $\lambda_c(\alpha)<\infty$ whenever
+both variances are positive.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1583,6 +1588,10 @@ Theorem~\ref{thm:inference-zk:linear-estimator}. With $k=\lambda v_1v_2$ this gi
 The derivative of the right side is $x$ times a function that tends to $\alpha k^2-1$ as $x\to0$. So $\Phi(\alpha)>0$ if
 $\alpha k^2>1$. If the product of the optimal overlaps were zero, then both would be zero and $\Phi(\alpha)$ would be zero. For Gaussian
 priors the fixed-point equations give $q_1\le\lambda q_2v_1^2$ and $q_2\le\lambda\alpha q_1v_2^2$, so $q_1=0$ if $\alpha k^2<1$.
+
+Suppose that $\mathbb E u\ne0$ and $v_2>0$, and that the product of the optimal overlaps is $(\mathbb Eu)^2(\mathbb Ev)^2$ for some
+$\lambda>0$. Then $q_1=(\mathbb Eu)^2>0$ and $q_2=(\mathbb Ev)^2$. But $q_2$ is the overlap of the second scalar channel at a positive
+signal-to-noise ratio, which is larger than $(\mathbb Ev)^2$ by Theorem~\ref{thm:inference-zk:linear-estimator}. The other case is the same.
 \end{proof}
 
 \begin{remark}[Adaptive interpolation: what the theorem needs]\label{rem:inference-zk:adaptive-scope}

@@ -39,10 +39,13 @@ So the optimal overlaps are unique there, and the limit of the error needs no ex
   error tends to the error of the constant estimator.
 * `ProbabilityTheory.exists_lt_forall_mmse_spikeWishart_le_of_threshold_lt`: above the threshold the
   optimal error stays below the error of the constant estimator, by a fixed amount.
-
 * `ProbabilityTheory.spikeWishartThreshold_le`: for centred priors with variances `v₁, v₂ > 0` the
   threshold is at most `1 / (v₁ v₂ √α)`, and `ProbabilityTheory.spikeWishartThreshold_gaussianReal`:
   for Gaussian priors it is equal to this number.
+* `ProbabilityTheory.spikeWishartThreshold_eq_zero`: the threshold is zero if one prior has a mean
+  `≠ 0` and the other prior is not a Dirac measure.
+* `ProbabilityTheory.spikeWishartThreshold_lt_top`: the threshold is finite if no prior is a Dirac
+  measure.
 
 ## References
 
@@ -229,7 +232,27 @@ end Error
 
 end Threshold
 
-/-! ### The value of the threshold for centred priors -/
+/-! ### The value of the threshold -/
+
+/-- **The threshold is zero if one prior has a mean `≠ 0` and the other has a positive variance.**
+So at every signal-to-noise ratio the observation gives a better estimator than the constant one. -/
+theorem spikeWishartThreshold_eq_zero (h₁ : Integrable (fun x => x ^ 2) μ₁)
+    (h₂ : Integrable (fun x => x ^ 2) μ₂) (hα : 0 < α)
+    (h : ∫ x, x ∂μ₁ ≠ 0 ∧ 0 < Var[fun x => x; μ₂] ∨ ∫ x, x ∂μ₂ ≠ 0 ∧ 0 < Var[fun x => x; μ₁]) :
+    spikeWishartThreshold μ₁ μ₂ α = 0 := by
+  have key {μ : Measure ℝ} [IsProbabilityMeasure μ] (h2 : Integrable (fun x => x ^ 2) μ)
+      (hv : 0 < Var[fun x => x; μ]) {s : ℝ} (hs : 0 < s) :
+      (∫ x, x ∂μ) ^ 2 < scalarChannelOverlap μ s :=
+    (lt_add_of_pos_right _ (by positivity)).trans_le
+      (sq_integral_add_le_scalarChannelOverlap h2 hs.le)
+  rw [spikeWishartThreshold_def]
+  refine le_bot_iff.1 (sSup_le (forall_mem_image.2 fun lam ⟨hlam, q₁, q₂, hq, e⟩ => ?_))
+  obtain ⟨e₁, e₂⟩ := hq.eq_sq_integral_of_mul_eq h₁ h₂ hlam.le hα.le e
+  rcases h with ⟨hm, hv⟩ | ⟨hm, hv⟩
+  · have hq₁ : 0 < q₁ := e₁ ▸ sq_pos_of_ne_zero hm
+    exact absurd (e₂.symm.trans hq.right_eq) (key h₂ hv (by positivity)).ne
+  · have hq₂ : 0 < q₂ := e₂ ▸ sq_pos_of_ne_zero hm
+    exact absurd (e₁.symm.trans hq.left_eq) (key h₁ hv (by positivity)).ne
 
 section Centred
 
@@ -327,6 +350,16 @@ theorem spikeWishartThreshold_le (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ�
   ring
 
 end Centred
+
+/-- **The threshold is finite** if both priors have positive variances. -/
+theorem spikeWishartThreshold_lt_top (h₁ : Integrable (fun x => x ^ 2) μ₁)
+    (h₂ : Integrable (fun x => x ^ 2) μ₂) (hα : 0 < α) (p₁ : 0 < Var[fun x => x; μ₁])
+    (p₂ : 0 < Var[fun x => x; μ₂]) : spikeWishartThreshold μ₁ μ₂ α < ∞ := by
+  by_cases m₁ : ∫ x, x ∂μ₁ = 0
+  · by_cases m₂ : ∫ x, x ∂μ₂ = 0
+    · exact (spikeWishartThreshold_le h₁ h₂ m₁ m₂ hα p₁ p₂).trans_lt ENNReal.ofReal_lt_top
+    · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inr ⟨m₂, p₁⟩)).trans_lt ENNReal.zero_lt_top
+  · exact (spikeWishartThreshold_eq_zero h₁ h₂ hα (.inl ⟨m₁, p₂⟩)).trans_lt ENNReal.zero_lt_top
 
 /-- **The threshold for centred Gaussian priors** with variances `v₁, v₂ > 0` is
 `1 / (v₁ v₂ √α)`. -/
