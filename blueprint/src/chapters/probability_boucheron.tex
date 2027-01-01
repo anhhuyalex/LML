@@ -1929,9 +1929,123 @@ The book has $b=(n\min_jp_j)^{-1/2}$.
 $Z$ is the norm of $\sum_iV(Y_i)$ for the vectors $V(y)$ in $\mathbb R^m$ with the coordinates $(\mathbf 1_{y=j}-p_j)/\sqrt{np_j}$. These are centered, and $\|V(y)\|^2=\frac1n(\frac1{p_y}-1)\le b^2$. By orthogonality $\mathbb EZ^2=\sum_yp_y(\frac1{p_y}-1)=m-1$. If $\|\varphi\|\le1$, then $\varphi(V(y))$ is $\varphi(e_y)/\sqrt{np_y}$ minus its mean, so $n\,\mathbb E\varphi(V(Y_1))^2\le\sum_y\varphi(e_y)^2\le1$. Theorem~\ref{thm:boucheron:bousquet-norm} applies with $\sigma^2=1$. With $\mu=\mathbb EZ$, Lemma~\ref{lem:boucheron:sub-gamma-quantile} gives the level $\mu+\sqrt{2(1+2b\mu)t}+\frac{bt}3$, and $\sqrt{2(1+2b\mu)t}\le\sqrt{2t}+2\sqrt{b\mu t}\le\sqrt{2t}+\varepsilon\mu+\varepsilon^{-1}bt$.
 \end{proof}
 
-\begin{remark}[Results that are stated without proof in the book]\label{rem:boucheron:empirical-not-formalized}
-\litsource{Boucheron--Lugosi--Massart, Theorems~12.9, 12.10 and~12.11}
-The bounds of Klein and Rio, and of Samson, for summands with different laws and for the lower tail are not formalized; the book states them without proof. The lower tails of Corollary~12.12 depend on them.
+\begin{lemma}[Comparison of entropies and tensorization]\label{lem:boucheron:entropy-comparison}
+  \lean{MeasureTheory.entropy_exp_le_entropy_exp_add, MeasureTheory.mul_entropy_pi_le_integral_sum}
+  \leanok
+\litsource{These steps are implicit in Sections~2 to~4 of T.~Klein and E.~Rio, \emph{Concentration around the mean for maxima of empirical processes} (2005)}
+Let $\operatorname{Ent}_\mu f=\int f\log f\,d\mu-\int f\,d\mu\log\int f\,d\mu$.
+\begin{enumerate}
+\item Let $g$ and $h$ be bounded, let $\mu$ be a probability measure, and let $K\in\mathbb R$ with $(e^g-e^h)\big(g-\log\int e^g\,d\mu\big)\le K(e^g-e^h)$ everywhere. Then $\operatorname{Ent}_\mu e^g\le\operatorname{Ent}_\mu e^h+K\big(\int e^g\,d\mu-\int e^h\,d\mu\big)$.
+\item Let $\mu=\mu_1\otimes\dots\otimes\mu_n$, let $f\ge0$ with $f\log f$ integrable, let $a\ge0$, and let $G_1,\dots,G_n$ be integrable. If $a\operatorname{Ent}_{\mu_i}f\le\int G_i\,d\mu_i$ for each $i$ and all values of the other variables, then $a\operatorname{Ent}_\mu f\le\int\sum_iG_i\,d\mu$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) With $c=\log\int e^g\,d\mu$ we have $\operatorname{Ent}_\mu e^g=\int e^g(g-c)\,d\mu$, and the variational formula gives $\int e^h(g-c)\,d\mu\le\operatorname{Ent}_\mu e^h$. Integrate the assumption. (2) This is the subadditivity of the entropy.
+\end{proof}
+
+\begin{lemma}[The entropy of the exponential of a maximum]\label{lem:boucheron:entropy-maximum}
+  \lean{MeasureTheory.mul_entropy_exp_le_of_isMax, MeasureTheory.mul_entropy_exp_neg_le_of_isMax, MeasureTheory.mul_entropy_exp_sum_le_of_isMax, MeasureTheory.mul_entropy_exp_neg_sum_le_of_isMax}
+  \leanok
+  \uses{lem:boucheron:entropy-comparison}
+\litsource{The entropy inequalities in Sections~3 and~4 of T.~Klein and E.~Rio, \emph{Concentration around the mean for maxima of empirical processes} (2005), here without martingale differences}
+Let $\mu=\mu_1\otimes\dots\otimes\mu_n$, and let $\tau(x)$ be an index $s\in S$ at which $F(x)=\max_s\sum_iY_{s,i}(x_i)$ is attained, for bounded functions $Y_{s,i}$ and a countable set $S$.
+\begin{enumerate}
+\item Let $|Y_{s,i}|\le1$ and $\int Y_{s,i}\,d\mu_i=0$. Then for $t\ge0$
+\[
+ (1+te^{2t})\operatorname{Ent}_\mu e^{tF}\le\frac{t^2}2e^{2t}\int e^{tF(x)}\sum_i\int Y_{\tau(x),i}^2\,d\mu_i\,d\mu(x)+t^2e^{2t}\int Fe^{tF}\,d\mu .
+\]
+\item Let $Y_{s,i}\le l$ with $l\ge0$ and $le^l\le1$, and let $\int e^{-Y_{s,i}}\,d\mu_i=1$. Then
+\[
+ (1-le^l)\operatorname{Ent}_\mu e^{-F}\le e^l\int e^{-F(x)}\sum_i\operatorname{Ent}_{\mu_i}e^{-Y_{\tau(x),i}}\,d\mu(x)+le^l\int Fe^{-F}\,d\mu .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:boucheron:entropy-comparison}(2) we may take $n=1$ and $F(y)=\max_s(c_s+Y_s(y))$ with constants $c_s$. For a fixed point $y$ with the index $s=\tau(y)$ compare $F$ with $c_s+Y_s\le F$ by Lemma~\ref{lem:boucheron:entropy-comparison}(1), with $K=t$ in~(1) and $K=-l$ in~(2). Since $\int Y_s\,d\mu=0$ in~(1) and $\int e^{-Y_s}\,d\mu=1$ in~(2), the entropy of the exponential of $c_s+Y_s$ depends on $s$ only through $e^{tc_s}$ and the variance, and through $e^{-c_s}$ and $\operatorname{Ent}e^{-Y_s}$. Express $e^{tc_s}$ and $e^{-c_s}$ by $e^{\pm F(y)}$ and $Y_s(y)$, and integrate over $y$.
+\end{proof}
+
+\begin{lemma}[Two differential inequalities]\label{lem:boucheron:klein-rio-calculus}
+  \lean{le_mul_exp_exp_of_mul_deriv_sub_le, le_exp_three_mul_of_forall_exists_hasDerivAt, ConvexOn.le_exp_three_mul_remainder}
+  \leanok
+\litsource{The integration steps in Sections~3 and~4 of T.~Klein and E.~Rio, \emph{Concentration around the mean for maxima of empirical processes} (2005); the comparison in (2) is ours}
+Let $E\in\mathbb R$ and $V\in\mathbb R$, with $E,V\ge0$ in~(2) and~(3).
+\begin{enumerate}
+\item Let $tL'(t)-(1+te^{2t})L(t)\le\frac{t^2}2e^{2t}V$ for $t>0$ and $L(t)/t\to E$ for $t\downarrow0$. Then $L(t)\le t\big((E+\frac V2)e^{(e^{2t}-1)/2}-\frac V2\big)$.
+\item Let $\varphi(t)=(t+\frac{t^2}2)e^{t+t^2/2}$, and let $L$ be continuous on $(0,\frac25]$ with $\limsup_{t\downarrow0}L(t)/t\le-E$. At every $t\in(0,\frac25)$ let $L$ be touched from above by a differentiable function $H$ with $tH'(t)\le(1-\varphi(t))L(t)+(e^{t+t^2/2}-1)V(1+(t-1)e^t)$. Then on $(0,\frac25]$
+\[
+ L(t)\le-tE+\frac{V+2E}9(e^{3t}-3t-1)-V(e^t-t-1).
+\]
+\item Let $K$ be convex with $K(t)\le\frac{V+2E}9(e^{3t}-3t-1)$ on $(0,\frac25]$ and $K(t)\le tE+V(e^t-t-1)$ for $t\ge0$. Then the first bound holds for all $t>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The function $t^{-1}e^{-(e^{2t}-1)/2}L(t)$ has a derivative of at most $\frac V2e^{2t}e^{-(e^{2t}-1)/2}$. Integrate from $0$ to $t$. (2) Let $B(t)$ be the right side plus $\delta t$, with $\delta>0$. Then $L<B$ near $0$, and Taylor's formula with remainder shows that $B$ satisfies the differential inequality with the opposite strict sign. So $L$ cannot cross $B$: at a point with $L(t)=B(t)$ we have $H'(t)<B'(t)$ and $L\le H$. Let $\delta\to0$. (3) For $t$ larger than $\frac25$ compare the two bounds; between $\frac25$ and the point where the second bound is enough use convexity.
+\end{proof}
+
+\begin{theorem}[Exponential moments in the inequalities of Klein and Rio]\label{thm:boucheron:klein-rio-mgf}
+  \lean{ProbabilityTheory.cgf_max_sum_le, ProbabilityTheory.cgf_max_sum_neg_le, ProbabilityTheory.mgf_iSup_sum_sub_integral_le_exp_exp, ProbabilityTheory.mgf_neg_iSup_sum_sub_integral_le}
+  \leanok
+  \uses{lem:boucheron:entropy-maximum, lem:boucheron:klein-rio-calculus, lem:boucheron:countable-supremum}
+\litsource{Boucheron--Lugosi--Massart, Theorems~12.9 and~12.10, there without proof, and with equal laws in Theorem~12.10; T.~Klein and E.~Rio, \emph{Concentration around the mean for maxima of empirical processes} (2005), Theorems~1.1 and~1.2}
+Let $X_1,\dots,X_n$ be independent, not necessarily with the same law. For $s$ in a countable set $T$ let $\mathbb Ef_{s,i}(X_i)=0$ and $|f_{s,i}(X_i)|\le1$ almost surely. Let $Z=\sup_s\sum_if_{s,i}(X_i)$, let $\sum_i\mathbb Ef_{s,i}(X_i)^2\le\sigma^2$ for all $s$, and let $v=\sigma^2+2\,\mathbb EZ$. For $\lambda\ge0$,
+\[
+\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{v\lambda}2\Big(e^{(e^{2\lambda}-1)/2}-1\Big),\qquad
+\log\mathbb Ee^{-\lambda(Z-\mathbb EZ)}\le\frac v9\big(e^{3\lambda}-3\lambda-1\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:boucheron:countable-supremum} we may assume that $T$ is finite. For the first bound let $L(\lambda)=\log\mathbb Ee^{\lambda Z}$. Lemma~\ref{lem:boucheron:entropy-maximum}(1) gives the assumption of Lemma~\ref{lem:boucheron:klein-rio-calculus}(1) with $V=\sigma^2$ and $E=\mathbb EZ$.
+
+For the second bound let $l_{s,i}(\lambda)=\log\mathbb Ee^{-\lambda f_{s,i}(X_i)}$ and
+\[
+ G_\lambda=\max_s\sum_i\big(\lambda f_{s,i}(X_i)+l_{s,i}(\lambda)\big),\qquad L(\lambda)=\log\mathbb Ee^{-G_\lambda}.
+\]
+The functions $Y_{s,i}=\lambda f_{s,i}+l_{s,i}(\lambda)$ satisfy $\mathbb Ee^{-Y_{s,i}}=1$ and $Y_{s,i}\le\lambda+\frac{\lambda^2}2$, and $\operatorname{Ent}e^{-Y_{s,i}}=\lambda l_{s,i}'(\lambda)-l_{s,i}(\lambda)$. At a fixed $\lambda$ keep the maximizing index: this gives a differentiable function which touches $L$ from above, and its derivative contains the same entropies. So Lemma~\ref{lem:boucheron:entropy-maximum}(2) gives the assumption of Lemma~\ref{lem:boucheron:klein-rio-calculus}(2). Since $l_{s,i}(\lambda)\le\mathbb Ef_{s,i}(X_i)^2(e^\lambda-\lambda-1)$, we have $G_\lambda\le\lambda Z+\sigma^2(e^\lambda-\lambda-1)$, which gives the bound for $\lambda\le\frac25$. Lemma~\ref{lem:boucheron:klein-rio-calculus}(3) gives it for all $\lambda$.
+\end{proof}
+
+\begin{lemma}[The variance of a centered sub-gamma variable]\label{lem:boucheron:sub-gamma-variance}
+  \lean{TauCeti.HasSubgammaMGF.memLp_two_and_variance_le}
+  \leanok
+\litsource{The step from the exponential moments to the variance in Theorem~12.9 of Boucheron--Lugosi--Massart; this general form is not in the book}
+Let $X$ be integrable with $\mathbb EX=0$, and let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$. Then $X$ is square integrable and $\operatorname{Var}X\le v$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $C>0$. For $\lambda>0$ bound $e^{\lambda X}$ below by $1+\lambda X+\frac{\lambda^2X^2}{2}(1-o(1))$ where $|X|\le C$, and by $1+\lambda X$ elsewhere. Take the expectation, divide by $\lambda^2$ and let $\lambda\to0$. This gives $\mathbb EX^2\mathbf 1_{|X|\le C}\le v$. Then let $C\to\infty$.
+\end{proof}
+
+\begin{theorem}[The variance and the tails in the inequalities of Klein and Rio]\label{thm:boucheron:klein-rio-tails}
+  \lean{ProbabilityTheory.variance_iSup_sum_le_add_two_mul_integral, ProbabilityTheory.measureReal_integral_add_le_iSup_sum_le, ProbabilityTheory.measureReal_iSup_sum_le_integral_sub_le, ProbabilityTheory.hasSubgammaMGF_integral_sub_iSup_sum, ProbabilityTheory.measureReal_iSup_sum_le_integral_sub_sqrt_sub_le}
+  \leanok
+  \uses{thm:boucheron:klein-rio-mgf, lem:boucheron:sub-gamma-variance, lem:boucheron:sub-gamma-quantile}
+\litsource{Boucheron--Lugosi--Massart, Theorems~12.9 and~12.10 and the lower bounds of Corollary~12.12, there with $b=1$; the last bound is corrected, see Remark~\ref{rem:boucheron:lower-tail-constant}}
+In the situation of Theorem~\ref{thm:boucheron:klein-rio-mgf} let $|f_{s,i}(X_i)|\le b$ with $b>0$ in place of $1$, and let $v=\sigma^2+2b\,\mathbb EZ$ and $h(u)=(1+u)\log(1+u)-u$. For $t\ge0$,
+\begin{align*}
+\operatorname{Var}Z&\le v,\\
+\mathbb P(Z\ge\mathbb EZ+t)&\le\exp\Big(-\frac t{4b}\log\Big(1+2\log\Big(1+\frac{bt}v\Big)\Big)\Big),\\
+\mathbb P(Z\le\mathbb EZ-t)&\le\exp\Big(-\frac v{9b^2}h\Big(\frac{3bt}v\Big)\Big),\\
+\mathbb P\big(Z\le\mathbb EZ-\sqrt{2vt}-bt\big)&\le e^{-t}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+  \leanok
+Divide by $b$ to get the case $b=1$. Since $\frac19(e^{3\lambda}-3\lambda-1)\le\frac{\lambda^2}{2(1-\lambda)}$ for $0\le\lambda<1$, the variable $\mathbb EZ-Z$ is sub-gamma with the variance factor $v$ and the scale parameter $1$. Lemmas~\ref{lem:boucheron:sub-gamma-variance} and~\ref{lem:boucheron:sub-gamma-quantile} give the first and the last bound. The other two are Chernoff's bounds; for the upper tail take $\lambda=\frac12\log\big(1+2\log(1+\frac tv)\big)$.
+\end{proof}
+
+\begin{remark}[The constant in the lower tail of Corollary~12.12]\label{rem:boucheron:lower-tail-constant}
+  \lean{ProbabilityTheory.exists_exp_neg_lt_measureReal_le_neg_sqrt_sub}
+  \leanok
+\litsource{A counterexample to Corollary~12.12 of Boucheron--Lugosi--Massart as printed}
+The book has $\mathbb P\big(Z\le\mathbb EZ-\sqrt{2vt}-\frac t8\big)\le e^{-t}$. This is false already for one variable and one function. Let $X=-1$ with probability $\frac1{20}$ and $X=\frac1{19}$ with probability $\frac{19}{20}$. Then $\mathbb EX=0$ and $v=\mathbb EX^2=\frac1{19}$. For $t=3$ we have $\sqrt{2vt}+\frac t8=\sqrt{6/19}+\frac38<1$, so the probability is at least $\mathbb P(X=-1)=\frac1{20}$, and $\frac1{20}>e^{-3}$.
+\end{remark}
+
+\begin{remark}[A result that is stated without proof in the book]\label{rem:boucheron:empirical-not-formalized}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.11}
+Samson's bound, which has the mean of the supremum of the sums of squares in place of the variance factor, is not formalized; the book states it without proof.
 \end{remark}
 
 \begin{lemma}[Self-normalized conditional means]\label{lem:boucheron:self-normalized-mean}
@@ -2134,14 +2248,14 @@ The purpose of the $y_l$ is to make the largest entry positive, so that the abso
 \end{remark}
 
 \begin{lemma}[The Cauchy--Schwarz inequality for integrals in a $C^*$-algebra]\label{lem:boucheron:cstar-cauchy-schwarz}
-  \lean{CStarAlgebra.integral_star_sub_smul_mul_self, CStarAlgebra.norm_integral_smul_sq_le, CStarAlgebra.integral_sq_apply_le, CStarAlgebra.sum_sq_apply_le}
+  \lean{CStarAlgebra.integral_star_sub_smul_mul_self, CStarAlgebra.norm_integral_smul_sq_le, CStarAlgebra.integral_sq_apply_le, CStarAlgebra.sum_sq_apply_le, CStarAlgebra.sum_integral_sq_apply_le}
   \leanok
 \litsource{This lemma is not in the book. We use it for Boucheron--Lugosi--Massart, Exercise~13.33}
 Let $\mu$ be a measure, let $\xi$ be a real function and let $X$ have values in a unital $C^*$-algebra, both square integrable. Then
 \[
 \Big\|\int\xi X\,d\mu\Big\|^2\le\int\xi^2\,d\mu\;\Big\|\int X^*X\,d\mu\Big\| .
 \]
-Hence $\int g(X)^2\,d\mu\le\big\|\int X^*X\,d\mu\big\|$ for every real linear functional $g$ with $\|g\|\le1$.
+Hence $\int g(X)^2\,d\mu\le\big\|\int X^*X\,d\mu\big\|$ for every real linear functional $g$ with $\|g\|\le1$, and the same holds for finite sums of such integrals.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2167,25 +2281,38 @@ The variance and the two tail bounds of the exercise are Corollary~\ref{cor:bouc
 The matrix Chernoff bound, which is in Tau Ceti, gives $\mathbb Ee^{\theta Z}\le d\exp\big(\frac ma(e^{a\theta}-1)\big)$ for $\theta\ge0$. By Jensen's inequality $\theta\,\mathbb EZ\le\log d+\frac ma(e^{a\theta}-1)$. For $z=\mathbb EZ\ge m>0$ take $e^{a\theta}=z/m$. With $h(u)=(1+u)\log(1+u)-u$ this reads $\frac ma\,h\big(\frac zm-1\big)\le\log d$. Since $h(u)\ge2(\sqrt{1+u}-1)^2$ for $u\ge0$, we obtain $2(\sqrt z-\sqrt m)^2\le a\log d$. The other two bounds follow by squaring.
 \end{proof}
 
-\begin{theorem}[Bennett's and Bernstein's inequalities for matrices]\label{thm:boucheron:matrix-bousquet}
-  \lean{ProbabilityTheory.variance_norm_sum_pi_le_of_cstarAlgebra, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le_bennett_of_cstarAlgebra, ProbabilityTheory.hasSubgammaMGF_norm_sum_of_cstarAlgebra}
+\begin{theorem}[The inequalities of Klein and Rio for norms]\label{thm:boucheron:klein-rio-norm}
+  \lean{ProbabilityTheory.variance_norm_sum_pi_le_add_two_mul, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le, ProbabilityTheory.measureReal_norm_sum_le_integral_sub_le}
   \leanok
-  \uses{lem:boucheron:cstar-cauchy-schwarz, thm:boucheron:bousquet-norm}
-\litsource{Boucheron--Lugosi--Massart, Exercise~13.33, there for symmetric matrices and $b=1$; see Remark~\ref{rem:boucheron:matrix-bousquet} for summands with different laws}
-Let $X_1,\dots,X_n$ be independent centered random elements of a separable unital $C^*$-algebra, for example square matrices, with $\|X_i\|\le b$. Let $Z=\big\|\sum_iX_i\big\|$. Then
-\[
-\operatorname{Var}(Z)\le\sum_i\big\|\mathbb EX_i^*X_i\big\|+2b\,\mathbb EZ .
-\]
-Let $n\|\mathbb EX_i^*X_i\|\le\sigma^2$ for all $i$, and let $w=\sigma^2+2b\,\mathbb EZ$ with $b>0$. Then $Z-\mathbb EZ$ is sub-gamma on the right with the variance factor $w$ and the scale parameter $\frac b3$, and $\mathbb P(Z\ge\mathbb EZ+t)\le\exp\big(-\frac w{b^2}h(\frac{bt}w)\big)$ for $t\ge0$, where $h(u)=(1+u)\log(1+u)-u$. If the $X_i$ have the same law, then in both bounds we can take $\sigma^2=\big\|\mathbb E\sum_iX_i^*X_i\big\|$.
+  \uses{thm:boucheron:klein-rio-tails}
+\litsource{Theorems~12.9 and~12.10 of Boucheron--Lugosi--Massart for the functionals of norm at most $1$; this form is not in the book}
+Let $X_1,\dots,X_n$ be independent centered random vectors in a separable normed space, not necessarily with the same law, with $\|X_i\|\le b$. Let $\sum_i\mathbb E\varphi(X_i)^2\le\sigma^2$ for all functionals $\varphi$ of norm at most $1$. Then the first three bounds of Theorem~\ref{thm:boucheron:klein-rio-tails} hold for $Z=\big\|\sum_iX_i\big\|$ and $v=\sigma^2+2b\,\mathbb EZ$.
 \end{theorem}
 \begin{proof}
   \leanok
-By Lemma~\ref{lem:boucheron:cstar-cauchy-schwarz}, $\mathbb Eg(X_i)^2\le\|\mathbb EX_i^*X_i\|$ for every functional $g$ of norm at most $1$. Apply Theorem~\ref{thm:boucheron:bousquet-norm}.
+The norm is the supremum of countably many functionals of norm at most $1$.
+\end{proof}
+
+\begin{theorem}[Bennett's and Bernstein's inequalities for matrices]\label{thm:boucheron:matrix-bousquet}
+  \lean{ProbabilityTheory.variance_norm_sum_pi_le_of_cstarAlgebra, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le_bennett_of_cstarAlgebra, ProbabilityTheory.hasSubgammaMGF_norm_sum_of_cstarAlgebra, ProbabilityTheory.measureReal_integral_add_le_norm_sum_le_of_cstarAlgebra, ProbabilityTheory.measureReal_norm_sum_le_integral_sub_le_of_cstarAlgebra}
+  \leanok
+  \uses{lem:boucheron:cstar-cauchy-schwarz, thm:boucheron:bousquet-norm, thm:boucheron:klein-rio-norm}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.33, there for symmetric matrices and $b=1$; see Remark~\ref{rem:boucheron:matrix-bousquet} for the two forms of the variance factor}
+Let $X_1,\dots,X_n$ be independent centered random elements of a separable unital $C^*$-algebra, for example square matrices, with $\|X_i\|\le b$. They need not have the same law. Let $Z=\big\|\sum_iX_i\big\|$, $v=\big\|\mathbb E\sum_iX_i^*X_i\big\|+2b\,\mathbb EZ$ and $h(u)=(1+u)\log(1+u)-u$. Then $\operatorname{Var}Z\le v$, and for $b>0$ and $t\ge0$
+\[
+\mathbb P(Z\ge\mathbb EZ+t)\le\exp\Big(-\frac t{4b}\log\Big(1+2\log\Big(1+\frac{bt}v\Big)\Big)\Big),\qquad
+\mathbb P(Z\le\mathbb EZ-t)\le\exp\Big(-\frac v{9b^2}h\Big(\frac{3bt}v\Big)\Big).
+\]
+Let $n\|\mathbb EX_i^*X_i\|\le\sigma^2$ for all $i$, and let $w=\sigma^2+2b\,\mathbb EZ$. Then $Z-\mathbb EZ$ is sub-gamma on the right with the variance factor $w$ and the scale parameter $\frac b3$, and $\mathbb P(Z\ge\mathbb EZ+t)\le\exp\big(-\frac w{b^2}h(\frac{bt}w)\big)$ for $t\ge0$. If the $X_i$ have the same law, then we can take $w=v$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:boucheron:cstar-cauchy-schwarz}, $\mathbb Eg(X_i)^2\le\|\mathbb EX_i^*X_i\|$ and $\sum_i\mathbb Eg(X_i)^2\le\big\|\sum_i\mathbb EX_i^*X_i\big\|$ for every functional $g$ of norm at most $1$; for the second bound integrate over the disjoint union of the $n$ probability spaces. Apply Theorems~\ref{thm:boucheron:klein-rio-norm} and~\ref{thm:boucheron:bousquet-norm}.
 \end{proof}
 
 \begin{remark}[Summands with different laws in Exercise~13.33]\label{rem:boucheron:matrix-bousquet}
 \litsource{Boucheron--Lugosi--Massart, Exercise~13.33 and Theorem~12.9}
-The exercise has $\big\|\mathbb E\sum_iX_i^2\big\|$ in place of $\sigma^2$ also if the $X_i$ have different laws. This number can be smaller than $\sum_i\|\mathbb EX_i^2\|$ and than $n\max_i\|\mathbb EX_i^2\|$. Bousquet's inequality, to which the hint refers, assumes identical laws in the book. For different laws the book states a bound of this kind, the theorem of Klein and Rio (Theorem~12.9), without a proof. It is not formalized, so the general case of the exercise is open here.
+The hint refers to Bousquet's inequality, which assumes identical laws in the book. For different laws its variance factor is $n\max_i\|\mathbb EX_i^*X_i\|$, and this can be larger than the number $\big\|\mathbb E\sum_iX_i^*X_i\big\|$ of the exercise. The inequalities of Klein and Rio have the number of the exercise. Their bound for the upper tail has the order $t\log\log t$ and not $t\log t$ in the exponent for large $t$, so it is weaker than Bennett's.
 \end{remark}
 
 \begin{lemma}[John's theorem in terms of functionals]\label{lem:boucheron:john-functionals}
@@ -7829,6 +7956,7 @@ See Tau~Ceti.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
+\item Corollary~12.12: in the lower tail bound the term $t/8$ must be replaced by a larger one, for example by $t$; see Remark~\ref{rem:boucheron:lower-tail-constant}.
 \item Exercise~12.1, hint: the exponent $-2n\varepsilon^2$ in the bound for two samples must be $-n\varepsilon^2/2$; see Remark~\ref{rem:boucheron:vc-hint}.
 \item Exercise~12.5: the variance factor $\sigma^2+2\,\mathbb EZ$ adds a square and a first power of the scale of the $X_i$. The statement is correct, and the summand $2\,\mathbb EZ$ can be omitted; see Theorem~\ref{thm:boucheron:subgamma-increments}.
 \item Exercise~12.13: the bound of $\mathbb EM^2$ holds only for the positive part of $M$, and the bound of $\log\mathbb Ee^{\lambda M}$ needs a larger constant in the quadratic term; see Remark~\ref{rem:boucheron:maximum-moments}.

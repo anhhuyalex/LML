@@ -97,6 +97,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DiagonalMatrixPath
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EntropyMethodInequalities
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenKink
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenRectangleInequality
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -746,6 +747,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPertu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DyadicIntervalBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyDualityConverse
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyExpMaximum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyExpMaximumPi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyOfProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyProductDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
@@ -785,6 +788,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpMaximum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddScaling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddSeries
@@ -1189,6 +1193,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Associate
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIncrements
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedProcessExponentialMoments
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedProcessTails
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedWeakVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BousquetPeeling
@@ -2400,6 +2406,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaQuantile
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaRelativeTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaUpperTailMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
