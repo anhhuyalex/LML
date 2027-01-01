@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
@@ -62,13 +63,6 @@ namespace ProbabilityTheory
 
 variable {μ : Measure ℝ} {lam : ℝ}
 
-/-- A bounded random variable has a second moment. -/
-theorem integrable_sq_of_ae_abs_le [IsFiniteMeasure μ] {R : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) :
-    Integrable (fun x => x ^ 2) μ :=
-  .of_bound (by fun_prop) (R ^ 2) (hμ.mono fun x hx => by
-    rw [Real.norm_eq_abs, abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2)
-
 /-- A finite measure on the line with a fourth moment has a second moment. -/
 theorem integrable_sq_of_integrable_pow_four [IsFiniteMeasure μ]
     (h4 : Integrable (fun x => x ^ 4) μ) : Integrable (fun x => x ^ 2) μ :=
@@ -79,8 +73,8 @@ theorem integrable_sq_of_integrable_pow_four [IsFiniteMeasure μ]
 /-- The second moment of a probability law on `[-R, R]` is at most `R²`. -/
 theorem integral_sq_le_sq_of_ae_abs_le [IsProbabilityMeasure μ] {R : ℝ}
     (hμ : ∀ᵐ x ∂μ, |x| ≤ R) : ∫ x, x ^ 2 ∂μ ≤ R ^ 2 :=
-  (integral_mono_ae (integrable_sq_of_ae_abs_le hμ) (integrable_const (R ^ 2)) (hμ.mono fun x hx =>
-    sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2)).trans_eq (by simp)
+  (integral_mono_ae (TauCeti.integrable_pow_of_ae_abs_le hμ 2) (integrable_const (R ^ 2))
+    (hμ.mono fun x hx => sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2)).trans_eq (by simp)
 
 /-! ### A scalar channel is a separable channel with one feature -/
 
@@ -147,6 +141,23 @@ theorem scalarChannelFreeEntropy_map_eq [IsProbabilityMeasure ν] (hX : Measurab
   exact ((measurePreserving_unit hX).integral_comp_of_aestronglyMeasurable
     (g := fun p : ℝ × ℝ => log (Z[ν.map X, s, (√s * p.1 + p.2)]))
     (hm.comp (by fun_prop)).aestronglyMeasurable).symm
+
+/-- **Scaling of the overlap of the scalar channel**: if the input is multiplied by `c ≥ 0`, then
+the overlap at `s` is `c²` times the overlap of the original input at `c² s`. -/
+theorem scalarChannelOverlap_map_const_mul (μ : Measure ℝ) [IsProbabilityMeasure μ] {c : ℝ}
+    (hc : 0 ≤ c) (hs : 0 ≤ s) :
+    scalarChannelOverlap (μ.map (c * ·)) s = c ^ 2 * scalarChannelOverlap μ (c ^ 2 * s) := by
+  have h1 := integral_scalarChannel_map_eq (ν := μ) (X := (c * ·)) (by fun_prop) hs
+    (φ := fun _ m => m ^ 2) (by fun_prop)
+  have h2 := integral_scalarChannel_map_eq (ν := μ) measurable_id
+    (mul_nonneg (sq_nonneg c) hs) (φ := fun _ m => m ^ 2) (by fun_prop)
+  rw [Measure.map_id] at h2
+  simp only [scalarChannelOverlap_def]
+  rw [h1, h2, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  simp only [separableMean_def, separablePosterior_def, mul_pow, id_eq, sqrt_mul (sq_nonneg c),
+    sqrt_sq hc, mul_left_comm _ c, mul_assoc]
+  exact (congrArg (· ^ 2) (integral_const_mul c _)).trans (mul_pow _ _ _)
 
 variable [IsProbabilityMeasure ν]
 
@@ -282,6 +293,18 @@ theorem scalarChannelOverlap_le {t : ℝ} (ht : 0 ≤ t) :
   exact integral_sq_integral_separablePosterior_le (fun _ => measurable_id) measurable_id
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2) _
 
+omit [IsProbabilityMeasure μ] h2 in
+/-- At signal-to-noise ratio zero the free entropy is zero. -/
+theorem scalarChannelFreeEntropy_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    scalarChannelFreeEntropy μ 0 = 0 := by
+  simp [scalarChannelFreeEntropy_def]
+
+omit [IsProbabilityMeasure μ] h2 in
+/-- At signal-to-noise ratio zero the overlap is the square of the mean of the prior. -/
+theorem scalarChannelOverlap_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    scalarChannelOverlap μ 0 = (∫ x, x ∂μ) ^ 2 := by
+  simp [scalarChannelOverlap_def]
+
 omit h2 [IsProbabilityMeasure μ] in
 theorem scalarChannelOverlap_nonneg (μ : Measure ℝ) (t : ℝ) : 0 ≤ scalarChannelOverlap μ t := by
   rw [scalarChannelOverlap_def]
@@ -375,6 +398,13 @@ theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap �
     (fun x hx y hy => scalarChannelFreeEntropy_add_mul_sub_le h2 hx hy) hx hy hxy
   dsimp only at h
   linarith
+
+/-- **The overlap is at least the square of the mean of the prior**, which is its value at
+signal-to-noise ratio zero. -/
+theorem sq_integral_le_scalarChannelOverlap {t : ℝ} (ht : 0 ≤ t) :
+    (∫ x, x ∂μ) ^ 2 ≤ scalarChannelOverlap μ t :=
+  (scalarChannelOverlap_zero μ).symm.trans_le
+    (monotoneOn_scalarChannelOverlap_Ici h2 self_mem_Ici ht ht)
 
 /-- The free entropy is Lipschitz on `[0, ∞)` with constant `𝔼 [X²] / 2`. -/
 theorem lipschitzOnWith_scalarChannelFreeEntropy :

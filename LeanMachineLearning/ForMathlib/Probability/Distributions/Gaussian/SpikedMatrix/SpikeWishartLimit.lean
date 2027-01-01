@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannelEndpoints
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
@@ -369,8 +370,9 @@ theorem tendsto_freeEntropy_sub_spikeWishart_of_ae_abs_le [∀ i, Nonempty (ι�
     TauCeti.max_neg_min_eq_self_of_abs_le (hx.trans (le_max_left _ _))
   have hf₂ : ∀ᵐ x ∂μ₂, f x = x := hμ₂.mono fun x hx =>
     TauCeti.max_neg_min_eq_self_of_abs_le (hx.trans (le_max_left _ _))
-  refine (tendsto_bipartiteFreeEntropy_zero_sub hf hB hfb hf₁ hf₂ (integrable_sq_of_ae_abs_le hμ₁)
-    (integrable_sq_of_ae_abs_le hμ₂) hlam hA hcard).congr fun i => ?_
+  refine (tendsto_bipartiteFreeEntropy_zero_sub hf hB hfb hf₁ hf₂
+    (TauCeti.integrable_pow_of_ae_abs_le hμ₁ 2) (TauCeti.integrable_pow_of_ae_abs_le hμ₂ 2) hlam hA
+    hcard).congr fun i => ?_
   rw [bipartiteFreeEntropy_zero hf hf₁ hf₂]
   refine congrArg (· / _ - _) (separableFreeEntropy_congr_mul _ fun k x => ?_)
   rw [spikeWishartSignal_def, one_mul, mul_assoc]

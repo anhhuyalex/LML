@@ -7806,9 +7806,37 @@ $$\lambda\sqrt{\mathbb E[X^4]}\,\Big(4\sqrt{\mathbb E[(X-g(X))^4]\,\mathbb E[X^4
 for every $N$, and the maximum over $[0,K]$ changes by at most $\lambda K\sqrt{\mathbb E[X^2]\,\mathbb E[(X-g(X))^2]}$. Both bounds tend to zero as $L\to\infty$.
 \end{proof}
 
+\begin{theorem}[The scalar channel compared with the best linear estimator]\label{thm:inference-zk:linear-estimator}
+  \lean{ProbabilityTheory.scalarChannelMMSE_le_integral_sq_sub,
+        ProbabilityTheory.scalarChannelMMSE_le_variance_div,
+        ProbabilityTheory.sq_integral_add_le_scalarChannelOverlap,
+        ProbabilityTheory.sub_log_div_two_le_scalarChannelFreeEntropy,
+        ProbabilityTheory.lt_scalarChannelOverlap_of_lt,
+        ProbabilityTheory.scalarChannelOverlap_map_const_mul,
+        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt}
+  \leanok
+  \uses{thm:inference-zk:immse}
+\litsource{The comparison with the best linear estimator is a standard argument; no source was checked for these statements in this
+form}
+Let $x\sim\mu$ have mean $m$ and variance $v$, and observe $y=\sqrt s\,x+z$ with $s\ge0$ and an independent standard Gaussian $z$.
+The optimal mean square error is at most $v/(1+sv)$, the overlap satisfies $q(s)\ge m^2+sv^2/(1+sv)$, and the free entropy is at
+least $\frac12\bigl(s(m^2+v)-\log(1+sv)\bigr)$. If $x$ is replaced by $cx$ with $c\ge0$, the overlap becomes $c^2q(c^2s)$.
+
+If $\lambda v^2>1$, then every maximizer of $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $[0,K]$ is positive, where
+$K\ge\mathbb E[x^2]$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:immse}
+The posterior mean is the best estimator. Compare it with $m+c(y-\sqrt s\,m)$ for $c=\sqrt s\,v/(1+sv)$, whose error is $v/(1+sv)$.
+The overlap is $\mathbb E[x^2]$ minus the optimal error. The derivative of the free entropy is $q/2$, and the free entropy is zero at
+$s=0$. For the last statement, $q(\lambda t)>t$ for $0<t<v-1/(\lambda v)$. So the potential increases on this interval.
+\end{proof}
+
 \begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
   \lean{ProbabilityTheory.gaussianPrior_scalarChannelPosteriorMean,
         ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
+        ProbabilityTheory.scalarChannelOverlap_gaussianReal,
         ProbabilityTheory.gaussianPrior_selfConsistent_iff,
         ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
         ProbabilityTheory.eq_max_of_isMaxOn_spikeRSFreeEntropy_gaussianReal,
@@ -7823,7 +7851,7 @@ for every $N$, and the maximum over $[0,K]$ changes by at most $\lambda K\sqrt{\
         ProbabilityTheory.exists_pos_rademacher_selfConsistent_iff}
   \leanok
 \zksource{Chapter 8, Exercises 8.1 and 8.2 (model 1)}
-Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
+Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the Gaussian prior $N(0,v)$, $q(s)=sv^2/(1+sv)$. For $v=1$ this is $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
 For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
 
 For the Gaussian prior and $\lambda>0$, the maximizer of $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $[0,1]$ is unique and equals $\max(0,1-1/\lambda)$. By Theorem~\ref{thm:inference-zk:spike-limit} the value at this point is the limit of the free
@@ -7831,10 +7859,10 @@ entropy of the spike model with a Gaussian prior. The limit of the overlap is in
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:immse}
+\uses{thm:inference-zk:immse, thm:inference-zk:linear-estimator}
 Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Every maximizer solves $m=q(\lambda m)$. For $\lambda>1$ the derivative $\frac\lambda2(q(\lambda m)-m)$ is positive on $(0,1-1/\lambda)$, so zero is not a maximizer. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
 giving the $\tanh$ formula and $1-\tanh^2$ for the posterior variance. Since $q(0)=0$ and $q$ is continuous, $q(s)\le s$ and $q'(0)=1$ yields a positive fixed point of $m\mapsto q(\lambda m)$ exactly when $\lambda>1$:
-for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ the intermediate value theorem on $[0,R^2]$ produces one.
+for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ every maximizer of the replica-symmetric free entropy is a positive fixed point by Theorem~\ref{thm:inference-zk:linear-estimator}.
 \end{proof}
 
 \begin{remark}[Chapter 8, Section 8.4 and 8.3: misprints and the replica steps]\label{rem:inference-zk:chapter8-errata}
@@ -8199,20 +8227,67 @@ $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to\max(0,1-1/\lambda)^2$.
 The maximizer $\max(0,1-1/\lambda)$ is unique for every $\lambda>0$, so Theorem~\ref{thm:inference-zk:spike-overlap-limit} applies.
 \end{proof}
 
-\begin{theorem}[A positive limit of the overlap for signs]\label{thm:inference-zk:spike-overlap-positive}
-  \lean{ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_rademacher,
+\begin{theorem}[A positive limit of the overlap]\label{thm:inference-zk:spike-overlap-positive}
+  \lean{ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_spikeWigner,
+        ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_rademacher,
         ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_rademacher}
   \leanok
   \uses{thm:inference-zk:spike-overlap-limit}
 \litsource{No source found for this form; it follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit}}
-Let the prior be the uniform law on $\{-1,1\}$. There is a countable set $S$ such that for every $\lambda>1$ outside $S$
-the numbers $\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ converge to $m^{*2}$ with $m^*>0$.
+Let the prior have the variance $v$ and a finite fourth moment. There is a countable set $S$ such that for every $\lambda>0$ outside
+$S$ with $\lambda v^2>1$ the numbers $\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ converge to $m^{*2}$ with $m^*>0$. For the
+uniform law on $\{-1,1\}$ the condition is $\lambda>1$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:spike-overlap-limit}
-Take for $S$ the set where $\Psi$ is not differentiable. For $\lambda>1$ the replica-symmetric free entropy is positive at
-some small $m>0$ and vanishes at $m=0$, so $0$ is not a maximizer.
+\uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:linear-estimator}
+Take for $S$ the set where $\Psi$ is not differentiable. For $\lambda v^2>1$ every maximizer is positive by
+Theorem~\ref{thm:inference-zk:linear-estimator}.
+\end{proof}
+
+\begin{theorem}[The threshold of the spiked Wigner model]\label{thm:inference-zk:spike-wigner-threshold}
+  \lean{ProbabilityTheory.spikeWignerThreshold,
+        ProbabilityTheory.le_of_isMaxOn_spikeRSFreeEntropy_of_lt,
+        ProbabilityTheory.isMaxOn_Ici_spikeRSFreeEntropy_iff,
+        ProbabilityTheory.sq_integral_le_of_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.eq_sq_integral_of_isMaxOn_of_lt_spikeWignerThreshold,
+        ProbabilityTheory.sq_integral_lt_of_isMaxOn_of_spikeWignerThreshold_lt,
+        ProbabilityTheory.eventually_lt_quenchedPosterior_sq_overlap_spikeWigner,
+        ProbabilityTheory.tendsto_sq_overlap_of_lt_spikeWignerThreshold,
+        ProbabilityTheory.exists_lt_eventually_sq_overlap_of_spikeWignerThreshold_lt,
+        ProbabilityTheory.spikeWignerThreshold_le,
+        ProbabilityTheory.spikeWignerThreshold_eq_zero,
+        ProbabilityTheory.ofReal_le_spikeWignerThreshold,
+        ProbabilityTheory.spikeWignerThreshold_gaussianReal,
+        ProbabilityTheory.spikeWignerThreshold_rademacherMeasure}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
+\litsource{No source was checked for this form. The same statements for the spiked Wishart model are
+Theorems~\ref{thm:inference-zk:spike-wishart-threshold} and~\ref{thm:inference-zk:spike-wishart-threshold-centred}}
+Let the prior have a finite second moment. Let $\lambda_c$ be the supremum of the $\lambda>0$ for which $(\mathbb Ex)^2$ maximizes
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $m\ge0$. Below $\lambda_c$ this is the only maximizer, and above $\lambda_c$ every
+maximizer is larger.
+
+Let the prior also have a finite fourth moment. For every $\lambda<\lambda_c$ the numbers
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ tend to $(\mathbb Ex)^4$. For every $\lambda>\lambda_c$ there is $c>(\mathbb Ex)^4$ such
+that they are larger than $c$ for all large $N$.
+
+Let the prior have the variance $v>0$. Then $\lambda_c\le1/v^2$, and $\lambda_c=0$ if $\mathbb Ex\ne0$. For $N(0,v)$ and for the uniform
+law on $\{-1,1\}$, $\lambda_c=1/v^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:linear-estimator, thm:inference-zk:spike-thresholds}
+A maximizer $m$ at $\lambda$ gives a supporting line with slope $m^2/4$ of the potential as a function of $\lambda$. Two such lines show that the
+maximizers are nondecreasing in $\lambda$. Every maximizer is an overlap of the scalar channel, so it is at least $(\mathbb Ex)^2$. This gives the
+statements about the maximizers, and the limit below $\lambda_c$ follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit}.
+
+Above $\lambda_c$ choose $\lambda'\in(\lambda_c,\lambda)$ at which the limit of the squared overlap is known. It is the square of a maximizer, so it
+is larger than $(\mathbb Ex)^4$. Up to the diagonal terms, which are of order $1/N$, the squared overlap is a sum of the numbers
+$\mathbb E\langle x_ix_j\rangle^2$, and these are nondecreasing in $\lambda$.
+
+The bound $1/v^2$ and the case $\mathbb Ex\ne0$ follow from Theorem~\ref{thm:inference-zk:linear-estimator}. For the two priors, zero is the only
+fixed point of $m\mapsto q(\lambda m)$ at $\lambda=1/v^2$.
 \end{proof}
 
 \begin{remark}[The exceptional signal-to-noise ratios]\label{rem:inference-zk:spike-overlap-exceptional}

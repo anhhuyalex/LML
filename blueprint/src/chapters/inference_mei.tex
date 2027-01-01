@@ -75,12 +75,12 @@ the lasso risk itself are not formalized.
 \begin{remark}[Spiked Wigner model]\label{rem:mei:spiked}
   \lean{ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
         ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner,
-        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_rademacher,
+        ProbabilityTheory.pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt,
         Matrix.det_fromBlocks_replicaSymmetric}
   \leanok
 \textbf{[Mei, Lectures 4--5, 8--11].} The free entropy and the squared overlap of the spiked Wigner
-model converge to their replica symmetric values, and above the threshold every maximizer is
-positive. These are proved rigorously; the replica computations of Lectures 8--11 are heuristics
+model converge to their replica symmetric values, and for a prior with variance $v$ every maximizer is positive
+if $\lambda v^2>1$. These are proved rigorously; the replica computations of Lectures 8--11 are heuristics
 and are not formalized. The determinant used by the replica symmetric ansatz is linked above.
 \end{remark}
 

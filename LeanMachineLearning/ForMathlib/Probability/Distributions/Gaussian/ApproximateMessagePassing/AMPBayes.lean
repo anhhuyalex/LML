@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPStateEvolution
@@ -61,7 +62,7 @@ theorem ampBayesDenoiser_def (μ : Measure ℝ) (lam : ℝ) (k : ℕ) (x : ℝ) 
 private theorem iterate_overlap_mem (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hlam : 0 ≤ lam) (k : ℕ) :
     (fun m => scalarChannelOverlap μ (lam * m))^[k] 0 ∈ Icc 0 (R ^ 2) := by
   have h : MapsTo (fun m => scalarChannelOverlap μ (lam * m)) (Icc 0 (R ^ 2)) (Icc 0 (R ^ 2)) :=
-    fun _ hm => scalarChannelOverlap_mem_Icc (integrable_sq_of_ae_abs_le hμ)
+    fun _ hm => scalarChannelOverlap_mem_Icc (TauCeti.integrable_pow_of_ae_abs_le hμ 2)
       (integral_sq_le_sq_of_ae_abs_le hμ) (mul_nonneg hlam hm.1)
   exact h.iterate k ⟨le_rfl, sq_nonneg R⟩
 
@@ -148,7 +149,7 @@ theorem ampStateEvolution_ampBayesDenoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hl
     rw [ampStateEvolutionAt_succ, Fin.val_last, ih, hnext]
     simp only [id_eq, hf]
     rw [integral_mul_scalarChannelPosteriorMean_eq_overlap
-      (integrable_sq_of_ae_abs_le hμ) hs0,
+      (TauCeti.integrable_pow_of_ae_abs_le hμ 2) hs0,
       ← scalarChannelOverlap_def]
 
 /-- **State evolution of Bayes-optimal approximate message passing** (Zdeborová, (9.45)): the
@@ -233,7 +234,7 @@ private theorem tendsto_ampBayes_averages (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hla
   refine ⟨?_, ?_, ?_⟩
   · simp only [hη, hq, ← scalarChannelOverlap_def]
   · rw [hq, ← integral_mul_scalarChannelPosteriorMean_eq_overlap
-      (integrable_sq_of_ae_abs_le hμ) hs0]
+      (TauCeti.integrable_pow_of_ae_abs_le hμ 2) hs0]
     refine integral_congr_ae ?_
     filter_upwards [hc] with p hp
     rw [hp, hη, mul_comm]
