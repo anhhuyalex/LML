@@ -1195,6 +1195,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
@@ -1549,6 +1550,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.C
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CountableSumLaw
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.EntropicRareEvents
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.FisherInformation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.HypergeometricLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ImmigrationDeath
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
@@ -1556,6 +1559,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.M
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ModifiedLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MonotoneConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
