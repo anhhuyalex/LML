@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
-import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The density of a tilted measure, and tilted averages along an equivalence
@@ -15,9 +14,6 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 `MeasureTheory.MeasurePreserving.integral_tilted_comp`: a measure-preserving measurable equivalence
 transports both the exponent and the observable of a tilted average.
-
-`MeasureTheory.MeasurePreserving.tilted_comp`: a measure-preserving map, not necessarily invertible,
-preserves the measures tilted by an exponent.
 -/
 
 @[expose] public section
@@ -44,18 +40,5 @@ theorem MeasurePreserving.integral_tilted_comp {α β E : Type*} [MeasurableSpac
     he.integral_comp' (fun y => Real.exp (F y))
   rw [hZ]
   exact he.integral_comp' (fun y => (Real.exp (F y) / ∫ y, Real.exp (F y) ∂ν) • Φ y)
-
-/-- **Tilting commutes with a measure-preserving map**: if `T` maps `μ` to `ν`, then it maps `μ`
-tilted by `F ∘ T` to `ν` tilted by `F`. -/
-theorem MeasurePreserving.tilted_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} {T : α → β} (hT : MeasurePreserving T μ ν) {F : β → ℝ}
-    (hF : AEMeasurable F ν) :
-    MeasurePreserving T (μ.tilted fun x => F (T x)) (ν.tilted F) := by
-  have hZ : ∫ x, Real.exp (F (T x)) ∂μ = ∫ y, Real.exp (F y) ∂ν := by
-    rw [← hT.map_eq] at hF ⊢
-    exact (integral_map hT.aemeasurable hF.exp.aestronglyMeasurable).symm
-  rw [Measure.tilted_eq_withDensity_ofReal, Measure.tilted_eq_withDensity_ofReal, hZ]
-  exact hT.withDensity_comp (g := fun y => ENNReal.ofReal (Real.exp (F y) / ∫ y, Real.exp (F y) ∂ν))
-    (hF.exp.div_const _).ennreal_ofReal
 
 end MeasureTheory

@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomFeatureOverlapConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Probability.Kernel.Representation
@@ -71,10 +71,11 @@ theorem measurePreserving_separablePosterior (hT : MeasurePreserving T μ ν)
     (hu : ∀ k, Measurable (u k)) (a : K → ℝ) (ξ : α) (z : K → ℝ) :
     MeasurePreserving T (separablePosterior μ a (fun k x => u k (T x)) ξ z)
       (separablePosterior ν a u (T ξ) z) := by
-  simp only [separablePosterior_def]
-  exact hT.tilted_comp (F := fun y =>
+  have h := map_tilted_comp_of_aemeasurable hT.aemeasurable (e := fun y =>
     ∑ j, ((a j * u j (T ξ) + z j) * (a j * u j y) - (a j * u j y) ^ 2 / 2))
     (by fun_prop : Measurable _).aemeasurable
+  rw [hT.map_eq] at h
+  exact ⟨hT.measurable, by simpa only [separablePosterior_def] using! h⟩
 
 /-- Relabelling the observations does not change the posterior. -/
 theorem separablePosterior_comp_equiv (ν : Measure β) (a : K → ℝ) (u : K → β → ℝ) (e : K' ≃ K)
