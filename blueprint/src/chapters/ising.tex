@@ -886,6 +886,59 @@ $\sigma \in \{-1, 1\}^\iota$.
   lattice from Theorem~\ref{thm:ising_yang_anisotropic}.
 \end{proof}
 
+\begin{theorem}[The plus state on a locally finite graph]
+  \label{thm:ising_plus_state_graph}
+  \lean{SimpleGraph.integral_character_plus_anti, SimpleGraph.exists_tendsto_plusMeasure}
+  \leanok
+  Let $G$ be a countable locally finite graph with fields and couplings that are nonnegative and may
+  depend on the site and the bond. For a finite set of sites $S$ contained in a volume $\Delta$, the
+  average of $\prod_{v \in A}\sigma_v$, $A \subseteq S$, with plus boundary condition is smaller in
+  $\Delta$ than in $S$. Hence the finite volume measures with plus boundary condition converge weakly
+  to a probability measure on $\{\pm1\}^V$.
+  (Griffiths (1967); Friedli and Velenik, Theorem 3.17, prove it on $\mathbb{Z}^d$.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  Fixing the spins outside $S$ to plus increases the averages of characters. The indicator of a
+  cylinder event is a combination of characters, so its probability converges, and on a compact space
+  of configurations this is weak convergence.
+\end{proof}
+
+\begin{theorem}[The plus state of the nearest-neighbour ferromagnet]
+  \label{thm:ising_plus_state_yang}
+  \lean{TauCeti.exists_plusState_hasDerivWithinAt_pressure, TauCeti.exists_plusState_square_yang}
+  \leanok
+  \uses{thm:ising_plus_state_graph, thm:ising_pressure_plus_magnetization}
+  For nearest-neighbour couplings $K_i \ge 0$ on $\mathbb{Z}^d$, the magnetization at the origin of
+  the plus state is the right derivative of the pressure at zero field. On the square lattice with
+  $\sinh 2K_0 \sinh 2K_1 > 1$ it equals $(1 - (\sinh 2K_0 \sinh 2K_1)^{-2})^{1/8}$.
+  (Yang (1952), Chang (1952).)
+\end{theorem}
+\begin{proof}
+  \leanok
+  The box magnetizations converge to the magnetization of the plus state by weak convergence, and to
+  the derivative of the pressure by Theorem~\ref{thm:ising_pressure_plus_magnetization}.
+\end{proof}
+
+\begin{theorem}[Gauge covariance and couplings of either sign]
+  \label{thm:ising_gauge_signs}
+  \lean{SimpleGraph.isingEnergy_mul_left, SimpleGraph.integral_tilted_isingEnergy_gauge,
+    TauCeti.tendsto_sq_staggered_magnetization_square}
+  \leanok
+  \uses{thm:ising_yang_anisotropic}
+  Replacing $\sigma_v$ by $\varepsilon_v\sigma_v$ turns fields $h_v$ and couplings $J_{uv}$ into
+  $\varepsilon_v h_v$ and $\varepsilon_u\varepsilon_v J_{uv}$. Hence, for nonzero $K_0, K_1$ of any
+  sign with $|\sinh 2K_0 \sinh 2K_1| > 1$, and the boundary condition given by the sign pattern
+  $\varepsilon_x = \prod_i (\operatorname{sign} K_i)^{x_i}$ (staggered in the antiferromagnetic
+  directions), the squared magnetization at the origin of large boxes tends to
+  $(1 - (\sinh 2K_0 \sinh 2K_1)^{-2})^{1/4}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  The gauge transformation by $\varepsilon$ replaces $K_i$ by $|K_i|$ and the boundary condition by
+  the plus one; apply Theorem~\ref{thm:ising_yang_anisotropic}.
+\end{proof}
+
 \begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
   \label{thm:ising_free_eq_plus}
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,

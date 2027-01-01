@@ -1721,7 +1721,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdenti
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingDoubleCurrent
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingFreePlus
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingGauge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPlusState
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTension
@@ -2054,6 +2056,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingVirialSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingWidthLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYang
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYangSigns
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour

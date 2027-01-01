@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPlusState
 
 /-!
 # Free and plus boundary conditions give the same pair correlations
@@ -95,61 +96,24 @@ theorem integral_spin_mul_spin_free_mono (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f
   simp only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul] at this
   exact this
 
-private lemma sum_sdiff_subtype {S Δ : Finset (Site d)} (hS : S ⊆ Δ) (v : Δ)
-    (g : Site d → ℝ) :
-    ∑ w ∈ (latticeGraph d).neighborFinset v.val \ S, g w =
-      ∑ w ∈ (latticeGraph d).neighborFinset v.val \ Δ, g w +
-        ∑ k ∈ 𝔾[Δ].neighborFinset v with k ∉ S.subtype (· ∈ Δ), g k.val := by
-  classical
-  set N := (latticeGraph d).neighborFinset v.val
-  have h1 : ({k ∈ 𝔾[Δ].neighborFinset v | k ∉ S.subtype (· ∈ Δ)}).map (Embedding.subtype _) =
-      (N ∩ Δ) \ S := by
-    ext w
-    simp only [N, Finset.mem_map, Finset.mem_filter, SimpleGraph.mem_neighborFinset, comap_adj,
-    Finset.mem_subtype,
-      Embedding.subtype_apply, Finset.mem_sdiff, Finset.mem_inter]
-    constructor
-    · rintro ⟨k, ⟨hadj, hk⟩, rfl⟩
-      exact ⟨⟨hadj, k.property⟩, hk⟩
-    · rintro ⟨⟨hadj, hw⟩, hwS⟩
-      exact ⟨⟨w, hw⟩, ⟨hadj, hwS⟩, rfl⟩
-  have h2 : N \ S = (N \ Δ) ∪ ((N ∩ Δ) \ S) := by
-    ext w
-    simp only [Finset.mem_sdiff, Finset.mem_union, Finset.mem_inter]
-    by_cases hw : w ∈ Δ
-    · simp [hw]
-    · simp [hw, mt (@hS w) hw]
-  rw [h2, sum_union, ← h1, sum_map]
-  · rfl
-  exact disjoint_left.2 fun w hw hw' ↦ (Finset.mem_sdiff.1 hw).2 (Finset.mem_inter.1
-    (Finset.mem_sdiff.1 hw').1).2
+/-- Anti-monotonicity of the plus averages of characters, in the notation of this file. -/
+private lemma integral_character_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {g : ℝ} (hg : 0 ≤ g)
+    {S Δ : Finset (Site d)} (hS : S ⊆ Δ) (ψ : (S → ℤˣ) →* ℤˣ) :
+    ∫ σ, ((ψ (fun a ↦ σ ⟨a.val, hS a.property⟩) : ℤ) : ℝ) ∂Measure.count.tilted
+        (𝔾[Δ].isingEnergy (fun v ↦ β * ∂J[Δ, J, v.val] + g) 𝕁[Δ, J, β]) ≤
+      ∫ σ, ((ψ σ : ℤ) : ℝ) ∂Measure.count.tilted
+        (𝔾[S].isingEnergy (fun v ↦ β * ∂J[S, J, v.val] + g) 𝕁[S, J, β]) := by
+  have h := (latticeGraph d).integral_character_plus_anti (h := fun _ ↦ g) (J := fun f ↦ β * J f)
+    (fun _ ↦ hg) (fun _ ↦ mul_nonneg hβ (hJ _)) hS ψ
+  simpa only [← Finset.mul_sum, add_comm g] using h
 
 /-- **Plus correlations decrease with the volume.** -/
 theorem integral_spin_mul_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {S Δ : Finset (Site d)}
     (hS : S ⊆ Δ) (a b : S) :
     P[Δ, J, β, ⟨a, hS a.property⟩, ⟨b, hS b.property⟩] ≤ P[S, J, β, a, b] := by
-  classical
-  set S' := S.subtype (· ∈ Δ) with hS'
-  have hmap : S'.map (Embedding.subtype _) = S := subtype_map_of_mem fun x hx ↦ hS hx
-  have hdep : DependsOn (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩ *
-      Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨b, hS b.property⟩) S' := fun σ τ h ↦ by
-    simp only [mul_apply, Pi.evalMonoidHom_apply]
-    rw [h _ (mem_subtype.2 a.property), h _ (mem_subtype.2 b.property)]
-  have h := 𝔾[Δ].integral_tilted_isingEnergy_le_plus (h := fun v ↦ β * ∂J[Δ, J, v.val])
-    (J := 𝕁[Δ, J, β]) (fun v ↦ mul_nonneg hβ (sum_nonneg fun _ _ ↦ hJ _))
-    (fun _ _ ↦ mul_nonneg hβ (hJ _)) S' hdep
-  simp only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul] at h
-  refine h.trans_eq (𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap S' (latticeGraph d)
-    (Embedding.subtype _) (fun _ _ _ _ ↦ Iff.rfl) hmap
-    (h' := fun w ↦ β * ∂J[S, J, w]) (J' := fun f ↦ β * J f) (fun v _ ↦ ?_)
-    (fun _ _ ↦ rfl) _
-    (fun σ ↦ s[σ, a] * s[σ, b]) fun x y hxy ↦ ?_)
-  · rw [Embedding.subtype_apply, sum_sdiff_subtype hS v fun w ↦ J s(v.val, w), mul_add]
-    simp only [Finset.mul_sum]
-    rfl
-  · rw [← hxy ⟨a, hS a.property⟩ (mem_subtype.2 a.property) a.property, ← hxy ⟨b, hS b.property⟩
-    (mem_subtype.2 b.property) b.property]
-    rfl
+  have h := integral_character_plus_anti hβ hJ le_rfl hS
+    (Pi.evalMonoidHom (fun _ : S ↦ ℤˣ) a * Pi.evalMonoidHom (fun _ : S ↦ ℤˣ) b)
+  simpa only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul, add_zero] using h
 
 /-- **Plus magnetizations decrease with the volume**, in a uniform field `g ≥ 0`. -/
 theorem integral_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {g : ℝ} (hg : 0 ≤ g)
@@ -157,25 +121,8 @@ theorem integral_spin_plus_anti (hβ : 0 ≤ β) (hJ : ∀ f, 0 ≤ J f) {g : �
     ∫ σ, s[σ, ⟨a, hS a.property⟩] ∂Measure.count.tilted
         (𝔾[Δ].isingEnergy (fun v ↦ β * ∂J[Δ, J, v.val] + g) 𝕁[Δ, J, β]) ≤
       ∫ σ, s[σ, a] ∂Measure.count.tilted
-        (𝔾[S].isingEnergy (fun v ↦ β * ∂J[S, J, v.val] + g) 𝕁[S, J, β]) := by
-  classical
-  set S' := S.subtype (· ∈ Δ) with hS'
-  have hmap : S'.map (Embedding.subtype _) = S := subtype_map_of_mem fun x hx ↦ hS hx
-  have hdep : DependsOn (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) ⟨a, hS a.property⟩) S' :=
-    fun σ τ h ↦ h _ (mem_subtype.2 a.property)
-  have h := 𝔾[Δ].integral_tilted_isingEnergy_le_plus (h := fun v ↦ β * ∂J[Δ, J, v.val] + g)
-    (J := 𝕁[Δ, J, β]) (fun v ↦ add_nonneg (mul_nonneg hβ (sum_nonneg fun _ _ ↦ hJ _)) hg)
-    (fun _ _ ↦ mul_nonneg hβ (hJ _)) S' hdep
-  simp only [Pi.evalMonoidHom_apply] at h
-  refine h.trans_eq (𝔾[Δ].integral_tilted_isingEnergy_indicator_eq_comap S' (latticeGraph d)
-    (Embedding.subtype _) (fun _ _ _ _ ↦ Iff.rfl) hmap
-    (h' := fun w ↦ β * ∂J[S, J, w] + g) (J' := fun f ↦ β * J f) (fun v _ ↦ ?_)
-    (fun _ _ ↦ rfl) _ (fun σ ↦ s[σ, a]) fun x y hxy ↦ ?_)
-  · rw [Embedding.subtype_apply, sum_sdiff_subtype hS v fun w ↦ J s(v.val, w), mul_add]
-    simp only [Finset.mul_sum]
-    exact add_right_comm _ _ _
-  · rw [← hxy ⟨a, hS a.property⟩ (mem_subtype.2 a.property) a.property]
-    rfl
+        (𝔾[S].isingEnergy (fun v ↦ β * ∂J[S, J, v.val] + g) 𝕁[S, J, β]) :=
+  integral_character_plus_anti hβ hJ hg hS (Pi.evalMonoidHom (fun _ : S ↦ ℤˣ) a)
 
 /-- The plus correlation minus the free correlation of two sites of `Δ`, and `0` for other
 sites. -/
