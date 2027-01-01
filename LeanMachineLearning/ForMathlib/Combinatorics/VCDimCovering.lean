@@ -92,7 +92,8 @@ private theorem mul_card_sub_one_le_integral_min [Finite κ]
           (if y ∉ A k then 1 else 0) * (if y ∈ A l then 1 else 0) := by
       by_cases h1 : y ∈ A k <;> by_cases h2 : y ∈ A l <;>
         simp [Set.indicator, Set.mem_symmDiff, h1, h2]
-    simp_rw [h, sum_add_distrib, ← mul_sum, ← sum_mul, sum_boole]
+    simp_rw [h, sum_add_distrib, ← mul_sum]
+    simp_rw [← sum_mul, sum_boole]
     ring
   have hle (y : X) : 2 * ((#{k ∈ C | y ∉ A k} : ℝ) * #{k ∈ C | y ∈ A k}) ≤
       2 * #C * (min #{k ∈ C | y ∉ A k} #{k ∈ C | y ∈ A k} : ℕ) := by
@@ -147,8 +148,9 @@ private theorem mul_card_sub_card_image_le_integral_sum_min [Fintype ι] [Fintyp
   refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun t _ _ ↦
     integral_nonneg fun y ↦ Nat.cast_nonneg _)
   refine le_trans ?_ (sum_le_sum fun t ht ↦ mul_card_sub_one_le_integral_min hA hsep ?_)
-  · rw [← mul_sum, sum_sub_distrib, ← Nat.cast_sum, sum_const, nsmul_eq_mul, mul_one,
-      ← card_eq_sum_card_image e univ, card_univ]
+  · rw [← mul_sum, sum_sub_distrib, ← Nat.cast_sum]
+    rw [sum_const, nsmul_eq_mul, mul_one]
+    rw [← card_eq_sum_card_image e univ, card_univ]
   · obtain ⟨k, -, rfl⟩ := mem_image.1 ht
     exact ⟨k, by simp⟩
 
@@ -216,7 +218,8 @@ private theorem card_mul_card_sub_le [Fintype ι] [Fintype κ]
       min #{k | ({j | z j k} : Finset ι) = t} #{k | ({j | z j k} : Finset ι) = insert i t} : ℕ) :
         ℝ))).comp_aemeasurable hZ
   have hlow (i) : ρ / 2 * (Fintype.card κ -
-      (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ)) ≤ ∫ x, (F i x : ℝ) ∂Measure.pi fun _ : ι ↦ μ := by
+      (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ)) ≤
+      ∫ x, (F i x : ℝ) ∂Measure.pi fun _ : ι ↦ μ := by
     rw [← TauCeti.integral_integral_update_pi (fun _ : ι ↦ μ) i (hint i)]
     have h := integral_mono (integrable_const (ρ / 2 * (Fintype.card κ -
       (∑ k ∈ range (d + 1), (Fintype.card ι - 1).choose k : ℕ))))
