@@ -260,8 +260,8 @@ theorem integral_sq_norm_fderiv_ouSemigroup_le (hf : LipschitzWith K f) (ht : 0 
     (((memLp_ouSemigroup ht.le le_rfl (memLp_one_iff_integrable.2 hi)).integrable
       le_rfl).const_mul _) (.of_forall fun x ↦ ?_)
   change ‖fderiv ℝ (ouSemigroup t f) x‖ ^ 2 ≤ _
-  rw [(hasFDerivAt_ouSemigroup_of_lipschitzWith hf ht x).fderiv, norm_smul, mul_pow,
-    norm_of_nonneg (exp_nonneg _), ← exp_natCast_mul]
+  rw [(hasFDerivAt_ouSemigroup_of_lipschitzWith hf ht x).fderiv, norm_smul, mul_pow]
+  rw [norm_of_nonneg (exp_nonneg _), ← exp_natCast_mul]
   have hL : MemLp (fderiv ℝ f) 2 (ouKernel t x) := .of_bound
     (measurable_fderiv ℝ f).aestronglyMeasurable K
       (.of_forall fun y ↦ norm_fderiv_le_of_lipschitz ℝ hf)

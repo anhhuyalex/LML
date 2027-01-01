@@ -3896,6 +3896,54 @@ Poincar\'e inequality and $(\mathbb Ef)^2\le(\mathbb E|f|)^2$. In general multip
 inequality, so dominated convergence applies.
 \end{proof}
 
+\begin{theorem}[The Kearns--Saul inequality]\label{thm:boucheron:kearns-saul}
+  \lean{Real.mul_exp_add_mul_exp_le_exp_twoPointConstant, Real.mul_exp_add_mul_exp_eq_exp_twoPointConstant, Real.log_cosh_le_add_tanh_div_mul,
+        ProbabilityTheory.hasSubgaussianMGF_sub_integral_bool, Real.negMulLog_one_sub_le, Real.twoPointConstant_le_mul_one_sub_div}
+  \leanok
+\litsource{not in the book. M.~Kearns and L.~Saul, Large deviation methods for approximate probabilistic inference, UAI 1998, 311--319}
+Let $c(p)=\frac{1-2p}{\log((1-p)/p)}$ for $p\in(0,1)$, $p\ne\frac12$, and $c(\frac12)=\frac12$, $c(0)=c(1)=0$.
+\begin{enumerate}
+\item For $p\in[0,1]$ and all real $t$, $p\,e^{t(1-p)}+(1-p)\,e^{-tp}\le e^{c(p)t^2/4}$. So a Bernoulli variable minus its mean is sub-Gaussian with the variance proxy $c(p)/2$.
+\item For $0<p<1$, $p\neq\frac12$ there is equality at $t=2\log\frac{1-p}p$, so the constant cannot be improved.
+\item If $0<p\le\frac12$ and $q\in[p,1-p]$, then $c(q)\le\dfrac{q(1-q)}{p\log(1/p)}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By symmetry let $p<\frac12$, and let $L=\log\frac{1-p}p$. The left-hand side is $e^{(1/2-p)t}\cosh(\frac{t-L}2)/\cosh(\frac L2)$. The function $s\mapsto\log\cosh\sqrt s$ is concave, so it lies below its tangent line: $\log\cosh x\le\log\cosh y+\frac{\tanh y}{2y}(x^2-y^2)$ for $y>0$.
+Take $x=\frac{t-L}2$ and $y=\frac L2$, and use $\tanh\frac L2=1-2p$. (2) is a calculation.
+
+(3) With $s=\log\frac{1-q}q$ we have $c(q)=2q(1-q)\frac{\sinh s}s$. As $\sinh$ is convex on $[0,\infty)$, $\frac{\sinh s}s$ is largest for $q=p$. There the claim is $(1-p)\log\frac1{1-p}\le p\log\frac1p$. The difference of the two sides is a concave function on $[0,\frac12]$ which vanishes at both end points.
+\end{proof}
+
+\begin{theorem}[Khinchine's inequality for unbalanced Bernoulli variables]\label{thm:boucheron:khinchine-bernoulli}
+  \lean{ProbabilityTheory.iIndepFun.lpNorm_sum_bool_le_sqrt_mul, ProbabilityTheory.iIndepFun.lpNorm_sum_bool_le_rpow_mul,
+        ProbabilityTheory.iIndepFun.hasSubgaussianMGF_sum_bool, ProbabilityTheory.iIndepFun.sq_lpNorm_two_sum_bool,
+        MeasureTheory.lpNorm_le_mul_exp_mul_of_lpNorm_le}
+  \leanok
+  \uses{thm:boucheron:kearns-saul}
+\litsource{Boucheron--Lugosi--Massart, Exercise~14.7, where all variables have the same law; the book refers to K.~Oleszkiewicz (2003). The explicit constants and different laws are not in the book}
+Let $0<p\le\frac12$ and let $Y_1,\dots,Y_n$ be independent variables with two values, each of which has probability at least $p$. Let $Z=\sum_i\bigl(f_i(Y_i)-\mathbb Ef_i(Y_i)\bigr)$ for real functions $f_i$.
+\begin{enumerate}
+\item For all $r\ge2$, $\;\|Z\|_r\le\sqrt{\dfrac r{2p\log(1/p)}}\;\|Z\|_2$.
+\item For $2\le r\le\log(1/p)$, $\;\|Z\|_r\le\dfrac e{\sqrt2}\,\Bigl(\dfrac1p\Bigr)^{\frac12-\frac1r}\|Z\|_2$.
+\end{enumerate}
+For $Y_i\in\{0,1\}$ and $f_i(y)=\alpha_iy$ this is the exercise, with the universal constant $\kappa=e/\sqrt2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:kearns-saul}
+(1) By parts (1) and (3) of Theorem~\ref{thm:boucheron:kearns-saul}, $f_i(Y_i)-\mathbb Ef_i(Y_i)$ is sub-Gaussian, and its variance proxy is its variance divided by $2p\log(1/p)$. The proxies and the variances of independent variables add up, so the same holds for $Z$.
+A sub-Gaussian variable with the proxy $v$ satisfies $\|Z\|_r\le\sqrt{rv}$ for $r\ge2$.
+
+(2) Let $L=\log(1/p)$. For $r=L$, (1) gives $\|Z\|_L\le\frac1{\sqrt2}e^{L/2}\|Z\|_2$. By H\"older's inequality $\|Z\|_r\le\|Z\|_2^{1-\theta}\|Z\|_L^\theta$ for $\theta=(\frac12-\frac1r)/(\frac12-\frac1L)$. As $\frac{\theta L}2=L(\frac12-\frac1r)+\theta$, the factor is
+$(\frac e{\sqrt2})^\theta\,p^{-(1/2-1/r)}$, and $\theta\le1$.
+\end{proof}
+
+\begin{remark}[The proof of Exercise~14.7]\label{rem:boucheron:khinchine-bernoulli}
+The book suggests to deduce the inequality from Theorem~14.9. The proof here uses the variance proxy of Kearns and Saul instead. The constant $c(p)$ in this proxy is also the logarithmic Sobolev constant of the two-point space, which is the limit of the constants in Theorem~14.9.
+\end{remark}
+
 \section{Moment inequalities (Chapter~15)}
 
 \begin{theorem}[Generalized Efron--Stein inequalities]\label{thm:boucheron:moment-recursion}

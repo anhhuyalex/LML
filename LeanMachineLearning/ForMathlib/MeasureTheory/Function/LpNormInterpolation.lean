@@ -25,6 +25,8 @@ Talagrand's `L¹`–`L²` inequality.
 
 * `MeasureTheory.lpNorm_le_lpNorm_one_rpow_mul_lpNorm_two_rpow`: interpolation between `L¹` and
   `L²`.
+* `MeasureTheory.lpNorm_le_mul_exp_mul_of_lpNorm_le`: interpolation between `L²` and a large
+  exponent.
 * `MeasureTheory.sq_lpNorm_two_eq_integral_norm_sq`: the square of the `L²` norm.
 * `MeasureTheory.sum_sq_lpNorm_two_div_log_le`: Jensen's inequality for the sums in Talagrand's
   `L¹`–`L²` inequality.
@@ -62,6 +64,56 @@ theorem lpNorm_le_lpNorm_rpow_mul_lpNorm_rpow {f : Ω → F} {p₀ p₁ p : ℝ�
     (ENNReal.rpow_ne_top_of_nonneg hθ.1 h₁.eLpNorm_ne_top))
     (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp)
   rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow] at h
+
+/-- **Interpolation between `L²` and a large exponent**: if `‖f‖_L ≤ A e^{L/2} ‖f‖₂`, then
+`‖f‖_r ≤ A e · e^{L (1/2 - 1/r)} ‖f‖₂` for all `r ∈ [2, L]`. The factor `e` does not depend on `L`.
+-/
+theorem lpNorm_le_mul_exp_mul_of_lpNorm_le {f : Ω → F} {A L r : ℝ} (h2 : MemLp f 2 μ)
+    (hL : MemLp f (ENNReal.ofReal L) μ) (hr : 2 ≤ r) (hrL : r ≤ L) (hA : 1 ≤ A * exp 1)
+    (h : lpNorm f (ENNReal.ofReal L) μ ≤ A * exp (L / 2) * lpNorm f 2 μ) :
+    lpNorm f (ENNReal.ofReal r) μ ≤
+      A * exp 1 * exp (L * (1 / 2 - 1 / r)) * lpNorm f 2 μ := by
+  have hr0 : 0 < r := by linarith
+  have hL0 : 0 < L := by linarith
+  have hN : 0 ≤ lpNorm f 2 μ := lpNorm_nonneg
+  rcases (hr.trans hrL).eq_or_lt with rfl | hL2
+  · obtain rfl : r = 2 := le_antisymm hrL hr
+    simpa using le_mul_of_one_le_left hN hA
+  have hA0 : 0 < A := (pos_iff_pos_of_mul_pos (one_pos.trans_le hA)).2 (exp_pos 1)
+  set θ : ℝ := (1 / 2 - 1 / r) / (1 / 2 - 1 / L) with hθ
+  have hd : 0 < 1 / 2 - 1 / L := sub_pos.2 (one_div_lt_one_div_of_lt two_pos hL2)
+  have hθ0 : 0 ≤ θ := div_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le two_pos hr)) hd.le
+  have hθ1 : θ ≤ 1 := (div_le_one hd).2 (sub_le_sub_left (one_div_le_one_div_of_le hr0 hrL) _)
+  have hθe : θ * (1 / 2 - 1 / L) = 1 / 2 - 1 / r := div_mul_cancel₀ _ hd.ne'
+  clear_value θ
+  have hexp : (ENNReal.ofReal r)⁻¹ =
+      ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * (ENNReal.ofReal L)⁻¹ := by
+    have e2 : (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal 2⁻¹ := by
+      rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+    rw [e2, ← ENNReal.ofReal_inv_of_pos hr0, ← ENNReal.ofReal_inv_of_pos hL0,
+      ← ENNReal.ofReal_mul (sub_nonneg.2 hθ1)]
+    rw [← ENNReal.ofReal_mul hθ0, ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ1)
+      (by positivity)) (by positivity)]
+    congr 1
+    simp only [one_div] at hθe
+    linear_combination hθe
+  refine (lpNorm_le_lpNorm_rpow_mul_lpNorm_rpow h2 hL ⟨hθ0, hθ1⟩ hexp).trans ?_
+  have h1 := rpow_le_rpow lpNorm_nonneg h hθ0
+  rw [mul_rpow (by positivity) hN] at h1
+  refine (mul_le_mul_of_nonneg_left h1 (rpow_nonneg hN _)).trans ?_
+  have e : lpNorm f 2 μ ^ (1 - θ) * lpNorm f 2 μ ^ θ = lpNorm f 2 μ := by
+    rw [← rpow_add_of_nonneg hN (sub_nonneg.2 hθ1) hθ0, sub_add_cancel, rpow_one]
+  have e3 : (A * exp (L / 2)) ^ θ =
+      (A * exp 1) ^ θ * exp (L * (1 / 2 - 1 / r)) := by
+    rw [mul_rpow hA0.le (exp_nonneg _), mul_rpow hA0.le (exp_nonneg _),
+      ← exp_mul, ← exp_mul, mul_assoc, ← exp_add]
+    congr 2
+    rw [← hθe]
+    field_simp
+    ring
+  rw [e3, mul_left_comm, e]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (exp_nonneg _)) hN
+  exact (rpow_le_rpow_of_exponent_le hA hθ1).trans_eq (rpow_one _)
 
 /-- **Interpolation between `L¹` and `L²`** on a finite measure space: for `p ∈ [1, 2]`,
 `‖f‖_p ≤ ‖f‖₁^{2/p - 1} ‖f‖₂^{2 - 2/p}`. -/

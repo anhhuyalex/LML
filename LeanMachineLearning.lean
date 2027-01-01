@@ -360,6 +360,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralL
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralSqrtSubSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.KearnsSaul
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
@@ -2256,6 +2257,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SumFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.TwoUniformlySmooth
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UnbalancedBernoulli
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.WeightedSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail

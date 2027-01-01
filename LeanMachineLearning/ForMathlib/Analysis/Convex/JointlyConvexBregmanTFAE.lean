@@ -297,7 +297,8 @@ theorem concaveOn_inv_iff_two_mul_sq_le (hSo : IsOpen S) (hS : Convex ℝ S)
       norm_num
       ring
     have hq : 0 < (Φ'' x ^ 2) ^ 2 := by positivity
-    rw [e, div_le_iff₀ hq, zero_mul, ← mul_zero (Φ'' x), mul_le_mul_iff_right₀ h, sub_nonpos]
+    rw [e, div_le_iff₀ hq, zero_mul, mul_nonpos_iff_pos_imp_nonpos]
+    exact ⟨fun h' ↦ sub_nonpos.1 (h'.1 h), fun h' ↦ ⟨fun _ ↦ sub_nonpos.2 h', fun _ ↦ h.le⟩⟩
   rw [← forall₂_congr hs]
   refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
   · refine (hd2 x hx).hasDerivWithinAt.nonpos_of_antitoneOn (s := S) ?_ ?_

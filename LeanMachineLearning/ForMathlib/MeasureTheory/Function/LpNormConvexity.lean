@@ -54,10 +54,9 @@ theorem convexOn_lpNorm_inv_rpow {S : Set ℝ} (hS : Convex ℝ S) (hS0 : ∀ s 
   have hst := hS0 _ (hS hs ht ha hb hab)
   have h := lpNorm_le_lpNorm_rpow_mul_lpNorm_rpow (p := ENNReal.ofReal ((1 - b) • s + b • t)⁻¹)
     (hf s hs) (hf t ht) ⟨hb, by linarith⟩ (by
-      rw [hinv hst, hinv (hS0 s hs), hinv (hS0 t ht), ← ENNReal.ofReal_mul ha,
-        ← ENNReal.ofReal_mul hb, ← ENNReal.ofReal_add (mul_nonneg ha (hS0 s hs).le)
-          (mul_nonneg hb (hS0 t ht).le)]
-      rfl)
+      simp only [hinv hst, hinv (hS0 s hs), hinv (hS0 t ht), ← ENNReal.ofReal_mul ha,
+        ← ENNReal.ofReal_mul hb]
+      exact ENNReal.ofReal_add (mul_nonneg ha (hS0 s hs).le) (mul_nonneg hb (hS0 t ht).le))
   refine (rpow_le_rpow lpNorm_nonneg h hq).trans ?_
   rw [mul_rpow (rpow_nonneg lpNorm_nonneg _) (rpow_nonneg lpNorm_nonneg _),
     ← rpow_mul lpNorm_nonneg, ← rpow_mul lpNorm_nonneg]

@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
 
 /-!
 # The function `x ↦ log cosh (β √x + h)`
@@ -23,6 +24,8 @@ Talagrand, Section 4.3, Lemma 4.3.5 and the scalar part of Lemma 4.3.7. Write
   and second derivative of `φ` on `x > 0`.
 * `Real.concaveOn_log_cosh_mul_sqrt_add`, `Real.strictConcaveOn_log_cosh_mul_sqrt_add`: `φ` is
   concave on `[0, ∞)` (4.72), and strictly concave for `β > 0`.
+* `Real.log_cosh_le_add_tanh_div_mul`: the quadratic upper bound of `log cosh` that touches it at
+  `±y`.
 * `Real.second_deriv_log_cosh_mul_sqrt_add_le`: `φ'' ≤ -β / 256` on `(0, 2]` for `β ≥ 1` (4.73).
 * `Real.log_cosh_mul_sqrt_add_le_of_root`: for a root `m = tanh (β m + h)`,
   `φ x ≤ b + β x / 2 - (β / 512) min 1 ((x - m ^ 2) ^ 2)` with
@@ -228,5 +231,17 @@ theorem sum_log_cosh_mul_add_le_mul_log_cosh_mul_sqrt_add {ι : Type*} [Fintype 
     _ ≤ _ := by
       have := mul_le_mul_of_nonneg_left hJ hNr.le
       rwa [← mul_assoc, mul_inv_cancel₀ hNr.ne', one_mul] at this
+
+/-- **The quadratic upper bound of `log cosh`**: the tangent line of the concave function
+`s ↦ log cosh √s` at `s = y ^ 2`. -/
+theorem log_cosh_le_add_tanh_div_mul {y : ℝ} (hy : 0 < y) (x : ℝ) :
+    log (cosh x) ≤ log (cosh y) + tanh y / (2 * y) * (x ^ 2 - y ^ 2) := by
+  have hd := hasDerivAt_log_cosh_mul_sqrt_add (β := 1) (h := 0) (sq_pos_of_pos hy)
+  have h := (concaveOn_log_cosh_mul_sqrt_add (β := 1) (h := 0) zero_le_one le_rfl).neg
+    |>.bregmanDiv_nonneg (u := x ^ 2) (v := y ^ 2) (sq_nonneg x) (sq_nonneg y)
+      hd.neg.differentiableAt
+  have h' := hd.neg.bregmanDiv_eq (x ^ 2)
+  simp only [Pi.neg_def, one_mul, add_zero, sqrt_sq_eq_abs, cosh_abs, abs_of_pos hy] at h h'
+  linarith
 
 end Real
