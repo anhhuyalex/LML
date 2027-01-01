@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogInte
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpMaximum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Moments.BennettVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.SupremumOfBoundedSums
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Moments.SubGaussian
@@ -482,19 +483,13 @@ private theorem log_integral_exp_neg_max_le (hXm : ∀ s i, Measurable (X s i))
   · exact eventually_log_integral_exp_neg_max_le hXm hX hmean hδ
 
 /-- The mean of the maximum of sums of centered functions is nonnegative. -/
-theorem integral_max_sum_nonneg (hXm : ∀ s i, Measurable (X s i))
+private lemma integral_max_sum_nonneg (hXm : ∀ s i, Measurable (X s i))
     (hX : ∀ s i y, |X s i y| ≤ 1) (hmean : ∀ s i, ∫ y, X s i y ∂P i = 0) :
     0 ≤ ∫ x, (Function.max fun s ↦ ∑ i, X s i (x i)) ∂Measure.pi P := by
-  have hi (s : S) (i : ι) : Integrable (X s i) (P i) :=
-    .of_bound (hXm s i).aestronglyMeasurable 1 (.of_forall (hX s i))
-  have h1 (i : ι) := integrable_comp_eval (μ := P) (i := i) (hi (Classical.arbitrary S) i)
-  have h2 := integral_mono (integrable_finsetSum Finset.univ fun i _ ↦ h1 i)
-    (.of_bound (measurable_max_sum hXm).aestronglyMeasurable _
-      (.of_forall (abs_max_sum_le hX))) fun x ↦
-      Function.le_max (fun s ↦ ∑ i, X s i (x i)) (Classical.arbitrary S)
-  rw [integral_finsetSum _ fun i _ ↦ h1 i] at h2
-  refine (Finset.sum_eq_zero fun i _ ↦ ?_).symm.trans_le h2
-  rw [integral_comp_eval (hXm _ i).aestronglyMeasurable, hmean]
+  simp only [Function.max, Finset.sup'_univ_eq_ciSup]
+  exact (integrable_and_integral_iSup_sum_nonneg (b := fun _ ↦ 1) hXm
+    (fun i ↦ .of_forall fun y s ↦ le_of_abs_le (hX s i y)) (fun s i ↦ (hmean s i).ge)
+    fun s i ↦ .of_bound (hXm s i).aestronglyMeasurable 1 (.of_forall (hX s i))).2
 
 /-- **The lower exponential moments of the maximum of finitely many sums of independent bounded
 variables.** With the notation of `cgf_max_sum_le`, for `t > 0`,

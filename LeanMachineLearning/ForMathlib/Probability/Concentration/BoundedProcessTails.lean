@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedProcessEx
 import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaQuantile
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.SupremumOfBoundedSums
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -199,45 +200,26 @@ theorem mgf_neg_iSup_sum_sub_integral_le (hXm : ∀ s i, Measurable (X s i))
   refine exp_le_exp.2 ?_
   linarith
 
+omit [Fintype ι] [∀ i, IsProbabilityMeasure (P i)] [Nonempty T] in
+private lemma ae_forall_abs_le (hX : ∀ s i, ∀ᵐ y ∂P i, |X s i y| ≤ 1) (i : ι) :
+    ∀ᵐ y ∂P i, ∀ s, |X s i y| ≤ 1 :=
+  ae_all_iff.2 fun s ↦ hX s i
+
 /-- The mean of a supremum of sums of centered bounded functions is nonnegative. -/
 private lemma integral_iSup_sum_nonneg (hXm : ∀ s i, Measurable (X s i))
     (hX : ∀ s i, ∀ᵐ y ∂P i, |X s i y| ≤ 1) (hmean : ∀ s i, ∫ y, X s i y ∂P i = 0) :
     Integrable (fun x ↦ ⨆ s, ∑ i, X s i (x i)) (Measure.pi P) ∧
-      (∀ᵐ x ∂Measure.pi P, |⨆ s, ∑ i, X s i (x i)| ≤ Fintype.card ι) ∧
-      0 ≤ ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P := by
-  have hF (s : T) : Measurable fun x : ∀ i, β i ↦ ∑ i, X s i (x i) :=
-    Finset.measurable_fun_sum _ fun i _ ↦ (hXm s i).comp (measurable_pi_apply i)
-  have hae : ∀ᵐ x ∂Measure.pi P, ∀ s, |∑ i, X s i (x i)| ≤ Fintype.card ι := by
-    filter_upwards [ae_all_iff.2 fun s ↦ Measure.ae_pi_of_ae fun i ↦ hX s i] with x hx s
-    exact (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ ↦ hx s i).trans_eq
-      (by simp))
-  have hi := integrable_iSup_of_abs_le (fun s ↦ (hF s).aemeasurable) (integrable_const _) hae
-  refine ⟨hi, hae.mono fun x hx ↦ ?_, ?_⟩
-  · have hbdd : BddAbove (range fun s ↦ ∑ i, X s i (x i)) :=
-      ⟨_, forall_mem_range.2 fun s ↦ (le_abs_self _).trans (hx s)⟩
-    have s := Classical.arbitrary T
-    exact abs_le.2 ⟨(abs_le.1 (hx s)).1.trans (le_ciSup hbdd s),
-      ciSup_le fun s ↦ (le_abs_self _).trans (hx s)⟩
-  · have s := Classical.arbitrary T
-    have h1 (i : ι) := integrable_comp_eval (μ := P) (i := i)
-      (Integrable.of_bound (hXm s i).aestronglyMeasurable 1 (hX s i))
-    have h2 := integral_mono_ae (integrable_finsetSum Finset.univ fun i _ ↦ h1 i) hi
-      (hae.mono fun x hx ↦ le_ciSup (f := fun s ↦ ∑ i, X s i (x i))
-        ⟨_, forall_mem_range.2 fun s ↦ (le_abs_self _).trans (hx s)⟩ s)
-    rw [integral_finsetSum _ fun i _ ↦ h1 i] at h2
-    refine (Finset.sum_eq_zero fun i _ ↦ ?_).symm.trans_le h2
-    rw [integral_comp_eval (hXm _ i).aestronglyMeasurable, hmean]
+      0 ≤ ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P :=
+  integrable_and_integral_iSup_sum_nonneg (b := fun _ ↦ 1) hXm
+    (fun i ↦ (ae_forall_abs_le hX i).mono fun _ hy s ↦ le_of_abs_le (hy s))
+    (fun s i ↦ (hmean s i).ge) fun s i ↦ .of_bound (hXm s i).aestronglyMeasurable 1 (hX s i)
 
 private lemma integrable_exp_mul_iSup_sum_sub (hXm : ∀ s i, Measurable (X s i))
-    (hX : ∀ s i, ∀ᵐ y ∂P i, |X s i y| ≤ 1) (hmean : ∀ s i, ∫ y, X s i y ∂P i = 0) (t : ℝ) :
+    (hX : ∀ s i, ∀ᵐ y ∂P i, |X s i y| ≤ 1) (t : ℝ) :
     Integrable (fun x ↦ exp (t * ((⨆ s, ∑ i, X s i (x i)) -
       ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P))) (Measure.pi P) := by
-  obtain ⟨h1, h2, -⟩ := integral_iSup_sum_nonneg hXm hX hmean
-  have h3 : Integrable (fun x ↦ exp (t * ⨆ s, ∑ i, X s i (x i))) (Measure.pi P) := by
-    change t ∈ integrableExpSet _ _
-    rw [integrableExpSet_eq_univ_of_ae_abs_le h1.aemeasurable h2]
-    exact mem_univ t
-  simpa only [mul_sub, exp_sub] using h3.div_const _
+  simpa only [mul_sub, exp_sub] using (integrable_exp_mul_iSup_sum_of_abs_le (b := fun _ ↦ 1) hXm
+    (ae_forall_abs_le hX) Finset.univ t).div_const _
 
 /-- The case `b = 1` of `hasSubgammaMGF_integral_sub_iSup_sum`. -/
 private theorem hasSubgammaMGF_integral_sub_iSup_sum_of_le_one (hXm : ∀ s i, Measurable (X s i))
@@ -247,12 +229,12 @@ private theorem hasSubgammaMGF_integral_sub_iSup_sum_of_le_one (hXm : ∀ s i, M
       (V + 2 * ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P).toNNReal 1 (Measure.pi P) := by
   have hV0 : 0 ≤ V := (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun y ↦ sq_nonneg _).trans
     (hV (Classical.arbitrary T))
-  have hE := (integral_iSup_sum_nonneg hXm hX hmean).2.2
+  have hE := (integral_iSup_sum_nonneg hXm hX hmean).2
   have hneg (t : ℝ) (x : ∀ i, β i) : t * (∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P -
       ⨆ s, ∑ i, X s i (x i)) = -t * ((⨆ s, ∑ i, X s i (x i)) -
         ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P) := by ring
   refine ⟨fun t _ _ ↦ ?_, fun t ht ht1 ↦ ?_⟩
-  · simpa only [hneg] using integrable_exp_mul_iSup_sum_sub hXm hX hmean (-t)
+  · simpa only [hneg] using integrable_exp_mul_iSup_sum_sub hXm hX (-t)
   · rw [NNReal.coe_one, one_mul] at ht1
     simp only [mgf, hneg]
     refine (mgf_neg_iSup_sum_sub_integral_le hXm hX hmean hV ht).trans (exp_le_exp.2 ?_)
@@ -275,7 +257,7 @@ private theorem variance_iSup_sum_le_of_le_one (hXm : ∀ s i, Measurable (X s i
       V + 2 * ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P := by
   have hV0 : 0 ≤ V := (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun y ↦ sq_nonneg _).trans
     (hV (Classical.arbitrary T))
-  obtain ⟨hi, -, hE⟩ := integral_iSup_sum_nonneg hXm hX hmean
+  obtain ⟨hi, hE⟩ := integral_iSup_sum_nonneg hXm hX hmean
   have h := ((hasSubgammaMGF_integral_sub_iSup_sum_of_le_one hXm hX hmean
     hV).memLp_two_and_variance_le
     ((integrable_const _).sub hi) (by rw [integral_sub (integrable_const _) hi]; simp)).2
@@ -295,7 +277,7 @@ private theorem measureReal_iSup_sum_le_integral_sub_le_of_le_one (hXm : ∀ s i
   have h := TauCeti.Probability.measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le (μ := Measure.pi P)
     (X := fun x ↦ (E - ⨆ s, ∑ i, X s i (x i)) / 3) (m := (V + 2 * E) / 9) (t := u / 3)
     (by positivity) (fun t _ ↦ by
-      simpa only [hneg] using integrable_exp_mul_iSup_sum_sub hXm hX hmean (-(t / 3)))
+      simpa only [hneg] using integrable_exp_mul_iSup_sum_sub hXm hX (-(t / 3)))
     fun t ht ↦ by
       simp only [mgf, hneg]
       refine (mgf_neg_iSup_sum_sub_integral_le hXm hX hmean hV (by positivity :
@@ -318,7 +300,7 @@ private lemma add_two_mul_integral_iSup_nonneg (hXm : ∀ s i, Measurable (X s i
     0 ≤ V + 2 * ∫ x, ⨆ s, ∑ i, X s i (x i) ∂Measure.pi P :=
   add_nonneg ((Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _).trans
     (hV (Classical.arbitrary T)))
-    (mul_nonneg two_pos.le (integral_iSup_sum_nonneg hXm hX hmean).2.2)
+    (mul_nonneg two_pos.le (integral_iSup_sum_nonneg hXm hX hmean).2)
 
 /-- The case `b = 1` of `measureReal_integral_add_le_iSup_sum_le`. -/
 private theorem measureReal_integral_add_le_iSup_sum_le_of_le_one (hXm : ∀ s i, Measurable (X s i))
@@ -330,7 +312,7 @@ private theorem measureReal_integral_add_le_iSup_sum_le_of_le_one (hXm : ∀ s i
         ∂Measure.pi P))))) := by
   have h := measureReal_ge_le_exp_neg_mul_log_of_mgf_le
     (add_two_mul_integral_iSup_nonneg hXm hX hmean hV) hu
-    (fun t _ ↦ integrable_exp_mul_iSup_sum_sub hXm hX hmean t)
+    (fun t _ ↦ integrable_exp_mul_iSup_sum_sub hXm hX t)
     fun t ht ↦ mgf_iSup_sum_sub_integral_le_exp_exp hXm hX hmean hV ht
   simpa only [le_sub_iff_add_le'] using h
 
