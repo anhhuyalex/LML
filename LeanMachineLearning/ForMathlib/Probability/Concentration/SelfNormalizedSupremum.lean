@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSwapCoords
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.SelfNormalizedMean
@@ -134,20 +135,6 @@ private theorem sum_sub_sq_le {a b A B : ι → ℝ} (ha : ∀ i, |a i| ≤ A i)
 
 variable {Z : Type*} [MeasurableSpace Z] {f : T → ι → Z → ℝ} {F : ι → Z → ℝ}
   (μ : ι → Measure Z) [∀ i, IsProbabilityMeasure (μ i)]
-
-/-- The mean of a function of two samples is the mean of its averages over random exchanges. -/
-private theorem lintegral_lintegral_swapCoords {h : (ι → Z) × (ι → Z) → ℝ≥0∞} (hh : Measurable h)
-    (Q : Measure (ι → Bool)) [IsProbabilityMeasure Q] :
-    ∫⁻ p, ∫⁻ σ, h (swapCoords σ p) ∂Q ∂(Measure.pi μ).prod (Measure.pi μ) =
-      ∫⁻ p, h p ∂(Measure.pi μ).prod (Measure.pi μ) := by
-  have hm : Measurable fun q : ((ι → Z) × (ι → Z)) × (ι → Bool) ↦ h (swapCoords q.2 q.1) :=
-    measurable_from_prod_countable_left fun σ ↦ hh.comp (measurable_swapCoords σ)
-  rw [lintegral_lintegral_swap hm.aemeasurable]
-  have h1 (σ : ι → Bool) : ∫⁻ p, h (swapCoords σ p) ∂(Measure.pi μ).prod (Measure.pi μ) =
-      ∫⁻ p, h p ∂(Measure.pi μ).prod (Measure.pi μ) := by
-    simpa only [coe_swapCoordsEquiv] using
-      (measurePreserving_swapCoordsEquiv μ σ).lintegral_comp hh
-  simp [h1]
 
 variable [Countable T]
 

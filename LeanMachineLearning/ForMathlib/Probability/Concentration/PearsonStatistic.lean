@@ -205,9 +205,11 @@ theorem hasSubgammaMGF_sqrt_pearson_sub_integral {b : ℝ≥0} (hb : 0 < b)
       (Measure.pi fun _ ↦ ρ) := by
   have hn : (0 : ℝ) < Fintype.card ι := mod_cast Fintype.card_pos
   have hp := real_singleton_pos_of_one_le hbp
-  have h := hasSubgammaMGF_norm_sum_sub_integral (ι := ι) (P := ρ)
-    (X := pearsonVector ρ (Fintype.card ι)) (measurable_of_finite _) integral_apply_pearsonVector hb
-    (ae_of_all _ fun y ↦ ?_) (v := 1) fun φ hφ ↦ integral_apply_pearsonVector_sq_le hn hp hφ
+  have h := hasSubgammaMGF_norm_sum_sub_integral (P := fun _ : ι ↦ ρ)
+    (X := fun _ ↦ pearsonVector ρ (Fintype.card ι)) (fun _ ↦ measurable_of_finite _)
+    (fun _ ↦ integral_apply_pearsonVector) hb
+    (fun _ ↦ ae_of_all _ fun y ↦ ?_) (v := 1) fun _ φ hφ ↦
+      integral_apply_pearsonVector_sq_le hn hp hφ
   · simpa only [norm_sum_pearsonVector] using h
   · refine abs_le_of_sq_le_sq' ?_ b.coe_nonneg |>.2
     rw [norm_pearsonVector_sq hn hp, div_le_iff₀ hn, sub_le_iff_le_add,

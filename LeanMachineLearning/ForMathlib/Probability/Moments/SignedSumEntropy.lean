@@ -81,11 +81,8 @@ theorem average_iSup_abs_sum_labelSign_mul_le_of_cover [DecidableEq ι] [Nonempt
     exact ⟨c, hc⟩
   have hsub (c : T) (hc : c ∈ A) : HasSubgaussianMGF
       (fun σ : ι → Bool => ∑ i, labelSign (σ i) * a c i) (D ^ 2)
-        (Measure.pi fun _ : ι => uniformOn (Set.univ : Set Bool)) := by
-    have h := (isSubgaussianVector_labelSign (ι := ι)).hasSubgaussianMGF_inner (WithLp.toLp 2 (a c))
-    simp only [one_mul, PiLp.inner_apply, RCLike.inner_apply, conj_trivial] at h
-    refine h.mono (NNReal.coe_le_coe.1 ?_)
-    simpa [EuclideanSpace.norm_sq_eq] using hD c hc
+        (Measure.pi fun _ : ι => uniformOn (Set.univ : Set Bool)) :=
+    (hasSubgaussianMGF_sum_labelSign_mul (a c)).mono (Real.toNNReal_le_iff_le_coe.2 (hD c hc))
   have hmax := integral_sup'_abs_le_of_hasSubgaussianMGF hne hsub
   rw [integral_pi_uniformOn_bool, smul_eq_mul, NNReal.coe_pow] at hmax
   refine le_trans ?_ (add_le_add_right hmax _)

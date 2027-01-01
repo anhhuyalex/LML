@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Basic.Real.ENatENNReal
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 import LeanMachineLearning.ForMathlib.Probability.PiHitting
@@ -31,6 +32,7 @@ larger exponent (`FunctionClass.exists_finset_cover_of_shatters_card_le`).
 ## Main results
 
 * `Set.card_traceFinset_le_of_vcDimSet_le`: the Sauer–Shelah lemma for the traces on a finite set.
+* `Set.encard_image_preimage_le_of_vcDimSet_le`: the same for a sample with repeated points.
 * `Set.exists_forall_exists_mem_symmDiff_of_separated`: a sample which distinguishes separated
   sets.
 * `Set.log_card_le_of_vcDimSet_le_of_separated`: packing numbers.
@@ -45,6 +47,7 @@ larger exponent (`FunctionClass.exists_finset_cover_of_shatters_card_le`).
 public section
 
 open Finset MeasureTheory Real
+open scoped ENNReal
 
 namespace Set
 
@@ -63,6 +66,32 @@ theorem card_traceFinset_le_of_vcDimSet_le (hvc : C.vcDimSet ≤ d) {I : Finset 
   refine (Nat.cast_le.2 (h.trans ((sum_le_sum_of_subset fun k hk ↦ ?_).trans
     (sum_le_sum fun k _ ↦ Nat.choose_le_choose k hI)))).trans_eq (Nat.cast_sum _ _)
   exact Finset.mem_range.2 (Nat.lt_succ_of_le ((Finset.mem_Iic.1 hk).trans hd))
+
+/-- The traces `z ⁻¹' A` of a class on a sample `z`, which can have repeated points, are not more
+than the traces on the set of the sample points. -/
+theorem encard_image_preimage_le_card_traceFinset {κ : Type*} [Fintype κ] [DecidableEq X]
+    (C : Set (Set X)) (z : κ → X) :
+    ((fun A : Set X ↦ z ⁻¹' A) '' C).encard ≤ (C.traceFinset (Finset.univ.image z)).card := by
+  classical
+  rw [← encard_coe_eq_coe_finsetCard]
+  refine le_trans (encard_le_encard ?_) (encard_image_le (fun t : Finset X ↦ z ⁻¹' t) _)
+  rintro _ ⟨A, hA, rfl⟩
+  refine ⟨(Finset.univ.image z).filter (· ∈ A), ?_, ?_⟩
+  · exact mem_traceFinset.2 ⟨Finset.filter_subset _ _, A, hA, fun x hx ↦ by simp [hx]⟩
+  · ext k
+    simp
+
+/-- **The Sauer–Shelah lemma for samples**: a class of VC dimension at most `d` has at most
+`(e n / d) ^ d` traces on a sample of `n ≥ d` points. -/
+theorem encard_image_preimage_le_of_vcDimSet_le {κ : Type*} [Fintype κ]
+    (hvc : C.vcDimSet ≤ d) (hd : d ≤ Fintype.card κ) (z : κ → X) :
+    (((fun A : Set X ↦ z ⁻¹' A) '' C).encard : ℝ≥0∞) ≤
+      ENNReal.ofReal ((exp 1 / d * Fintype.card κ) ^ d) := by
+  classical
+  refine (ENat.toENNReal_le.2 (encard_image_preimage_le_card_traceFinset C z)).trans ?_
+  rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal (card_traceFinset_le_of_vcDimSet_le hvc
+    (Finset.card_image_le.trans_eq Finset.card_univ) hd)
 
 /-- Sets whose pairwise symmetric differences meet a finite set have distinct traces on it, so the
 Sauer–Shelah lemma bounds their number. -/

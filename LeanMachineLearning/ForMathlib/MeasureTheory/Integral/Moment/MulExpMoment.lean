@@ -21,8 +21,8 @@ exponential moment `V = E e^{cS}`:
   `c E S e^{aS} ≤ B` for `0 ≤ c ≤ c'`, `a ≤ b`;
 * `MeasureTheory.integrable_of_integrable_exp_mul`: `E e^{cS} < ∞` with `c > 0` implies `E S < ∞`
   (any measure);
-* `MeasureTheory.integrable_exp_mul_of_integrable_mul_exp`: `U < ∞` implies `V < ∞` (finite
-  measure; `e^{cS} ≤ e^{|c|} + S e^{cS}`);
+* `MeasureTheory.integrable_exp_mul_of_integrable_mul_exp`: `V < ∞` if `S e^{cS}` is
+  integrable (finite measure, no sign condition on `S`; `e^{cS} ≤ e^{|c|} + |S| e^{cS}`);
 * `MeasureTheory.one_le_integral_exp_mul`: `1 ≤ V` when `c ≥ 0` (probability measure);
 * `MeasureTheory.integral_exp_mul_le_one_add_mul_integral_mul_exp`: `V ≤ 1 + c U`, from
   `e^x ≤ 1 + x e^x` (probability measure; no sign condition on `S` or `c`);
@@ -94,22 +94,21 @@ theorem integrable_of_integrable_exp_mul (hSm : AEMeasurable S μ) (hS0 : 0 ≤�
   rw [Real.norm_eq_abs, abs_of_nonneg hx, ← div_eq_inv_mul, le_div_iff₀ hc]
   linarith [add_one_le_exp (c * S x)]
 
-/-- If `E S e^{cS} < ∞` for `S ≥ 0` a.e., then `E e^{cS} < ∞`, for a finite measure: on `S ≥ 1`,
-`e^{cS} ≤ S e^{cS}`, and on `0 ≤ S ≤ 1`, `e^{cS} ≤ e^{|c|}`. -/
+/-- If `S e^{cS}` is integrable for a finite measure, then so is `e^{cS}`, which is at most
+`e^{|c|}` where `|S| ≤ 1`, and at most `|S| e^{cS}` elsewhere. -/
 theorem integrable_exp_mul_of_integrable_mul_exp [IsFiniteMeasure μ] (hSm : AEMeasurable S μ)
-    (hS0 : 0 ≤ᵐ[μ] S) (c : ℝ) (hU : Integrable (fun x => S x * exp (c * S x)) μ) :
+    (c : ℝ) (hU : Integrable (fun x => S x * exp (c * S x)) μ) :
     Integrable (fun x => exp (c * S x)) μ := by
-  refine (hU.add (integrable_const (exp |c|))).mono'
-    (measurable_exp.comp_aemeasurable (hSm.const_mul c)).aestronglyMeasurable ?_
-  filter_upwards [hS0] with x hx
-  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), Pi.add_apply]
-  rcases le_total 1 (S x) with h | h
-  · have := mul_le_mul_of_nonneg_right h (exp_pos (c * S x)).le
-    linarith [exp_pos |c|]
-  · have : exp (c * S x) ≤ exp |c| := exp_le_exp.2 <| (le_abs_self _).trans <| by
-      rw [abs_mul, abs_of_nonneg (hx : 0 ≤ S x)]
-      exact mul_le_of_le_one_right (abs_nonneg c) h
-    linarith [mul_nonneg (hx : 0 ≤ S x) (exp_pos (c * S x)).le]
+  refine ((integrable_const (exp |c|)).add hU.norm).mono'
+    (measurable_exp.comp_aemeasurable (hSm.const_mul c)).aestronglyMeasurable
+    (.of_forall fun x => ?_)
+  rw [Pi.add_apply, Real.norm_of_nonneg (exp_pos _).le, norm_mul,
+    Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
+  rcases le_total |S x| 1 with h | h
+  · refine le_add_of_le_of_nonneg (exp_le_exp.2 ((le_abs_self _).trans ?_)) (by positivity)
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg c) h
+  · exact le_add_of_nonneg_of_le (exp_pos _).le (le_mul_of_one_le_left (exp_pos _).le h)
 
 /-- `1 ≤ E e^{cS}` for `S ≥ 0` a.e. and `c ≥ 0`, on a probability space. -/
 theorem one_le_integral_exp_mul [IsProbabilityMeasure μ] {c : ℝ} (hc : 0 ≤ c) (hS0 : 0 ≤ᵐ[μ] S)

@@ -237,12 +237,13 @@ theorem measureReal_pi_exists_lt_abs_sum_le [Countable T] (hfm : ∀ t, Measurab
     rw [mul_left_comm]
     refine mul_le_of_le_one_right v.coe_nonneg ?_
     exact sq_weight_mul_max_le hr (hL p.1)
-  have key := hasSubgammaMGF_iSup_sum_sub_integral (ι := ι) hgm (fun p ↦ by
+  have key := hasSubgammaMGF_iSup_sum_sub_integral (P := fun _ : ι ↦ P) (f := fun p _ ↦ g p)
+    (fun p _ ↦ hgm p) (fun p _ ↦ by
       simp only [g, integral_const_mul]
       rw [h0, mul_zero, mul_zero]) hb
-    (hgb.mono fun y hy p ↦ (le_abs_self _).trans (hy p))
-    (fun p ↦ .of_bound (hgm p).aestronglyMeasurable b
-      (hgb.mono fun y hy ↦ by simpa only [Real.norm_eq_abs] using hy p)) hgv
+    (fun _ ↦ hgb.mono fun y hy p ↦ (le_abs_self _).trans (hy p))
+    (fun p _ ↦ .of_bound (hgm p).aestronglyMeasurable b
+      (hgb.mono fun y hy ↦ by simpa only [Real.norm_eq_abs] using hy p)) fun p _ ↦ hgv p
   have hm0 : 0 ≤ ∫ y : ι → β, ⨆ p, ∑ i, g p (y i) ∂Measure.pi fun _ ↦ P :=
     integral_nonneg (iSup_sum_weight_nonneg hL hr)
   have hm := integral_iSup_sum_weight_le hfm hL hr ha hmean
