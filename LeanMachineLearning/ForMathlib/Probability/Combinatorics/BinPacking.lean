@@ -329,7 +329,8 @@ theorem measureReal_binPackingNumber_le_integral_sub_le (hP : ∀ i, ∀ᵐ x �
     (V := fun x ↦ ∑ i, (2 * x i) ^ 2) (hint.sub (integrable_const 1)) (hint.congr hqae.symm)
     (integrable_finsetSum _ fun i _ ↦ by simpa only [mul_pow] using (hsq i).const_mul _)
     (h01.mono fun x hx y ↦ ?_) (.of_forall fun x ↦ le_rfl) ht
-  · rw [hV, integral_sub hint (integrable_const 1), integral_const, probReal_univ, one_smul] at key
+  · rw [hV, integral_sub hint (integrable_const 1)] at key
+    simp only [integral_const, probReal_univ, one_smul] at key
     refine (measureReal_congr ?_).trans_le (key.trans_eq (by ring_nf))
     filter_upwards [hqae] with x hx
     exact iff_of_eq (congrArg (· ≤ ∫ y, (binPackingNumber y : ℝ) ∂Measure.pi P - 1 - t) hx.symm)

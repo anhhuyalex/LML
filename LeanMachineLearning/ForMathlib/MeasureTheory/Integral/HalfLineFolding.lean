@@ -36,8 +36,9 @@ theorem MeasureTheory.integral_eq_setIntegral_Ioi_add_neg {E : Type*} [NormedAdd
       ← (Measure.measurePreserving_neg μ).setIntegral_preimage_emb
         (MeasurableEquiv.neg ℝ).measurableEmbedding f (Iio 0)]
     simp only [neg_preimage, Set.neg_Iio, neg_zero]
-  rw [integral_add hf.integrableOn hf.comp_neg.integrableOn, h1, add_comm,
-    ← integral_add_compl measurableSet_Iic hf (s := Iic 0), compl_Iic]
+  have h2 := integral_add_compl measurableSet_Iic hf (s := Iic 0)
+  rw [compl_Iic] at h2
+  rw [integral_add hf.integrableOn hf.comp_neg.integrableOn, h1, add_comm, h2]
 
 /-- The integral of an even function for a symmetric measure without an atom at `0` is twice the
 integral over the positive half-line. -/
