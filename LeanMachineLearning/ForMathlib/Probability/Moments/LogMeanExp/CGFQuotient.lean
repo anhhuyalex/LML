@@ -140,7 +140,8 @@ theorem tendsto_log_integral_rpow_div_zero_pos_of_integrable [IsProbabilityMeasu
   have h := hasDerivWithinAt_iff_tendsto_slope.1 (hasDerivWithinAt_cgf_zero hlog hr hexp)
   rw [Ici_sdiff_left] at h
   refine h.congr fun t => ?_
-  rw [slope_def_field, cgf_zero, sub_zero, sub_zero, integral_rpow_eq_mgf_log hZ]
+  rw [slope_def_field, cgf_zero, sub_zero]
+  rw [sub_zero, integral_rpow_eq_mgf_log hZ]
   rfl
 
 /-- For a positive random variable `Z`, `(1 / t) * log ∫ Z^t ∂μ` tends to `∫ log Z ∂μ`
