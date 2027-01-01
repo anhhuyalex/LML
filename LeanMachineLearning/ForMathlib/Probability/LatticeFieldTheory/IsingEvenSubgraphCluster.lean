@@ -25,6 +25,8 @@ coefficients such that `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`.
   is transcendental over `ℚ(z)`.
 * `Ising.eval_log_torus_free_energy_ne_zero`: it is even transcendental over the series with
   finitely many denominator primes.
+* `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`: and over the compositum of
+  those series with any field of constants.
 
 ## References
 
@@ -675,6 +677,23 @@ theorem eval_log_torus_free_energy_ne_zero {d : ℕ} (hd : 2 ≤ d) {G : ℤ⟦X
     (hPM : ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ i n, padicNorm p (coeff n (P.coeff i)) ≤ 1)
     (hP : P ≠ 0) : P.eval f ≠ 0 :=
   eval_ne_zero_of_derivative_eq_mul hG0 (torus_free_energy_ne_one hd hG) hf0 hf hM hPM hP
+
+/-- **The logarithm of the free energy per site is transcendental over the compositum** of any
+field of
+constants, such as `ℂ`, and the Laurent series with finitely many denominator primes, in dimension
+at
+least two. -/
+theorem eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum {d : ℕ} (hd : 2 ≤ d)
+    {G : ℤ⟦X⟧} (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f)
+    {K : Type*} [Field K] [Algebra ℚ K] {P : Polynomial K⸨X⸩} (hP : P ≠ 0)
+    (hPK : ∀ i, P.coeff i ∈ Subfield.closure (Set.range (HahnSeries.C : K →+* K⸨X⸩) ∪
+      HahnSeries.mapRingHom (algebraMap ℚ K) '' LaurentSeries.finitelyManyDenominators)) :
+    P.eval (HahnSeries.mapRingHom (algebraMap ℚ K) (f : ℚ⸨X⸩)) ≠ 0 :=
+  eval_ne_zero_of_coeff_mem_compositum hG0 (torus_free_energy_ne_one hd hG) hf0 hf hP hPK
 
 end Torus
 end Ising

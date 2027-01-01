@@ -4346,24 +4346,35 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:log_free_energy_transcendental}
   \lean{PowerSeries.not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul,
     PowerSeries.eval_ne_zero_of_derivative_eq_mul,
+    PowerSeries.eval_ne_zero_of_coeff_mem_compositum,
     PowerSeries.transcendental_of_derivative_eq_mul,
-    Ising.eval_log_torus_free_energy_ne_zero, Ising.transcendental_log_torus_free_energy}
+    LaurentSeries.finitelyManyDenominators,
+    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure,
+    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_finitelyManyDenominators,
+    Ising.eval_log_torus_free_energy_ne_zero,
+    Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum,
+    Ising.transcendental_log_torus_free_energy}
   \leanok
   \uses{thm:torus_free_energy, lem:finitely_many_denominator_primes}
   Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f \notin A^+$, and $f$ is a
   root of no nonzero polynomial whose coefficients lie in $A^+$ with a common finite set of excluded
   primes. In particular this holds over $\mathbb{Q}(z)$, and over the series built from $g$ and its
   derivatives. For $d \ge 2$ it applies to the series $G$ of Theorem~\ref{thm:torus_free_energy}.
-  These are Lemmas~E.3 and~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396) for power series. The source
-  allows Laurent series and complex constants as well.
+  Moreover let $A \subset \mathbb{Q}((z))$ be the Laurent series whose denominators involve finitely
+  many primes and $C$ any field of constants. Then $f$ is transcendental over the compositum $CA$
+  inside $C((z))$. These are Lemmas~E.3 and~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396), where
+  $C = \mathbb{C}$.
 \end{theorem}
 \begin{proof}\leanok
   Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
   \log(1 + pB)$ has coefficients divisible by $p$. Let $f_l \ne 0$ be the first nonzero coefficient.
   If the coefficients of $f$ are $p$-integral, the coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$
   divides $f_l = g_l$, which fails for large $p$. Hence $f \notin A^+$, and
-  Lemma~\ref{lem:finitely_many_denominator_primes} gives the rest. The torus has plaquettes, so
-  $G \ne 1$.
+  Lemma~\ref{lem:finitely_many_denominator_primes} gives the statement over $A^+$. For $CA$, clear the
+  denominators of a relation $P(f) = 0$ and apply to its coefficients a $\mathbb{Q}$-linear form
+  $\lambda \colon C \to \mathbb{Q}$ which does not vanish on one coefficient of the leading one. Since
+  $\lambda$ acts linearly over $\mathbb{Q}((z))$, this is a nonzero relation for $f$ over $A$. Clearing
+  the powers of $z$ brings it to $A^+$. The torus has plaquettes, so $G \ne 1$.
 \end{proof}
 
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]

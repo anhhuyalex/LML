@@ -6,6 +6,7 @@ Authors: Alex Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AlgebraicCoeff
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.ConstantExtension
 public import Mathlib.NumberTheory.Padics.PadicNorm
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
@@ -28,6 +29,8 @@ Here `f` is any series with `f 0 = 0` and `g' = g * f'`.
 
 * `PowerSeries.eval_ne_zero_of_derivative_eq_mul`: `f` is transcendental over the series with
   finitely many denominator primes.
+* `PowerSeries.eval_ne_zero_of_coeff_mem_compositum`: the same over the compositum with any field of
+  constants, with Laurent series.
 * `PowerSeries.transcendental_of_derivative_eq_mul`: `f` is transcendental over `ℚ(X)`.
 
 ## References
@@ -216,6 +219,24 @@ theorem eval_ne_zero_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff 
     (hP : P ≠ 0) : P.eval f ≠ 0 := fun h ↦
   not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul hg0 hg1 hf0 hf
     (exists_padicNorm_coeff_le_one_of_eval_eq_zero hM hPM hP h)
+
+/-- **The logarithm of an integer power series other than `1` is transcendental over the
+compositum**
+of any field of constants `K` and the Laurent series with finitely many denominator primes
+(Li–Li–Qi–Sun, Lemma E.4). -/
+theorem eval_ne_zero_of_coeff_mem_compositum {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
+    {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
+      map (Int.castRingHom ℚ) g * derivative (R := ℚ) f)
+    {K : Type*} [Field K] [Algebra ℚ K] {P : Polynomial K⸨X⸩} (hP : P ≠ 0)
+    (hPK : ∀ i, P.coeff i ∈ Subfield.closure (Set.range (HahnSeries.C : K →+* K⸨X⸩) ∪
+      HahnSeries.mapRingHom (algebraMap ℚ K) '' LaurentSeries.finitelyManyDenominators)) :
+    P.eval (HahnSeries.mapRingHom (algebraMap ℚ K) (f : ℚ⸨X⸩)) ≠ 0 := fun h ↦ by
+  obtain ⟨Q, hQ, hQA, hQ0⟩ := LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure
+    LaurentSeries.C_mem_finitelyManyDenominators hP hPK h
+  obtain ⟨R, M, hM, hRM, hR, hR0⟩ :=
+    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_finitelyManyDenominators hQ hQA hQ0
+  exact eval_ne_zero_of_derivative_eq_mul hg0 hg1 hf0 hf hM hRM hR hR0
 
 /-- **The logarithm of an integer power series other than `1` is transcendental** over `ℚ(X)`
 (Li–Li–Qi–Sun, Lemma E.4). -/
