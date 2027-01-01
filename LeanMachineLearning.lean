@@ -2424,6 +2424,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Var
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SublinearRandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SumMeanAbsoluteDeviation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SumMomentConstants
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SupremumOfBoundedSums
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricContraction

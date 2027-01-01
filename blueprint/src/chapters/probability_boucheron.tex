@@ -5437,6 +5437,43 @@ Part~1 is the inequality of Hoffman and Wielandt with the Cauchy--Schwarz inequa
 The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has this law and $W$ is unitary. But $WH$ need not be Hermitian. For $W=iI$ it is Hermitian only for $H=0$. The correct statement is for $WHW^*$; it is in Tau~Ceti.
 \end{remark}
 
+\begin{theorem}[The discriminant of a matrix]\label{thm:boucheron:matrix-discriminant}
+  \lean{Matrix.discr_ne_zero_iff,
+        Matrix.exists_eval_eq_linearMap_discr,
+        MeasureTheory.Measure.ae_discr_ne_zero}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.25, the last claim, and the argument of Exercise~5.26, there for Hermitian matrices}
+Let $\operatorname{disc}(A)$ be the discriminant of the characteristic polynomial of a square matrix $A$.
+\begin{enumerate}
+\item Over a field, $\operatorname{disc}(A)\ne0$ if and only if the characteristic polynomial of $A$ is separable, that is, if its roots in an algebraic closure are distinct.
+\item $\operatorname{disc}(A)$ is a polynomial in the entries of $A$.
+\item Almost every complex matrix, for the Lebesgue measure, has a discriminant different from $0$, and so it has distinct eigenvalues.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+These results are in Tau~Ceti. A polynomial that is not zero vanishes only on a null set, and the discriminant of a diagonal matrix with distinct entries is not zero.
+\end{proof}
+
+\begin{theorem}[Constants in moment inequalities for sums]\label{thm:boucheron:sum-moment-constants}
+  \lean{ProbabilityTheory.lintegral_gaussianReal_le_of_frequently_lintegral_le,
+        ProbabilityTheory.lintegral_enorm_rpow_gaussianReal_le_of_frequently,
+        ProbabilityTheory.doubleFactorial_le_of_frequently_integral_sum_pow_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.10, the last claim; the general forms (1) and (2) are not in the book}
+Let $X_1,X_2,\dots$ be independent and identically distributed with mean $\mu$ and variance $\sigma^2<\infty$, let $S_n=X_1+\dots+X_n$, and let $Y$ have the law $N(0,\sigma^2)$.
+
+(1) Let $f\ge0$ be lower semicontinuous. If $\mathbb Ef\big(\frac{S_n-n\mu}{\sqrt n}\big)\le C$ for infinitely many $n$, then $\mathbb Ef(Y)\le C$.
+
+(2) Let $\mu=0$ and $q\ge0$. If $\mathbb E|S_n|^q\le Cn^{q/2}$ for infinitely many $n$, then $\mathbb E|Y|^q\le C$.
+
+(3) For random signs $X_i$, if $\mathbb ES_n^{2m}\le Cn^m$ for infinitely many $n$, then $\frac{(2m)!}{2^mm!}=(2m-1)!!\le C$. So the constant in Khinchine's inequality is the best possible.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the central limit theorem $\frac{S_n-n\mu}{\sqrt n}$ converges in law to $Y$, and the integral of $f$ is lower semicontinuous for the weak convergence. For (3), $\mathbb EY^{2m}=(2m-1)!!$ if $\sigma=1$.
+\end{proof}
+
 \begin{theorem}[The largest absolute value of Gaussian variables]\label{thm:boucheron:gaussian-absolute-maximum}
   \lean{ProbabilityTheory.one_sub_cdf_gaussianReal_add_le,
         ProbabilityTheory.mul_exp_le_one_sub_cdf_gaussianReal_add,
@@ -5498,7 +5535,7 @@ This is false for all large $n$, whatever the limit of $(2\log(2n))^{3/2}\delta_
 \litsource{Boucheron--Lugosi--Massart, Exercises~5.2--5.4, 5.7, 5.8, 5.10--5.12, 5.14, 5.18--5.22, 5.24--5.32 and~5.35--5.37}
 The following results are in Tau~Ceti, with one exception that is named: the Poincar\'e inequality from the logarithmic Sobolev inequality (5.2); the best constant on the two-point space (5.3, 5.4); the two-point inequality for vectors (5.7); the comparison of the first two moments of a Rademacher sum with the better constant $\sqrt2$ (5.8); Khinchine's inequality with the constant $(2p-1)!!$ (5.10); the best constant in the Gaussian logarithmic Sobolev inequality (5.11), and its extension to $C^1$ functions (5.12); the supremum of a Gaussian process with continuous paths (5.14); Nelson's theorem (5.18, 5.19), which is proved in this library; the Hermite polynomials as eigenfunctions (5.20); the optimality of the exponent (5.21); the generating function of the Hermite polynomials and the formula of Christoffel and Darboux (5.22); the integral of $\Delta^2$ (5.31); the moments of the semicircle law (5.32).
 
-For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is not formalized; that the resultant vanishes exactly if there is a common factor is in Mathlib. That the constant in Exercise~5.10 is optimal, and Exercise~5.35, are not formalized. The bound of Exercise~5.37 is false; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
+For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. That the resultant vanishes exactly if there is a common factor (5.25) is in Mathlib. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is Theorem~\ref{thm:boucheron:matrix-discriminant}. Exercise~5.35 is not formalized. That the constant in Exercise~5.10 is optimal is Theorem~\ref{thm:boucheron:sum-moment-constants}. The bound of Exercise~5.37 is false; see Remark~\ref{rem:boucheron:gaussian-absolute-maximum-erratum}.
 
 Three statements in these exercises need a correction.
 \begin{itemize}

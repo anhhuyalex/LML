@@ -17,6 +17,7 @@ public import TauCeti.Analysis.MeanInequalities.LogSum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
 public import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
+public import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Discriminant
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
