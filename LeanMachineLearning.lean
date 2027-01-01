@@ -2743,6 +2743,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySu
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
 public import LeanMachineLearning.ForMathlib.Topology.Order.IteratedLimsup
+public import LeanMachineLearning.ForMathlib.Topology.Order.LimitOfMaximizers
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneOnHalfLine
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat

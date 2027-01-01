@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SupInfPotential
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannelFreeEntropy
+import LeanMachineLearning.ForMathlib.Topology.Order.LimitOfMaximizers
 
 /-!
 # The optimal overlaps of a generalized linear model
@@ -173,20 +174,18 @@ theorem exists_isOptimalGLMOverlap_tendsto (hα : 0 ≤ α) (hγ : 0 ≤ γ) {q 
     exact ⟨(hr z hz0).1, (hr z hz0).2.trans (mul_le_mul_of_nonneg_right hz1
       (by linarith [hf.integral_sq_mul_div_two_nonneg]))⟩
   obtain ⟨r₀, hr₀, hUr⟩ := isCompact_Icc.ultrafilter_le_nhds' (U.map r) hbd
-  have hpot {u : ℝ × ℝ → ℝ} {t : ℝ} (ht : 0 ≤ t) (hu : Tendsto u (U : Filter (ℝ × ℝ)) (𝓝 t))
-      (hu0 : ∀ᶠ z in (U : Filter (ℝ × ℝ)), 0 ≤ u z) :=
-    (hf.continuousOn_potential h2 ((α, γ), t) ⟨⟨mem_univ _, hγ⟩, ht⟩).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hz.prodMk_nhds hu,
-        (hU0.and hu0).mono fun z hz => ⟨⟨mem_univ _, hz.1.2⟩, hz.2⟩⟩)
   have hpq := tendsto_nhds_unique hp
     (((continuousOn_scalarChannelOverlap h2) (γ + r₀) (add_nonneg hγ hr₀.1)).tendsto.comp
       (tendsto_nhdsWithin_iff.2
         ⟨hz2.add hUr, hU0.mono fun z hz => add_nonneg hz.2 (hr z hz).1⟩))
-  refine ⟨r₀, hr₀.1, hpq, hpq ▸ le_antisymm ?_ (hle _ h0 r₀ hr₀.1)⟩
-  refine (heq _ h0).trans_le (le_of_tendsto_of_tendsto
-    (hpot (hr _ h0).1 tendsto_const_nhds (.of_forall fun _ => (hr _ h0).1))
-    (hpot hr₀.1 hUr (hU0.mono fun z hz => (hr z hz).1)) (hU0.mono fun z hz => ?_))
-  exact (hle z hz _ (hr _ h0).1).trans_eq (heq z hz)
+  have hmax (z : ℝ × ℝ) (hz : z ∈ Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) :=
+    (isMaxOn_iff (s := Ici (0 : ℝ))).2 fun t ht => (hle z hz t ht).trans_eq (heq z hz)
+  have h₀ := IsMaxOn.of_tendsto (T := univ ×ˢ Ici 0) (hU0.mono hmax)
+    (hf.continuousOn_potential h2) hz
+    (hU0.mono fun z hz => ⟨mem_univ _, hz.2⟩) ⟨mem_univ _, hγ⟩ hUr
+    (hU0.mono fun z hz => (hr z hz).1) hr₀.1
+  exact ⟨r₀, hr₀.1, hpq, hpq ▸ le_antisymm ((heq _ h0).trans_le (h₀ (hr _ h0).1))
+    (hle _ h0 r₀ hr₀.1)⟩
 
 /-- **A supporting line of the formula.** The line through the value at `γ` with the slope `q / 2`
 lies below the formula on `[0, ∞)`, for every optimal overlap `q` at `γ`. -/
