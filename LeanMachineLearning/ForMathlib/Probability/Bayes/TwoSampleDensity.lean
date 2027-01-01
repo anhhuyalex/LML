@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Bayes.ObservationExchange
 
 /-!
 # The density of two samples from a posterior law
@@ -31,6 +32,8 @@ infinite.
 * `ProbabilityTheory.integral_integral_tilted_log_eq`: the Nishimori identity.
 * `ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq`: the mean square of
   the optimal prediction as a mean over two samples.
+* `ProbabilityTheory.integral_twoSampleDensity_mul_fst_and_snd`: the law of each sample is the
+  prior.
 * `ProbabilityTheory.sq_integral_integral_mul_div_le`: a Cauchy–Schwarz inequality.
 
 ## References
@@ -171,6 +174,103 @@ theorem integrable_and_integral_mul_sq_integral_div_eq {U : Type*} [MeasurableSp
   simp only [sq, ← h4, ← integral_const_mul]
   refine ⟨h2.integral_prod_left, ?_⟩
   rw [← integral_prod _ h2, h3, integral_prod_symm _ h1]
+
+omit [MeasurableSpace Ω] [SFinite μ] in
+/-- The density of two samples is symmetric in the samples. -/
+theorem twoSampleDensity_swap (ω : Ω) (v : Ξ × Ξ) :
+    twoSampleDensity μ L (ω, v.swap) = twoSampleDensity μ L (ω, v) := by
+  simp only [twoSampleDensity_def, Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+/-- **Each of two samples of the posterior law has the prior as its law.** Here the likelihood
+`L · ξ` is a probability density for every `ξ`, and `g` is a bounded function. -/
+theorem integral_twoSampleDensity_mul_fst_and_snd [IsFiniteMeasure μ]
+    (hLm : Measurable (Function.uncurry L)) (hL : ∀ ω ξ, 0 ≤ L ω ξ)
+    (hL1 : ∀ ξ, ∫ ω, L ω ξ ∂ρ = 1)
+    (hi : Integrable (twoSampleDensity μ L) (ρ.prod (μ.prod μ))) {g : Ξ → ℝ} (hg : Measurable g)
+    {K : ℝ} (hK : ∀ ξ, |g ξ| ≤ K) :
+    ∫ p, twoSampleDensity μ L p * g p.2.1 ∂ρ.prod (μ.prod μ) = ∫ ξ, g ξ ∂μ ∧
+      ∫ p, twoSampleDensity μ L p * g p.2.2 ∂ρ.prod (μ.prod μ) = ∫ ξ, g ξ ∂μ := by
+  have h1 : Integrable (fun p : Ω × (Ξ × Ξ) => twoSampleDensity μ L p * g p.2.1)
+      (ρ.prod (μ.prod μ)) :=
+    hi.mul_bdd (hg.comp (by fun_prop)).aestronglyMeasurable (.of_forall fun p => hK _)
+  have h2 : Integrable (fun p : Ω × (Ξ × Ξ) => twoSampleDensity μ L p * g p.2.2)
+      (ρ.prod (μ.prod μ)) :=
+    hi.mul_bdd (hg.comp (by fun_prop)).aestronglyMeasurable (.of_forall fun p => hK _)
+  have h3 : ∫ p, twoSampleDensity μ L p * g p.2.1 ∂ρ.prod (μ.prod μ) = ∫ ξ, g ξ ∂μ := by
+    have hLi : Integrable (fun p : Ω × Ξ => L p.1 p.2) (ρ.prod μ) :=
+      integrable_uncurry_of_integral_eq_one hLm hL hL1
+    rw [integral_prod _ h1]
+    have h4 : ∀ᵐ ω ∂ρ, ∫ v, twoSampleDensity μ L (ω, v) * g v.1 ∂μ.prod μ =
+        ∫ ξ, L ω ξ * g ξ ∂μ := by
+      filter_upwards [hLi.prod_right_ae] with ω hω
+      have h := integral_twoSampleDensity_mul_mul (μ := μ) (L := L) g (fun _ => 1) ω
+      simp only [one_mul, mul_comm (g _)] at h
+      rw [h]
+      rcases eq_or_ne (∫ ξ, L ω ξ ∂μ) 0 with h0 | h0
+      · have h5 := (integral_eq_zero_iff_of_nonneg (hL ω) hω).1 h0
+        rw [h0, zero_mul]
+        exact (integral_eq_zero_of_ae (h5.mono fun ξ hξ => by simp [hξ])).symm
+      · rw [div_self h0, mul_one, mul_div_cancel₀ _ h0]
+    rw [integral_congr_ae h4]
+    rw [integral_integral_swap (f := fun ω ξ => L ω ξ * g ξ)
+      (hLi.mul_bdd (hg.comp measurable_snd).aestronglyMeasurable (.of_forall fun p => hK _))]
+    simp only [integral_mul_const, hL1, one_mul]
+  refine ⟨h3, ?_⟩
+  rw [← h3, integral_prod _ h1, integral_prod _ h2]
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  refine (integral_prod_swap (μ := μ) (ν := μ)
+    fun v => twoSampleDensity μ L (ω, v) * g v.2).symm.trans ?_
+  simp only [twoSampleDensity_swap, Prod.snd_swap]
+
+/-- **Functions of two samples that are close outside an exceptional set.** Let `F` and `G` be
+bounded by `R`, and let them differ by at most `ε` at two samples outside the set `A`. Then their
+means under the law of two samples of the posterior law differ by at most `ε + 4 R μ(A)`, where `μ`
+is the prior. -/
+theorem abs_integral_twoSampleDensity_mul_sub_le [IsProbabilityMeasure μ]
+    (hLm : Measurable (Function.uncurry L)) (hL : ∀ ω ξ, 0 ≤ L ω ξ)
+    (hL1 : ∀ ξ, ∫ ω, L ω ξ ∂ρ = 1)
+    (hi : Integrable (twoSampleDensity μ L) (ρ.prod (μ.prod μ))) {F G : Ξ × Ξ → ℝ}
+    (hF : Measurable F) (hG : Measurable G) {R ε : ℝ} (hFR : ∀ v, ‖F v‖ ≤ R)
+    (hGR : ∀ v, ‖G v‖ ≤ R) (hε : 0 ≤ ε) {A : Set Ξ} (hA : MeasurableSet A)
+    (h : ∀ v, v.1 ∉ A → v.2 ∉ A → |F v - G v| ≤ ε) :
+    |∫ p, twoSampleDensity μ L p * F p.2 ∂ρ.prod (μ.prod μ) -
+      ∫ p, twoSampleDensity μ L p * G p.2 ∂ρ.prod (μ.prod μ)| ≤ ε + 4 * R * μ.real A := by
+  have hb {H : Ξ × Ξ → ℝ} (hH : Measurable H) {K : ℝ} (hK : ∀ v, ‖H v‖ ≤ K) :
+      Integrable (fun p : Ω × (Ξ × Ξ) => twoSampleDensity μ L p * H p.2) (ρ.prod (μ.prod μ)) :=
+    hi.mul_bdd (hH.comp measurable_snd).aestronglyMeasurable (.of_forall fun p => hK _)
+  have hgm : Measurable (A.indicator fun _ => (1 : ℝ)) := measurable_const.indicator hA
+  have hg1 (ξ : Ξ) : ‖A.indicator (fun _ => (1 : ℝ)) ξ‖ ≤ 1 := by
+    by_cases hξ : ξ ∈ A <;> simp [hξ]
+  obtain ⟨h1, h2⟩ := integral_twoSampleDensity_mul_fst_and_snd hLm hL hL1 hi hgm hg1
+  have h3 := (integral_twoSampleDensity_mul_fst_and_snd hLm hL hL1 hi (g := fun _ => 1)
+    measurable_const (K := 1) (by simp)).1
+  rw [integral_indicator_const _ hA, smul_eq_mul, mul_one] at h1 h2
+  simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at h3
+  have i1 := hb (hgm.comp measurable_fst) fun v => hg1 v.1
+  have i2 := hb (hgm.comp measurable_snd) fun v => hg1 v.2
+  have i3 := (hi.const_mul ε).add ((i1.add i2).const_mul (2 * R))
+  rw [← integral_sub (hb hF hFR) (hb hG hGR), ← norm_eq_abs]
+  refine (norm_integral_le_of_norm_le i3 (.of_forall fun p => ?_)).trans_eq ?_
+  · have h0 := twoSampleDensity_nonneg (μ := μ) hL p
+    rw [← mul_sub, norm_mul, norm_of_nonneg h0]
+    have h4 : |F p.2 - G p.2| ≤ ε + 2 * R * (A.indicator (fun _ => (1 : ℝ)) p.2.1 +
+        A.indicator (fun _ => (1 : ℝ)) p.2.2) := by
+      have hR := (norm_nonneg _).trans (hFR p.2)
+      have h5 : |F p.2 - G p.2| ≤ 2 * R :=
+        (norm_sub_le (F p.2) (G p.2)).trans
+          ((add_le_add (hFR p.2) (hGR p.2)).trans_eq (two_mul R).symm)
+      by_cases h6 : p.2.1 ∈ A <;> by_cases h7 : p.2.2 ∈ A <;>
+        simp only [h6, h7, indicator_of_mem, indicator_of_notMem, not_false_eq_true] <;>
+        grind
+    refine (mul_le_mul_of_nonneg_left h4 h0).trans_eq ?_
+    simp only [Pi.add_apply, Function.comp_apply]
+    ring
+  · have h6 := integral_add i1 i2
+    simp only [Function.comp_apply] at h6
+    refine (integral_add (hi.const_mul ε) ((i1.add i2).const_mul (2 * R))).trans ?_
+    simp only [integral_const_mul, Pi.add_apply, Function.comp_apply]
+    rw [h6, h1, h2, h3]
+    ring
 
 /-- **Cauchy–Schwarz for two samples of the posterior law.** If `|D| ≤ |W ω| * (L ω ξ * L ω ξ')`,
 then the square of `∫ (∫ X * D) / Z` is at most the second moment of `X` under the law of two

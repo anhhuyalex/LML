@@ -3006,6 +3006,25 @@ Let $F$ be a bounded continuous function on $\mathbb R^2$, let $\rho\ge0$ and $\
 The mean of $F$ is a continuous function of the covariance matrix. The difference of the two means is a continuous function of $S$ that vanishes if $S_{11}=S_{22}=\rho$, since then $|S_{12}|\le\rho$. The matrices with diagonal entries in $[0,\rho+1]$ form a compact set.
 \end{proof}
 
+\begin{theorem}[The optimal prediction in the limit]\label{thm:inference-zk:glm-prediction-overlap-limit}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw,
+        ProbabilityTheory.abs_integral_twoSampleDensity_mul_sub_le,
+        ProbabilityTheory.integral_twoSampleDensity_mul_fst_and_snd}
+  \leanok
+  \uses{thm:inference-zk:glm-prediction-overlap, lem:inference-zk:gaussian-pair-uniform}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, where the limit of the overlap is used in this way}
+Consider a generalized linear model with a regular output channel and a bounded prior with second moment $\rho$. Let $k$ be a bounded continuous function. For $|c|\le\rho$ let $M(c)=\mathbb E[k(Z)k(Z')]$, where $(Z,Z')$ is a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $Q_n=\langle X,x\rangle/n$ be the overlap of the signal and a sample of its posterior law, and let $\bar Q_n$ be its truncation to $[-\rho,\rho]$. Then, as $n\to\infty$,
+\[
+  \mathbb E\bigl\langle k(n^{-1/2}\langle u,x\rangle)\bigr\rangle^2-\mathbb E\,M(\bar Q_n)\longrightarrow0 .
+\]
+The convergence is uniform in the number of observations.
+\end{theorem}
+\begin{proof}
+  \leanok
+Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X|^2/n$, $|x|^2/n$ and covariance $Q_n$. The signal and the sample both have the prior as their law, the second one by the Nishimori identity. By the weak law of large numbers the two variances are close to $\rho$, except on an event of probability $O(1/n)$. Outside this event, use the uniform estimate for Gaussian pairs.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok

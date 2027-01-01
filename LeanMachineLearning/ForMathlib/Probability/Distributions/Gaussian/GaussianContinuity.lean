@@ -167,6 +167,29 @@ private theorem of_truncated_eq_self {S : Matrix (Fin 2) (Fin 2) ℝ} (hS : S.Po
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h00, h11, h10]
 
+open Matrix in
+/-- The covariance matrix with the variances `ρ` and a covariance truncated to `[-ρ, ρ]` is positive
+semidefinite. -/
+theorem posSemidef_of_truncated {ρ : ℝ} (hρ : 0 ≤ ρ) (t : ℝ) :
+    (!![ρ, max (-ρ) (min t ρ); max (-ρ) (min t ρ), ρ] :
+      Matrix (Fin 2) (Fin 2) ℝ).PosSemidef := by
+  refine (posSemidef_fin_two_ofReal_iff (𝕜 := ℝ) _ _ _).2 ⟨hρ, hρ, ?_⟩
+  rw [← sq]
+  exact sq_le_sq' (le_max_left _ _) (max_le (by linarith) (min_le_right _ _))
+
+open Matrix in
+/-- The mean of a bounded continuous function of two centred Gaussian variables of variance `ρ` is
+a continuous function of their covariance, which is truncated to `[-ρ, ρ]`. -/
+theorem continuous_integral_multivariateGaussian_truncated {F : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hF : Continuous F) {M : ℝ} (hM : ∀ x, ‖F x‖ ≤ M) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    Continuous fun t : ℝ => ∫ x, F x ∂multivariateGaussian 0
+      !![ρ, max (-ρ) (min t ρ); max (-ρ) (min t ρ), ρ] := by
+  refine (continuousOn_integral_multivariateGaussian hF hM).comp_continuous
+    (continuous_matrix fun i j => ?_) (posSemidef_of_truncated hρ)
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
+      cons_val_one, cons_val_fin_one] <;> fun_prop
+
 open Matrix Set in
 /-- **Gaussian pairs whose variances are almost `ρ`.** For a bounded continuous function `F` of two
 centred Gaussian variables with covariance matrix `S`, the mean of `F` is close to the mean for the
@@ -179,11 +202,6 @@ theorem exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt
       |∫ x, F x ∂multivariateGaussian 0 S - ∫ x, F x ∂multivariateGaussian 0
         !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ]| < ε := by
   have hG := continuousOn_integral_multivariateGaussian hF hM
-  have hP (t : ℝ) : (!![ρ, max (-ρ) (min t ρ); max (-ρ) (min t ρ), ρ] :
-      Matrix (Fin 2) (Fin 2) ℝ).PosSemidef := by
-    refine (posSemidef_fin_two_ofReal_iff (𝕜 := ℝ) _ _ _).2 ⟨hρ, hρ, ?_⟩
-    rw [← sq]
-    exact sq_le_sq' (le_max_left _ _) (max_le (by linarith) (min_le_right _ _))
   have hPc : Continuous fun S : Matrix (Fin 2) (Fin 2) ℝ =>
       (!![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ] :
         Matrix (Fin 2) (Fin 2) ℝ) := by
@@ -210,7 +228,8 @@ theorem exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt
     (f := fun S => ∫ x, F x ∂multivariateGaussian 0 S - ∫ x, F x ∂multivariateGaussian 0
         !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ])
     (by fun_prop)
-    ((hG.mono hsub).sub (hG.comp hPc.continuousOn fun S _ => hP _))
+    ((hG.mono hsub).sub (hG.comp hPc.continuousOn fun S _ =>
+      posSemidef_of_truncated hρ _))
     hzero hε
   refine ⟨min δ 1, lt_min hδ one_pos, fun S hS hSδ => h S ⟨hS, fun i => ?_⟩
     (hSδ.trans_le (min_le_left _ _))⟩
