@@ -205,6 +205,18 @@ theorem gaussianPrior_scalarChannelOverlap {s : ℝ} (hs : 0 ≤ s) :
     rw [integral_prod_mul (fun x : ℝ => x) (fun y : ℝ => y), integral_id_gaussianReal, mul_zero]
   rw [hm1, hm2, hm3]; field_simp; ring
 
+/-- **The overlap of the scalar channel with the prior `N(0, v)`** is `s v² / (1 + s v)`. So the
+posterior mean is the best linear estimator. -/
+theorem scalarChannelOverlap_gaussianReal (v : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
+    scalarChannelOverlap (gaussianReal 0 v) s = s * v ^ 2 / (1 + s * v) := by
+  have h : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    exact congrArg _ (NNReal.eq (sq_sqrt v.coe_nonneg))
+  have hsv : 0 ≤ (v : ℝ) * s := by positivity
+  rw [← h, scalarChannelOverlap_map_const_mul _ (sqrt_nonneg _) hs, sq_sqrt v.coe_nonneg,
+    gaussianPrior_scalarChannelOverlap hsv]
+  ring
+
 /-- **Exercise 8.1 (b), Gaussian self-consistent equation:** for `lam ≥ 0` and `m ≥ 0`,
 `m = lam * m / (1 + lam * m)` iff `m = 0` or (`lam > 1` and `m = 1 - 1 / lam`). -/
 theorem gaussianPrior_selfConsistent_iff {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) :
@@ -263,14 +275,10 @@ theorem eq_max_of_isMaxOn_spikeRSFreeEntropy_gaussianReal {lam m : ℝ} (hlam : 
   rw [gaussianPrior_scalarChannelOverlap (mul_nonneg hlam.le hm.1)] at hfix
   rcases (gaussianPrior_selfConsistent_iff hlam.le hm.1).1 hfix.symm with h0 | ⟨h1, h⟩
   · refine h0.trans (max_eq_left (not_lt.1 fun hpos => ?_)).symm
-    refine (pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 1) h2 hlam hpos (fun c hc => ?_)
-      ⟨hpos.le, sub_le_self _ (by positivity)⟩ hm.1 hmax).ne' h0
-    have hc1 : lam * c < lam - 1 := by
-      have h := mul_lt_mul_of_pos_left hc.2 hlam
-      rwa [mul_sub, mul_one, mul_one_div_cancel hlam.ne'] at h
-    have hd : 0 < 1 + lam * c := by linarith only [mul_pos hlam hc.1]
-    rw [gaussianPrior_scalarChannelOverlap (mul_nonneg hlam.le hc.1.le), lt_div_iff₀ hd]
-    linarith only [mul_lt_mul_of_pos_left hc1 hc.1]
+    refine (pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt h2 integral_sq_gaussianReal_zero_one.le
+      hlam ?_ hm hmax).ne' h0
+    rw [variance_fun_id_gaussianReal]
+    simpa using (div_lt_one hlam).1 (sub_pos.1 hpos)
   · rw [h, max_eq_right]
     exact h ▸ hm.1
 
@@ -408,101 +416,29 @@ private theorem scalarChannelOverlap_rademacher_lt_one (s : ℝ) : scalarChannel
   simp only [integral_const, probReal_univ, one_smul] at hsub
   linarith
 
-/-- The mean of the squared Rademacher posterior variance is continuous in the SNR on `[0, ∞)`. -/
-private theorem continuousOn_integral_one_sub_tanh_sq_sq :
-    ContinuousOn (fun t : ℝ => ∫ p : ℝ × ℝ, (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2
-      ∂(ℛ).prod (gaussianReal 0 1)) (Ici 0) :=
-  continuousOn_of_dominated (s := Ici 0)
-    (fun t _ => (by fun_prop : Continuous fun p : ℝ × ℝ =>
-      (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2).aestronglyMeasurable)
-    (fun t _ => .of_forall fun p => by
-      have h1 := sub_nonneg.2 (tanh_sq_lt_one (√t * (√t * p.1 + p.2))).le
-      have h2 := sub_le_self (1 : ℝ) (sq_nonneg (tanh (√t * (√t * p.1 + p.2))))
-      rw [Real.norm_of_nonneg (sq_nonneg _)]; exact pow_le_one₀ h1 h2)
-    (integrable_const (1 : ℝ))
-    (.of_forall fun p => (by fun_prop : Continuous fun t =>
-      (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2).continuousOn)
-
-/-- Above the threshold `lam = 1`, the Rademacher overlap map lies strictly above the diagonal
-near zero. -/
-private theorem exists_forall_lt_scalarChannelOverlap_rademacher {lam : ℝ} (hlam : 1 < lam) :
-    ∃ m₀ : ℝ, 0 < m₀ ∧ m₀ < 1 ∧ ∀ m ∈ Set.Ioc 0 m₀, m < scalarChannelOverlap ℛ (lam * m) := by
-  have hlam0 : 0 < lam := by linarith
-  -- q'(t) → 1 as t → 0⁺ by dominated convergence.
-  set q' : ℝ → ℝ := fun t =>
-    ∫ p : ℝ × ℝ, (1 - tanh (√t * (√t * p.1 + p.2)) ^ 2) ^ 2
-      ∂(ℛ).prod (gaussianReal 0 1)
-  have hq'_cont : ContinuousOn q' (Ici 0) := continuousOn_integral_one_sub_tanh_sq_sq
-  have hq'0 : q' 0 = 1 := by
-    change ∫ p : ℝ × ℝ, (1 - tanh (√0 * (√0 * p.1 + p.2)) ^ 2) ^ 2
-      ∂(ℛ).prod (gaussianReal 0 1) = 1
-    simp
-  have hinv_lt : lam⁻¹ < 1 := inv_lt_one_of_one_lt₀ hlam
-  obtain ⟨δ, hδ_pos, hδ_gt⟩ := Metric.continuousWithinAt_iff.1
-    (hq'_cont 0 (mem_Ici.2 le_rfl)) (1 - lam⁻¹) (by linarith)
-  refine ⟨min (1 / 2) (δ / (2 * lam)), lt_min (by norm_num) (by positivity),
-    (min_le_left _ _).trans_lt (by norm_num), fun m₁ ⟨hm₁_pos, hm₁_le⟩ => ?_⟩
-  obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (scalarChannelOverlap ℛ) q'
-    (mul_pos hlam0 hm₁_pos)
-    (continuousOn_scalarChannelOverlap_rademacher.mono Icc_subset_Ici_self)
-    fun t ht => ((hasDerivAt_scalarChannelOverlap_posteriorVar (R := 1)
-      ae_abs_le_one_rademacherMeasure ht.1).congr_deriv (integral_congr_ae (.of_forall fun p => by
-        dsimp only; rw [scalarChannelPosteriorVar_rademacher ht.1.le])))
-  have hc_dist : dist c 0 < δ := by
-    rw [Real.dist_eq, sub_zero, abs_of_pos hc.1]
-    calc c < lam * m₁ := hc.2
-      _ ≤ lam * (δ / (2 * lam)) :=
-          mul_le_mul_of_nonneg_left (hm₁_le.trans (min_le_right _ _)) hlam0.le
-      _ = δ / 2 := by field_simp
-      _ < δ := by linarith
-  have hqc_gt : lam⁻¹ < q' c := by
-    have hd := hδ_gt hc.1.le hc_dist
-    rw [Real.dist_eq, hq'0] at hd
-    linarith [(abs_lt.1 hd).1]
-  rw [scalarChannelOverlap_rademacher_zero, sub_zero, sub_zero,
-    eq_div_iff (mul_pos hlam0 hm₁_pos).ne'] at hmv
-  have hg1_pos : 0 < scalarChannelOverlap ℛ (lam * m₁) - m₁ := by
-    rw [← hmv]
-    have : 1 < q' c * lam := by
-      have := mul_lt_mul_of_pos_right hqc_gt hlam0
-      rwa [inv_mul_cancel₀ hlam0.ne'] at this
-    have := mul_lt_mul_of_pos_left this hm₁_pos
-    linarith
-  exact sub_pos.1 hg1_pos
-
 /-- **Above the threshold every maximizer is positive**: for signs `±1` with equal probability and
 `1 < lam`, a maximizer of the replica-symmetric free entropy on `[0, 1]` is not zero. -/
 theorem pos_of_isMaxOn_spikeRSFreeEntropy_rademacher {lam m : ℝ} (hlam : 1 < lam)
     (hm : m ∈ Icc (0 : ℝ) 1) (hmax : IsMaxOn (spikeRSFreeEntropy ℛ lam) (Icc 0 1) m) : 0 < m := by
-  have hlam0 : 0 < lam := by linarith
-  obtain ⟨m₀, hpos, hlt, h⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
-  exact pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 1)
-    (TauCeti.integrable_pow_of_ae_abs_le ae_abs_le_one_rademacherMeasure 2) hlam0 hpos
-    (fun c hc => h c ⟨hc.1, hc.2.le⟩) ⟨hpos.le, hlt.le⟩ hm.1 hmax
+  refine pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt
+    (TauCeti.integrable_pow_of_ae_abs_le ae_abs_le_one_rademacherMeasure 2)
+    (integral_sq_le_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure |>.trans_eq (one_pow 2))
+    (zero_lt_one.trans hlam) ?_ hm hmax
+  rw [show Var[fun x : ℝ => x; ℛ] = 1 from variance_id_rademacherMeasure]
+  linarith only [hlam]
 
 /-- **Exercise 8.2 (model 1), supercritical existence:** for `1 < lam`, there exists
 `m ∈ Ioo 0 1` solving `m = q(lam * m)` for the Rademacher prior. -/
 theorem exists_pos_rademacher_selfConsistent_of_one_lt {lam : ℝ} (hlam : 1 < lam) :
     ∃ m ∈ Set.Ioo 0 1, m = scalarChannelOverlap ℛ (lam * m) := by
-  have hlam0 : 0 < lam := by linarith
-  obtain ⟨m₁, hm₁_pos, hm₁_lt, hgt⟩ := exists_forall_lt_scalarChannelOverlap_rademacher hlam
-  replace hgt := hgt m₁ ⟨hm₁_pos, le_rfl⟩
-  have hg1_pos : 0 < scalarChannelOverlap ℛ (lam * m₁) - m₁ := sub_pos.2 hgt
-  have hg2_nonpos : scalarChannelOverlap ℛ (lam * 1) - 1 ≤ 0 := by
-    linarith [scalarChannelOverlap_rademacher_lt_one (lam * 1)]
-  set g : ℝ → ℝ := fun m => scalarChannelOverlap ℛ (lam * m) - m
-  have hg_cont : ContinuousOn g (Icc m₁ 1) :=
-    ((continuousOn_scalarChannelOverlap_rademacher.comp (by fun_prop)
-      fun m (hm : m ∈ Icc m₁ 1) => mul_nonneg hlam0.le (hm₁_pos.le.trans hm.1))).sub
-      continuousOn_id
-  obtain ⟨m, hm, hmz⟩ :=
-    intermediate_value_Icc' hm₁_lt.le hg_cont ⟨hg2_nonpos, hg1_pos.le⟩
-  refine ⟨m, ⟨lt_of_lt_of_le hm₁_pos hm.1, ?_⟩, by dsimp only [g] at hmz; linarith⟩
-  by_contra h1; push Not at h1
-  have hm_eq : m = 1 := le_antisymm hm.2 h1
-  subst hm_eq
-  have := scalarChannelOverlap_rademacher_lt_one (lam * 1)
-  dsimp only [g] at hmz; linarith
+  have hlam0 := zero_lt_one.trans hlam
+  have h2 := TauCeti.integrable_pow_of_ae_abs_le ae_abs_le_one_rademacherMeasure 2
+  have hK := (integral_sq_le_sq_of_ae_abs_le ae_abs_le_one_rademacherMeasure).trans_eq (one_pow 2)
+  obtain ⟨m, hm, hmax⟩ := exists_isMaxOn_spikeRSFreeEntropy h2 zero_le_one hlam0.le
+  have h := scalarChannelOverlap_eq_self_of_isMaxOn h2 hlam0 hm.1
+    (scalarChannelOverlap_mem_Icc h2 hK (mul_nonneg hlam0.le hm.1)) hmax
+  exact ⟨m, ⟨pos_of_isMaxOn_spikeRSFreeEntropy_rademacher hlam hm hmax,
+    h.symm.trans_lt (scalarChannelOverlap_rademacher_lt_one _)⟩, h.symm⟩
 
 /-- **Exercise 8.2 (model 1), exact Rademacher phase transition:** the self-consistent equation
 `m = q(lam * m)` has a positive solution iff `lam > 1`. -/

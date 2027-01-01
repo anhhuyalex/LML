@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.LinearEstimatorBound
 
 /-!
 # The replica-symmetric potential of the spiked Wigner model
@@ -173,6 +174,26 @@ theorem pos_of_isMaxOn_spikeRSFreeEntropy {S : Set ℝ} {m₀ : ℝ} (hlam : 0 <
     mul_pos (half_pos hlam) (sub_pos.2 (h c hc))
   rw [he, sub_zero] at h1
   exact (sub_pos.1 ((div_pos_iff_of_pos_right hm₀).1 h1)).not_ge (hmax hS)
+
+/-- **Every maximizer is positive if `lam v² > 1`**, where `v` is the variance of the prior. The
+prior has a finite second moment, which is at most `K`. -/
+theorem pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt (hK : ∫ x, x ^ 2 ∂μ ≤ K) (hlam : 0 < lam)
+    (h : 1 < lam * Var[fun x => x; μ] ^ 2) (hm : m ∈ Icc 0 K)
+    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 K) m) : 0 < m := by
+  have hv : 0 < Var[fun x => x; μ] := (variance_nonneg _ _).lt_of_ne' fun h0 => by
+    rw [h0] at h
+    norm_num at h
+  have hvK : Var[fun x => x; μ] ≤ K := (variance_le_expectation_sq aestronglyMeasurable_id).trans hK
+  have hlv := mul_pos hlam hv
+  have hm₀ : 0 < Var[fun x => x; μ] - 1 / (lam * Var[fun x => x; μ]) := by
+    rw [sub_pos, div_lt_iff₀ hlv]
+    linarith only [h]
+  refine pos_of_isMaxOn_spikeRSFreeEntropy (S := Icc 0 K) h2 hlam hm₀ (fun t ht =>
+    lt_scalarChannelOverlap_of_lt h2 hlam.le ht.1 ?_) ⟨hm₀.le, (sub_le_self _ (by positivity)).trans
+      hvK⟩ hm.1 hmax
+  have h1 := mul_lt_mul_of_pos_left ht.2 hlv
+  rw [mul_sub, mul_one_div_cancel hlv.ne'] at h1
+  linarith only [h1]
 
 /-! ### The supremum as a function of the signal-to-noise ratio -/
 

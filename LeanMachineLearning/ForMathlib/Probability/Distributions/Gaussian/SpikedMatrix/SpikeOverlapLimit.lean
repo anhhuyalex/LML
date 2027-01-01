@@ -36,8 +36,8 @@ replica-symmetric free entropy has a unique maximizer `m*`, and the second momen
 * `ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner`: the limit of the squared
   overlap where the variational free entropy is differentiable, for a prior with a finite fourth
   moment.
-* `ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_rademacher`: for signs `±1` and all
-  but countably many `lam > 1` the limit is positive.
+* `ProbabilityTheory.exists_countable_forall_tendsto_sq_overlap_spikeWigner`: for all but countably
+  many `lam` with `lam v² > 1` the limit is positive, where `v` is the variance of the prior.
 * `ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner_gaussianReal`: for the
   standard Gaussian prior the limit is `max 0 (1 - 1 / lam) ^ 2`, for every `lam > 0`.
 
@@ -156,10 +156,28 @@ theorem tendsto_quenchedPosterior_sq_overlap_spikeWigner {K lam m₀ : ℝ} {μ 
     rw [← separableFreeEntropy_pairs_eq, Fintype.card_fin, div_eq_inv_mul]
     simp only [← sqrt_mul hy.1.le, mul_one_div]
 
-/-- **A positive limit of the squared overlap above the threshold.** For signs `±1` with equal
-probability there is a countable set of signal-to-noise ratios such that, for all other `lam > 1`,
-the second moment of the overlap converges to the square of a positive number, the unique maximizer
-of the replica-symmetric free entropy. -/
+/-- **A positive limit of the squared overlap above the spectral threshold.** Let the prior have the
+variance `v` and a finite fourth moment. There is a countable set of signal-to-noise ratios such
+that, for all other `lam > 0` with `lam v² > 1`, the second moment of the overlap converges to the
+square of a positive number, the unique maximizer of the replica-symmetric free entropy. -/
+theorem exists_countable_forall_tendsto_sq_overlap_spikeWigner {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (h4 : Integrable (fun x => x ^ 4) μ) :
+    ∃ S : Set ℝ, S.Countable ∧ ∀ lam > 0, 1 < lam * Var[fun x => x; μ] ^ 2 → lam ∉ S → ∃ m₀ > 0,
+      Tendsto (fun N : ℕ => quenchedPosterior (Measure.pi fun _ : Fin (N + 1) => μ)
+        (fun _ => √(lam / (N + 1 : ℕ)))
+        (fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2)
+        (fun p x => ((∑ i, p.1 i * x i) / (N + 1 : ℕ)) ^ 2)) atTop (𝓝 (m₀ ^ 2)) := by
+  have h2 := integrable_sq_of_integrable_pow_four h4
+  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy h2
+    (integral_nonneg (μ := μ) fun x => sq_nonneg x), fun lam hlam hv hS => ?_⟩
+  have hdiff := not_not.1 fun h => hS ⟨hlam, h⟩
+  obtain ⟨m₀, ⟨hm₀, hmax⟩, -⟩ :=
+    (differentiableAt_sSup_spikeRSFreeEntropy_iff h2 le_rfl hlam).1 hdiff
+  exact ⟨m₀, pos_of_isMaxOn_spikeRSFreeEntropy_of_one_lt h2 le_rfl hlam hv hm₀ hmax,
+    tendsto_quenchedPosterior_sq_overlap_spikeWigner h4 le_rfl hlam hdiff hm₀ hmax⟩
+
+/-- **A positive limit of the squared overlap for signs `±1` with equal probability**, for all
+`lam > 1` outside a countable set. -/
 theorem exists_countable_forall_tendsto_sq_overlap_rademacher :
     ∃ S : Set ℝ, S.Countable ∧ ∀ lam > 1, lam ∉ S → ∃ m₀ > 0,
       Tendsto (fun N : ℕ => quenchedPosterior
@@ -167,22 +185,12 @@ theorem exists_countable_forall_tendsto_sq_overlap_rademacher :
         (fun _ => √(lam / (N + 1 : ℕ)))
         (fun (p : SymPairs (Fin (N + 1))) x => x p.val.1 * x p.val.2)
         (fun p x => ((∑ i, p.1 i * x i) / (N + 1 : ℕ)) ^ 2)) atTop (𝓝 (m₀ ^ 2)) := by
-  have h1 := TauCeti.Probability.ae_abs_le_one_rademacherMeasure
-  have h2 := TauCeti.integrable_pow_of_ae_abs_le h1 2
-  have h4 : Integrable (fun x : ℝ => x ^ 4) TauCeti.Probability.rademacherMeasure :=
-    .of_bound (by fun_prop) 1 (h1.mono fun x hx => by
-      rw [norm_pow, Real.norm_eq_abs]
-      exact pow_le_one₀ (abs_nonneg x) hx)
-  have hK := integral_sq_le_sq_of_ae_abs_le h1
-  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy h2 (sq_nonneg 1),
-    fun lam hlam hS => ?_⟩
-  have hlam0 : 0 < lam := one_pos.trans hlam
-  have hdiff := not_not.1 fun h => hS ⟨hlam0, h⟩
-  obtain ⟨m₀, ⟨hm₀, hmax⟩, -⟩ :=
-    (differentiableAt_sSup_spikeRSFreeEntropy_iff h2 hK hlam0).1 hdiff
-  exact ⟨m₀, pos_of_isMaxOn_spikeRSFreeEntropy_rademacher hlam (by simpa using hm₀)
-    (by simpa using hmax), tendsto_quenchedPosterior_sq_overlap_spikeWigner h4 hK hlam0 hdiff hm₀
-      hmax⟩
+  obtain ⟨S, hS, h⟩ := exists_countable_forall_tendsto_sq_overlap_spikeWigner
+    (TauCeti.integrable_pow_of_ae_abs_le TauCeti.Probability.ae_abs_le_one_rademacherMeasure 4)
+  refine ⟨S, hS, fun lam hlam => h lam (one_pos.trans hlam) ?_⟩
+  rw [show Var[fun x : ℝ => x; TauCeti.Probability.rademacherMeasure] = 1 from
+    TauCeti.Probability.variance_id_rademacherMeasure]
+  linarith only [hlam]
 
 /-- **The squared overlap for the standard Gaussian prior** converges to `max 0 (1 - 1 / lam) ^ 2`
 at every signal-to-noise ratio `lam > 0`. The maximizer is explicit and unique, so there is no

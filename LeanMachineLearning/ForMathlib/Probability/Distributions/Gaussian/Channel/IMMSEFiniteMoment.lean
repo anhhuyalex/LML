@@ -142,6 +142,23 @@ theorem scalarChannelFreeEntropy_map_eq [IsProbabilityMeasure ν] (hX : Measurab
     (g := fun p : ℝ × ℝ => log (Z[ν.map X, s, (√s * p.1 + p.2)]))
     (hm.comp (by fun_prop)).aestronglyMeasurable).symm
 
+/-- **Scaling of the overlap of the scalar channel**: if the input is multiplied by `c ≥ 0`, then
+the overlap at `s` is `c²` times the overlap of the original input at `c² s`. -/
+theorem scalarChannelOverlap_map_const_mul (μ : Measure ℝ) [IsProbabilityMeasure μ] {c : ℝ}
+    (hc : 0 ≤ c) (hs : 0 ≤ s) :
+    scalarChannelOverlap (μ.map (c * ·)) s = c ^ 2 * scalarChannelOverlap μ (c ^ 2 * s) := by
+  have h1 := integral_scalarChannel_map_eq (ν := μ) (X := (c * ·)) (by fun_prop) hs
+    (φ := fun _ m => m ^ 2) (by fun_prop)
+  have h2 := integral_scalarChannel_map_eq (ν := μ) measurable_id
+    (mul_nonneg (sq_nonneg c) hs) (φ := fun _ m => m ^ 2) (by fun_prop)
+  rw [Measure.map_id] at h2
+  simp only [scalarChannelOverlap_def]
+  rw [h1, h2, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun p => ?_)
+  simp only [separableMean_def, separablePosterior_def, mul_pow, id_eq, sqrt_mul (sq_nonneg c),
+    sqrt_sq hc, mul_left_comm _ c, mul_assoc]
+  exact (congrArg (· ^ 2) (integral_const_mul c _)).trans (mul_pow _ _ _)
+
 variable [IsProbabilityMeasure ν]
 
 /-- **Comparison of two scalar channels** with square-integrable inputs `X` and `X'`, whose second
@@ -275,6 +292,12 @@ theorem scalarChannelOverlap_le {t : ℝ} (ht : 0 ≤ t) :
   simp only [separableMean_def]
   exact integral_sq_integral_separablePosterior_le (fun _ => measurable_id) measurable_id
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2) _
+
+omit [IsProbabilityMeasure μ] h2 in
+/-- At signal-to-noise ratio zero the free entropy is zero. -/
+theorem scalarChannelFreeEntropy_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    scalarChannelFreeEntropy μ 0 = 0 := by
+  simp [scalarChannelFreeEntropy_def]
 
 omit [IsProbabilityMeasure μ] h2 in
 /-- At signal-to-noise ratio zero the overlap is the square of the mean of the prior. -/
