@@ -57,7 +57,6 @@ theorem nearestNeighbourCoupling_nonneg (hK : ∀ i, 0 ≤ K i) (f : Sym2 (ι �
     refine sum_nonneg fun i _ ↦ ?_
     split_ifs <;> simp [hK i]
 
-@[simp]
 theorem nearestNeighbourCoupling_zero_single (i : ι) :
     nearestNeighbourCoupling K s(0, Pi.single i 1) = K i := by
   rw [nearestNeighbourCoupling_apply, sum_eq_single i]
@@ -119,7 +118,6 @@ theorem nearestNeighbourCoupling_map_add_right (v : ι → ℤ) (e : Sym2 (ι �
   induction e using Sym2.ind with
   | _ x y => simp [add_sub_add_right_eq_sub]
 
-@[simp]
 theorem nearestNeighbourCoupling_add_single (x : ι → ℤ) (i : ι) :
     nearestNeighbourCoupling K s(x, x + Pi.single i 1) = K i := by
   have h := nearestNeighbourCoupling_map_add_right K x s(0, Pi.single i 1)
