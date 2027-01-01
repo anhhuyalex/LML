@@ -179,7 +179,8 @@ theorem abs_covariance_pi_le_half_sum (hf : Integrable f (Measure.pi P))
       ∂(Measure.pi P).prod (Measure.pi P) = cov[f, g; Measure.pi P] := by
     simp only [mul_sub]
     rw [integral_sub (hfg.comp_fst _) (hf.mul_prod hgi), integral_prod_mul,
-      integral_fun_fst (fun x ↦ f x * g x), covariance, probReal_univ, one_smul]
+      integral_fun_fst (fun x ↦ f x * g x)]
+    simp only [covariance, probReal_univ, one_smul]
     have h2 : ∀ x, (f x - ∫ y, f y ∂Measure.pi P) * (g x - ∫ y, g y ∂Measure.pi P) =
         f x * g x - (∫ y, g y ∂Measure.pi P) * f x - (∫ y, f y ∂Measure.pi P) * g x +
           (∫ y, f y ∂Measure.pi P) * ∫ y, g y ∂Measure.pi P := fun x ↦ by ring

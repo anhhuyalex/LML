@@ -175,4 +175,17 @@ theorem integral_sq_sum_score_mul_prod_le [SigmaFinite ν] (hfm : Measurable (Fu
     (fun k => (h k).2.1) fun k => (h k).2.2.1).trans_le ?_
   exact (Finset.sum_le_card_nsmul _ _ _ fun k _ => (h k).2.2.2).trans_eq (by simp)
 
+/-- The square of the sum of the second-order scores is integrable under the law of the observations
+for the fixed inputs `s k`. -/
+theorem integrable_sq_sum_score_mul_prod [SigmaFinite ν] (hfm : Measurable (Function.uncurry f))
+    (H : ∀ y, HasLogBoundedDerivs (f y) (C y)) (hM : ∀ y s, f y s ≤ M y)
+    (h1 : ∀ s, ∫ y, f y s ∂ν = 1) (hi : Integrable (fun y => (1 + C y) ^ 2 * M y) ν) (s : κ → ℝ) :
+    Integrable (fun y : κ → Y => (∑ k, deriv (deriv (f (y k))) (s k) / f (y k) (s k)) ^ 2 *
+      ∏ k, f (y k) (s k)) (Measure.pi fun _ => ν) := by
+  have h (k : κ) := second_deriv_facts hfm H hM h1 hi (s k)
+  exact integrable_sq_sum_div_mul_prod (f := fun k y => f y (s k))
+    (g := fun k y => deriv (deriv (f y)) (s k)) (fun k y => (H y).pos _)
+    (fun k => hfm.of_uncurry_right) (fun k => h1 _) (fun k => (h k).1.aemeasurable)
+    (fun k => (h k).2.1) fun k => (h k).2.2.1
+
 end ProbabilityTheory

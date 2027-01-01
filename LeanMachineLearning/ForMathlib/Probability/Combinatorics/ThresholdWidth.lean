@@ -101,8 +101,9 @@ private theorem exists_hasDerivAt_arcsin_sqrt_setBernoulli {S : Set (Set ι)} {u
     exact Real.sqrt_le_sqrt h2
   have h5 := Real.sqrt_pos.2 hg
   have h6 := Real.sqrt_pos.2 ht0
-  rw [abs_mul, abs_of_pos (by positivity), div_mul_eq_mul_div, one_mul, ← mul_div_assoc, mul_one,
-    div_le_div_iff₀ (by positivity) (by positivity)]
+  rw [abs_mul, abs_of_pos (by positivity)]
+  simp only [div_mul_eq_mul_div, one_mul, ← mul_div_assoc, mul_one]
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
   linarith
 
 /-- **The arcsine bound for the probability of a family of sets**: for every family `S` of subsets

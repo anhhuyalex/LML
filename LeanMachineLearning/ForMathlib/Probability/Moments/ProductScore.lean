@@ -29,6 +29,7 @@ information.
   constant integral has the integral zero.
 * `MeasureTheory.integral_sum_div_mul_prod_eq_zero`: the mean of the sum of the scores.
 * `MeasureTheory.integral_sq_sum_div_mul_prod_eq`: its second moment.
+* `MeasureTheory.integrable_sq_sum_div_mul_prod`: the integrability of its square.
 -/
 
 public section
@@ -139,5 +140,26 @@ theorem integral_sq_sum_div_mul_prod_eq (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, 
   refine h4.trans (Finset.sum_congr rfl fun k _ => ?_)
   rw [variance_of_integral_eq_zero (h k).2.1.aestronglyMeasurable.aemeasurable (h k).2.2.1,
     (h k).2.2.2]
+
+/-- The sum of the scores of a product density is square integrable. The hypotheses are those of
+`integral_sq_sum_div_mul_prod_eq`. -/
+theorem integrable_sq_sum_div_mul_prod (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, Measurable (f k))
+    (h1 : ∀ k, ∫ y, f k y ∂ν k = 1) (hgm : ∀ k, AEMeasurable (g k) (ν k))
+    (h0 : ∀ k, ∫ y, g k y ∂ν k = 0)
+    (h2 : ∀ k, Integrable (fun y => g k y ^ 2 / f k y) (ν k)) :
+    Integrable (fun y => (∑ k, g k (y k) / f k (y k)) ^ 2 * ∏ k, f k (y k)) (Measure.pi ν) := by
+  have h (k : ι) := score_facts (hf k) (hfm k) (h1 k) (hgm k) (h0 k) (h2 k)
+  have _ (k : ι) := (h k).1
+  have hm : MemLp (fun y : ∀ k, Y k => ∑ k, g k (y k) / f k (y k)) 2
+      (Measure.pi fun k => (ν k).withDensity fun y => ENNReal.ofReal (f k y)) :=
+    memLp_finsetSum _ fun k _ => (h k).2.1.comp_measurePreserving (measurePreserving_eval _ k)
+  have hp : Measurable fun y : ∀ k, Y k => ∏ k, f k (y k) :=
+    Finset.measurable_prod _ fun k _ => (hfm k).comp (measurable_pi_apply k)
+  have h3 := hm.integrable_sq
+  rw [TauCeti.pi_withDensity ν fun k => (hfm k).ennreal_ofReal] at h3
+  simp only [← ENNReal.ofReal_prod_of_nonneg fun k _ => (hf k _).le] at h3
+  rw [integrable_withDensity_iff hp.ennreal_ofReal
+    (.of_forall fun _ => ENNReal.ofReal_lt_top)] at h3
+  simpa only [ENNReal.toReal_ofReal (Finset.prod_nonneg fun k _ => (hf k _).le)] using h3
 
 end MeasureTheory
