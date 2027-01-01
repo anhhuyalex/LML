@@ -126,27 +126,30 @@ private lemma one_add_sub_one_mul_exp_le {x : ℝ} (hx : |x| ≤ 1) (ht : 0 ≤ 
     have h2 := mul_le_mul_of_nonneg_left h1 (mul_nonneg (sq_nonneg x) hs0)
     linarith
 
+/-- The cumulant generating function in an exponent is a normalizing factor. -/
+private lemma exp_neg_add_cgf (hXm : Measurable X) (hX : ∀ y, |X y| ≤ 1) (t : ℝ) (y : β) :
+    exp (-(t * X y + cgf X μ (-t))) = (mgf X μ (-t))⁻¹ * exp (-t * X y) := by
+  have hpos := mgf_pos (integrable_exp_mul_of_forall_abs_le (μ := μ) hXm hX (-t))
+  rw [neg_add, exp_add, exp_neg (cgf X μ (-t)), cgf]
+  rw [exp_log hpos, neg_mul, mul_comm]
+
 /-- The function `t X + log E e ^ (-t X)`, normalized for the exponential of its negative. -/
 private lemma integral_exp_neg_add_cgf (hXm : Measurable X) (hX : ∀ y, |X y| ≤ 1) (t : ℝ) :
     ∫ y, exp (-(t * X y + cgf X μ (-t))) ∂μ = 1 := by
   have hpos := mgf_pos (integrable_exp_mul_of_forall_abs_le (μ := μ) hXm hX (-t))
-  have h (y : β) : exp (-(t * X y + cgf X μ (-t))) = exp (-t * X y) / mgf X μ (-t) := by
-    rw [cgf, neg_add, exp_add, exp_neg (log _), exp_log hpos, neg_mul, div_eq_mul_inv]
-  simp only [h, integral_div]
-  exact div_self hpos.ne'
+  simp only [exp_neg_add_cgf hXm hX, integral_const_mul]
+  exact inv_mul_cancel₀ hpos.ne'
 
 private lemma entropy_exp_neg_add_cgf (hXm : Measurable X) (hX : ∀ y, |X y| ≤ 1) (t : ℝ) :
     μ.entropy (fun y ↦ exp (-(t * X y + cgf X μ (-t)))) =
       t * -deriv (cgf X μ) (-t) - cgf X μ (-t) := by
   have hexp := integrable_exp_mul_of_forall_abs_le (μ := μ) hXm hX (-t)
   have hpos := mgf_pos hexp
-  have h (y : β) : exp (-(t * X y + cgf X μ (-t))) = (mgf X μ (-t))⁻¹ * exp (-t * X y) := by
-    rw [cgf, neg_add, exp_add, exp_neg (log _), exp_log hpos, neg_mul, mul_comm]
   have hiX : Integrable (fun y ↦ X y * exp (-t * X y)) μ := hexp.bdd_mul
     hXm.aestronglyMeasurable (.of_forall hX)
   have h1 := Measure.entropy_const_mul μ (mgf X μ (-t))⁻¹ (fun y ↦ exp (-t * X y)) hexp
     ((hiX.const_mul (-t)).congr (.of_forall fun y ↦ by simp only [log_exp]; ring))
-  simp only [h]
+  simp only [exp_neg_add_cgf hXm hX]
   rw [h1, Measure.entropy_def, deriv_cgf (by simp [integrableExpSet_eq_univ_of_ae_abs_le
     hXm.aemeasurable (.of_forall hX)])]
   have h2 : ∫ y, exp (-t * X y) * log (exp (-t * X y)) ∂μ =

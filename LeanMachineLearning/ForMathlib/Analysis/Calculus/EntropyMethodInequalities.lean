@@ -294,7 +294,8 @@ theorem le_mul_exp_exp_of_mul_deriv_sub_le {L L' : ℝ → ℝ} {E V : ℝ}
     filter_upwards [Ioo_mem_nhdsGT ht] with s hs
     exact hanti hs.1 ht hs.2.le
   have h5 := mul_le_mul_of_nonneg_right hle (exp_nonneg ((exp (2 * t) - 1) / 2))
-  rw [hG, mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one] at h5
+  rw [hG, mul_assoc, ← exp_add] at h5
+  rw [neg_add_cancel, exp_zero, mul_one] at h5
   have h6 : L t / t ≤ (E + V / 2) * exp ((exp (2 * t) - 1) / 2) - V / 2 := by linarith
   rwa [div_le_iff₀' ht] at h6
 

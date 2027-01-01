@@ -437,7 +437,9 @@ theorem measureReal_iSup_sum_le_integral_sub_le {b : ℝ} (hb : 0 < b)
     field_simp
   simp only [h5, integral_const_mul, ← mul_sub, mul_le_mul_iff_right₀ (inv_pos.2 hb), hw _ hv] at h
   have h6 : b⁻¹ ^ 2 * v / 9 = v / (9 * b ^ 2) := by field_simp
-  rwa [h6, mul_left_comm, mul_div_inv_sq_mul hb.ne', ← mul_assoc, mul_comm b] at h
+  have h7 : 3 * (b⁻¹ * u) / (b⁻¹ ^ 2 * v) = 3 * b * u / v := by
+    rw [mul_left_comm, mul_div_inv_sq_mul hb.ne', mul_left_comm, mul_assoc]
+  rwa [h6, h7] at h
 
 /-- **The upper tail bound of Klein and Rio**:
 `P (Z ≥ E Z + u) ≤ exp (-u / (4 b) log (1 + 2 log (1 + b u / v)))` for `u ≥ 0`, where `b` is a bound
@@ -479,8 +481,8 @@ theorem exists_exp_neg_lt_measureReal_le_neg_sqrt_sub :
     simpa [ENNReal.smul_def] using congrArg ((↑) : NNReal → ENNReal) hpq⟩
   have hint (f : ℝ → ℝ) : ∫ x, f x ∂μ = 1 / 20 * f (-1) + 19 / 20 * f (1 / 19) := by
     rw [hμ, integral_add_measure ((integrable_dirac (by simp)).smul_measure_nnreal)
-      ((integrable_dirac (by simp)).smul_measure_nnreal), integral_smul_nnreal_measure,
-      integral_smul_nnreal_measure, integral_dirac, integral_dirac]
+      ((integrable_dirac (by simp)).smul_measure_nnreal)]
+    simp only [integral_smul_nnreal_measure, integral_dirac]
     simp [hp, hq, NNReal.smul_def]
   have h2 : ∫ x, x ^ 2 ∂μ = 1 / 19 := by rw [hint fun x ↦ x ^ 2]; norm_num
   refine ⟨μ, hprob, ?_, by rw [hint fun x ↦ x]; norm_num, h2, ?_⟩

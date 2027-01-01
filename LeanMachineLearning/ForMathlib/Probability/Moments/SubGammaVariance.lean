@@ -50,10 +50,8 @@ private lemma HasSubgammaMGF.integral_indicator_sq_le (h : HasSubgammaMGF X v c 
       · have h3 := integral_add ((integrable_const 1).add (hi.const_mul t))
           (hi2.const_mul (t ^ 2 / 2 * (1 - t * C / 3)))
         simp only [Pi.add_apply] at h3
-        rw [h3,
-          integral_add (integrable_const 1) (hi.const_mul t), integral_const_mul,
-          integral_const_mul, h0]
-        simp [hI]
+        rw [h3, integral_add (integrable_const 1) (hi.const_mul t)]
+        simp [integral_const_mul, h0, hI]
       · by_cases hω : ω ∈ {ω | |X ω| ≤ C}
         · have hω' : -C ≤ X ω := (abs_le.1 hω).1
           have h3 := one_add_add_sq_div_two_mul_le_exp_of_neg_le (x := t * X ω) (c := t * C)
@@ -119,4 +117,5 @@ theorem HasSubgammaMGF.memLp_two_and_variance_le (h : HasSubgammaMGF X v c μ)
   refine ⟨(memLp_two_iff_integrable_sq hXm.aestronglyMeasurable).2 hsq, ?_⟩
   rw [variance_of_integral_eq_zero hXm.aemeasurable h0]
   exact le_of_tendsto' (hcover.integral_tendsto_of_countably_generated hsq) hle
+
 end TauCeti

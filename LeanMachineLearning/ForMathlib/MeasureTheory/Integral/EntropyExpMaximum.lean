@@ -249,7 +249,8 @@ private lemma entropy_exp_mul_add_le {X : β → ℝ} {c t : ℝ} (ht : 0 ≤ t)
         ring
     _ = _ := by
         rw [integral_const_mul, integral_add (hX1.const_mul _) (hX2.const_mul _),
-          integral_const_mul, integral_const_mul, hmean]
+          integral_const_mul]
+        rw [integral_const_mul, hmean]
         ring
 
 /-- The entropy of `e ^ (-(c + Y))`, if `∫ e ^ (-Y) = 1`. -/
