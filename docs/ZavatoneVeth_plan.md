@@ -1403,3 +1403,20 @@ Done (`ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean`): existence and 
 ridge parameter of the spectrum `zeta u^(-p)`, both ends of the approximation (12.32), and the
 convergence of the ridge parameters of the finite spectra `zeta (n/j)^p`. Open: any error bound for
 (12.32) between the ends. The integral `∫ x^q / (1 + x^p)` is a candidate for Mathlib.
+
+## Route to (12.27), first case, with structured data at depth one (next)
+
+With `x ~ N(0, Σ)` and one unstructured Gaussian layer, the feature Gram matrix in whitened
+coordinates is `K = Σ^{1/2} G Gᵀ Σ^{1/2} = r Ĉ`, `Ĉ` the sample covariance of `r = n_1` samples
+from `N(0, Σ)`. Available: `tendsto_integral_abs_ridge_bias_sub` (`RidgeAnisotropic.lean`, Bach) and
+the equivalents of `DeterministicEquivalent(Deriv)`, all at a fixed ridge `λ`, for normalised traces
+with bounded `‖A‖`. Steps:
+1. `tr (K (K + rλ)⁻¹) / r` at fixed `λ`, from `DeterministicEquivalent`.
+2. Trap the random `κ` solving `tr (K (K + κ)⁻¹) = p` by monotonicity, as in
+   `exists_ridgeParameter_layers`.
+3. The second trace by difference quotients (`PosSemidef.trace_sq_mul_inv_add_smul_one_mem`).
+4. The bias averaged over a Gaussian target is `κ² tr ((K + κ)⁻¹ Σ (K + κ)⁻¹)`: Bach's bias with
+   `A = 1`, at the random `κ`.
+5. Insert into `exists_tendsto_measure_lowRankRisk` (check that it allows a random target).
+A fixed target is out of reach of these tools: it needs a quadratic form `θᵀ R θ`, that is `A` of
+rank one and norm `d`, where the bounds do not vanish.
