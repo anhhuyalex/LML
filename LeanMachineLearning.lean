@@ -1271,6 +1271,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExponentialMaximum
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExponentialOrderStatistics
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaPoincare
@@ -1704,6 +1705,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpikeAndS
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformOrderStatistics
 public import LeanMachineLearning.ForMathlib.Probability.DobrushinPoincare
 public import LeanMachineLearning.ForMathlib.Probability.EfronSteinComparison
 public import LeanMachineLearning.ForMathlib.Probability.EfronSteinQuantiles

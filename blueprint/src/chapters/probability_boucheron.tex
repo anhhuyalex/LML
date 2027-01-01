@@ -6127,6 +6127,42 @@ Here $T$ is the countable index set of the process, $\varepsilon_1,\varepsilon_2
 There are two centered functions of one random variable such that the variance of their maximum is larger than both variances. The Lean proof has a random variable that is uniform on four points.
 \end{remark}
 
+\begin{theorem}[Order statistics and gaps of an exponential sample]\label{thm:boucheron:exponential-order-statistics}
+  \lean{ProbabilityTheory.map_orderStatistics_pi_expMeasure,
+        ProbabilityTheory.map_orderStatistic_pi_expMeasure,
+        ProbabilityTheory.map_orderStatistic_sub_pi_expMeasure,
+        ProbabilityTheory.integral_and_variance_orderStatistic_pi_expMeasure,
+        ProbabilityTheory.integral_orderStatistic_sub_sq_pi_expMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.3, which states the law of the gaps as a fact; the representation is due to R\'enyi (1953)}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent exponential variables with rate $r>0$, and let $X_{(0)}=0$. Then the gaps $X_{(k)}-X_{(k-1)}$, $1\le k\le n$, are independent, and the $k$-th gap is exponential with rate $(n-k+1)r$. Hence
+\[
+\mathbb EX_{(k)}=\frac1r\sum_{j=n-k+1}^n\frac1j,\qquad \operatorname{Var}X_{(k)}=\frac1{r^2}\sum_{j=n-k+1}^n\frac1{j^2},\qquad
+\mathbb E(X_{(k)}-X_{(k-1)})^2=\frac2{(n-k+1)^2r^2}\quad(k\ge2).
+\]
+For $k=n$ and $r=1$ the two sides of the inequality $\operatorname{Var}X_{(n)}\le\mathbb E(X_{(n)}-X_{(n-1)})^2$ of Theorem~\ref{thm:vanhandel:order-statistics} are $\sum_{j\le n}j^{-2}<\frac{\pi^2}6$ and $2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sorted sample has the density $n!\,r^ne^{-r(y_1+\dots+y_n)}$ on $0<y_1<\dots<y_n$. With $z_k=y_k-y_{k-1}$ and $y_0=0$ we have $\sum_ky_k=\sum_k(n-k+1)z_k$ and $n!=\prod_k(n-k+1)$, so the density is $\prod_k(n-k+1)r\,e^{-(n-k+1)rz_k}$. The linear map from $z$ to $y$ has determinant $1$.
+\end{proof}
+
+\begin{theorem}[Order statistics and gaps of a uniform sample]\label{thm:boucheron:uniform-order-statistics}
+  \lean{ProbabilityTheory.variance_orderStatistic_pi_uniformMeasure,
+        ProbabilityTheory.integral_orderStatistic_sub_sq_pi_uniformMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.3, there for $k=n$}
+Let $X_{(1)}\le\dots\le X_{(n)}$ be the order statistics of $n$ independent uniform variables on $[0,1]$. Then
+\[
+\operatorname{Var}X_{(k)}=\frac{k(n-k+1)}{(n+1)^2(n+2)},\qquad \mathbb E(X_{(k+1)}-X_{(k)})^2=\frac2{(n+1)(n+2)}\quad(1\le k<n).
+\]
+For $k=n$ the two sides of the inequality $\operatorname{Var}X_{(n)}\le\mathbb E(X_{(n)}-X_{(n-1)})^2$ are $\frac n{(n+1)^2(n+2)}$ and $\frac2{(n+1)(n+2)}$. Their quotient tends to $\frac12$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$X_{(k)}$ has the beta law with the parameters $k$ and $n-k+1$. The vector of the $n+1$ gaps, with the endpoints $0$ and $1$ included, has the Dirichlet law with all parameters $1$. Both laws are in Tau~Ceti.
+\end{proof}
+
 \begin{theorem}[The maximum of exponential variables]\label{thm:boucheron:exponential-maximum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_iSup_expMeasure,
         ProbabilityTheory.iIndepFun.integral_and_variance_iSup_expMeasure,
@@ -6139,7 +6175,8 @@ The hint of the exercise claims these formulas for the maximum $Z$ of $n$ sums o
 \end{theorem}
 \begin{proof}
   \leanok
-The sum of independent exponential variables with the rates $r,2r,\dots,nr$ has the distribution function $(1-e^{-rt})^n$ for $t\ge0$. This follows by induction on $n$. It is also the distribution function of the maximum.
+  \uses{thm:boucheron:exponential-order-statistics}
+This is the case $k=n$ of Theorem~\ref{thm:boucheron:exponential-order-statistics}: the maximum is the sum of the $n$ gaps. In particular the sum of independent exponential variables with the rates $r,2r,\dots,nr$ has the distribution function $(1-e^{-rt})^n$ for $t\ge0$.
 \end{proof}
 
 \begin{theorem}[Separable index sets]\label{thm:boucheron:separable-supremum}
