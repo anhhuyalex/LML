@@ -18767,3 +18767,5 @@ Nat.card_closedWalks_succ
 Nat.card_closedWalks_one
 Nat.card_closedWalks_two
 Nat.card_closedWalks_three
+Nat.centralBinom_mul_sum_choose_sq_recurrence
+Nat.eq_of_cubicWalk_recurrence

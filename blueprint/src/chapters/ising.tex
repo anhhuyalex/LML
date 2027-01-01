@@ -4633,6 +4633,36 @@ $\mathbb{Z}^3$ by eta quotients. The planned steps are:
   Sum over $0 \le k \le n + 2$: the right side telescopes to $0$.
 \end{proof}
 
+\begin{theorem}[The Picard--Fuchs recurrence and its uniqueness]
+  \label{thm:cubic_walk_recurrence}
+  \lean{Nat.centralBinom_mul_sum_choose_sq_recurrence, Nat.eq_of_cubicWalk_recurrence}
+  \leanok
+  \uses{thm:domb_recurrence}
+  The numbers $W_n = \binom{2n}{n} b_n$ satisfy
+  \[
+    (n + 2)^3 W_{n + 2} + 36 (n + 1) (2n + 1) (2n + 3) W_n
+      = 2 (2n + 3) (10 n^2 + 30 n + 23) W_{n + 1},
+  \]
+  and they are the only sequence in a field of characteristic zero with this recurrence and first
+  values $1, 6$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Multiply the recurrence of Theorem~\ref{thm:domb_recurrence} by $\binom{2n}{n}$ and use
+  $(n + 1) \binom{2n + 2}{n + 1} = 2 (2n + 1) \binom{2n}{n}$ twice. Uniqueness is a two step
+  induction, since $(n + 2)^3 \ne 0$.
+\end{proof}
+
+The form that steps 3 and 4 have to prove, found numerically and checked to order $60$ but
+\emph{not yet proved}, is
+\[
+  \sum_{n \ge 0} W_n t^{2n} = -\tfrac14 \big(E_2(2\tau) - 2 E_2(4\tau) + 3 E_2(6\tau)
+    - 6 E_2(12\tau)\big), \qquad
+  t = \frac{v}{1 + v^2},\ v = \Big(\frac{\eta(2\tau) \eta(12\tau)}{\eta(4\tau) \eta(6\tau)}\Big)^6 .
+\]
+By Theorem~\ref{thm:cubic_walk_recurrence} it is enough that the right side, as a series in $t^2$,
+satisfies the recurrence, which is a differential equation between modular forms of level $12$.
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
