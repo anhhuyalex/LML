@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
@@ -13,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 import TauCeti.Probability.OrnsteinUhlenbeck.Variance
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -30,6 +32,8 @@ function `f`, which need not be differentiable everywhere,
 * `ProbabilityTheory.hasDerivAt_variance_ouSemigroup`: the variance of `P_t f` decreases at the
   rate `2 ∫ ‖D(P_t f)‖² dγ`.
 * `ProbabilityTheory.variance_eq_integral_Ioi_ouSemigroup`: the representation of the variance.
+* `ProbabilityTheory.variance_sub_variance_ouSemigroup_le`: the variance decreases by at most
+  `(1 - e^(-2t)) ∫ ‖Df‖² dγ` until the time `t`.
 
 ## References
 
@@ -185,7 +189,7 @@ theorem hasDerivAt_variance_ouSemigroup (hf : LipschitzWith K f) (ht : 0 < t) :
     ring
 
 /-- The variance of `P_t f` is continuous at `t = 0`, for a Lipschitz function `f`. -/
-private theorem continuousWithinAt_variance_ouSemigroup (hf : LipschitzWith K f) :
+theorem continuousWithinAt_variance_ouSemigroup (hf : LipschitzWith K f) :
     ContinuousWithinAt (fun s ↦ Var[ouSemigroup s f; stdGaussian (EuclideanSpace ℝ ι)])
       (Ici 0) 0 := by
   obtain ⟨A, hA⟩ := exists_norm_ouSemigroup_le hf
@@ -239,5 +243,57 @@ theorem integrableOn_Ioi_integral_sq_norm_fderiv_ouSemigroup (hf : LipschitzWith
     (fun t ht ↦ hasDerivAt_variance_ouSemigroup hf ht)
     (fun t _ ↦ neg_nonpos.2 (by positivity)) (tendsto_variance_ouSemigroup hf)
   simpa only [neg_neg] using h.fun_neg
+
+/-- **The energy decreases exponentially along the semigroup:** for a Lipschitz function `f` and
+`t > 0`, `∫ ‖D(P_t f)‖² dγ ≤ e^(-2t) ∫ ‖Df‖² dγ`. -/
+theorem integral_sq_norm_fderiv_ouSemigroup_le (hf : LipschitzWith K f) (ht : 0 < t) :
+    ∫ x, ‖fderiv ℝ (ouSemigroup t f) x‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) ≤
+      exp (-2 * t) * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  have hb (x) : ‖‖fderiv ℝ f x‖ ^ 2‖ ≤ (K : ℝ) ^ 2 := by
+    rw [norm_pow, norm_norm]
+    exact pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hf) 2
+  have hm := (measurable_fderiv ℝ f).norm.pow_const 2
+  have hi : Integrable (fun x ↦ ‖fderiv ℝ f x‖ ^ 2) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    .of_bound hm.aestronglyMeasurable _ (.of_forall hb)
+  rw [← integral_ouSemigroup ht.le hi, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
+    (((memLp_ouSemigroup ht.le le_rfl (memLp_one_iff_integrable.2 hi)).integrable
+      le_rfl).const_mul _) (.of_forall fun x ↦ ?_)
+  change ‖fderiv ℝ (ouSemigroup t f) x‖ ^ 2 ≤ _
+  rw [(hasFDerivAt_ouSemigroup_of_lipschitzWith hf ht x).fderiv, norm_smul, mul_pow]
+  rw [norm_of_nonneg (exp_nonneg _), ← exp_natCast_mul]
+  have hL : MemLp (fderiv ℝ f) 2 (ouKernel t x) := .of_bound
+    (measurable_fderiv ℝ f).aestronglyMeasurable K
+      (.of_forall fun y ↦ norm_fderiv_le_of_lipschitz ℝ hf)
+  have he : ((2 : ℕ) : ℝ) * -t = -2 * t := by
+    push_cast
+    ring
+  beta_reduce
+  rw [he, ouSemigroup_def]
+  exact mul_le_mul_of_nonneg_left (sq_norm_integral_le_integral_sq_norm hL) (exp_nonneg _)
+
+/-- **The loss of variance until the time `t`** is at most `(1 - e^(-2t)) ∫ ‖Df‖² dγ`, for a
+Lipschitz function `f`. The limit `t → ∞` is the Gaussian Poincaré inequality. -/
+theorem variance_sub_variance_ouSemigroup_le (hf : LipschitzWith K f) (ht : 0 ≤ t) :
+    Var[f; stdGaussian (EuclideanSpace ℝ ι)] -
+        Var[ouSemigroup t f; stdGaussian (EuclideanSpace ℝ ι)] ≤
+      (1 - exp (-2 * t)) * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  set D := ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι)
+  let V (s : ℝ) := Var[ouSemigroup s f; stdGaussian (EuclideanSpace ℝ ι)] - exp (-2 * s) * D
+  have hd (s : ℝ) : HasDerivAt (fun s ↦ exp (-2 * s) * D) (exp (-2 * s) * -2 * D) s := by
+    simpa using (((hasDerivAt_id s).const_mul (-2)).exp).mul_const D
+  have hV (s : ℝ) (hs : 0 < s) := (hasDerivAt_variance_ouSemigroup hf hs).fun_sub (hd s)
+  have hmono : MonotoneOn V (Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) (fun s hs ↦ ?_)
+      (fun s hs ↦ (hV s (by simpa using hs)).hasDerivWithinAt) fun s hs ↦ ?_
+    · rcases (mem_Ici.1 hs).eq_or_lt with rfl | hs
+      · exact (continuousWithinAt_variance_ouSemigroup hf).sub
+          (hd 0).continuousAt.continuousWithinAt
+      · exact (hV s hs).continuousAt.continuousWithinAt
+    · have h := integral_sq_norm_fderiv_ouSemigroup_le hf (t := s) (by simpa using hs)
+      linarith only [h]
+  have h := hmono self_mem_Ici ht ht
+  simp only [V, ouSemigroup_zero, mul_zero, exp_zero] at h
+  linarith only [h]
 
 end ProbabilityTheory

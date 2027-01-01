@@ -205,7 +205,7 @@ theorem variance_firstPassageTime_le (hΓ : Γ.Nonempty) (hp : (p : ℝ) ∈ Set
     {L : ℝ} (hL : L = b * ℓ / (a * (1 - p))) (hLk : L ≤ k) :
     Var[fun x : κ → Bool ↦ Γ.inf' hΓ fun γ ↦ ∑ e ∈ γ, bif x e then b else a;
         Measure.pi fun _ ↦ Ber(true, false, p)] ≤
-      (b - a) ^ 2 * L / (1 + Real.log (k / L) / 2) := by
+      3 / 5 * (b - a) ^ 2 * L / (1 + Real.log (k / L) / 2) := by
   classical
   set μ : Measure (κ → Bool) := Measure.pi fun _ ↦ Ber(true, false, p)
   set Z : (κ → Bool) → ℝ := fun x ↦ Γ.inf' hΓ fun γ ↦ ∑ e ∈ γ, bif x e then b else a with hZ
@@ -251,7 +251,7 @@ theorem variance_firstPassageTime_le (hΓ : Γ.Nonempty) (hp : (p : ℝ) ∈ Set
   have hlog : 0 ≤ Real.log (k / L) := Real.log_nonneg ((one_le_div hL0).2 hLk)
   refine (variance_pi_bernoulli_le_sum_div_one_add_log hp Z (div_pos hL0 hk0)
     ((div_le_one hk0).2 hLk) hJk).trans ?_
-  rw [one_div_div]
+  rw [one_div_div, mul_assoc (3 / 5) ((b - a) ^ 2)]
   gcongr
   calc _ ≤ ∑ e, (b - a) ^ 2 * J e := sum_le_sum fun e _ ↦ hD e
     _ ≤ _ := by rw [← mul_sum]; gcongr
@@ -271,7 +271,7 @@ theorem variance_firstPassageTime_torus_le {Γ : Finset (Finset ((ι → ZMod m)
     {L : ℝ} (hL : L = b * ℓ / (a * (1 - p))) (hLk : L ≤ (m : ℝ) ^ Fintype.card ι) :
     Var[fun x : (ι → ZMod m) × ι → Bool ↦ Γ.inf' hΓ fun γ ↦ ∑ e ∈ γ, bif x e then b else a;
         Measure.pi fun _ ↦ Ber(true, false, p)] ≤
-      (b - a) ^ 2 * L / (1 + Real.log ((m : ℝ) ^ Fintype.card ι / L) / 2) := by
+      3 / 5 * (b - a) ^ 2 * L / (1 + Real.log ((m : ℝ) ^ Fintype.card ι / L) / 2) := by
   have h := variance_firstPassageTime_le hΓ hp ha hab (k := m ^ Fintype.card ι) hℓ0 hℓ
     (fun e ↦ ⟨univ ×ˢ {e.2}, by simp [ZMod.card], fun e' he' ↦
       ⟨(Equiv.addRight (e'.1 - e.1)).prodCongr (Equiv.refl ι), hinv _, ?_⟩⟩) hL (by simpa using hLk)
@@ -356,13 +356,13 @@ theorem variance_torus_circumference_le (j : ι) (hp : (p : ℝ) ∈ Set.Ioo (0 
           ((exists_mem_torusWindingCycles_card_le m j).imp fun _ h ↦ h.1)
           fun γ ↦ ∑ e ∈ γ, bif x e then b else a;
         Measure.pi fun _ ↦ Ber(true, false, p)] ≤
-      (b - a) ^ 2 * (C * m) / (1 + Real.log ((m : ℝ) ^ Fintype.card ι / (C * m)) / 2) :=
+      3 / 5 * (b - a) ^ 2 * (C * m) / (1 + Real.log ((m : ℝ) ^ Fintype.card ι / (C * m)) / 2) :=
   variance_firstPassageTime_torus_le _ hp ha hab (NeZero.ne m)
     (exists_mem_torusWindingCycles_card_le m j) (fun u _ hγ ↦ map_mem_torusWindingCycles hγ u)
     (by rw [hC]; ring) hm
 
 /-- **The variance is of smaller order than the mean** (van Handel, Example 8.21): in dimension at
-least two the variance of the circumference is at most `4 (b - a)² C m / log m` for `m ≥ C²`,
+least two the variance of the circumference is at most `(12 / 5) (b - a)² C m / log m` for `m ≥ C²`,
 `C = b / (a (1 - p))`, while the circumference is at least `a m`. -/
 theorem variance_torus_circumference_le_div_log (j : ι) (hι : 2 ≤ Fintype.card ι)
     (hp : (p : ℝ) ∈ Set.Ioo (0 : ℝ) 1) (ha : 0 < a) (hab : a ≤ b) {C : ℝ}
@@ -371,7 +371,7 @@ theorem variance_torus_circumference_le_div_log (j : ι) (hι : 2 ≤ Fintype.ca
           ((exists_mem_torusWindingCycles_card_le m j).imp fun _ h ↦ h.1)
           fun γ ↦ ∑ e ∈ γ, bif x e then b else a;
         Measure.pi fun _ ↦ Ber(true, false, p)] ≤
-      4 * (b - a) ^ 2 * C * m / Real.log m := by
+      12 / 5 * (b - a) ^ 2 * C * m / Real.log m := by
   have hm1' : (1 : ℝ) < m := by exact_mod_cast hm1
   have hp1 : 0 < 1 - (p : ℝ) := sub_pos.2 hp.2
   have hC1 : 1 ≤ C := by

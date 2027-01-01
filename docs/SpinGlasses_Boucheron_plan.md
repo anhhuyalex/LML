@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.2 | done: `Moments/TailMoment.lean`, any real moment of a normed-group valued variable, any exponent of the tail |
 | Exercises 2.4, 2.9, 2.10, 2.11, 2.14 | Tau Ceti and Mathlib. 2.10 is there with the deviation `n p ε`; the printed bound is weaker than Hoeffding's |
 | Exercise 2.5 | done, corrected (`q = 0` must be admitted): `Moments/MomentChernoff.lean`, with a counterexample |
-| Exercise 2.6 | convexity and analyticity in Tau Ceti and Mathlib. Open: the one-sided derivative at `0` |
+| Exercise 2.6 | done for any mean: `Moments/LogMeanExp/CGFQuotient.lean`, from two general lemmas on convex functions (`Convex/DerivEndpoint.lean`, `Convex/InteriorUpperBounds.lean`, the second one in topological vector spaces). The same right derivative weakened the replica limit `t⁻¹ log E Z^t → E log Z`: one positive moment of `Z` and `E |log Z| < ∞` are enough |
 | Exercise 2.7 | done: `Gaussian/TailSupremum.lean` |
 | Exercise 2.8 | first inequality `Real.neg_log_one_sub_le`, second one Tau Ceti `Real.sq_div_le_bennettH`, third one `sq_div_le_one_add_sub_sqrt` |
 | Exercises 2.12, 2.13 | done for independent `[0, 1]`-valued variables: `Concentration/UnitIntervalSumTail.lean`, from new lower bounds for `klBin` |
@@ -39,12 +39,12 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.16 | LML `HasSubgaussianMGF.variance_le` |
 | Exercise 2.17 | done: `Gaussian/LogMeanExp/ExpectedMaximumLimit.lean`, from the free energy of the random energy model |
 | Exercises 2.18–2.20 | done, corrected: `Moments/PoissonMaximum.lean`, for any variables with the upper Poisson mgf bound and any parameter `m` |
-| Exercise 2.21 | first part done with `C = 1` and real `q`: `Moments/SubGammaUpperTailMoments.lean`. Open: the converse |
+| Exercise 2.21 | done. First part with `C = 1` and real `q`: `Moments/SubGammaUpperTailMoments.lean`. Converse for the positive part only, with the variance factor `45 A + 121 B²` and the scale `11 B / 2`: `Moments/SubGammaMoments.lean` |
 | Exercises 2.22, 2.23 | done: `Moments/FactorialMoments.lean` |
 | Exercise 2.24 | done: `Moments/StopLossTail.lean` |
-| Exercise 2.25 | Open. The upper bound follows from 2.21 applied to `Z` and `-Z`; the lower bound is due to Latała |
+| Exercise 2.25 | done: `Distributions/Gaussian/StandardVector/QuadraticFormLpNorm.lean`, constants `1/16` and `4`. The upper bound holds for every matrix; the lower bound for symmetric matrices and every centring constant. Symmetry is needed there: the form of an antisymmetric matrix is zero. The decoupling step is stated for operators on any Euclidean space |
 | Exercise 2.26 | done, corrected (`E h g ≥ 0` is needed): `ChebyshevAssociation.lean`. Kept: the variation hypothesis for all pairs, as in the association inequality |
-| Exercise 2.27 | false without `E X_i = 0`. Open: the corrected form (`ψ(λ) ≤ C (λ² + |λ|^q)` for `p < 2`, then Chernoff) |
+| Exercise 2.27 | done, corrected (`E X_i = 0` is needed): `Moments/PowerExponentialTail.lean`, different laws, tails `κ exp (-u^p)`, constant `8 (1 + κ) exp (2^(q-2))`. The case `p = 1` is a new criterion in `Moments/SubExponentialCriterion.lean`; `p ≥ 2` was there (`SubGaussian/GaussianTail.lean`). Kept: `p ≤ 2` in the sum, because the bound for `p > 2` is weaker than the Gaussian one |
 | Exercise 2.28 | done for any location and scale: `Distributions/GumbelSubGamma.lean`; mean and variance in Tau Ceti |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
@@ -57,7 +57,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 3.10 | done: `SimpleGraph/{MinimalWeightWalk,LatticeGraphDistance}.lean`, any graph, weights in an ordered field |
 | Exercise 3.11 | done: `Combinatorics/RandomGraphEigenvalue.lean` |
 | Exercise 3.12 | the limit is in Tau Ceti (`ConnectivityThreshold.lean`). Open: the explicit bound |
-| Exercises 3.13, 3.14, 3.15 | Open (assignment problem, routing on the cube) |
+| Exercise 3.13 | Open (assignment problem) |
+| Exercises 3.14, 3.15, Example 3.16 | done: `Combinatorics/HypercubeRouting.lean` (the worst congestion is exactly `2 ^ ⌈n / 2⌉`), `Probability/Combinatorics/RandomizedRouting.lean` (expected congestion `≤ 5 n`, variance at most the mean), `Concentration/LargestEventCount.lean` (any independent events). The cube is `ι → Bool` for a finite linear order `ι`. Kept: `Fin n` in the sharp bounds, because their value depends on the position of the middle coordinate; the bound of Valiant for all oblivious algorithms is only mentioned in the book |
 | Section 3.6, Exercise 3.17 | done with the constant 2 in place of 8 and without the condition on `Q_{1-γ}`: `Probability/EfronSteinQuantiles.lean`; the general lemmas `QuantileLevels.lean` and `measureReal_mul_measureReal_mul_sq_sub_le_variance_max_min` also shortened `QuantileSpacing.lean` |
 | Exercise 3.18 | done, corrected (tail of `√Z`): `EfronSteinQuantiles.lean`; counterexample to the printed bound: `Concentration/SelfBoundingTailCounterexample.lean` |
 | Exercises 3.20, 3.23 | done: `Probability/SquareRootVariance.lean`; 3.20 needs `W ≥ 0` |
@@ -104,7 +105,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 9.10 | done: `Combinatorics/ThresholdWidth.lean`, from an arcsine bound for any family and all `p ≤ q` |
 | Exercise 9.12 | done with half the constant: `Moments/CoordinateCovariance.lean` (any product space, any `f`) and `Combinatorics/DistanceToFamily.lean`. Kept: measurability of the distance as a hypothesis, because an infimum over an uncountable set need not be measurable |
 | Exercises 9.6, 9.11 | done for van Handel; see the blueprint remark |
-| Exercises 9.2, 9.3 | open: a second proof, and the constant 9/10 |
+| Exercise 9.2 | kept: a second proof of Theorem 9.5, which is done |
+| Exercise 9.3 | done with the constant 3/10 in place of 9/10 (at least 1/4 is necessary): `Analysis/Fourier/CubeL1L2Inequality.lean`. The sharper time integral (`LpNormInterpolation.lean`) also gives 6/5 in place of 2 for the Gaussian law, `6 / (5 α)` for products and `12 / (5 c)` for reversible chains |
 | Exercise 11.1 | done: `Concentration/SupremumVarianceCounterexample.lean` |
 | Exercise 11.2 | done for the maximum of independent exponential variables, any rate and any finite index type: `Distributions/ExponentialMaximum.lean`. The hint contradicts the setting of the exercise (erratum) |
 | Exercises 11.3, 11.6 | done: separable families in `Concentration/SupremumVariance.lean`; 11.6 is the same remark |
@@ -150,7 +152,17 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 13.28 | was in Tau Ceti for units; for Banach algebras: `Analysis/Matrix/GoldenThompson.lean` |
 | Exercise 13.29 | done: `Analysis/Matrix/GoldenThompson.lean` |
 | Exercise 13.34 | done for continuous sublinear functionals on separable Banach spaces and any number of terms with a finite mean: `Moments/SublinearRandomSum.lean`. Kept: i.i.d.; the monotonicity of the mean divided by the number of terms needs only exchangeability, but no caller |
-| Exercises 13.35, 13.36 | done, 13.35 without its third summand: `Poisson/{CompoundMecke,CompoundSupremumVariance}.lean`. Kept: finite index sets for the maximum (the version for sublinear functionals has none) |
+| Exercises 13.35, 13.36 | done, 13.35 without its third summand: `Poisson/{CompoundMecke,CompoundSupremumVariance}.lean`. The first bound also for countable index sets (`memLp_and_variance_iSup_sum_range_le`); kept: finite index sets in 13.36, which has no caller |
+| Exercise 13.37 | done, corrected: `Poisson/KacProcessVCClass.lean`, for every countable class and sample mean, with `d + 1` in place of `V`. The last summand of the book is false for every constant (`exists_lt_variance_iSup_sum_range_indicator_sub`). General tools: variance bounds under almost everywhere limits with converging bounds (`EVarianceLowerSemicontinuity.lean`), `P(X = a) (E X - a)² ≤ Var X` (`PaleyZygmund.lean`), means of suprema of random sums for uniformly bounded functions |
+| Exercises 13.38, 13.39 | done: `Probability/CramerVonMisesMean.lean`, for every law with a continuous distribution function and for weighted statistics, from `Probability/QuadraticEmpiricalProcess.lean` (any jointly measurable family of functions; the statistic as a countable supremum). The Efron–Stein bound is the same number as the second moment (blueprint) |
+| Exercise 13.40 | bound of the mean done with an additive constant, for nested sets and any law: `Concentration/BousquetPeeling.lean`, `Concentration/NormalizedNestedDeviation.lean`, `HigherCriticism.lean`; the stated bound is false for `n = 5` (proved); open: the variance bound of order `1 / log log n` |
+| Exercise 14.1 | is Theorem 14.7, done: `PhiEntropy/Sobolev.lean` |
+| Exercise 14.2 | done: `tfae_convexOn_bregmanDiv` and `concaveOn_inv_iff_two_mul_sq_le` in `Analysis/Convex/JointlyConvexBregmanTFAE.lean`, on any open interval and without assuming that `Φ` is convex. The necessity part of Proposition 14.3 now uses this file. Kept: the line, because conditions iv and v need a second derivative with values in `ℝ` |
+| Exercise 14.3 | done: `MeasureTheory/Function/LpNormConvexity.lean`, for any finite measure, all `r ∈ (0, 2)`, and for `Lᵖ` norms with any power `q ≥ 0` |
+| Exercise 14.5 | done: `Distributions/Gaussian/BecknerInequality.lean`, for locally Lipschitz functions of any sign; `GeneralCovariance.lean` for every Gaussian law. New shared lemma `Analysis/Calculus/LipschitzCutoffApproximation.lean`, also used for Bobkov's inequality. Kept: real-valued functions in that lemma, no other caller |
+| Exercise 14.6 | done: `Distributions/Poisson/PhiSobolev.lean`, for compound Poisson laws and every `Φ` with a jointly convex Bregman divergence and `Φ' → ∞`. The modified logarithmic Sobolev inequality is now a corollary, and `PhiEntropy/Semicontinuity.lean` replaces `EntropySemicontinuity.lean`. Kept: `Φ' → ∞`, because for a linear `Φ` the inequality says nothing about integrability |
+| Exercise 14.7 | done with `κ = e/√2`: `Moments/IndependentSum/UnbalancedBernoulli.lean`, for variables with different laws and any functions of them. New general results: the Kearns–Saul inequality (`Analysis/SpecialFunctions/KearnsSaul.lean`), the quadratic upper bound of `log cosh` (`LogCoshSqrt.lean`), interpolation between `L²` and a large exponent (`LpNormInterpolation.lean`). Kept: two-valued variables, because the constants are those of the two-point space |
+| Exercise 15.2 | is Theorem 15.6, done: `Probability/Moments/EfronSteinMoments.lean` |
 | Exercise 13.41 | done: `Analysis/AntitoneDivSelf.lean`, `MeasureTheory/Integral/AntitoneDivSelf.lean`; continuity on `(0, ∞)` is proved, not assumed |
 | Exercise 13.42 | done with one more condition; without it the statement is false (erratum) |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
@@ -520,5 +532,7 @@ the blueprint only.
   `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.
 - **Exercise 13.31.** `EZ ≤ 2σ√(2 log d)` fails for `d = 1`; `Var Z ≤ σ²` is false (Lean example with
   `σ² = 16/5` and `Var Z = 207/64`), and `2σ²` holds; `σ²` is missing in the exponent of the tail.
+- **Exercise 13.37.** The summand `κ V σ² log (e / σ)` must be `κ V log (e / σ)`; Lean counterexample for
+  `n = 1`, `V = 1` and every `κ`.
 - **Exercise 15.10.** The condition `n ≥ 2` is missing. Counterexample for `n = 1`: a centered
   exponential variable (blueprint remark, not formalized).

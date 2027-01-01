@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.Convex.InteriorUpperBounds
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import TauCeti.Probability.Moments.Convex
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -22,6 +25,13 @@ difference quotients, `(cgf X μ t) / t → ∫ X ∂μ` as `t → 0`.
 
 For a positive random variable `Z`, this yields the finite-system real-moment limit
 `(1 / t) * log ∫ Z^t ∂μ → ∫ log Z ∂μ` as `t → 0+`.
+
+The limits from the right only need the mean of `X` and one positive rate in `integrableExpSet X μ`.
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Exercise 2.6.
 -/
 
 @[expose] public section
@@ -78,38 +88,76 @@ theorem hasDerivAt_cgf_zero [IsProbabilityMeasure μ]
   simpa only [deriv_cgf_zero h, probReal_univ, div_one]
     using (analyticAt_cgf h).differentiableAt.hasDerivAt
 
-/-- The difference quotient `cgf X μ t / t` tends to `∫ X ∂μ` as `t → 0` along `𝓝[≠] 0`. -/
-theorem tendsto_cgf_div_zero [IsProbabilityMeasure μ]
-    (h : 0 ∈ interior (integrableExpSet X μ)) :
-    Tendsto (fun t => cgf X μ t / t) (𝓝[≠] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
-  simpa only [zero_add, cgf_zero, sub_zero, smul_eq_mul,
-    div_eq_mul_inv, mul_comm]
-    using (hasDerivAt_cgf_zero h).tendsto_slope_zero
+/-- **The right derivative of the cumulant-generating function at zero is the mean**, for an
+integrable variable with an exponential moment at one positive rate. Exponential moments at negative
+rates are not needed. -/
+theorem hasDerivWithinAt_cgf_zero [IsProbabilityMeasure μ] (hX : Integrable X μ) {r : ℝ}
+    (hr : 0 < r) (hexp : Integrable (fun ω => Real.exp (r * X ω)) μ) :
+    HasDerivWithinAt (cgf X μ) (∫ ω, X ω ∂μ) (Ici 0) 0 :=
+  ((TauCeti.hasDerivWithinAt_mgf_zero hX hr hexp).log (by simp)).congr_deriv (by simp)
 
-/-- The difference quotient `cgf X μ t / t` tends to `∫ X ∂μ` as `t → 0+`. -/
-theorem tendsto_cgf_div_zero_pos [IsProbabilityMeasure μ]
-    (h : 0 ∈ interior (integrableExpSet X μ)) :
-    Tendsto (fun t => cgf X μ t / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) :=
-  (tendsto_cgf_div_zero h).mono_left (nhdsGT_le_nhdsNE 0)
+/-- **The cumulant-generating function is continuously differentiable up to zero** (Boucheron,
+Lugosi and Massart, Exercise 2.6, for any mean): its derivative at `t` tends to the mean as
+`t → 0+`, for an integrable variable with an exponential moment at one positive rate. -/
+theorem tendsto_deriv_cgf_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ) {r : ℝ}
+    (hr : 0 < r) (hexp : Integrable (fun ω => Real.exp (r * X ω)) μ) :
+    Tendsto (deriv (cgf X μ)) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hsub : Icc 0 r ⊆ integrableExpSet X μ := fun t ht =>
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1 ht.2
+  have hint : Ioo 0 r ⊆ interior (integrableExpSet X μ) :=
+    interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo
+  refine ConvexOn.tendsto_deriv_nhdsGT hr ?_ (fun t ht => ?_)
+    (hasDerivWithinAt_cgf_zero hX hr hexp)
+  · exact TauCeti.convexOn_cgf.subset (Ico_subset_Icc_self.trans hsub) (convex_Ico 0 r)
+  · exact (analyticAt_cgf (hint ht)).differentiableAt.differentiableWithinAt
 
-/-- The quotient `(1 / t) * log ∫ exp (t * X) ∂μ` tends to `∫ X ∂μ` as `t → 0+`. -/
-theorem tendsto_log_integral_exp_mul_div_zero_pos [IsProbabilityMeasure μ]
-    (h : 0 ∈ interior (integrableExpSet X μ)) :
-    Tendsto (fun t => Real.log (∫ ω, Real.exp (t * X ω) ∂μ) / t)
-      (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) :=
-  tendsto_cgf_div_zero_pos h
+/-- **The Cramér transform is a supremum over the open interval** (Boucheron, Lugosi and Massart,
+Exercise 2.6): in `sup (l t - log E exp (l X))` over all rates `l ≥ 0` with a finite exponential
+moment, the rate `0` and the largest rate can be omitted. Some positive rate must be admissible. -/
+theorem upperBounds_mul_sub_cgf_image_interior {r : ℝ} (hr : 0 < r)
+    (hexp : Integrable (fun ω => Real.exp (r * X ω)) μ) [IsFiniteMeasure μ] (t : ℝ) :
+    upperBounds ((fun l => l * t - cgf X μ l) '' interior (integrableExpSet X μ ∩ Ici 0)) =
+      upperBounds ((fun l => l * t - cgf X μ l) '' (integrableExpSet X μ ∩ Ici 0)) := by
+  have hc : Convex ℝ (integrableExpSet X μ ∩ Ici 0) :=
+    convex_integrableExpSet.inter (convex_Ici 0)
+  have hsub : Ioo 0 r ⊆ interior (integrableExpSet X μ ∩ Ici 0) := interior_maximal
+    (fun l hl => ⟨integrable_exp_mul_of_nonneg_of_le hexp hl.1.le hl.2.le, hl.1.le⟩) isOpen_Ioo
+  exact (((LinearMap.mulRight ℝ t).concaveOn hc).sub
+    (TauCeti.convexOn_cgf.subset inter_subset_left hc)).upperBounds_image_interior
+    ((nonempty_Ioo.2 hr).mono hsub)
+
+/-- **The replica limit from one positive moment.** For a positive random variable `Z` with
+`E |log Z| < ∞` and `E Z^r < ∞` for some `r > 0`, `(1 / t) * log ∫ Z^t ∂μ` tends to `∫ log Z ∂μ`
+as `t → 0+`. Negative moments of `Z` are not needed. -/
+theorem tendsto_log_integral_rpow_div_zero_pos_of_integrable [IsProbabilityMeasure μ]
+    {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω) (hlog : Integrable (fun ω => Real.log (Z ω)) μ) {r : ℝ}
+    (hr : 0 < r) (hmom : Integrable (fun ω => Z ω ^ r) μ) :
+    Tendsto (fun t => Real.log (∫ ω, Z ω ^ t ∂μ) / t)
+      (𝓝[>] 0) (𝓝 (∫ ω, Real.log (Z ω) ∂μ)) := by
+  have hexp : Integrable (fun ω => Real.exp (r * Real.log (Z ω))) μ := hmom.congr <| by
+    filter_upwards [hZ] with ω hω
+    rw [Real.rpow_def_of_pos hω, mul_comm]
+  have h := hasDerivWithinAt_iff_tendsto_slope.1 (hasDerivWithinAt_cgf_zero hlog hr hexp)
+  rw [Ici_sdiff_left] at h
+  refine h.congr fun t => ?_
+  rw [slope_def_field, cgf_zero, sub_zero]
+  rw [sub_zero, integral_rpow_eq_mgf_log hZ]
+  rfl
 
 /-- For a positive random variable `Z`, `(1 / t) * log ∫ Z^t ∂μ` tends to `∫ log Z ∂μ`
-as `t → 0+`. -/
+as `t → 0+`, if `Z^t` is integrable for all `t` near `0`. -/
 theorem tendsto_log_integral_rpow_div_zero_pos [IsProbabilityMeasure μ]
     {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω)
     (h : 0 ∈ interior (integrableExpSet (fun ω => Real.log (Z ω)) μ)) :
     Tendsto (fun t => Real.log (∫ ω, Z ω ^ t ∂μ) / t)
       (𝓝[>] 0) (𝓝 (∫ ω, Real.log (Z ω) ∂μ)) := by
-  have htend := tendsto_log_integral_exp_mul_div_zero_pos (X := fun ω => Real.log (Z ω)) h
-  refine htend.congr fun t => ?_
-  rw [integral_rpow_eq_mgf_log hZ]
-  rfl
+  have hev : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ integrableExpSet (fun ω => Real.log (Z ω)) μ :=
+    nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 h)
+  obtain ⟨r, hr, hr0⟩ := (hev.and self_mem_nhdsWithin).exists
+  refine tendsto_log_integral_rpow_div_zero_pos_of_integrable hZ
+    (integrable_of_mem_interior_integrableExpSet h) hr0 (hr.congr ?_)
+  filter_upwards [hZ] with ω hω
+  rw [Real.rpow_def_of_pos hω, mul_comm]
 
 /-- The moment `t ↦ ∫ Z^t ∂μ` of a positive random variable has derivative `∫ log Z ∂μ` at `0`.
 This is the "replica trick" `𝔼 log Z = d/dn 𝔼 Z^n |_{n = 0}`; its hypothesis is exactly that

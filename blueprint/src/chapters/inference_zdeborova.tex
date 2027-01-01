@@ -2130,6 +2130,7 @@ not multiples of a fixed law.
   \lean{ProbabilityTheory.hasDerivAt_integral_rpow_zero,
         ProbabilityTheory.tendsto_integral_rpow_sub_one_div_zero,
         ProbabilityTheory.tendsto_log_integral_rpow_div_zero_pos,
+        ProbabilityTheory.tendsto_log_integral_rpow_div_zero_pos_of_integrable,
         ProbabilityTheory.zero_mem_interior_integrableExpSet_of_abs_le,
         ProbabilityTheory.zero_mem_interior_integrableExpSet_log_sum_exp,
         ProbabilityTheory.integrable_exp_mul_abs_sum_norm_pi,
@@ -2141,7 +2142,8 @@ not multiples of a fixed law.
 \zksource{Chapter 2, Section~2.2 and 2.2.2 (d), source text lines~1306--1319 and 1373--1384}
 Let $Z>0$ be a random variable with $Z^t$ integrable for all $t$ near $0$. Then $t\mapsto\mathbb EZ^t$ is differentiable
 at $0$ with derivative $\mathbb E\log Z$, so $(\mathbb EZ^t-1)/t\to\mathbb E\log Z$ and $t^{-1}\log\mathbb EZ^t\to\mathbb E\log Z$ as
-$t\to0$. For a finite sum $Z=\sum_a\exp f_a$ with $|f_a|\le C+R|Y|$ almost surely, where $Y$ is a random variable with
+$t\to0$. For the last limit, as $t\downarrow0$, it is enough that $\mathbb E|\log Z|<\infty$ and $\mathbb EZ^r<\infty$ for
+one $r>0$. For a finite sum $Z=\sum_a\exp f_a$ with $|f_a|\le C+R|Y|$ almost surely, where $Y$ is a random variable with
 $\mathbb E\,e^{\varepsilon|Y|}<\infty$ for some $\varepsilon>0$, the hypothesis holds. This applies to $Y=\sum_i|h_i|$ when the fields $h_i$
 are independent with $\mathbb E\,e^{\varepsilon|h_i|}<\infty$; in particular for the partition function of the random field Ising
 model, and for the one-site factor $2\cosh(\beta h+\hat m)$.
@@ -2149,7 +2151,8 @@ model, and for the one-site factor $2\cosh(\beta h+\hat m)$.
 \begin{proof}
   \leanok
 For $Z>0$, $\mathbb EZ^t=\mathbb E e^{t\log Z}$ is the moment generating function of $\log Z$; if it is finite near $0$ it is
-analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. For the finite sum over $a\in\alpha$, $|\log Z|\le C+R|Y|+\log|\alpha|$,
+analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. The limit for $t\downarrow0$ only needs the right
+derivative at $0$, which exists under the weaker condition by dominated convergence. For the finite sum over $a\in\alpha$, $|\log Z|\le C+R|Y|+\log|\alpha|$,
 so $Z^t\le e^{|t|(C+\log|\alpha|)}e^{|t||R||Y|}$, which is integrable for $|t||R|\le\varepsilon$. For $Y=\sum_i|h_i|$ with independent
 $h_i$, $\mathbb E\,e^{\varepsilon Y}=\prod_i\mathbb E\,e^{\varepsilon|h_i|}<\infty$.
 \end{proof}

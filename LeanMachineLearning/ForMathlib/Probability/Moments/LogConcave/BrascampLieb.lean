@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -336,14 +337,9 @@ theorem memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian {H g k : E �
   have hs0 (n : ℕ) : 0 < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
   have hsl : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat, .of_forall hs0⟩
-  have h := evariance_le_ofReal_of_ae_tendsto (l := atTop) (fun n => hgs (hs0 n))
+  exact memLp_two_and_variance_le_of_ae_tendsto (l := atTop)
+    (.of_forall fun n => ⟨hgs (hs0 n), hvar (hs0 n)⟩)
     (ae_of_all _ fun x => (Real.tendsto_inv_mul_tanh_mul (g x)).comp hsl)
-    (fun n => hvar (hs0 n)) tendsto_const_nhds
-  have hmem : MemLp g 2 (μ₀.tilted fun x => -H x) :=
-    not_not.1 ((evariance_eq_top_iff hgc.aestronglyMeasurable).not.1
-      (h.trans_lt ENNReal.ofReal_lt_top).ne)
-  refine ⟨hmem, ?_⟩
-  rwa [← hmem.ofReal_variance_eq, ENNReal.ofReal_le_ofReal_iff (integral_nonneg hk₀)] at h
 
 /-- **The Brascamp--Lieb inequality with one Hessian cancelled.** Let `H` and `g` be as in
 `MeasureTheory.memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian`. Let the derivative of
