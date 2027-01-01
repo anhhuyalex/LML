@@ -1882,14 +1882,15 @@ The exercise does not exclude $n=1$. There $\log n=0$, so the second term must b
 \end{remark}
 
 \begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
-  \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
+  \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le,
+        TauCeti.HasSubgammaMGF.measureReal_exists_sqrt_add_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Section~2.4, for the event $\{X>\sqrt{2vt}+ct\}$}
-Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, where $v>0$ or $c>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12.
+Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, where $v>0$ or $c>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12. If this condition holds for $X_1,\dots,X_n$, which may be dependent, then $\mathbb P\big(\max_iX_i\ge\sqrt{2v(\log n+t)}+c(\log n+t)\big)\le e^{-t}$.
 \end{lemma}
 \begin{proof}
   \leanok
-For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability is at most $e^{-t'}$. Let $t'\to t$.
+For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability is at most $e^{-t'}$. Let $t'\to t$. For the maximum use the union bound with $\log n+t$ in place of $t$.
 \end{proof}
 
 \begin{theorem}[Bousquet's inequality for norms]\label{thm:boucheron:bousquet-norm}

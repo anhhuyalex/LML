@@ -19295,3 +19295,4 @@ ProbabilityTheory.doubleFactorial_le_of_frequently_integral_sum_pow_le
 Matrix.discr_ne_zero_iff
 Matrix.exists_eval_eq_linearMap_discr
 MeasureTheory.Measure.ae_discr_ne_zero
+TauCeti.HasSubgammaMGF.measureReal_exists_sqrt_add_le

@@ -76,8 +76,9 @@ theorem lintegral_enorm_rpow_gaussianReal_le_of_frequently (hX : MemLp (X 0) 2 P
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
   have he : ‖(√(n : ℝ))⁻¹‖ₑ ^ q = ((n : ℝ≥0∞) ^ (q / 2))⁻¹ := by
     rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_inv_of_pos (sqrt_pos.2 hn'),
-      sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_pos hn', ENNReal.ofReal_natCast, ENNReal.inv_rpow,
-      ← ENNReal.rpow_mul]
+      sqrt_eq_rpow]
+    rw [← ENNReal.ofReal_rpow_of_pos hn', ENNReal.ofReal_natCast, ENNReal.inv_rpow]
+    rw [← ENNReal.rpow_mul]
     congr 2
     ring
   simp only [h0, mul_zero, sub_zero, eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hq, he]

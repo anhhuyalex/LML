@@ -14,6 +14,7 @@ public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Distributions.Binomial
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 import LeanMachineLearning.ForMathlib.Probability.Distributions.BinomialUpperTail
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMap
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaQuantile
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -75,27 +76,28 @@ theorem binomialRandom_real_sqrt_add_le_iSup_degree_le {V : Type*} [Finite V] [N
     G(V, p).real {G | (Nat.card V - 1 : ℕ) * (p : ℝ) +
         (√(2 * ((Nat.card V - 1 : ℕ) * (p * (1 - p))) * (log (Nat.card V) + s)) +
           (log (Nat.card V) + s) / 3) ≤ ((⨆ v, (G.neighborSet v).ncard : ℕ) : ℝ)} ≤ exp (-s) := by
-  have hn : (0 : ℝ) < Nat.card V := Nat.cast_pos.2 Nat.card_pos
-  refine (binomialRandom_real_le_iSup_degree_le p _).trans ?_
-  set N := Nat.card V - 1
-  have h := (hasSubgammaMGF_sub_map_cast_binomial N p).measureReal_ge_sqrt_add_le
-    (.inr (by norm_num)) (add_nonneg (log_natCast_nonneg (Nat.card V)) hs)
-  rw [map_measureReal_apply (by fun_prop) (measurableSet_le measurable_const (by fun_prop))] at h
-  have h' : Bin(N, p).real {k : ℕ | N * (p : ℝ) + (√(2 * (N * (p * (1 - p))) *
-      (log (Nat.card V) + s)) + (log (Nat.card V) + s) / 3) ≤ k} ≤
-      exp (-(log (Nat.card V) + s)) := by
-    refine le_trans (le_of_eq ?_) h
-    congr 1
-    ext k
-    simp only [mem_ofPred_eq, mem_preimage]
-    push_cast
-    rw [unitInterval.coe_toNNReal, unitInterval.coe_toNNReal, coe_symm_eq]
-    rw [le_sub_iff_add_le', inv_mul_eq_div]
-  calc _ ≤ (Nat.card V : ℝ) * exp (-(log (Nat.card V) + s)) := by gcongr
-    _ = exp (-s) := by
-      rw [neg_add, exp_add, exp_neg (log _)]
-      rw [exp_log hn, ← mul_assoc, mul_inv_cancel₀ hn.ne']
-      rw [one_mul]
+  have := Fintype.ofFinite V
+  have hv (v : V) : TauCeti.HasSubgammaMGF
+      (fun G : SimpleGraph V ↦ ((G.neighborSet v).ncard : ℝ) - (Nat.card V - 1 : ℕ) * p)
+      ((Nat.card V - 1 : ℕ) * (unitInterval.toNNReal p * unitInterval.toNNReal (σ p))) 3⁻¹
+      G(V, p) := by
+    have hc : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, Nat.card V - 1, p) Bin(Nat.card V - 1, p) :=
+      ⟨measurable_from_nat.aemeasurable, rfl⟩
+    have hl := hc.comp (hasLaw_degree_binomialRandom (p := p) v)
+    have h := hasSubgammaMGF_sub_map_cast_binomial (Nat.card V - 1) p
+    rw [← hl.map_eq] at h
+    exact (TauCeti.hasSubgammaMGF_map hl.aemeasurable (by fun_prop)).1 h
+  refine (measureReal_mono fun G hG ↦ ?_).trans
+    (TauCeti.HasSubgammaMGF.measureReal_exists_sqrt_add_le (s := Finset.univ) (fun v _ ↦ hv v)
+      (.inr (by norm_num)) hs)
+  obtain ⟨v, hv⟩ := exists_eq_ciSup_of_finite (f := fun v ↦ (G.neighborSet v).ncard)
+  refine ⟨v, Finset.mem_univ v, ?_⟩
+  rw [mem_ofPred_eq, ← hv] at hG
+  rw [Finset.card_univ, ← Nat.card_eq_fintype_card]
+  simp only [NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_inv, NNReal.coe_ofNat]
+  rw [unitInterval.coe_toNNReal, unitInterval.coe_toNNReal, coe_symm_eq]
+  rw [le_sub_iff_add_le', inv_mul_eq_div]
+  exact hG
 
 /-- The comparison of the two forms of the upper bound, for a variance `v ≥ 9 L ^ 3`. -/
 private theorem sqrt_add_div_three_le {v L b : ℝ} (hL : 1 ≤ L) (hb : 1 ≤ b)
