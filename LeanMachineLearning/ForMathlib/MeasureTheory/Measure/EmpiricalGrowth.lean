@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Algebra.Order.Group.MinMax
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 
@@ -99,19 +100,26 @@ theorem tendstoWithGrowth_map_truncation [IsFiniteMeasure ν] (hν : Integrable 
     refine .of_forall fun t => ?_
     linarith only [sq_le_sq.2 (TauCeti.abs_max_min_le_abs hL t)]
 
-/-- **The mean squared error of the truncation tends to zero.** -/
-theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν) :
-    Tendsto (fun L : ℝ => ∫ t, (t - max (-L) (min L t)) ^ 2 ∂ν) atTop (𝓝 0) := by
-  have h : Tendsto (fun L : ℝ => ∫ t, (t - max (-L) (min L t)) ^ 2 ∂ν) atTop
+/-- **The truncation to `[-L, L]` converges in mean of order `n`**, if the variable has a moment of
+order `n ≠ 0`. -/
+theorem tendsto_integral_abs_sub_truncation_pow {n : ℕ} (hn : n ≠ 0)
+    (hν : Integrable (fun t => |t| ^ n) ν) :
+    Tendsto (fun L : ℝ => ∫ t, |t - max (-L) (min L t)| ^ n ∂ν) atTop (𝓝 0) := by
+  have h : Tendsto (fun L : ℝ => ∫ t, |t - max (-L) (min L t)| ^ n ∂ν) atTop
       (𝓝 (∫ _, (0 : ℝ) ∂ν)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun t => t ^ 2)
+    refine tendsto_integral_filter_of_dominated_convergence (fun t => |t| ^ n)
       (Eventually.of_forall fun L => by fun_prop) ?_ hν (ae_of_all _ fun t => ?_)
     · filter_upwards [eventually_ge_atTop 0] with L hL
       refine ae_of_all _ fun t => ?_
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact sq_le_sq.2 (abs_sub_max_neg_min_left_le_abs hL t)
-    · simpa using ((tendsto_nhds_of_eventually_eq
-        (eventually_max_neg_min_left_eq_self t)).const_sub t).pow 2
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_sub_max_neg_min_left_le_abs hL t) n
+    · simpa [hn] using ((tendsto_nhds_of_eventually_eq
+        (eventually_max_neg_min_left_eq_self t)).const_sub t).abs.pow n
   simpa using h
+
+/-- **The mean squared error of the truncation tends to zero.** -/
+theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν) :
+    Tendsto (fun L : ℝ => ∫ t, (t - max (-L) (min L t)) ^ 2 ∂ν) atTop (𝓝 0) := by
+  simpa only [sq_abs] using tendsto_integral_abs_sub_truncation_pow two_ne_zero (by simpa using hν)
 
 end MeasureTheory

@@ -29,6 +29,8 @@ convexity of the free entropy in the signal-to-noise ratio are in `SeparableIMMS
   estimator.
 * `ProbabilityTheory.integral_sq_separableMean_mono`: the second moment of a posterior mean
   increases with the signal strengths.
+* `ProbabilityTheory.integral_mul_integral_separablePosterior_eq`: the Nishimori identity for the
+  overlap.
 * `ProbabilityTheory.integral_sq_sub_separableMean_eq`: the error of the posterior means.
 * `ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt_add_mul`: the derivative of the free
   entropy along a line of signal-to-noise ratios, for bounded features.
@@ -221,6 +223,26 @@ theorem integral_sq_sub_separablePosterior_anti (hu : ∀ k, Measurable (u k)) {
   have hmL := (memLp_two_integral_separablePosterior hu hg hg2 a).comp_measurePreserving hF1
   simpa only [Function.comp_def, separableMean_eq_postAvg, Sum.elim_inl] using hmL
 
+/-- **Nishimori identity for the overlap** of a square-integrable function `g` of the signal with
+its posterior mean: `E g(ξ) ⟨g⟩ = E ⟨g⟩²`. -/
+theorem integral_mul_integral_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
+    (hg : Measurable g) (hg2 : MemLp g 2 ν) :
+    ∫ p, g p.1 * ∫ x, g x ∂separablePosterior ν a u p.1 p.2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) =
+      ∫ p, (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ^ 2
+        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
+  have hi := (hg2.comp_fst (Measure.pi fun _ : K => gaussianReal 0 1)).integrable_mul
+    (memLp_two_integral_separablePosterior hu hg hg2 a)
+  simp only [Pi.mul_def, separableMean_eq_postAvg] at hi ⊢
+  have h := (integrable_and_integral_tilted_gaussianSignal_eq (ν := ν)
+    (g := fun x k => a k * u k x) (measurable_separableSignal hu a)
+    (F := fun x y => g x * postAvg ν a u g y)
+    ((hg.comp measurable_fst).mul ((measurable_postAvg hu a hg).comp measurable_snd)) hi).2
+  refine h.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
+  dsimp only
+  rw [integral_mul_const, sq]
+  rfl
+
 /-- The error of the posterior mean of a square-integrable function `g` is `E g² - E ⟨g⟩²`. -/
 theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (hg : Measurable g) (hg2 : MemLp g 2 ν) :
@@ -230,27 +252,14 @@ theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a 
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
   set P := ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) with hP
   have hmL := memLp_two_integral_separablePosterior hu hg hg2 a
-  have hgL : MemLp (fun p : α × (K → ℝ) => g p.1) 2 P :=
-    hg2.comp_measurePreserving measurePreserving_fst
-  have hi := hgL.integrable_mul hmL
-  have hcross : ∫ p, g p.1 * (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ∂P =
-      ∫ p, (∫ x, g x ∂separablePosterior ν a u p.1 p.2) ^ 2 ∂P := by
-    simp only [Pi.mul_def, separableMean_eq_postAvg] at hi ⊢
-    have h := (integrable_and_integral_tilted_gaussianSignal_eq (ν := ν)
-      (g := fun x k => a k * u k x) (measurable_separableSignal hu a)
-      (F := fun x y => g x * postAvg ν a u g y)
-      ((hg.comp measurable_fst).mul ((measurable_postAvg hu a hg).comp measurable_snd)) hi).2
-    refine h.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
-    dsimp only
-    rw [integral_mul_const, sq]
-    rfl
+  have hgL : MemLp (fun p : α × (K → ℝ) => g p.1) 2 P := hg2.comp_fst _
   have h1 : Integrable (fun p : α × (K → ℝ) => 2 * (g p.1 *
-      ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := hi.const_mul 2
+      ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := (hgL.integrable_mul hmL).const_mul 2
   have h2 : Integrable (fun p : α × (K → ℝ) => g p.1 ^ 2 - 2 * (g p.1 *
       ∫ x, g x ∂separablePosterior ν a u p.1 p.2)) P := hgL.integrable_sq.sub h1
   simp only [sub_sq, mul_assoc]
   rw [integral_add h2 hmL.integrable_sq, integral_sub hgL.integrable_sq h1, integral_const_mul,
-    hcross]
+    integral_mul_integral_separablePosterior_eq hu a hg hg2]
   have hfst : ∫ p : α × (K → ℝ), g p.1 ^ 2 ∂P = ∫ x, g x ^ 2 ∂ν := by
     rw [integral_fun_fst (fun x => g x ^ 2), probReal_univ, one_smul]
   linear_combination hfst
@@ -293,31 +302,31 @@ private theorem exists_forall_add_mul_sin_mem_Ioo {K : Type*} [Finite K] {s s' :
   constructor <;> linarith [h2.1, h2.2, hs k hk]
 
 /-- **I-MMSE for a separable channel, along a line of signal-to-noise ratios.** At the strengths
-`√(s k + h * s' k) * c k` the derivative in `h` of the free entropy at `h = 0` is
-`∑ k, s' k * c k ^ 2 / 2 * E ⟨u k⟩ ^ 2`. The ratios that move have to be positive. -/
+`√(s k + h * s' k)` the derivative in `h` of the free entropy at `h = 0` is
+`∑ k, s' k / 2 * E ⟨u k⟩ ^ 2`. The ratios that move have to be positive. -/
 theorem hasDerivAt_separableFreeEntropy_sqrt_add_mul (hu : ∀ k, Measurable (u k)) {B : ℝ}
-    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (c : K → ℝ) {s s' : K → ℝ}
+    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) {s s' : K → ℝ}
     (hs : ∀ k, s' k ≠ 0 → 0 < s k) :
-    HasDerivAt (fun h => separableFreeEntropy ν (fun k => √(s k + h * s' k) * c k) u)
-      (∑ k, s' k * c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √(s k) * c k) u p.1 p.2 k ^ 2
+    HasDerivAt (fun h => separableFreeEntropy ν (fun k => √(s k + h * s' k)) u)
+      (∑ k, s' k / 2 * ∫ p, separableMean ν (fun k => √(s k)) u p.1 p.2 k ^ 2
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) 0 := by
   -- `h = δ * sin r` gives a path which is defined for all `r` and has bounded derivatives
   obtain ⟨δ, hδ, hsin⟩ := exists_forall_add_mul_sin_mem_Ioo hs
   have hsum {f : K → ℝ} (hf : ∀ k, 0 ≤ f k) (k : K) : f k ≤ ∑ k, f k :=
     Finset.single_le_sum (fun i _ => hf i) (Finset.mem_univ k)
   have h := hasDerivAt_separableFreeEntropy (ν := ν) (u := u) hu hB hub
-    (a := fun k r => √(s k + δ * sin r * s' k) * c k)
-    (a' := fun k r => δ * cos r * s' k / (2 * √(s k + δ * sin r * s' k)) * c k)
+    (a := fun k r => √(s k + δ * sin r * s' k))
+    (a' := fun k r => δ * cos r * s' k / (2 * √(s k + δ * sin r * s' k)))
     (fun k r => by
       by_cases hk : s' k = 0
-      · simpa [hk] using hasDerivAt_const r (√(s k) * c k)
+      · simpa [hk] using hasDerivAt_const r √(s k)
       · exact ((((hasDerivAt_sin r).const_mul δ).mul_const (s' k)).const_add (s k)).sqrt
-          ((half_pos (hs k hk)).trans (hsin k hk r).1).ne' |>.mul_const (c k))
-    (A := ∑ k, √(2 * |s k|) * |c k|) (C := ∑ k, δ * |s' k| / (2 * √(s k / 2)) * |c k|)
+          ((half_pos (hs k hk)).trans (hsin k hk r).1).ne')
+    (A := ∑ k, √(2 * |s k|)) (C := ∑ k, δ * |s' k| / (2 * √(s k / 2)))
     (fun k r => by
       refine le_trans ?_ (hsum (fun k => by positivity) k)
-      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      refine mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt ?_) (abs_nonneg _)
+      rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+      refine Real.sqrt_le_sqrt ?_
       by_cases hk : s' k = 0
       · rw [hk, mul_zero, add_zero]
         linarith [le_abs_self (s k), abs_nonneg (s k)]
@@ -327,8 +336,8 @@ theorem hasDerivAt_separableFreeEntropy_sqrt_add_mul (hu : ∀ k, Measurable (u 
       by_cases hk : s' k = 0
       · simp [hk]
       · have h1 : 0 < √(s k / 2) := Real.sqrt_pos.2 (half_pos (hs k hk))
-        rw [abs_mul, abs_div, abs_mul, abs_mul, abs_of_pos hδ,
-          abs_of_nonneg (by positivity : 0 ≤ 2 * √(s k + δ * sin r * s' k))]
+        rw [abs_div, abs_of_nonneg (by positivity : 0 ≤ 2 * √(s k + δ * sin r * s' k))]
+        simp only [abs_mul, abs_of_pos hδ]
         gcongr
         · exact mul_le_of_le_one_right hδ.le (abs_cos_le_one r)
         · exact (hsin k hk r).1.le) 0
@@ -359,20 +368,5 @@ theorem integral_sq_sub_separableMean_eq (hu : ∀ k, Measurable (u k)) (a : K �
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
   simp only [separableMean_def]
   exact integral_sq_sub_separablePosterior_eq hu a (hu k) h2
-
-/-- **I-MMSE for a separable channel with bounded features**: at strengths `√lam c_k`, the
-derivative in `lam` of the free entropy is `∑_k c_k² E ⟨u_k⟩² / 2`. The version for
-square-integrable features is `hasDerivAt_separableFreeEntropy_sqrt`. -/
-theorem hasDerivAt_separableFreeEntropy_sqrt_of_abs_le (hu : ∀ k, Measurable (u k)) {B : ℝ}
-    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (c : K → ℝ) {lam : ℝ} (hlam : 0 < lam) :
-    HasDerivAt (fun s => separableFreeEntropy ν (fun k => √s * c k) u)
-      (∑ k, c k ^ 2 / 2 * ∫ p, separableMean ν (fun k => √lam * c k) u p.1 p.2 k ^ 2
-        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1)) lam := by
-  have h := hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu hB hub c
-    (s := fun _ => lam) (s' := fun _ => 1) fun _ _ => hlam
-  simp only [mul_one, one_mul] at h
-  refine ((h.comp_of_eq lam ((hasDerivAt_id' lam).sub_const lam)
-    (sub_self lam).symm).congr_deriv (mul_one _)).congr_of_eventuallyEq (.of_forall fun x => ?_)
-  simp only [Function.comp_apply, add_sub_cancel]
 
 end ProbabilityTheory

@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import TauCeti.Algebra.Order.Group.MinMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.PriorComparison
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct

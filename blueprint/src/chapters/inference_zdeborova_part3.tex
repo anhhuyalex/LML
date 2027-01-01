@@ -534,12 +534,12 @@ error is not restated.
   \leanok
   \uses{thm:inference-zk:gaussian-channel,thm:inference-zk:spike-limit}
 \zksource{Chapter 12, Section~12.4, (12.101)--(12.103)}
-Let the prior be bounded, $\lambda>0$, $\rho=\mathbb E x^2$, and let $I_N$ be the mutual information
+Let the prior have a finite fourth moment, $\lambda>0$, $\rho=\mathbb E x^2$, $K\ge\rho$, and let $I_N$ be the mutual information
 between the rank-one signal $(x^*_ix^*_j/\sqrt N)_{i\le j}$ and its observation through the
 Gaussian channel at signal-to-noise ratio $\lambda$. Then the channel free entropy is
 $\mathbb E\log Z_B$ and
 \[
- \frac{I_N}N\;\longrightarrow\;\frac{\lambda\rho^2}4-\sup_{m\in[0,R^2]}f_{\mathrm{RS}}(m).
+ \frac{I_N}N\;\longrightarrow\;\frac{\lambda\rho^2}4-\sup_{m\in[0,K]}f_{\mathrm{RS}}(m).
 \]
 \end{theorem}
 \begin{proof}
@@ -1352,7 +1352,8 @@ $m$ by the Gaussian Poincar\'e inequality in the noise and the Efron--Stein ineq
         ProbabilityTheory.separableFreeEntropy_sub_le,
         ProbabilityTheory.abs_separableFreeEntropy_sub_le,
         ProbabilityTheory.scalarChannelFreeEntropy_map_eq,
-        ProbabilityTheory.abs_scalarChannelFreeEntropy_map_sub_le}
+        ProbabilityTheory.abs_scalarChannelFreeEntropy_map_sub_le,
+        ProbabilityTheory.tendsto_separableFreeEntropy}
   \leanok
   \uses{thm:inference-zk:gaussian-channel}
 \litsource{No source found for this form of the statement}
@@ -1360,7 +1361,7 @@ Let $X,X'$ be square-integrable random vectors in $\mathbb R^d$ on one probabili
 \[
   F_X(\lambda)-F_{X'}(\lambda)\le\lambda\,\bigl(\mathbb E\|X\|^2\bigr)^{1/2}\bigl(\mathbb E\|X-X'\|^2\bigr)^{1/2}.
 \]
-The same bound holds for two families of square-integrable features of a separable channel and for scalar channels.
+The same bound holds for two families of square-integrable features of a separable channel and for scalar channels. So the free entropy of a separable channel is continuous in the strengths and, in $L^2$, in the features.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1375,6 +1376,7 @@ By Jensen's inequality $\mathbb E\|\langle x\rangle_{X+W}\|^2\le\mathbb E\|X\|^2
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy, ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart,
         ProbabilityTheory.tendsto_freeEntropy_sub_spikeWishart_of_ae_abs_le,
         ProbabilityTheory.abs_freeEntropy_sub_spikeWishart_le,
+        ProbabilityTheory.add_sub_le_spikeWishartRSFreeEntropy_of_overlap,
         ProbabilityTheory.mul_add_le_spikeWishartRSFreeEntropy,
         ProbabilityTheory.spikeWishartRSFreeEntropy_le_add,
         ProbabilityTheory.tendsto_freeEntropy_spikeWishart,
@@ -1400,6 +1402,10 @@ $m\to\infty$ and $m/n\to\alpha\in[0,\infty)$, then the free entropy divided by $
 If $m/n$ is only bounded, then the difference of the free entropy divided by $n$ and $\Phi(m/n)$ tends to zero. For
 $\lambda>0$ the mutual information between the rank-one matrix and $Y$, divided by $n$, tends to
 $\lambda\alpha\rho_1\rho_2/2-\Phi(\alpha)$.
+
+A step of state evolution increases the potential: let $q\ge0$ and let $p$ be the overlap of the scalar channel with the prior
+$\mu_1$ at the signal-to-noise ratio $\lambda q$. Then
+$\psi_2(\lambda\alpha p)+\alpha\,\psi_1(\lambda q)-\frac{\lambda\alpha}2pq\le\Phi(\alpha)$.
 \end{theorem}
 \begin{proof}
   \leanok

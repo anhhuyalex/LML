@@ -9,9 +9,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
-public import TauCeti.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Adaptive interpolation for a bipartite Gaussian channel
@@ -180,16 +180,6 @@ private theorem card_mul_integral_meanOverlap_mul {ρ : Measure (α × α)} [IsF
 
 end Overlap
 
-/-- The Nishimori identity for one feature: `E⟨u_k(ξ) u_k(x)⟩ = E⟨u_k⟩²`. -/
-theorem quenchedPosterior_mul_self_eq {K : Type*} [Fintype K] [StandardBorelSpace α] [Nonempty α]
-    {ν : Measure α} [IsProbabilityMeasure ν] {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) {B : ℝ}
-    (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) (k : K) :
-    quenchedPosterior ν a u (fun p x => u k p.1 * u k x) =
-      ∫ p, (∫ x, u k x ∂separablePosterior ν a u p.1 p.2) ^ 2
-        ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) := by
-  rw [← integral_signal_mul_mean_eq hu hub k, quenchedPosterior_def]
-  simp only [integral_const_mul]
-
 variable {ν : Measure α} [IsProbabilityMeasure ν] {v₁ : ι₁ → α → ℝ} {v₂ : ι₂ → α → ℝ} {B lam : ℝ}
 
 omit [Fintype ι₁] [Fintype ι₂] in
@@ -297,12 +287,14 @@ theorem hasDerivAt_bipartiteFreeEntropy [StandardBorelSpace α] [Nonempty α] [N
     rcases k with (p | i) | j <;> simp only [bipartiteRatio_def, Sum.elim_inl, Sum.elim_inr,
       Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
   have h := (hasDerivAt_separableFreeEntropy_sqrt_add_mul (ν := ν) hu (sq_nonneg B) hub
-    (fun _ => 1) (s := bipartiteRatio ι₁ ι₂ lam θ) (s' := Sum.elim (Sum.elim
+    (s := bipartiteRatio ι₁ ι₂ lam θ) (s' := Sum.elim (Sum.elim
         (fun _ => -(lam * v.1) / Fintype.card ι₂)
         fun _ => lam * (Fintype.card ι₁ / Fintype.card ι₂) * v.2.1) fun _ => v.2.2)
     fun k hk => ?_).div_const (Fintype.card ι₂ : ℝ)
-  · simp only [mul_one, one_pow, ← hlin, separableMean_def,
-      ← quenchedPosterior_mul_self_eq hu hub, Fintype.sum_sum_type, Sum.elim_inl,
+  · have hN (k : (ι₁ × ι₂ ⊕ ι₂) ⊕ ι₁) := (quenchedPosterior_mul_self_eq (ν := ν) hu (hu k)
+      (.of_bound (hu k).aestronglyMeasurable (B ^ 2) (ae_of_all _ (hub k)))
+      fun k => √(bipartiteRatio ι₁ ι₂ lam θ k)).symm
+    simp only [← hlin, separableMean_def, hN, Fintype.sum_sum_type, Sum.elim_inl,
       Sum.elim_inr] at h
     simp only [bipartiteFreeEntropy_def]
     refine h.congr_deriv ?_
@@ -389,8 +381,9 @@ private theorem bipartiteAverage_meanOverlap_eq [StandardBorelSpace α] [Nonempt
     abs_mul_le_mul_of_abs_le (hb₁ j ξ) (hb₁ j x)
   have hm (j : ι₁) : Measurable fun y : α × α => v₁ j y.1 * v₁ j y.2 :=
     ((hv₁ j).comp measurable_fst).mul ((hv₁ j).comp measurable_snd)
-  have h (j : ι₁) := (quenchedPosterior_mul_self_eq (ν := ν) hu hub
-    (fun k => √(bipartiteRatio ι₁ ι₂ lam θ k)) (.inr j)).symm.trans
+  have h (j : ι₁) := (quenchedPosterior_mul_self_eq (ν := ν) hu (hv₁ j)
+    (.of_bound (hv₁ j).aestronglyMeasurable B (ae_of_all _ (hb₁ j)))
+    fun k => √(bipartiteRatio ι₁ ι₂ lam θ k)).symm.trans
       (hρ (fun ξ x => v₁ j ξ * v₁ j x) (B * B) (hm j) (hb j))
   rw [bipartiteAverage_def, hρ _ (B ^ 2) (measurable_meanOverlap hv₁) (abs_meanOverlap_le hb₁)]
   simp only [meanOverlap_def]

@@ -11,7 +11,9 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeGuerra
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 
 /-!
@@ -120,15 +122,16 @@ theorem integral_sum_integral_log_scalarChannelZ_eq (μ : Measure ℝ) [IsProbab
   simp only [hterm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 omit [LinearOrder ι] in
-/-- **The endpoint `θ = 0`:** `N` parallel scalar channels, free entropy `N Φ_den(s)`. -/
-theorem separableFreeEntropy_site_eq_mul (μ : Measure ℝ) [IsProbabilityMeasure μ] {R s : ℝ}
-    (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) [Nonempty ι] :
+/-- **The endpoint `θ = 0`:** `N` parallel scalar channels, free entropy `N Φ_den(s)`. The prior has
+a finite second moment. -/
+theorem separableFreeEntropy_site_eq_mul {μ : Measure ℝ} [IsProbabilityMeasure μ] {s : ℝ}
+    (h2 : MemLp (fun x => x) 2 μ) (hs : 0 ≤ s) :
     separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ => √s) (fun i (x : ι → ℝ) => x i) =
       Fintype.card ι * scalarChannelFreeEntropy μ s := by
-  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  rw [← integral_log_spikeScalarZ_div_eq (ι := ι) μ hμ hs, mul_div_cancel₀ _ hcard,
-    integral_prod _ (integrable_log_spikeScalarZ μ hμ hs), separableFreeEntropy_def]
-  simp only [separableLogZ_site_eq hs]
+  have h := scalarChannelFreeEntropy_map_eq (X := fun x => x) measurable_id h2 hs
+  rw [Measure.map_id'] at h
+  rw [separableFreeEntropy_pi (u := fun _ x => x) (fun _ => measurable_id) fun _ => h2, h]
+  simp
 
 /-- **The endpoint `θ = π / 2`:** the free entropy of the spike-Wigner channel is
 `𝔼 log Z_B(lam, x*, ξ)`. -/
@@ -172,7 +175,8 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
       fun _ => 0 := by
     simp [spikeStrength_def]
   rw [h0, hπ, spikeFeature_def, separableFreeEntropy_elim_zero_left
-    (fun i => measurable_pi_apply i), separableFreeEntropy_site_eq_mul μ hμ (mul_nonneg hlam hm),
+    (fun i => measurable_pi_apply i), separableFreeEntropy_site_eq_mul
+      (.of_bound aestronglyMeasurable_id R hμ) (mul_nonneg hlam hm),
     separableFreeEntropy_elim_zero_right
       (fun p => by fun_prop),
     separableFreeEntropy_pairs_eq μ lam] at key

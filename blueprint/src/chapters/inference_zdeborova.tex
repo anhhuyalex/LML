@@ -6818,13 +6818,7 @@ the product of the prior and the Gaussian likelihood is the stated unnormalized 
 \end{proof}
 
 \begin{theorem}[Section 7.2.5, Theorem 14 and Exercise 7.3: the I-MMSE relation on the scalar Gaussian channel]\label{thm:inference-zk:immse}
-  \lean{ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_ae_abs_le,
-        ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap_of_ae_abs_le,
-        ProbabilityTheory.scalarChannelMMSE_eq_of_ae_abs_le,
-        ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_ae_abs_le,
-        ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar,
-        ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_ae_abs_le,
-        ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_ae_abs_le,
+  \lean{ProbabilityTheory.hasDerivAt_scalarChannelOverlap_posteriorVar,
         MeasureTheory.hasDerivAt_integral_of_continuousOn_of_ae_mem,
         ProbabilityTheory.integral_id_mul_sub_gaussianReal_eq,
         ProbabilityTheory.measurePreserving_scalarChannel,
@@ -6837,32 +6831,42 @@ the product of the prior and the Gaussian likelihood is the stated unnormalized 
         ProbabilityTheory.concaveOn_scalarChannelMutualInfo,
         ProbabilityTheory.tendsto_scalarChannelFreeEntropy,
         ProbabilityTheory.tendsto_integral_scalarChannel_observable,
+        ProbabilityTheory.scalarChannelFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.integral_scalarChannel_map_eq,
+        ProbabilityTheory.separableMean_unit_eq,
         MeasureTheory.tendsto_integral_of_norm_le_of_tendsto_integral}
   \leanok
+  \uses{thm:inference-zk:prior-comparison, lem:inference-zk:posterior-second-moments}
 \zksource{Chapter 7, Section~7.2.5, Theorem~14, (7.42)--(7.50), Exercise~7.3}
 Let $\mu$ be a probability measure on $\mathbb R$ with a finite second moment, $x_0\sim\mu$, $Y=\sqrt\lambda\,x_0+z$ with $z\sim N(0,1)$, $\langle x\rangle$ the mean of
 the posterior of $x_0$ given $Y$, $F(\lambda)=\mathbb E\log\mathcal Z(\lambda,Y)$, $q(\lambda)=\mathbb E\langle x\rangle^2$,
 $\mathrm{MMSE}(\lambda)=\mathbb E(x_0-\langle x\rangle)^2$ and $I(\lambda)=\tfrac\lambda2\mathbb E x_0^2-F(\lambda)$. For every $\lambda>0$:
 $F'(\lambda)=q(\lambda)/2$; the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$ holds and gives $\mathrm{MMSE}(\lambda)=\mathbb E x_0^2-q(\lambda)$;
-hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $F$ is convex and $I$ is concave on $(0,\infty)$, and if $\mu$ is supported in a bounded
+hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $F$ is convex and $I$ is concave on $[0,\infty)$, and if $\mu$ is supported in a bounded
 interval then $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$.
 \end{theorem}
 \begin{proof}
 \leanok
-Transfer every expectation over $(x_0,z)$ to an integral over $y$ against the density $\mathcal Z(\lambda,y)$ of $Y$ relative to $N(0,1)$
-(\texttt{integral\_prod\_comp\_add\_eq\_integral}). Differentiating $\mathcal Z\log\mathcal Z$ in $\lambda$ under the integral (compact support of $\mu$ and
-\texttt{hasDerivAt\_integral\_of\_continuousOn\_of\_ae\_mem}) and applying Stein's lemma in $y$
-(\texttt{integral\_id\_mul\_sub\_gaussianReal\_eq}) cancels the $\log\mathcal Z$ terms and leaves $\int\mathcal Z\,\langle x\rangle^2\,dN(0,1)/2$, which is $q/2$.
-Nishimori follows by Bayes' formula in $y$. For $q'$, differentiate $\int\langle x\rangle^2\mathcal Z$ the same way: after Stein's lemma the integrand is
-$\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
-Convexity follows from $F''=q'/2\ge0$ and concavity from $I''=-F''$.
+\uses{thm:inference-zk:prior-comparison, lem:inference-zk:posterior-second-moments}
+The scalar channel is a separable channel with the single feature $x_0$. For that channel, and for every $\lambda,s\ge0$, the convexity of the
+free entropy in the strength gives the supporting line
+\[
+  F(\lambda)+\tfrac12q(\lambda)(s-\lambda)\le F(s).
+\]
+It is proved first for bounded features. For a feature with a finite second moment, truncate it to $[-n,n]$: the free entropies converge by the
+comparison of two priors, and the overlaps converge by Pratt's lemma (dominated convergence with moving bounds), with bounds whose expectations
+converge by the Nishimori identity $\mathbb E\langle x^2\rangle=\mathbb Ex_0^2$. The same two limits show that $F$ and $q$ are continuous on
+$[0,\infty)$, and they give the supporting lines at $\lambda=0$.
 
-This proves the claims for a bounded prior. For a finite second moment, truncate the signal to $[-n,n]$. The free entropy converges by dominated
-convergence, since $-(\sqrt\lambda|y|\,\mathbb E|x_0|+\lambda\mathbb Ex_0^2/2)\le\log\mathcal Z\le y^2/2$. The expectation of an observable
-$\varphi(x_0,\langle x\rangle)$ with quadratic growth converges by Pratt's lemma (dominated convergence with moving bounds), with the bounds
-$C(1+x_0^2+\langle x^2\rangle)$, whose expectations converge by the Nishimori identity $\mathbb E\langle x^2\rangle=\mathbb Ex_0^2$. So $q$ and the MMSE are
-limits, the integrated identity $F(c)-F(b)=\int_b^cq/2$ passes to the limit, $q$ is continuous (the same two statements applied in $\lambda$), and
-convexity is preserved by pointwise limits.
+A function with a supporting line of slope $q(\lambda)/2$ at every point is convex, and at a point where $q$ is continuous its derivative is
+$q(\lambda)/2$. This gives $F'=q/2$ and the convexity of $F$. Concavity of $I$ follows, since $I$ is a linear function minus $F$. Given $Y$, the
+signal and a sample from the posterior have the same law. This is the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$, and expanding the
+square gives the formula for the MMSE.
+
+For $q'$ let $\mu$ have a bounded support. Transfer the expectation over $(x_0,z)$ to an integral over $y$ against the density $\mathcal Z(\lambda,y)$ of $Y$
+relative to $N(0,1)$ (\texttt{integral\_prod\_comp\_add\_eq\_integral}), and differentiate $\int\langle x\rangle^2\mathcal Z$ in $\lambda$ under the integral
+(\texttt{hasDerivAt\_integral\_of\_continuousOn\_of\_ae\_mem}). After Stein's lemma in $y$ (\texttt{integral\_id\_mul\_sub\_gaussianReal\_eq}) the
+integrand is $\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
 \end{proof}
 
 \begin{theorem}[Section 7.3, Theorem 15 and Lemmas 8--9: free entropy of sparse vector denoising]\label{thm:inference-zk:sparse-vector-free-entropy}
@@ -7765,29 +7769,41 @@ For the $\limsup$ take $t=1/\sqrt{N+1}$, let $N\to\infty$, then $\varepsilon\to0
         ProbabilityTheory.continuousOn_scalarChannelOverlap,
         ProbabilityTheory.continuousOn_spikeRSFreeEntropy,
         ProbabilityTheory.exists_isMaxOn_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_integral_log_spikeWignerZ_of_ae_abs_le,
+        ProbabilityTheory.memLp_two_mul_pi,
         ProbabilityTheory.tendsto_integral_log_spikeWignerZ,
         ProbabilityTheory.spikeRSFreeEntropy_le_sSup,
         ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici,
         ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy,
         ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn,
         ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn,
-        ProbabilityTheory.eq_second_moment_sub_mmse_of_isMaxOn_Ici}
+        ProbabilityTheory.spikeRSFreeEntropy_add_sq_le,
+        ProbabilityTheory.sSup_spikeRSFreeEntropy_Ici_eq,
+        ProbabilityTheory.scalarChannelOverlap_mem_Icc}
   \leanok
 \zksource{Chapter 8, Section~8.4 and Eq.~(8.2)}
-Let $\mu$ be a probability law on $[-R,R]$ and $\lambda\ge0$. Then
-$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,R^2]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
+Let $\mu$ be a probability law on $\mathbb R$ with a finite fourth moment, for example a law on $[-R,R]$ or a Gaussian law. Let $K\ge\mathbb E[X^2]$ and $\lambda\ge0$. Then
+$$\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_B(\lambda,x^*,\xi)\ =\ \max_{m\in[0,K]}\Big[\Phi_{\rm den}(\lambda m)-\frac{\lambda m^2}{4}\Big],$$
 and for $\lambda>0$ every maximizer $m$ satisfies the self-consistent equation $m=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
-The maximum over $[0,R^2]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
+The maximum over $[0,K]$ is also the supremum over all $m\ge0$, as in the notes, and every maximizer over $[0,\infty)$ satisfies the same equation.
+
+The statements about the function $\Phi(m)=\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ hold for every prior with a finite second moment and every interval $[0,K]$ with $K\ge\mathbb E[X^2]$. With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ one has, for every $m\ge0$,
+$$\Phi(m)+\frac\lambda4\big(q(\lambda m)-m\big)^2\le\Phi\big(q(\lambda m)\big).$$
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse}
-The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
+\uses{thm:inference-zk:spike-lower-bound,thm:inference-zk:spike-upper-bound,thm:inference-zk:immse,thm:inference-zk:prior-comparison}
+First let $\mu$ be a law on $[-R,R]$ and $K=R^2$. The function $m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ is continuous on the compact interval $[0,R^2]$, so the supremum is attained. The lower bound holds at every $N$ and
 every $m\ge0$, and the upper bound with $S$ equal to the maximum gives the matching $\limsup$; a sequence squeezed between a bound that holds at every $N$ and a matching $\limsup$ converges.
-With $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$, Theorem~\ref{thm:inference-zk:immse} gives $\frac{d}{dm}\big[\Phi_{\rm den}(\lambda m)-\lambda m^2/4\big]=\frac\lambda2\big(q(\lambda m)-m\big)$, and $q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$.
-At a maximizer $0<m<R^2$ the derivative vanishes. At $m=R^2$ one has $q\le R^2$ because the posterior mean is bounded by $R$, and a nonpositive left slope forces $q\ge R^2$. At $m=0$, if $q(0)>0$ then the mean value theorem and
-monotonicity of $q$ give $\Phi_{\rm den}(\lambda t)-\Phi_{\rm den}(0)\ge\lambda t\,q(0)/2>\lambda t^2/4$ for a small $t>0$, contradicting maximality, so $q(0)=0=m$.
-For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\rm den}(\lambda m)-\lambda m^2/4\le\max_{[0,R^2]}$, so the supremum does not change on $[0,\infty)$. A maximizer $m>R^2$ would be a zero of the derivative, that is $m=q(\lambda m)\le R^2$.
+The scalar free entropy has the slope $q(s)/2$ at $s$ and is convex (Theorem~\ref{thm:inference-zk:immse}). Its supporting line at $\lambda m$, evaluated at $\lambda q$ with $q=q(\lambda m)$, gives
+$$\Phi(q)-\Phi(m)\ge\frac{\lambda q(q-m)}2-\frac{\lambda(q^2-m^2)}4=\frac\lambda4(q-m)^2.$$
+Since $0\le q\le\mathbb E[X^2]\le K$, the value of $\Phi$ at any $m\ge0$ is at most its supremum over $[0,K]$. If $m$ is a maximizer over $[0,K]$ or over $[0,\infty)$ and $\lambda>0$, then $(q-m)^2\le0$, that is $m=q(\lambda m)=\mathbb E[X^2]-\mathrm{MMSE}(\lambda m)$. This covers the end points of the interval.
+
+For a prior with a finite fourth moment, let $g(x)=\max(-L,\min(L,x))$ and replace $\mu$ by the law of $g(X)$. Since $|g(x)|\le|x|$, the Cauchy--Schwarz inequality gives, for all $i\le j$, also for $i=j$,
+$$\mathbb E\big[(x_ix_j-g(x_i)g(x_j))^2\big]\le4\sqrt{\mathbb E[(X-g(X))^4]\;\mathbb E[X^4]}.$$
+There are at most $N^2$ pairs, each with signal-to-noise ratio $\lambda/N$. By the comparison of two priors (Theorem~\ref{thm:inference-zk:prior-comparison}) the free entropy per site therefore changes by at most
+$$\lambda\sqrt{\mathbb E[X^4]}\,\Big(4\sqrt{\mathbb E[(X-g(X))^4]\,\mathbb E[X^4]}\Big)^{1/2},$$
+for every $N$, and the maximum over $[0,K]$ changes by at most $\lambda K\sqrt{\mathbb E[X^2]\,\mathbb E[(X-g(X))^2]}$. Both bounds tend to zero as $L\to\infty$.
 \end{proof}
 
 \begin{theorem}[Exercises 8.1 and 8.2: the Gaussian and Rademacher thresholds]\label{thm:inference-zk:spike-thresholds}
@@ -7795,6 +7811,7 @@ For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\r
         ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
         ProbabilityTheory.gaussianPrior_selfConsistent_iff,
         ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
+        ProbabilityTheory.eq_max_of_isMaxOn_spikeRSFreeEntropy_gaussianReal,
         TauCeti.Probability.integral_rademacherMeasure,
         ProbabilityTheory.scalarChannelPosteriorMean_rademacher,
         ProbabilityTheory.scalarChannelOverlap_rademacher_zero,
@@ -7809,13 +7826,13 @@ For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\r
 Let $q(s)=\mathbb E[\mathbb E[x\mid y]^2]$ be the overlap of the scalar channel at SNR $s$. For the standard Gaussian prior, $q(s)=s/(1+s)$, and the equation $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$ (then $m=1-1/\lambda$).
 For the Rademacher prior, $\mathbb E[x\mid y]=\tanh(\sqrt s\,y)$ and $q(s)=\mathbb E\tanh(\sqrt s(\sqrt s\,x^*+\omega))^2$, and again $m=q(\lambda m)$ has a solution $m>0$ if and only if $\lambda>1$.
 
-For the Gaussian prior this is a statement about the scalar equation only. Theorem~\ref{thm:inference-zk:spike-limit} assumes a prior with bounded support, so it does not
-connect this equation with the free entropy of the spike model with a Gaussian prior; that link is not formalized.
+For the Gaussian prior and $\lambda>0$, the maximizer of $\Phi_{\rm den}(\lambda m)-\lambda m^2/4$ over $[0,1]$ is unique and equals $\max(0,1-1/\lambda)$. By Theorem~\ref{thm:inference-zk:spike-limit} the value at this point is the limit of the free
+entropy of the spike model with a Gaussian prior. The limit of the overlap is in Theorem~\ref{thm:inference-zk:spike-overlap-gaussian}.
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:immse}
-Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
+Gaussian prior: the posterior is Gaussian with mean $\sqrt s\,y/(1+s)$, whence $q(s)=s/(1+s)$ and the algebra is elementary. Every maximizer solves $m=q(\lambda m)$. For $\lambda>1$ the derivative $\frac\lambda2(q(\lambda m)-m)$ is positive on $(0,1-1/\lambda)$, so zero is not a maximizer. Rademacher prior: the partition function and first two moments are explicit sums over $x=\pm1$,
 giving the $\tanh$ formula and $1-\tanh^2$ for the posterior variance. Since $q(0)=0$ and $q$ is continuous, $q(s)\le s$ and $q'(0)=1$ yields a positive fixed point of $m\mapsto q(\lambda m)$ exactly when $\lambda>1$:
 for $\lambda\le1$ the strict inequality $q(s)<s$ for $s>0$ excludes one, and for $\lambda>1$ the intermediate value theorem on $[0,R^2]$ produces one.
 \end{proof}
@@ -7907,9 +7924,10 @@ is a fixed point, then $f^t(x)\le f^t(p)=p$ for every $t$, so $L\le p$. The seco
   \leanok
 \zksource{Chapter 9, equations (9.44)--(9.45)}
 With $h=\lambda m x^*+\sqrt{\lambda m}\,z$, $\mathbb E[x^*\eta(\lambda m,h)]=q(\lambda m)$, the overlap of the scalar
-channel. The map $m\mapsto q(\lambda m)$ preserves $[0,R^2]$ and is nondecreasing and continuous, so its iterates
-converge monotonically, from every start in $[0,R^2]$, to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=R^2$, the limit is at
-least every maximizer of the replica-symmetric potential on $[0,R^2]$.
+channel. Let the prior have a finite second moment and let $K\ge\mathbb Ex^2$, for example $K=R^2$ for a prior on $[-R,R]$.
+The map $m\mapsto q(\lambda m)$ preserves $[0,K]$ and is nondecreasing and continuous, so its iterates
+converge monotonically, from every start in $[0,K]$, to a solution of $m=\mathbb E x^2-\mathrm{MMSE}(\lambda m)$. Started at $m=K$, the limit is at
+least every maximizer of the replica-symmetric potential on $[0,K]$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8070,14 +8088,19 @@ containing $i$ move when $x^\star_i$ changes, so $c_i=O(1)$.
         ProbabilityTheory.integrable_and_integral_integral_separablePosterior,
         ProbabilityTheory.memLp_two_integral_separablePosterior,
         ProbabilityTheory.tendsto_integral_separablePosterior,
-        ProbabilityTheory.tendsto_integral_sq_integral_separablePosterior}
+        ProbabilityTheory.tendsto_integral_sq_integral_separablePosterior,
+        ProbabilityTheory.tendsto_integral_comp_integral_separablePosterior,
+        ProbabilityTheory.integral_sq_integral_separablePosterior_le,
+        ProbabilityTheory.integrable_separableLogZ_of_memLp_two}
   \leanok
 \zksource{Chapter 8, for the Nishimori identity; no source found for the continuity statement}
 Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$, a finite number of measurable features $u_k$ and
 $x^\star\sim\nu$. If $g$ is integrable with respect to $\nu$, then $g$ is integrable with respect to every posterior law, and
 $\mathbb E\langle g\rangle=\mathbb E\,g(x^\star)$. Let $a^{(n)}\to a$, and let $u^{(n)}_k\to u_k$ and $g_n\to g$ pointwise, where
 $|g_n|\le|g|$ and $g$ is square-integrable. Then $\mathbb E\langle g_n\rangle_n^2\to\mathbb E\langle g\rangle^2$, where
-$\langle\cdot\rangle_n$ is the posterior mean for $a^{(n)}$ and $u^{(n)}$.
+$\langle\cdot\rangle_n$ is the posterior mean for $a^{(n)}$ and $u^{(n)}$. More generally
+$\mathbb E\,\varphi(g_n(x^\star),\langle g_n\rangle_n)\to\mathbb E\,\varphi(g(x^\star),\langle g\rangle)$ for every continuous $\varphi$
+with $|\varphi(x,m)|\le C(1+x^2+m^2)$. If the features are square-integrable, the log-partition function is integrable.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -8087,12 +8110,29 @@ $\langle g_n\rangle_n^2\le\langle g_n^2\rangle_n$, and $\mathbb E\langle g_n^2\r
 Nishimori identity. Pratt's lemma gives the limit.
 \end{proof}
 
+\begin{lemma}[The free entropy of independent channels]\label{lem:inference-zk:independent-channels}
+  \lean{ProbabilityTheory.separableFreeEntropy_prod,
+        ProbabilityTheory.separableFreeEntropy_pi}
+  \leanok
+  \uses{lem:inference-zk:posterior-second-moments}
+\litsource{No source found for this elementary statement}
+The free entropy of a Gaussian channel with square-integrable features is additive. If $x\sim\mu$ and $x'\sim\nu$ are
+independent, and every observation depends only on $x$ or only on $x'$, then the free entropy is the sum of the free entropies
+of the two channels. If the signals $x_i\sim\mu_i$, $i\in K$, are independent and $Y_i=a_iu_i(x_i)+z_i$, then the free entropy is
+the sum over $i$ of the free entropies of the channels with one observation.
+\end{lemma}
+\begin{proof}
+\leanok
+The likelihood is a product, so the log-partition function is a sum of functions of independent pairs of signal and noise. Each
+term is integrable by Lemma~\ref{lem:inference-zk:posterior-second-moments}.
+\end{proof}
+
 \begin{theorem}[Monotonicity of the error and convexity in the signal-to-noise ratio]\label{thm:inference-zk:separable-mmse}
   \lean{ProbabilityTheory.integral_sq_sub_separablePosterior_le,
         ProbabilityTheory.integral_sq_sub_separablePosterior_anti,
         ProbabilityTheory.integral_sq_separableMean_mono,
-        ProbabilityTheory.tendsto_separableFreeEntropy_truncation,
         ProbabilityTheory.separableFreeEntropy_add_mul_sub_le,
+        ProbabilityTheory.separableFreeEntropy_sqrt_sub_mem_Icc,
         ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt,
         ProbabilityTheory.convexOn_separableFreeEntropy_sqrt}
   \leanok
@@ -8100,8 +8140,9 @@ Nishimori identity. Pratt's lemma gives the limit.
 \zksource{Chapter 8, the I-MMSE relation}
 Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and square-integrable features $u_k$. The minimum mean square
 error of a square-integrable function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
-$a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
-$c_k\ge0$ it is convex on $(0,\infty)$.
+$a_k=\sqrt{b_k+\lambda c_k}$ with $b_k,c_k\ge0$ the free entropy $F$ is convex in $\lambda\in[0,\infty)$, and
+$F'(\lambda)=\sum_kc_k\,\mathbb E\langle u_k\rangle^2/2$ for $\lambda>0$. If $0\le t_k\le t'_k$ for every $k$, the free entropy
+increases from the strengths $\sqrt{t_k}$ to $\sqrt{t'_k}$ by at most $\sum_k(t'_k-t_k)\,\mathbb Eu_k^2/2$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8111,7 +8152,8 @@ derivative is the Gaussian integration by parts, and it is nondecreasing by the 
 tangents. For square-integrable features truncate $u_k$ to $[-n,n]$. The free entropies converge by
 Theorem~\ref{thm:inference-zk:prior-comparison} and the slopes converge by
 Lemma~\ref{lem:inference-zk:posterior-second-moments}, so $F$ has the supporting lines with the slopes
-$d(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$ is continuous, hence $F'=d$.
+$d(\lambda)=\sum_kc_k\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$ is continuous, hence $F'=d$. The supporting lines at the
+two ends of the segment from $t$ to $t'$ give the last statement, since $\mathbb E\langle u_k\rangle^2\le\mathbb Eu_k^2$.
 \end{proof}
 
 \begin{theorem}[The limit of the squared overlap]\label{thm:inference-zk:spike-overlap-limit}
@@ -8126,20 +8168,35 @@ $d(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$. By the same lemma $d$
   \leanok
   \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
 \zksource{Chapter 9, Eq. (9.13)}
-Let the prior be a law on $[-R,R]$ and let $\Psi(\lambda)$ be the supremum over $m\in[0,R^2]$ of
-$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $(0,\infty)$. For $\lambda>0$ it is
+Let the prior have a finite second moment, let $K\ge\mathbb E[X^2]$, and let $\Psi(\lambda)$ be the supremum over $m\in[0,K]$ of
+$\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. The function $\Psi$ is convex on $[0,\infty)$. For $\lambda>0$ it is
 differentiable at $\lambda$ if and only if the maximizer $m^*$ is unique, and then $\Psi'(\lambda)=m^{*2}/4$. This is the
-case for all but countably many $\lambda$. At every such $\lambda$,
+case for all but countably many $\lambda$. If the prior has a finite fourth moment, then at every such $\lambda$,
 $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
 \end{theorem}
 \begin{proof}
 \leanok
 \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
-The free entropies per site are convex in $\lambda$ and converge to $\Psi$, which is therefore convex, and a convex
-function on an open interval has at most countably many kinks. Where $\Psi$ is differentiable, the derivatives of the free
-entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
+The function $\Psi$ is a supremum of convex functions of $\lambda$, hence convex, and a convex
+function on an interval has at most countably many kinks. The free entropies per site are convex in $\lambda$ and converge to $\Psi$. Where $\Psi$ is
+differentiable, the derivatives of the free entropies converge to $\Psi'(\lambda)$. By the envelope theorem $\Psi'(\lambda)=m^2/4$ for every maximizer $m$, so the
 maximizer is unique; conversely a unique maximizer gives differentiability. By the Nishimori identity the finite-size
-derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
+derivative is $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$: indeed
+$\mathbb E\langle(x\cdot x^\star)^2\rangle=\sum_{i,j}\mathbb E\langle x_ix_j\rangle^2$, and the diagonal terms are at most $N\,\mathbb E[X^4]$.
+\end{proof}
+
+\begin{theorem}[The limit of the overlap for a Gaussian prior]\label{thm:inference-zk:spike-overlap-gaussian}
+  \lean{ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner_gaussianReal}
+  \leanok
+  \uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-thresholds}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:inference-zk:spike-overlap-limit} and Exercise 8.1}
+For the standard Gaussian prior and every $\lambda>0$,
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to\max(0,1-1/\lambda)^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:spike-overlap-limit, thm:inference-zk:spike-thresholds}
+The maximizer $\max(0,1-1/\lambda)$ is unique for every $\lambda>0$, so Theorem~\ref{thm:inference-zk:spike-overlap-limit} applies.
 \end{proof}
 
 \begin{theorem}[A positive limit of the overlap for signs]\label{thm:inference-zk:spike-overlap-positive}

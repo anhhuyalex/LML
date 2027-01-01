@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
@@ -159,8 +160,7 @@ theorem le_fixedPointMap_zero_field (β : ℝ) {x : ℝ} (hx : 0 ≤ x) :
   have h2 : Integrable (fun z : ℝ => (β * √x) ^ 2 * z ^ 2) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal 2).integrable_sq).const_mul _
   have h4 : Integrable (fun z : ℝ => 2 / 3 * (β * √x) ^ 4 * z ^ 4) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal 4).integrable_norm_pow (by norm_num)).congr
-      (ae_of_all _ fun z => by simp [Even.pow_abs (by decide : Even 4)]) |>.const_mul _
+    (TauCeti.integrable_pow_gaussianReal 0 1 4).const_mul _
   have h := integral_mono (h2.sub h4)
     (integrable_tanh_sq (fun z : ℝ => β * √x * z) (by fun_prop)) fun z =>
       (le_of_eq (by simp only [Pi.sub_apply]; ring)).trans

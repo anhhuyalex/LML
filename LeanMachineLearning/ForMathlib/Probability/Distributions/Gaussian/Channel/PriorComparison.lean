@@ -11,9 +11,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SquareDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 import TauCeti.MeasureTheory.Function.L2Space
@@ -41,8 +38,8 @@ mean has at most the second moment of `X`.
 * `ProbabilityTheory.separableFreeEntropy_sub_le`,
   `ProbabilityTheory.abs_separableFreeEntropy_sub_le`: the comparison of two families of features
   of a separable channel.
-* `ProbabilityTheory.scalarChannelFreeEntropy_map_eq`: a scalar channel is a separable channel with
-  one feature; `ProbabilityTheory.abs_scalarChannelFreeEntropy_map_sub_le`: the comparison.
+* `ProbabilityTheory.tendsto_separableFreeEntropy`: the free entropy of a separable channel is
+  continuous in the strengths and the features.
 
 ## References
 
@@ -52,8 +49,8 @@ mean has at most the second moment of `X`.
 
 public section
 
-open MeasureTheory Real TauCeti.Probability
-open scoped RealInnerProductSpace
+open MeasureTheory Real Filter TauCeti.Probability
+open scoped RealInnerProductSpace Topology
 
 namespace ProbabilityTheory
 
@@ -288,57 +285,58 @@ theorem abs_separableFreeEntropy_sub_le (hu : ∀ k, Measurable (u k)) (hu' : �
   simp only [fun k x => sub_sq_comm (u' k x) (u k x)]
   gcongr
 
-/-- **The scalar channel as a separable channel with one feature** `X`, which is square-integrable.
--/
-theorem scalarChannelFreeEntropy_map_eq {X : α → ℝ} (hX : Measurable X) (h2 : MemLp X 2 ν) {s : ℝ}
-    (hs : 0 ≤ s) :
-    scalarChannelFreeEntropy (ν.map X) s =
-      separableFreeEntropy ν (fun _ : Unit => √s) fun _ => X := by
-  have : IsProbabilityMeasure (ν.map X) :=
-    (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 inferInstance
-  have hm2 : MemLp (fun x : ℝ => x) 2 (ν.map X) :=
-    (memLp_map_measure_iff aestronglyMeasurable_id hX.aemeasurable).2 h2
-  have hZm : Measurable fun y => log (Z[ν.map X, s, y]) :=
-    (StronglyMeasurable.integral_prod_right' (ν := ν.map X)
-      (f := fun q : ℝ × ℝ => exp (√s * q.2 * q.1 - s * q.2 ^ 2 / 2))
-      (by fun_prop : Measurable _).stronglyMeasurable).measurable.log
-  have hy : MemLp (fun p : ℝ × ℝ => √s * p.1 + p.2) 2 ((ν.map X).prod (gaussianReal 0 1)) :=
-    ((hm2.comp_fst _).const_mul _).add ((memLp_id_gaussianReal 2).comp_snd _)
-  have hi : Integrable (fun p : ℝ × ℝ => log (Z[ν.map X, s, (√s * p.1 + p.2)]))
-      ((ν.map X).prod (gaussianReal 0 1)) := by
-    refine ((((hy.integrable_sq.div_const 2).add (((hy.integrable one_le_two).abs.const_mul
-      (√s)).mul_const (∫ x, |x| ∂ν.map X))).add (integrable_const
-        (s * (∫ x, x ^ 2 ∂ν.map X) / 2)))).mono' (hZm.comp (by fun_prop)).aestronglyMeasurable
-      (ae_of_all _ fun p => ?_)
-    exact abs_log_scalarChannelZ_le hm2.integrable_sq hs _
-  rw [scalarChannelFreeEntropy_def, integral_prod _ hi, integral_map hX.aemeasurable
-    hi.integral_prod_left.aestronglyMeasurable, separableFreeEntropy_def]
-  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-  have hsep (z : Unit → ℝ) : separableLogZ ν (fun _ : Unit => √s) (fun _ => X) ξ z =
-      log (Z[ν.map X, s, (√s * X ξ + z ())]) := by
-    rw [separableLogZ_def, integral_map hX.aemeasurable (by fun_prop)]
-    refine congrArg log (integral_congr_ae (ae_of_all _ fun x => congrArg exp ?_))
-    simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton, mul_pow, sq_sqrt hs]
-    ring
-  simp only [hsep]
-  exact ((measurePreserving_eval (fun _ : Unit => gaussianReal 0 1)
-    ()).integral_comp_of_aestronglyMeasurable (g := fun z => log (Z[ν.map X, s, (√s * X ξ + z)]))
-      (hZm.comp (by fun_prop)).aestronglyMeasurable).symm
-
-/-- **Comparison of two scalar channels** with square-integrable inputs `X` and `X'`, whose second
-moments are at most `M` and whose squared distance in `L²` is at most `D`. -/
-theorem abs_scalarChannelFreeEntropy_map_sub_le {X X' : α → ℝ} (hX : Measurable X)
-    (hX' : Measurable X') (h2 : MemLp X 2 ν) (h2' : MemLp X' 2 ν) {s : ℝ} (hs : 0 ≤ s) {M D : ℝ}
-    (hM : ∫ x, X x ^ 2 ∂ν ≤ M) (hM' : ∫ x, X' x ^ 2 ∂ν ≤ M) (hD : ∫ x, (X x - X' x) ^ 2 ∂ν ≤ D) :
-    |scalarChannelFreeEntropy (ν.map X) s - scalarChannelFreeEntropy (ν.map X') s| ≤
-      s * (√M * √D) := by
-  rw [scalarChannelFreeEntropy_map_eq hX h2 hs, scalarChannelFreeEntropy_map_eq hX' h2' hs]
-  refine (abs_separableFreeEntropy_sub_le (fun _ => hX) (fun _ => hX') (fun _ => h2) (fun _ => h2')
-    (fun _ : Unit => √s) (M := s * M) (D := s * D) ?_ ?_ ?_).trans_eq ?_
-  · simpa [sq_sqrt hs] using mul_le_mul_of_nonneg_left hM hs
-  · simpa [sq_sqrt hs] using mul_le_mul_of_nonneg_left hM' hs
-  · simpa [sq_sqrt hs] using mul_le_mul_of_nonneg_left hD hs
-  · rw [sqrt_mul hs, sqrt_mul hs, mul_mul_mul_comm, mul_self_sqrt hs]
+/-- **Continuity of the free entropy of a separable channel** in the strengths and the features.
+The strengths `a i k` converge to `a₀ k`, and the square-integrable features `v i k` converge to
+`u k` in mean square. -/
+theorem tendsto_separableFreeEntropy {T : Type*} {l : Filter T} {a : T → K → ℝ} {a₀ : K → ℝ}
+    {v : T → K → α → ℝ} (hu : ∀ k, Measurable (u k)) (h2 : ∀ k, MemLp (u k) 2 ν)
+    (hv : ∀ i k, Measurable (v i k)) (hv2 : ∀ i k, MemLp (v i k) 2 ν)
+    (ha : ∀ k, Tendsto (fun i => a i k) l (𝓝 (a₀ k)))
+    (hvu : ∀ k, Tendsto (fun i => ∫ x, (u k x - v i k x) ^ 2 ∂ν) l (𝓝 0)) :
+    Tendsto (fun i => separableFreeEntropy ν (a i) (v i)) l
+      (𝓝 (separableFreeEntropy ν a₀ u)) := by
+  have hone (b : K → ℝ) (w : K → α → ℝ) : separableFreeEntropy ν b w =
+      separableFreeEntropy ν (fun _ => 1) fun k x => b k * w k x :=
+    separableFreeEntropy_congr_mul ν fun _ _ => (one_mul _).symm
+  set S := ∑ k, ∫ x, (a₀ k * u k x) ^ 2 ∂ν
+  set D := fun i => ∑ k, (2 * (a₀ k - a i k) ^ 2 * ∫ x, u k x ^ 2 ∂ν +
+    2 * a i k ^ 2 * ∫ x, (u k x - v i k x) ^ 2 ∂ν) with hDdef
+  have hD : Tendsto D l (𝓝 0) := by
+    have h (k : K) := (((((ha k).const_sub (a₀ k)).pow 2).const_mul 2).mul_const
+      (∫ x, u k x ^ 2 ∂ν)).add ((((ha k).pow 2).const_mul 2).mul (hvu k))
+    simpa using tendsto_finsetSum Finset.univ fun k _ => h k
+  have hL (k : K) : MemLp (fun x => a₀ k * u k x) 2 ν := (h2 k).const_mul _
+  have hLi (i : T) (k : K) : MemLp (fun x => a i k * v i k x) 2 ν := (hv2 i k).const_mul _
+  have hdist (i : T) : ∑ k, ∫ x, (a₀ k * u k x - a i k * v i k x) ^ 2 ∂ν ≤ D i := by
+    refine Finset.sum_le_sum fun k _ => ?_
+    have i1 : Integrable (fun x => 2 * (a₀ k - a i k) ^ 2 * u k x ^ 2) ν :=
+      (h2 k).integrable_sq.const_mul _
+    have i2 : Integrable (fun x => 2 * a i k ^ 2 * (u k x - v i k x) ^ 2) ν :=
+      ((h2 k).sub (hv2 i k)).integrable_sq.const_mul _
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_add i1 i2]
+    refine integral_mono ((hL k).sub (hLi i k)).integrable_sq (i1.add i2) fun x => ?_
+    dsimp only
+    linarith only [sq_nonneg ((a₀ k - a i k) * u k x - a i k * (u k x - v i k x))]
+  have hmom (i : T) : ∑ k, ∫ x, (a i k * v i k x) ^ 2 ∂ν ≤ 2 * S + 2 * D i := by
+    refine le_trans ?_ (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hdist i) zero_le_two))
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun k _ => ?_
+    have i1 : Integrable (fun x => 2 * (a₀ k * u k x) ^ 2) ν := (hL k).integrable_sq.const_mul _
+    have i2 : Integrable (fun x => 2 * (a₀ k * u k x - a i k * v i k x) ^ 2) ν :=
+      ((hL k).sub (hLi i k)).integrable_sq.const_mul _
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_add i1 i2]
+    refine integral_mono (hLi i k).integrable_sq (i1.add i2) fun x => ?_
+    dsimp only
+    linarith only [sq_nonneg (2 * (a₀ k * u k x) - a i k * v i k x)]
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun i => ?_)
+    (by simpa using ((hD.const_mul 2).const_add (2 * S)).sqrt.mul hD.sqrt))
+  have hD0 : 0 ≤ D i := le_trans (Finset.sum_nonneg fun k _ => integral_nonneg fun _ =>
+    sq_nonneg _) (hdist i)
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => integral_nonneg fun _ => sq_nonneg _
+  rw [Real.norm_eq_abs, abs_sub_comm, hone a₀, hone (a i)]
+  refine abs_separableFreeEntropy_sub_le (fun k => (hu k).const_mul _)
+    (fun k => (hv i k).const_mul _) hL (hLi i) _ ?_ ?_ ?_ <;> simp only [one_pow, one_mul]
+  exacts [by linarith only [hS0, hD0], hmom i, hdist i]
 
 end Separable
 
