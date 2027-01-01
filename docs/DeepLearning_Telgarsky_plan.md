@@ -32,11 +32,11 @@ the blueprint gets a short description with the equation of the source and a lin
 | 16 | Lemma 16.1 | done | `MaureyCovering.lean` (general), `Depth/SpectralCoveringNumber.lean`; reference matrix, exponent rounded down |
 | 16 | Lemma 16.2, Theorem 16.2 | done | `CoveringNumberComposition.lean` (general step), `Depth/SpectralCoveringNumber.lean`; external covers |
 | 16 | Remark 16.2 | done | explicit constants: `n R ≤ 12 K (1 + log⁺ (√n / 3))`; margin bound in `NetworkMarginBound.lean` |
-| 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon) | link | Tau Ceti `VCDimSet.lean`; Mathlib `radon_partition` |
-| 17 | Theorem 17.1, Lemma 17.1, Theorem 17.2 | open / link | |
-| 17 | Theorem 17.3 (threshold networks) | open | partition of the weights, layer by layer |
-| 17 | Theorem 17.5 (Warren) | open | quoted without proof in the source; not in Mathlib or Tau Ceti |
-| 17 | Theorem 17.4 (ReLU networks) | open | depends on 17.5 |
+| 17 | Theorem 17.1, Lemma 17.1 | done | `RademacherVCDimension.lean`; any fixed set of labels, samples with different laws |
+| 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon), Theorem 17.2 | done (links) | Tau Ceti `VCDimSet.lean`, `VCDimTraces.lean`; new: `n ^ d + 1` and `(n + 1) ^ d`; Mathlib `radon_partition`; `VCDimLevelSets.lean` |
+| 17 | Theorem 17.3, Remark 17.6 (threshold networks) | done | `VCDimComposition.lean`; `p ≥ 2` in place of `p ≥ 12`, any features, ordered fields |
+| 17 | Theorem 17.4, Remark 17.9 (ReLU networks) | done | `SignPatternCount.lean`, `Depth/NetworkVCDimension.lean`; `p L ≥ 3`; piecewise polynomial activations of degree `r`. Not proved: the printed count `(12 n L)^{pL}` |
+| 17 | Theorem 17.5 (Warren) | not proved | quoted without proof in the source; replaced by the bound `(n r + 2)^p` |
 
 Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
 
@@ -44,7 +44,7 @@ Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
 
 - Section 10: settled, see the errata section of `optimization.tex` and `rem:marginErrata`.
 - Theorem 14.1: settled, `rem:gen:one-input`. Theorem 12.2 (centering) and Example 12.2: in the errata section.
-- Theorem 17.1: `ln Sh ≤ VC · ln(n + 1)`.
+- Section 17: settled, `rem:gen:vc`, `rem:gen:linear-vc`, `rem:gen:relu-vc`. `ln Sh ≤ VC · ln(n + 1)` is correct.
 
 ## Review answers
 
@@ -112,6 +112,17 @@ class (an index type and the recursion). Kept: Euclidean spaces for the layers, 
 coordinates; one `1`-Lipschitz output functional per input, because a union over outputs would change the covering
 number. Q3: general parts in `ForMathlib`. Q4: proofs have at most 50 lines. Q5: the margin theorem for networks is now
 proved from any bound for the complexity, and both norms use it.
+
+**Section 17 (2027-01-01).** Q1: Octo and text searches (sign patterns of polynomials, traces, `(n + 1) ^ d`, Massart's
+lemma for a finite range, symmetric differences). The closest result is `Module.Dual.ncard_signPatterns` (exact count for
+linear functionals in general position). Reused: `TauCeti.card_le_prod_of_eval_eq_pow`, `MvPolynomial.totalDegree_*` and
+`vcDimSet` of Tau Ceti, `vcDimSet_image_setOf_nonneg_add`, `measureReal_not_forall_gap_le_le`. Q2: threshold networks have weights
+in any linearly ordered field, any features and any order of the nodes; the counting lemma holds for any functions. The VC
+theorem has a fixed measurable set `B` in place of labels. Kept: real numbers for sign patterns of polynomials, because the
+proof uses compactness; `MLPSpec` for networks with polynomial pieces, because the induction uses its layers; countable
+classes in the VC theorem, because of measurability; `p L ≥ 3`, because the bound for `(n a + 2) ^ q` needs it. Q3: general parts are in
+`ForMathlib`. Q4: proofs have at most 50 lines. Q5: Theorem 17.4 uses the sign patterns and the counting in stages; the VC theorem uses
+`(n + 1) ^ d`. Later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p L`, and Warren's theorem.
 
 Kept, or to do later:
 - `NTK…TransportNetwork.sum_iSup_labelSign_mul_relu_le` uses the contraction and the bound for the norm of signed

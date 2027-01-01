@@ -299,6 +299,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetTraceMinimize
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.PowDiagLimit
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
 public import LeanMachineLearning.ForMathlib.Analysis.MeanInequalities
+public import LeanMachineLearning.ForMathlib.Analysis.MvPolynomial.SignPatternCount
 public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylvester
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
@@ -532,6 +533,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SubgraphEnvelopeCover
 public import LeanMachineLearning.ForMathlib.Combinatorics.TorusShellSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.TreeWeakOrder
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimComposition
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimHalfPlaneIntersections
@@ -2465,6 +2467,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGener
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherSampleEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherVCDimension
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
@@ -2847,6 +2850,7 @@ public import LeanMachineLearning.Optimization.Depth
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
 public import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.NetworkMarginBound
+public import LeanMachineLearning.Optimization.Depth.NetworkVCDimension
 public import LeanMachineLearning.Optimization.Depth.Products
 public import LeanMachineLearning.Optimization.Depth.RademacherLayerPeeling
 public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
