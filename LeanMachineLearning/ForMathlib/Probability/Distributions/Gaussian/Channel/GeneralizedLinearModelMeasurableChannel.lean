@@ -119,6 +119,22 @@ private theorem glmRSFreeEntropy_eq_iSup_iInf_fraction (μ : Measure ℝ) (ν : 
   exact (hs.iInf_comp fun q : Icc 0 ρ =>
     α * outputFreeEntropy ν f ρ q + scalarChannelFreeEntropy μ r - 1 / 2 * r * q).symm
 
+/-- **Comparison of two replica-symmetric formulas with the same prior.** If the free entropies of
+the two output channels differ by at most `W` for every known fraction `t` of the variance of the
+input, then the formulas for `a` observations per coordinate differ by at most `a * W`. -/
+theorem abs_glmRSFreeEntropy_sub_le {Y' : Type*} [MeasurableSpace Y'] {ν' : Measure Y'}
+    {h : Y' → ℝ → ℝ} (μ : Measure ℝ) {a W : ℝ} (ha : 0 ≤ a)
+    (hW : ∀ t ∈ Icc (0 : ℝ) 1, |outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) (t * ∫ x, x ^ 2 ∂μ) -
+      outputFreeEntropy ν' h (∫ x, x ^ 2 ∂μ) (t * ∫ x, x ^ 2 ∂μ)| ≤ W) :
+    |glmRSFreeEntropy μ ν f a - glmRSFreeEntropy μ ν' h a| ≤ a * W := by
+  rw [glmRSFreeEntropy_eq_iSup_iInf_fraction μ ν f a rfl (glmRSFreeEntropy_def μ ν f a),
+    glmRSFreeEntropy_eq_iSup_iInf_fraction μ ν' h a rfl (glmRSFreeEntropy_def μ ν' h a)]
+  have : Nonempty (Ici (0 : ℝ)) := ⟨⟨0, le_rfl⟩⟩
+  refine abs_iSup_iInf_sub_iSup_iInf_le fun r t => ?_
+  rw [sub_sub_sub_cancel_right, add_sub_add_right_eq_sub, ← mul_sub]
+  rw [abs_mul, abs_of_nonneg ha]
+  exact mul_le_mul_of_nonneg_left (hW t t.property) ha
+
 /-- The mean absolute value of the input of one observation is at most the square root of the second
 moment of the coordinates of the signal. -/
 private theorem integral_integral_abs_sum_mul_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -252,8 +268,10 @@ private theorem abs_glmFreeEntropy_map_sub_le_of_regular [IsFiniteMeasure ν] {C
   refine (hg.integral_abs_density_sub_le _ _).trans_eq ?_
   simp only [← mul_sub, ← Finset.sum_sub_distrib, Pi.sub_apply]
 
-/-- The comparison of two models, for the free entropies per coordinate. -/
-private theorem abs_inv_card_mul_sub_le {κ ι : Type*} [Fintype κ] [Fintype ι] [Nonempty ι]
+/-- The comparison of two models, for the free entropies per coordinate. The free entropies `F` and
+`F'` differ by at most `W` per observation, and the number of observations per coordinate is at most
+`A + 1`. -/
+theorem abs_inv_card_mul_sub_le {κ ι : Type*} [Fintype κ] [Fintype ι] [Nonempty ι]
     {F F' A W α : ℝ} (hW : 0 ≤ W) (hα : α ≤ A) (h : |F - F'| ≤ Fintype.card κ * W)
     (hκ : (Fintype.card κ : ℝ) / Fintype.card ι - α ≤ 1) :
     |(Fintype.card ι : ℝ)⁻¹ * F - (Fintype.card ι : ℝ)⁻¹ * F'| ≤ (A + 1) * W := by
@@ -388,20 +406,13 @@ private theorem eventually_dist_glmFreeEntropy_sub_le (hK : 1 ≤ K)
       exact norm_integral_le_of_norm_le_const (.of_forall fun y => (abs_abs _).trans_le
         (abs_sub_le_of_nonneg_of_le (hf _ _).1 (hf _ _).2 (hg _ _).1 (hg _ _).2))) hcard
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
-  have hRS {h : Y → ℝ → ℝ} (a : ℝ) := glmRSFreeEntropy_eq_iSup_iInf_fraction μ ν h a rfl
-    (glmRSFreeEntropy_def μ ν h a)
   have h4 {a : ℝ} (ha : 0 ≤ a) : |glmRSFreeEntropy μ ν f a - glmRSFreeEntropy μ ν g a| ≤
       a * ((1 + √K * (1 + log K)) * √(ν.real univ) * √(2 * η)) := by
-    rw [hRS, hRS]
-    have : Nonempty (Ici (0 : ℝ)) := ⟨⟨0, le_rfl⟩⟩
-    refine abs_iSup_iInf_sub_iSup_iInf_le fun r t => ?_
+    refine abs_glmRSFreeEntropy_sub_le μ ha fun t ht => ?_
     have h5 := abs_outputFreeEntropy_sub_le_of_density hK hfm hgm hf hg hf1 hg1
-      √(∫ x, x ^ 2 ∂μ) √(∫ x, x ^ 2 ∂μ) t.property
+      √(∫ x, x ^ 2 ∂μ) √(∫ x, x ^ 2 ∂μ) ht
     rw [sq_sqrt hρ] at h5
-    rw [sub_sub_sub_cancel_right, add_sub_add_right_eq_sub, ← mul_sub]
-    rw [abs_mul, abs_of_nonneg ha]
-    exact mul_le_mul_of_nonneg_left (h5.trans (mul_le_mul_of_nonneg_left
-      (sqrt_le_sqrt (hfg.trans (by linarith))) hc)) ha
+    exact h5.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (hfg.trans (by linarith))) hc)
   filter_upwards [hα, hlim.eventually_le_const one_pos,
     h3.eventually_le_const (hfg.trans_lt (by linarith : η < 2 * η))] with i hi hκ h5
   have hA : 0 ≤ A := hi.1.trans hi.2

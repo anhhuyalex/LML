@@ -3245,9 +3245,72 @@ Theorem~\ref{thm:inference-zk:glm-measurable-channel} also holds for a $\sigma$-
 Use the measure $M\nu$ and the densities $f/M\le1$. By Lemma~\ref{lem:inference-zk:entropy-reference-measure} the free entropy changes by $m\,\mathbb E F(s)$ with $F(s)=\int f(y,s)\log M(y)\,\nu(dy)$, and the formula changes by $\alpha\,\mathbb EF(\sqrt\rho\,z)$. The function $F$ is bounded, so Lemma~\ref{lem:inference-zk:glm-input-limit} applies. If $|\varphi|\le B$, then the density of $\varphi(s,A)+Z$ with respect to the law of $Z$ is at most $e^{B|y|}$.
 \end{proof}
 
+\begin{lemma}[Dominated test functions]\label{lem:inference-zk:dominated-test-functions}
+  \lean{MeasureTheory.tendsto_integral_of_norm_le_of_forall_bounded}
+  \leanok
+\litsource{No source found for this form; it is the theorem of de la Vall\'ee Poussin and Vitali for setwise convergence}
+Let $\int F\,d\eta_i\to\int F\,d\eta$ for every bounded measurable function $F$. If this also holds for an integrable function $w$, then it holds for every measurable function $F$ with $|F|\le w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+On the set $\{w\le R\}$ the functions $F$ and $w$ are bounded. The integral of $|F|$ over the complement is at most $\int w\,d\eta_i-\int_{\{w\le R\}}w\,d\eta_i$. This converges to $\int_{\{w>R\}}w\,d\eta$, which tends to zero as $R\to\infty$.
+\end{proof}
+
+\begin{lemma}[Moments of the input]\label{lem:inference-zk:glm-input-moments}
+  \lean{ProbabilityTheory.integrable_and_integral_sum_mul_sq,
+        ProbabilityTheory.integrable_and_integral_sum_mul_pow_four,
+        ProbabilityTheory.tendsto_integral_sum_mul_gaussianReal_of_le}
+  \leanok
+  \uses{lem:inference-zk:glm-input-limit,lem:inference-zk:dominated-test-functions}
+\litsource{No source found for this form of the statement}
+Let $s=n^{-1/2}\sum_iu_ix_i$ with independent standard Gaussian $u_i$ and independent $x_i$ with the law $\mu$, and let $\rho$ be the second moment of $\mu$. Then $\mathbb Es^2=\rho$ and $\mathbb Es^4=3\bigl(\rho^2+\mathrm{Var}(x_1^2)/n\bigr)$, if the moments of $\mu$ on the right are finite. If $\mathbb Ew(s)\to\mathbb Ew(\sqrt\rho\,z)$ as $n\to\infty$, then $\mathbb EF(s)\to\mathbb EF(\sqrt\rho\,z)$ for every measurable function $F$ with $|F|\le w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given $x$, the variable $s$ is centered Gaussian with the variance $n^{-1}\sum_ix_i^2$. This gives the two moments. The last statement follows from Lemma~\ref{lem:inference-zk:glm-input-limit} and Lemma~\ref{lem:inference-zk:dominated-test-functions}.
+\end{proof}
+
+\begin{theorem}[Comparison of outputs with Gaussian noise]\label{thm:inference-zk:gaussian-output-comparison}
+  \lean{ProbabilityTheory.integrable_and_integral_mul_log_eq_separableFreeEntropy,
+        ProbabilityTheory.integrable_mul_log_integral_exp_of_memLp_two,
+        ProbabilityTheory.abs_integral_integral_mul_log_sub_le,
+        ProbabilityTheory.abs_integral_integral_mul_log_sub_le_of_measurePreserving,
+        ProbabilityTheory.abs_glmFreeEntropy_nonlinearKernel_sub_le,
+        ProbabilityTheory.abs_outputFreeEntropy_nonlinearKernel_sub_le}
+  \leanok
+\litsource{No source found for this statement}
+Consider two generalized linear models with the outputs $\varphi(s,A)+Z$ and $\varphi'(s,A)+Z$ and standard Gaussian noise $Z$. If $\varphi(s,A)$ and $\varphi'(s,A)$ are square-integrable, then the free entropies for $m$ observations differ by at most
+\[m\,\sqrt{\mathbb E\varphi(s,A)^2+\mathbb E\varphi'(s,A)^2}\;\sqrt{\mathbb E\bigl(\varphi(s,A)-\varphi'(s,A)\bigr)^2}.\]
+The same bound with $m=1$ and $s=\sqrt\rho\,z$ holds for the free entropies of the two output channels, for every known fraction of the variance of the input.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a fixed design, the integral of $Z\log Z$ over the law of the noise is the free entropy of a Gaussian channel whose signal is the vector of the outputs. This free entropy is Lipschitz continuous in the signal, in $L^2$. Average over the design, and use the Cauchy--Schwarz inequality. For the output channel the known part of the input has the role of the design.
+\end{proof}
+
+\begin{theorem}[The replica formula for unbounded outputs with Gaussian noise]\label{thm:inference-zk:glm-gaussian-noise}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_le,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_linear_growth,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_quadratic_growth,
+        ProbabilityTheory.abs_glmRSFreeEntropy_sub_le}
+  \leanok
+  \uses{thm:inference-zk:glm-envelope,thm:inference-zk:gaussian-output-comparison,lem:inference-zk:glm-input-moments}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ}
+Let the observations be $\varphi(s,A)+Z$ with standard Gaussian noise $Z$ and a measurable function $\varphi$. The free entropy per coordinate of the signal converges to the replica-symmetric formula in each of the following cases.
+\begin{enumerate}
+\item The prior has a finite second moment, and $\mathbb E\varphi(s,A)^2\le K(1+s^2)$ for every fixed $s$. Examples are linear regression, $\varphi(s)=cs$, and the rectified linear function $\varphi(s)=\max(s,0)$.
+\item The prior has a finite fourth moment, and $\mathbb E\varphi(s,A)^2\le K(1+s^4)$ for every fixed $s$. An example is phase retrieval with real signals, $\varphi(s)=s^2$.
+\item More generally, the prior has a finite second moment, and $\mathbb E\varphi(s,A)^2\le w(s)$ for every fixed $s$, where the mean of $w$ over the law of the input converges to its mean over $N(0,\rho)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace $\varphi$ by its truncation $\varphi_B$ to $[-B,B]$ and use Theorem~\ref{thm:inference-zk:glm-envelope} for $\varphi_B$. By Theorem~\ref{thm:inference-zk:gaussian-output-comparison} the errors of the free entropy per coordinate and of the formula are at most a constant times the root of $\mathbb E(\varphi-\varphi_B)^2(s,A)$. By Lemma~\ref{lem:inference-zk:glm-input-moments} this mean converges to its value for $s=\sqrt\rho\,z$ as $n\to\infty$, which tends to zero as $B\to\infty$.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-measurable-channel,thm:inference-zk:glm-envelope,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
+  \uses{thm:inference-zk:glm-measurable-channel,thm:inference-zk:glm-envelope,thm:inference-zk:glm-gaussian-noise,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, has other hypotheses than Theorem~\ref{thm:inference-zk:glm-measurable-channel} and Theorem~\ref{thm:inference-zk:glm-envelope}. The prior there has a finite third moment, and the output is continuous in the input almost everywhere. Neither is needed here. Two cases of the source are not formalized: designs that are not Gaussian, and observations $\varphi(s,A)+Z$ with Gaussian noise and an unbounded function $\varphi$, for which the densities have no integrable envelope. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, has other hypotheses than Theorem~\ref{thm:inference-zk:glm-measurable-channel}, Theorem~\ref{thm:inference-zk:glm-envelope} and Theorem~\ref{thm:inference-zk:glm-gaussian-noise}. The prior there has a finite third moment, and the output is continuous in the input almost everywhere. Neither is needed here. For Gaussian noise the source asks for a bounded moment of $\varphi(s,A)$ of an order above two, which is a different condition from the bound by $w$. Designs that are not Gaussian are in the source but are not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
 Theorem~\ref{thm:inference-zk:glm-overlap-upper}. Theorem~2 and Corollary~4 of the source, on the limits of the overlap and of the matrix error, are Theorem~\ref{thm:inference-zk:glm-overlap-convergence} and Theorem~\ref{thm:inference-zk:glm-matrix-error}, under the stronger hypotheses used here.
 \end{remark}
