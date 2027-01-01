@@ -86,8 +86,9 @@ theorem exists_admissible_net_of_two_covers (f : T → E₁) (g : T → E₂) (F
       refine (ncard_le_ncard (range_comp_subset_range _ _) (finite_range _)).trans ?_
       rw [← Nat.card_coe_set_eq]
       refine (Finite.card_range_le _).trans ?_
-      rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_coe,
-        Fintype.card_coe, pow_succ 2 n, mul_two, pow_add]
+      have h1 : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by ring
+      simp only [Nat.card_prod, h1, pow_add]
+      simp only [Nat.card_eq_fintype_card, Fintype.card_coe]
       exact Nat.mul_le_mul (hC n) (hD n)
     · rw [hge hn, ← Nat.card_coe_set_eq]
       refine (Finite.card_range_le _).trans ?_
@@ -274,11 +275,12 @@ private lemma tsum_mul_radius_le {w e : ℕ → ℝ≥0∞} {r : ℕ → ℝ≥0
     (hr : ∀ n, (r n : ℝ≥0∞) ≤ e n + η * 4⁻¹ ^ n) :
     ∑' n, w n * (r n : ℝ≥0∞) ≤ ∑' n, w n * e n + 2 * η := by
   have hgeo : ∑' n : ℕ, (η : ℝ≥0∞) * 2⁻¹ ^ n = 2 * η := by
-    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv, mul_comm]
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+    exact mul_comm _ _
   have h24 : (2 : ℝ≥0∞) * 4⁻¹ = 2⁻¹ := by
     have h4 : (4 : ℝ≥0∞) = 2 * 2 := by norm_num
-    rw [h4, ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+    rw [h4, ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc]
+    rw [ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
   rw [← hgeo, ← tsum_add]
   refine tsum_le_tsum fun n ↦ (mul_le_mul_right (hr n) _).trans ?_
   rw [mul_add, mul_left_comm, ← h24, mul_pow]

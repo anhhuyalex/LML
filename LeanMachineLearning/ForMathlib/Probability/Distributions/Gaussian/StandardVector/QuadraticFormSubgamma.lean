@@ -109,7 +109,8 @@ private theorem hasSubgammaMGF_of_isHermitian {B : Matrix ι ι ℝ} (hB : B.IsH
     rw [rpow_def_of_pos (by linarith), ← mul_assoc]
     ring_nf
   have htr : B.trace = ∑ j, hB.eigenvalues j := by simpa using hB.trace_eq_sum_eigenvalues
-  rw [hprod, ← exp_add, exp_le_exp, htr, Finset.mul_sum, ← sub_eq_add_neg, ← Finset.sum_sub_distrib]
+  rw [hprod, ← exp_add, exp_le_exp, htr]
+  rw [Finset.mul_sum, ← sub_eq_add_neg, ← Finset.sum_sub_distrib]
   refine (Finset.sum_le_sum fun j _ ↦ neg_log_one_sub_two_mul_le (key ht hct j).1
     (mul_nonneg ht (norm_nonneg B)) (key ht hct j).2).trans_eq ?_
   rw [← Finset.sum_div]
@@ -129,14 +130,15 @@ theorem hasSubgammaMGF_dotProduct_mulVec_sub_trace_pi_gaussianReal (A : Matrix �
       (2 * ∑ i, ∑ j, ‖A i j‖₊ ^ 2) (2 * ‖A‖₊) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   set B : Matrix ι ι ℝ := (2⁻¹ : ℝ) • (A + Aᵀ) with hBdef
   have hB : B.IsHermitian := by
-    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, hBdef, transpose_smul, transpose_add,
-      transpose_transpose, add_comm]
+    simp only [IsHermitian, conjTranspose_eq_transpose_of_trivial, hBdef, transpose_smul,
+      transpose_add, transpose_transpose, add_comm Aᵀ A]
   have htr : B.trace = A.trace := by
-    rw [hBdef, trace_smul, trace_add, trace_transpose, smul_eq_mul]; ring
+    simp only [hBdef, trace_smul, trace_add, trace_transpose, smul_eq_mul]
+    ring
   have hq (x : ι → ℝ) : x ⬝ᵥ (B *ᵥ x) = x ⬝ᵥ (A *ᵥ x) := by
     have h : x ⬝ᵥ (Aᵀ *ᵥ x) = x ⬝ᵥ (A *ᵥ x) := by
       rw [mulVec_transpose, dotProduct_comm, dotProduct_mulVec]
-    rw [hBdef, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add, h, smul_eq_mul]
+    simp only [hBdef, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add, h, smul_eq_mul]
     ring
   have h := hasSubgammaMGF_of_isHermitian hB
   simp only [htr, hq] at h
@@ -154,7 +156,7 @@ theorem hasSubgammaMGF_dotProduct_mulVec_sub_trace_pi_gaussianReal (A : Matrix �
     rw [Finset.sum_comm (f := fun i j ↦ A j i ^ 2)]
     ring
   · gcongr 2 * ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, hBdef, norm_smul]
+    simp only [← NNReal.coe_le_coe, coe_nnNorm, hBdef, norm_smul]
     have h1 : ‖Aᵀ‖ = ‖A‖ := by
       rw [← conjTranspose_eq_transpose_of_trivial, l2_opNorm_conjTranspose]
     have h2 := norm_add_le A Aᵀ

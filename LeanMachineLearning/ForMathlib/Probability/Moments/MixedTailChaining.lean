@@ -168,9 +168,9 @@ theorem measure_exists_lt_sub_le_of_levels {S : ℝ≥0} {w : ℕ → ℝ≥0}
   rw [tsum_sigma', ← ENNReal.tsum_mul_right]
   refine tsum_le_tsum fun n ↦ (tsum_le_tsum fun p ↦ hB ⟨n, p⟩).trans_eq ?_
   simp only
-  rw [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_prod,
-    ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, Nat.cast_mul]
-  simp only [mul_assoc, Nat.card_coe_set_eq]
+  simp only [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    ← Nat.card_eq_fintype_card]
+  simp only [Nat.card_prod, Nat.cast_mul, mul_assoc, Nat.card_coe_set_eq]
 
 /-- The factor `κ` for nets of at most `2 ^ 2 ^ n` points and the weights `4 * 2 ^ n`. -/
 private lemma tsum_admissible_le (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2 ^ n) :
@@ -185,7 +185,8 @@ private lemma tsum_admissible_le (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2
   rw [← hone]
   refine tsum_le_tsum fun n ↦ ?_
   have hpow : 2 ^ 2 ^ (n + 1) * 2 ^ 2 ^ n = 8 ^ 2 ^ n := by
-    rw [pow_succ 2 n, mul_two, pow_add, ← mul_pow, ← mul_pow]
+    have h1 : 2 ^ (n + 1) + 2 ^ n = 3 * 2 ^ n := by ring
+    rw [← pow_add, h1, pow_mul]
     norm_num
   have hc : ((range (net (n + 1))).ncard * (range (net n)).ncard : ℝ≥0∞) ≤
       ENNReal.ofReal ((8 : ℝ) ^ 2 ^ n) := by
@@ -199,7 +200,7 @@ private lemma tsum_admissible_le (hcard : ∀ n, (range (net n)).ncard ≤ 2 ^ 2
     rw [mul_comm, exp_mul, exp_log two_pos]
     norm_num
   have h2 : (1 / 2 : ℝ) = exp (-log 2) := by rw [exp_neg, exp_log two_pos, one_div]
-  rw [h8, h2, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, exp_le_exp]
+  simp only [h8, h2, ← exp_natCast_mul, ← exp_add, exp_le_exp]
   push_cast
   have hn : (n : ℝ) + 1 ≤ 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self
   have h1 : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ one_le_two
@@ -362,8 +363,8 @@ private lemma tsum_dyadic_le {δ : ℝ≥0} {w : ℕ → ℝ≥0} {W : ℕ → �
         (σ * W n ^ (2⁻¹ : ℝ) + c * W n) := by
   have hgeo : ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ (n + 1) = 1 := by
     simp only [pow_succ']
-    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv,
-      ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+    exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
   have h1 : (3 * a * δ : ℝ≥0∞) = ∑' n : ℕ, (3 * a * δ : ℝ≥0∞) * 2⁻¹ ^ (n + 1) := by
     rw [ENNReal.tsum_mul_left, hgeo, mul_one]
   rw [h1, ← ENNReal.tsum_mul_left, ← tsum_add]

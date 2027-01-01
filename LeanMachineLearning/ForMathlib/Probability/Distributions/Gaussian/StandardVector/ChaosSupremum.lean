@@ -71,7 +71,7 @@ private lemma measure_exists_lt_le_of_countable {T : Type*} [Countable T] (A : T
     have h2 : WithLp.toLp 2 (fun p : ι × ι ↦ A s p.1 p.2) - WithLp.toLp 2
         (fun p : ι × ι ↦ A t p.1 p.2) = WithLp.toLp 2 (fun p : ι × ι ↦ (A s - A t) p.1 p.2) := rfl
     rw [← nnnorm_sq_toLp_entries] at h1
-    rw [nnDist_eq_nnNorm, nnDist_eq_nnNorm, h2, ← map_sub, mul_pow]
+    simp only [nnDist_eq_nnNorm, h2, ← map_sub, mul_pow]
     refine (h1.congr (.of_forall fun x ↦ ?_)).mono ?_ le_rfl
     · simp only [sub_mulVec, dotProduct_sub, trace_sub]
       push_cast
