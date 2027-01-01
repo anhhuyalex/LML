@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
@@ -272,21 +273,6 @@ section Subgradient
 
 variable {ξ ξ' : ℝ → ℝ}
 
-/-- If `ξ' b` is the slope of a line below the graph of `ξ` that touches it at `b`, for all `b` in
-`[0, 1]`, then `ξ'` and `θ(x) = x ξ'(x) - ξ(x)` are nondecreasing on `[0, 1]`. -/
-theorem mul_sub_le_of_subgradient (h : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈ Set.Icc (0 : ℝ) 1,
-    ξ b + ξ' b * (a - b) ≤ ξ a) {a b : ℝ} (ha : a ∈ Set.Icc (0 : ℝ) 1)
-    (hb : b ∈ Set.Icc (0 : ℝ) 1) (hab : a ≤ b) :
-    ξ' a ≤ ξ' b ∧ a * ξ' a - ξ a ≤ b * ξ' b - ξ b := by
-  have h1 := h a ha b hb
-  have h2 := h b hb a ha
-  have hm : ξ' a ≤ ξ' b := by
-    rcases hab.eq_or_lt with rfl | hlt
-    · exact le_rfl
-    · refine le_of_mul_le_mul_right ?_ (sub_pos.2 hlt)
-      linarith
-  exact ⟨hm, by nlinarith [mul_le_mul_of_nonneg_left hm ha.1]⟩
-
 /-- **The sign of the derivative in Guerra's interpolation.**  If `ξ` has supporting lines with the
 slopes `ξ'` on `[0, 1]`, `ξ(0) = 0` and `ξ'(0) ≥ 0`, then `x ξ'(q) - ξ(x) - θ(q) ≤ 0` for `x ∈ [0,
 1]`. On `[-1, 0]`, where `ξ` need not be convex, the bound is `L |x|`. -/
@@ -297,11 +283,15 @@ theorem mul_sub_sub_le_mul_negPart (h : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈
   rcases le_total 0 x with h0x | hx0
   · rw [negPart_eq_zero.2 h0x, mul_zero]
     linarith [h x ⟨h0x, hx.2⟩ q hq]
-  · have hm := mul_sub_le_of_subgradient h (Set.left_mem_Icc.2 zero_le_one) hq hq.1
+  · have h' : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, ξ x + ξ' x * (y - x) ≤ ξ y :=
+      fun x hx y hy => h y hy x hx
+    have h1 := monotoneOn_of_forall_add_mul_sub_le h' (Set.left_mem_Icc.2 zero_le_one) hq hq.1
+    have h2 := monotoneOn_mul_sub_of_forall_add_mul_sub_le h' (fun x hx => hx.1)
+      (Set.left_mem_Icc.2 zero_le_one) hq hq.1
     rw [negPart_eq_neg.2 hx0]
-    have := mul_nonpos_of_nonpos_of_nonneg hx0 (h0'.trans hm.1)
-    rw [h0] at hm
-    linarith [hL x ⟨hx.1, hx0⟩, hm.2]
+    have := mul_nonpos_of_nonpos_of_nonneg hx0 (h0'.trans h1)
+    dsimp only at h2
+    linarith only [hL x ⟨hx.1, hx0⟩, h2, this, h0]
 
 end Subgradient
 
@@ -318,12 +308,13 @@ theorem continuousOn_and_monotoneOn_mixed_pSpin_of_nonneg {a : ℕ → ℝ} (ha 
         (Set.Icc 0 1) ∧
       0 ≤ ∑' p : ℕ, p * a p * (0 : ℝ) ^ (p - 1) := by
   have hξ' := continuousOn_tsum_mul_pow hs.abs (fun p => p - 1)
-  have hmul := fun x hx y hy hxy => mul_sub_le_of_subgradient
-    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs (x := x) (y := y) hx hy)
-    (a := x) (b := y) hx hy hxy
+  have h : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, ∑' p, a p * x ^ p +
+      (∑' p : ℕ, p * a p * x ^ (p - 1)) * (y - x) ≤ ∑' p, a p * y ^ p :=
+    fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs hy hx
   exact ⟨hξ', (continuousOn_id.mul hξ').sub (continuousOn_tsum_mul_pow
-    (summable_of_summable_natCast_mul ha hs).abs fun p => p), fun x hx y hy hxy =>
-      (hmul x hx y hy hxy).1, fun x hx y hy hxy => (hmul x hx y hy hxy).2,
+    (summable_of_summable_natCast_mul ha hs).abs fun p => p),
+    monotoneOn_of_forall_add_mul_sub_le h,
+    monotoneOn_mul_sub_of_forall_add_mul_sub_le h fun x hx => hx.1,
     tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity)⟩
 
 /-- **The functions of a mixed `p`-spin model.** Let `ξ(x) = ∑ₚ a p x^p` with `a p ≥ 0`, `a 0 = 0`
