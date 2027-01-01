@@ -650,6 +650,76 @@ compactness of the probability measures on $[0,1]$; the condition on $\lambda g(
 mass at $t=0$.
 \end{proof}
 
+\begin{theorem}[The limit of a normalised resolvent trace is differentiable]
+\label{thm:zv:spectralTransformDeriv}
+\uses{thm:zv:stieltjesHalfLine}
+\lean{Matrix.exists_hasDerivAt_of_tendsto_trace_mul_inv,
+Matrix.limit_trace_mul_inv_mem_Icc,
+Matrix.antitoneOn_of_tendsto_trace_mul_inv,
+Matrix.PosSemidef.integral_inv_add_empiricalFiniteMeasure,
+MeasureTheory.ae_nonneg_empiricalFiniteMeasure}
+\leanok
+\litsource{Bai and Silverstein (2010), Theorem B.9, and holomorphy of Stieltjes transforms}
+Let $S_k\ge0$ have bounded norm and $\operatorname{tr}S(S+\nu)^{-1}/\dim\to g(\nu)$ for every
+$\nu>0$. Then $g$ is strictly differentiable on $\nu>0$ with $g'\le0$. No convergence of the spectra is
+assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+$(1-g(\nu))/\nu$ is the transform of a probability measure on $[0,\infty)$ by
+Theorem~\ref{thm:zv:stieltjesHalfLine}, and such transforms are holomorphic.
+\end{proof}
+
+\begin{theorem}[The ridge equation of the proportional regime has one solution]
+\label{thm:zv:ridgeEquation}
+\lean{existsUnique_mul_prod_one_sub_eq}
+\leanok
+\litsource{No source; an intermediate value argument}
+Let $g$ be continuous and antitone with $0\le g(x)\le B/x$ on $x>0$, and $a_i\ge0$ finitely many. For
+every $\lambda>0$ there is exactly one $x>0$ with $a_ig(x)<1$ for all $i$ and
+$x\prod_i(1-a_ig(x))=\lambda$.
+\end{theorem}
+\begin{proof}
+\leanok
+The left side increases where all factors are positive. It is below $\lambda$ at $\lambda/2$ or where
+the factor with the largest $a_i$ vanishes, and above $\lambda$ for large $x$.
+\end{proof}
+
+\begin{theorem}[Ridge learning curve of deep linear Gaussian features on structured data]
+\label{thm:zv:structuredRidge}
+\uses{thm:zv:curveFromTrace, thm:zv:wishartProductPopulation, thm:zv:spectralTransformDeriv,
+thm:zv:ridgeEquation}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_structuredFeatures,
+LinearRegression.DoubleDescent.existsUnique_structuredRidge,
+LinearRegression.DoubleDescent.trace_transpose_mul_ridge_latent_error}
+\leanok
+\litsource{Zavatone-Veth, Proposition 12.3.1 (a replica computation), for one teacher prior}
+Let the data be $x=Hg$, $g\sim N(0,I_{n_0})$, the features $Yx$, the labels $g\cdot w$ with $w$
+isotropic, $\Sigma=H^\top H$ bounded with
+$\operatorname{tr}\Sigma(\Sigma+\nu)^{-1}/n_0\to g(\nu)$, and $n_0/p\to\alpha$. For $\lambda>0$ there is
+exactly one $\rho>0$ with $c_\ell m<1$, $\alpha m<1$ and
+$\rho\prod_\ell(1-c_\ell m)\,(1-\alpha m)=\lambda$, where $m=g(\rho)$. The ridge error tends to
+\[
+ \frac{1-2m+\sigma}{1-\alpha\sigma},\qquad
+ \sigma=m-\frac{q}{1+q\sum_\ell c_\ell/(1-c_\ell m)},\qquad q=-\rho\,g'(\rho).
+\]
+For $\Sigma=I$, $q=m(1-m)$ and this is the unstructured curve.
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:wishartProductPopulation} gives the first trace $g(\rho(t))$ at the ridge $t$,
+where $\rho(t)$ inverts $\rho\mapsto\rho\prod_\ell(1-c_\ell g(\rho))$. Differentiate it with
+Theorem~\ref{thm:zv:spectralTransformDeriv} and apply Theorem~\ref{thm:zv:curveFromTrace}.
+\end{proof}
+
+\begin{remark}[Which teacher is covered]
+The teacher above is isotropic in the white coordinates $g$, so the teacher $w_*$ on the data
+$x=Hg$, with $H^\top w_*=w$, has covariance $\Sigma^{-1}$ when $H$ is invertible. Proposition 12.3.1
+allows a general teacher sequence $\tilde w_*$, whose error involves the spectral distribution of
+$\tilde w_*$ in the eigenbasis of the data covariance. That needs a weighted trace equivalent and is
+not formalised. This is a restriction of our statement, not an error in the thesis.
+\end{remark}
+
 \begin{theorem}[The limiting spectrum of a product of Gaussian matrices, (3.4)--(3.5)]
 \label{thm:zv:wishartSpectrum}
 \uses{thm:zv:wishartProduct, thm:zv:stieltjesHalfLine}

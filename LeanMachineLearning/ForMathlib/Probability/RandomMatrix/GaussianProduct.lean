@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTransformDeriv
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
@@ -620,30 +621,6 @@ theorem tendsto_integral_abs_trace_resolvent_sub_gaussianProduct (n : ℕ → �
     rw [mul_add, mul_one, mul_div_assoc', mul_comm m lam, heq, mul_div_cancel_right₀ _ hP.ne',
       add_sub_cancel]
 
-/-- `∫ (x + λ)⁻¹` against the eigenvalue distribution of `M`, through `tr (M (M + λ)⁻¹)`. -/
-private lemma integral_inv_add_empirical {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    {M : Matrix ι ι ℝ} (hM : M.PosSemidef) {lam : ℝ} (hlam : 0 < lam) :
-    ∫ x, (x + lam)⁻¹ ∂(TauCeti.Probability.empiricalFiniteMeasure hM.isHermitian.eigenvalues
-        : Measure ℝ)
-      = (1 - (M * (M + lam • 1)⁻¹).trace / Fintype.card ι) / lam := by
-  have hn : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have h : ∀ i, (hM.isHermitian.eigenvalues i + lam)⁻¹
-      = (1 - hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + lam)) / lam :=
-    fun i => by
-      have := (add_pos_of_nonneg_of_pos (hM.eigenvalues_nonneg i) hlam).ne'
-      field_simp
-      ring
-  rw [TauCeti.Probability.integral_empiricalFiniteMeasure_of_measurableSingletonClass,
-    hM.trace_mul_inv_add_smul_one hlam, smul_eq_mul, Finset.sum_congr rfl fun i _ => h i,
-    ← Finset.sum_div, Finset.sum_sub_distrib]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-  field_simp
-
-private lemma ae_nonneg_empirical {ι : Type*} [Fintype ι] {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i) :
-    ∀ᵐ x ∂(TauCeti.Probability.empiricalFiniteMeasure s : Measure ℝ), 0 ≤ x := by
-  rw [TauCeti.Probability.empiricalFiniteMeasure_toMeasure, ae_iff]
-  simp [hs]
-
 /-- The solutions of the limit equation satisfy `1 - m(λ) → 1` as `λ → ∞`: no mass escapes. -/
 private lemma tendsto_mul_one_sub_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ < L, 0 < c ℓ)
     {m : ℝ → ℝ} (hm : ∀ lam : ℝ, 0 < lam → 0 ≤ m lam ∧ (∀ ℓ < L, c ℓ * m lam < 1) ∧
@@ -815,7 +792,7 @@ theorem exists_measure_tendsto_eigenvalues_gaussianProduct (n : ℕ → ℕ → 
     have h := continuous_matrixProduct (n k) L
     exact ((h.matrix_transpose.matrix_mul h).matrix_elem i j).measurable
   have hsupp : ∀ k X, ∀ᵐ x ∂μ k X, 0 ≤ x := fun k X =>
-    ae_nonneg_empirical (hps k X).eigenvalues_nonneg
+    MeasureTheory.ae_nonneg_empiricalFiniteMeasure (hps k X).eigenvalues_nonneg
   have hex (lam : ℝ) : ∃ m : ℝ, 0 < lam → 0 ≤ m ∧ (∀ ℓ < L, c ℓ * m < 1) ∧
       lam * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m) := by
     by_cases h : 0 < lam
@@ -835,7 +812,7 @@ theorem exists_measure_tendsto_eigenvalues_gaussianProduct (n : ℕ → ℕ → 
     have e : ∫ x, (x + lam)⁻¹ ∂μ k X = (1 - ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X
         * ((matrixProduct (n k) L X)ᵀ * matrixProduct (n k) L X + lam • 1)⁻¹).trace / n k 0)
           / lam := by
-      have := integral_inv_add_empirical (hps k X) hlam
+      have := (hps k X).integral_inv_add_empiricalFiniteMeasure hlam
       rwa [Fintype.card_fin] at this
     dsimp only
     rw [e, Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos hlam]

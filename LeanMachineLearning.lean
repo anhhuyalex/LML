@@ -620,6 +620,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SchurTest
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTraceBound
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTransformDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
@@ -2546,6 +2547,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
 public import LeanMachineLearning.ForMathlib.Topology.Order.ProductPoleLimit
+public import LeanMachineLearning.ForMathlib.Topology.Order.ProductRidge
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
@@ -2656,6 +2658,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.StructuredAnisotropic
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.StructuredDeepFeatures
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.StructuredFeatureRidge
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.TeacherEvidenceScale
 public import LeanMachineLearning.Optimization.LinearRegression.GaussianCovariateRidge
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT

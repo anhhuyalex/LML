@@ -362,15 +362,9 @@ private lemma tendsto_lintegral_ridge_bias_inputTeacher_of_pos {n : ℕ → ℕ 
     (by rw [hσ]; exact (mul_secondTraceLimit_lt_one hc hα hm hm1 hcm hαm).ne) hε
   rw [hσ, hgm] at h
   simp only [Fintype.card_fin] at h
-  have herr (k : ℕ) (X) (x : Fin (p k) → Fin (n k 0) → ℝ) :
-      (𝐁[matrixProduct (n k) L X, Σ̂[k, x], lam]ᵀ *
-          𝐁[matrixProduct (n k) L X, Σ̂[k, x], lam]).trace =
-        lam ^ 2 * (((𝐊[n k, L, X] * Σ̂[k, x] + lam • 1)⁻¹)ᵀ *
-          (𝐊[n k, L, X] * Σ̂[k, x] + lam • 1)⁻¹).trace := by
-    rw [(ridge_latent_sub_one_eq (matrixProduct (n k) L X)
-        (posSemidef_smul_sum_vecMulVec (by positivity) x) hlam).2.2, transpose_neg,
-      transpose_smul, Matrix.neg_mul, Matrix.mul_neg, neg_neg, Matrix.smul_mul, Matrix.mul_smul,
-      smul_smul, trace_smul, smul_eq_mul, sq]
+  have herr (k : ℕ) (M : Matrix (Fin (n k L)) (Fin (n k 0)) ℝ) (x : Fin (p k) → Fin (n k 0) → ℝ) :=
+    trace_transpose_mul_ridge_latent_error M
+      (posSemidef_smul_sum_vecMulVec (c := (p k : ℝ)⁻¹) (by positivity) x) hlam
   simpa only [herr, mul_div_assoc] using h
 
 /-- **The bias of ridge regression on deep linear Gaussian features for a teacher on the inputs**:

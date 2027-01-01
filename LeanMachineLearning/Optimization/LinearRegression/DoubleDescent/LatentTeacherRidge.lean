@@ -32,6 +32,7 @@ and its equivalent are Lipschitz in `G`.
 ## Main results
 
 * `LinearRegression.DoubleDescent.ridge_latent_sub_one_eq`: `Mᵀ v - w` in terms of `G`.
+* `LinearRegression.DoubleDescent.trace_transpose_mul_ridge_latent_error`
 * `LinearRegression.DoubleDescent.tendsto_lintegral_ridge_latentTeacher`
 
 ## References
@@ -93,6 +94,17 @@ theorem ridge_latent_sub_one_eq (M : Matrix d e ℝ) {S : Matrix e e ℝ} (hS : 
     rw [Matrix.smul_mul, h2, smul_neg, neg_smul, neg_neg, smul_smul, inv_mul_cancel₀ hlam.ne',
       one_smul]
   rw [hBinv, smul_smul, neg_mul_neg, mul_inv_cancel₀ hlam.ne', one_smul]
+
+/-- `‖Mᵀ v - w‖²` averaged over an isotropic teacher `w`, through the latent Gram matrix
+`Mᵀ M`: `tr (Bᵀ B) = λ² tr (Pᵀ P)` with `P = (Mᵀ M S + λ)⁻¹`. -/
+theorem trace_transpose_mul_ridge_latent_error (M : Matrix d e ℝ) {S : Matrix e e ℝ}
+    (hS : S.PosSemidef) {lam : ℝ} (hlam : 0 < lam) :
+    ((Mᵀ * (M * S * Mᵀ + lam • 1)⁻¹ * M * S - 1)ᵀ *
+        (Mᵀ * (M * S * Mᵀ + lam • 1)⁻¹ * M * S - 1)).trace =
+      lam ^ 2 * (((Mᵀ * M * S + lam • 1)⁻¹)ᵀ * (Mᵀ * M * S + lam • 1)⁻¹).trace := by
+  rw [(ridge_latent_sub_one_eq M hS hlam).2.2, transpose_neg, transpose_smul, Matrix.neg_mul,
+    Matrix.mul_neg, neg_neg, Matrix.smul_mul, Matrix.mul_smul, smul_smul, trace_smul, smul_eq_mul,
+    sq]
 
 /-- A positive semidefinite matrix is a Gram matrix of a square matrix. -/
 private lemma exists_transpose_mul_self_eq {e : Type*} [Fintype e]

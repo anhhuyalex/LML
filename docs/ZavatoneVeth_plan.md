@@ -1645,3 +1645,22 @@ Still open and generalisable:
   and would need the traces to be normalised separately.
 - `exists_resolventLimit_productEquation` and `exists_bracket`-type arguments for other ensembles
   (orthogonal or rectangular layers) would only need the first trace now.
+
+## Learning curve with data covariance (done for the teacher isotropic in latent coordinates)
+
+- `DoubleDescent/StructuredFeatureRidge.lean`: curve at every ridge; the population ridge exists and
+  is unique; differentiability of the population limit is proved.
+- `ForMathlib/LinearAlgebra/Matrix/SpectralTransformDeriv.lean` and
+  `ForMathlib/Topology/Order/ProductRidge.lean`, both model-independent.
+- Deduplicated: the latent error identity `tr (Bᵀ B) = λ² tr (Pᵀ P)` is now one lemma;
+  `integral_inv_add_empirical` left `GaussianProduct.lean` for ForMathlib.
+
+To do:
+- General teacher on the data (thesis 12.3.1): needs the weighted equivalent `tr (F A F)` for
+  deterministic `A`.
+- `GaussianFeatureRidge.tendsto_lintegral_ridge_bias_inputTeacher` is the case `H = 1` of the
+  structured curve; derive it as a corollary (`g ρ = 1/(1+ρ)`) and delete its separate proof.
+- `exists_resolventLimit_productEquation` and `exists_populationRidge_inverse` invert the same map;
+  the first is the case `g = 1/(1+ρ)` of the second. Unify.
+- `existsUnique_productEquation` / `existsUnique_populationEquation` may follow from
+  `existsUnique_mul_prod_one_sub_eq`.
