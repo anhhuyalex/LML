@@ -58,9 +58,9 @@ theorem prod_volume_symmDiff_subgraph (hf : AEMeasurable f μ) (hg : AEMeasurabl
     simp [Set.mem_symmDiff, and_comm]
   rw [h, Real.eNorm_eq_ofReal_abs]
   rcases le_total (f x) (g x) with hle | hle
-  · rw [Set.Ico_eq_empty hle.not_gt, Set.empty_union, Real.volume_Ico, abs_sub_comm,
+  · simp only [Set.Ico_eq_empty hle.not_gt, Set.empty_union, Real.volume_Ico, abs_sub_comm (f x),
       abs_of_nonneg (sub_nonneg.2 hle)]
-  · rw [Set.Ico_eq_empty hle.not_gt, Set.union_empty, Real.volume_Ico,
+  · simp only [Set.Ico_eq_empty hle.not_gt, Set.union_empty, Real.volume_Ico,
       abs_of_nonneg (sub_nonneg.2 hle)]
 
 /-- **The mass between two subgraphs for a measure with a density** is the weighted distance of the

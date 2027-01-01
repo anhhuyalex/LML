@@ -67,7 +67,7 @@ private lemma withDensity_prod_volume_abs_le (he : AEMeasurable e μ) (hq : 1 �
     have h1 : Prod.mk x ⁻¹' {p : X × ℝ | |p.2| ≤ |e p.1|} = Set.Icc (-|e x|) |e x| := by
       ext t
       simp [abs_le]
-    rw [h1, Real.volume_Icc, sub_neg_eq_add, ← two_mul, ENNReal.ofReal_mul zero_le_two,
+    simp only [h1, Real.volume_Icc, sub_neg_eq_add, ← two_mul, ENNReal.ofReal_mul zero_le_two,
       ENNReal.ofReal_ofNat, Real.eNorm_eq_ofReal_abs]
   simp only [h]
   rw [lintegral_withDensity_eq_lintegral_mul₀ hw (he.eNorm.const_mul 2),
@@ -166,7 +166,7 @@ private lemma exists_finset_lintegral_le {F : Set (X → ℝ)} {d : ℕ} (hq : 1
   rw [← hs C (hG hC)] at hlt
   have h1 : ∫⁻ x, w x * ‖f x - s C x‖ₑ ∂μ = 2 * I * ν (A f ∆ A (s C)) := by
     rw [lintegral_mul_enorm_sub_eq (he.eNorm.pow_const _) (hm f hf) (hm _ hgF) (hbound f hf)
-      (hbound _ hgF), smul_apply, smul_eq_mul, ← mul_assoc, ENNReal.mul_inv_cancel hI0 hI, one_mul]
+      (hbound _ hgF), smul_apply, smul_eq_mul, ENNReal.mul_inv_cancel_left hI0 hI]
   have h3 : ν (A f ∆ A (s C)) ≤ ENNReal.ofReal (ε / 2) ^ q := by
     rw [ENNReal.ofReal_rpow_of_pos (by positivity), ← ENNReal.ofReal_toReal (measure_ne_top ν _)]
     refine ENNReal.ofReal_le_ofReal (hlt.le.trans_eq ?_)
