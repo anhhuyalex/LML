@@ -62,7 +62,8 @@ theorem integrable_splitIntegral {q : ℝ} (hq : q ∈ Icc 0 c) :
     hf.mem_Icc hf.integral_eq_one hf.integrable_upper hf.integrable_mul_log √q
       √(c - q)).2.integral_prod_left
   refine h.congr (.of_forall fun y => ?_)
-  have h1 := splitIntegral_mul_log_gaussianReal_sq (hf.measurable_apply y) √q √(c - q)
+  have h1 := splitIntegral_gaussianReal_sq (J := fun x => x * log x) (by fun_prop)
+    (hf.measurable_apply y) √q √(c - q)
   rw [sq_sqrt hq.1, sq_sqrt (sub_nonneg.2 hq.2)] at h1
   exact h1.symm
 

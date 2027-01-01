@@ -2534,7 +2534,7 @@ The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $
         ProbabilityTheory.IsRegularOutputChannel.exists_supporting_slope_outputFreeEntropy,
         ProbabilityTheory.IsRegularOutputChannel.glmSideRSFreeEntropy_eq_iSup_Icc,
         ProbabilityTheory.IsRegularOutputChannel.integrable_splitIntegral,
-        ProbabilityTheory.splitIntegral_mul_log_gaussianReal_sq}
+        ProbabilityTheory.splitIntegral_gaussianReal_sq}
   \leanok
   \uses{def:inference-zk:regular-output-channel,thm:inference-zk:output-free-entropy,thm:inference-zk:glm-end-values,thm:inference-zk:glm-lipschitz-variances,def:inference-zk:glm}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Propositions~18 and~19, for convexity and monotonicity; the Lipschitz constant is ours}
@@ -2937,6 +2937,42 @@ where $s_{\mathrm{new}}$ is the normalized product of a new row of the design wi
 \begin{proof}
   \leanok
 Use Theorem~\ref{thm:inference-zk:partial-garbling-design} with the rows of the design, and then Lemma~\ref{lem:inference-zk:sign-observation}. Given the signal, the sign of a new observation has the density $1+\delta uk(s_{\mathrm{new}})$.
+\end{proof}
+
+\begin{lemma}[Two facts on optimal overlaps]\label{lem:inference-zk:glm-optimal-overlap-continuous}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_isOptimalGLMOverlap_tendsto,
+        ProbabilityTheory.IsRegularOutputChannel.mul_outputFreeEntropy_le_glmSideRSFreeEntropy_sub}
+  \leanok
+  \uses{thm:inference-zk:glm-replica-formula}
+\litsource{No source found for this form}
+Let the output channel be regular and the prior have a finite second moment $\rho$.
+\begin{enumerate}
+\item Optimal overlaps are continuous where they are unique: if $q$ is the only optimal overlap at $(\alpha,\gamma)$, then there is a choice $Q$ of an optimal overlap for all $\alpha',\gamma'\ge0$ with $Q(\alpha',\gamma')\to q$ for $(\alpha',\gamma')\to(\alpha,\gamma)$.
+\item Let an observation be made with the channel $f$ with probability $a$, and with probability $b=1-a$ with a channel $g$, or in a second model with a channel whose free entropy is at most zero. The difference of the two replica-symmetric formulas is at least $\alpha b\,\Psi_g(q)$, where $\Psi_g$ is the free entropy of $g$ and $q$ is an optimal overlap of $f$ with $\alpha a$ observations per coordinate.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The formula is the maximum over $r\ge0$ of a potential that is continuous in $(\alpha,\gamma,r)$, and the maximum is attained in a bounded interval. So every limit point of optimal overlaps is an optimal overlap. For the second statement use the formula for the free entropy of a mixture, and compare the potential of the first model at the optimal point of $f$ with the maximum.
+\end{proof}
+
+\begin{theorem}[A lower bound for the optimal prediction]\label{thm:inference-zk:glm-prediction-lower}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.eventually_lt_glmPredictionSecondMoment,
+        ProbabilityTheory.abs_outputFreeEntropy_sign_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.continuous_integral_mul_density}
+  \leanok
+  \uses{thm:inference-zk:glm-sign-observation,lem:inference-zk:glm-optimal-overlap-continuous,thm:inference-zk:glm-replica-formula}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, for the optimal generalization error; no source found for the proof here}
+Consider a generalized linear model with a regular output channel $f$ and a bounded prior with second moment $\rho$. Let $n\to\infty$ and let the number of observations per coordinate tend to $\alpha>0$. Let $q$ be the only optimal overlap of the replica-symmetric formula, let $|h|\le1$, and let $k(s)=\int h(y)f(y,s)\,\mathrm d\nu(y)$. Then
+\[
+  \liminf_{n\to\infty}\mathbb E\bigl\langle k(s_{\mathrm{new}})\bigr\rangle^2\;\ge\;
+  \mathbb E\Bigl[\mathbb E\bigl[k(\sqrt q\,z+\sqrt{\rho-q}\,w)\bigm|z\bigr]^2\Bigr],
+\]
+where $z$ and $w$ are independent standard Gaussian variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace every observation with probability $\varepsilon$ by a sign with the bias $\delta h$, or by a fair sign. Both models have regular channels, so the free entropies per coordinate converge. By Lemma~\ref{lem:inference-zk:glm-optimal-overlap-continuous} the limits differ by at least $\alpha\varepsilon\Psi(q_\varepsilon)$, where $q_\varepsilon$ is an optimal overlap for $\alpha(1-\varepsilon)$ and $\Psi$ is the free entropy of the observation of a sign. It is $\frac{\delta^2}2$ times the right side for $q_\varepsilon$, up to $3\delta^4$. By Theorem~\ref{thm:inference-zk:glm-sign-observation} the difference is at most $\alpha\varepsilon(\frac{\delta^2}2L+3\delta^4)$, where $L$ is the lower limit on the left side. Let $\delta\to0$ and then $\varepsilon\to0$.
 \end{proof}
 
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}

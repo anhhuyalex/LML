@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropySqrt
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GarbledOutputChannel
 import LeanMachineLearning.ForMathlib.Probability.UniformOn
@@ -33,6 +34,7 @@ So a few observations of this kind show how well the mean of `h` can be predicte
 
 * `ProbabilityTheory.IsRegularOutputChannel.sign`: the channel is regular.
 * `ProbabilityTheory.outputFreeEntropy_sign`: its free entropy.
+* `ProbabilityTheory.abs_outputFreeEntropy_sign_sub_le`: the free entropy for a small bias `δ`.
 
 ## References
 
@@ -113,5 +115,45 @@ theorem outputFreeEntropy_sign (hk : Measurable k) (hk1 : ∀ s, |k s| ≤ 1) (�
   simp only [binEntropy_one_add_div_two, smul_eq_mul, Units.val_one, Int.cast_one, mul_one,
     Units.val_neg, Int.cast_neg, mul_neg, neg_mul, ← sub_eq_add_neg]
   ring
+
+/-- **The free entropy of the observation of a weak sign** is half the mean square of the
+conditional mean of `δ k`, up to an error of the order `δ ^ 4`. -/
+theorem abs_outputFreeEntropy_sign_sub_le (hk : Measurable k) (hk1 : ∀ s, |k s| ≤ 1)
+    (hδ : |δ| ≤ 1 / 2) (c q : ℝ) :
+    |outputFreeEntropy (uniformOn (univ : Set ℤˣ)) (fun u s => 1 + δ * ((u : ℤ) : ℝ) * k s) c q -
+      δ ^ 2 / 2 * splitIntegral (fun t => t ^ 2) k (gaussianReal 0 q.toNNReal)
+        (gaussianReal 0 (c - q).toNNReal)| ≤ 3 * δ ^ 4 := by
+  rw [outputFreeEntropy_sign hk hk1, splitIntegral_def, splitIntegral_def]
+  obtain ⟨K, hK⟩ : ∃ K : ℝ → ℝ, K = fun v => ∫ w, k (v + w) ∂gaussianReal 0 (c - q).toNNReal :=
+    ⟨_, rfl⟩
+  have hKm : Measurable K := hK ▸ measurable_integral_comp_add hk
+  have hK1 (v : ℝ) : |K v| ≤ 1 := by
+    rw [hK, ← norm_eq_abs]
+    exact norm_integral_le_of_ae_norm_le (.of_forall fun w => hk1 (v + w))
+  have hKv (v : ℝ) : ∫ w, k (v + w) ∂gaussianReal 0 (c - q).toNNReal = K v := by rw [hK]
+  have hδK (v : ℝ) : |δ * K v| ≤ |δ| := by
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg δ) (hK1 v)
+  simp only [hKv]
+  have h1 : Integrable (fun v => log 2 - binEntropy ((1 + δ * K v) / 2))
+      (gaussianReal 0 q.toNNReal) := by
+    refine .of_bound (by fun_prop : Measurable _).aestronglyMeasurable (log 2)
+      (.of_forall fun v => ?_)
+    have h := abs_le.1 ((hδK v).trans hδ)
+    rw [norm_eq_abs, abs_of_nonneg (sub_nonneg.2 binEntropy_le_log_two)]
+    exact sub_le_self _ (binEntropy_nonneg (by linarith) (by linarith))
+  have h2 : Integrable (fun v => K v ^ 2) (gaussianReal 0 q.toNNReal) :=
+    .of_bound (hKm.pow_const 2).aestronglyMeasurable 1 (.of_forall fun v => by
+      rw [norm_pow, norm_eq_abs]
+      exact pow_le_one₀ (abs_nonneg _) (hK1 v))
+  rw [← integral_const_mul, ← integral_sub h1 (h2.const_mul _), ← norm_eq_abs]
+  refine norm_integral_le_of_ae_norm_le (.of_forall fun v => ?_)
+  rw [norm_eq_abs, show log 2 - binEntropy ((1 + δ * K v) / 2) - δ ^ 2 / 2 * K v ^ 2 =
+    -(binEntropy ((1 + δ * K v) / 2) - (log 2 - (δ * K v) ^ 2 / 2)) by ring, abs_neg]
+  refine (abs_binEntropy_half_add_sub_le ((hδK v).trans hδ)).trans
+    (mul_le_mul_of_nonneg_left ?_ zero_le_three)
+  calc (δ * K v) ^ 4 = |δ * K v| ^ 4 := ((by decide : Even 4).pow_abs _).symm
+    _ ≤ |δ| ^ 4 := pow_le_pow_left₀ (abs_nonneg _) (hδK v) 4
+    _ = δ ^ 4 := (by decide : Even 4).pow_abs _
 
 end ProbabilityTheory

@@ -86,21 +86,21 @@ variable [SigmaFinite ν] [IsProbabilityMeasure μ] {C m M : Y → ℝ}
   (hf : IsRegularOutputChannel ν f C m M) (h2 : Integrable (fun x => x ^ 2) μ)
 include hf h2
 
-/-- The potential is a continuous function of `γ ≥ 0` and `r ≥ 0`. -/
-private theorem continuousOn_potential : ContinuousOn (fun p : ℝ × ℝ =>
-    α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) (scalarChannelOverlap μ (p.1 + p.2)) +
-      scalarChannelFreeEntropy μ (p.1 + p.2) - 1 / 2 * p.2 * scalarChannelOverlap μ (p.1 + p.2))
-    (Ici 0 ×ˢ Ici 0) := by
-  have ha : MapsTo (fun p : ℝ × ℝ => p.1 + p.2) (Ici 0 ×ˢ Ici 0) (Ici 0) := fun p hp =>
-    add_nonneg hp.1 hp.2
-  have h1 := (continuousOn_scalarChannelOverlap h2).comp
-    (by fun_prop : ContinuousOn (fun p : ℝ × ℝ => p.1 + p.2) (Ici 0 ×ˢ Ici 0)) ha
-  have h3 := (continuousOn_scalarChannelFreeEntropy h2).comp
-    (by fun_prop : ContinuousOn (fun p : ℝ × ℝ => p.1 + p.2) (Ici 0 ×ˢ Ici 0)) ha
+/-- The potential is a continuous function of `α`, `γ ≥ 0` and `r ≥ 0`. -/
+private theorem continuousOn_potential : ContinuousOn (fun p : (ℝ × ℝ) × ℝ =>
+    p.1.1 * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) (scalarChannelOverlap μ (p.1.2 + p.2)) +
+      scalarChannelFreeEntropy μ (p.1.2 + p.2) -
+        1 / 2 * p.2 * scalarChannelOverlap μ (p.1.2 + p.2)) ((univ ×ˢ Ici 0) ×ˢ Ici 0) := by
+  have ha : MapsTo (fun p : (ℝ × ℝ) × ℝ => p.1.2 + p.2) ((univ ×ˢ Ici 0) ×ˢ Ici 0) (Ici 0) :=
+    fun p hp => add_nonneg hp.1.2 hp.2
+  have hc : ContinuousOn (fun p : (ℝ × ℝ) × ℝ => p.1.2 + p.2) ((univ ×ˢ Ici 0) ×ˢ Ici 0) := by
+    fun_prop
+  have h1 := (continuousOn_scalarChannelOverlap h2).comp hc ha
+  have h3 := (continuousOn_scalarChannelFreeEntropy h2).comp hc ha
   have h4 := (hf.continuousOn_outputFreeEntropy _).comp h1 fun p hp =>
     ⟨scalarChannelOverlap_nonneg μ _, scalarChannelOverlap_le h2 (ha hp)⟩
-  exact ((h4.const_mul α).add h3).sub
-    ((by fun_prop : ContinuousOn (fun p : ℝ × ℝ => 1 / 2 * p.2) _).mul h1)
+  exact (((by fun_prop : ContinuousOn (fun p : (ℝ × ℝ) × ℝ => p.1.1) _).mul h4).add h3).sub
+    ((by fun_prop : ContinuousOn (fun p : (ℝ × ℝ) × ℝ => 1 / 2 * p.2) _).mul h1)
 
 /-- **The formula is the maximum of the potential**, and the maximum is attained in `[0, R]`, if `R`
 is at least `α` times the integral of `C ^ 2 * M`. -/
@@ -115,8 +115,9 @@ private theorem exists_mem_Icc_eq_and_forall_le (hα : 0 ≤ α) (hγ : 0 ≤ γ
     hf.exists_supporting_slope_outputFreeEntropy hq
   have hR0 : 0 ≤ R :=
     (mul_nonneg hα (by linarith [hf.integral_sq_mul_div_two_nonneg])).trans hR
-  have hcont := (hf.continuousOn_potential h2 (α := α)).comp
-    (by fun_prop : ContinuousOn (fun r : ℝ => (γ, r)) (Icc 0 R)) fun r hr => ⟨hγ, hr.1⟩
+  have hcont := (hf.continuousOn_potential h2).comp
+    (by fun_prop : ContinuousOn (fun r : ℝ => ((α, γ), r)) (Icc 0 R))
+      fun r hr => ⟨⟨mem_univ _, hγ⟩, hr.1⟩
   simp only [Function.comp_def] at hcont
   rw [glmSideRSFreeEntropy_def]
   obtain ⟨r₀, hr₀, heq, hle⟩ := exists_iSup_iInf_add_sub_mul_eq (c := 1 / 2) (S := Ici 0)
@@ -145,6 +146,47 @@ theorem add_sub_le_glmSideRSFreeEntropy (hα : 0 ≤ α) (hγ : 0 ≤ γ) {r : �
 theorem exists_isOptimalGLMOverlap (hα : 0 ≤ α) (hγ : 0 ≤ γ) :
     ∃ q, IsOptimalGLMOverlap μ ν f α γ q :=
   (hf.exists_mem_Icc_eq_and_forall_le h2 hα hγ le_rfl).elim fun r h => ⟨_, r, h.1.1, rfl, h.2.1⟩
+
+/-- **Optimal overlaps are continuous where they are unique.** There is a choice of an optimal
+overlap for all `α ≥ 0` and `γ ≥ 0` that is continuous at a point with a unique optimal overlap. -/
+theorem exists_isOptimalGLMOverlap_tendsto (hα : 0 ≤ α) (hγ : 0 ≤ γ) {q : ℝ}
+    (hq : ∀ p, IsOptimalGLMOverlap μ ν f α γ p → p = q) :
+    ∃ Q : ℝ × ℝ → ℝ, (∀ a g, 0 ≤ a → 0 ≤ g → IsOptimalGLMOverlap μ ν f a g (Q (a, g))) ∧
+      Tendsto Q (𝓝[Ici 0 ×ˢ Ici 0] (α, γ)) (𝓝 q) := by
+  choose! r hr heq hle using fun (z : ℝ × ℝ) (hz : z ∈ Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) =>
+    hf.exists_mem_Icc_eq_and_forall_le h2 (α := z.1) (γ := z.2) hz.1 hz.2 le_rfl
+  have hopt (z : ℝ × ℝ) (hz : z ∈ Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)) :
+      IsOptimalGLMOverlap μ ν f z.1 z.2 (scalarChannelOverlap μ (z.2 + r z)) :=
+    ⟨r z, (hr z hz).1, rfl, heq z hz⟩
+  have h0 : (α, γ) ∈ Ici (0 : ℝ) ×ˢ Ici (0 : ℝ) := ⟨hα, hγ⟩
+  refine ⟨fun z => scalarChannelOverlap μ (z.2 + r z), fun a g ha hg => hopt (a, g) ⟨ha, hg⟩,
+    isCompact_Icc.tendsto_nhds_of_unique_mapClusterPt
+      (eventually_mem_nhdsWithin.mono fun z hz => (hopt z hz).mem_Icc h2 hz.2)
+      fun p _ hcl => hq p ?_⟩
+  obtain ⟨U, hU, hp⟩ := mapClusterPt_iff_ultrafilter.1 hcl
+  have hU0 : ∀ᶠ z in (U : Filter (ℝ × ℝ)), z ∈ Ici (0 : ℝ) ×ˢ Ici (0 : ℝ) := hU self_mem_nhdsWithin
+  have hz : Tendsto (fun z => z) (U : Filter (ℝ × ℝ)) (𝓝 (α, γ)) := hU.trans nhdsWithin_le_nhds
+  have hz2 := (continuous_snd.tendsto _).comp hz
+  have hbd : ∀ᶠ z in (U : Filter (ℝ × ℝ)), r z ∈ Icc 0 ((α + 1) * ∫ y, C y ^ 2 * M y ∂ν) := by
+    filter_upwards [hU0, ((continuous_fst.tendsto _).comp hz).eventually_le_const
+      (lt_add_one α)] with z hz0 hz1
+    exact ⟨(hr z hz0).1, (hr z hz0).2.trans (mul_le_mul_of_nonneg_right hz1
+      (by linarith [hf.integral_sq_mul_div_two_nonneg]))⟩
+  obtain ⟨r₀, hr₀, hUr⟩ := isCompact_Icc.ultrafilter_le_nhds' (U.map r) hbd
+  have hpot {u : ℝ × ℝ → ℝ} {t : ℝ} (ht : 0 ≤ t) (hu : Tendsto u (U : Filter (ℝ × ℝ)) (𝓝 t))
+      (hu0 : ∀ᶠ z in (U : Filter (ℝ × ℝ)), 0 ≤ u z) :=
+    (hf.continuousOn_potential h2 ((α, γ), t) ⟨⟨mem_univ _, hγ⟩, ht⟩).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hz.prodMk_nhds hu,
+        (hU0.and hu0).mono fun z hz => ⟨⟨mem_univ _, hz.1.2⟩, hz.2⟩⟩)
+  have hpq := tendsto_nhds_unique hp
+    (((continuousOn_scalarChannelOverlap h2) (γ + r₀) (add_nonneg hγ hr₀.1)).tendsto.comp
+      (tendsto_nhdsWithin_iff.2
+        ⟨hz2.add hUr, hU0.mono fun z hz => add_nonneg hz.2 (hr z hz).1⟩))
+  refine ⟨r₀, hr₀.1, hpq, hpq ▸ le_antisymm ?_ (hle _ h0 r₀ hr₀.1)⟩
+  refine (heq _ h0).trans_le (le_of_tendsto_of_tendsto
+    (hpot (hr _ h0).1 tendsto_const_nhds (.of_forall fun _ => (hr _ h0).1))
+    (hpot hr₀.1 hUr (hU0.mono fun z hz => (hr z hz).1)) (hU0.mono fun z hz => ?_))
+  exact (hle z hz _ (hr _ h0).1).trans_eq (heq z hz)
 
 /-- **A supporting line of the formula.** The line through the value at `γ` with the slope `q / 2`
 lies below the formula on `[0, ∞)`, for every optimal overlap `q` at `γ`. -/
@@ -194,36 +236,16 @@ derivative from the right. -/
 theorem hasDerivWithinAt_glmSideRSFreeEntropy (hα : 0 ≤ α) (hγ : 0 ≤ γ) {q : ℝ}
     (hq : ∀ p, IsOptimalGLMOverlap μ ν f α γ p → p = q) :
     HasDerivWithinAt (glmSideRSFreeEntropy μ ν f α) (q / 2) (Ici 0) γ := by
-  choose! r hr heq hle using fun x (hx : 0 ≤ x) =>
-    hf.exists_mem_Icc_eq_and_forall_le (γ := x) h2 hα hx le_rfl
-  have hopt (x : ℝ) (hx : 0 ≤ x) :
-      IsOptimalGLMOverlap μ ν f α x (scalarChannelOverlap μ (x + r x)) :=
-    ⟨r x, (hr x hx).1, rfl, heq x hx⟩
-  have ht : Tendsto (fun x => scalarChannelOverlap μ (x + r x)) (𝓝[Ici 0] γ) (𝓝 q) := by
-    refine isCompact_Icc.tendsto_nhds_of_unique_mapClusterPt
-      (eventually_mem_nhdsWithin.mono fun x hx => (hopt x hx).mem_Icc h2 hx) fun p _ hcl => hq p ?_
-    obtain ⟨U, hU, hp⟩ := mapClusterPt_iff_ultrafilter.1 hcl
-    have hU0 : ∀ᶠ x in (U : Filter ℝ), 0 ≤ x := hU self_mem_nhdsWithin
-    obtain ⟨r₀, hr₀, hUr⟩ := isCompact_Icc.ultrafilter_le_nhds' (U.map r) (hU0.mono hr)
-    have hx : Tendsto (fun x => x) (U : Filter ℝ) (𝓝 γ) := hU.trans nhdsWithin_le_nhds
-    have hpot := (hf.continuousOn_potential h2 (α := α) (γ, r₀) ⟨hγ, hr₀.1⟩).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx.prodMk_nhds hUr, hU0.mono fun x hx => ⟨hx, (hr x hx).1⟩⟩)
-    have hlow : Tendsto (fun x => glmSideRSFreeEntropy μ ν f α γ +
-        scalarChannelOverlap μ (γ + r γ) / 2 * (x - γ)) (U : Filter ℝ)
-        (𝓝 (glmSideRSFreeEntropy μ ν f α γ)) := by
-      simpa using ((hx.sub_const γ).const_mul _).const_add (glmSideRSFreeEntropy μ ν f α γ)
-    have hpq := tendsto_nhds_unique hp
-      (((continuousOn_scalarChannelOverlap h2) (γ + r₀) (add_nonneg hγ hr₀.1)).tendsto.comp
-        (tendsto_nhdsWithin_iff.2 ⟨hx.add hUr, hU0.mono fun x hx => add_nonneg hx (hr x hx).1⟩))
-    refine ⟨r₀, hr₀.1, hpq, hpq ▸ le_antisymm ?_ (hle γ hγ r₀ hr₀.1)⟩
-    exact le_of_tendsto_of_tendsto hlow hpot (hU0.mono fun x hx =>
-      (hf.glmSideRSFreeEntropy_add_mul_sub_le h2 hα hγ (hopt γ hγ) hx).trans_eq (heq x hx))
-  have hγq := hq _ (hopt γ hγ)
-  refine hγq ▸ hasDerivWithinAt_of_continuousWithinAt_of_le
-    (g := fun x => scalarChannelOverlap μ (x + r x) / 2) hγ
-    (fun x hx y hy => hf.glmSideRSFreeEntropy_add_mul_sub_le h2 hα hx (hopt x hx) hy) ?_
+  obtain ⟨Q, hopt, ht⟩ := hf.exists_isOptimalGLMOverlap_tendsto h2 hα hγ hq
+  have hγq := hq _ (hopt α γ hα hγ)
+  have ht' : Tendsto (fun x => Q (α, x)) (𝓝[Ici 0] γ) (𝓝 q) := by
+    refine ht.comp (tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun x hx =>
+      ⟨hα, hx⟩⟩)
+    exact ((Continuous.prodMk_right α).tendsto γ).mono_left nhdsWithin_le_nhds
+  refine hγq ▸ hasDerivWithinAt_of_continuousWithinAt_of_le (g := fun x => Q (α, x) / 2) hγ
+    (fun x hx y hy => hf.glmSideRSFreeEntropy_add_mul_sub_le h2 hα hx (hopt α x hα hx) hy) ?_
   rw [ContinuousWithinAt, hγq]
-  exact ht.div_const 2
+  exact ht'.div_const 2
 
 end IsRegularOutputChannel
 
