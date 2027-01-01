@@ -798,4 +798,106 @@ theorem integral_spin_mul_spin_le_mul_plus (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e �
 
 end Separated
 
+section Resample
+
+variable [DecidableEq V] [DecidableRel G.Adj] (S : Finset V) (h : V → ℝ) (J : Sym2 V → ℝ)
+
+set_option quotPrecheck false in
+/-- The energy of the spins in `S`, in the fields created by the spins `x` outside `S`. -/
+local notation "ℰ[" x "]" => (SimpleGraph.isingEnergy G
+  (fun i ↦ if i ∈ S then
+    h i + ∑ k ∈ SimpleGraph.neighborFinset G i with k ∉ S, J s(i, k) * (((x) k : ℤˣ) : ℝ) else 0)
+  fun e ↦ if e ∈ Finset.sym2 S then J e else 0)
+
+/-- The fields created by the spins outside `S` do not depend on the spins in `S`. -/
+private lemma boundaryEnergy_piecewise_left (x y : V → ℤˣ) : ℰ[S.piecewise y x] = ℰ[x] := by
+  refine congrArg (fun a ↦ G.isingEnergy a _) (funext fun i ↦ ite_congr rfl (fun _ ↦ ?_)
+    fun _ ↦ rfl)
+  exact congrArg _ (sum_congr rfl fun k hk ↦ by
+    rw [piecewise_eq_of_notMem _ _ _ (mem_filter.1 hk).2])
+
+/-- The energy of the spins in `S` does not depend on the spins outside `S`. -/
+private lemma boundaryEnergy_piecewise_right (x y z : V → ℤˣ) :
+    ℰ[x] (S.piecewise y z) = ℰ[x] y := by
+  simp only [isingEnergy_apply]
+  refine congrArg₂ (· + ·) (sum_congr rfl fun i _ ↦ ?_) (sum_congr rfl fun e _ ↦ ?_)
+  · by_cases hi : i ∈ S
+    · rw [piecewise_eq_of_mem _ _ _ hi]
+    · simp only [ite_eq_right hi, zero_mul]
+  · by_cases he : e ∈ S.sym2
+    · induction e using Sym2.ind with
+      | _ a b =>
+        rw [mk_mem_sym2_iff] at he
+        simp only [Sym2.map_mk, piecewise_eq_of_mem _ _ _ he.1, piecewise_eq_of_mem _ _ _ he.2]
+    · simp only [ite_eq_right he, zero_mul]
+
+/-- Replacing the spins in `S` changes the energy by the change of the energy of `S`. -/
+private lemma isingEnergy_piecewise_add (x y : V → ℤˣ) :
+    G.isingEnergy h J (S.piecewise y x) + ℰ[x] x = G.isingEnergy h J x + ℰ[x] y := by
+  have h1 := G.isingEnergy_eq_inside_add_outside S h J (S.piecewise y x)
+  have h2 := G.isingEnergy_eq_inside_add_outside S h J x
+  change _ = ℰ[S.piecewise y x] (S.piecewise y x) + _ at h1
+  change _ = ℰ[x] x + _ at h2
+  have houtside : (∑ i ∈ Sᶜ, h i * (((S.piecewise y x) i : ℤˣ) : ℝ)) +
+      ∑ e ∈ G.edgeFinset with ∀ a ∈ e, a ∉ S,
+        J e * (e.map fun v ↦ (((S.piecewise y x) v : ℤˣ) : ℝ)).mul =
+      (∑ i ∈ Sᶜ, h i * (x i : ℝ)) + ∑ e ∈ G.edgeFinset with ∀ a ∈ e, a ∉ S,
+        J e * (e.map fun v ↦ (x v : ℝ)).mul := by
+    refine congrArg₂ (· + ·) (sum_congr rfl fun i hi ↦ ?_) (sum_congr rfl fun e he ↦ ?_)
+    · rw [piecewise_eq_of_notMem _ _ _ (mem_compl.1 hi)]
+    · have h0 := (mem_filter.1 he).2
+      induction e using Sym2.ind with
+      | _ a b =>
+        simp only [Sym2.map_mk, piecewise_eq_of_notMem _ _ _ (h0 a (Sym2.mem_mk_left a b)),
+          piecewise_eq_of_notMem _ _ _ (h0 b (Sym2.mem_mk_right a b))]
+  rw [boundaryEnergy_piecewise_left, boundaryEnergy_piecewise_right, houtside] at h1
+  rw [h1, h2]
+  ring
+
+/-- **Resampling the spins of a region.** Drawing new spins in `S` from the Ising model of `S` whose
+fields collect the couplings to the spins outside `S` does not change the Gibbs measure. These are
+the Dobrushin–Lanford–Ruelle equations in finite volume. -/
+theorem integral_tilted_isingEnergy_resample (F : (V → ℤˣ) → ℝ) :
+    ∫ x, F x ∂Measure.count.tilted (G.isingEnergy h J) =
+      ∫ x, ∫ y, F (S.piecewise y x) ∂Measure.count.tilted ℰ[x]
+        ∂Measure.count.tilted (G.isingEnergy h J) := by
+  set H := G.isingEnergy h J
+  set Z : (V → ℤˣ) → ℝ := fun x ↦ ∑ y, exp (ℰ[x] y)
+  -- Exchanging the spins of two configurations inside `S` is an involution.
+  let swap : Equiv.Perm ((V → ℤˣ) × (V → ℤˣ)) := Function.Involutive.toPerm
+    (fun p ↦ (S.piecewise p.2 p.1, S.piecewise p.1 p.2)) fun p ↦ by
+      ext v <;> by_cases hv : v ∈ S <;> simp [hv]
+  have hsum : ∑ x, ∑ y, exp (H x) * (exp (ℰ[x] y) / Z x * F (S.piecewise y x)) =
+      ∑ a, ∑ b, exp (H a) * F a * (exp (ℰ[a] b) / Z a) := by
+    rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type', ← Equiv.sum_comp swap]
+    refine sum_congr rfl fun p _ ↦ ?_
+    obtain ⟨a, b⟩ := p
+    have h1 : S.piecewise (S.piecewise a b) (S.piecewise b a) = a := by
+      ext v; by_cases hv : v ∈ S <;> simp [hv]
+    have h2 : exp (H (S.piecewise b a)) * exp (ℰ[a] (S.piecewise a b)) =
+        exp (H a) * exp (ℰ[a] b) := by
+      rw [← exp_add, ← exp_add, boundaryEnergy_piecewise_right, isingEnergy_piecewise_add]
+    have hZ : Z (S.piecewise b a) = Z a := by simp only [Z, boundaryEnergy_piecewise_left]
+    change exp (H (S.piecewise b a)) * (exp (ℰ[S.piecewise b a] (S.piecewise a b)) /
+      Z (S.piecewise b a) * F (S.piecewise (S.piecewise a b) (S.piecewise b a))) = _
+    rw [h1, boundaryEnergy_piecewise_left, hZ, div_mul_eq_mul_div, ← mul_div_assoc, ← mul_assoc,
+      h2]
+    ring
+  have hone (a : V → ℤˣ) : ∑ b, exp (ℰ[a] b) / Z a = 1 := by
+    rw [← sum_div]
+    exact div_self (sum_pos (fun b _ ↦ exp_pos _) univ_nonempty).ne'
+  have hrhs : ∑ a, ∑ b, exp (H a) * F a * (exp (ℰ[a] b) / Z a) = ∑ a, exp (H a) * F a :=
+    sum_congr rfl fun a _ ↦ by rw [← mul_sum, hone, mul_one]
+  rw [hrhs] at hsum
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  set Z0 := ∑ y, exp (H y)
+  have hfac (G' : (V → ℤˣ) → ℝ) : ∑ x, exp (H x) / Z0 * G' x = (∑ x, exp (H x) * G' x) / Z0 := by
+    rw [sum_div]
+    exact sum_congr rfl fun x _ ↦ div_mul_eq_mul_div _ _ _
+  rw [hfac, hfac, ← hsum]
+  simp only [mul_sum]
+  rfl
+
+end Resample
+
 end SimpleGraph

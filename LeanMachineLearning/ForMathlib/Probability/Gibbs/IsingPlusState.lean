@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import Mathlib.Topology.Algebra.Constructions
@@ -24,6 +25,8 @@ functions decrease when the volume grows.
 
 * `SimpleGraph.integral_character_plus_anti`.
 * `SimpleGraph.exists_tendsto_plusMeasure`.
+* `SimpleGraph.integral_eq_integral_resample_of_tendsto_plusMeasure`: the DLR equations.
+* `SimpleGraph.map_comp_eq_of_tendsto_plusMeasure`: invariance under automorphisms.
 
 ## References
 
@@ -111,6 +114,25 @@ local notation "ext[" Δ ", " σ "]" =>
 
 variable [∀ Δ : Finset V, Fintype (G.comap (Subtype.val : Δ → V)).edgeSet]
 
+set_option quotPrecheck false in
+/-- The measure of the finite volume `Δ` with plus boundary condition, on all configurations. -/
+local notation "ρ[" Δ "]" =>
+  (ProbabilityMeasure.map ⟨Measure.count.tilted H⁺[Δ], isProbabilityMeasure_tilted .of_finite⟩
+    fun σ ↦ ext[Δ, σ])
+
+set_option quotPrecheck false in
+/-- The configuration that is `τ` in `S` and `σ` outside. -/
+local notation "glue[" S ", " τ ", " σ "]" =>
+  (fun v ↦ if hv : v ∈ (S : Finset V) then (τ : S → ℤˣ) ⟨v, hv⟩ else (σ : V → ℤˣ) v)
+
+set_option quotPrecheck false in
+/-- The energy of the spins in `S` in the fields created by the configuration `σ` outside `S`. -/
+local notation "Hᵇ[" S ", " σ "]" =>
+  (SimpleGraph.isingEnergy (SimpleGraph.comap (Subtype.val : S → V) G)
+    (fun v ↦ h (Subtype.val v) + ∑ w ∈ SimpleGraph.neighborFinset G (Subtype.val v) \ S,
+      J s(Subtype.val v, w) * ((((σ : V → ℤˣ) w : ℤˣ) : ℤ) : ℝ))
+    fun f ↦ J (Sym2.map Subtype.val f))
+
 /-- The correlation functions of the finite volumes with plus boundary condition converge. -/
 private lemma exists_tendsto_integral_prod_ext (hh : ∀ v, 0 ≤ h v) (hJ : ∀ f, 0 ≤ J f)
     (t : Finset V) :
@@ -169,20 +191,15 @@ private lemma indicator_eq_sum_prod_spin (s : Finset V) (η σ : V → ℤˣ) :
 couplings, the finite volume measures with plus boundary condition, extended by plus spins outside
 the volume, converge weakly. -/
 theorem exists_tendsto_plusMeasure [Countable V] (hh : ∀ v, 0 ≤ h v) (hJ : ∀ f, 0 ≤ J f) :
-    ∃ μ : ProbabilityMeasure (V → ℤˣ), Tendsto
-      (fun Δ : Finset V ↦ ⟨(Measure.count.tilted H⁺[Δ]).map fun σ ↦ ext[Δ, σ],
-        have := isProbabilityMeasure_tilted (μ := Measure.count) (f := H⁺[Δ]) .of_finite
-        (Measure.isProbabilityMeasure_map_iff (Measurable.of_discrete.aemeasurable)).2 this⟩)
-      atTop (𝓝 μ) := by
+    ∃ μ : ProbabilityMeasure (V → ℤˣ), Tendsto (fun Δ : Finset V ↦ ρ[Δ]) atTop (𝓝 μ) := by
   have hprob (Δ : Finset V) : IsProbabilityMeasure (Measure.count.tilted H⁺[Δ]) :=
     isProbabilityMeasure_tilted .of_finite
   let e (Δ : Finset V) (σ : Δ → ℤˣ) : (Set.univ : Set (V → ℤˣ)) := ⟨ext[Δ, σ], trivial⟩
   have he (Δ : Finset V) : Measurable (e Δ) := .of_discrete
-  let ρ (Δ : Finset V) : ProbabilityMeasure (Set.univ : Set (V → ℤˣ)) :=
-    ⟨(Measure.count.tilted H⁺[Δ]).map (e Δ),
-      (Measure.isProbabilityMeasure_map_iff (he Δ).aemeasurable).2 (hprob Δ)⟩
+  let ν (Δ : Finset V) : ProbabilityMeasure (Set.univ : Set (V → ℤˣ)) :=
+    ProbabilityMeasure.map ⟨Measure.count.tilted H⁺[Δ], hprob Δ⟩ (e Δ)
   have : CompactSpace (Set.univ : Set (V → ℤˣ)) := isCompact_iff_compactSpace.1 isCompact_univ
-  obtain ⟨ν, hν⟩ : ∃ ν, Tendsto ρ atTop (𝓝 ν) := by
+  obtain ⟨κ, hκ⟩ : ∃ κ, Tendsto ν atTop (𝓝 κ) := by
     refine TauCeti.exists_tendsto_iff_forall_exists_tendsto_cylinder.2 fun s η ↦ ?_
     let η' (v : V) : ℤˣ := if hv : v ∈ s then η ⟨v, hv⟩ else 1
     choose c hc using G.exists_tendsto_integral_prod_ext hh hJ
@@ -207,9 +224,183 @@ theorem exists_tendsto_plusMeasure [Countable V] (hh : ∀ v, 0 ≤ h v) (hJ : �
       indicator_eq_sum_prod_spin s η']
     rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
     simp only [integral_const_mul]
-  refine ⟨ν.map Subtype.val,
-    (((ProbabilityMeasure.continuous_map continuous_subtypeVal).tendsto ν).comp hν).congr
+  refine ⟨κ.map Subtype.val,
+    (((ProbabilityMeasure.continuous_map continuous_subtypeVal).tendsto κ).comp hκ).congr
       fun Δ ↦ ProbabilityMeasure.toMeasure_injective ?_⟩
   exact Measure.map_map continuous_subtypeVal.measurable (he Δ)
+
+/-- Resampling the spins of `S ⊆ Δ` does not change the measure of the volume `Δ`. -/
+private lemma integral_ext_eq_integral_resample {S Δ : Finset V} (hS : S ⊆ Δ)
+    (f : (V → ℤˣ) → ℝ) :
+    ∫ x, f (ext[Δ, x]) ∂Measure.count.tilted H⁺[Δ] =
+      ∫ x, ∫ τ, f (glue[S, τ, ext[Δ, x]]) ∂Measure.count.tilted Hᵇ[S, ext[Δ, x]]
+        ∂Measure.count.tilted H⁺[Δ] := by
+  classical
+  set S' := S.subtype (· ∈ Δ) with hS'
+  have hmap : S'.map (Embedding.subtype _) = S := subtype_map_of_mem fun x hx ↦ hS hx
+  rw [(G.comap (Subtype.val : Δ → V)).integral_tilted_isingEnergy_resample S'
+    _ _ fun x ↦ f (ext[Δ, x])]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  have hind (a : Δ → ℝ) : (fun i ↦ if i ∈ S' then a i else 0) = Set.indicator S' a := by
+    funext i
+    simp only [Set.indicator_apply, mem_coe]
+  have hindJ (b : Sym2 Δ → ℝ) :
+      (fun e ↦ if e ∈ S'.sym2 then b e else 0) = Set.indicator S'.sym2 b := by
+    funext e
+    simp only [Set.indicator_apply, mem_coe]
+  simp only [hind, hindJ]
+  refine (G.comap (Subtype.val : Δ → V)).integral_tilted_isingEnergy_indicator_eq_comap
+    S' G (Embedding.subtype _) (fun _ _ _ _ ↦ Iff.rfl) hmap
+    (h' := fun v ↦ h v + ∑ w ∈ G.neighborFinset v \ S,
+      J s(v, w) * (((ext[Δ, x] w : ℤˣ) : ℤ) : ℝ))
+    (J' := J) (fun v _ ↦ ?_) (fun _ _ ↦ rfl) _
+    (fun τ ↦ f (glue[S, τ, ext[Δ, x]])) fun y τ hy ↦ congrArg f (funext fun v ↦ ?_)
+  · rw [Embedding.subtype_apply, sum_neighborFinset_sdiff_eq G hS v
+      fun w ↦ J s(v.val, w) * (((ext[Δ, x] w : ℤˣ) : ℤ) : ℝ), ← add_assoc]
+    refine congrArg₂ (· + ·) (congrArg _ (sum_congr rfl fun w hw ↦ ?_))
+      (sum_congr rfl fun k _ ↦ ?_)
+    · simp only [dite_eq_right (Finset.mem_sdiff.1 hw).2, Units.val_one, Int.cast_one, mul_one]
+    · simp only [dite_eq_left k.property, Subtype.coe_eta]
+      rfl
+  · by_cases hvS : v ∈ S
+    · have hvΔ := hS hvS
+      simp only [dite_eq_left hvS, dite_eq_left hvΔ]
+      refine (piecewise_eq_of_mem _ _ _ (mem_subtype.2 hvS)).trans ?_
+      exact (hy ⟨v, hvΔ⟩ (mem_subtype.2 hvS) hvS).symm
+    · by_cases hvΔ : v ∈ Δ
+      · simp only [dite_eq_right hvS, dite_eq_left hvΔ, piecewise_eq_of_notMem _ _ _
+          (mt mem_subtype.1 hvS : ⟨v, hvΔ⟩ ∉ S')]
+      · simp only [dite_eq_right hvS, dite_eq_right hvΔ]
+
+/-- Resampling the spins of `S` preserves continuity in the configuration outside `S`. -/
+private lemma continuous_integral_resample (S : Finset V) (f : C(V → ℤˣ, ℝ)) :
+    Continuous fun σ : V → ℤˣ ↦
+      ∫ τ, f (glue[S, τ, σ]) ∂Measure.count.tilted Hᵇ[S, σ] := by
+  have hspin (w : V) : Continuous fun σ : V → ℤˣ ↦ (((σ w : ℤˣ) : ℤ) : ℝ) :=
+    (continuous_of_discreteTopology (f := fun u : ℤˣ ↦ ((u : ℤ) : ℝ))).comp (continuous_apply w)
+  have hE (τ : S → ℤˣ) : Continuous fun σ : V → ℤˣ ↦ Real.exp (Hᵇ[S, σ] τ) := by
+    simp only [isingEnergy_apply]
+    fun_prop
+  have hglue (τ : S → ℤˣ) : Continuous fun σ : V → ℤˣ ↦ f (glue[S, τ, σ]) := by
+    refine f.continuous.comp (continuous_pi fun v ↦ ?_)
+    by_cases hv : v ∈ S
+    · simp only [dite_eq_left hv]
+      exact continuous_const
+    · simp only [dite_eq_right hv]
+      exact continuous_apply v
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  refine continuous_finsetSum _ fun τ _ ↦ Continuous.mul ((hE τ).div
+    (continuous_finsetSum _ fun τ' _ ↦ hE τ') fun σ ↦ ?_) (hglue τ)
+  exact (sum_pos (fun _ _ ↦ Real.exp_pos _) univ_nonempty).ne'
+
+omit [∀ Δ : Finset V, Fintype (G.comap (Subtype.val : Δ → V)).edgeSet] in
+/-- The plus boundary field moves with an automorphism preserving fields and couplings. -/
+private lemma plusField_map (φ : G ≃g G) (hh : ∀ v, h (φ v) = h v)
+    (hJ : ∀ e, J (e.map φ) = J e) (Δ : Finset V) (w : V) :
+    h (φ w) + ∑ u ∈ G.neighborFinset (φ w) \ Δ, J s(φ w, u) =
+      h w + ∑ u ∈ G.neighborFinset w \ Δ.map φ.symm.toEquiv.toEmbedding, J s(w, u) := by
+  have hN : G.neighborFinset (φ w) \ Δ =
+      (G.neighborFinset w \ Δ.map φ.symm.toEquiv.toEmbedding).map φ.toEquiv.toEmbedding := by
+    ext u
+    obtain ⟨u, rfl⟩ := φ.surjective u
+    rw [show φ u = φ.toEquiv.toEmbedding u from rfl, Finset.mem_map']
+    simp only [Finset.mem_sdiff, mem_neighborFinset, mem_map_equiv]
+    refine and_congr φ.map_adj_iff (not_congr ?_)
+    rfl
+  rw [hh, hN, sum_map]
+  exact congrArg _ (sum_congr rfl fun u _ ↦ hJ s(w, u))
+
+/-- An automorphism preserving fields and couplings moves the volume measures. -/
+private lemma map_comp_plusMeasure [Countable V] (φ : G ≃g G) (hh : ∀ v, h (φ v) = h v)
+    (hJ : ∀ e, J (e.map φ) = J e) (Δ : Finset V) :
+    (ρ[Δ] : Measure (V → ℤˣ)).map (fun σ ↦ σ ∘ φ) =
+      (ρ[Δ.map φ.symm.toEquiv.toEmbedding] : Measure (V → ℤˣ)) := by
+  set Δ' := Δ.map φ.symm.toEquiv.toEmbedding with hΔ'
+  have hmem (v : V) : v ∈ Δ' ↔ φ v ∈ Δ := by
+    rw [hΔ', mem_map_equiv]
+    rfl
+  let ψ : G.comap (Subtype.val : Δ' → V) ≃g G.comap (Subtype.val : Δ → V) :=
+    { toEquiv := φ.toEquiv.subtypeEquiv hmem
+      map_rel_iff' := φ.map_adj_iff }
+  have hT : Measurable fun σ : V → ℤˣ ↦ σ ∘ φ := by fun_prop
+  change ((Measure.count.tilted H⁺[Δ]).map fun σ ↦ ext[Δ, σ]).map (fun σ ↦ σ ∘ φ) =
+    (Measure.count.tilted H⁺[Δ']).map fun σ ↦ ext[Δ', σ]
+  rw [Measure.map_map hT .of_discrete]
+  have hfield : (fun w : Δ' ↦ h (ψ w).val + ∑ u ∈ G.neighborFinset (ψ w).val \ Δ,
+      J s((ψ w).val, u)) =
+      fun w : Δ' ↦ h w.val + ∑ u ∈ G.neighborFinset w.val \ Δ', J s(w.val, u) :=
+    funext fun w ↦ G.plusField_map φ hh hJ Δ w.val
+  have hcoup : (fun e : Sym2 Δ' ↦ J ((e.map ψ).map Subtype.val)) =
+      fun e ↦ J (e.map Subtype.val) := by
+    funext e
+    rw [← hJ (e.map Subtype.val), Sym2.map_map, Sym2.map_map]
+    rfl
+  ext s hs
+  have hiso := (G.comap (Subtype.val : Δ → V)).integral_tilted_isingEnergy_iso ψ
+    (fun v ↦ h v.val + ∑ u ∈ G.neighborFinset v.val \ Δ, J s(v.val, u))
+    (fun f ↦ J (f.map Subtype.val))
+    fun x ↦ s.indicator (1 : (V → ℤˣ) → ℝ) (ext[Δ, x] ∘ φ)
+  rw [hfield, hcoup] at hiso
+  have hext (y : Δ' → ℤˣ) : (ext[Δ, fun v ↦ y (ψ.symm v)]) ∘ φ = ext[Δ', y] := by
+    funext v
+    by_cases hv : v ∈ Δ'
+    · have hv' := (hmem v).1 hv
+      simp only [Function.comp_apply, dite_eq_left hv, dite_eq_left hv']
+      exact congrArg y (ψ.symm_apply_apply ⟨v, hv⟩)
+    · simp only [Function.comp_apply, dite_eq_right hv, dite_eq_right (mt (hmem v).2 hv)]
+  simp only [hext] at hiso
+  have hreal (Δ₀ : Finset V) (g : (Δ₀ → ℤˣ) → (V → ℤˣ))
+      (ν : Measure (Δ₀ → ℤˣ)) [IsProbabilityMeasure ν] :
+      ν.map g s = ENNReal.ofReal (∫ x, s.indicator (1 : (V → ℤˣ) → ℝ) (g x) ∂ν) := by
+    rw [Measure.map_apply .of_discrete hs, ← ofReal_measureReal,
+      ← integral_indicator_one .of_discrete]
+    rfl
+  have h1 : IsProbabilityMeasure (Measure.count.tilted H⁺[Δ]) :=
+    isProbabilityMeasure_tilted .of_finite
+  have h2 : IsProbabilityMeasure (Measure.count.tilted H⁺[Δ']) :=
+    isProbabilityMeasure_tilted .of_finite
+  rw [hreal Δ, hreal Δ']
+  exact congrArg _ hiso
+
+variable {μ : ProbabilityMeasure (V → ℤˣ)}
+
+/-- **The plus state satisfies the Dobrushin–Lanford–Ruelle equations**: resampling the spins of a
+finite set `S`, given the spins outside, does not change it. -/
+theorem integral_eq_integral_resample_of_tendsto_plusMeasure [Countable V]
+    (hμ : Tendsto (fun Δ : Finset V ↦ ρ[Δ]) atTop (𝓝 μ)) (S : Finset V) (f : C(V → ℤˣ, ℝ)) :
+    ∫ σ, f σ ∂(μ : Measure (V → ℤˣ)) =
+      ∫ σ, ∫ τ, f (glue[S, τ, σ]) ∂Measure.count.tilted Hᵇ[S, σ] ∂(μ : Measure (V → ℤˣ)) := by
+  let F : BoundedContinuousFunction (V → ℤˣ) ℝ := BoundedContinuousFunction.mkOfCompact f
+  let K : BoundedContinuousFunction (V → ℤˣ) ℝ := BoundedContinuousFunction.mkOfCompact
+    ⟨_, G.continuous_integral_resample (h := h) (J := J) S f⟩
+  have hF := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hμ F
+  have hK := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hμ K
+  refine tendsto_nhds_unique hF (hK.congr' ?_)
+  filter_upwards [eventually_ge_atTop S] with Δ hΔ
+  have hmap (g : (V → ℤˣ) → ℝ) (hg : Continuous g) :
+      ∫ σ, g σ ∂(ρ[Δ] : Measure (V → ℤˣ)) =
+        ∫ x, g (ext[Δ, x]) ∂Measure.count.tilted H⁺[Δ] :=
+    integral_map Measurable.of_discrete.aemeasurable hg.aestronglyMeasurable
+  exact (hmap _ K.continuous).trans
+    ((G.integral_ext_eq_integral_resample hΔ f).symm.trans (hmap _ F.continuous).symm)
+
+/-- **The plus state is invariant under the automorphisms** of the graph that preserve the fields
+and the couplings. -/
+theorem map_comp_eq_of_tendsto_plusMeasure [Countable V]
+    (hμ : Tendsto (fun Δ : Finset V ↦ ρ[Δ]) atTop (𝓝 μ)) (φ : G ≃g G) (hh : ∀ v, h (φ v) = h v)
+    (hJ : ∀ e, J (e.map φ) = J e) :
+    (μ : Measure (V → ℤˣ)).map (fun σ ↦ σ ∘ φ) = μ := by
+  have hT : Continuous fun σ : V → ℤˣ ↦ σ ∘ φ := continuous_pi fun v ↦ continuous_apply (φ v)
+  have hvol : Tendsto (fun Δ : Finset V ↦ Δ.map φ.symm.toEquiv.toEmbedding) atTop atTop := by
+    refine tendsto_atTop.2 fun s ↦
+      (eventually_ge_atTop (s.map φ.toEquiv.toEmbedding)).mono fun Δ hΔ v hv ↦ ?_
+    exact mem_map.2 ⟨φ v, hΔ (mem_map_of_mem _ hv), φ.symm_apply_apply v⟩
+  have heq (Δ : Finset V) : ProbabilityMeasure.map ρ[Δ] (fun σ ↦ σ ∘ φ) =
+      ρ[Δ.map φ.symm.toEquiv.toEmbedding] :=
+    ProbabilityMeasure.toMeasure_injective (G.map_comp_plusMeasure φ hh hJ Δ)
+  have h1 := ((ProbabilityMeasure.continuous_map hT).tendsto μ).comp hμ
+  have h2 := hμ.comp hvol
+  exact congrArg ProbabilityMeasure.toMeasure
+    (tendsto_nhds_unique (h1.congr heq) h2)
 
 end SimpleGraph

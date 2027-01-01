@@ -904,6 +904,31 @@ $\sigma \in \{-1, 1\}^\iota$.
   of configurations this is weak convergence.
 \end{proof}
 
+\begin{theorem}[DLR equations and invariance of the plus state]
+  \label{thm:ising_plus_state_dlr}
+  \lean{SimpleGraph.integral_tilted_isingEnergy_resample,
+    SimpleGraph.integral_eq_integral_resample_of_tendsto_plusMeasure,
+    SimpleGraph.map_comp_eq_of_tendsto_plusMeasure}
+  \leanok
+  \uses{thm:ising_plus_state_graph}
+  The limit $\mu$ of the plus measures on a countable locally finite graph satisfies the
+  Dobrushin--Lanford--Ruelle equations: for a finite set $S$ and continuous $f$,
+  \[
+    \int f \, d\mu = \int \int f(\tau \sqcup \sigma_{S^c}) \, d\mu_S^{\sigma}(\tau) \, d\mu(\sigma),
+  \]
+  where $\mu_S^{\sigma}$ is the Ising model on $S$ whose fields collect the couplings to the spins of
+  $\sigma$ outside $S$. It is invariant under every automorphism of the graph preserving the fields
+  and couplings.
+  (Dobrushin (1968), Lanford and Ruelle (1969); Friedli and Velenik, Theorem 3.17 and Chapter 6.)
+\end{theorem}
+\begin{proof}
+  \leanok
+  In a finite volume $\Delta \supseteq S$, exchanging the spins inside $S$ of two configurations
+  shows that resampling $S$ preserves the measure. The resampled observable is continuous, so the
+  identity passes to the limit. An automorphism $\varphi$ carries the measure of $\Delta$ to the
+  one of $\varphi^{-1}\Delta$, and the limit along all finite volumes is unique.
+\end{proof}
+
 \begin{theorem}[The plus state of the nearest-neighbour ferromagnet]
   \label{thm:ising_plus_state_yang}
   \lean{TauCeti.exists_plusState_hasDerivWithinAt_pressure, TauCeti.exists_plusState_square_yang}
