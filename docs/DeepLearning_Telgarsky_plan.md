@@ -27,9 +27,11 @@ the blueprint gets a short description with the equation of the source and a lin
 | 14 | Theorem 14.1 (l. 3706) | done | `Depth/RademacherLayerPeeling.lean`; stronger bound without `2^L`; the printed bound is false for `d = 1` |
 | 14 | Lemma 14.2, Theorem 14.2 (l. 3802), Remark 14.6 | done | same file; margin bound for networks in `Depth/NetworkMarginBound.lean` |
 | 14 | Lemma 14.3 | done | `RademacherNormSum.lean`; every normed space |
-| 15 | Theorems 15.1, 15.2 | done | `RademacherCovering.lean`; no finiteness hypothesis |
-| 16 | Theorem 16.1 | link | `LipschitzEntropy.lean` gives a better bound, without the dimension in a logarithm |
-| 16 | Lemmas 16.1, 16.2, Theorem 16.2 | open | Maurey's lemma is in LML |
+| 15 | Theorems 15.1, 15.2 | done | `RademacherCovering.lean`; external covering numbers, no finiteness hypothesis |
+| 16 | Theorem 16.1 | done | `PiecewiseConstantCover.lean`; fewer cells than printed; the printed bound is false for `ρ = 0` |
+| 16 | Lemma 16.1 | done | `MaureyCovering.lean` (general), `Depth/SpectralCoveringNumber.lean`; reference matrix, exponent rounded down |
+| 16 | Lemma 16.2, Theorem 16.2 | done | `CoveringNumberComposition.lean` (general step), `Depth/SpectralCoveringNumber.lean`; external covers |
+| 16 | Remark 16.2 | done | explicit constants: `n R ≤ 12 K (1 + log⁺ (√n / 3))`; margin bound in `NetworkMarginBound.lean` |
 | 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon) | link | Tau Ceti `VCDimSet.lean`; Mathlib `radon_partition` |
 | 17 | Theorem 17.1, Lemma 17.1, Theorem 17.2 | open / link | |
 | 17 | Theorem 17.3 (threshold networks) | open | partition of the weights, layer by layer |
@@ -98,6 +100,18 @@ countable space of parameters; first countability is needed for dominated conver
 classes: every choice of a network for each sign vector has finitely many values. Q3: general parts are in
 `ForMathlib`, networks in `Optimization/Depth`. Q4: proofs have at most 50 lines. Q5: the margin bound for
 networks uses the contraction, peeling, operations and generalization files.
+
+**Section 16 (2027-01-01).** Q1: text searches in LML, Tau Ceti and Mathlib. Reused: Tau Ceti's Maurey step
+`sum_mul_norm_add_sub_sq`, `norm_metricProj_sub_le`, `LipschitzWith.withLpPiMap`, `Fin.partialProd_last` (this
+replaced a private copy in `RademacherLayerPeeling.lean`), LML's `externalCoveringNumber_image_le`. Q2: the covering
+bounds of Section 15 now use external covering numbers, which are smaller and are what the proof of Theorem 16.2
+gives. The sampling lemma holds for `k = 0` and every start vector. The layer lemma is for combinations `∑ W i j • v i j` in any
+inner product space. The composition step is for Lipschitz maps on any complete convex set; convexity is used to
+project the centers. Networks: any activations between Euclidean spaces, reference matrices, no definition of the
+class (an index type and the recursion). Kept: Euclidean spaces for the layers, because the `(2,1)` norm needs
+coordinates; one `1`-Lipschitz output functional per input, because a union over outputs would change the covering
+number. Q3: general parts in `ForMathlib`. Q4: proofs have at most 50 lines. Q5: the margin theorem for networks is now
+proved from any bound for the complexity, and both norms use it.
 
 Kept, or to do later:
 - `NTK…TransportNetwork.sum_iSup_labelSign_mul_relu_le` uses the contraction and the bound for the norm of signed

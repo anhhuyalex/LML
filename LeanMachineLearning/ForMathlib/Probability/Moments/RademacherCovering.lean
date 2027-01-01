@@ -7,11 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Statistics.Learning.Rademacher.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherComplexityOperations
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -19,15 +23,17 @@ import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 Let `U` be the set of the vectors of values `(f t (z i))_i` of a class on a sample of size `n`, in
 the Euclidean space. The empirical Rademacher complexity of the class is bounded by the covering
-numbers of `U`. The classes are arbitrary, and the centers of the covers are in `U`.
+numbers of `U`. The classes are arbitrary, and the centers of the covers can be any vectors.
 
 * `TauCeti.empiricalRademacherComplexity_add_le`: subadditivity.
 * `TauCeti.empiricalRademacherComplexity_le_add_of_approx`: approximation by another class.
-* `TauCeti.empiricalRademacherComplexity_le_of_coveringNumber`: a bound with one scale.
+* `TauCeti.empiricalRademacherComplexity_le_of_externalCoveringNumber`: a bound with one scale.
 * `TauCeti.empiricalRademacherComplexity_le_of_chain`: chaining, for finite classes at every scale.
-* `TauCeti.empiricalRademacherComplexity_le_sum_coveringNumber`: the sum over dyadic scales.
-* `TauCeti.empiricalRademacherComplexity_le_setIntegral_coveringNumber`: Dudley's entropy integral,
-  without the scales smaller than a given number.
+* `TauCeti.empiricalRademacherComplexity_le_sum_externalCoveringNumber`: the sum over dyadic scales.
+* `TauCeti.empiricalRademacherComplexity_le_setIntegral_externalCoveringNumber`: Dudley's entropy
+  integral, without the scales smaller than a given number.
+* `TauCeti.empiricalRademacherComplexity_le_of_log_externalCoveringNumber_le`: the case of covering
+  numbers whose logarithm is at most `K ^ 2 / β ^ 2`. The entropy integral diverges logarithmically.
 
 ## References
 
@@ -149,109 +155,126 @@ theorem empiricalRademacherComplexity_le_of_chain {S : ℕ → Type*} [∀ i, Fi
 local notation "values(" f ", " z ")" =>
   range fun t ↦ (WithLp.toLp 2 fun i ↦ f t (z i) : EuclideanSpace ℝ _)
 
-/-- The Euclidean norm of the difference of two vectors of values. -/
-private lemma dist_values_eq (f : T → Z → ℝ) (g : S → Z → ℝ) (z : Fin n → Z) (t : T) (s : S) :
-    dist (WithLp.toLp 2 fun i ↦ f t (z i) : EuclideanSpace ℝ (Fin n))
-      (WithLp.toLp 2 fun i ↦ g s (z i)) = √(∑ i, (f t (z i) - g s (z i)) ^ 2) := by
-  simp [EuclideanSpace.dist_eq, Real.dist_eq, sq_abs]
-
-/-- A minimal cover of the set of the vectors of values, by members of the class. -/
-private theorem exists_cover {ε : ℝ≥0} (h : coveringNumber ε values(f, z) ≠ ⊤) :
-    ∃ c : Fin (coveringNumber ε values(f, z)).toNat → T,
-      ∀ t, ∃ s, √(∑ i, (f t (z i) - f (c s) (z i)) ^ 2) ≤ ε := by
-  obtain ⟨C, hCU, hCf, hC, hcard⟩ := exists_set_encard_eq_coveringNumber h
-  have : Fintype C := hCf.fintype
-  have hk : Fintype.card C = (coveringNumber ε values(f, z)).toNat := by
-    rw [← hcard, ← Set.coe_fintypeCard, ENat.toNat_natCast]
-  let e : C ≃ Fin (coveringNumber ε values(f, z)).toNat := Fintype.equivFinOfCardEq hk
-  choose c hc using fun v : C ↦ hCU v.property
-  refine ⟨fun s ↦ c (e.symm s), fun t ↦ ?_⟩
+/-- A finite cover of the set of the vectors of values, with the smallest number of centers. -/
+private theorem exists_cover {ε : ℝ≥0} (h : externalCoveringNumber ε values(f, z) ≠ ⊤) :
+    ∃ C : Finset (EuclideanSpace ℝ (Fin n)),
+      C.card ≤ (externalCoveringNumber ε values(f, z)).toNat ∧
+        ∀ t, ∃ v ∈ C, dist (WithLp.toLp 2 fun i ↦ f t (z i)) v ≤ ε := by
+  obtain ⟨C, hcard, hC⟩ := externalCoveringNumber_le_natCast_iff.1 (ENat.natCast_toNat h).ge
+  refine ⟨C, hcard, fun t ↦ ?_⟩
   obtain ⟨v, hv, hdist⟩ := hC (mem_range_self t)
-  refine ⟨e ⟨v, hv⟩, ?_⟩
-  have h₁ : WithLp.toLp 2 (fun i ↦ f (c ⟨v, hv⟩) (z i)) = v := hc ⟨v, hv⟩
-  simp only [e.symm_apply_apply]
-  rw [← dist_values_eq f f z t, h₁]
-  exact edist_le_coe.1 hdist
+  exact ⟨v, hv, edist_le_coe.1 hdist⟩
 
-/-- The covering numbers of a bounded set of vectors of values are finite. -/
-private theorem coveringNumber_values_ne_top {R : ℝ} (hR : ∀ t, √(∑ i, f t (z i) ^ 2) ≤ R)
-    {ε : ℝ≥0} (hε : ε ≠ 0) : coveringNumber ε values(f, z) ≠ ⊤ := by
-  refine TotallyBounded.coveringNumber_ne_top (TotallyBounded.subset subset_closure
-    (Bornology.IsBounded.isCompact_closure ?_).totallyBounded) hε
-  refine isBounded_iff_forall_norm_le.2 ⟨R, forall_mem_range.2 fun t ↦ ?_⟩
-  simpa [EuclideanSpace.norm_eq] using hR t
+/-- The Euclidean distance of a vector of values from a vector, as the root of a sum. -/
+private lemma sqrt_sum_sq_eq_dist (t : T) (v : EuclideanSpace ℝ (Fin n)) :
+    √(∑ i, (f t (z i) - v i) ^ 2) = dist (WithLp.toLp 2 fun i ↦ f t (z i)) v := by
+  simp [EuclideanSpace.dist_eq, Real.dist_eq, sq_abs]
 
 /-- If one covering number of the set of vectors of values is finite, then all covering numbers at
 positive scales are. -/
-private theorem coveringNumber_ne_top_of_ne_top {R : ℝ≥0} (h : coveringNumber R values(f, z) ≠ ⊤)
-    {ε : ℝ≥0} (hε : ε ≠ 0) : coveringNumber ε values(f, z) ≠ ⊤ := by
-  obtain ⟨c, hc⟩ := exists_cover h
-  refine coveringNumber_values_ne_top (R := R + ∑ s,
-    ‖(WithLp.toLp 2 fun i ↦ f (c s) (z i) : EuclideanSpace ℝ (Fin n))‖) (fun t ↦ ?_) hε
-  obtain ⟨s, hs⟩ := hc t
-  have h := norm_le_norm_sub_add (WithLp.toLp 2 fun i ↦ f t (z i) : EuclideanSpace ℝ (Fin n))
-    (WithLp.toLp 2 fun i ↦ f (c s) (z i))
-  have h₂ : ‖(WithLp.toLp 2 fun i ↦ f t (z i) : EuclideanSpace ℝ (Fin n))‖ =
-      √(∑ i, f t (z i) ^ 2) := by simp [EuclideanSpace.norm_eq]
-  rw [← dist_eq_norm, dist_values_eq f f z, h₂] at h
-  exact h.trans (add_le_add hs (Finset.single_le_sum (f := fun s ↦
-    ‖(WithLp.toLp 2 fun i ↦ f (c s) (z i) : EuclideanSpace ℝ (Fin n))‖)
-    (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ s)))
+private theorem externalCoveringNumber_ne_top_of_ne_top {R ε : ℝ≥0}
+    (h : externalCoveringNumber R values(f, z) ≠ ⊤) (hε : ε ≠ 0) :
+    externalCoveringNumber ε values(f, z) ≠ ⊤ := by
+  obtain ⟨C, -, hC⟩ := exists_cover h
+  have hb : Bornology.IsBounded values(f, z) := by
+    refine ((Bornology.isBounded_biUnion_finset C).2 fun v _ ↦
+      isBounded_closedBall (x := v) (r := R)).subset (range_subset_iff.2 fun t ↦ ?_)
+    obtain ⟨v, hv, hdist⟩ := hC t
+    exact mem_biUnion hv hdist
+  exact (hb.isCompact_closure.totallyBounded.subset subset_closure).externalCoveringNumber_ne_top hε
 
 /-- **One scale.** If the vectors of values have Euclidean norm at most `R`, then for every `ε > 0`
 the empirical Rademacher complexity is at most `(ε √n + R √(2 log N(ε))) / n`, where `N(ε)` is the
-covering number of the set of the vectors of values. -/
-theorem empiricalRademacherComplexity_le_of_coveringNumber {R : ℝ} {ε : ℝ≥0} (hε : ε ≠ 0)
+external covering number of the set of the vectors of values: the centers can be any vectors. -/
+theorem empiricalRademacherComplexity_le_of_externalCoveringNumber {R : ℝ} {ε : ℝ≥0} (hε : ε ≠ 0)
     (hR : ∀ t, √(∑ i, f t (z i) ^ 2) ≤ R) :
     empiricalRademacherComplexity f z ≤ (((ε * √n +
-      R * √(2 * Real.log (coveringNumber ε values(f, z)).toNat)) / n : ℝ) : EReal) := by
-  obtain ⟨c, hc⟩ := exists_cover (coveringNumber_values_ne_top hR hε)
-  refine (empiricalRademacherComplexity_le_add_of_approx (g := fun s ↦ f (c s)) hc).trans ?_
-  rw [add_comm, add_div, EReal.coe_add]
-  gcongr
-  simpa only [Fintype.card_fin] using
-    empiricalRademacherComplexity_le_massart (fun s ↦ f (c s)) z R fun s ↦ hR (c s)
-
-/-- **Dyadic scales.** Let the set `U` of the vectors of values have the covering number at most `1`
-at the scale `R`. For example `U` contains `0` and is in the ball of radius `R`. Then for every `N`
-the empirical Rademacher complexity is at most
-`(R 2⁻ᴺ √n + 6 R ∑ 2⁻ⁱ √(log N(R 2⁻ⁱ))) / n` with the sum over `1 ≤ i ≤ N`. -/
-theorem empiricalRademacherComplexity_le_sum_coveringNumber {R : ℝ≥0} (hR : R ≠ 0)
-    (h1 : coveringNumber R values(f, z) ≤ 1) (N : ℕ) :
-    empiricalRademacherComplexity f z ≤ (((R * 2⁻¹ ^ N * √n + 6 * ∑ i ∈ Finset.range N,
-      R * 2⁻¹ ^ (i + 1) * √(Real.log (coveringNumber (R * 2⁻¹ ^ (i + 1)) values(f, z)).toNat)) / n :
-        ℝ) : EReal) := by
+      R * √(2 * Real.log (externalCoveringNumber ε values(f, z)).toNat)) / n : ℝ) : EReal) := by
   rcases isEmpty_or_nonempty T with hT | hT
   · simp
-  have htop : coveringNumber R values(f, z) ≠ ⊤ := ne_top_of_le_ne_top ENat.one_ne_top h1
+  have hR₀ : 0 ≤ R := (Real.sqrt_nonneg _).trans (hR hT.some)
+  have hmem (t : T) : WithLp.toLp 2 (fun i ↦ f t (z i)) ∈
+      closedBall (0 : EuclideanSpace ℝ (Fin n)) R := by
+    simpa [EuclideanSpace.norm_eq] using hR t
+  have hball : IsComplete (closedBall (0 : EuclideanSpace ℝ (Fin n)) R) :=
+    isClosed_closedBall.isComplete
+  have hfin : externalCoveringNumber ε values(f, z) ≠ ⊤ :=
+    ((isCompact_closedBall _ _).totallyBounded.subset
+      (range_subset_iff.2 hmem)).externalCoveringNumber_ne_top hε
+  obtain ⟨C, hcard, hC⟩ := exists_cover hfin
+  -- the centers are replaced by their projections to the ball
+  let g (v : C) (i : Fin n) : ℝ := metricProj (closedBall 0 R) (v : EuclideanSpace ℝ (Fin n)) i
+  have happrox (t : T) : ∃ v : C, √(∑ i, (f t (z i) - g v i) ^ 2) ≤ ε := by
+    obtain ⟨v, hv, hdist⟩ := hC t
+    refine ⟨⟨v, hv⟩, ?_⟩
+    rw [sqrt_sum_sq_eq_dist, dist_comm, dist_eq_norm]
+    refine (norm_metricProj_sub_le hball (convex_closedBall 0 R) v (hmem t)).trans ?_
+    rwa [← dist_eq_norm, dist_comm]
+  have hg (v : C) : √(∑ i, g v i ^ 2) ≤ R := by
+    have h := metricProj_mem ⟨0, mem_closedBall_self hR₀⟩ hball (convex_closedBall 0 R) v
+    simpa [EuclideanSpace.norm_eq] using h
+  have hC₀ : 0 < C.card := Finset.card_pos.2 ((hC hT.some).imp fun v hv ↦ hv.1)
+  calc empiricalRademacherComplexity f z
+      = empiricalRademacherComplexity (fun t i ↦ f t (z i)) id :=
+        (empiricalRademacherComplexity_comp_right f z id).symm
+    _ ≤ empiricalRademacherComplexity g id + ((ε * √n / n : ℝ) : EReal) :=
+        empiricalRademacherComplexity_le_add_of_approx happrox
+    _ ≤ ((R * √(2 * Real.log (Fintype.card C)) / n : ℝ) : EReal) + ((ε * √n / n : ℝ) : EReal) :=
+        add_le_add_left (empiricalRademacherComplexity_le_massart g id R hg) _
+    _ ≤ _ := by
+        rw [← EReal.coe_add, EReal.coe_le_coe_iff, ← add_div, add_comm, Fintype.card_coe]
+        gcongr
+
+/-- **Dyadic scales.** Let the set `U` of the vectors of values be in a ball of radius `R`. In other
+words, its external covering number at the scale `R` is at most `1`. Then for every `N`
+the empirical Rademacher complexity is at most
+`(R 2⁻ᴺ √n + 6 R ∑ 2⁻ⁱ √(log N(R 2⁻ⁱ))) / n` with the sum over `1 ≤ i ≤ N`. -/
+theorem empiricalRademacherComplexity_le_sum_externalCoveringNumber {R : ℝ≥0} (hR : R ≠ 0)
+    (h1 : externalCoveringNumber R values(f, z) ≤ 1) (N : ℕ) :
+    empiricalRademacherComplexity f z ≤ (((R * 2⁻¹ ^ N * √n + 6 * ∑ i ∈ Finset.range N,
+      R * 2⁻¹ ^ (i + 1) *
+        √(Real.log (externalCoveringNumber (R * 2⁻¹ ^ (i + 1)) values(f, z)).toNat)) / n : ℝ) :
+          EReal) := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp
+  have htop : externalCoveringNumber R values(f, z) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENat.one_ne_top h1
   let r (i : ℕ) : ℝ≥0 := R * 2⁻¹ ^ i
   have hr (i : ℕ) : r i ≠ 0 := by positivity
-  have hfin (i : ℕ) := coveringNumber_ne_top_of_ne_top htop (hr i)
-  let k (i : ℕ) : ℕ := (coveringNumber (r i) values(f, z)).toNat
-  choose c hc using fun i ↦ exists_cover (hfin i)
-  choose π hπ using hc
+  have hfin (i : ℕ) := externalCoveringNumber_ne_top_of_ne_top htop (hr i)
+  let k (i : ℕ) : ℕ := (externalCoveringNumber (r i) values(f, z)).toNat
+  choose C hcard hC using fun i ↦ exists_cover (hfin i)
+  choose π hπC hπ using hC
+  have hpos (i : ℕ) : 0 < (C i).card := Finset.card_pos.2 ⟨_, hπC i hT.some⟩
   have hk0 : k 0 ≤ 1 := by
     refine ENat.toNat_le_of_le_natCast ?_
     simpa [r] using h1
-  have : Subsingleton (Fin (k 0)) := Fin.subsingleton_iff_le_one.2 hk0
-  refine (empiricalRademacherComplexity_le_of_chain (S := fun i ↦ Fin (k i))
-    (g := fun i s ↦ f (c i s)) (a := fun i ↦ r i) π hπ N).trans (EReal.coe_le_coe_iff.2 ?_)
+  have : Subsingleton (C 0) := Finset.card_le_one_iff_subsingleton_coe.1 ((hcard 0).trans hk0)
+  refine (empiricalRademacherComplexity_comp_right f z id).symm.trans_le
+    ((empiricalRademacherComplexity_le_of_chain (f := fun t i ↦ f t (z i)) (z := id)
+    (S := fun i ↦ C i) (g := fun _ v i ↦ (v : EuclideanSpace ℝ (Fin n)) i) (a := fun i ↦ r i)
+    (fun i t ↦ ⟨π i t, hπC i t⟩) (fun i t ↦ (sqrt_sum_sq_eq_dist t _).trans_le (hπ i t)) N).trans
+    (EReal.coe_le_coe_iff.2 ?_))
   rw [Finset.mul_sum]
   refine div_le_div_of_nonneg_right (add_le_add (by simp [r])
     (Finset.sum_le_sum fun i _ ↦ ?_)) n.cast_nonneg
-  · have hpos (i : ℕ) : 0 < k i := Fin.pos (π i hT.some)
-    have hmono : k i ≤ k (i + 1) := ENat.toNat_le_toNat (coveringNumber_anti (by
+  · have hmono : k i ≤ k (i + 1) := ENat.toNat_le_toNat (externalCoveringNumber_anti (by
       simp only [r, pow_succ]
       exact mul_le_mul_right (mul_le_of_le_one_right' (by norm_num)) R)) (hfin _)
-    have hlog : √(2 * Real.log (Fintype.card (Fin (k (i + 1))) * Fintype.card (Fin (k i)))) ≤
+    have hlog : √(2 * Real.log (Fintype.card (C (i + 1)) * Fintype.card (C i))) ≤
         2 * √(Real.log (k (i + 1))) := by
       have h4 : 2 * √(Real.log (k (i + 1))) = √(2 * Real.log (k (i + 1) * k (i + 1))) := by
-        rw [← pow_two, Real.log_pow, Nat.cast_ofNat, ← mul_assoc, Real.sqrt_mul (by norm_num),
-          Real.sqrt_mul_self zero_le_two]
+        have h : 2 * Real.log (k (i + 1) * k (i + 1) : ℝ) = 2 ^ 2 * Real.log (k (i + 1)) := by
+          rw [← pow_two, Real.log_pow]
+          push_cast
+          ring
+        rw [h, Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
       have := hpos i
       have := hpos (i + 1)
-      rw [h4, Fintype.card_fin, Fintype.card_fin]
+      rw [h4, Fintype.card_coe, Fintype.card_coe]
       gcongr
+      · exact hcard (i + 1)
+      · exact (hcard i).trans hmono
     have hsum : ((r (i + 1) : ℝ≥0) : ℝ) + r i = 3 * (R * 2⁻¹ ^ (i + 1)) := by
       simp only [r, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_inv, NNReal.coe_ofNat, pow_succ]
       ring
@@ -260,21 +283,21 @@ theorem empiricalRademacherComplexity_le_sum_coveringNumber {R : ℝ≥0} (hR : 
           exact mul_le_mul_of_nonneg_left hlog (by positivity)
       _ = _ := by ring
 
-/-- **Dudley's entropy integral with a cutoff.** Let the set `U` of the vectors of values have the
-covering number at most `1` at the scale `R`. For example `U` contains `0` and is in the ball of
-radius `R`. Then for every `α > 0` the empirical Rademacher complexity is at most
+/-- **Dudley's entropy integral with a cutoff.** Let the set `U` of the vectors of values be in a
+ball of radius `R`. In other words, its external covering number at the scale `R` is at most `1`.
+Then for every `α > 0` the empirical Rademacher complexity is at most
 `(4 α √n + 12 ∫ √(log N(β)) dβ) / n` with the integral over `α < β ≤ R / 2`. -/
-theorem empiricalRademacherComplexity_le_setIntegral_coveringNumber {R : ℝ≥0} (hR : R ≠ 0)
-    (h1 : coveringNumber R values(f, z) ≤ 1) {α : ℝ} (hα : 0 < α) :
+theorem empiricalRademacherComplexity_le_setIntegral_externalCoveringNumber {R : ℝ≥0} (hR : R ≠ 0)
+    (h1 : externalCoveringNumber R values(f, z) ≤ 1) {α : ℝ} (hα : 0 < α) :
     empiricalRademacherComplexity f z ≤ (((4 * α * √n + 12 * ∫ β in Ioc α (R / 2 : ℝ),
-      √(Real.log (coveringNumber β.toNNReal values(f, z)).toNat)) / n : ℝ) : EReal) := by
-  let F (β : ℝ) : ℝ := √(Real.log (coveringNumber β.toNNReal values(f, z)).toNat)
+      √(Real.log (externalCoveringNumber β.toNNReal values(f, z)).toNat)) / n : ℝ) : EReal) := by
+  let F (β : ℝ) : ℝ := √(Real.log (externalCoveringNumber β.toNNReal values(f, z)).toNat)
   have hR₀ : (0 : ℝ) < R := by positivity
   have hF : AntitoneOn F (Ioi 0) := fun x hx y _ hxy ↦ by
-    have hle := ENat.toNat_le_toNat (coveringNumber_anti (A := values(f, z))
-      (Real.toNNReal_le_toNNReal hxy)) (coveringNumber_ne_top_of_ne_top
+    have hle := ENat.toNat_le_toNat (externalCoveringNumber_anti (A := values(f, z))
+      (Real.toNNReal_le_toNNReal hxy)) (externalCoveringNumber_ne_top_of_ne_top
         (ne_top_of_le_ne_top ENat.one_ne_top h1) (Real.toNNReal_pos.2 hx).ne')
-    rcases Nat.eq_zero_or_pos (coveringNumber y.toNNReal values(f, z)).toNat with h | h
+    rcases Nat.eq_zero_or_pos (externalCoveringNumber y.toNNReal values(f, z)).toNat with h | h
     · simp [F, h]
     · exact Real.sqrt_le_sqrt (Real.log_le_log (by exact_mod_cast h) (by exact_mod_cast hle))
   have hF₀ (β : ℝ) : 0 ≤ F β := Real.sqrt_nonneg _
@@ -291,7 +314,7 @@ theorem empiricalRademacherComplexity_le_setIntegral_coveringNumber {R : ℝ≥0
     rcases h : Nat.find hex with _ | m
     · exact Or.inl rfl
     · exact Or.inr (not_lt.1 (Nat.find_min hex (h ▸ m.lt_succ_self)))
-  refine (empiricalRademacherComplexity_le_sum_coveringNumber hR h1 N).trans
+  refine (empiricalRademacherComplexity_le_sum_externalCoveringNumber hR h1 N).trans
     (EReal.coe_le_coe_iff.2 (div_le_div_of_nonneg_right (add_le_add ?_ ?_) n.cast_nonneg))
   · exact mul_le_mul_of_nonneg_right (by linear_combination 4 * hN) (Real.sqrt_nonneg _)
   · have hval (i : ℕ) : (R / 2 * 2⁻¹ ^ i : ℝ) = R * 2⁻¹ ^ (i + 1) := by ring
@@ -311,5 +334,86 @@ theorem empiricalRademacherComplexity_le_setIntegral_coveringNumber {R : ℝ≥0
         · linear_combination hmin
     simp only [F, hval, hval'] at hsum hint ⊢
     linarith
+
+/-- Covering numbers with a logarithm of at most `K ^ 2 / β ^ 2`, for `K > 0`. -/
+private theorem le_of_log_externalCoveringNumber_le_of_pos {K : ℝ≥0} (hK : 0 < K) (hn : 0 < n)
+    (h : ∀ β : ℝ≥0, β ≠ 0 → ∃ m : ℕ, externalCoveringNumber β values(f, z) ≤ m ∧
+      Real.log m ≤ K ^ 2 / β ^ 2) :
+    empiricalRademacherComplexity f z ≤
+      ((12 * K * (1 + Real.posLog (√n / 3)) / n : ℝ) : EReal) := by
+  have hK₀ : (0 : ℝ) < K := hK
+  have h1 : externalCoveringNumber (2 * K) values(f, z) ≤ 1 := by
+    obtain ⟨m, hm, hlog⟩ := h (2 * K) (by positivity)
+    refine hm.trans ?_
+    have hlog' : Real.log m ≤ 1 / 4 := hlog.trans_eq (by push_cast; field_simp; norm_num)
+    by_contra! hm1
+    have h2 : 2 ≤ m := by exact_mod_cast Order.add_one_le_of_lt hm1
+    have := Real.log_le_log two_pos (Nat.cast_le (α := ℝ).2 h2)
+    linarith [Real.log_two_gt_d9]
+  have hn₀ : 0 < √(n : ℝ) := by positivity
+  have hα : 0 < 3 * K / √n := by positivity
+  refine (empiricalRademacherComplexity_le_setIntegral_externalCoveringNumber
+    (R := 2 * K) (by positivity) h1 hα).trans (EReal.coe_le_coe_iff.2 ?_)
+  have hF (β : ℝ) (hβ : 0 < β) :
+      √(Real.log (externalCoveringNumber β.toNNReal values(f, z)).toNat) ≤ K * (1 / β) := by
+    obtain ⟨m, hm, hlog⟩ := h β.toNNReal (Real.toNNReal_pos.2 hβ).ne'
+    rw [Real.coe_toNNReal β hβ.le, ← div_pow] at hlog
+    rw [mul_one_div]
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    have hle : (externalCoveringNumber β.toNNReal values(f, z)).toNat ≤ m :=
+      ENat.toNat_le_of_le_natCast hm
+    rcases Nat.eq_zero_or_pos (externalCoveringNumber β.toNNReal values(f, z)).toNat with h0 | h0
+    · rw [h0]
+      simpa using sq_nonneg (K / β : ℝ)
+    · exact (Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast hle)).trans hlog
+  have hint : ∫ β in Ioc (3 * K / √n : ℝ) ((2 * K : ℝ≥0) / 2 : ℝ),
+      √(Real.log (externalCoveringNumber β.toNNReal values(f, z)).toNat) ≤
+        K * Real.posLog (√n / 3) := by
+    have hRK : ((2 * K : ℝ≥0) / 2 : ℝ) = K := by push_cast; ring
+    rw [hRK]
+    rcases le_total (3 * K / √n : ℝ) K with hle | hle
+    · have hcont : ContinuousOn (fun β : ℝ ↦ K * (1 / β)) (Icc (3 * K / √n : ℝ) K) :=
+        continuousOn_const.mul (continuousOn_const.div continuousOn_id
+          fun β hβ ↦ (hα.trans_le hβ.1).ne')
+      refine (setIntegral_mono_of_nonneg (fun β _ ↦ Real.sqrt_nonneg _)
+        (fun β (hβ : β ∈ Ioc (3 * K / √n : ℝ) K) ↦ hF β (hα.trans hβ.1))
+        (hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self)).trans ?_
+      rw [← intervalIntegral.integral_of_le hle, intervalIntegral.integral_const_mul,
+        integral_one_div_of_pos hα hK₀]
+      have hdiv : (K / (3 * K / √n) : ℝ) = √n / 3 := by field_simp
+      rw [hdiv]
+      exact mul_le_mul_of_nonneg_left (le_max_right _ _) hK₀.le
+    · rw [Ioc_eq_empty hle.not_gt, setIntegral_empty]
+      exact mul_nonneg hK₀.le Real.posLog_nonneg
+  gcongr
+  have h4 : 4 * (3 * K / √n) * √n = 12 * K := by field_simp; norm_num
+  linarith
+
+/-- **Covering numbers of quadratic exponential growth.** Let the external covering numbers of the
+set of the vectors of values be finite, with a logarithm of at most `K ^ 2 / β ^ 2` at every scale
+`β > 0`. Then the empirical Rademacher complexity is at most `12 K (1 + log⁺ (√n / 3)) / n`. -/
+theorem empiricalRademacherComplexity_le_of_log_externalCoveringNumber_le {K : ℝ} (hK : 0 ≤ K)
+    (h : ∀ β : ℝ≥0, β ≠ 0 → ∃ m : ℕ, externalCoveringNumber β values(f, z) ≤ m ∧
+      Real.log m ≤ K ^ 2 / β ^ 2) :
+    empiricalRademacherComplexity f z ≤
+      ((12 * K * (1 + Real.posLog (√n / 3)) / n : ℝ) : EReal) := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hlim : Tendsto (fun e : ℝ ↦ ((12 * (K + e) * (1 + Real.posLog (√n / 3)) / n : ℝ) : EReal))
+      (𝓝[>] 0) (𝓝 ((12 * (K + 0) * (1 + Real.posLog (√n / 3)) / n : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.comp (by fun_prop)).continuousWithinAt
+  rw [add_zero] at hlim
+  refine ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun e he ↦ ?_)
+  have he₀ : 0 < K + e := add_pos_of_nonneg_of_pos hK he
+  refine le_of_log_externalCoveringNumber_le_of_pos (K := NNReal.mk (K + e) he₀.le) he₀ hn
+    fun β hβ ↦ ?_
+  obtain ⟨m, hm, hlog⟩ := h β hβ
+  refine ⟨m, hm, hlog.trans ?_⟩
+  have : (0 : ℝ) ≤ e := he.le
+  rw [NNReal.coe_mk]
+  gcongr
+  linarith
 
 end TauCeti

@@ -212,6 +212,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.MaureyCovering
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MinimaxLaplaceDuality
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave
@@ -2731,6 +2732,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.ClusterEntropy
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberComposition
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberImage
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberInterval
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.CoveringNumberSmallRadius
@@ -2753,6 +2755,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OrthogonalSequ
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiecewiseConstantCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedTree
@@ -2833,6 +2836,7 @@ public import LeanMachineLearning.Optimization.Depth.RademacherLayerPeeling
 public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 public import LeanMachineLearning.Optimization.Depth.Separation
 public import LeanMachineLearning.Optimization.Depth.Sobolev
+public import LeanMachineLearning.Optimization.Depth.SpectralCoveringNumber
 public import LeanMachineLearning.Optimization.Depth.SquareApprox
 public import LeanMachineLearning.Optimization.ImplicitBias.EqualExamples
 public import LeanMachineLearning.Optimization.ImplicitBias.HomogeneousFlow

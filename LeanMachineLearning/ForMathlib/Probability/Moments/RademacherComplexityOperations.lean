@@ -158,8 +158,8 @@ theorem empiricalRademacherComplexity_const_mul_add [Nonempty T] (f : T → Z �
         ((|c| : ℝ) : EReal) * empiricalRademacherComplexity f z :=
     empiricalRademacherComplexity_comp_le f (fun w r ↦ c * r + u w) ‖c‖₊
       (fun w ↦ LipschitzWith.of_dist_le_mul fun r s ↦ by
-        rw [dist_add_right, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, coe_nnNorm,
-          Real.norm_eq_abs]) z
+        simp only [dist_add_right, Real.dist_eq, ← mul_sub, abs_mul, coe_nnNorm,
+          Real.norm_eq_abs, le_refl]) z
   refine (hle c u f).antisymm ?_
   rcases eq_or_ne c 0 with rfl | hc
   · simpa using empiricalRademacherComplexity_nonneg (fun (_ : T) w ↦ u w) z
@@ -169,13 +169,14 @@ theorem empiricalRademacherComplexity_const_mul_add [Nonempty T] (f : T → Z �
       field_simp
       ring
     rw [hf] at h
+    have hcc : |c| * |c⁻¹| = 1 := by rw [← abs_mul, mul_inv_cancel₀ hc, abs_one]
     calc ((|c| : ℝ) : EReal) * empiricalRademacherComplexity f z
         ≤ ((|c| : ℝ) : EReal) * (((|c⁻¹| : ℝ) : EReal) *
             empiricalRademacherComplexity (fun t w ↦ c * f t w + u w) z) :=
           mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (abs_nonneg c))
       _ = empiricalRademacherComplexity (fun t w ↦ c * f t w + u w) z := by
-          rw [← mul_assoc, ← EReal.coe_mul, ← abs_mul, mul_inv_cancel₀ hc, abs_one, EReal.coe_one,
-            one_mul]
+          rw [← mul_assoc, ← EReal.coe_mul, hcc]
+          exact one_mul _
 
 /-- **Finite unions.** Let the supremum of the signed sums of each class `f i` be nonnegative for
 all signs. This holds if the class contains `0`, or if it is symmetric. Then the complexity of the

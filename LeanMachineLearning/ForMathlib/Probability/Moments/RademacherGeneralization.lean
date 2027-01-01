@@ -321,7 +321,9 @@ theorem measureReal_not_forall_marginError_le_le {X : Type*} [MeasurableSpace X]
       abs_le.2 ⟨by linarith [(hf t (z i)).1], (hf t (z i)).2⟩, EReal.toReal_coe]
   have hle : ((2 * (empiricalRademacherComplexity f z).toReal : ℝ) : EReal) ≤
       ((2 / γ : ℝ) : EReal) * empiricalRademacherComplexity h fun i ↦ (z i).1 := by
-    rw [EReal.coe_mul, ← hR, div_eq_mul_inv, EReal.coe_mul, mul_assoc]
+    have hγ' : ((2 / γ : ℝ) : EReal) = ((2 : ℝ) : EReal) * ((γ⁻¹ : ℝ) : EReal) := by
+      rw [div_eq_mul_inv, EReal.coe_mul]
+    rw [EReal.coe_mul, ← hR, hγ', mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (EReal.coe_nonneg.2 zero_le_two)
     simpa only [abs_of_pos hγ] using empiricalRademacherComplexity_rampLoss_le h γ z
   refine le_trans ?_ (add_le_add_right hle _)
@@ -329,7 +331,7 @@ theorem measureReal_not_forall_marginError_le_le {X : Type*} [MeasurableSpace X]
   have h₁ := hgood t
   have h₂ := marginError_le_integral_rampLoss P (hm t) hγ.le
   have hn₀ : (n : ℝ) ≠ 0 := by positivity
-  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_sub,
+  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_sub,
     inv_mul_cancel_left₀ hn₀] at h₁
   linarith
 

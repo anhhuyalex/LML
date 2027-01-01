@@ -16,6 +16,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherContraction
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormSum
 import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 import TauCeti.Statistics.Learning.Rademacher.KernelBall
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # The Rademacher complexity of deep networks
@@ -263,13 +264,10 @@ private theorem empiricalRademacherComplexity_le_of_two_pow {T Z : Type*} {f : T
   refine h₁.trans_eq ?_
   have h₂ : 2 * (C ^ 2 * V) * (L * log 2 + log K) = C ^ 2 * (2 * V * (L * log 2 + log K)) := by
     ring
-  rw [log_mul (by positivity) (by positivity), log_pow, h₂, Real.sqrt_mul (sq_nonneg C),
-    Real.sqrt_sq hC]
+  have h₃ (v : ℝ) : √(C ^ 2 * v) = C * √v := by
+    rw [Real.sqrt_mul (sq_nonneg C), Real.sqrt_sq hC]
+  rw [log_mul (by positivity) (by positivity), log_pow, h₂, h₃]
   ring
-
-/-- The product of all numbers as the last partial product. -/
-private theorem partialProd_last (a : Fin L → ℝ) : Fin.partialProd a (Fin.last L) = ∏ i, a i := by
-  simp [Fin.partialProd, List.prod_ofFn, List.take_of_length_le]
 
 /-- The outputs of a hidden layer of a network without biases. -/
 private theorem evalPrefix_zeroBias_succ (w : A.Weights) (x : Fin (A.width 0) → ℝ) (i : Fin L) :
@@ -310,7 +308,7 @@ theorem expect_exp_mul_sum_labelSign_mul_realizeWeights_le
         (fun τ ↦ hw τ i.castSucc) hl
       simpa only [N, h, evalPrefix_zeroBias_succ] using h₁) (Fin.last L)
     (mul_nonneg hl (hB (Fin.last L)))
-  rw [partialProd_last] at hstep
+  rw [Fin.partialProd_last] at hstep
   refine le_trans (Finset.expect_le_expect fun σ _ ↦ exp_le_exp.2 ?_) (hstep.trans_eq ?_)
   · rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ hl
@@ -354,7 +352,7 @@ theorem expect_exp_mul_sum_labelSign_mul_realizeWeights_le_of_rows
         (fun τ ↦ hw τ i.castSucc) hl
       simpa only [N, h, evalPrefix_zeroBias_succ] using h₁) (Fin.last L)
     (mul_nonneg hl (hB (Fin.last L)))
-  rw [partialProd_last] at hstep
+  rw [Fin.partialProd_last] at hstep
   refine le_trans (Finset.expect_le_expect fun σ _ ↦ exp_le_exp.2 ?_) (hstep.trans_eq ?_)
   · rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ hl
@@ -506,8 +504,9 @@ theorem empiricalRademacherComplexity_realizeWeights_le_of_rows
       √(2 * V * ((L + 1) * log 2 + log (A.width 0))) := by
     rcases le_total 0 V with h | h
     · rw [max_eq_left h]
-    · rw [max_eq_right h, mul_zero, zero_mul, Real.sqrt_zero,
-        Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonpos_of_nonneg (by linarith) hc)]
+    · simp only [max_eq_right h, mul_zero, zero_mul, Real.sqrt_zero]
+      exact (Real.sqrt_eq_zero_of_nonpos
+        (mul_nonpos_of_nonpos_of_nonneg (by linarith) hc)).symm
   rw [zero_add, log_mul two_ne_zero (by positivity), hlog, ← hV']
   ring_nf
 
