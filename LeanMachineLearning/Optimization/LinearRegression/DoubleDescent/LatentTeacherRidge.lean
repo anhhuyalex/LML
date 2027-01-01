@@ -308,79 +308,12 @@ private lemma exists_abs_latentError_sub_le {lam s K : ℝ} (hlam : 0 < lam) (hs
         hdiff.trans (mul_le_mul_of_nonneg_left hPQ (by positivity))
     _ = 2 * c ^ 3 * K * ‖Mᵀ * M - Nᵀ * N‖ := by ring
 
-/-- The spectral sums `tr F` and `tr F²` of `F = G (G + t)⁻¹`. -/
-private lemma trace_resolvent_bounds {G : Matrix e e ℝ} (hG : G.PosSemidef) {t : ℝ} (ht : 0 < t) :
-    0 ≤ (𝐅[G, t] ^ 2).trace ∧ (𝐅[G, t] ^ 2).trace ≤ 𝐅[G, t].trace ∧
-      0 ≤ (Fintype.card e : ℝ) - 2 * 𝐅[G, t].trace + (𝐅[G, t] ^ 2).trace := by
-  have h0 := hG.eigenvalues_nonneg
-  set x : e → ℝ := fun i => hG.isHermitian.eigenvalues i / (hG.isHermitian.eigenvalues i + t)
-    with hx
-  have e1 (j : ℕ) : (𝐅[G, t] ^ j).trace = ∑ i, x i ^ j := by
-    simpa [hx] using hG.isHermitian.trace_mul_inv_add_smul_one_pow
-      (fun i => (add_pos_of_nonneg_of_pos (h0 i) ht).ne') j
-  have e2 : 𝐅[G, t].trace = ∑ i, x i := by simpa only [pow_one] using e1 1
-  have hx0 (i : e) : 0 ≤ x i := div_nonneg (h0 i) (add_nonneg (h0 i) ht.le)
-  have hx1 (i : e) : x i ≤ 1 :=
-    div_le_one_of_le₀ (le_add_of_nonneg_right ht.le) (add_nonneg (h0 i) ht.le)
-  rw [e1, e2]
-  refine ⟨Finset.sum_nonneg fun i _ => sq_nonneg _,
-    Finset.sum_le_sum fun i _ => pow_le_of_le_one (hx0 i) (hx1 i) two_ne_zero, ?_⟩
-  have h : (Fintype.card e : ℝ) - 2 * ∑ i, x i + ∑ i, x i ^ 2 = ∑ i, (1 - x i) ^ 2 := by
-    simp only [sub_sq, one_pow, mul_one, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  exact h ▸ Finset.sum_nonneg fun i _ => sq_nonneg _
-
-/-- `F = G (G + t)⁻¹` is Lipschitz in `(G, t)` for `t ≥ λ`. -/
-private lemma norm_resolvent_sub_le {G H : Matrix e e ℝ} (hG : G.PosSemidef) (hH : H.PosSemidef)
-    {lam t u : ℝ} (hlam : 0 < lam) (ht : lam ≤ t) (hu : lam ≤ u) :
-    ‖𝐅[G, t] - 𝐅[H, u]‖ ≤ (‖G - H‖ + 2 * |t - u|) / lam := by
-  have ht0 := hlam.trans_le ht
-  have hu0 := hlam.trans_le hu
-  set R := (G + t • 1)⁻¹ with hR
-  set Q := (H + u • 1)⁻¹ with hQ
-  have eF : 𝐅[G, t] - 𝐅[H, u] = (u - t) • Q + t • (Q - R) := by
-    rw [show 𝐅[G, t] = 1 - t • R by rw [(hG.smul_inv_add_smul_one_facts ht0).1]; abel,
-      show 𝐅[H, u] = 1 - u • Q by rw [(hH.smul_inv_add_smul_one_facts hu0).1]; abel]
-    module
-  have hQR : Q - R = Q * (G - H + (t - u) • 1) * R := by
-    rw [inv_sub_inv (iff_of_true (hH.isUnit_add_smul_one hu0) (hG.isUnit_add_smul_one ht0))]
-    congr 2
-    module
-  have hQn : ‖Q‖ ≤ lam⁻¹ :=
-    (hH.l2_opNorm_inv_add_smul_one_le hu0).trans (inv_anti₀ hlam hu)
-  have htR : t * ‖R‖ ≤ 1 := by
-    have h := (hG.smul_inv_add_smul_one_facts ht0).2.2
-    rwa [norm_smul, Real.norm_of_nonneg ht0.le] at h
-  have hone : ‖(1 : Matrix e e ℝ)‖ ≤ 1 := by
-    rcases isEmpty_or_nonempty e with h | h
-    · rw [Subsingleton.elim (1 : Matrix e e ℝ) 0, norm_zero]
-      exact zero_le_one
-    · exact norm_one.le
-  have hX : ‖G - H + (t - u) • (1 : Matrix e e ℝ)‖ ≤ ‖G - H‖ + |t - u| := by
-    refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_of_le_one_right (abs_nonneg _) hone
-  have h2 : t * ‖Q - R‖ ≤ lam⁻¹ * (‖G - H‖ + |t - u|) := by
-    rw [hQR]
-    calc t * ‖Q * (G - H + (t - u) • 1) * R‖
-        ≤ t * (‖Q‖ * ‖G - H + (t - u) • (1 : Matrix e e ℝ)‖ * ‖R‖) :=
-          mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans
-            (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))) ht0.le
-      _ = ‖Q‖ * ‖G - H + (t - u) • (1 : Matrix e e ℝ)‖ * (t * ‖R‖) := by ring
-      _ ≤ lam⁻¹ * (‖G - H‖ + |t - u|) * 1 := by gcongr
-      _ = lam⁻¹ * (‖G - H‖ + |t - u|) := mul_one _
-  rw [eF, div_eq_inv_mul]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg ht0.le, abs_sub_comm u t]
-  have h1 : |t - u| * ‖Q‖ ≤ |t - u| * lam⁻¹ := mul_le_mul_of_nonneg_left hQn (abs_nonneg _)
-  nlinarith [h1, h2]
-
 /-- The effective ridge lies between `λ` and `λ + tr G / p`. -/
 private lemma ridgeRoot_bounds {G : Matrix e e ℝ} (hG : G.PosSemidef) {lam t p s A : ℝ}
     (ht : 0 < t) (hp : 0 < p) (hroot : t - lam = t * 𝐅[G, t].trace / p)
     (hs : ‖G‖ ≤ s) (hA : (Fintype.card e : ℝ) / p ≤ A) :
     lam ≤ t ∧ t ≤ lam + A * s := by
-  obtain ⟨h0, h1, -⟩ := trace_resolvent_bounds hG ht
+  obtain ⟨h0, h1, -⟩ := hG.trace_mul_inv_add_smul_one_sq_bounds ht
   have hF : 0 ≤ 𝐅[G, t].trace := h0.trans h1
   have htF : t * 𝐅[G, t].trace ≤ Fintype.card e * s := by
     have h := (hG.smul_inv_add_smul_one_facts ht).2.2
@@ -415,7 +348,7 @@ private lemma abs_ridgeRoot_sub_le {G H : Matrix e e ℝ} (hG : G.PosSemidef) (h
     field_simp at hru
     linarith
   have hmid : |𝐅[G, u].trace / p - 𝐅[H, u].trace / p| ≤ A * (‖G - H‖ / lam) := by
-    have h := norm_resolvent_sub_le hG hH hlam hu hu
+    have h := hG.norm_mul_inv_add_smul_one_sub_le hH hlam hu hu
     rw [sub_self, abs_zero, mul_zero, add_zero] at h
     rw [← sub_div, ← trace_sub, abs_div, abs_of_pos hp]
     refine (div_le_div_of_nonneg_right ((abs_trace_le _).trans
@@ -531,7 +464,7 @@ private lemma exists_abs_latentEquivalent_sub_le {lam s A : ℝ} (hlam : 0 < lam
   obtain ⟨ht1, htT⟩ := ridgeRoot_bounds hG ht hp hrt hGs hpA
   obtain ⟨hu1, huT⟩ := ridgeRoot_bounds hH hu hp hru hHs hpA
   have hF : ‖𝐅[G, t] - 𝐅[H, u]‖ ≤ c * ‖G - H‖ := by
-    refine (norm_resolvent_sub_le hG hH hlam ht1 hu1).trans ?_
+    refine (hG.norm_mul_inv_add_smul_one_sub_le hH hlam ht1 hu1).trans ?_
     have h := abs_ridgeRoot_sub_le hG hH hlam ht1 hu1 htT huT hp hpA hrt hru
     rw [hc, div_mul_eq_mul_div]
     refine div_le_div_of_nonneg_right ?_ hlam.le
@@ -545,8 +478,8 @@ private lemma exists_abs_latentEquivalent_sub_le {lam s A : ℝ} (hlam : 0 < lam
   have hF2 := norm_sq_resolvent_sub_le hG hH ht hu hF
   have ha := (htr 𝐅[G, t] 𝐅[H, u]).trans hF
   have hb := (htr (𝐅[G, t] ^ 2) (𝐅[H, u] ^ 2)).trans hF2
-  obtain ⟨-, hG1, -⟩ := trace_resolvent_bounds hG ht
-  obtain ⟨hH0, hH1, hH2⟩ := trace_resolvent_bounds hH hu
+  obtain ⟨-, hG1, -⟩ := hG.trace_mul_inv_add_smul_one_sq_bounds ht
+  obtain ⟨hH0, hH1, hH2⟩ := hH.trace_mul_inv_add_smul_one_sq_bounds hu
   have hbp : |(1 - (𝐅[G, t] ^ 2).trace / p) - (1 - (𝐅[H, u] ^ 2).trace / p)| ≤
       A * (4 * c) * ‖G - H‖ := by
     have e1 : (1 - (𝐅[G, t] ^ 2).trace / p) - (1 - (𝐅[H, u] ^ 2).trace / p) =

@@ -6,7 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SecondTraceOfFirst
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Calculus.LogDeriv
 
@@ -78,7 +78,7 @@ private lemma hasStrictDerivAt_productRidge {L : ℕ} {c : ℕ → ℝ} {m : ℝ
       mul_div_cancel₀ _ (h2 ℓ hℓ), mul_neg, mul_comm]
   rw [hsum]
   field_simp
-  ring
+  ring_nf
 
 /-- The limit of the first trace as a function of the ridge: a local inverse of the product
 equation, differentiable at `λ`. -/
@@ -123,84 +123,6 @@ theorem exists_resolventLimit_productEquation {L : ℕ} {c : ℕ → ℝ} {m lam
   rw [div_eq_iff hg0.ne'] at ht
   exact ht.symm
 
-/-- If the normalised first traces at five ridges are close to `g`, and the difference quotients of
-`g` are close to `v`, then the normalised second trace is close to `v`. -/
-private lemma abs_trace_sq_div_sub_lt_of_stencil {d : Type*} [Fintype d] [DecidableEq d]
-    {M : Matrix d d ℝ} (hM : M.PosSemidef) {g : ℝ → ℝ} {p lam δ τ v ε : ℝ} (hp : 0 < p)
-    (hlam : 0 < lam) (hδ : 0 < δ) (hδlam : 2 * δ < lam) (hτ : τ = ε / 2 / (2 + 2 * (lam / δ)))
-    (e0 : |(M * (M + lam • 1)⁻¹).trace / p - g lam| < τ)
-    (e2 : |(M * (M + (lam + -2 * δ) • 1)⁻¹).trace / p - g (lam + -2 * δ)| < τ)
-    (e1 : |(M * (M + (lam + -1 * δ) • 1)⁻¹).trace / p - g (lam + -1 * δ)| < τ)
-    (e1' : |(M * (M + (lam + 1 * δ) • 1)⁻¹).trace / p - g (lam + 1 * δ)| < τ)
-    (e2' : |(M * (M + (lam + 2 * δ) • 1)⁻¹).trace / p - g (lam + 2 * δ)| < τ)
-    (hlo : |g lam - lam * (δ⁻¹ * (g (lam + -2 * δ) - g (lam + -1 * δ))) - v| < ε / 2)
-    (hhi : |g lam - lam * (δ⁻¹ * (g (lam + 1 * δ) - g (lam + 2 * δ))) - v| < ε / 2) :
-    |((M * (M + lam • 1)⁻¹) ^ 2).trace / p - v| < ε := by
-  have hmem := hM.trace_sq_mul_inv_add_smul_one_mem (a0 := lam + -2 * δ) (a1 := lam + -1 * δ)
-    (t := lam) (b0 := lam + 1 * δ) (b1 := lam + 2 * δ) (by linarith) (by linarith) (by linarith)
-    (by linarith) (by linarith)
-  rw [show lam + -1 * δ - (lam + -2 * δ) = δ by ring,
-    show lam + 2 * δ - (lam + 1 * δ) = δ by ring] at hmem
-  have hτ2 : τ * (2 + 2 * (lam / δ)) = ε / 2 := by
-    rw [hτ, div_mul_cancel₀]
-    positivity
-  have hq (x y x' y' : ℝ) (hx : |x / p - x'| < τ) (hy : |y / p - y'| < τ) {z w : ℝ}
-      (hz : |z / p - w| < τ) : |(z - lam * ((x - y) / δ)) / p -
-        (w - lam * (δ⁻¹ * (x' - y')))| < ε / 2 := by
-    have hld : 0 < lam / δ := div_pos hlam hδ
-    have e : (z - lam * ((x - y) / δ)) / p - (w - lam * (δ⁻¹ * (x' - y'))) =
-        (z / p - w) - lam / δ * ((x / p - x') - (y / p - y')) := by
-      field_simp
-      ring
-    have hxy : |(x / p - x') - (y / p - y')| ≤ τ + τ :=
-      (abs_sub _ _).trans (add_le_add hx.le hy.le)
-    rw [e, ← hτ2]
-    refine (abs_sub _ _).trans_lt ?_
-    rw [abs_mul, abs_of_pos hld]
-    have := mul_le_mul_of_nonneg_left hxy hld.le
-    have := (abs_nonneg _).trans_lt hz
-    nlinarith
-  have h1 := abs_lt.1 (hq _ _ _ _ e2 e1 e0)
-  have h2 := abs_lt.1 (hq _ _ _ _ e1' e2' e0)
-  have h3 := abs_lt.1 hlo
-  have h4 := abs_lt.1 hhi
-  have h5 := div_le_div_of_nonneg_right hmem.1 hp.le
-  have h6 := div_le_div_of_nonneg_right hmem.2 hp.le
-  rw [abs_lt]
-  constructor <;> linarith [h1.1, h2.2, h3.1, h4.2]
-
-/-- A step `δ` at which both difference quotients of `g` approximate the limit of the second trace
-and at which the four side ridges keep the properties `P`. -/
-private lemma exists_stencil {g : ℝ → ℝ} {g' lam v ε : ℝ} {P : ℝ → Prop} (hg : HasDerivAt g g' lam)
-    (htarget : g lam + lam * g' = v) (hlam : 0 < lam) (hsol : ∀ᶠ t in 𝓝 lam, P t) (hε : 0 < ε) :
-    ∃ δ : ℝ, |g lam - lam * (δ⁻¹ * (g (lam + -2 * δ) - g (lam + -1 * δ))) - v| < ε ∧
-      |g lam - lam * (δ⁻¹ * (g (lam + 1 * δ) - g (lam + 2 * δ))) - v| < ε ∧
-      P (lam + -2 * δ) ∧ P (lam + -1 * δ) ∧ P (lam + 1 * δ) ∧ P (lam + 2 * δ) ∧
-      0 < δ ∧ 2 * δ < lam := by
-  have hlim (s r : ℝ) (hsr : s - r = -1) :
-      Tendsto (fun δ => g lam - lam * (δ⁻¹ * (g (lam + s * δ) - g (lam + r * δ)))) (𝓝[>] 0)
-        (𝓝 (v)) := by
-    have h := hg.tendsto_inv_smul_sub_two_points s r (nhdsGT_le_nhdsNE 0)
-    simp only [smul_eq_mul, hsr, neg_one_mul] at h
-    have h' := (h.const_mul lam).const_sub (g lam)
-    rwa [mul_neg, sub_neg_eq_add, htarget] at h'
-  have hnear (s : ℝ) : ∀ᶠ δ in 𝓝[>] (0 : ℝ), P (lam + s * δ) := by
-    have h : Tendsto (fun δ : ℝ => lam + s * δ) (𝓝[>] 0) (𝓝 lam) := by
-      refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
-      simpa using ((continuous_const_mul s).tendsto (0 : ℝ)).const_add lam
-    exact h.eventually hsol
-  have hsmall : ∀ᶠ δ in 𝓝[>] (0 : ℝ), 2 * δ < lam :=
-    (((continuous_const_mul (2 : ℝ)).tendsto' 0 0 (mul_zero _)).mono_left
-      nhdsWithin_le_nhds).eventually_lt_const hlam
-  obtain ⟨δ, H⟩ := ((Metric.tendsto_nhds.1 (hlim (-2) (-1) (by norm_num)) _ hε).and
-    ((Metric.tendsto_nhds.1 (hlim 1 2 (by norm_num)) _ hε).and
-      ((hnear (-2)).and ((hnear (-1)).and ((hnear 1).and ((hnear 2).and
-        (eventually_mem_nhdsWithin.and hsmall))))))).exists
-  obtain ⟨hlo, hhi, h2, h1, h1', h2', hδ, hδlam⟩ := H
-  rw [Real.dist_eq] at hlo hhi
-  rw [Set.mem_Ioi] at hδ
-  exact ⟨δ, hlo, hhi, h2, h1, h1', h2', hδ, hδlam⟩
-
 /-- **The second resolvent trace of a Gaussian product** at a fixed ridge `λ > 0`: if `m` solves
 the product equation at `λ`, then `tr ((K (K + λ)⁻¹) ^ 2) / n₀` tends in probability to
 `m - (1 / m + 1 / (1 - m) + ∑ ℓ, c ℓ / (1 - c ℓ m))⁻¹`. -/
@@ -227,31 +149,13 @@ theorem tendsto_measureReal_secondTrace_resolvent_gaussianProduct {n : ℕ → �
     rw [hgm, hg']
     field_simp
     ring
-  obtain ⟨δ, hlo, hhi, h2, h1, h1', h2', hδ, hδlam⟩ :=
-    exists_stencil hg htarget hlam hsol (half_pos hε)
-  set τ := ε / 2 / (2 + 2 * (lam / δ)) with hτdef
-  have hτ : 0 < τ := div_pos (half_pos hε) (by positivity)
-  have hB (t : ℝ) (h : 0 < t ∧ 0 ≤ g t ∧ (∀ ℓ < L, c ℓ * g t < 1) ∧
-      t * g t = (1 - g t) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * g t)) :
-      Tendsto (fun k => (Γ[n k, L]).real {X | τ ≤ |(𝐊[n k, L, X] *
-        (𝐊[n k, L, X] + t • 1)⁻¹).trace / n k 0 - g t|}) atTop (𝓝 0) :=
-    tendsto_measureReal_of_le_abs_trace_resolvent_sub hc hn0 hratio h.1 h.2.1 h.2.2.1
+  rw [← htarget]
+  refine tendsto_measureReal_secondTrace_of_trace (fun k => Γ[n k, L])
+    (M := fun k X => 𝐊[n k, L, X]) (fun k X => ?_)
+    ((hn0.eventually_gt_atTop 0).mono fun k hk => Nat.cast_pos.2 hk) hlam hg
+    (hsol.mono fun t h τ hτ => ?_) hε
+  · simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
+  · exact tendsto_measureReal_of_le_abs_trace_resolvent_sub hc hn0 hratio h.1 h.2.1 h.2.2.1
       h.2.2.2 hτ _ (.of_forall fun _ _ hX => hX)
-  have h0 := hB lam ⟨hlam, hgm ▸ hm.le, hgm ▸ hcm, hgm ▸ heq⟩
-  have hsum := (((h0.add (hB _ h2)).add (hB _ h1)).add (hB _ h1')).add (hB _ h2')
-  simp only [add_zero] at hsum
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsum
-  filter_upwards [hn0.eventually_gt_atTop 0] with k hk
-  refine (measureReal_mono ?_).trans <| (measureReal_union_le _ _).trans <| add_le_add_left
-    ((measureReal_union_le _ _).trans <| add_le_add_left ((measureReal_union_le _ _).trans <|
-      add_le_add_left (measureReal_union_le _ _) _) _) _
-  intro X hfar
-  by_contra hcon
-  simp only [Set.mem_union, not_or, Set.mem_ofPred_eq, not_le] at hcon
-  obtain ⟨⟨⟨⟨e0, e2⟩, e1⟩, e1'⟩, e2'⟩ := hcon
-  have hpsd : (𝐊[n k, L, X]).PosSemidef := by
-    simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
-  exact hfar.not_gt (abs_trace_sq_div_sub_lt_of_stencil hpsd (Nat.cast_pos.2 hk) hlam hδ hδlam
-    hτdef e0 e2 e1 e1' e2' hlo hhi)
 
 end ProbabilityTheory

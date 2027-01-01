@@ -1619,3 +1619,29 @@ Next for Proposition 12.3.1 with data covariance: (i) the second trace
 `tr (F²) / n₀` from the derivative of the first in `λ` (needs `g` differentiable); (ii) then apply
 `tendsto_lintegral_ridge_latentTeacher` with `G = (Y H)ᵀ (Y H)`. Structured hidden layers need a
 separable-covariance equivalent, which the library does not have.
+
+## The learning curve from one trace (done)
+
+Searches: Octo (`repo:anhhuyalex/LML`) for the second trace from the first and for limits of spectral
+transforms; LeanExplore was down (Cloudflare tunnel error), so Tau Ceti was grepped locally. No
+duplicates. Added, all model-independent:
+
+- `ForMathlib/.../SecondTraceOfFirst.lean`: second trace = `g lam + lam g'`.
+- `ForMathlib/.../RidgeRootStatistic.lean`: any statistic at the effective ridge concentrates;
+  `tendsto_lintegral_of_root`.
+- `DoubleDescent/LatentTeacherLearningCurve.lean`: ridge curve from the limit of the first trace.
+- `RidgeResolvent.lean`: `‖M (M+t)⁻¹‖ ≤ 1`, its Lipschitz bound and the bounds `tr F² ≤ tr F`.
+
+The Gaussian-product second trace, spectral statistic and input teacher are now instances;
+`GaussianFeatureRidge.lean` shrank from 600 to 399 lines.
+
+Still open and generalisable:
+
+- Apply the curve to structured data, `G = (Y H)ᵀ (Y H)`. The first trace is done. The limit `m(t)`
+  must be *proved* differentiable: represent the population limit `g` as `∫ σ/(σ+ν) dμ`
+  (`exists_measure_of_tendsto_integral_inv_add`), then invert `ν ↦ λ`.
+- `exists_ridge_bracket` and `secondTrace_limit_le` are private with one caller each.
+- `tendsto_measureReal_ridgeRoot_statistic` assumes `α > 0`; `α = 0` (many samples) is not covered
+  and would need the traces to be normalised separately.
+- `exists_resolventLimit_productEquation` and `exists_bracket`-type arguments for other ensembles
+  (orthogonal or rectangular layers) would only need the first trace now.

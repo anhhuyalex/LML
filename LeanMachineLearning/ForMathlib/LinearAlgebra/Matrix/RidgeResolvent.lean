@@ -422,6 +422,30 @@ theorem smul_inv_add_smul_one_facts (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
     refine (mul_le_mul_of_nonneg_left (hM.l2_opNorm_inv_add_smul_one_le ht) ht.le).trans_eq ?_
     exact mul_inv_cancel₀ ht.ne'
 
+/-- `M (M + t)⁻¹` is a contraction for `M ≥ 0`. -/
+theorem norm_mul_inv_add_smul_one_le_one (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    ‖M * (M + t • 1)⁻¹‖ ≤ 1 := by
+  have e : M * (M + t • 1)⁻¹ = 1 - t • (M + t • 1)⁻¹ := by
+    rw [(hM.smul_inv_add_smul_one_facts ht).1, sub_sub_cancel]
+  rw [e, cstar_norm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => ?_
+  set w := toEuclideanCLM (𝕜 := ℝ) (M + t • 1)⁻¹ v with hw
+  have hwof : w.ofLp = (M + t • 1)⁻¹ *ᵥ v.ofLp := by rw [hw, ofLp_toEuclideanCLM]
+  have h := hM.mul_dotProduct_inv_mulVec_le ht v.ofLp
+  rw [← hwof] at h
+  have h1 : ‖w‖ ^ 2 = w.ofLp ⬝ᵥ w.ofLp := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simp only [dotProduct, sq]
+  have h2 : inner ℝ v w = v.ofLp ⬝ᵥ w.ofLp := by
+    rw [EuclideanSpace.real_inner_eq_dotProduct]
+  have happ : toEuclideanCLM (𝕜 := ℝ) (1 - t • (M + t • 1)⁻¹) v = v - t • w := by
+    rw [map_sub, map_one, map_smul, hw]
+    rfl
+  rw [one_mul, happ, ← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero,
+    norm_sub_sq_real, norm_smul, Real.norm_of_nonneg ht.le, real_inner_smul_right, mul_pow, h1, h2]
+  have hww : 0 ≤ w.ofLp ⬝ᵥ w.ofLp := h1 ▸ sq_nonneg _
+  nlinarith [mul_le_mul_of_nonneg_left h ht.le, mul_nonneg ht.le (mul_nonneg ht.le hww)]
+
 /-- A positive semidefinite matrix commutes with its resolvent. -/
 theorem inv_add_smul_one_mul_comm (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
     (M + t • 1)⁻¹ * M = M * (M + t • 1)⁻¹ := by
@@ -799,6 +823,76 @@ theorem abs_trace_mul_le_sum_abs_mul_trace (hM : M.PosSemidef) (A : Matrix d d �
   rw [abs_mul]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
   linarith only [hM.abs_apply_le_add_div_two j i, hdiag i, hdiag j]
+
+/-- The spectral sums `tr F` and `tr F²` of `F = G (G + t)⁻¹`. -/
+theorem trace_mul_inv_add_smul_one_sq_bounds {G : Matrix d d ℝ} (hG : G.PosSemidef) {t : ℝ}
+    (ht : 0 < t) :
+    0 ≤ ((G * (G + t • 1)⁻¹) ^ 2).trace ∧
+      ((G * (G + t • 1)⁻¹) ^ 2).trace ≤ (G * (G + t • 1)⁻¹).trace ∧
+      0 ≤ (Fintype.card d : ℝ) - 2 * (G * (G + t • 1)⁻¹).trace +
+        ((G * (G + t • 1)⁻¹) ^ 2).trace := by
+  have h0 := hG.eigenvalues_nonneg
+  set x : d → ℝ := fun i => hG.isHermitian.eigenvalues i / (hG.isHermitian.eigenvalues i + t)
+    with hx
+  have e1 (j : ℕ) : ((G * (G + t • 1)⁻¹) ^ j).trace = ∑ i, x i ^ j := by
+    simpa [hx] using hG.isHermitian.trace_mul_inv_add_smul_one_pow
+      (fun i => (add_pos_of_nonneg_of_pos (h0 i) ht).ne') j
+  have e2 : (G * (G + t • 1)⁻¹).trace = ∑ i, x i := by simpa only [pow_one] using e1 1
+  have hx0 (i : d) : 0 ≤ x i := div_nonneg (h0 i) (add_nonneg (h0 i) ht.le)
+  have hx1 (i : d) : x i ≤ 1 :=
+    div_le_one_of_le₀ (le_add_of_nonneg_right ht.le) (add_nonneg (h0 i) ht.le)
+  rw [e1, e2]
+  refine ⟨Finset.sum_nonneg fun i _ => sq_nonneg _,
+    Finset.sum_le_sum fun i _ => pow_le_of_le_one (hx0 i) (hx1 i) two_ne_zero, ?_⟩
+  have h : (Fintype.card d : ℝ) - 2 * ∑ i, x i + ∑ i, x i ^ 2 = ∑ i, (1 - x i) ^ 2 := by
+    simp only [sub_sq, one_pow, mul_one, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact h ▸ Finset.sum_nonneg fun i _ => sq_nonneg _
+
+/-- `F = G (G + t)⁻¹` is Lipschitz in `(G, t)` for `t ≥ λ`. -/
+theorem norm_mul_inv_add_smul_one_sub_le {G H : Matrix d d ℝ} (hG : G.PosSemidef)
+    (hH : H.PosSemidef) {lam t u : ℝ} (hlam : 0 < lam) (ht : lam ≤ t) (hu : lam ≤ u) :
+    ‖(G * (G + t • 1)⁻¹) - (H * (H + u • 1)⁻¹)‖ ≤ (‖G - H‖ + 2 * |t - u|) / lam := by
+  have ht0 := hlam.trans_le ht
+  have hu0 := hlam.trans_le hu
+  set R := (G + t • 1)⁻¹ with hR
+  set Q := (H + u • 1)⁻¹ with hQ
+  have eF : (G * (G + t • 1)⁻¹) - (H * (H + u • 1)⁻¹) = (u - t) • Q + t • (Q - R) := by
+    rw [show (G * (G + t • 1)⁻¹) = 1 - t • R by rw [(hG.smul_inv_add_smul_one_facts ht0).1]; abel,
+      show (H * (H + u • 1)⁻¹) = 1 - u • Q by rw [(hH.smul_inv_add_smul_one_facts hu0).1]; abel]
+    module
+  have hQR : Q - R = Q * (G - H + (t - u) • 1) * R := by
+    rw [inv_sub_inv (iff_of_true (hH.isUnit_add_smul_one hu0) (hG.isUnit_add_smul_one ht0))]
+    congr 2
+    module
+  have hQn : ‖Q‖ ≤ lam⁻¹ :=
+    (hH.l2_opNorm_inv_add_smul_one_le hu0).trans (inv_anti₀ hlam hu)
+  have htR : t * ‖R‖ ≤ 1 := by
+    have h := (hG.smul_inv_add_smul_one_facts ht0).2.2
+    rwa [norm_smul, Real.norm_of_nonneg ht0.le] at h
+  have hone : ‖(1 : Matrix d d ℝ)‖ ≤ 1 := by
+    rcases isEmpty_or_nonempty d with h | h
+    · rw [Subsingleton.elim (1 : Matrix d d ℝ) 0, norm_zero]
+      exact zero_le_one
+    · exact norm_one.le
+  have hX : ‖G - H + (t - u) • (1 : Matrix d d ℝ)‖ ≤ ‖G - H‖ + |t - u| := by
+    refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_of_le_one_right (abs_nonneg _) hone
+  have h2 : t * ‖Q - R‖ ≤ lam⁻¹ * (‖G - H‖ + |t - u|) := by
+    rw [hQR]
+    calc t * ‖Q * (G - H + (t - u) • 1) * R‖
+        ≤ t * (‖Q‖ * ‖G - H + (t - u) • (1 : Matrix d d ℝ)‖ * ‖R‖) :=
+          mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans
+            (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))) ht0.le
+      _ = ‖Q‖ * ‖G - H + (t - u) • (1 : Matrix d d ℝ)‖ * (t * ‖R‖) := by ring
+      _ ≤ lam⁻¹ * (‖G - H‖ + |t - u|) * 1 := by gcongr
+      _ = lam⁻¹ * (‖G - H‖ + |t - u|) := mul_one _
+  rw [eF, div_eq_inv_mul]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg ht0.le, abs_sub_comm u t]
+  have h1 : |t - u| * ‖Q‖ ≤ |t - u| * lam⁻¹ := mul_le_mul_of_nonneg_left hQn (abs_nonneg _)
+  nlinarith [h1, h2]
 
 end PosSemidef
 

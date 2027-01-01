@@ -568,6 +568,68 @@ population $(YH)^\top(YH)$ of the previous layers. Uniqueness: $g$ is antitone a
 $\prod(1-c_\ell m)$ decreases in $m$. Existence: $g$ is continuous with $g(\nu)\le\|\Sigma\|/\nu$.
 \end{proof}
 
+\begin{theorem}[The second resolvent trace from the first]
+\label{thm:zv:secondTraceOfFirst}
+\lean{ProbabilityTheory.tendsto_measureReal_secondTrace_of_trace}
+\leanok
+\litsource{The differentiation in the ridge is standard; this finite-difference form is not quoted
+from a source.}
+Let $M_k\ge0$ be random matrices, $p_k>0$, and suppose
+$\operatorname{tr}M(M+t)^{-1}/p\to g(t)$ in probability for every $t$ near $\lambda>0$, with $g$
+differentiable at $\lambda$. Then $\operatorname{tr}\,(M(M+\lambda)^{-1})^2/p\to
+g(\lambda)+\lambda g'(\lambda)$ in probability. Nothing is assumed about the law of $M$.
+\end{theorem}
+\begin{proof}
+\leanok
+$F(t)=\operatorname{tr}M(M+t)^{-1}$ is convex and the second trace is $F+tF'$, which lies between
+difference quotients of $F$ at four nearby ridges.
+\end{proof}
+
+\begin{theorem}[Spectral statistics at the effective ridge]
+\label{thm:zv:ridgeRootStatistic}
+\uses{thm:zv:secondTraceOfFirst}
+\lean{ProbabilityTheory.tendsto_measureReal_ridgeRoot_statistic,
+MeasureTheory.tendsto_lintegral_of_root,
+Matrix.PosSemidef.norm_mul_inv_add_smul_one_le_one,
+Matrix.PosSemidef.norm_mul_inv_add_smul_one_sub_le,
+Matrix.PosSemidef.trace_mul_inv_add_smul_one_sq_bounds}
+\leanok
+\litsource{No source found in this form}
+Let $M_k\ge0$ be random $d\times d$ matrices, $N_k>0$, $d/N\to\alpha>0$, and let
+$\operatorname{tr}M(M+t)^{-1}/d\to g(t)$ in probability for $t$ near $\nu>0$, with $g$ differentiable
+at $\nu$, $\alpha g(\nu)<1$ and $\nu(1-\alpha g(\nu))=\lambda$. Then every root $t$ of
+$t-\lambda=t\operatorname{tr}M(M+t)^{-1}/N$ tends to $\nu$, and a function of $t$, $d/N$ and the two
+normalised traces at $t$, continuous at the limit, tends to its value at
+$(\nu,\alpha,m,\sigma)$, $m=g(\nu)$, $\sigma=m+\nu g'(\nu)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Since $F^2\le F$ for $F=M(M+\nu)^{-1}$, $\sigma\le m$, so $t\mapsto t(1-\alpha g(t))$ increases at
+$\nu$; monotonicity of $F$ in $t$ then traps the root between two ridges near $\nu$. The traces are
+Lipschitz in the ridge, so they may be evaluated at $\nu$.
+\end{proof}
+
+\begin{theorem}[The learning curve from the first trace]
+\label{thm:zv:curveFromTrace}
+\uses{thm:zv:ridgeRootStatistic, thm:zv:latentTeacher}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_latentTeacher_of_trace}
+\leanok
+\litsource{The formula of Bach (2024); Zavatone-Veth, Proposition 12.3.1, is the case of deep linear
+Gaussian features (a replica computation).}
+Let $G=M^\top M\ge0$ be random, bounded with probability tending to one, of size $d$, with $p$ samples
+$g\sim N(0,I_d)$, features $Mg$, labels $g\cdot w$, and $d/p\to\alpha>0$. Under the hypotheses of
+Theorem~\ref{thm:zv:ridgeRootStatistic} on $\operatorname{tr}G(G+t)^{-1}/d$, and $\alpha\sigma\ne1$,
+the ridge error averaged over an isotropic $w$ tends to
+\[
+ \frac{1-2m+\sigma}{1-\alpha\sigma}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:zv:latentTeacher} gives the error at the root of the ridge equation, and
+Theorem~\ref{thm:zv:ridgeRootStatistic} evaluates it.
+\end{proof}
+
 \begin{theorem}[Stieltjes continuity on the half line from the negative axis]
 \label{thm:zv:stieltjesHalfLine}
 \lean{MeasureTheory.exists_measure_of_tendsto_integral_inv_add,
