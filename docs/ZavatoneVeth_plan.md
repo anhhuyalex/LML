@@ -1400,6 +1400,6 @@ Searched Octo and grepped Mathlib and Tau Ceti; LeanExplore was unreachable.
 ## Corollary 12.5.1, power law spectra
 
 Done (`ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean`): existence and uniqueness of the
-ridge parameter of the spectrum `zeta u^(-p)`, and both ends of the approximation (12.32). Open: the
-convergence of the finite spectra `zeta (n/j)^p` to this one (a Riemann sum), and any error bound for
+ridge parameter of the spectrum `zeta u^(-p)`, both ends of the approximation (12.32), and the
+convergence of the ridge parameters of the finite spectra `zeta (n/j)^p`. Open: any error bound for
 (12.32) between the ends. The integral `∫ x^q / (1 + x^p)` is a candidate for Mathlib.

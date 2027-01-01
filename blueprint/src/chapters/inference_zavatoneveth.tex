@@ -2340,6 +2340,34 @@ As $\alpha\downarrow1$, the bounds
 first give $c\to0$ and then $c/(1-1/\alpha)\to p+1$.
 \end{proof}
 
+\begin{theorem}[Corollary 12.5.1 at finite size]
+\label{thm:zv:powerLawFinite}
+\lean{AntitoneOn.sum_div_mem_Icc_integral,
+  MeasureTheory.existsUnique_powerLaw_ridgeParameter_finite,
+  MeasureTheory.tendsto_powerLaw_ridgeParameter_finite}
+\leanok
+\uses{thm:zv:powerLawRidge}
+\litsource{The finite spectra are those of J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.5.1. The
+thesis does not prove the passage to the limit.}
+Let $p\ge0$, $\zeta>0$, $\alpha>1$. For every $n\ge1$ there is exactly one $\kappa_n>0$ with
+\[
+  \frac1n\sum_{j=1}^n\frac{\sigma_j}{\sigma_j+\kappa_n}=\frac1\alpha,\qquad
+  \sigma_j=\zeta\Bigl(\frac nj\Bigr)^{p},
+\]
+and $\kappa_n\to\kappa(\alpha)$, the ridge parameter of Theorem~\ref{thm:zv:powerLawRidge}.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:powerLawRidge}
+With $f_c(u)=(1+cu^p)^{-1}$, decreasing on $[0,1]$, the left side is the Riemann sum of $f_c$ at
+$c=\kappa_n/\zeta$, so
+\[
+  F(c)-\frac1n\le\frac1n\sum_{j=1}^nf_c(j/n)\le F(c),\qquad F(c)=\int_0^1f_c .
+\]
+Hence $F(\kappa_n/\zeta)\to1/\alpha$. Since $F$ is decreasing and takes the value $1/\alpha$ only at
+$\kappa(\alpha)/\zeta$, this gives $\kappa_n\to\kappa(\alpha)$.
+\end{proof}
+
 \begin{remark}[What this says about (12.32)]
 The thesis approximates $\chi(\alpha)=\kappa/\alpha$ by
 $\zeta\{k(\alpha^{\omega}-1)+[2+\omega(1-k)](1-1/\alpha)\}$ with
