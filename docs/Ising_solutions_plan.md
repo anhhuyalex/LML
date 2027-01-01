@@ -1451,5 +1451,9 @@ Generalizations to do or record:
   sign with the sign-pattern boundary condition (`IsingYangSigns.lean`).
 - [x] Infinite volume plus state for unequal couplings: `SimpleGraph.exists_tendsto_plusMeasure` (any countable
   locally finite graph) and `exists_plusState_square_yang`. Kept: nonnegative couplings (GKS needs them).
-- [ ] Translation invariance of that plus state and its DLR property are not proved; Tau Ceti has both for equal
-  couplings only (`TauCeti.exists_isPlusState`), whose construction could then become a case of the graph one.
+- [x] DLR equations and invariance under graph automorphisms of that plus state (`IsingPlusState.lean`, any
+  countable locally finite graph; DLR needs no sign condition).
+- [ ] Express the DLR equations as Tau Ceti's `Specification.IsGibbs` for a graph potential, and derive
+  `TauCeti.exists_isPlusState` (equal couplings, `Bool` spins) from the graph construction.
+- [ ] `integral_tilted_isingEnergy_resample` is proved for Ising energies; the exchange argument works for any
+  Gibbs weight that splits into a part inside `S` and a part outside. Kept: only caller is Ising.
