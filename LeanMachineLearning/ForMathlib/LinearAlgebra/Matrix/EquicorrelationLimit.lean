@@ -44,7 +44,8 @@ private lemma equicorrelation_gap_eq {ρ : ℝ} (hρ : ρ ≠ 1)
   have ha : 1 - ρ ≠ 0 := sub_ne_zero.2 hρ.symm
   have hd : (1 : n → ℝ) ⬝ᵥ (fun _ => ρ) = ρ * Fintype.card n := by
     simp [dotProduct, mul_comm]
-  have h := smul_one_add_vecMulVec_mul_eq_one (K := ℝ) (fun _ : n => ρ) 1 ha (by rwa [hd])
+  have h := smul_one_add_vecMulVec_mul_eq_one (fun _ : n => ρ) 1 (mul_inv_cancel₀ ha)
+    (mul_inv_cancel₀ (by rwa [hd] : 1 - ρ + (1 : n → ℝ) ⬝ᵥ (fun _ => ρ) ≠ 0))
   rw [inv_eq_right_inv h]
   have key : ∀ v : n → ℝ, (1 - ρ) * (g ⬝ᵥ ((1 - ρ)⁻¹ • (1 - (1 - ρ + ρ * Fintype.card n)⁻¹
         • vecMulVec (fun _ => ρ) 1) : Matrix n n ℝ) *ᵥ v)

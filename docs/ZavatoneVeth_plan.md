@@ -1365,3 +1365,9 @@ generalizes `tendsto_integral_tilted_evidence` to domination of weight times obs
   `A = a • 1` of Tau Ceti's `Matrix.inv_add_vecMulVec` (over a commutative ring, `IsUnit` hypotheses).
   Derive it, or restate its two callers (`EquicorrelationLimit`, `RadialHessianCurvature`) with
   Tau Ceti's lemma.
+
+**Done (2027-01-01):** `Matrix.smul_one_add_vecMulVec_mul_eq_one` is now over a commutative ring and
+is the rank one case of `smul_one_add_mul_smul_one_sub_smul_eq_one`
+(`ForMathlib/Algebra/MulSelfEqSmul.lean`), which needs only `x * x = t • x` in an algebra. Tau Ceti's
+`Matrix.inv_add_vecMulVec` was not used: at each caller `(a • 1)⁻¹` would have to be computed first.
+Searched Octo and grepped Mathlib and Tau Ceti; LeanExplore was unreachable.

@@ -47,6 +47,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionTreeNormalForm
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization
+public import LeanMachineLearning.ForMathlib.Algebra.MulSelfEqSmul
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 public import LeanMachineLearning.ForMathlib.Algebra.NormalFormGenerator
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.BlockOscillation
