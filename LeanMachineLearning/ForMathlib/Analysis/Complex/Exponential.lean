@@ -18,7 +18,6 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
 * `Real.exp_le_one_add_add_of_abs_le_one`: for `|x| ≤ 1`, `exp x ≤ 1 + x + 3 / 4 * x ^ 2`.
 * `Real.exp_neg_le_one_sub_div_two`: for `x ∈ [0, 1]`, `exp (-x) ≤ 1 - x / 2`.
-* `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: `exp u ≤ 1 + u + u² / 2 * exp |u|`.
 -/
 
 @[expose] public section
@@ -50,6 +49,5 @@ theorem exp_neg_le_one_sub_div_two {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) :
       _ = 1 := by rw [← Real.exp_add]; simp
   refine le_of_mul_le_mul_right ?_ (by linarith : 0 < 1 + x)
   nlinarith [mul_nonneg h0 (sub_nonneg.2 h1)]
-
 
 end Real

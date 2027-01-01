@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.MaximumDistributionFunction
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumSecondMoment
@@ -174,26 +175,19 @@ theorem tendsto_integral_norm_sq_pi_gaussianReal_div {α : Type*} {l : Filter α
 theorem cdf_map_abs_gaussianReal {x : ℝ} (hx : 0 ≤ x) :
     cdf ((gaussianReal 0 1).map fun t => |t|) x = 2 * cdf (gaussianReal 0 1) x - 1 := by
   have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  have h := Measure.cdf_neg_of_measure_singleton_eq_zero (μ := gaussianReal 0 1) (x := -x)
-    (measure_singleton _)
-  rw [Measure.neg_eq_self, neg_neg] at h
-  rw [Measure.cdf_map_abs_of_nonneg _ hx, measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real, h]
+  rw [Measure.cdf_map_abs_of_nonneg _ hx, measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real,
+    TauCeti.Probability.cdf_gaussianReal_zero_one_neg]
   ring
 
 /-- The distribution function of the absolute value of a standard Gaussian is concave on
 `[0, ∞)`. -/
 theorem concaveOn_cdf_map_abs_gaussianReal :
     ConcaveOn ℝ (Set.Ici 0) (cdf ((gaussianReal 0 1).map fun t => |t|)) := by
-  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
-  have hsymm (x : ℝ) : cdf (gaussianReal 0 1) (-x) = 1 - cdf (gaussianReal 0 1) x := by
-    have h := Measure.cdf_neg_of_measure_singleton_eq_zero (μ := gaussianReal 0 1) (x := -x)
-      (measure_singleton _)
-    rwa [Measure.neg_eq_self, neg_neg] at h
   refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab => ?_⟩
   have h := (strictConvexOn_cdf_gaussianReal 0 one_ne_zero).convexOn.2 (neg_nonpos.2 hx)
     (neg_nonpos.2 hy) ha hb hab
   rw [smul_neg, smul_neg, ← neg_add] at h
-  simp only [hsymm] at h
+  simp only [TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
   rw [cdf_map_abs_gaussianReal hx, cdf_map_abs_gaussianReal hy,
     cdf_map_abs_gaussianReal (convex_Ici 0 hx hy ha hb hab)]
   simp only [smul_eq_mul] at h ⊢

@@ -6,15 +6,14 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+public import TauCeti.Probability.Concentration.Poincare.OttoVillani -- shake: keep
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
-import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.Probability.Concentration.EntropyMethod.BobkovGotze
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 import TauCeti.Probability.Concentration.Poincare.Herbst
-import TauCeti.Probability.Concentration.Poincare.Tensorization
 import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequality
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import TauCeti.Probability.Concentration.EntropyMethod.T1
@@ -22,8 +21,9 @@ public import TauCeti.Probability.Concentration.EntropyMethod.T1
 /-!
 # Logarithmic Sobolev inequalities and the quadratic transportation inequality
 
-The logarithmic Sobolev inequality implies the quadratic transportation inequality `T₂` with the
-same constant (Otto and Villani). Here this is a consequence of Gozlan's theorem.
+The logarithmic Sobolev inequality implies the transportation inequality `T₁`, and the quadratic
+transportation inequality `T₂` with the same constant. The second statement is the Otto--Villani
+theorem, `MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv` in Tau Ceti.
 
 Conversely, `T₂` implies a logarithmic Sobolev inequality for convex functions, and a stronger one
 for concave functions. The relative entropy of the law with density proportional to `exp f` is at
@@ -33,9 +33,8 @@ linear structure.
 
 ## Main results
 
-* `MeasureTheory.Measure.LogSobolevInequality.satisfiesT1`,
-  `MeasureTheory.Measure.LogSobolevInequality.sq_wassersteinEDist_two_le`: the logarithmic Sobolev
-  inequality implies `T₁` and `T₂`.
+* `MeasureTheory.Measure.LogSobolevInequality.satisfiesT1`: the logarithmic Sobolev inequality
+  implies `T₁`.
 * `TauCeti.ofReal_integral_sub_integral_le_eLpNorm_mul_wassersteinEDist`: the increment of a mean is
   at most `‖g‖_q W_p`.
 * `TauCeti.klDiv_tilted_le_of_forall_sub_le_left_mul_dist`,
@@ -51,8 +50,6 @@ linear structure.
 * R. van Handel, *Probability in High Dimension*, Problem 4.13.
 * F. Otto, C. Villani, *Generalization of an inequality by Talagrand and links with the logarithmic
   Sobolev inequality*, J. Funct. Anal. 173 (2000), 361-400.
-* N. Gozlan, *A characterization of dimension free concentration in terms of transportation
-  inequalities*, Annals of Probability 37 (2009), 2480-2498.
 -/
 
 open InformationTheory MeasureTheory ProbabilityTheory Set TauCeti
@@ -72,25 +69,6 @@ theorem LogSobolevInequality.satisfiesT1 {E : Type*} [NormedAddCommGroup E] [Nor
   have hm : HasFiniteMoment 1 μ := hasFiniteMoment_def.2 ⟨0, memLp_dist_iff_memLp_edist.1
     (h.memLp_of_lipschitzWith (LipschitzWith.dist_left 0) 1)⟩
   exact (satisfiesT1_iff hm _).2 fun f hf ↦ by simpa using h.hasSubgaussianMGF_of_lipschitzWith hf
-
-/-- **The Otto--Villani theorem** (van Handel, Problem 4.13(a)): the logarithmic Sobolev inequality
-with the constant `C` implies the quadratic transportation inequality
-`W₂(ν, μ)² ≤ 2 C D(ν ‖ μ)`. The proof uses Gozlan's theorem: the logarithmic Sobolev inequality
-holds for all powers of `μ` with the same constant, and it implies Gaussian concentration. -/
-theorem LogSobolevInequality.sq_wassersteinEDist_two_le {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [IsProbabilityMeasure μ] {C : ℝ≥0} (h : μ.LogSobolevInequality C)
-    (hC : C ≠ 0) (ν : Measure E) [IsProbabilityMeasure ν] :
-    wassersteinEDist 2 ν μ ^ 2 ≤ 2 * (C : ℝ≥0∞) * klDiv ν μ := by
-  have : ProperSpace E := FiniteDimensional.proper_real E
-  have hC' : NNReal.sqrt C ^ 2 = C := NNReal.sq_sqrt C
-  have key := (tfae_quadratic_transport_dimension_free_concentration μ
-    (σ := NNReal.sqrt C) (by positivity)).out 2 1
-  rw [← ENNReal.coe_pow, hC'] at key
-  refine key.1 (fun n ↦ ?_) ν inferInstance
-  have hP : IsProbabilityMeasure ((Measure.pi fun _ : Fin n ↦ μ).map (WithLp.toLp 2)) :=
-    (Measure.isProbabilityMeasure_map_iff (WithLp.measurable_toLp 2 _).aemeasurable).2 inferInstance
-  exact (LogSobolevInequality.piLp (fun _ : Fin n ↦ μ) C fun _ ↦ h).satisfiesT1
 
 end MeasureTheory.Measure
 

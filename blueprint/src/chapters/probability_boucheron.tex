@@ -903,6 +903,46 @@ By the Margulis--Russo formula $I^p(S)$ is the derivative of $\mathbf P_p[S]$, a
 For the second one, $-\sqrt{\log(1/t)}$ has the derivative $\bigl(2t\sqrt{\log(1/t)}\bigr)^{-1}$. By $\log z\le z-1$ with $z=\frac1{et^2}$ we have $2et^2\log\frac1t\le1$, so this derivative is at least $\sqrt{e/2}$. If $\mathbf P_c[S]=\frac12$, then $S$ satisfies the two conditions, $0<c<1$ and $\Phi^{-1}(\frac12)=0$.
 \end{proof}
 
+\begin{theorem}[Margulis' theorem for the outer boundary]\label{thm:boucheron:margulis-outer}
+  \lean{IsUpperSet.setBernoulli_real_le_cdf_of_sdiff, IsUpperSet.cdf_le_setBernoulli_real_of_sdiff, ProbabilityTheory.map_sdiff_setBernoulli, ProbabilityTheory.setBernoulli_symm_real_setOf_sdiff_notMem}
+  \leanok
+  \uses{thm:boucheron:margulis}
+\litsource{Theorem~\ref{thm:boucheron:margulis} for complements; not stated in Boucheron--Lugosi--Massart}
+Let $S$ be increasing with $\mathbf P_{p_0}[S]=\frac12$. Suppose that, for every $s\subset U$, if there is an $i\in U\setminus s$ that is pivotal at $s$, then there are at least $k$ of them. Let
+\[
+ b(p)=\Phi\Bigl(\sqrt{2k}\bigl(\sqrt{\log\tfrac1{1-p}}-\sqrt{\log\tfrac1{1-p_0}}\bigr)\Bigr) .
+\]
+Then $\mathbf P_p[S]\le b(p)$ for $p\le p_0$, and $\mathbf P_p[S]\ge b(p)$ for $p_0\le p<1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The complement $U\setminus s$ of the random set has the law $\mathbf P_{1-p}$. The family $T=\{t:U\setminus t\notin S\}$ is increasing, $\mathbf P_{1-p}[T]=1-\mathbf P_p[S]$, and an $i\in t$ is pivotal for $T$ at $t$ if and only if it is pivotal for $S$ at $U\setminus t$. Apply Theorem~\ref{thm:boucheron:margulis} to $T$ and use $1-\Phi(x)=\Phi(-x)$.
+\end{proof}
+
+\begin{theorem}[The sharp threshold of the decoding error]\label{thm:boucheron:decoding-error}
+  \lean{ProbabilityTheory.setBernoulli_real_decoding_le_cdf, ProbabilityTheory.cdf_le_setBernoulli_real_decoding}
+  \leanok
+  \uses{thm:boucheron:margulis-outer}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.9, there for linear codes and with $p$ in place of $1-p$, see Remark~\ref{rem:boucheron:decoding-error}; the book cites Tillich and Z\'emor (2001, Theorem~3)}
+Let $C$ be any family of subsets of $U$ (the words of a code), let $v\subset U$, and let $d(a,b)=|a\triangle b|$. The word $v$ is sent and $v\triangle s$ is received, where $s$ has the law $\mathbf P_p$. For an integer $r\ge0$ let the event of an error be
+\[
+ E_r=\{s:\ d(v\triangle s,w)+r\le d(v\triangle s,v)\text{ for some }w\in C,\ w\neq v\} .
+\]
+For $r=0$ a tie is an error, and for $r=1$ it is not. Let $d(v,w)\ge2k+r-2$ for all $w\in C$, $w\ne v$, and let $\mathbf P_{p_0}[E_r]=\frac12$. With $b$ as in Theorem~\ref{thm:boucheron:margulis-outer}, $\mathbf P_p[E_r]\le b(p)$ for $p\le p_0$, and $\mathbf P_p[E_r]\ge b(p)$ for $p_0\le p<1$. In particular, if the distances are at least $2\Delta$, then $k=\Delta$ is possible for $r=1$, and $k=\Delta+1$ for $r=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $c=v\triangle w$. Then $d(v\triangle s,v)=|s|$ and $d(v\triangle s,w)=|s\triangle c|=|s|+|c|-2|s\cap c|$. So $s\in E_r$ if and only if $|c|+r\le2|s\cap c|$ for one of the sets $c$, and this is an increasing condition. Let $s\notin E_r$ and let $s\cup\{i\}\in E_r$ with the set $c$. Then $i\in c$. For every $j\in c\setminus s$ the set $s\cup\{j\}$ has as many elements of $c$ as $s\cup\{i\}$, so $j$ is pivotal. Since $2|s\cap c|\le|c|+r-1$, we have $2|c\setminus s|\ge|c|-r+1\ge2k-1$, so $|c\setminus s|\ge k$. Theorem~\ref{thm:boucheron:margulis-outer} applies.
+\end{proof}
+
+\begin{remark}[Exercise~10.9 in the book]\label{rem:boucheron:decoding-error}
+  \lean{ProbabilityTheory.exists_ncard_mem_pivotalSet_decoding_lt}
+  \leanok
+  \uses{thm:boucheron:decoding-error}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.9}
+The exercise has $\log\frac1p$ and $\log\frac1{p_c}$ in place of $\log\frac1{1-p}$ and $\log\frac1{1-p_c}$, with the opposite order of the two terms, and it refers to Theorem~10.11 (Theorem~\ref{thm:boucheron:margulis}). The hypothesis of that theorem can fail: an error may have fewer than $\Delta$ elements whose removal leads to a correct decoding. An example is the linear code with the words $\emptyset$, $\{0,\dots,5\}$, $\{3,\dots,8\}$ and $\{0,1,2,6,7,8\}$, where $\Delta=3$ and ties are errors. The error $s=\{0,3,4,6\}$ is at the same distance $4$ from $\emptyset$ and from the second and the third word, and only the elements $3$ and $4$ are pivotal. We have no counterexample to the inequality in the exercise and no proof of it. Also, with ties broken in an arbitrary way the event of an error need not be increasing.
+\end{remark}
+
 \begin{theorem}[Connectivity of a random subgraph]\label{thm:boucheron:random-subgraph}
   \lean{SimpleGraph.IsEdgeConnected.le_encard_setOf_preconnected_deleteEdges_sdiff,
         SimpleGraph.isUpperSet_setOf_not_preconnected_deleteEdges,
@@ -966,13 +1006,34 @@ for all $i$ and all $C^1$ functions $g:E_i\to[0,1]$ with $\|g'\|\le K$. Then, fo
 Apply Theorem~\ref{thm:boucheron:tensorization} to the class of the $C^1$ functions with values in $[0,1]$ and with a derivative bounded by $K$, and to $N_ig=\|g'\|$. An average of functions of the class is in the class, and its derivative is the average of the derivatives, by differentiation under the integral.
 \end{proof}
 
+\begin{theorem}[Inequalities of Bobkov's type]\label{thm:boucheron:bobkov-type}
+  \lean{MeasureTheory.apply_integral_map_pi_orthonormalBasis_le,
+        MeasureTheory.apply_integral_le_of_lipschitzWith,
+        MeasureTheory.apply_integral_le_of_locallyLipschitz}
+  \leanok
+  \uses{lem:boucheron:derivative-tensorization, lem:boucheron:lipschitz-approximation}
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~10.13, there for the Gaussian measure; the statement for a general function $\alpha$ is not in the book}
+Let $\alpha\colon\mathbb R\to[0,\infty)$ be continuous. For a probability measure $\mu$ and functions $f$ with values in $[0,1]$ consider
+\begin{equation}\label{eq:boucheron:bobkov-type}
+ \alpha\Bigl(\int f\,d\mu\Bigr)\le\int\sqrt{\alpha(f)^2+\|f'\|^2}\,d\mu .
+\end{equation}
+\begin{enumerate}
+\item Let $\nu_i$ be finitely many probability measures on the line that satisfy \eqref{eq:boucheron:bobkov-type} for all $C^1$ functions with a bounded derivative. Then the product measure satisfies it for all $C^1$ functions with a bounded derivative. The product can be taken along any orthonormal basis of a Euclidean space.
+\item Let $\mu$ be a measure on a finite-dimensional normed space that is absolutely continuous. If \eqref{eq:boucheron:bobkov-type} holds for all $C^1$ functions with a bounded derivative, then it holds for all Lipschitz functions, and for all locally Lipschitz functions with $\int\|f'\|\,d\mu<\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Part~1 is Lemma~\ref{lem:boucheron:derivative-tensorization} in orthonormal coordinates. For part~2, the first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence give the inequality for Lipschitz functions; $\alpha$ is bounded on $[0,1]$. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|(\varphi_nf)'\|\le\|f'\|+1$ almost everywhere, which is integrable.
+\end{proof}
+
 \begin{theorem}[Bobkov's Gaussian inequality]\label{thm:boucheron:bobkov-gaussian}
   \lean{ProbabilityTheory.gaussianIsoperimetricProfile_integral_pi_rademacherMeasure_le,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_gaussianReal_le,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le_of_lipschitzWith,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le}
   \leanok
-  \uses{thm:boucheron:bobkov, lem:boucheron:derivative-tensorization, lem:boucheron:lipschitz-approximation}
+  \uses{thm:boucheron:bobkov, thm:boucheron:bobkov-type}
 \litsource{Boucheron--Lugosi--Massart, Theorem~10.13, there for differentiable functions on $\mathbb R^n$}
 Let $X$ be a standard Gaussian vector in $E$, and let $f:E\to[0,1]$ be locally Lipschitz with $\mathbb E\|\nabla f(X)\|<\infty$. Then
 \[
@@ -988,7 +1049,7 @@ The gradient exists almost everywhere by Rademacher's theorem. If $\mathbb E\|\n
 \]
 Both integrands are bounded and continuous. Let $k\to\infty$ in the central limit theorem and then $\delta\to0$. By dominated convergence and the continuity of $f'$ the claim follows. No second derivative is needed.
 
-\emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, so Lemma~\ref{lem:boucheron:derivative-tensorization} gives the inequality for $C^1$ functions with a bounded gradient. The first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence extend it to Lipschitz functions. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|\nabla(\varphi_nf)\|\le\|\nabla f\|+1$ almost everywhere, which is integrable.
+\emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, and it is absolutely continuous. Theorem~\ref{thm:boucheron:bobkov-type} with $\alpha=\gamma$ gives the claim.
 \end{proof}
 
 \begin{theorem}[From the boundary measure to neighbourhoods]\label{thm:boucheron:boundary-to-enlargement}
@@ -1016,6 +1077,27 @@ Let $G(s)=\mu(\bar A_s)$. We may assume $G(t)<1$. Let $c'<c$ and $H(s)=F(a+c's)$
 The book does not assume that $F'$ is positive, and then the statement is false. Let $P$ give the mass $\frac12$ to each of the points $0$ and $1$, and let $F=\frac12+4(\Phi-\frac12)^3$. This is a strictly increasing, continuously differentiable distribution function with $F(0)=\frac12$ and $F'(0)=0$. Every Borel set has the measure $0$, $\frac12$ or $1$, so the assumption on the boundary measure is trivial. But for $A=\{0\}$ and $t=\frac12$ we have $P(A_t)=\frac12<F(\frac12)$.
 \end{remark}
 
+\begin{theorem}[From functions to the boundary measure]\label{thm:boucheron:boundary-measure}
+  \lean{norm_fderiv_thickenedIndicator_le,
+        fderiv_thickenedIndicator_of_notMem,
+        ProbabilityTheory.eventually_mul_lt_measureReal_cthickening_sub_of_functional,
+        ProbabilityTheory.ofReal_apply_le_liminf_measure_thickening_sdiff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.14, there for the Gaussian measure and Borel sets; the statement for a general function $\alpha$ is not in the book}
+Let $\alpha\colon\mathbb R\to[0,\infty)$ be continuous with $\alpha(0)=\alpha(1)=0$. Let $\mu$ be a probability measure on a normed space that satisfies \eqref{eq:boucheron:bobkov-type} for all Lipschitz functions with values in $[0,1]$. Then for every set $A$
+\[
+ \liminf_{t\downarrow0}\frac{\mu(A_t\setminus A)}t\ge\alpha(\mu(A)) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $B=\bar A$, let $B_t^*=\{x:d(x,B)\le t\}$ and $t>0$. Let $f$ be the function that is $1$ on $B$, is $0$ outside $B_t^*$ and is affine in the distance to $B$ in between. On $B$ and outside $B_t^*$ it has an extreme value, so $\alpha(f)=0$ and $f'=0$ there. In between $\|f'\|\le t^{-1}$. Since $\sqrt{u^2+v^2}\le u+v$, the assumption gives with $M=\max_{[0,1]}\alpha$
+\[
+ \alpha(m_t)\le\Bigl(M+\frac1t\Bigr)\bigl(\mu(B_t^*)-\mu(B)\bigr),\qquad m_t=\int f\,d\mu\in[\mu(B),\mu(B_t^*)] .
+\]
+For $t\downarrow0$ we have $\mu(B_t^*)\to\mu(B)$, because $B$ is closed. Since $\alpha$ is continuous, for every $r<\alpha(\mu(B))$ we get $\mu(B_t^*)-\mu(B)>rt$ for all small $t$. The open neighbourhood $A_t$ contains $B_d^*$ for $d<t$, so $\mu(A_t)-\mu(B)\ge rt$ for all small $t$. This is the claim if $\mu(A)=\mu(B)$. If $\mu(A)<\mu(B)$, then $\mu(A_t\setminus A)\ge\mu(B)-\mu(A)>0$ for all $t>0$, and the lower limit is infinite.
+\end{proof}
+
 \begin{theorem}[From Bobkov's inequality to neighbourhoods]\label{thm:boucheron:enlargement}
   \lean{ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_cthickening,
         ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_thickening,
@@ -1035,14 +1117,10 @@ For a set that is not measurable, $\mu$ is the outer measure.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:boucheron:boundary-to-enlargement}
-\emph{Part 1.} Let $B$ be a closed set, $\bar B_d=\{x:d(x,B)\le d\}$ and $d>0$. Let $f$ be the function that is $1$ on $B$, is $0$ outside $\bar B_d$ and is affine in the distance to $B$ in between. It is Lipschitz with the constant $d^{-1}$. On $B$ and outside $\bar B_d$ it has an extreme value, so $\gamma(f)=0$ and $f'=0$ there. Since $\sqrt{u^2+v^2}\le u+v$ and $\gamma\le\varphi(0)$, the assumption gives a number $m_d=\int f\,d\mu\in[\mu(B),\mu(\bar B_d)]$ with
-\[
- \gamma(m_d)\le\Bigl(\varphi(0)+\frac1d\Bigr)\bigl(\mu(\bar B_d)-\mu(B)\bigr) .
-\]
-For $d\downarrow0$ we have $\mu(\bar B_d)\to\mu(B)$, because $B$ is closed. Since $\gamma$ is continuous, $\liminf_{d\downarrow0}\mu(\bar B_d\setminus B)/d\ge\gamma(\mu(B))$. If $\mu(B)=\Phi(x)$, then $\gamma(\mu(B))=\varphi(x)=\Phi'(x)$. So Theorem~\ref{thm:boucheron:boundary-to-enlargement} with $F=\Phi$ and $c=1$ gives the statement for the closed neighbourhoods. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
+  \uses{thm:boucheron:boundary-to-enlargement, thm:boucheron:boundary-measure}
+\emph{Part 2.} This is Theorem~\ref{thm:boucheron:boundary-measure} with $\alpha=\gamma$.
 
-\emph{Part 2.} We may assume $0<\mu(A)<1$. Let $\Phi(a)=\mu(A)$. Then $\mu(A_t\setminus A)\ge\mu(A_t)-\mu(A)\ge\Phi(a+t)-\Phi(a)$, and the derivative of $\Phi$ at $a$ is $\varphi(a)=\gamma(\mu(A))$.
+\emph{Part 1.} Let $B$ be a closed set. If $\mu(B)=\Phi(x)$, then $\gamma(\mu(B))=\varphi(x)=\Phi'(x)$. So part~2 and Theorem~\ref{thm:boucheron:boundary-to-enlargement} with $F=\Phi$ and $c=1$ give the statement for the closed neighbourhoods. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
 
 \emph{Part 3.} The set $\{f\ge m+t\}$ does not meet the neighbourhood of $\{f\le m\}$ with radius $t/K$. If $K=0$, then $f$ is constant and the event is empty.
 \end{proof}
@@ -1073,6 +1151,174 @@ Let $\nu$ be a unit vector and $A=\{x:\langle x,\nu\rangle\le s\}$. Then $P(A)=\
   \leanok
 The inequalities are Theorem~\ref{thm:boucheron:enlargement} for $\mu=P$, which satisfies the assumption by Theorem~\ref{thm:boucheron:bobkov-gaussian}. For every set $S$ of real numbers, the $t$-neighbourhood of $\{x:\langle x,\nu\rangle\in S\}$ is $\{x:\langle x,\nu\rangle\in S_t\}$. Hence $A_t=\{x:\langle x,\nu\rangle<s+t\}$. The law of $\langle X,\nu\rangle$ is the standard Gaussian law on the line.
 \end{proof}
+
+\begin{definition}[Cheeger constant]\label{def:boucheron:cheeger}
+  \lean{ProbabilityTheory.cheegerConstant,
+        ProbabilityTheory.le_cheegerConstant_iff,
+        ProbabilityTheory.ofReal_le_cheegerConstant_of_apply_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for probability measures on $\mathbb R^n$}
+The Cheeger constant of a measure $\mu$ on a metric space is
+\[
+ \kappa(\mu)=\inf_A\frac1{\min(\mu(A),\mu(A^c))}\liminf_{t\downarrow0}\frac{\mu(A_t\setminus A)}t\in[0,\infty] ,
+\]
+where the infimum is over the measurable sets $A$ with $\mu(A)>0$ and $\mu(A^c)>0$. For a finite measure, $\kappa(\mu)\ge c$ if and only if the lower limit is at least $c\min(\mu(A),\mu(A^c))$ for all measurable $A$. The book takes the infimum first over the sets with $\mu(A)=p$ and then over $p\in(0,1)$, which gives the same number.
+\end{definition}
+
+\begin{theorem}[The Cheeger constant on the line]\label{thm:boucheron:cheeger-line}
+  \lean{ProbabilityTheory.mul_lintegral_eNorm_sub_median_le,
+        ProbabilityTheory.le_cheegerConstant_of_lintegral_le,
+        ProbabilityTheory.le_cheegerConstant_iff_ae_le_rnDeriv,
+        ProbabilityTheory.cheegerConstant_eq_essInf}
+  \leanok
+  \uses{def:boucheron:cheeger, thm:boucheron:boundary-measure}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for absolutely continuous $P$; the book cites Bobkov and Houdr\'e (1997)}
+Let $P$ be a probability measure on the line with the distribution function $F$. Let $f$ be the density of its absolutely continuous part. Then
+\[
+ \kappa(P)=\operatorname*{ess\,inf}_{0<F(x)<1}\frac{f(x)}{\min(F(x),1-F(x))} .
+\]
+If $\kappa\min(F,1-F)\le f$ almost everywhere and $m$ is a median of $P$, then for all Lipschitz functions $g$
+\begin{equation}\label{eq:boucheron:cheeger-median}
+ \kappa\int|g-g(m)|\,dP\le\int|g'|\,dP .
+\end{equation}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The inequality for functions.} We have $|g(x)-g(m)|\le\int|g'(y)|\mathbf 1\{y\text{ is between }m\text{ and }x\}\,dy$. By Tonelli's theorem the left side of \eqref{eq:boucheron:cheeger-median} is at most
+$\kappa\int|g'(y)|\,P\{x:y\text{ is between }m\text{ and }x\}\,dy$. The probability is at most $\min(F(y),1-F(y))$ for almost all $y$, because $m$ is a median. The measure with the density $\kappa\min(F,1-F)$ is at most $P$, which gives \eqref{eq:boucheron:cheeger-median}.
+
+\emph{The lower bound.} Let $g$ be the function that is $1$ on $A$, is $0$ outside $A_t$ and is affine in the distance in between. Then $\int|g'|\,dP\le P(A_t\setminus A)/t=:D_t$. For every number $c$ we have $\int|g-c|\,dP\ge\min(P(A),1-P(A_t))$, because $|1-c|+|c|\ge1$. Since $1-P(A)\le1-P(A_t)+tD_t$, we get $\kappa\min(P(A),1-P(A))\le(1+\kappa t)D_t$ for finite $\kappa$. Let $t\downarrow0$.
+
+\emph{The upper bound.} Let $A=(-\infty,x]$. Then $P(A_t\setminus A)\le F(x+t)-F(x)$. For almost all $x$ the derivative $F'(x)$ exists and equals $f(x)$. So $\kappa(P)\min(F(x),1-F(x))\le f(x)$.
+\end{proof}
+
+\begin{theorem}[Examples]\label{thm:boucheron:cheeger-examples}
+  \lean{ProbabilityTheory.cheegerConstant_stdGaussian,
+        ProbabilityTheory.cheegerConstant_laplaceMeasure}
+  \leanok
+  \uses{thm:boucheron:cheeger-line, thm:boucheron:gaussian-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for the Gaussian distribution on the line and for the Laplace distribution with $b=1$}
+\begin{enumerate}
+\item The standard Gaussian measure on a Euclidean space of any dimension $n\ge1$ has the Cheeger constant $\sqrt{2/\pi}$.
+\item The Laplace distribution with the density $\frac1{2b}e^{-|x-m|/b}$ has the Cheeger constant $1/b$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part 1.} By Theorem~\ref{thm:boucheron:gaussian-isoperimetry} the boundary measure of $A$ is at least $\gamma(P(A))$. The function $\gamma$ is concave with $\gamma(0)=\gamma(1)=0$ and $\gamma(\frac12)=\varphi(0)$, so $\gamma(p)\ge2\varphi(0)\min(p,1-p)$, and $2\varphi(0)=\sqrt{2/\pi}$. A half-space through the origin has the measure $\frac12$ and the boundary measure $\varphi(0)$.
+
+\emph{Part 2.} For $x\le m$ we have $F(x)=\frac12e^{(x-m)/b}=b\,f(x)$, and for $x\ge m$ we have $1-F(x)=b\,f(x)$. So the quotient in Theorem~\ref{thm:boucheron:cheeger-line} is $1/b$ at every point.
+\end{proof}
+
+\begin{theorem}[The Cheeger constant of a product measure]\label{thm:boucheron:cheeger-product}
+  \lean{ProbabilityTheory.iInf_cheegerConstant_div_le_cheegerConstant_map_pi}
+  \leanok
+  \uses{thm:boucheron:cheeger-line, thm:boucheron:bobkov-type, thm:boucheron:boundary-measure}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.3, there for equal factors; the book cites Bobkov and Houdr\'e (1997, Theorem~1.1)}
+Let $\nu_1,\dots,\nu_n$ be absolutely continuous probability measures on the line. Then
+\[
+ \kappa(\nu_1\otimes\dots\otimes\nu_n)\ge\frac1{2\sqrt6}\min_i\kappa(\nu_i) .
+\]
+The product can be taken along any orthonormal basis of a Euclidean space.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $0<\kappa<\min_i\kappa(\nu_i)$ and $\alpha(p)=\frac{\kappa}{\sqrt6}|p(1-p)|$. We show \eqref{eq:boucheron:bobkov-type} on the line for $\nu=\nu_i$. Then Theorems~\ref{thm:boucheron:bobkov-type} and~\ref{thm:boucheron:boundary-measure} show that the boundary measure of $A$ for the product measure $\mu$ is at least $\alpha(\mu(A))$. The claim follows from $p(1-p)\ge\frac12\min(p,1-p)$.
+
+Let $g$ be a $C^1$ function with values in $[0,1]$ and with a bounded derivative. Let $m$ be a median of $\nu$, and put $a=g(1-g)$, $s=|g-g(m)|\le1$, $y=|g'|/\kappa$ and $p=\int g\,d\nu$. The variance of $g$ is at most $\int s^2\,d\nu$, so $p(1-p)\le\int(a+s^2)\,d\nu$. The inequality \eqref{eq:boucheron:cheeger-median} for the function $(g-g(m))^2$ gives $\int s^2\,d\nu\le\int2sy\,d\nu$. A combination of these two bounds is
+\[
+ p(1-p)\le\int\Bigl(a+\tfrac65\cdot2sy-\tfrac15s^2\Bigr)d\nu .
+\]
+It remains to show that the integrand is at most $\sqrt{a^2+6y^2}$ at each point. Let $L=\frac15(12sy-s^2)$. This is clear for $L\le0$. For $L\ge0$ we use $a\le\frac14$, and $\frac12L+L^2\le6y^2$ is enough. With $c=300-288s^2>0$ we have
+\[
+ 50\,c\,\bigl(6y^2-L^2-\tfrac12L\bigr)=\bigl(cy-30s+24s^3\bigr)^2+600s^2(1-s^2)\ge0 .
+\]
+\end{proof}
+
+\begin{remark}[Convex sets and the Gaussian Brunn--Minkowski inequality]\label{rem:boucheron:ehrhard}
+  \uses{thm:boucheron:gaussian-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.12 and inequality~(10.4), which the book attributes to Borell and Ehrhard}
+For convex sets the isoperimetric theorem also follows from the inequality
+\[
+ \Phi^{-1}(P(\lambda A+(1-\lambda)B))\ge\lambda\Phi^{-1}(P(A))+(1-\lambda)\Phi^{-1}(P(B)),\qquad\lambda\in(0,1),
+\]
+for convex sets $A,B$. The book does not prove this inequality. It is not formalized here, and neither is the following argument, because Theorem~\ref{thm:boucheron:gaussian-isoperimetry} is proved for all measurable sets without it.
+
+Let $A$ be convex with $0<P(A)<1$, let $0<s<t$, and let $B_r$ be the closed ball with centre $0$ and radius $r$. Since $\lambda(\lambda^{-1}A)+(1-\lambda)B_{s/(1-\lambda)}\subseteq A_t$,
+\[
+ \Phi^{-1}(P(A_t))\ge\lambda\Phi^{-1}(P(\lambda^{-1}A))+(1-\lambda)\Phi^{-1}\bigl(P(B_{s/(1-\lambda)})\bigr) .
+\]
+Let $\lambda\uparrow1$. The boundary of a convex set has measure zero, so $P(\lambda^{-1}A)\to P(A)$. The bound $1-P(B_r)\le e^{-(r-\sqrt n)^2/2}$ for $r\ge\sqrt n$ gives $\liminf_{r\to\infty}\Phi^{-1}(P(B_r))/r\ge1$, so the lower limit of the second term is at least $s$. Now let $s\uparrow t$ to get $\Phi^{-1}(P(A_t))\ge\Phi^{-1}(P(A))+t$.
+\end{remark}
+
+\begin{lemma}[The isoperimetric function under scaling]\label{lem:boucheron:profile-scaling}
+  \lean{TauCeti.Probability.abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le,
+        TauCeti.Probability.antitoneOn_gaussianIsoperimetricProfile_div,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_atTop,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_div,
+        TauCeti.Probability.abs_gaussianIsoperimetricProfile_div_mul_sub_le,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_mul_sub}
+  \leanok
+\litsource{Not in Boucheron--Lugosi--Massart; it refines the limit in their Lemma~10.3, which is the hint for Exercise~10.10}
+Let $\rho(x)=\gamma(x)/x$ for $x\in(0,1)$. Then $\rho$ is nonincreasing and $\rho(x)\to\infty$ for $x\downarrow0$. For $x,y\in(0,1)$
+\[
+ |\rho(x)^2-\rho(y)^2|\le2|\log x-\log y|,\qquad |\rho(x)(\rho(y)-\rho(x))|\le2|\log y-\log x| .
+\]
+For $a>0$ and $\varepsilon\downarrow0$ we have $\rho(\varepsilon a)/\rho(\varepsilon)\to1$ and $\rho(\varepsilon)\bigl(\rho(\varepsilon a)-\rho(\varepsilon)\bigr)\to-\log a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $T=1-\Phi$ and let $\lambda=\varphi/T$ be the hazard rate. If $x=T(t)$, then $\rho(x)=\lambda(t)$. We have $\lambda'=\lambda(\lambda-t)\in(0,1)$ and $(\log T)'=-\lambda$. By the mean value theorem there is a $\xi$ between the points $s$ and $t$ with
+\[
+ \lambda(s)^2-\lambda(t)^2=2\lambda'(\xi)\bigl(\log T(t)-\log T(s)\bigr) .
+\]
+This gives the monotonicity and the first bound. The bound $\lambda(t)>\frac14(3t+\sqrt{t^2+8})$ gives $\lambda'(t)\ge1-2/t^2$ for $t\ge1$, so $\lambda'(\xi)\to1$ and $\rho(\varepsilon a)^2-\rho(\varepsilon)^2\to-2\log a$. Divide by $\rho(\varepsilon)^2\to\infty$ to get the limit of the quotient. The other two statements follow from
+$\rho(x)(\rho(y)-\rho(x))=(\rho(y)^2-\rho(x)^2)\,\rho(x)/(\rho(x)+\rho(y))$.
+\end{proof}
+
+\begin{theorem}[From Bobkov's inequality to the entropy]\label{thm:boucheron:bobkov-entropy}
+  \lean{ProbabilityTheory.entropy_le_integral_div_two_of_frequently_gaussianIsoperimetricProfile_le,
+        ProbabilityTheory.logSobolevInequality_of_gaussianIsoperimetricProfile_le,
+        ProbabilityTheory.entropy_pi_bool_le_integral_sum_sq_div}
+  \leanok
+  \uses{lem:boucheron:profile-scaling, thm:boucheron:bobkov}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.10, there for the Gaussian measure; the book cites Ledoux (2000) and W.~Beckner. Part~1 and part~3 are not in the book}
+\begin{enumerate}
+\item Let $\mu$ be a probability measure on any measurable space, let $0\le h\le M$ and let $K\ge0$ be integrable. Let $G^2\le Kh$. If for arbitrarily small $\varepsilon>0$
+\[
+ \gamma\Bigl(\int\varepsilon h\,d\mu\Bigr)\le\int\sqrt{\gamma(\varepsilon h)^2+(\varepsilon G)^2}\,d\mu ,
+\]
+then $\operatorname{Ent}_\mu(h)\le\frac12\int K\,d\mu$.
+\item Let $\mu$ be a probability measure on a finite-dimensional normed space and $C\ge0$. If $\gamma(\int f\,d\mu)\le\int\sqrt{\gamma(f)^2+C\|f'\|^2}\,d\mu$ for all smooth $f$ with compact support and values in $[0,1]$, then $\mu$ satisfies the logarithmic Sobolev inequality $\operatorname{Ent}_\mu(f^2)\le2C\int\|f'\|^2\,d\mu$.
+\item Let $X$ be uniformly distributed on $\{0,1\}^n$, let $f>0$, and let $x^{(i)}$ be $x$ with the bit $i$ flipped. Then
+\[
+ \operatorname{Ent}(f(X))\le\frac18\,\mathbb E\sum_{i=1}^n\frac{(f(X)-f(X^{(i)}))^2}{f(X)} .
+\]
+\end{enumerate}
+For the standard Gaussian measure part~2 holds with $C=1$ by Theorem~\ref{thm:boucheron:bobkov-gaussian}, which is the Gaussian logarithmic Sobolev inequality with the best constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part 1.} We may assume $M>0$. Let $\varepsilon M<1$ and $m=\int h\,d\mu$. Since $\rho$ is nonincreasing, $\gamma(\varepsilon h)\ge\varepsilon h\,\rho(\varepsilon M)$, and this gives
+\[
+ \sqrt{\gamma(\varepsilon h)^2+(\varepsilon G)^2}\le\gamma(\varepsilon h)+\frac{\varepsilon K}{2\rho(\varepsilon M)} .
+\]
+Put $\psi_\varepsilon(a)=a\,\rho(\varepsilon)(\rho(\varepsilon a)-\rho(\varepsilon))$ and $\psi_\varepsilon(0)=0$. Integrate, divide by $\varepsilon$, subtract $m\rho(\varepsilon)$ and multiply by $\rho(\varepsilon)$. The result is
+\[
+ \psi_\varepsilon(m)\le\int\psi_\varepsilon(h)\,d\mu+\frac{\rho(\varepsilon)}{\rho(\varepsilon M)}\cdot\frac12\int K\,d\mu .
+\]
+By Lemma~\ref{lem:boucheron:profile-scaling} $\psi_\varepsilon(a)\to-a\log a$ and $|\psi_\varepsilon(a)|\le2|a\log a|$, which is bounded for $a\in[0,M]$. By dominated convergence $-m\log m\le-\int h\log h\,d\mu+\frac12\int K\,d\mu$.
+
+\emph{Part 2.} It is enough to consider smooth $f$ with compact support. Apply part~1 to $h=f^2$, $G=\sqrt C\,\|(f^2)'\|=2\sqrt C\,|f|\,\|f'\|$ and $K=4C\|f'\|^2$.
+
+\emph{Part 3.} Apply part~1 and Theorem~\ref{thm:boucheron:bobkov} to $h=f$, $G^2=\frac14\sum_i(f-f(\cdot^{(i)}))^2$ and $K=G^2/f$.
+\end{proof}
+
+\begin{remark}[The question in Exercise~10.10]\label{rem:boucheron:bobkov-entropy}
+  \uses{thm:boucheron:bobkov-entropy}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.10}
+The book asks if the logarithmic Sobolev inequality on the cube (Theorem~5.1) follows from Theorem~10.2 in the same way. The same way gives part~3 of Theorem~\ref{thm:boucheron:bobkov-entropy}. With $f^2$ in place of $f$ its right side contains $(a^2-b^2)^2/a^2$, where $a$ and $b$ are the values of $f$ at two neighbours. The chain rule would turn this into a multiple of $(a-b)^2$, but there is no chain rule for differences, and the quotient of the two is $(a+b)^2/a^2$, which is not bounded. So this argument does not give Theorem~5.1. This is a statement about the argument only.
+\end{remark}
 
 \begin{theorem}[Lipschitz functions and distant points]\label{thm:boucheron:gaussian-lipschitz}
   \lean{LipschitzWith.measureReal_stdGaussian_add_le_le,
@@ -1509,6 +1755,53 @@ Let $\theta>0$, $t\ge0$ and $q\in[0,1]$.
 Let $s=\theta m+t$, $w=am+cs$ and $k=c+\frac a\theta$. The sub-gamma tail bound gives $\mathbb P(X\ge s)\le\exp(-\frac{s^2}{2(v+w)})$, and $w\le ks$. If $v\le q(v+w)$, then $\frac{s^2}{v+w}\ge\frac{q s^2}v\ge\frac{q t^2}v$. Otherwise $w\le(1-q)(v+w)$, and $\frac{s^2}{v+w}\ge\frac{(1-q)s^2}w\ge\frac{(1-q)s}k\ge\frac{(1-q)t}k$. (If a denominator is zero, the corresponding term of the maximum is read as $1$.) This is (1). For (2) take $X=Z-\mathbb EZ$, $m=\mathbb EZ\ge0$, $a=2b$ and $c=\frac b3$.
 \end{proof}
 
+\begin{lemma}[The sum of the large values]\label{lem:boucheron:large-values}
+  \lean{ProbabilityTheory.integrable_indicator_Ioi_and_integral_le, ProbabilityTheory.measureReal_le_sum_indicator_Ioi_le}
+  \leanok
+\litsource{A step for Boucheron--Lugosi--Massart, Exercise~15.10; the step is not in the book}
+Let $b>0$ and let $Y_1,\dots,Y_n$ be independent with $\mathbb Ee^{Y_i/b}\le2$.
+\begin{enumerate}
+\item If $\rho\ge0$, then $\mathbb E[Y_i\mathbf 1_{Y_i>\rho}]\le4b\,e^{-\rho/(2b)}$.
+\item If $n\le e^{\rho/(2b)}$, then $\mathbb P\bigl(\sum_iY_i\mathbf 1_{Y_i>\rho}\ge s\bigr)\le e^{2-s/(2b)}$ for all real $s$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $y>\rho$ we have $e^{y/(2b)}=e^{-y/(2b)}e^{y/b}\le e^{-\rho/(2b)}e^{y/b}$. For (1) use $y\le2b\,e^{y/(2b)}$. For (2) let $L_i=Y_i\mathbf 1_{Y_i>\rho}$. Then $\mathbb Ee^{L_i/(2b)}\le1+2e^{-\rho/(2b)}\le\exp(2e^{-\rho/(2b)})$. The product over $i$ is at most $e^2$, and Markov's inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Adamczak's inequality for unbounded functions]\label{thm:boucheron:adamczak}
+  \lean{ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le, ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le_max}
+  \leanok
+  \uses{thm:boucheron:relative-deviation, lem:boucheron:large-values}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.10, there for $\varepsilon<1$ and without a value of $\kappa$, after Adamczak (2008), Theorem~4}
+Let $X_1,\dots,X_n$ be independent with the same law, and let $f_t$, $t\in T$, be a countable family of functions with $\mathbb Ef_t(X_1)=0$ and $|f_t|\le F$. Let $b>0$ and $\mathbb Ee^{F(X_1)/b}\le2$. Let $Z=\sup_t|\sum_if_t(X_i)|$ and $\sigma^2\ge n\,\mathbb Ef_t(X_1)^2$ for all $t$.
+\begin{enumerate}
+\item Let $\rho>0$ with $n\le e^{\rho/(2b)}$. For $\theta>0$, $q\in[0,1]$, $t\ge0$ and all real $s$, the probability of $Z\ge(1+\theta)\,\mathbb EZ+t+s+(12+8\theta)b$ is at most
+\[
+ \max\Bigl(\exp\Bigl(-\frac{q\,t^2}{2\sigma^2}\Bigr),\ \exp\Bigl(-\frac{(1-q)\,t}{4\rho(\frac13+\frac2\theta)}\Bigr)\Bigr)+e^{2-s/(2b)} .
+\]
+\item Let $n\ge2$, $\varepsilon,\delta>0$ and $\kappa\ge320\,(1+\frac1\delta)(1+\varepsilon+\frac1\varepsilon)$. Then for all $t>0$
+\[
+ \mathbb P\bigl(Z\ge(1+\varepsilon)\,\mathbb EZ+t\bigr)\le\max\Bigl(\exp\Bigl(-\frac{t^2}{2(1+\delta)\sigma^2}\Bigr),\ 3\exp\Bigl(-\frac t{\kappa\,b\log n}\Bigr)\Bigr) .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $g_t=f_t\mathbf 1_{F\le\rho}-\mathbb E[f_t(X_1)\mathbf 1_{F(X_1)\le\rho}]$ and let $L=F\mathbf 1_{F>\rho}$. Then $g_t$ is centered, $|g_t|\le2\rho$, and $\mathbb Eg_t(X_1)^2\le\mathbb Ef_t(X_1)^2$. As $f_t$ is centered, $|f_t-g_t|\le L+\mathbb EL(X_1)$, and $n\,\mathbb EL(X_1)\le4b$ by Lemma~\ref{lem:boucheron:large-values}. So the supremum $Z'$ for the $g_t$ satisfies $|Z-Z'|\le\sum_iL(X_i)+4b$ and $\mathbb EZ'\le\mathbb EZ+8b$. On the event either $Z'\ge(1+\theta)\,\mathbb EZ'+t$ or $\sum_iL(X_i)\ge s$. Apply Theorem~\ref{thm:boucheron:relative-deviation} to the functions $\pm g_t$, and Lemma~\ref{lem:boucheron:large-values}.
+
+(2) Let $\rho=2b\log n$. We can assume $t\ge\kappa b\log n$, because otherwise the right-hand side is at least $3e^{-1}>1$. As $\mathbb EF(X_1)^2\le4b^2$, we can also assume $\sigma^2\le4nb^2$. Let $\eta=\frac\delta{10(1+\delta)}$, and use (1) with $\theta=\varepsilon$, $q=1-\eta$, $s=\eta t$ and $(1-2\eta)t$ in place of $t$. The remaining $\eta t$ is at least $(12+8\varepsilon)b$. Let $x=\frac{t^2}{2(1+\delta)\sigma^2}$, $D=e^{-t/(\kappa b\log n)}$ and $C=e^{2-s/(2b)}$. The two terms of the maximum in (1) are at most $e^{-(1+\delta/2)x}$ and $D$, and $2nC\le D$. If $e^{-x}\le D$, or if the second term is the larger one, then the sum is at most $3D$. In the remaining case $D\le e^{-x}$. From $\sigma^2\le4nb^2$ we get $\frac\delta2x\ge\frac1n$, so $e^{-\delta x/2}\le(1+\frac1n)^{-1}\le1-\frac1{2n}$, and the sum is at most $e^{-x}(1-\frac1{2n})+\frac1{2n}e^{-x}=e^{-x}$.
+\end{proof}
+
+\begin{remark}[The proof, and the case $n=1$]\label{rem:boucheron:adamczak}
+  \uses{thm:boucheron:adamczak}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.10, and Adamczak (2008), Section~2; the counterexample is not in these sources}
+Adamczak bounds the sum of the large values with the inequalities of Hoffmann-J{\o}rgensen and Talagrand. With the level $\rho=2b\log n$ Markov's inequality is enough.
+
+The exercise does not exclude $n=1$. There $\log n=0$, so the second term must be read as $0$, and the bound is false. Let $X_1=\xi-1$ for a variable $\xi$ with the density $e^{-x}$ on $[0,\infty)$. Then $\mathbb EX_1=0$, and $\mathbb Ee^{|X_1|/b}\le2$ for large $b$, but $\mathbb P(X_1\ge u)=e^{-1-u}$ for $u\ge0$. For large $t$ this is greater than a bound of the form $e^{-ct^2}$. This remark is not formalized.
+\end{remark}
+
 \begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
   \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
   \leanok
@@ -1643,31 +1936,49 @@ $\mathbb E\operatorname{tr}e^{\theta M}\le\operatorname{tr}\exp\big(\frac{\theta
 \end{proof}
 
 \begin{theorem}[Rudelson's inequality, variance]\label{thm:boucheron:rudelson-variance}
-  \lean{CStarAlgebra.lipschitzWith_norm_sum_smul, ProbabilityTheory.variance_norm_sum_smul_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le}
+  \lean{CStarAlgebra.lipschitzWith_norm_sum_smul, CStarAlgebra.sum_sq_apply_le, ProbabilityTheory.variance_norm_sum_smul_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.8, the bound for $\operatorname{Var}(Z)$, and the tail bound after its proof, there for symmetric matrices}
 Let $\xi_1,\dots,\xi_n$ be independent standard Gaussian variables, let $a_1,\dots,a_n$ be fixed elements of a unital $C^*$-algebra, for example arbitrary square matrices, and let $\sigma^2=\big\|\sum_ia_i^*a_i\big\|$. For $Z=\big\|\sum_i\xi_ia_i\big\|$ and $t\ge0$ we have
-$\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(2\sigma^2)}$.
+$\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(2\sigma^2)}$. Moreover, $\sum_ig(a_i)^2\le\sigma^2$ for every real linear functional $g$ of norm at most $1$.
 \end{theorem}
 \begin{proof}
   \leanok
-By the Cauchy--Schwarz inequality in a $C^*$-algebra, $\big\|\sum_ix_ia_i\big\|\le|x|\,\sigma$ for $x\in\mathbb R^n$. So $x\mapsto\big\|\sum_ix_ia_i\big\|$ is $\sigma$-Lipschitz. Apply the Gaussian Poincar\'e inequality and Gaussian concentration, which are in Tau Ceti.
+By the Cauchy--Schwarz inequality in a $C^*$-algebra, $\big\|\sum_ix_ia_i\big\|\le|x|\,\sigma$ for $x\in\mathbb R^n$. So $x\mapsto\big\|\sum_ix_ia_i\big\|$ is $\sigma$-Lipschitz. Apply the Gaussian Poincar\'e inequality and Gaussian concentration, which are in Tau Ceti. For the last claim, take $x_i=g(a_i)$. Then $|x|^2=g\big(\sum_ix_ia_i\big)\le\sigma|x|$.
+\end{proof}
+
+\begin{theorem}[Rudelson's inequality for random signs]\label{thm:boucheron:rudelson-signs}
+  \lean{ProbabilityTheory.variance_norm_sum_smul_le_of_rademacherMeasure, ProbabilityTheory.variance_norm_sum_smul_le_norm_of_rademacherMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.30, there for symmetric matrices}
+Let $\varepsilon_1,\dots,\varepsilon_n$ be independent fair signs.
+\begin{enumerate}
+\item Let $v_1,\dots,v_n$ be vectors of a real normed space with $\sum_ig(v_i)^2\le s$ for all linear functionals $g$ of norm at most $1$. Then $\operatorname{Var}\big\|\sum_i\varepsilon_iv_i\big\|\le s$.
+\item For elements $a_1,\dots,a_n$ of a unital $C^*$-algebra, $\operatorname{Var}\big\|\sum_i\varepsilon_ia_i\big\|\le\big\|\sum_ia_i^*a_i\big\|$.
+\end{enumerate}
+The mean is bounded in Theorem~\ref{thm:boucheron:rudelson}: for Hermitian $d\times d$ matrices it is at most $\sqrt{2\log(2d)}\,\sigma$, and the bound $\sqrt{\pi\log(2d)}\,\sigma$ of the book is larger.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson-variance}
+(1) Let $f(\varepsilon)=\big\|\sum_i\varepsilon_iv_i\big\|$ and let $g$ be a functional of norm at most $1$ with $g\big(\sum_i\varepsilon_iv_i\big)=f(\varepsilon)$. A change of the sign $\varepsilon_i$ lowers $f$ by at most $2|g(v_i)|$. The hint of the book is to use Example~3.6, the Efron--Stein inequality for functions of random signs. With this estimate it gives only $2s$. But $f(-\varepsilon)=f(\varepsilon)$, so the expansion of $f$ in products of signs has no terms of degree $1$. The Poincar\'e inequality of the cube is then better by the factor $2$. This improvement, due to Lata\l a and Oleszkiewicz, is in Tau Ceti.
+(2) By Theorem~\ref{thm:boucheron:rudelson-variance}, $s=\big\|\sum_ia_i^*a_i\big\|$ satisfies the assumption of (1).
 \end{proof}
 
 \begin{lemma}[Averaging over signs]\label{lem:boucheron:sign-averaging}
-  \lean{MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul, MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher, MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow}
+  \lean{MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul, MeasureTheory.lintegral_pi_le_mul_lintegral_prod_sub_of_forall_rademacher, MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher, MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow}
   \leanok
 \litsource{This lemma is not in the book. It is the common step of the proofs of Boucheron--Lugosi--Massart, Theorem~11.2 and Corollary~13.9}
 Let $F,W\ge0$ be functions of $n$ vectors, and let $\varepsilon_1,\dots,\varepsilon_n$ be independent random signs. Suppose that $\mathbb E_\varepsilon F(\varepsilon_1x_1,\dots,\varepsilon_nx_n)\le C\,W(x)$ for almost all $x$.
 \begin{enumerate}
 \item If the joint law of $X_1,\dots,X_n$ is invariant under changes of the signs of the vectors, then $\mathbb EF(X)\le C\,\mathbb EW(X)$.
-\item Let the $X_i$ be independent. Suppose that $F(x)\le\mathbb EF(x-X)$ and $W(x-y)\le2W(x)+2W(y)$. Then $\mathbb EF(X)\le4C\,\mathbb EW(X)$.
+\item Let the $X_i$ be independent, let $X'$ be an independent copy of $X$, and suppose that $F(x)\le\mathbb EF(x-X)$. Then $\mathbb EF(X)\le C\,\mathbb EW(X-X')$. If also $W(x-y)\le2W(x)+2W(y)$, then $\mathbb EF(X)\le4C\,\mathbb EW(X)$.
 \end{enumerate}
 The first condition in (2) holds for $F(x)=\big\|\sum_ix_i\big\|^k$ with $k\ge1$ if the $X_i$ are integrable and centered.
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Average over the signs and exchange the integrals. (2) Let $X'$ be an independent copy of $X$. Then $\mathbb EF(X)\le\mathbb EF(X-X')$. The law of $X-X'$ is invariant under changes of signs, so (1) bounds this by $C\,\mathbb EW(X-X')\le4C\,\mathbb EW(X)$. The last claim is Jensen's inequality.
+(1) Average over the signs and exchange the integrals. (2) The assumption gives $\mathbb EF(X)\le\mathbb EF(X-X')$. The law of $X-X'$ is invariant under changes of signs, so (1) bounds this by $C\,\mathbb EW(X-X')\le4C\,\mathbb EW(X)$. The last claim is Jensen's inequality.
 \end{proof}
 
 \begin{theorem}[Nemirovski's inequality for the operator norm]\label{thm:boucheron:nemirovski-matrix}
@@ -1685,6 +1996,57 @@ Let $X_1,\dots,X_n$ be random Hermitian $d\times d$ matrices, let $S_n=\sum_iX_i
   \uses{thm:boucheron:rudelson, lem:boucheron:sign-averaging}
 Random signs are sub-Gaussian with the variance proxy $1$. For fixed Hermitian matrices, Theorem~\ref{thm:boucheron:rudelson} gives $\mathbb E_\varepsilon\big\|\sum_i\varepsilon_ix_i\big\|^2\le2(1+\log(2d))\big\|\sum_ix_i^2\big\|$. Apply Lemma~\ref{lem:boucheron:sign-averaging}. The condition on $W(x)=\big\|\sum_ix_i^2\big\|$ holds because $(a-b)^2\preceq2a^2+2b^2$ for Hermitian matrices. If $\Sigma^2$ is finite, then the $X_i$ are square integrable, because $\|X_i\|^2\le\big\|\sum_jX_j^2\big\|$. If it is infinite, there is nothing to prove.
 \end{proof}
+
+\begin{theorem}[Sums with a bounded weak variance]\label{thm:boucheron:bounded-weak-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_norm_sum_pi_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_pi_le, ProbabilityTheory.variance_norm_sum_pi_le_of_norm_sum_star_mul_self_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_pi_le_of_norm_sum_star_mul_self_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31, the bounds for the variance and the tail, there for symmetric matrices. The statement for normed spaces is not in the book}
+Let $X_1,\dots,X_n$ be independent random vectors of a separable real normed space, with $\mathbb Eg(X_i)=0$ for every continuous linear functional $g$. Suppose that almost surely $\sum_ig(X_i)^2\le s$ for all $g$ of norm at most $1$ at the same time. Then $Z=\big\|\sum_iX_i\big\|$ is square integrable, and for $t\ge0$
+\[
+\operatorname{Var}(Z)\le2s,\qquad\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(8s)}.
+\]
+For centered elements of a separable unital $C^*$-algebra, the assumption follows from $\big\|\sum_iX_i^*X_i\big\|\le s$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson-variance}
+Let $X'$ be an independent copy, let $Z_i'$ be the norm of the sum with $X_i'$ in place of $X_i$, and let $g$ be a functional of norm at most $1$ with $g\big(\sum_iX_i\big)=Z$. Then $Z-Z_i'\le g(X_i)-g(X_i')$. Since $g(X_i')$ is centered,
+\[
+\sum_i\mathbb E'(Z-Z_i')_+^2\le\sum_ig(X_i)^2+\sum_i\mathbb E'g(X_i')^2\le2s.
+\]
+The Efron--Stein inequality gives the variance. The entropy method, in the form of Theorem~6.27 of the book for $-Z$, gives the tail. The claim for $C^*$-algebras is the last claim of Theorem~\ref{thm:boucheron:rudelson-variance}.
+\end{proof}
+
+\begin{theorem}[The matrix Hoeffding inequality]\label{thm:boucheron:matrix-hoeffding}
+  \lean{ProbabilityTheory.matrix_hoeffding, ProbabilityTheory.integral_norm_sum_matrix_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31, corrected; see Remark~\ref{rem:boucheron:matrix-hoeffding}}
+Let $X_1,\dots,X_n$ be independent centered random Hermitian $d\times d$ matrices, let $A_1,\dots,A_n$ be fixed matrices with $X_i^2\preceq A_i^2$ almost surely, and let $\sigma^2=\big\|\sum_iA_i^2\big\|$. For $Z=\big\|\sum_iX_i\big\|$ and $t\ge0$,
+\[
+\mathbb EZ\le2\sigma\sqrt{2\log(2d)},\qquad\operatorname{Var}(Z)\le2\sigma^2,\qquad\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(8\sigma^2)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson, lem:boucheron:sign-averaging, thm:boucheron:bounded-weak-variance}
+The norm is monotone on positive semidefinite matrices, so $\big\|\sum_iX_i^2\big\|\le\sigma^2$ almost surely. Theorem~\ref{thm:boucheron:bounded-weak-variance} gives the variance and the tail. For the mean, let $X'$ be an independent copy. Then $\big\|\sum_i(X_i-X_i')^2\big\|\le4\sigma^2$. By Lemma~\ref{lem:boucheron:sign-averaging} it suffices to bound $\mathbb E_\varepsilon\big\|\sum_i\varepsilon_i(x_i-x_i')\big\|$ for fixed $x,x'$, and Theorem~\ref{thm:boucheron:rudelson} with $v=4\sigma^2$ gives $\sqrt{8\sigma^2\log(2d)}$.
+\end{proof}
+
+\begin{remark}[The constants of Exercise~13.31]\label{rem:boucheron:matrix-hoeffding}
+  \lean{ProbabilityTheory.exists_norm_sum_mul_self_lt_variance_norm_sum}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31; the counterexamples are not in the book}
+The book states $\mathbb EZ\le2\sigma\sqrt{2\log d}$, $\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/8}$. None of the three is correct as it stands.
+\begin{enumerate}
+\item For $d=1$ the first right side is $0$, but $\mathbb E|\varepsilon_1|=1$ for a random sign. So $\log d$ must be replaced, for example by $\log(2d)$.
+\item The third bound does not scale with the matrices. Let $d=1$, $n=2$ and $X_i=c\,\varepsilon_i$ with $c>0$. Then $Z$ is $0$ or $2c$, each with probability $\frac12$, so $\mathbb EZ=c$ and $\mathbb P(Z\ge\mathbb EZ+c)=\frac12$. This is greater than $e^{-c^2/8}$ for $c^2>8\log2$. The factor $\sigma^2$ is missing in the exponent.
+\item The variance can be greater than $\sigma^2$, and this example is formalized. Let $\varepsilon_1,\dots,\varepsilon_4$ be random signs, and let $y_1,\dots,y_{720}$ be uniform on $\{0,1,2\}$, all independent. Consider diagonal matrices whose entries are indexed by $(j,\tau)$ with $j\in\{1,\dots,4\}$ and $\tau\in\{0,1,2\}^{720}$. The first four matrices have the entries $\varepsilon_i1_{\{i\ne j\}}$. The others have the entries $\frac1{60}$ if $\tau_l=y_l$ and $-\frac1{120}$ if $\tau_l\neq y_l$, which have mean $0$. We can take $\sigma^2=3+\frac{720}{60^2}=\frac{16}5$. The maximum of the sum over $l$ is always $12$, attained at $\tau=y$, and its minimum is at least $-6$. So the norm is
+\[
+Z=12+\max_j\sum_{i\neq j}\varepsilon_i,\qquad\operatorname{Var}(Z)=4-\Bigl(\frac78\Bigr)^2=\frac{207}{64}>\frac{16}5.
+\]
+The purpose of the $y_l$ is to make the largest entry positive, so that the absolute value in the norm has no effect. Without them the sum is an even function of the signs, and Theorem~\ref{thm:boucheron:rudelson-signs} applies. We do not know the best constant, which lies between $1$ and $2$.
+\end{enumerate}
+\end{remark}
 
 \begin{lemma}[John's theorem in terms of functionals]\label{lem:boucheron:john-functionals}
   \lean{ContinuousLinearEquiv.IsMaxVolumeEllipsoid.exists_sum_eq_finrank_and_norm_sq_le_sum, exists_sum_eq_finrank_and_norm_sq_le_sum}
@@ -2196,23 +2558,23 @@ d_T(x,A)=\sup_{\alpha\ge0,\ \sum_i\alpha_i^2\le1}\ \inf_{y\in A}\ \sum_{i:\,x_i\
 The definition is taken from Tau~Ceti.
 
 \begin{theorem}[Talagrand's convex distance inequality, general factors]\label{thm:boucheron:convex-distance}
-  \lean{ConvexDistance.lintegral_exp_convexDistance_sq_mul_measure_le, ConvexDistance.convexDistance_comp_le}
+  \lean{TauCeti.measure_mul_lintegral_exp_convexDistance_sq_le,
+    TauCeti.measure_mul_measure_le_convexDistance_le, ConvexDistance.convexDistance_comp_le}
   \leanok
-\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces} (1995), Theorem~4.1.1; Boucheron--Lugosi--Massart, Theorem~7.9 (the tail bound). The proof by sampling from the finite case is not in these sources}
+\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces} (1995), Theorem~4.1.1; Boucheron--Lugosi--Massart, Theorem~7.9 (the tail bound)}
 Let $P=\mu_1\otimes\dots\otimes\mu_n$ be a product of arbitrary probability spaces, and let $A$ be a null measurable set. Then
 \[
-P(A)\int e^{d_T(x,A)^2/4}\,dP(x)\le1.
+P(A)\int e^{d_T(x,A)^2/4}\,dP(x)\le1,\qquad P(A)\,P(d_T(\cdot,A)\ge t)\le e^{-t^2/4}\quad(t\ge0).
 \]
-The function $d_T(\cdot,A)$ need not be measurable; the integral is the lower integral.
+The function $d_T(\cdot,A)$ need not be measurable; the integral is the lower integral and the second probability is the
+outer measure. If $f_i\colon Y_i\to X_i$ are maps of the factors and $f$ is their product, then
+$d_T(f(y),A)\le d_T(y,f^{-1}(A))$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:hop-convex-distance}
-For the uniform distribution on $\{1,\dots,N\}^n$ the inequality is Theorem~\ref{thm:sg-tal:hop-convex-distance}, which is proved by induction on $n$. Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw independent points $\xi_{i,k}$, $k\le N$, with the law $\mu_i$, and put $\xi_x=(\xi_{i,x_i})_i$ for $x\in\{1,\dots,N\}^n$. If $x_i=y_i$, then $\xi_{i,x_i}=\xi_{i,y_i}$, so $d_T(\xi_x,A)$ is at most the convex distance from $x$ to $\{y:\xi_y\in A\}$. The finite case gives
-\[
-\sum_xg(\xi_x)\ \sum_y\mathbf 1_A(\xi_y)\le N^{2n}.
-\]
-If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
+Both inequalities are theorems of Tau~Ceti, the first one is Theorem~\ref{thm:sg-tal:hop-convex-distance}, and the second one follows from it by Markov's inequality. Points
+that agree in a coordinate still agree in it after the map $f_i$, which gives the last statement.
 \end{proof}
 
 \begin{theorem}[Two sets, and the tails of a function]\label{thm:boucheron:convex-distance-tails}
@@ -3543,6 +3905,45 @@ Let $Z_i$ be the average without the summand $i$. Since $\varepsilon_i$ is cente
 add up to $n-1$ times the full sum. For fixed $\varepsilon$, the triangle inequality shows that the suprema of the norms of these $n$ sums add up to at least $n-1$ times the supremum for the full sum. Hence $\sum_i(Z-Z_i)\le Z$. Also $Z-Z_i\le M$, so $V\le MZ$.
 \end{proof}
 
+\begin{theorem}[Suprema of weighted sums]\label{thm:boucheron:weighted-suprema}
+  \lean{MeasureTheory.eLpNorm_rpow_sum_enorm_rpow,
+        ProbabilityTheory.evariance_iSup_sum_mul_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_mul_sub_integral_le}
+  \leanok
+  \uses{thm:boucheron:centered-suprema}
+\litsource{Generalizes Boucheron--Lugosi--Massart, Exercise~15.8, from $X_i^4-3$ to all independent centered variables}
+Let $Y_1,\dots,Y_n$ be independent and let $Z=\sup_{t\in T}\sum_ia_{i,t}Y_i$ for a countable set $T$, where $|a_{i,t}|\le A_i$. Let $\|Y_i\|_2\le\sigma$. Then $\operatorname{Var}Z\le\sigma^2\|A\|_2^2$. If the $Y_i$ are centered, $q\ge2$ and $\|Y_i\|_q\le M$, then with $\kappa=1.271$
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{8\kappa q}\,\sigma\,\|A\|_2+4\kappa q\,M\,\|A\|_q .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The variance of $Z$ is at most $\sum_i\mathbb E\sup_t(a_{i,t}Y_i)^2\le\sum_iA_i^2\sigma^2$. For the second statement apply the first bound of Theorem~\ref{thm:boucheron:centered-suprema} to the functions $a_{i,t}Y_i$. The weak variance and the wimpy variance are at most $\sigma^2\|A\|_2^2$. As an upper bound of all $|a_{i,t}Y_i|$ take $W=(\sum_i|A_iY_i|^q)^{1/q}$. Then $\|W\|_q=(\sum_iA_i^q\|Y_i\|_q^q)^{1/q}\le M\|A\|_q$. Finally $\|a_{i,t}Y_i\|_2\le A_i\|Y_i\|_q\le M\|A\|_q$.
+\end{proof}
+
+\begin{theorem}[Fourth powers of Gaussian variables]\label{thm:boucheron:gaussian-fourth-powers}
+  \lean{ProbabilityTheory.eLpNorm_posPart_iSup_sum_mul_eval_sub_integral_le,
+        ProbabilityTheory.eLpNorm_sum_mul_eval_le,
+        ProbabilityTheory.eLpNorm_pow_four_sub_three}
+  \leanok
+  \uses{thm:boucheron:weighted-suprema, thm:boucheron:gaussian-polynomials}
+\litsource{Boucheron--Lugosi--Massart, Exercises~15.6 and~15.8, there for $p_i(x)=x^4-3$}
+Let $X_1,\dots,X_n$ be independent Gaussian variables and let $p_i$ be polynomials of degree at most $k$ with $\mathbb Ep_i(X_i)=0$ and $\|p_i(X_i)\|_2\le\sigma$. Let $q\ge2$ and $\kappa=1.271$.
+\begin{enumerate}
+\item For $Z=\sum_ib_ip_i(X_i)$ we have $\|Z\|_q\le(q-1)^{k/2}\sigma\|b\|_2$.
+\item For $Z=\sup_{t\in T}\sum_ia_{i,t}p_i(X_i)$ with $|a_{i,t}|\le A_i$ and $T$ countable we have
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{8\kappa q}\,\sigma\,\|A\|_2+4\kappa q\,(q-1)^{k/2}\,\sigma\,\|A\|_q .
+\]
+\end{enumerate}
+If $X$ is a standard Gaussian variable, then $\|X^4-3\|_2=\sqrt{96}$. So for $p_i(x)=x^4-3$ the statements hold with $\sigma=\sqrt{96}$ and $k=4$, and the variances are at most $96\|b\|_2^2$ and $96\|A\|_2^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Part~1 follows from Theorem~\ref{thm:boucheron:gaussian-polynomials}, because $Z$ is a polynomial of degree at most $k$ in $X_1,\dots,X_n$, and $\|Z\|_2^2=\operatorname{Var}Z\le\sigma^2\|b\|_2^2$. For part~2 the same theorem gives $\|p_i(X_i)\|_q\le(q-1)^{k/2}\sigma=M$ in Theorem~\ref{thm:boucheron:weighted-suprema}. Finally $\mathbb E(X^4-3)^2=\mathbb EX^8-6\,\mathbb EX^4+9=105-18+9=96$.
+\end{proof}
+
 \begin{remark}[Two conditions that cannot be omitted]\label{rem:boucheron:moment-conditions}
   \lean{ProbabilityTheory.not_eLpNorm_le_integral_of_const_neg_one,
         ProbabilityTheory.eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero}
@@ -3552,6 +3953,22 @@ add up to $n-1$ times the full sum. For fixed $\varepsilon$, the triangle inequa
 The book states the second bound of Theorem~15.4 with $\mathbb EZ$ in place of $|\mathbb EZ|$. This is false for $Z=-1$ and $c=0$. In Theorem~15.15 the book has $M=\sup_{i,f}f(X_i)$ without an absolute value. Let $n=1$, let $X$ have the values $0$ and $1$ with positive probabilities, and let
 $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \end{remark}
+
+\section{The convex distance inequality by sampling}\label{sec:boucheron:sampling}
+
+The convex distance inequality for arbitrary factors was first proved in this library from the case of finite factors, up to commit \texttt{57a27066c}. The formal proof was then replaced by that of Tau~Ceti (Theorem~\ref{thm:boucheron:convex-distance}). The former Lean statements are listed in \texttt{ConvexDistance/SamplingArgument.lean}. This section records the argument, which is short and does not use measurable majorants.
+
+\begin{theorem}[From finite factors to arbitrary factors]\label{thm:boucheron:convex-distance-sampling}
+  \uses{thm:sg-tal:hop-convex-distance}
+No source found for this argument. If the inequality of Theorem~\ref{thm:sg-tal:hop-convex-distance} holds for the uniform distribution on $\{1,\dots,N\}^n$ for every $N$, then it holds for every product $P=\mu_1\otimes\dots\otimes\mu_n$ of probability spaces and every null measurable set $A$.
+\end{theorem}
+\begin{proof}
+Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw independent points $\xi_{i,k}$, $k\le N$, with the law $\mu_i$, and put $\xi_x=(\xi_{i,x_i})_i$ for $x\in\{1,\dots,N\}^n$. If $x_i=y_i$, then $\xi_{i,x_i}=\xi_{i,y_i}$, so $d_T(\xi_x,A)$ is at most the convex distance from $x$ to $\{y:\xi_y\in A\}$. The finite case gives
+\[
+\sum_xg(\xi_x)\ \sum_y\mathbf 1_A(\xi_y)\le N^{2n}.
+\]
+If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
+\end{proof}
 
 \section{Errata of the book}\label{sec:boucheron:errata}
 
@@ -3576,6 +3993,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
 \item Exercise~10.1 is false: the infimum over $q\in(\frac12,1-\varepsilon)$ must be replaced by an upper bound for all $q$ between the two parameters; see Remark~\ref{rem:boucheron:boundary-threshold}.
+\item Exercise~10.9: Theorem~10.11 cannot be applied to the event of a decoding error as the exercise suggests, because its hypothesis can fail; see Remark~\ref{rem:boucheron:decoding-error}. Theorem~\ref{thm:boucheron:decoding-error} has $1-p$ in place of $p$.
 \item Exercise~10.7 is false if the density $f$ vanishes at a point where $0<F<1$; see Remark~\ref{rem:boucheron:boundary-to-enlargement}.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
@@ -3584,6 +4002,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
+\item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.
 \item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.
 \item Theorem~13.19: the term $\rho(r)\sqrt{\log(1/\delta)}$ must be $\rho(r)\sqrt{2\log(1/\delta)}$. With the constant $1$ the theorem is false for sums of random signs. The last term of the condition must be $\frac{4\log(1/\delta)}{3\sqrt n}$, and for $r>1$ the assumption on the slices is used outside its range; see Remark~\ref{rem:boucheron:relative-deviations}.
 \item Theorem~13.20: the constants change as in Theorem~13.19. In the consequence after the theorem the term $\frac4n\log(1/\delta)$ of the threshold needs a factor of the order $1/\varepsilon^2$, and without it the statement is false; see Remark~\ref{rem:boucheron:empirical-second-moments}.
@@ -3602,4 +4021,5 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The formalization has the other two bounds for $q\ge2$ only.
 \item Proof of Theorem~15.11: Theorem~15.10 is used for the exponent $q/2$, which is not an integer for odd $q$ and is less than $2$ for $q<4$. The statement is correct, with the factor $1$ in place of $\sqrt2$; see Theorem~\ref{thm:boucheron:rosenthal}.
 \item Theorem~15.15: $M$ must be the supremum of $|f(X_i)|$; see Remark~\ref{rem:boucheron:moment-conditions}.
+\item Exercise~15.10: the condition $n\ge2$ is missing; see Remark~\ref{rem:boucheron:adamczak}.
 \end{itemize}

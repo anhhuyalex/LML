@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalDe
 import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 import LeanMachineLearning.ForMathlib.Probability.Moments.MultilinearMonomials
 import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Normal approximation of multilinear sums
@@ -88,7 +89,7 @@ theorem iIndepFun.wassersteinEDist_map_sum_mul_finsetProd_le [Fintype κ] [Decid
   have hvar := (hY.variance_sum_mul_finsetProd hm h1 h2 hE hE0 c).trans hc
   refine (wassersteinEDist_map_sum_le_of_isDependencyGraph
     (hY.isDependencyGraph_mul_finsetProd hm hE0 c)
-    (fun k ↦ (hY.memLp_finsetProd h3 (E k)).const_mul (c k)) h0 hσ hvar hD).trans_eq ?_
+    (fun k ↦ (hY.memLp_finsetProd (E k) fun e _ ↦ h3 e).const_mul (c k)) h0 hσ hvar hD).trans_eq ?_
   have hk (k : κ) : ∫ ω, |c k * ∏ e ∈ E k, Y e ω| ^ 3 ∂P =
       |c k| ^ 3 * ∏ e ∈ E k, ∫ ω, |Y e ω| ^ 3 ∂P := by
     have h := (hY.comp (fun _ x ↦ |x| ^ 3) fun _ ↦ by fun_prop).integral_finsetProd (E k)

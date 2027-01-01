@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
@@ -31,6 +32,7 @@ So its variance is at most `σ²`, and it exceeds its mean by `t` with probabili
 ## Main results
 
 * `CStarAlgebra.lipschitzWith_norm_sum_smul`: the Lipschitz constant.
+* `CStarAlgebra.sum_sq_apply_le`: the bound `∑ i, g (a i) ^ 2 ≤ σ²` for functionals `g`.
 * `ProbabilityTheory.variance_norm_sum_smul_le`: the variance.
 * `ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le`: the upper tail.
 
@@ -73,6 +75,26 @@ theorem CStarAlgebra.lipschitzWith_norm_sum_smul (a : ι → A) :
   rw [hsub, ← Real.sqrt_sq (norm_nonneg (x - y)), ← Real.sqrt_mul (norm_nonneg _), mul_comm]
   exact Real.le_sqrt_of_sq_le (h.trans (by gcongr))
 
+/-- For a linear functional `g` of norm at most `1` on a unital C⋆-algebra,
+`∑ i, g (a i) ^ 2 ≤ ‖∑ i, a i⋆ a i‖`. -/
+theorem CStarAlgebra.sum_sq_apply_le {g : StrongDual ℝ A} (hg : ‖g‖ ≤ 1) (a : ι → A) :
+    ∑ i, g (a i) ^ 2 ≤ ‖∑ i, star (a i) * a i‖ := by
+  let x : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ g (a i)
+  have hx : ‖x‖ ^ 2 = ∑ i, g (a i) ^ 2 := EuclideanSpace.real_norm_sq_eq x
+  have h1 : ‖∑ i, x i • a i‖ ≤ √‖∑ i, star (a i) * a i‖ * ‖x‖ := by
+    simpa using (CStarAlgebra.lipschitzWith_norm_sum_smul a).dist_le_mul x 0
+  have h2 : ‖x‖ ^ 2 ≤ ‖∑ i, x i • a i‖ := by
+    calc ‖x‖ ^ 2 = g (∑ i, x i • a i) := by simp [hx, x, sq]
+      _ ≤ ‖∑ i, x i • a i‖ :=
+        (Real.le_norm_self _).trans (by simpa only [one_mul] using g.le_of_opNorm_le hg _)
+  rw [← hx]
+  rcases (norm_nonneg x).eq_or_lt with h0 | h0
+  · rw [← h0]
+    simp
+  have h3 : ‖x‖ ≤ √‖∑ i, star (a i) * a i‖ :=
+    le_of_mul_le_mul_right (by linarith only [h1, h2]) h0
+  exact (pow_le_pow_left₀ h0.le h3 2).trans_eq (Real.sq_sqrt (norm_nonneg _))
+
 namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ι → Ω → ℝ}
@@ -80,13 +102,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ι → 
 /-- Independent standard Gaussian variables form a standard Gaussian vector. -/
 private theorem hasLaw_toLp_stdGaussian (hind : iIndepFun ξ μ)
     (hξ : ∀ i, HasLaw (ξ i) (gaussianReal 0 1) μ) :
-    HasLaw (fun ω ↦ WithLp.toLp 2 fun i ↦ ξ i ω) (stdGaussian (EuclideanSpace ℝ ι)) μ := by
-  have h : HasLaw (fun ω i ↦ ξ i ω) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) μ :=
-    ⟨.of_eval fun i ↦ (hξ i).aemeasurable, by
-      have := hind.isProbabilityMeasure
-      rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hξ i).aemeasurable).1 hind]
-      simp only [(hξ _).map_eq]⟩
-  exact h.toLp_stdGaussian
+    HasLaw (fun ω ↦ WithLp.toLp 2 fun i ↦ ξ i ω) (stdGaussian (EuclideanSpace ℝ ι)) μ :=
+  (hind.hasLaw_pi hξ).toLp_stdGaussian
 
 /-- **The variance of the norm of a Gaussian series.** For independent standard Gaussian variables
 `ξ i` and fixed elements `a i` of a unital C⋆-algebra, `Var ‖∑ i, ξ i a i‖ ≤ ‖∑ i, a i⋆ a i‖`. -/

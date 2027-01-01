@@ -173,7 +173,6 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hL hβ hh hm hroot
   refine ⟨K, hK, fun {Ω ι κ _ P _ _ _ _} k₀ {ζ} hζ hN hload s hs0 hs1 S hSeq f hf0 hf => ?_⟩
-  have : Nonempty κ := ⟨k₀⟩
   have hprob (x : ι → EuclideanSpace ℝ κ) := isProbabilityMeasure_localizedGibbs (β := β)
     (a := β * Fintype.card ι) (h := h) (s := Finset.univ) (x := x)
     (isCompact_closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * √β)))

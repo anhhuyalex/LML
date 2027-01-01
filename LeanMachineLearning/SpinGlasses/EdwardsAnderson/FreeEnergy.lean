@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionLinear
 
 /-!
 # The free energy of the Edwards–Anderson model on a finite graph
@@ -44,6 +45,8 @@ This file proves the bounds that hold for every finite graph. No symmetry of the
   degrees at most `z`, `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`.
 * `SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le`: the free energy depends only weakly
   on the law of the couplings.
+* `SpinGlasses.edwardsAndersonFreeEnergy_neg`: for symmetric couplings the free energy is even in
+  `t`.
 
 ## References
 
@@ -100,17 +103,28 @@ theorem edwardsAndersonFreeEnergy_eq_integral {Ω : Type*} [MeasurableSpace Ω] 
   rw [edwardsAndersonFreeEnergy_def, ← h, integral_map (.of_eval fun e => (hμ e).aemeasurable)
     (Measurable.aestronglyMeasurable (by fun_prop))]
 
+/-- The free energy at `-t` is the free energy at `t`, if the law of the couplings is symmetric. -/
+theorem edwardsAndersonFreeEnergy_neg (μ : Measure ℝ) [IsProbabilityMeasure μ] [μ.IsNegInvariant]
+    (t : ℝ) : edwardsAndersonFreeEnergy G μ (-t) = edwardsAndersonFreeEnergy G μ t := by
+  have h := edwardsAndersonFreeEnergy_eq_integral (G := G) (P := Measure.pi fun _ => μ)
+    (X := fun e g => -g e) (μ := μ)
+    (iIndepFun_pi (X := fun _ x => -x) fun _ => measurable_neg.aemeasurable)
+    (fun e => (HasLaw.mk measurable_neg.aemeasurable (Measure.map_neg_eq_self μ)).comp
+      (measurePreserving_eval (fun _ => μ) e).hasLaw) t
+  rw [h, edwardsAndersonFreeEnergy_def]
+  simp only [neg_mul, mul_neg]
+
 /-- The logarithm of the partition function is integrable if the couplings are integrable. -/
 theorem integrable_log_sum_exp_edgeCharacter {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : Integrable (fun x => x) μ) (t : ℝ) :
     Integrable (fun g : G.edgeSet → ℝ => log (∑ x : V → ℤˣ,
       exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))))
         (Measure.pi fun _ => μ) := by
-  have h := integrable_log_integral_exp_sum_inner (η := (Measure.count : Measure (V → ℤˣ)))
+  have h := integrable_log_integral_exp_sum_mul (η := (Measure.count : Measure (V → ℤˣ)))
     (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
     (fun e => (measurable_of_finite _).aestronglyMeasurable)
-    (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) (μ := fun _ => μ) fun _ => hμ.norm
-  simpa only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _)] using h
+    (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) (μ := fun _ => μ) fun _ => hμ
+  simpa only [integral_count] using h
 
 /-- **A lower bound for every law of the couplings with a finite mean:** the free energy is at least
 `-log 2 - |E| / |V| |t| 𝔼 |g|`. For symmetric laws
@@ -122,12 +136,12 @@ theorem neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy {μ : Measure ℝ} [IsP
   have hp (g : G.edgeSet → ℝ) : log (∑ x : V → ℤˣ,
       exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ≤
       Fintype.card V * log 2 + ∑ e, |g e| * |t| := by
-    have h := abs_log_integral_exp_sum_inner_sub_le (η := (Measure.count : Measure (V → ℤˣ)))
+    have h := abs_log_integral_exp_sum_mul_sub_le (η := (Measure.count : Measure (V → ℤˣ)))
       (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
       (fun e => (measurable_of_finite _).aestronglyMeasurable)
       (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) g 0
-    simp only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _), Pi.zero_apply,
-      zero_mul, Finset.sum_const_zero, exp_zero, sub_zero, Real.norm_eq_abs] at h
+    simp only [integral_count, Pi.zero_apply, zero_mul, Finset.sum_const_zero, exp_zero,
+      sub_zero] at h
     have h2 : log (∑ _x : V → ℤˣ, (1 : ℝ)) = Fintype.card V * log 2 := by simp [log_pow]
     linarith [le_of_abs_le h]
   have hi (e : G.edgeSet) : Integrable (fun g : G.edgeSet → ℝ => |g e| * |t|)

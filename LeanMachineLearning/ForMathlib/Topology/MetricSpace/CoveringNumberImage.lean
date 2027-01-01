@@ -19,8 +19,8 @@ parameters: apply it to the map from parameters to functions with the uniform di
 ## Main results
 
 * `Metric.externalCoveringNumber_image_le`, `Metric.coveringNumber_image_le`: the general bounds.
-* `LipschitzWith.externalCoveringNumber_image_le`, `LipschitzOnWith.coveringNumber_image_le`:
-  Lipschitz maps.
+* `LipschitzWith.externalCoveringNumber_image_le`: Lipschitz maps. Tau Ceti has the bound for the
+  covering number, `LipschitzOnWith.coveringNumber_image_le`.
 
 ## References
 
@@ -62,13 +62,5 @@ theorem Metric.coveringNumber_image_le
 theorem LipschitzWith.externalCoveringNumber_image_le (hf : LipschitzWith K f) (ε : ℝ≥0)
     (A : Set X) : externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A :=
   Metric.externalCoveringNumber_image_le fun x _ y hxy ↦ (hf x y).trans <| by
-    rw [ENNReal.coe_mul]
-    gcongr
-
-/-- The covering number of the image of `A` under a map which is `K`-Lipschitz on `A`, at scale
-`K ε`. -/
-theorem LipschitzOnWith.coveringNumber_image_le (hf : LipschitzOnWith K f A) (ε : ℝ≥0) :
-    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A :=
-  Metric.coveringNumber_image_le fun x hx y hy hxy ↦ (hf hx hy).trans <| by
     rw [ENNReal.coe_mul]
     gcongr

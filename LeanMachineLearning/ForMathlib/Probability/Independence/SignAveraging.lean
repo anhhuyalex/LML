@@ -26,6 +26,8 @@ coordinates, the norm, or the operator norm of a matrix may be used for `F`.
 
 * `MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul`: the case that the joint law
   is invariant under changes of the signs of the vectors.
+* `MeasureTheory.lintegral_pi_le_mul_lintegral_prod_sub_of_forall_rademacher`: the case of
+  independent vectors, with the mean of `W(x - x')` for an independent copy `x'`.
 * `MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher`: the case of independent
   vectors, if `F` satisfies Jensen's inequality; the constant is multiplied by `4`.
 * `MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow`: Jensen's inequality for the powers of a
@@ -74,18 +76,16 @@ theorem lintegral_le_mul_lintegral_of_measurePreserving_zsmul {Q : Measure (ι �
     _ ≤ ∫⁻ x, C * W x ∂Q := lintegral_mono_ae h
     _ = _ := lintegral_const_mul' _ _ hC
 
-/-- **Symmetrization for independent vectors.** Let `F` satisfy Jensen's inequality
-`F(x) ≤ 𝔼 F(x - x')` for an independent copy `x'` of the family, and let
-`W(x - x') ≤ 2 W(x) + 2 W(x')`. If `𝔼 F(ε • y) ≤ C W(y)` for almost every difference `y = x - x'`
-and independent random signs `ε i`, then `𝔼 F(x) ≤ 4 C 𝔼 W(x)`. -/
-theorem lintegral_pi_le_mul_lintegral_of_forall_rademacher [MeasurableSub₂ E]
+/-- **Symmetrization by an independent copy.** Let `F` satisfy Jensen's inequality
+`F(x) ≤ 𝔼 F(x - x')` for an independent copy `x'` of the family. If `𝔼 F(ε • y) ≤ C W(y)` for almost
+every difference `y = x - x'` and independent random signs `ε i`, then `𝔼 F(x) ≤ C 𝔼 W(x - x')`. -/
+theorem lintegral_pi_le_mul_lintegral_prod_sub_of_forall_rademacher [MeasurableSub₂ E]
     (μ : ι → Measure E) [∀ i, IsProbabilityMeasure (μ i)] {F W : (ι → E) → ℝ≥0∞}
     (hF : Measurable F) (hW : Measurable W) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hJ : ∀ᵐ x ∂Measure.pi μ, F x ≤ ∫⁻ y, F (x - y) ∂Measure.pi μ)
-    (hsub : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), W (p.1 - p.2) ≤ 2 * W p.1 + 2 * W p.2)
     (h : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), ∫⁻ ε : ι → ℝ, F (fun i ↦ ε i • (p.1 - p.2) i)
       ∂Measure.pi (fun _ ↦ TauCeti.Probability.rademacherMeasure) ≤ C * W (p.1 - p.2)) :
-    ∫⁻ x, F x ∂Measure.pi μ ≤ 4 * C * ∫⁻ x, W x ∂Measure.pi μ := by
+    ∫⁻ x, F x ∂Measure.pi μ ≤ C * ∫⁻ p, W (p.1 - p.2) ∂(Measure.pi μ).prod (Measure.pi μ) := by
   have : MeasurableNeg E :=
     ⟨by simpa only [neg_one_smul] using measurable_const_smul (α := E) (-1 : ℝ)⟩
   set P := Measure.pi μ
@@ -100,8 +100,23 @@ theorem lintegral_pi_le_mul_lintegral_of_forall_rademacher [MeasurableSub₂ E]
   rw [lintegral_map hF hd, lintegral_map hW hd] at hdiff
   calc ∫⁻ x, F x ∂P ≤ ∫⁻ x, ∫⁻ y, F (x - y) ∂P ∂P := lintegral_mono_ae hJ
     _ = ∫⁻ p, F (p.1 - p.2) ∂P.prod P := (lintegral_prod _ (hF.comp hd).aemeasurable).symm
-    _ ≤ C * ∫⁻ p, W (p.1 - p.2) ∂P.prod P := hdiff
-    _ ≤ C * ∫⁻ p, (2 * W p.1 + 2 * W p.2) ∂P.prod P := by
+    _ ≤ _ := hdiff
+
+/-- **Symmetrization for independent vectors.** Let `F` satisfy Jensen's inequality
+`F(x) ≤ 𝔼 F(x - x')` for an independent copy `x'` of the family, and let
+`W(x - x') ≤ 2 W(x) + 2 W(x')`. If `𝔼 F(ε • y) ≤ C W(y)` for almost every difference `y = x - x'`
+and independent random signs `ε i`, then `𝔼 F(x) ≤ 4 C 𝔼 W(x)`. -/
+theorem lintegral_pi_le_mul_lintegral_of_forall_rademacher [MeasurableSub₂ E]
+    (μ : ι → Measure E) [∀ i, IsProbabilityMeasure (μ i)] {F W : (ι → E) → ℝ≥0∞}
+    (hF : Measurable F) (hW : Measurable W) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hJ : ∀ᵐ x ∂Measure.pi μ, F x ≤ ∫⁻ y, F (x - y) ∂Measure.pi μ)
+    (hsub : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), W (p.1 - p.2) ≤ 2 * W p.1 + 2 * W p.2)
+    (h : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), ∫⁻ ε : ι → ℝ, F (fun i ↦ ε i • (p.1 - p.2) i)
+      ∂Measure.pi (fun _ ↦ TauCeti.Probability.rademacherMeasure) ≤ C * W (p.1 - p.2)) :
+    ∫⁻ x, F x ∂Measure.pi μ ≤ 4 * C * ∫⁻ x, W x ∂Measure.pi μ := by
+  refine (lintegral_pi_le_mul_lintegral_prod_sub_of_forall_rademacher μ hF hW hC hJ h).trans ?_
+  set P := Measure.pi μ
+  calc C * ∫⁻ p, W (p.1 - p.2) ∂P.prod P ≤ C * ∫⁻ p, (2 * W p.1 + 2 * W p.2) ∂P.prod P := by
         gcongr 1
         exact lintegral_mono_ae hsub
     _ = 4 * C * ∫⁻ x, W x ∂P := by
