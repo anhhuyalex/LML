@@ -438,6 +438,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import LeanMachineLearning.ForMathlib.Combinatorics.CompressionInfluence
 public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
+public import LeanMachineLearning.ForMathlib.Combinatorics.DombRecurrence
 public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
 public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
 public import LeanMachineLearning.ForMathlib.Combinatorics.EvenSubgraphDeterminant
