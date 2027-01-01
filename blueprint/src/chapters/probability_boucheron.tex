@@ -3312,7 +3312,7 @@ Let the new class shatter a finite set $s$. For each $y\in s$ the function $\var
   \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.7, there with $q(\sigma)=\sqrt{V\log(4e^2/\sigma)}$ and the condition $\sigma\ge24q(\sigma)/\sqrt{5n}$}
-Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and $\mu(A)\le\sigma^2$ for all $A\in C$, where $\sigma>0$. Let $q(\sigma)=\sqrt{60(d+1)(\frac52+\log^+\frac1\sigma)}$. If $18q(\sigma)\le\sqrt n\,\sigma$, then
+Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and $\mu(A)\le\sigma^2$ for all $A\in C$, where $\sigma>0$. Let $q(\sigma)=\sqrt{2(d+1)(\frac{27}{10}+\log^+\frac1\sigma)}$. If $18q(\sigma)\le\sqrt n\,\sigma$, then
 \[
 \mathbb E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le\frac{36\,\sigma\,q(\sigma)}{\sqrt n} .
 \]
@@ -3320,11 +3320,11 @@ Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and $
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:vc-small-sets, thm:boucheron:localized-entropy}
-This is the case of indicators in Theorem~\ref{thm:boucheron:localized-entropy}, with the envelope $1$ and the entropy bound $H(\varepsilon)=60d\log(4/\varepsilon)$ from Theorem~\ref{thm:vanhandel:vc-uniform-law}. The square of an indicator is the indicator, so the mean of $r^2=\sup_A\mu_n(A)$ is at most $\sigma^2+2p/n$, without contraction. The integral $\int_0^\sigma\sqrt{\log3+H}$ is at most $\sigma q(\sigma)$ by the Cauchy--Schwarz inequality.
+This is the case of indicators in Theorem~\ref{thm:boucheron:localized-entropy}, with the envelope $1$ and the entropy bound $H(\varepsilon)=2d\log(2e/\varepsilon)$ from Theorem~\ref{thm:vanhandel:vc-uniform-law}. The square of an indicator is the indicator, so the mean of $r^2=\sup_A\mu_n(A)$ is at most $\sigma^2+2p/n$, without contraction. The integral $\int_0^\sigma\sqrt{\log3+H}$ is at most $\sigma q(\sigma)$ by the Cauchy--Schwarz inequality.
 \end{proof}
 
 \begin{remark}
-The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the exponent $V$. The book cites this lemma without a proof; it is Theorem~\ref{thm:boucheron:haussler}. The bound here uses the covering numbers of Theorem~\ref{thm:vanhandel:vc-uniform-law}. This changes the constants, and $V$ becomes $d+1$.
+The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the exponent $V$. The book cites this lemma without a proof; it is Theorem~\ref{thm:boucheron:haussler}, and the bound here uses it too. The constants differ from those of the book, and $V$ becomes $d+1$. This includes the classes of VC dimension $0$; for $V\ge1$ one has $V+1\le2V$.
 \end{remark}
 
 \begin{lemma}[Increments near a set]\label{lem:boucheron:vc-increments}
@@ -3364,13 +3364,13 @@ Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and l
 \]
 Let $\Lambda=1+\log^+\frac{nh^{2\theta}}{d+1}$ and $x\ge0$. With probability at least $1-e^{-x}$, all $A\in C$ with $\mu_n(A)\le\mu_n(A_0)$ satisfy
 \[
-\mu(A)-\mu(A_0)\le\Big(225\cdot10^6\,\frac{(d+1)\Lambda+x}{nh}\Big)^{\theta/(2\theta-1)} .
+\mu(A)-\mu(A_0)\le\Big(9\cdot10^6\,\frac{(d+1)\Lambda+x}{nh}\Big)^{\theta/(2\theta-1)} .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{cor:boucheron:erm-localization, lem:boucheron:vc-increments}
-Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=225\cdot10^6D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=15000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Corollary~\ref{cor:boucheron:erm-localization} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=72\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le r^2$.
+Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^6D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=3000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac73\sqrt D$. Hence Corollary~\ref{cor:boucheron:erm-localization} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=72\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le r^2$.
 \end{proof}
 
 \begin{theorem}[The mean of the excess probability]\label{thm:boucheron:vc-excess-mean}
@@ -3379,7 +3379,7 @@ Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=225\cdot10^6D/(nh)$. If $y\
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there for the sets of errors of classifiers}
 In Theorem~\ref{thm:boucheron:vc-excess-tail} let $\hat A\in C$ depend on the sample with $\mu_n(\hat A)\le\mu_n(A_0)$ almost surely. Then
 \[
-\mathbb E\big[\mu(\hat A)-\mu(A_0)\big]\le45\cdot10^7\Big(\frac{(d+1)\Lambda}{nh}\Big)^{\theta/(2\theta-1)} .
+\mathbb E\big[\mu(\hat A)-\mu(A_0)\big]\le18\cdot10^6\Big(\frac{(d+1)\Lambda}{nh}\Big)^{\theta/(2\theta-1)} .
 \]
 The set $\hat A$ need not be measurable as a function of the sample; the mean is then the lower integral.
 \end{theorem}
@@ -3395,7 +3395,7 @@ The exponent is at most $1$ and $(d+1)\Lambda\ge1$, so the bound of Theorem~\ref
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there with $V(1+\log(nh^{2\theta}/V))$ in place of $(d+1)\Lambda$; see Remark~\ref{rem:boucheron:vc-risk}}
 Let $(X_i,Y_i)$, $i\le n$, be independent copies of $(X,Y)$ with $Y\in\{0,1\}$. Let $T$ be a countable class of measurable classifiers $s$ such that the sets $\{s=1\}$ have VC dimension at most $d$, let $s_0\in T$, and let $\ell(s)=\mathbb P(Y\ne s(X))-\mathbb P(Y\ne s_0(X))$. Suppose that $\ell(s)\ge(h\,\mathbb P(s(X)\ne s_0(X)))^\theta$ for all $s\in T$, where $0<h\le1\le\theta$. If $\hat s\in T$ makes at most as many errors on the sample as $s_0$, for example if it minimizes the empirical risk, then
 \[
-\mathbb E\,\ell(\hat s)\le45\cdot10^7\left(\frac{(d+1)\big(1+\log^+\frac{nh^{2\theta}}{d+1}\big)}{nh}\right)^{\theta/(2\theta-1)} .
+\mathbb E\,\ell(\hat s)\le18\cdot10^6\left(\frac{(d+1)\big(1+\log^+\frac{nh^{2\theta}}{d+1}\big)}{nh}\right)^{\theta/(2\theta-1)} .
 \]
 \end{corollary}
 \begin{proof}
@@ -7284,7 +7284,7 @@ For (2) split the squared difference in increases and decreases. By the Mecke fo
   \leanok
   \uses{thm:boucheron:kac-variance, thm:boucheron:vc-small-sets}
 \litsource{Boucheron--Lugosi--Massart, Exercise~13.37, corrected}
-Let $\mathcal C$ be a countable class of measurable sets of VC dimension at most $d$ with $\mu(A)\le\sigma^2$ for all $A\in\mathcal C$, where $\sigma>0$. Let $X_1,X_2,\dots$ be independent with law $\mu$, let $N$ be an independent Poisson variable with mean $r$, and let $Z=\sup_{A\in\mathcal C}\sum_{i\le N}(\mathbf 1_A(X_i)-\mu(A))$. With $Q=60(d+1)\big(\frac52+\log^+\frac1\sigma\big)$,
+Let $\mathcal C$ be a countable class of measurable sets of VC dimension at most $d$ with $\mu(A)\le\sigma^2$ for all $A\in\mathcal C$, where $\sigma>0$. Let $X_1,X_2,\dots$ be independent with law $\mu$, let $N$ be an independent Poisson variable with mean $r$, and let $Z=\sup_{A\in\mathcal C}\sum_{i\le N}(\mathbf 1_A(X_i)-\mu(A))$. With $Q=2(d+1)\big(\frac{27}{10}+\log^+\frac1\sigma\big)$,
 \[
   \mathrm{Var}(Z)\le r\sigma^2+72\,\sigma\sqrt{Qr}+1296\,Q .
 \]

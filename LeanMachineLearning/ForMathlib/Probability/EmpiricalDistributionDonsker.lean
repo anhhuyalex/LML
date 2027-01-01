@@ -307,7 +307,7 @@ values of `F` differ by less than `δ` has a bound with expectation of order
 theorem exists_integrable_bound_empiricalProcess_indicator_Iic {δ : ℝ} (hδ : 0 < δ) {n : ℕ}
     (hn : 0 < n) :
     ∃ D : (Fin n → ℝ) → ℝ, Measurable D ∧ Integrable D (Measure.pi fun _ : Fin n => P) ∧
-      ∫ x, D x ∂(Measure.pi fun _ : Fin n => P) ≤ 270 * √3 * √√(δ + 216 * √(3 / n)) ∧
+      ∫ x, D x ∂(Measure.pi fun _ : Fin n => P) ≤ 42 * √3 * √√(δ + 42 * √(3 / n)) ∧
       ∀ x s t, |cdf P s - cdf P t| < δ →
         |empiricalProcess P (fun t => (Iic t).indicator (1 : ℝ → ℝ)) n x s -
           empiricalProcess P (fun t => (Iic t).indicator (1 : ℝ → ℝ)) n x t| ≤ D x := by
@@ -336,7 +336,7 @@ theorem exists_integrable_bound_empiricalProcess_indicator_Iic {δ : ℝ} (hδ :
     refine (mul_le_mul_of_nonneg_left hE (Real.sqrt_nonneg _)).trans_eq ?_
     have h3 : √n * √(3 / n) = √3 := by
       rw [← Real.sqrt_mul (Nat.cast_nonneg _), mul_div_cancel₀ _ (by exact_mod_cast hn.ne')]
-    linear_combination (270 * √√(δ + 216 * √(3 / n))) * h3
+    linear_combination (42 * √√(δ + 42 * √(3 / n))) * h3
   · have hmain {a b : ℝ} (hab : a < b) (hlt : cdf P b - cdf P a < δ) :
         |(empiricalCdf x b - cdf P b) - (empiricalCdf x a - cdf P a)| ≤ ⨆ A, q A x := by
       refine abs_sub_le_of_forall_rat (V := fun t => empiricalCdf x t - cdf P t)
@@ -410,15 +410,15 @@ private lemma exists_finite_approx_empiricalProcess_indicator_Iic {ε : ℝ} (h�
     exists_finite_approx (φ := φ) (isCompact_univ.totallyBounded.subset (subset_univ _)) (hδ k)
   have hν : Integrable (fun b => ‖b‖) standardBrownianBridgeMeasure :=
     (IsGaussian.memLp_two_id.integrable one_le_two).norm
-  have hlim : Tendsto (fun k : ℕ => 270 * √3 * √√(1 / ((k : ℝ) + 1) + 216 * √0)) atTop
-      (𝓝 (270 * √3 * √√(0 + 216 * √0))) :=
+  have hlim : Tendsto (fun k : ℕ => 42 * √3 * √√(1 / ((k : ℝ) + 1) + 42 * √0)) atTop
+      (𝓝 (42 * √3 * √√(0 + 42 * √0))) :=
     (((tendsto_one_div_add_atTop_nhds_zero_nat.add_const _).sqrt).sqrt).const_mul _
   obtain ⟨k, hk, D, hDi, hDε, hD⟩ := ((hlim.eventually_lt_const (by simpa using hε)).and
     (eventually_exists_integrable_bound_map φ hν tendsto_one_div_add_atTop_nhds_zero_nat
       (q := fun k s => t k (p k s)) htp hε)).exists
   refine ⟨m k, t k, p k, ?_, D, hDi, hDε, .of_forall hD⟩
-  have hlim' : Tendsto (fun n : ℕ => 270 * √3 * √√(1 / ((k : ℝ) + 1) + 216 * √(3 / n))) atTop
-      (𝓝 (270 * √3 * √√(1 / ((k : ℝ) + 1) + 216 * √0))) :=
+  have hlim' : Tendsto (fun n : ℕ => 42 * √3 * √√(1 / ((k : ℝ) + 1) + 42 * √(3 / n))) atTop
+      (𝓝 (42 * √3 * √√(1 / ((k : ℝ) + 1) + 42 * √0))) :=
     ((tendsto_const_div_atTop_nhds_zero_nat 3).sqrt.const_mul _).const_add _
       |>.sqrt.sqrt.const_mul _
   filter_upwards [hlim'.eventually_lt_const hk, eventually_gt_atTop 0] with n hn hn0

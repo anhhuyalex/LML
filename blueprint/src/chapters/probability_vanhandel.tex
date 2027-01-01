@@ -4933,13 +4933,15 @@ bridge on $[0,1]$. The finite-dimensional laws of $G_n$ converge to those of $B\
 (\texttt{TauCeti.tendstoInDistribution\_sqrt\_mul\_empiricalCdf\_sub\_cdf}). Below, $\mathbf E$ is the outer expectation when the variable is not known to be measurable.
 
 \begin{theorem}[Uniform law with the radius of the class]\label{thm:vanhandel:uniform-law-radius}
-  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius}
+  \lean{ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_entropy_radius,
+    ProbabilityTheory.lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius}
   \leanok
 \litsource{van Handel, Problem~7.11(b), there for the increments of $G_n$}
 In the setting of Theorem~\ref{thm:vanhandel:uniform-law-dimension} let $R=\sup_t\bigl(\frac1n\sum_{i\le n}f_t(X_i)^2\bigr)^{1/2}\le1$. Then
 \[
 \mathbf E\sup_t\Bigl|\sum_{i\le n}(f_t(X_i)-\mu f_t)\Bigr|\le18\sqrt n\;\mathbf E\int_0^R\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
 \]
+More generally, $60\,d(\varepsilon)\log(4/\varepsilon)$ may be replaced by any function $H(\varepsilon)$ such that, for every sample and $0<\varepsilon<1$, at most $e^{H(\varepsilon)}$ of the functions form an $\varepsilon$-net in $L^2$ of the empirical measure.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4953,13 +4955,13 @@ In the proof of Theorem~\ref{thm:vanhandel:uniform-law-dimension} all vectors $v
 \litsource{van Handel, Problem~7.11(c), there for intervals}
 In the setting of Theorem~\ref{thm:vanhandel:vc-uniform-law} let $\mu(A)\le\delta$ for all $A\in C$. Then
 \[
-\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le270\sqrt{\frac{d+1}n}\Bigl(\delta+216\sqrt{\frac{d+1}n}\Bigr)^{1/4}.
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le42\sqrt{\frac{d+1}n}\Bigl(\delta+42\sqrt{\frac{d+1}n}\Bigr)^{1/4}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:uniform-law-radius, thm:vanhandel:vc-uniform-law}
-For indicators $R^2=\sup_A\mu_n(A)$. The entropy integral up to $R$ is at most $15\sqrt{(d+1)R}$. By Jensen's inequality $\mathbf E\sqrt R\le(\mathbf E R^2)^{1/4}$, and
+For indicators $R^2=\sup_A\mu_n(A)$. Take $H(\varepsilon)=2d\log(2e/\varepsilon)$ as in Theorem~\ref{thm:vanhandel:vc-uniform-law}. The entropy integral up to $R$ is at most $\frac73\sqrt{(d+1)R}$. By Jensen's inequality $\mathbf E\sqrt R\le(\mathbf E R^2)^{1/4}$, and
 $\mathbf ER^2\le\delta+\mathbf E\sup_A|\mu_n(A)-\mu(A)|$, which is bounded by Theorem~\ref{thm:vanhandel:vc-uniform-law}.
 \end{proof}
 
@@ -4982,7 +4984,7 @@ As for boxes (Theorem~\ref{thm:vanhandel:vc-boxes}): a set of $C$ which contains
 For every law $\mu$ on $\mathbb R$, $\delta>0$ and $n\ge1$ there is an integrable random variable $D$ with
 $|G_n(x)-G_n(x')|\le D$ whenever $|F(x)-F(x')|<\delta$, and
 \[
-\mathbf ED\le270\sqrt3\,\bigl(\delta+216\sqrt{3/n}\bigr)^{1/4}.
+\mathbf ED\le42\sqrt3\,\bigl(\delta+42\sqrt{3/n}\bigr)^{1/4}.
 \]
 \end{theorem}
 \begin{proof}
@@ -9167,32 +9169,32 @@ complexity satisfies
 \int_0^1\sqrt{\log3+60\,d(\varepsilon)\log(4/\varepsilon)}\,d\varepsilon .
 \]
 For the indicators of any non-empty class of sets of VC dimension at most $d$,
-$\widehat{\mathfrak R}_x\le108\sqrt{(d+1)/n}$. No measurability or countability is assumed.
+$\widehat{\mathfrak R}_x\le21\sqrt{(d+1)/n}$. No measurability or countability is assumed.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:rademacher-dudley, thm:vanhandel:covering-combinatorial}
 The vectors $(f(x_i))_i$ of a countable subclass are dense in those of $\mathcal F$, so both suprema over the
 signs are unchanged. Then argue on the sample as in the proof of
-Theorem~\ref{thm:vanhandel:uniform-law-dimension}, with every set measurable.
+Theorem~\ref{thm:vanhandel:uniform-law-dimension}, or for sets of Theorem~\ref{thm:vanhandel:vc-uniform-law}, with every set measurable.
 \end{proof}
 
 \begin{theorem}[Uniform law of large numbers for VC classes]\label{thm:vanhandel:vc-uniform-law}
-  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le}
+  \lean{ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le,
+    ProbabilityTheory.exists_finset_sum_sq_indicator_sub_le}
   \leanok
 \litsource{van Handel, Corollary~7.18}
 Let $C$ be a countable non-empty class of measurable sets of VC dimension at most $d$, $\mu_n$ the empirical
 measure of $n\ge1$ independent points of law $\mu$. Then
 \[
-\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le216\sqrt{\frac{d+1}n}.
+\mathbf E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le42\sqrt{\frac{d+1}n}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:uniform-law-dimension, thm:vanhandel:vc-covering}
-A set shattered by the indicators at a positive scale is shattered by $C$, so $d(\varepsilon)=d$ in
-Theorem~\ref{thm:vanhandel:uniform-law-dimension}. Finally $\sqrt a\le(a/c+c)/2$ with $c=12\sqrt{d+1}$ and
-$\int_0^1\log(4/\varepsilon)\,d\varepsilon=\log4+1$ bound the integral by $c$.
+  \uses{thm:vanhandel:uniform-law-radius, thm:vanhandel:vc-covering}
+The traces of $C$ on a sample have VC dimension at most $d$. So by Theorem~\ref{thm:vanhandel:vc-covering} for the empirical measure, at most $e^{H(\varepsilon)}$ of the indicators form an $\varepsilon$-net, with $H(\varepsilon)=2d\log(2e/\varepsilon)$. Apply Theorem~\ref{thm:vanhandel:uniform-law-radius}, where $R\le1$. By the Cauchy--Schwarz inequality and
+$\int_0^1\log(2e/\varepsilon)\,d\varepsilon=\log2+2$ the entropy integral is at most $(\log3+2d(\log2+2))^{1/2}\le\frac73\sqrt{d+1}$.
 \end{proof}
 
 \begin{theorem}[The dimension cannot be $\mathrm{vc}(C)$ alone]\label{thm:vanhandel:vc-zero}

@@ -58,11 +58,6 @@ open scoped symmDiff
 variable {X κ ι : Type*} {mX : MeasurableSpace X} {μ : Measure X} [IsProbabilityMeasure μ] {ρ : ℝ}
   {A : κ → Set X}
 
-omit [IsProbabilityMeasure μ] in
-private theorem nullMeasurableSet_symmDiff {s t : Set X} (hs : NullMeasurableSet s μ)
-    (ht : NullMeasurableSet t μ) : NullMeasurableSet (s ∆ t) μ :=
-  (hs.diff ht).union (ht.diff hs)
-
 /-- A function of the truth of finitely many statements `y ∈ A k` is integrable. -/
 private theorem integrable_comp_mem [Finite κ] (hA : ∀ k, NullMeasurableSet (A k) μ)
     (F : (κ → Prop) → ℝ) : Integrable (fun y ↦ F fun k ↦ y ∈ A k) μ :=
@@ -84,7 +79,7 @@ private theorem mul_card_sub_one_le_integral_min [Finite κ]
   classical
   have hb : (0 : ℝ) < #C := Nat.cast_pos.2 hC.card_pos
   have hind (k l : κ) : Integrable ((A k ∆ A l).indicator fun _ ↦ (1 : ℝ)) μ :=
-    (integrable_const _).indicator₀ (nullMeasurableSet_symmDiff (hA k) (hA l))
+    (integrable_const _).indicator₀ ((hA k).symmDiff (hA l))
   have hpt (y : X) : ∑ k ∈ C, ∑ l ∈ C, (A k ∆ A l).indicator (fun _ ↦ (1 : ℝ)) y =
       2 * (#{k ∈ C | y ∉ A k} * #{k ∈ C | y ∈ A k}) := by
     have h (k l : κ) : (A k ∆ A l).indicator (fun _ ↦ (1 : ℝ)) y =
@@ -122,7 +117,7 @@ private theorem mul_card_sub_one_le_integral_min [Finite κ]
           refine (sum_le_sum fun l hl ↦ ?_).trans
             (sum_le_sum_of_subset_of_nonneg (erase_subset k C) fun l hl _ ↦
               integral_nonneg fun y ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) y)
-          rw [integral_indicator₀ (nullMeasurableSet_symmDiff (hA k) (hA l)), setIntegral_const,
+          rw [integral_indicator₀ ((hA k).symmDiff (hA l)), setIntegral_const,
             smul_eq_mul, mul_one]
           exact hsep (ne_of_mem_erase hl).symm
   have h := hlow.trans hint

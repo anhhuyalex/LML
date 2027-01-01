@@ -130,7 +130,7 @@ theorem memLp_and_variance_iSup_sum_range_indicator_sub_le (μ : Measure X) [IsP
 
 /-- **Variance of the Kac process over a VC class** (Boucheron, Lugosi and Massart, Exercise 13.37,
 corrected): for a countable class of measurable sets of VC dimension at most `d` and probability at
-most `σ²`, let `Q = 60 (d + 1) (5 / 2 + log⁺ σ⁻¹)`, and let `N ~ Po(r)` be independent of the
+most `σ²`, let `Q = 2 (d + 1) (27 / 10 + log⁺ σ⁻¹)`, and let `N ~ Po(r)` be independent of the
 independent points `x j`. The variance of the supremum over the class of the deviations of the
 counts from `N μ(A)` is at most `r σ² + 72 σ √(Q r) + 1296 Q`. -/
 theorem variance_iSup_sum_range_indicator_sub_le_of_vcDimSet_le (μ : Measure X)
@@ -139,12 +139,12 @@ theorem variance_iSup_sum_range_indicator_sub_le_of_vcDimSet_le (μ : Measure X)
     (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2) (r : ℝ≥0) :
     Var[fun p : ℕ × (ℕ → X) ↦ ⨆ A : C, ∑ j ∈ range p.1, (A.val.indicator 1 (p.2 j) -
         μ.real A.val); (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ μ)] ≤
-      r * σ ^ 2 + 72 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) * √r +
-        1296 * (60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) := by
+      r * σ ^ 2 + 72 * σ * √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)) * √r +
+        1296 * (2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)) := by
   have : Countable C := hC.to_subtype
   have : Nonempty C := hne.to_subtype
   obtain ⟨hL, hV⟩ := memLp_and_variance_iSup_sum_range_indicator_sub_le μ hC hne hm h r
-  set Q := 60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)
+  set Q := 2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)
   have hN := (memLp_natCast_poissonMeasure r).integrable one_le_two
   have hN0 : 0 ≤ᵐ[poissonMeasure r] fun k : ℕ ↦ (k : ℝ) := .of_forall fun k ↦ Nat.cast_nonneg k
   have hNs : Integrable (fun k : ℕ ↦ √(k : ℝ)) (poissonMeasure r) :=

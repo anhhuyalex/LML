@@ -133,9 +133,7 @@ theorem exists_forall_exists_mem_symmDiff_of_separated (hε : 0 < ε) (hε1 : ε
       #G.offDiag * (1 - ε ^ 2) ^ r := by
     refine (sum_le_card_nsmul _ _ _ fun p hp ↦ ?_).trans_eq (nsmul_eq_mul _ _)
     obtain ⟨hA, hB, hAB⟩ := Finset.mem_offDiag.1 hp
-    have hD : NullMeasurableSet (symmDiff p.1 p.2) μ :=
-      ((hm _ hA).diff (hm _ hB)).union ((hm _ hB).diff (hm _ hA))
-    rw [prod_const, card_fin, probReal_compl_eq_one_sub₀ hD]
+    rw [prod_const, card_fin, probReal_compl_eq_one_sub₀ ((hm _ hA).symmDiff (hm _ hB))]
     exact pow_le_pow_left₀ (sub_nonneg.2 measureReal_le_one) (by linarith [hsep hA hB hAB]) _
   obtain ⟨x, hx⟩ := exists_forall_exists_mem_of_sum_prod_lt_one _ (h4.trans_lt h3)
   exact ⟨x, fun A hA B hB hAB ↦ hx (A, B) (Finset.mem_offDiag.2 ⟨hA, hB, hAB⟩)⟩

@@ -581,7 +581,7 @@ LML: the mean form with the empirical Rademacher complexity
 * Problem 7.11: the general theorem for classes of functions takes the law of the limit process as given. For arbitrary VC
   classes one still has to construct a Brownian bridge with bounded paths. The finite sets of part (d)
   are inside the proof. The claim of part (d) for every law is false (`not_tendstoInDistribution_sqrt_mul_ksStatistic_dirac`).
-  The constants `270` and `216` are not optimized.
+  The constants are `42 √3` and `42` (Haussler's covering numbers, 2027-01-01).
 * `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept beside the version for a.e. strongly
   measurable functions, because it has 13 callers. The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
   and `CombinatorialExpectedSup.lean` are kept apart: a common form would double a constant.
@@ -737,7 +737,9 @@ LML: the mean form with the empirical Rademacher complexity
 * Covering bounds for bounded functions take the bound `1`; a bound `a` is the same statement for
   `F / a`. `p ≥ 2`: smaller `p` is bounded by the `p = 2` case.
 * Uniform law (done): the class is countable (measurability of the supremum) and bounded by `1`;
-  the constant `216` comes from `9` in the entropy integral and is not optimized.
+  the constant `42 = 18 · 7/3` comes from `9` in the entropy integral and Haussler's covering numbers.
+  The step from nets on the samples to the bound holds for any entropy function
+  (`lintegral_iSup_abs_sum_sub_integral_le_of_entropy_radius`); the VC and fat-shattering bounds are cases.
 * The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes
   `e^{n/8}`.
 
