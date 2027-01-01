@@ -214,6 +214,14 @@ theorem abs_fderiv_fderiv_apply_le (hh : HasLogBoundedDerivs h C) (u : F) {e e' 
     (((fderiv ℝ (fderiv ℝ h) u).le_of_opNorm_le_of_le (hh.norm_fderiv_fderiv_le u) he).trans_eq
       (mul_one _)) he').trans_eq (mul_one _)
 
+/-- The sum of the second derivatives in finitely many directions of norm at most one is at most the
+number of directions times `C * h`. -/
+theorem abs_sum_fderiv_fderiv_apply_le {κ : Type*} [Fintype κ] (hh : HasLogBoundedDerivs h C)
+    (u : F) {e : κ → F} (he : ∀ k, ‖e k‖ ≤ 1) :
+    |∑ k, fderiv ℝ (fderiv ℝ h) u (e k) (e k)| ≤ Fintype.card κ * C * h u :=
+  ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun k _ =>
+    hh.abs_fderiv_fderiv_apply_le u (he k) (he k))).trans_eq (by simp [mul_assoc])
+
 /-- On `ℝ` the first derivative is at most `C * h`. -/
 theorem abs_deriv_le {h : ℝ → ℝ} (hh : HasLogBoundedDerivs h C) (x : ℝ) :
     |deriv h x| ≤ C * h x := by

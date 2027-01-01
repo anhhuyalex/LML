@@ -135,11 +135,6 @@ private theorem continuous_fderiv_glmStatistic (H : HasLogBoundedDerivs h C)
     (((h1.continuous_fderiv one_ne_zero).comp hs).clm_apply continuous_const).clm_apply
       continuous_const⟩
 
-omit [Fintype ι] in
-private theorem norm_single_prod_zero [DecidableEq κ] (k : κ) :
-    ‖((Pi.single k 1 : κ → ℝ), (0 : ℝ))‖ = 1 := by
-  simp [Prod.norm_def, Pi.norm_single]
-
 /-- The derivative of a partial derivative along the same direction. -/
 private theorem hasDerivAt_fderiv_apply_add_smul {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {h : F → ℝ} (hd : Differentiable ℝ (fderiv ℝ h)) (u e : F) (s r₀ : ℝ) :

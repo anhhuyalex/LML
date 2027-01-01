@@ -96,7 +96,7 @@ private theorem integrable_fderiv_glmStatistic [DecidableEq κ] (hB : ∀ᵐ x �
     (H.contDiff.continuous_fderiv two_ne_zero).clm_apply continuous_const
   exact ((integrable_comp_glmStatistic hB H.contDiff.continuous hm hM hh p).const_mul C).mono'
     (hD.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable
-    (.of_forall fun ξ => H.abs_fderiv_apply_le _ (by simp [Prod.norm_def, Pi.norm_single]))
+    (.of_forall fun ξ => H.abs_fderiv_apply_le _ (norm_single_prod_zero k).le)
 
 /-- **The derivative of the free entropy with two replicas.** Let the coordinates of the signal be
 bounded, let the likelihood `h` lie between two multiples of the exponential of the side channel,

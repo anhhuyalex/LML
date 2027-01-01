@@ -5,11 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBound
 
 /-!
 # The derivative of the free entropy of an interpolating generalized linear model
@@ -45,7 +44,7 @@ variable {κ ι Y : Type*} [Fintype κ] [Fintype ι] [MeasurableSpace Y] {ν : M
 
 /-- The exponential of the bound of the side channel has an integrable majorant, which is the same
 for all strengths of the side channel up to `D ^ 2`. -/
-private theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
+theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
     ∃ E : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ, Integrable E (Measure.pi fun _ => gaussianReal 0 1) ∧
       ∀ g (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)), |p.1.2| ≤ D ^ 2 →
         (∀ i, |p.2 (.inr (.inr i))| ≤ D * |g (.inr (.inr i))|) →
@@ -62,25 +61,28 @@ private theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
   have h4 := mul_le_mul_of_nonneg_right h1 (by positivity : 0 ≤ Fintype.card ι * B ^ 2)
   linarith
 
+/-- The partition function is measurable in the observations and the parameters of the model. -/
+theorem measurable_uncurry_glmPartition (hhm : Measurable (Function.uncurry h)) :
+    Measurable fun z : Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) => glmPartition μ (h z.1) z.2 := by
+  have h1 : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) =>
+      (r.1.1, glmStatistic r.2.1 r.2.2 r.1.2) := by
+    simp only [glmStatistic_apply]
+    fun_prop
+  exact (hhm.comp h1).stronglyMeasurable.integral_prod_right'.measurable
+
 /-- The mean of `Z log Z` over the Gaussian variables is a measurable function of the
 observations. -/
 private theorem aestronglyMeasurable_integral_mul_log_glm (hhm : Measurable (Function.uncurry h))
     {q : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)} (hq : Measurable q) :
     AEStronglyMeasurable (fun y => ∫ g, glmPartition μ (h y) (q g) *
       log (glmPartition μ (h y) (q g)) ∂Measure.pi fun _ => gaussianReal 0 1) ν := by
-  have h1 : Measurable fun r : (Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
-      h r.1.1 (glmStatistic r.2.1 r.2.2 (q r.1.2)) := by
-    have h2 : Continuous fun r : ((ι → ℝ) × (κ → ℝ)) × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) =>
-        glmStatistic r.1.1 r.1.2 r.2 :=
-      (continuous_glmStatistic.comp continuous_fst).clm_apply continuous_snd
-    exact hhm.comp (measurable_fst.fst.prodMk (h2.measurable.comp
-      (measurable_snd.prodMk (hq.comp measurable_fst.snd))))
   have h3 : Measurable fun r : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) => glmPartition μ (h r.1) (q r.2) :=
-    h1.stronglyMeasurable.integral_prod_right'.measurable
+    (measurable_uncurry_glmPartition hhm).comp (measurable_fst.prodMk (hq.comp measurable_snd))
   exact (h3.mul h3.log).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
 
 omit [Fintype κ] [Fintype ι] in
-private theorem abs_glmParam_side_le {d D : ℝ} (hd : |d| ≤ D) (φ c σ : ℝ)
+/-- The parameters of the side channel are bounded by its strength and its Gaussian variables. -/
+theorem abs_glmParam_side_le {d D : ℝ} (hd : |d| ≤ D) (φ c σ : ℝ)
     (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : |(glmParam φ c d σ g).1.2| ≤ D ^ 2 ∧
       ∀ i, |(glmParam φ c d σ g).2 (.inr (.inr i))| ≤ D * |g (.inr (.inr i))| := by
   simp only [glmParam_def, Sum.elim_inr, abs_mul, abs_pow]
@@ -94,7 +96,8 @@ private theorem measurable_glmParam (φ c d σ : ℝ) :
   fun_prop
 
 omit [Fintype κ] in
-private theorem nonneg_of_mem_Icc {f : (κ → ℝ) × ℝ → ℝ} {m M : ℝ} (hm : 0 < m)
+/-- The upper constant in the bounds of a likelihood is nonnegative. -/
+theorem nonneg_of_mem_Icc_mul_exp {f : (κ → ℝ) × ℝ → ℝ} {m M : ℝ} (hm : 0 < m)
     (hf : ∀ u, f u ∈ Icc (m * exp u.2) (M * exp u.2)) : 0 ≤ M :=
   nonneg_of_mul_nonneg_left ((mul_nonneg hm.le (exp_pos _).le).trans
     ((hf 0).1.trans (hf 0).2)) (exp_pos _)
@@ -114,7 +117,7 @@ theorem integrable_integral_mul_log_glm (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   refine (hi.const_mul (2 * ∫ g, E g ∂Measure.pi fun _ => gaussianReal 0 1)).mono'
     (aestronglyMeasurable_integral_mul_log_glm hhm (measurable_glmParam φ c d σ))
     (.of_forall fun y => ?_)
-  have hM : 0 ≤ M y := nonneg_of_mem_Icc (hm y) (hh y)
+  have hM : 0 ≤ M y := nonneg_of_mem_Icc_mul_exp (hm y) (hh y)
   have hK : 0 ≤ M y * (1 + |log (m y)| + |log (M y)|) := mul_nonneg hM (by positivity)
   refine (norm_integral_le_of_norm_le
     (hE.const_mul (2 * b y))
@@ -168,7 +171,7 @@ theorem hasDerivAt_integral_integral_mul_log_glm [DecidableEq κ] (hB : ∀ᵐ x
   have hev : ∀ᶠ s in 𝓝 t, A s ≤ A t + 1 ∧ |d s| ≤ |d t| + 1 :=
     (hAc.eventually_le_const (lt_add_one _)).and (cd.abs.eventually_le_const (lt_add_one _))
   have hK (y : Y) : 0 ≤ M y * (1 + |log (m y)| + |log (M y)|) :=
-    mul_nonneg (nonneg_of_mem_Icc (hm y) (hh y)) (by positivity)
+    mul_nonneg (nonneg_of_mem_Icc_mul_exp (hm y) (hh y)) (by positivity)
   refine hasDerivAt_integral_of_dominated_loc_of_hasDerivAt
     (F' := fun s y => ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ, glmEntropyDeriv μ (h y) (φ' s * φ s)
       (c' s * c s) (d' s * d s) (σ' s * σ s) (glmParam (φ s) (c s) (d s) (σ s) g)

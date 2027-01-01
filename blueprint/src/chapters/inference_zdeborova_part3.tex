@@ -1788,6 +1788,24 @@ Let $f_k>0$ be probability densities relative to $\sigma$-finite measures $\nu_k
 The terms $g_k/f_k$ are independent, centred and square integrable, so their variances add up. The last claim is differentiation of a constant under the integral.
 \end{proof}
 
+\begin{theorem}[Continuity of the free entropy and of its derivative]\label{thm:inference-zk:glm-continuity}
+  \lean{ProbabilityTheory.continuous_integral_integral_glmEntropyDeriv,
+        ProbabilityTheory.continuous_integral_integral_mul_log_glm,
+        ProbabilityTheory.continuous_glmEntropyDeriv,
+        ProbabilityTheory.measurable_glmEntropyDeriv,
+        ProbabilityTheory.continuous_glmPartition,
+        ProbabilityTheory.measurable_uncurry_glmPartition,
+        MeasureTheory.stronglyMeasurable_uncurry_fderiv_apply}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative-observations,lem:inference-zk:glm-derivative-bound}
+\litsource{No source found; auxiliary for the interpolation in Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4}
+Under the hypotheses of Theorem~\ref{thm:inference-zk:glm-derivative-observations}, the free entropy $\mathbb E\int Z\log Z$ is a continuous function of the standard deviations $(\varphi,c,d,\sigma)\in\mathbb R^4$. The formula for its derivative is a continuous function of $(\varphi,c,d,\sigma)$ and of the derivatives of the variances. The standard deviations may vanish, so the end points of the interpolation are included.
+\end{theorem}
+\begin{proof}
+  \leanok
+For fixed observations the averages over the hidden variables are continuous by dominated convergence, and $Z>0$. Lemma~\ref{lem:inference-zk:glm-derivative-bound} bounds the derivative by a locally bounded function of the variances, times an integrable function of the observations, times an exponential of the side channel. So dominated convergence applies again.
+\end{proof}
+
 \begin{lemma}[The second-order scores of the channel]\label{lem:inference-zk:glm-second-score}
   \lean{ProbabilityTheory.fderiv_fderiv_glmProductLikelihood_single,
         ProbabilityTheory.integral_sum_score_mul_prod_eq_zero,
