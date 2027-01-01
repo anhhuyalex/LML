@@ -92,8 +92,8 @@ theorem norm_integral_smul_sq_le {ξ : Ω → ℝ} (hξ : MemLp ξ 2 μ) (hX : M
   rw [hsq, hval, sub_nonneg] at hpos
   have h1 := CStarAlgebra.norm_le_norm_of_le_of_nonneg hpos
     (smul_nonneg (inv_nonneg.2 hc0) (star_mul_self_nonneg B))
-  rwa [norm_smul, CStarRing.norm_star_mul_self, Real.norm_of_nonneg (inv_nonneg.2 hc0), ← sq,
-    inv_mul_le_iff₀ h0] at h1
+  rw [norm_smul, CStarRing.norm_star_mul_self, Real.norm_of_nonneg (inv_nonneg.2 hc0), ← sq] at h1
+  exact (inv_mul_le_iff₀ h0).1 h1
 
 /-- For a continuous real linear functional `g` of norm at most `1` on a C⋆-algebra and a square
 integrable random element `X`, `𝔼 g(X)² ≤ ‖𝔼 X⋆ X‖`. -/

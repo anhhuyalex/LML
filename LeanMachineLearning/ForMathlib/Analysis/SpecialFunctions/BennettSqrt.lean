@@ -36,7 +36,8 @@ theorem two_mul_sqrt_sub_one_sq_le_bennettH {u : ℝ} (hu : 0 ≤ u) :
   have hw0 : 0 < w := by linarith
   have hlog := two_mul_sub_one_div_add_one_le_log hw
   rw [div_le_iff₀ (by linarith)] at hlog
-  rw [bennettH_def, hwu, sqrt_sq hw0.le, log_pow, Nat.cast_ofNat]
+  rw [bennettH_def, hwu, sqrt_sq hw0.le]
+  rw [log_pow, Nat.cast_ofNat]
   have h1 := mul_le_mul_of_nonneg_left hlog (by positivity : 0 ≤ 2 * w ^ 2)
   have h2 : 0 ≤ (w - 1) ^ 3 := pow_nonneg (by linarith) 3
   refine le_of_mul_le_mul_right ?_ (by linarith : 0 < w + 1)
