@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Wishart.Congruence
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Wishart.Agreement
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.LogDetTraceMinimizer
+import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.PosDef
 
 /-!
@@ -244,7 +245,7 @@ private theorem integrable_exp_neg_trace_sub_log_det {C : Matrix (Fin d) (Fin d)
     exact
       ((measurable_trace_sub_log_det C a 1).comp hc |>.const_mul β₀).neg.exp.aestronglyMeasurable
   have hPm : MeasurableSet {L : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) |
-      (L : Matrix (Fin d) (Fin d) ℝ).PosDef} := measurableSet_posDefMatrix d
+      (L : Matrix (Fin d) (Fin d) ℝ).PosDef} := measurableSet_setOf_posDef_selfAdjoint
   refine (ae_restrict_iff' hPm).2 (.of_forall fun L hL => ?_)
   rw [Real.norm_of_nonneg (exp_pos _).le, hSi]
   refine exp_le_exp.2 ?_
@@ -264,7 +265,7 @@ private theorem mem_support_map_symmetricLebesgue {L : Matrix (Fin d) (Fin d) �
   set P : Set (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ)) :=
     {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef} with hP
   have ho : IsOpen (Subtype.val ⁻¹' V ∩ P) :=
-    (hVo.preimage continuous_subtypeVal).inter (isOpen_posDefMatrix d)
+    (hVo.preimage continuous_subtypeVal).inter (isOpen_setOfPred_posDef_selfAdjoint_submodule)
   have hL' : L ∈ selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) := hL.isHermitian
   have hpos := ho.measure_pos (symmetricLebesgue d) ⟨⟨L, hL'⟩, hLV, hL⟩
   refine hpos.trans_le ?_
@@ -305,7 +306,7 @@ theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} 
     MeasurableEmbedding.subtypeVal hs
   have hμ : ∀ᵐ M ∂μ, M.PosDef := by
     rw [hμdef, hval.ae_map_iff]
-    exact ae_restrict_mem (measurableSet_posDefMatrix d)
+    exact ae_restrict_mem (measurableSet_setOf_posDef_selfAdjoint)
   set β₀ : ℝ := (4 * (|1 - α| + 1))⁻¹ with hβ₀
   have hβ0 : 0 < β₀ := by positivity
   have hβa : |β₀ * (1 - α)| < 1 / 2 := by
