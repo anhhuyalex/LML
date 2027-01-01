@@ -131,6 +131,67 @@ private lemma tendsto_card_box_filter_add_notMem_div (a : Site d) :
     rw [box_eq_map, card_map]
   rw [Function.comp_apply, hcount, hc]
 
+/-- **Translating the volume does not change the partition function** of translation invariant
+couplings. -/
+private lemma integral_exp_isingEnergy_coupling_map_addRight {J : Sym2 (Site d) → ℝ}
+    (hJu : ∀ (u : Site d) (f : Sym2 (Site d)), J (f.map (· + u)) = J f) (Δ : Finset (Site d))
+    (u : Site d) (b : ℝ) :
+    ∫ σ, exp (SimpleGraph.isingEnergy 𝔾[Δ] (fun _ ↦ 0)
+        (fun f ↦ b * J (f.map Subtype.val)) σ) ∂Measure.count =
+      ∫ σ, exp (SimpleGraph.isingEnergy 𝔾[Δ.map (addRightEmbedding u)] (fun _ ↦ 0)
+        (fun f ↦ b * J (f.map Subtype.val)) σ) ∂Measure.count := by
+  classical
+  have hmem (v : Δ) : v.val + u ∈ Δ.map (addRightEmbedding u) :=
+    mem_map_of_mem (addRightEmbedding u) v.property
+  let φ : 𝔾[Δ] ≃g 𝔾[Δ.map (addRightEmbedding u)] :=
+    { toEquiv := Equiv.ofBijective (fun v ↦ ⟨v.val + u, hmem v⟩)
+        ⟨fun v w h ↦ Subtype.ext (add_right_cancel (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
+          obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hy
+          exact ⟨⟨v, hv⟩, rfl⟩⟩
+      map_rel_iff' := fun {v w} ↦ by
+        change (latticeGraph d).Adj (v.val + u) (w.val + u) ↔ (latticeGraph d).Adj v.val w.val
+        simp [latticeGraph_adj] }
+  have h := 𝔾[Δ.map (addRightEmbedding u)].integral_exp_isingEnergy_iso φ (fun _ ↦ 0)
+    fun f ↦ b * J (f.map Subtype.val)
+  refine Eq.trans ?_ h.symm
+  refine integral_congr_ae (.of_forall fun σ ↦ ?_)
+  have hJ : (fun f : Sym2 Δ ↦ b * J (f.map Subtype.val)) =
+      fun f ↦ b * J ((f.map φ).map Subtype.val) := by
+    funext f
+    rw [← hJu u (f.map Subtype.val), Sym2.map_map, Sym2.map_map]
+    rfl
+  exact congrArg (fun J' ↦ exp (𝔾[Δ].isingEnergy (fun _ ↦ 0) J' σ)) hJ
+
+/-- **Free and plus correlations agree in large boxes where the pressure is differentiable**
+(Lebowitz), for translation invariant couplings `J ≥ 0` positive in the coordinate directions. Here
+`p b` is the free pressure of the couplings `b J` along the cubes `{0, …, n - 1}^d`. -/
+theorem tendsto_sub_integral_spin_mul_spin_box_coupling_of_differentiableAt {p : ℝ → ℝ}
+    {J : Sym2 (Site d) → ℝ} (hβ : 0 < β) (hJ : ∀ f, 0 ≤ J f)
+    (hJu : ∀ (u : Site d) (f : Sym2 (Site d)), J (f.map (· + u)) = J f)
+    (hJi : ∀ i : Fin d, 0 < J s(0, Pi.single i 1))
+    (hp : ∀ b > 0, Tendsto (fun n : ℕ ↦ log (∫ σ, exp (SimpleGraph.isingEnergy 𝔾[C[n]]
+      (fun _ ↦ 0) (fun f ↦ b * J (f.map Subtype.val)) σ) ∂Measure.count) /
+        #(C[n] : Finset (Site d))) atTop (𝓝 (p b)))
+    (hd : DifferentiableAt ℝ p β) (x y : Site d) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ (hx : x ∈ Λ[n]) (hy : y ∈ Λ[n]),
+      (∫ σ, (((σ ⟨x, hx⟩ : ℤˣ) : ℤ) : ℝ) * (((σ ⟨y, hy⟩ : ℤˣ) : ℤ) : ℝ)
+          ∂Measure.count.tilted (SimpleGraph.isingEnergy 𝔾[Λ[n]]
+            (fun v ↦ β * ∑ w ∈ SimpleGraph.neighborFinset (latticeGraph d) v.val \ Λ[n],
+              J s(v.val, w)) fun f ↦ β * J (f.map Subtype.val))) -
+        ∫ σ, (((σ ⟨x, hx⟩ : ℤˣ) : ℤ) : ℝ) * (((σ ⟨y, hy⟩ : ℤˣ) : ℤ) : ℝ)
+          ∂Measure.count.tilted (SimpleGraph.isingEnergy 𝔾[Λ[n]] (fun _ ↦ 0)
+            fun f ↦ β * J (f.map Subtype.val)) < ε := by
+  refine tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt (p := p) hβ hJ hJu hJi
+    ?_ tendsto_card_box_filter_add_notMem_div (fun b hb ↦ ?_) hd x y
+  · exact Pi.tendsto_Icc_neg_natCast_atTop
+  · have h2 : Tendsto (fun n : ℕ ↦ 2 * n + 1) atTop atTop :=
+      tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by omega) tendsto_id
+    refine ((hp b hb).comp h2).congr fun n ↦ ?_
+    have hc : #(Λ[n] : Finset (Site d)) = #(C[2 * n + 1] : Finset (Site d)) := by
+      rw [box_eq_map, card_map]
+    rw [Function.comp_apply, hc, integral_exp_isingEnergy_coupling_map_addRight hJu
+      (C[2 * n + 1]) (fun _ ↦ -(n : ℤ)), ← box_eq_map]
+
 /-- **Free and plus correlations agree in large boxes where the pressure is differentiable**
 (Lebowitz). If `p` is the limit of the free pressure along the cubes `{0, …, n - 1}^d` at every
 positive inverse temperature, and `p` is differentiable at `β > 0`, then in the box of radius `n`
@@ -140,16 +201,10 @@ theorem tendsto_sub_integral_spin_mul_spin_box_of_differentiableAt {p : ℝ → 
       (𝓝 (p b))) (hd : DifferentiableAt ℝ p β) (x y : Site d) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ (hx : x ∈ Λ[n]) (hy : y ∈ Λ[n]),
       P[Λ[n], β, ⟨x, hx⟩, ⟨y, hy⟩] - F[Λ[n], β, ⟨x, hx⟩, ⟨y, hy⟩] < ε := by
-  refine tendsto_sub_integral_spin_mul_spin_of_differentiableAt (p := p) hβ
-    ?_ tendsto_card_box_filter_add_notMem_div (fun b hb ↦ ?_) hd x y
-  · exact Pi.tendsto_Icc_neg_natCast_atTop
-  · have h2 : Tendsto (fun n : ℕ ↦ 2 * n + 1) atTop atTop :=
-      tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by omega) tendsto_id
-    refine ((hp b hb).comp h2).congr fun n ↦ ?_
-    have hc : #(Λ[n] : Finset (Site d)) = #(C[2 * n + 1] : Finset (Site d)) := by
-      rw [box_eq_map, card_map]
-    rw [Function.comp_apply, hc, integral_exp_isingEnergy_map_addRight (C[2 * n + 1])
-      (fun _ ↦ -(n : ℤ)), ← box_eq_map]
+  have h := tendsto_sub_integral_spin_mul_spin_box_coupling_of_differentiableAt
+    (J := fun _ ↦ (1 : ℝ)) hβ (fun _ ↦ zero_le_one) (fun _ _ ↦ rfl) (fun _ ↦ one_pos)
+    (fun b hb ↦ by simpa only [mul_one] using hp b hb) hd x y
+  simpa only [mul_one, sum_const, nsmul_eq_mul] using h
 
 /-- The free partition function is log-convex in the inverse temperature. -/
 private lemma convexOn_log_integral_exp_isingEnergy (Δ : Finset (Site d)) :

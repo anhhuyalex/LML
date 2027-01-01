@@ -49,6 +49,28 @@ theorem nearestNeighbourCoupling_apply (x y : ι → ℤ) :
       ∑ i, if y - x = Pi.single i 1 ∨ x - y = Pi.single i 1 then K i else 0 := by
   rw [nearestNeighbourCoupling, Sym2.lift_mk]
 
+theorem nearestNeighbourCoupling_nonneg (hK : ∀ i, 0 ≤ K i) (f : Sym2 (ι → ℤ)) :
+    0 ≤ nearestNeighbourCoupling K f := by
+  induction f using Sym2.ind with
+  | _ x y =>
+    rw [nearestNeighbourCoupling_apply]
+    refine sum_nonneg fun i _ ↦ ?_
+    split_ifs <;> simp [hK i]
+
+@[simp]
+theorem nearestNeighbourCoupling_zero_single (i : ι) :
+    nearestNeighbourCoupling K s(0, Pi.single i 1) = K i := by
+  rw [nearestNeighbourCoupling_apply, sum_eq_single i]
+  · simp
+  · refine fun j _ hj ↦ ite_eq_right fun h ↦ ?_
+    rcases h with h | h <;> simpa [Pi.single_apply, hj.symm] using congrFun h i
+  · simp
+
+theorem nearestNeighbourCoupling_const_mul (b : ℝ) (f : Sym2 (ι → ℤ)) :
+    nearestNeighbourCoupling (fun i ↦ b * K i) f = b * nearestNeighbourCoupling K f := by
+  induction f using Sym2.ind with
+  | _ x y => simp only [nearestNeighbourCoupling_apply, mul_sum, mul_ite, mul_zero]
+
 /-- On a finite set of sites, the energy of the nearest-neighbour model is the sum over the
 directions of the unit bonds `(x, x + eᵢ)`, each counted once. -/
 theorem hamiltonian_nearestNeighbourCoupling (Λ : Finset (ι → ℤ)) (φ : Λ → ℝ) :
@@ -96,6 +118,13 @@ theorem nearestNeighbourCoupling_map_add_right (v : ι → ℤ) (e : Sym2 (ι �
     nearestNeighbourCoupling K (e.map (· + v)) = nearestNeighbourCoupling K e := by
   induction e using Sym2.ind with
   | _ x y => simp [add_sub_add_right_eq_sub]
+
+@[simp]
+theorem nearestNeighbourCoupling_add_single (x : ι → ℤ) (i : ι) :
+    nearestNeighbourCoupling K s(x, x + Pi.single i 1) = K i := by
+  have h := nearestNeighbourCoupling_map_add_right K x s(0, Pi.single i 1)
+  rwa [Sym2.map_mk, zero_add, add_comm (Pi.single i 1),
+    nearestNeighbourCoupling_zero_single] at h
 
 /-- Only the `2 |ι|` unit steps are coupled to the origin, so all the moments of the
 nearest-neighbour coupling are finite. -/

@@ -840,7 +840,10 @@ $\sigma \in \{-1, 1\}^\iota$.
   \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,
     TauCeti.tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt,
     TauCeti.tendsto_sub_integral_spin_mul_spin_of_differentiableAt,
-    TauCeti.tendsto_sub_integral_spin_mul_spin_square}
+    TauCeti.tendsto_sub_integral_spin_mul_spin_box_coupling_of_differentiableAt,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square_anisotropic,
+    Ising.tendsto_log_sum_exp_square_div}
   \leanok
   \uses{thm:ising_onsager_isotropic}
   Let $p$ be the free pressure of the Ising model on $\mathbb{Z}^d$ without field. If $p$ is
@@ -849,6 +852,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\beta J \ge 0$ that are positive in every coordinate direction, with $p(\beta)$ the pressure of the
   couplings $\beta J$. On $\mathbb{Z}^2$ this holds whenever
   $\sinh 2\beta > 1$. (J.~L.~Lebowitz 1977.)
+  For couplings $K_0, K_1 > 0$ in the two directions of $\mathbb{Z}^2$ it holds whenever
+  $\sinh 2K_0 \sinh 2K_1 \ne 1$.
 \end{theorem}
 \begin{proof}\leanok
   Write $d(A) = \langle \sigma_A \rangle^+ - \langle \sigma_A \rangle^f \ge 0$. The derivative of
