@@ -302,6 +302,12 @@ the new lemmas found. To do:
   `TauCeti_improvement_candidates.md`. `IsingChain.lean` does not reuse `z2Transfer`: its matrix has a field.
 - [x] Chain: the correlation between any sites `i`, `j` (29 December,
   `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
+- [x] Chain: one and two point functions in a field and their limit (1 January 2027,
+  `Ising.sum_spin_mul_spin_exp_chain_field_div`), from the spectral projections of the transfer
+  matrix and `CompleteOrthogonalIdempotents.sum_smul_pow`. The zero field correlation is now its
+  special case.
+- [ ] The projections of `IsingChain.lean` are those of any symmetric `2 × 2` matrix; for larger
+  symmetric matrices use `Matrix.IsHermitian.spectral_theorem` instead. No second caller yet.
 - [x] Chain: the public theorems of `IsingChain.lean` have spins in `ℤˣ`, as the graph Ising model
   (29 December). The `2 × 2` matrix stays indexed by `Fin 2`.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional

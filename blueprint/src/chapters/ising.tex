@@ -158,12 +158,50 @@ Atlas states the partition function, the free energy and its analyticity as
   positive, so the logarithm of $\lambda_+$ is analytic.
 \end{proof}
 
+\begin{theorem}[Correlations of the periodic chain in a field]
+  \label{thm:ising_chain_field_correlation}
+  \lean{CompleteOrthogonalIdempotents.sum_smul_pow, Ising.sum_spin_exp_chain_div,
+    Ising.sum_spin_mul_spin_exp_chain_field_div,
+    Ising.tendsto_sum_spin_mul_spin_exp_chain_field_div}
+  \leanok
+  \uses{thm:ising_chain}
+  Let $m = \sinh H / \sqrt{\sinh^2 H + e^{-4K}}$ and $0 \le r < N$. For every site $i$,
+  $\langle s_i \rangle = m (\lambda_+^N - \lambda_-^N) / (\lambda_+^N + \lambda_-^N)$, and
+  \[
+    \langle s_0 s_r \rangle = m^2 + (1 - m^2)
+      \frac{\lambda_+^r \lambda_-^{N - r} + \lambda_-^r \lambda_+^{N - r}}
+        {\lambda_+^N + \lambda_-^N} .
+  \]
+  For fixed $r$, as $N \to \infty$,
+  $\langle s_0 s_r \rangle \to m^2 + (1 - m^2) (\lambda_- / \lambda_+)^r$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Let $c = e^{-K} / \sqrt{e^{2K} \sinh^2 H + e^{-2K}}$, so that $m^2 + c^2 = 1$, and put
+  \[
+    P_\pm = \tfrac12 \begin{pmatrix} 1 \pm m & \pm c \\ \pm c & 1 \mp m \end{pmatrix} .
+  \]
+  These are orthogonal idempotents with $P_+ + P_- = 1$ and
+  $T = \lambda_+ P_+ + \lambda_- P_-$, hence $T^n = \lambda_+^n P_+ + \lambda_-^n P_-$. With
+  $S = \mathrm{diag}(1, -1)$,
+  \begin{align*}
+    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
+      && \text{the spins are inserted at sites $0$ and $r$} \\
+    &= \sum_{a, b \in \{\pm\}} \lambda_a^r \lambda_b^{N - r} \operatorname{tr} (S P_a S P_b)
+      && \text{expand both powers} \\
+    &= m^2 Z_N + (1 - m^2) (\lambda_+^r \lambda_-^{N - r} + \lambda_-^r \lambda_+^{N - r})
+      && \operatorname{tr} (S P_\pm S P_\pm) = m^2,\ \operatorname{tr} (S P_\pm S P_\mp) = 1 - m^2 .
+  \end{align*}
+  Similarly $\operatorname{tr} (S T^N) = m (\lambda_+^N - \lambda_-^N)$, and translation invariance
+  gives every site. The limit uses $|\lambda_- / \lambda_+| < 1$.
+\end{proof}
+
 \begin{theorem}[Correlations of the periodic chain at zero field]
   \label{thm:ising_chain_correlation}
   \lean{Ising.sum_spin_mul_spin_exp_chain_div,
     Ising.sum_spin_mul_spin_exp_chain_div_sub}
   \leanok
-  \uses{thm:ising_chain}
+  \uses{thm:ising_chain, thm:ising_chain_field_correlation}
   Let $H = 0$, $t = \tanh K$ and $0 \le r < N$. Then
   $\langle s_0 s_r \rangle = (t^r + t^{N - r}) / (1 + t^N)$.
   By translation invariance the same value is $\langle s_i s_j \rangle$ for $r = j - i$ modulo
@@ -171,16 +209,9 @@ Atlas states the partition function, the free energy and its analyticity as
 \end{theorem}
 \begin{proof}
   \leanok
-  Put $p_m = (2 \cosh K)^m$, $q_m = (2 \sinh K)^m$ and $S = \mathrm{diag} (1, -1)$. Induction on $m$
-  shows that $T^m$ has diagonal entries $(p_m + q_m) / 2$ and other entries $(p_m - q_m) / 2$. For
-  $0 < r < N$,
-  \begin{align*}
-    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
-      && \text{the spins are inserted at sites $0$ and $r$} \\
-    &= p_r q_{N - r} + q_r p_{N - r} && \text{entries of $T^m$.}
-  \end{align*}
-  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$. For the sites $i$, $j$, shift the
-  summation variable by $i$: the weight of the periodic chain is unchanged.
+  At $H = 0$ one has $m = 0$, $\lambda_+ = 2 \cosh K$ and $\lambda_- = 2 \cosh K \, t$. Insert these
+  in Theorem~\ref{thm:ising_chain_field_correlation}. For the sites $i$, $j$, shift the summation
+  variable by $i$: the weight of the periodic chain is unchanged.
 \end{proof}
 
 \section{Fermions on occupation states}

@@ -2440,6 +2440,7 @@ public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficien
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Derivation
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
+public import LeanMachineLearning.ForMathlib.RingTheory.IdempotentPow
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.CurryLog
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
