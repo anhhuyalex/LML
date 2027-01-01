@@ -91,7 +91,7 @@ private theorem enorm_sum_indicator_sub_le {D : Set (Set X)} {A : Set X} {z : ι
 `A ∆ A₀` and membership in `g A` depends on membership in `A`. -/
 private theorem integrable_and_integral_iSup_image_le [Nonempty ι] (hC : C.Countable)
     (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {σ : ℝ} (hσ : 0 < σ)
-    (hσn : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) (φ : X → Prop → Prop)
+    (hσn : 18 * √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) (φ : X → Prop → Prop)
     (hφm : ∀ A ∈ C, MeasurableSet {x | φ x (x ∈ A)})
     (hφ : ∀ A ∈ C, {x | φ x (x ∈ A)} ⊆ A ∆ A₀) :
     Integrable (fun z : ι → X ↦ ⨆ B : (fun A ↦ {x | φ x (x ∈ A)}) ''
@@ -100,7 +100,7 @@ private theorem integrable_and_integral_iSup_image_le [Nonempty ι] (hC : C.Coun
       ∫ z : ι → X, (⨆ B : (fun A ↦ {x | φ x (x ∈ A)}) '' {A ∈ C | μ.real (A ∆ A₀) ≤ σ ^ 2},
         |(∑ i, B.val.indicator 1 (z i)) / Fintype.card ι - μ.real B.val|)
           ∂Measure.pi (fun _ ↦ μ) ≤
-        36 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) / √(Fintype.card ι) := by
+        36 * σ * √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)) / √(Fintype.card ι) := by
   have hDC : {A ∈ C | μ.real (A ∆ A₀) ≤ σ ^ 2} ⊆ C := fun A hA ↦ hA.1
   have hD : A₀ ∈ {A ∈ C | μ.real (A ∆ A₀) ≤ σ ^ 2} := ⟨hA₀, by simpa using sq_nonneg σ⟩
   have hc := (hC.mono hDC).image fun A ↦ {x | φ x (x ∈ A)}
@@ -113,15 +113,15 @@ private theorem integrable_and_integral_iSup_image_le [Nonempty ι] (hC : C.Coun
 
 /-- **The increments of the empirical process of a VC class**: for the sets of a countable class of
 VC dimension at most `d` with `μ (A ∆ A₀) ≤ σ²`, the mean of the supremum of the centered increments
-between `A` and `A₀` is at most `72 √n σ √(60 (d + 1) (5 / 2 + log⁺ σ⁻¹))`, if `σ` is not too
+between `A` and `A₀` is at most `72 √n σ √(2 (d + 1) (27 / 10 + log⁺ σ⁻¹))`, if `σ` is not too
 small. -/
 theorem lintegral_iSup_enorm_sum_indicator_sub_le [Nonempty ι] (hC : C.Countable)
     (hm : ∀ A ∈ C, MeasurableSet A) (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {σ : ℝ} (hσ : 0 < σ)
-    (hσn : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) :
+    (hσn : 18 * √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) :
     ∫⁻ z, ⨆ A : C, ⨆ _ : μ.real (A.val ∆ A₀) ≤ σ ^ 2, ‖∑ i : ι, (A.val.indicator 1 (z i) -
         A₀.indicator 1 (z i) - (μ.real A.val - μ.real A₀))‖ₑ ∂Measure.pi (fun _ : ι ↦ μ) ≤
       ENNReal.ofReal (√(Fintype.card ι) *
-        (72 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)))) := by
+        (72 * σ * √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹)))) := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   obtain ⟨hi₁, h₁⟩ := integrable_and_integral_iSup_image_le (μ := μ) hC hvc hA₀ hσ hσn
     (fun x p ↦ p ∧ x ∉ A₀) (fun A hA ↦ (hm A hA).diff (hm A₀ hA₀)) fun A _ ↦ subset_union_left
@@ -141,12 +141,12 @@ theorem lintegral_iSup_enorm_sum_indicator_sub_le [Nonempty ι] (hC : C.Countabl
   field_simp
   ring
 
-/-- The facts about the radius `r`, for `y = 225 · 10⁶ D / (n h) ≤ 1`: the number `r² = y ^ α`
-solves `√n r² = 15000 √D R`, where `R² = h⁻¹ (r²) ^ (1 / θ)`. -/
+/-- The facts about the radius `r`, for `y = 9 · 10⁶ D / (n h) ≤ 1`: the number `r² = y ^ α`
+solves `√n r² = 3000 √D R`, where `R² = h⁻¹ (r²) ^ (1 / θ)`. -/
 private theorem radius_facts {n D h θ y α r R : ℝ} (hn : 0 < n) (hD0 : 0 < D)
-    (hh : 0 < h) (hh1 : h ≤ 1) (hθ : 1 ≤ θ) (hy : y = 225 * 10 ^ 6 * D / (n * h)) (hy1 : y ≤ 1)
+    (hh : 0 < h) (hh1 : h ≤ 1) (hθ : 1 ≤ θ) (hy : y = 9 * 10 ^ 6 * D / (n * h)) (hy1 : y ≤ 1)
     (hα : α = θ / (2 * θ - 1)) (hr : r = y ^ (α / 2)) (hR : R = √(h⁻¹) * r ^ (1 / θ)) :
-    0 < r ∧ r ^ 2 = y ^ α ∧ r ≤ R ∧ √n * r ^ 2 = 15000 * √D * R ∧ y ≤ r ^ 2 := by
+    0 < r ∧ r ^ 2 = y ^ α ∧ r ≤ R ∧ √n * r ^ 2 = 3000 * √D * R ∧ y ≤ r ^ 2 := by
   have hy0 : 0 < y := hy ▸ by positivity
   have hθ0 : 0 < θ := by linarith
   have h2θ : 0 < 2 * θ - 1 := by linarith
@@ -170,12 +170,12 @@ private theorem radius_facts {n D h θ y α r R : ℝ} (hn : 0 < n) (hD0 : 0 < D
     refine le_trans ?_ (le_mul_of_one_le_left (rpow_nonneg hr0.le _) hs1)
     exact (rpow_one r).symm.trans_le
       (rpow_le_rpow_of_exponent_ge hr0 hr1 ((div_le_one hθ0).2 hθ))
-  · have h1 : √n * √y = 15000 * √D * √(h⁻¹) := by
-      have h2 : n * y = 15000 ^ 2 * D * h⁻¹ := by
+  · have h1 : √n * √y = 3000 * √D * √(h⁻¹) := by
+      have h2 : n * y = 3000 ^ 2 * D * h⁻¹ := by
         rw [hy]
         field_simp
         norm_num
-      have h5 : √(15000 ^ 2 * D) = 15000 * √D := by
+      have h5 : √(3000 ^ 2 * D) = 3000 * √D := by
         rw [sqrt_mul (by positivity), sqrt_sq (by norm_num)]
       rw [← sqrt_mul hn.le, h2, sqrt_mul (by positivity), h5]
     have h3 : y ^ α = √y * y ^ (α / (2 * θ)) := by
@@ -191,7 +191,7 @@ private theorem radius_facts {n D h θ y α r R : ℝ} (hn : 0 < n) (hD0 : 0 < D
 
 /-- The logarithm of the radius `R` is at most half of the logarithm of `n h ^ (2 θ) / e`. -/
 private theorem posLog_radius_le {n e D h θ y r R : ℝ} (hn : 0 < n) (he : 0 < e) (hD : e ≤ D)
-    (hh : 0 < h) (hθ : 1 ≤ θ) (hy : y = 225 * 10 ^ 6 * D / (n * h))
+    (hh : 0 < h) (hθ : 1 ≤ θ) (hy : y = 9 * 10 ^ 6 * D / (n * h))
     (hr : r = y ^ (θ / (2 * θ - 1) / 2)) (hR : R = √(h⁻¹) * r ^ (1 / θ)) :
     log⁺ R⁻¹ ≤ log⁺ (n * h ^ (2 * θ) / e) / 2 := by
   have hD0 : 0 < D := he.trans_le hD
@@ -268,8 +268,8 @@ private theorem indicator_increment_facts {A : Set X} (hA : MeasurableSet A)
 
 /-- The constants in the condition of the deviation bound. -/
 private theorem radius_condition {n D x R r q : ℝ} (hn : 0 < n) (hx : 0 ≤ x) (hxD : x ≤ D)
-    (hD : 0 < D) (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hF : √n * r ^ 2 = 15000 * √D * R)
-    (hxr : 225 * 10 ^ 6 * (x / n) ≤ r ^ 2) (hq : q ≤ 49 / 4 * √D) :
+    (hD : 0 < D) (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hF : √n * r ^ 2 = 3000 * √D * R)
+    (hxr : 9 * 10 ^ 6 * (x / n) ≤ r ^ 2) (hq : q ≤ 7 / 3 * √D) :
     18 * q ≤ √n * R ∧
       8 * (72 * R * q) + R * √(2 * x) + 4 * 2 * x / (3 * √n) ≤ √n * (1 / 2) * r ^ 2 := by
   have hs : 0 < √n := sqrt_pos.2 hn
@@ -278,7 +278,7 @@ private theorem radius_condition {n D x R r q : ℝ} (hn : 0 < n) (hx : 0 ≤ x)
   · have h1 : √n * r ^ 2 ≤ √n * R * R := by
       rw [mul_assoc, ← sq]
       gcongr
-    have h2 : 15000 * √D ≤ √n * R := le_of_mul_le_mul_right (hF ▸ h1) hR
+    have h2 : 3000 * √D ≤ √n * R := le_of_mul_le_mul_right (hF ▸ h1) hR
     linarith
   · have h1 : √(2 * x) ≤ 3 / 2 * √D := by
       rw [sqrt_mul zero_le_two]
@@ -291,7 +291,7 @@ private theorem radius_condition {n D x R r q : ℝ} (hn : 0 < n) (hx : 0 ≤ x)
     have h3 : √n * (8 / 3 * (x / n)) ≤ √n * (1 / 100 * r ^ 2) := by
       have : 0 ≤ x / n := by positivity
       exact mul_le_mul_of_nonneg_left (by linarith) hs.le
-    have h4 : R * q ≤ R * (49 / 4 * √D) := by gcongr
+    have h4 : R * q ≤ R * (7 / 3 * √D) := by gcongr
     have h5 : R * √(2 * x) ≤ R * (3 / 2 * √D) := by gcongr
     have h6 : 0 < R * √D := by positivity
     rw [h2]
@@ -299,14 +299,14 @@ private theorem radius_condition {n D x R r q : ℝ} (hn : 0 < n) (hx : 0 ≤ x)
 
 /-- The entropy factor at the radius. -/
 private theorem sqrt_entropy_le {l N x : ℝ} (hl : l ≤ log⁺ N / 2) (hx : 0 ≤ x) :
-    √(60 * (d + 1) * (5 / 2 + l)) ≤ 49 / 4 * √((d + 1) * (1 + log⁺ N) + x) := by
+    √(2 * (d + 1) * (27 / 10 + l)) ≤ 7 / 3 * √((d + 1) * (1 + log⁺ N) + x) := by
   have hN : 0 ≤ log⁺ N := posLog_nonneg
-  have h1 : (49 / 4 : ℝ) * √((d + 1) * (1 + log⁺ N) + x) =
-      √((49 / 4) ^ 2 * ((d + 1) * (1 + log⁺ N) + x)) := by
+  have h1 : (7 / 3 : ℝ) * √((d + 1) * (1 + log⁺ N) + x) =
+      √((7 / 3) ^ 2 * ((d + 1) * (1 + log⁺ N) + x)) := by
     rw [sqrt_mul (by positivity), sqrt_sq (by norm_num)]
   rw [h1]
   refine sqrt_le_sqrt ?_
-  have h2 : 60 * ((d : ℝ) + 1) * (5 / 2 + l) ≤ 60 * (d + 1) * (5 / 2 * (1 + log⁺ N)) := by
+  have h2 : 2 * ((d : ℝ) + 1) * (27 / 10 + l) ≤ 2 * (d + 1) * (27 / 10 * (1 + log⁺ N)) := by
     gcongr
     linarith
   have h3 : 0 ≤ ((d : ℝ) + 1) * (1 + log⁺ N) := by positivity
@@ -330,8 +330,8 @@ private theorem measureReal_pi_exists_average_le_neg_increment_le [Nonempty ι] 
     (hm : ∀ A ∈ C, MeasurableSet A) (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {h θ : ℝ} (hh : 0 < h)
     (hθ : 1 ≤ θ) (hnoise : ∀ A ∈ C, (h * μ.real (A ∆ A₀)) ^ θ ≤ μ.real A - μ.real A₀) {x r R : ℝ}
     (hx : 0 ≤ x) (hr : 0 < r) (hR : R = √(h⁻¹) * r ^ (1 / θ))
-    (h18 : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ R⁻¹)) ≤ √(Fintype.card ι) * R)
-    (hd : 8 * (72 * R * √(60 * (d + 1) * (5 / 2 + log⁺ R⁻¹))) + R * √(2 * x) +
+    (h18 : 18 * √(2 * (d + 1) * (27 / 10 + log⁺ R⁻¹)) ≤ √(Fintype.card ι) * R)
+    (hd : 8 * (72 * R * √(2 * (d + 1) * (27 / 10 + log⁺ R⁻¹))) + R * √(2 * x) +
       4 * 2 * x / (3 * √(Fintype.card ι)) ≤ √(Fintype.card ι) * (1 / 2) * r ^ 2) :
     (Measure.pi fun _ : ι ↦ μ).real {z | ∃ A : C, (Fintype.card ι : ℝ)⁻¹ *
         ∑ i, (A.val.indicator 1 (z i) - A₀.indicator 1 (z i) - (μ.real A.val - μ.real A₀)) ≤
@@ -340,7 +340,7 @@ private theorem measureReal_pi_exists_average_le_neg_increment_le [Nonempty ι] 
   have : Countable C := hC.to_subtype
   have hθ0 : 0 < θ := by linarith
   set ρ : ℝ → ℝ := fun u ↦ √(h⁻¹) * u ^ (1 / θ)
-  set q : ℝ → ℝ := fun σ ↦ √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹))
+  set q : ℝ → ℝ := fun σ ↦ √(2 * (d + 1) * (27 / 10 + log⁺ σ⁻¹))
   have hρr : ρ r = R := hR.symm
   have hρ0 (u : ℝ) (hu : 0 ≤ u) : 0 ≤ ρ u := mul_nonneg (sqrt_nonneg _) (rpow_nonneg hu _)
   have hρpos (u : ℝ) (hu : 0 < u) : 0 < ρ u :=
@@ -390,14 +390,14 @@ private theorem measureReal_pi_exists_average_le_neg_increment_le [Nonempty ι] 
 measurable sets of VC dimension at most `d`, `A₀ ∈ C`, and `(h μ (A ∆ A₀)) ^ θ ≤ μ A - μ A₀` for all
 `A ∈ C`, where `0 < h ≤ 1 ≤ θ`. Let `Λ = 1 + log⁺ (n h ^ (2 θ) / (d + 1))`. With probability at
 least `1 - exp (-x)`, every `A ∈ C` that contains at most as many of the `n` points as `A₀`
-satisfies `μ A - μ A₀ ≤ (225 · 10⁶ ((d + 1) Λ + x) / (n h)) ^ (θ / (2 θ - 1))`. -/
+satisfies `μ A - μ A₀ ≤ (9 · 10⁶ ((d + 1) Λ + x) / (n h)) ^ (θ / (2 θ - 1))`. -/
 theorem measureReal_pi_exists_vc_excess_lt_le [Nonempty ι] (hC : C.Countable)
     (hm : ∀ A ∈ C, MeasurableSet A) (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {h θ : ℝ} (hh : 0 < h)
     (hh1 : h ≤ 1) (hθ : 1 ≤ θ) (hnoise : ∀ A ∈ C, (h * μ.real (A ∆ A₀)) ^ θ ≤ μ.real A - μ.real A₀)
     {x : ℝ} (hx : 0 ≤ x) :
     (Measure.pi fun _ : ι ↦ μ).real {z | ∃ A ∈ C,
         ∑ i, A.indicator (1 : X → ℝ) (z i) ≤ ∑ i, A₀.indicator 1 (z i) ∧
-        (225 * 10 ^ 6 * ((d + 1) * (1 + log⁺ (Fintype.card ι * h ^ (2 * θ) / (d + 1))) + x) /
+        (9 * 10 ^ 6 * ((d + 1) * (1 + log⁺ (Fintype.card ι * h ^ (2 * θ) / (d + 1))) + x) /
           (Fintype.card ι * h)) ^ (θ / (2 * θ - 1)) < μ.real A - μ.real A₀} ≤ exp (-x) := by
   have : Countable C := hC.to_subtype
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
@@ -414,7 +414,7 @@ theorem measureReal_pi_exists_vc_excess_lt_le [Nonempty ι] (hC : C.Countable)
     have : 0 ≤ ((d : ℝ) + 1) * (1 + log⁺ N) := by positivity
     linarith
   rw [← hD]
-  obtain ⟨y, hy⟩ : ∃ y, y = 225 * 10 ^ 6 * D / (Fintype.card ι * h) := ⟨_, rfl⟩
+  obtain ⟨y, hy⟩ : ∃ y, y = 9 * 10 ^ 6 * D / (Fintype.card ι * h) := ⟨_, rfl⟩
   rw [← hy]
   rcases lt_or_ge 1 y with hy1 | hy1
   · refine le_trans (measureReal_mono (s₂ := ∅) fun z hz ↦ ?_) (by simpa using (exp_pos _).le)
@@ -426,8 +426,8 @@ theorem measureReal_pi_exists_vc_excess_lt_le [Nonempty ι] (hC : C.Countable)
   have hlog := posLog_radius_le hn (by positivity) hdD hh hθ hy hr rfl
   set R := √(h⁻¹) * r ^ (1 / θ)
   have hR0 : 0 < R := hr0.trans_le hrR
-  have hq : √(60 * (d + 1) * (5 / 2 + log⁺ R⁻¹)) ≤ 49 / 4 * √D := hD ▸ sqrt_entropy_le hlog hx
-  have hxr : 225 * 10 ^ 6 * (x / Fintype.card ι) ≤ r ^ 2 := by
+  have hq : √(2 * (d + 1) * (27 / 10 + log⁺ R⁻¹)) ≤ 7 / 3 * √D := hD ▸ sqrt_entropy_le hlog hx
+  have hxr : 9 * 10 ^ 6 * (x / Fintype.card ι) ≤ r ^ 2 := by
     refine le_trans ?_ hyr
     rw [hy, mul_div_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -463,14 +463,14 @@ private theorem rate_le_mul_one_add {a c m α x : ℝ} (ha : 1 ≤ a) (hc : 0 < 
 form). In the setting of `ProbabilityTheory.measureReal_pi_exists_vc_excess_lt_le`, let `τ z` be a
 set of `C` that contains at most as many of the points `z i` as `A₀`, for almost all samples `z`.
 The rule `τ` need not be measurable. Then the mean of `μ (τ z) - μ A₀` is at most
-`45 · 10⁷ ((d + 1) (1 + log⁺ (n h ^ (2 θ) / (d + 1))) / (n h)) ^ (θ / (2 θ - 1))`. -/
+`18 · 10⁶ ((d + 1) (1 + log⁺ (n h ^ (2 θ) / (d + 1))) / (n h)) ^ (θ / (2 θ - 1))`. -/
 theorem lintegral_vc_excess_le [Nonempty ι] (hC : C.Countable)
     (hm : ∀ A ∈ C, MeasurableSet A) (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {h θ : ℝ} (hh : 0 < h)
     (hh1 : h ≤ 1) (hθ : 1 ≤ θ) (hnoise : ∀ A ∈ C, (h * μ.real (A ∆ A₀)) ^ θ ≤ μ.real A - μ.real A₀)
     {τ : (ι → X) → Set X} (hτ : ∀ᵐ z ∂Measure.pi fun _ : ι ↦ μ, τ z ∈ C ∧
       ∑ i, (τ z).indicator (1 : X → ℝ) (z i) ≤ ∑ i, A₀.indicator 1 (z i)) :
     ∫⁻ z, ENNReal.ofReal (μ.real (τ z) - μ.real A₀) ∂Measure.pi (fun _ : ι ↦ μ) ≤
-      ENNReal.ofReal (45 * 10 ^ 7 * ((d + 1) *
+      ENNReal.ofReal (18 * 10 ^ 6 * ((d + 1) *
         (1 + log⁺ (Fintype.card ι * h ^ (2 * θ) / (d + 1))) / (Fintype.card ι * h)) ^
           (θ / (2 * θ - 1))) := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
@@ -478,7 +478,7 @@ theorem lintegral_vc_excess_le [Nonempty ι] (hC : C.Countable)
   set m := ((d : ℝ) + 1) * (1 + log⁺ (Fintype.card ι * h ^ (2 * θ) / (d + 1)))
   have hm1 : 1 ≤ m := one_le_mul_of_one_le_of_one_le
     (le_add_of_nonneg_left (Nat.cast_nonneg d)) (le_add_of_nonneg_right posLog_nonneg)
-  set K := 225 * 10 ^ 6 * (m / (Fintype.card ι * h)) ^ (θ / (2 * θ - 1)) with hKdef
+  set K := 9 * 10 ^ 6 * (m / (Fintype.card ι * h)) ^ (θ / (2 * θ - 1)) with hKdef
   have hK : 0 < K := by positivity
   refine (lintegral_ofReal_le_of_measure_lt_le_exp hK.le hK.le zero_le_one fun x hx ↦ ?_).trans_eq
     (congrArg _ (by rw [hKdef]; ring))
@@ -496,7 +496,7 @@ the set of its errors. Let `T` be a countable class of measurable sets of VC dim
 and `s₀ ∈ T`. Suppose that the excess risk of every `s ∈ T` is at least `(h P (x ∈ s ∆ s₀)) ^ θ`,
 where `0 < h ≤ 1 ≤ θ`. If the classifier `τ z ∈ T` makes at most as many errors on the sample `z`
 as `s₀`, then its expected excess risk is at most
-`45 · 10⁷ ((d + 1) (1 + log⁺ (n h ^ (2 θ) / (d + 1))) / (n h)) ^ (θ / (2 θ - 1))`. -/
+`18 · 10⁶ ((d + 1) (1 + log⁺ (n h ^ (2 θ) / (d + 1))) / (n h)) ^ (θ / (2 θ - 1))`. -/
 theorem lintegral_excessRisk_classifier_le [Nonempty ι] {P : Measure (X × Bool)}
     [IsProbabilityMeasure P] {T : Set (Set X)} {s₀ : Set X} (hT : T.Countable)
     (hm : ∀ s ∈ T, MeasurableSet s) (hvc : T.vcDimSet ≤ d) (hs₀ : s₀ ∈ T) {h θ : ℝ} (hh : 0 < h)
@@ -508,7 +508,7 @@ theorem lintegral_excessRisk_classifier_le [Nonempty ι] {P : Measure (X × Bool
         ∑ i, {p : X × Bool | p.2 = true ↔ p.1 ∉ s₀}.indicator 1 (z i)) :
     ∫⁻ z, ENNReal.ofReal (P.real {p | p.2 = true ↔ p.1 ∉ τ z} -
         P.real {p | p.2 = true ↔ p.1 ∉ s₀}) ∂Measure.pi (fun _ : ι ↦ P) ≤
-      ENNReal.ofReal (45 * 10 ^ 7 * ((d + 1) *
+      ENNReal.ofReal (18 * 10 ^ 6 * ((d + 1) *
         (1 + log⁺ (Fintype.card ι * h ^ (2 * θ) / (d + 1))) / (Fintype.card ι * h)) ^
           (θ / (2 * θ - 1))) := by
   have hsymm (s : Set X) : {p : X × Bool | p.2 = true ↔ p.1 ∉ s} ∆ {p | p.2 = true ↔ p.1 ∉ s₀} =

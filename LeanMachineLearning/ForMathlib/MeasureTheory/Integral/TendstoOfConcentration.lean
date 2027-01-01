@@ -17,6 +17,8 @@ size. On a fixed probability space this is bounded convergence for convergence i
 ## Main results
 
 * `MeasureTheory.tendsto_integral_of_tendsto_measureReal_norm_sub_ge`.
+* `MeasureTheory.tendsto_integral_comp_of_tendsto_measureReal_le_dist`: the same for a function of
+  the random variables that is continuous at the point.
 -/
 
 @[expose] public section
@@ -69,5 +71,23 @@ theorem tendsto_integral_of_tendsto_measureReal_norm_sub_ge {κ E : Type*} {l : 
         rw [hμs]
         have := (lt_div_iff₀ hD0).1 hi
         linarith
+
+/-- **Means of a function of concentrating random variables**: let `μ i` be probability measures and
+let `X i` take values in a metric space. If `μ i {ω | ε ≤ dist (X i ω) a} → 0` for every `ε > 0`,
+the function `g` is continuous at `a`, and the random variables `g (X i)` are eventually uniformly
+bounded, then `∫ g (X i) ∂(μ i) → g a`. -/
+theorem tendsto_integral_comp_of_tendsto_measureReal_le_dist {κ S E : Type*} {l : Filter κ}
+    {Ω : κ → Type*} [∀ i, MeasurableSpace (Ω i)] [PseudoMetricSpace S] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → S} {a : S} {g : S → E} {C : ℝ} (hg : ContinuousAt g a)
+    (hX : ∀ i, AEStronglyMeasurable (fun ω => g (X i ω)) (μ i))
+    (hC : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, ‖g (X i ω)‖ ≤ C)
+    (h : ∀ ε > 0, Tendsto (fun i => (μ i).real {ω | ε ≤ dist (X i ω) a}) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, g (X i ω) ∂μ i) l (𝓝 (g a)) := by
+  refine tendsto_integral_of_tendsto_measureReal_norm_sub_ge μ hX hC fun ε hε => ?_
+  obtain ⟨δ, hδ, hgδ⟩ := Metric.continuousAt_iff.1 hg ε hε
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun i => measureReal_mono fun ω hω => ?_)
+    (h δ hδ)
+  exact not_lt.1 fun hlt => (hgδ hlt).not_ge ((dist_eq_norm (g (X i ω)) _).symm ▸ hω)
 
 end MeasureTheory

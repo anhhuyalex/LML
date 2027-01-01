@@ -23,7 +23,7 @@ almost-everywhere convergence. Convergence in mean to a constant is stable under
 if the probability spaces vary, and it follows from an upper bound for the functions and a lower
 bound for their integrals. If every approximation converges in mean and the errors tend to zero,
 then the limits of the approximations converge to the limit in mean. A shift of a symmetric law does
-not decrease the mean norm.
+not decrease the mean norm. The means of the two one-sided deviations from the mean are equal.
 -/
 
 @[expose] public section
@@ -80,6 +80,31 @@ theorem two_mul_norm_setIntegral_le {α E : Type*} {mα : MeasurableSpace α} {�
   rw [two_mul, ← integral_add_compl hA hr.norm]
   nth_rewrite 2 [h1]
   exact add_le_add (norm_integral_le_integral_norm _) (norm_integral_le_integral_norm _)
+
+/-- **The two one-sided mean deviations are equal**, each being half the mean absolute deviation. -/
+theorem integral_max_sub_integral_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {Z : Ω → ℝ} (hZ : Integrable Z μ) :
+    ∫ ω, max (Z ω - ∫ ω, Z ω ∂μ) 0 ∂μ = (∫ ω, |Z ω - ∫ ω, Z ω ∂μ| ∂μ) / 2 ∧
+      ∫ ω, max (∫ ω, Z ω ∂μ - Z ω) 0 ∂μ = (∫ ω, |Z ω - ∫ ω, Z ω ∂μ| ∂μ) / 2 := by
+  set m := ∫ ω, Z ω ∂μ with hm
+  have hi : Integrable (fun ω ↦ Z ω - m) μ := hZ.sub (integrable_const m)
+  have h0 : ∫ ω, (Z ω - m) ∂μ = 0 := by
+    rw [integral_sub hZ (integrable_const m)]
+    simp [hm]
+  have h1 (ω : Ω) : max (Z ω - m) 0 = (|Z ω - m| + (Z ω - m)) / 2 := by
+    rcases le_total (Z ω - m) 0 with h | h
+    · rw [max_eq_right h, abs_of_nonpos h]
+      ring
+    · rw [max_eq_left h, abs_of_nonneg h]
+      ring
+  have h2 (ω : Ω) : max (m - Z ω) 0 = (|Z ω - m| - (Z ω - m)) / 2 := by
+    rcases le_total (Z ω - m) 0 with h | h
+    · rw [max_eq_left (by linarith), abs_of_nonpos h]
+      ring
+    · rw [max_eq_right (by linarith), abs_of_nonneg h]
+      ring
+  simp only [h1, h2, integral_div, integral_add hi.abs hi, integral_sub hi.abs hi, h0, add_zero,
+    sub_zero, and_self]
 
 /-- **The mean absolute deviation on a product space** is at most the sum of the means of the
 deviations in each of the two variables, for the other variable fixed. -/

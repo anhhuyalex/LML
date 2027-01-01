@@ -120,8 +120,8 @@ Lemma~\ref{lem:ntkgf:predictionDerivative} below rather than stating the test-po
 \end{remark}
 
 \begin{theorem}[Gradient of the MSE loss]\label{thm:ntkgf:mseGradient}
-  \uses{def:ntkgf:outputs, def:ntkgf:jacobian}
-  \lean{NTK.hasFDerivAt_generalizedLoss_term, NTK.hasFDerivAt_sq_diff, NTK.mseLoss_eq_sum,
+  \uses{def:ntkgf:outputs, def:ntkgf:jacobian, thm:nonlinearLeastSquares}
+  \lean{NTK.hasFDerivAt_generalizedLoss_term, NTK.mseLoss_eq_sum,
         NTK.hasGradientAt_mseLoss, NTK.gradient_mseLoss, NTK.gradient_mseLoss_apply_j,
         NTK.gradient_mseLoss_eq_mulVec, NTK.gdIterate_mseLoss_succ, NTK.gradient_mseLoss_norm_le}
   \leanok
@@ -139,9 +139,9 @@ reads $\theta_{k+1}=\theta_k-\eta\nabla L(\theta_k)$, and the speed is bounded b
 
 \begin{proof}
   \leanok
-By the chain rule, the map $\theta\mapsto\ell(g(\theta))$ has gradient $\ell'(g(\theta))\nabla g(\theta)$; for
-$\ell(u)=(u-c)^2$ this is $2(g(\theta)-c)\nabla g(\theta)$. Summing over $\alpha$ with the weight $1/(2m)$ gives
-the formula. The speed bound is Lemma~\ref{lem:ntkf:mulVec}: $\|J^\top r\|\le\|J\|_{\mathrm F}\|r\|$.
+The loss is $\frac1m\cdot\frac12\|F(\theta)-y\|^2$, where $F(\theta)=(f(x^\alpha;\theta))_\alpha$ has the
+derivative $J(\theta)$. So the formula is the general gradient $J(\theta)^\top(F(\theta)-y)$ of a
+nonlinear least squares loss, multiplied by $\frac1m$. The speed bound is Lemma~\ref{lem:ntkf:mulVec}: $\|J^\top r\|\le\|J\|_{\mathrm F}\|r\|$.
 \end{proof}
 
 \begin{definition}[Forward gradient-flow trajectory]\label{def:ntkgf:forwardGF}
@@ -333,7 +333,7 @@ with parameter $\lambda$ (time-varying kernel), or $K(t)\equiv K_\infty$ (autono
 \end{proof}
 
 \begin{theorem}[Local-in-time version]\label{thm:ntkgf:expDecayIcc}
-  \uses{thm:ntkgf:expDecay, lem:ntkf:gronwallDecay}
+  \uses{thm:ntkgf:expDecay, lem:timeKernel}
   \lean{NTK.residual_norm_sq_exponential_decay_timeVarying_Icc,
         NTK.residual_norm_exponential_decay_timeVarying_Icc}
   \leanok
@@ -344,9 +344,9 @@ $\|r(t)\|^2\le\|r(0)\|^2e^{-2\lambda t/m}$ and $\|r(t)\|\le\|r(0)\|e^{-\lambda t
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:ntkf:gronwallDecay}
+  \uses{lem:timeKernel}
   \leanok
-Same computation as above, using the interval version of Gr\"onwall's inequality that needs differentiability only on $(0,T)$; this is what allows
+This is the first part of Lemma~\ref{lem:timeKernel} with $Q(t)=\frac1mK(t)$, whose proof uses the interval version of Gr\"onwall's inequality that needs differentiability only on $(0,T)$; this is what allows
 the estimate to be used inside a bootstrap, where the spectral gap is known only while the trajectory remains in a ball.
 \end{proof}
 

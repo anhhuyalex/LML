@@ -228,22 +228,6 @@ theorem abs_integral_integral_glmEntropyDeriv_zero_le [DecidableEq κ] (hB : ∀
   simp only [integral_const_mul]
   ring
 
-/-- The square root along a segment of nonnegative numbers has a continuous derivative inside the
-segment, also if the segment is the point zero. -/
-private theorem hasDerivAt_sqrt_segment {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
-    (ht : t ∈ Ioo (0 : ℝ) 1) :
-    (∀ᶠ s in 𝓝 t, HasDerivAt (fun s => √(x + s * (y - x)))
-      ((y - x) / (2 * √(x + s * (y - x)))) s) ∧
-    (∀ᶠ s in 𝓝 t, ContinuousAt (fun s => (y - x) / (2 * √(x + s * (y - x)))) s) ∧
-    (y - x) / (2 * √(x + t * (y - x))) * √(x + t * (y - x)) = (y - x) / 2 := by
-  rcases (add_nonneg hx hy).eq_or_lt' with h | h
-  · obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hx hy).1 h
-    simp [hasDerivAt_const, continuousAt_const]
-  refine Real.hasDerivAt_sqrt_add_mul ?_
-  rcases hx.eq_or_lt' with rfl | hx'
-  · simpa using mul_pos ht.1 (by simpa using h)
-  · nlinarith [mul_nonneg ht.1.le hy, mul_pos (sub_pos.2 ht.2) hx']
-
 /-- **The free entropy is Lipschitz in the variances** of the known noise, of the side channel and
 of the hidden noise. -/
 theorem abs_integral_integral_mul_log_glm_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B)
@@ -281,16 +265,16 @@ theorem abs_integral_integral_mul_log_glm_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B
     (.fintype_prod fun _ => hi')
   have hs : Continuous fun t : ℝ => (φ, √(a + t * (a' - a)), √(b + t * (b' - b)),
     √(e + t * (e' - e))) := by fun_prop
+  have da {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := Real.hasDerivAt_sqrt_segment ha ha' ht
+  have db {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := Real.hasDerivAt_sqrt_segment hb.1 hb'.1 ht
+  have de {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := Real.hasDerivAt_sqrt_segment he he' ht
   have hd (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :=
     hasDerivAt_integral_integral_mul_log_glm_product (κ := κ) (ι := ι) hB hfm H hm hf hi
       (.of_forall fun s => hasDerivAt_const s φ) (.of_forall fun _ => continuousAt_const)
-      (hasDerivAt_sqrt_segment ha ha' ht).1 (hasDerivAt_sqrt_segment ha ha' ht).2.1
-      (hasDerivAt_sqrt_segment hb.1 hb'.1 ht).1 (hasDerivAt_sqrt_segment hb.1 hb'.1 ht).2.1
-      (hasDerivAt_sqrt_segment he he' ht).1 (hasDerivAt_sqrt_segment he he' ht).2.1
+      (da ht).1 (da ht).2.1 (db ht).1 (db ht).2.1 (de ht).1 (de ht).2.1
   obtain ⟨t, ht, h⟩ := exists_hasDerivAt_eq_slope _ _ one_pos (hc.comp hs).continuousOn hd
   simp only [Function.comp_def, sub_zero, div_one, one_mul, zero_mul, add_zero,
-    add_sub_cancel, (hasDerivAt_sqrt_segment ha ha' ht).2.2,
-    (hasDerivAt_sqrt_segment hb.1 hb'.1 ht).2.2, (hasDerivAt_sqrt_segment he he' ht).2.2] at h
+    add_sub_cancel, (da ht).2.2, (db ht).2.2, (de ht).2.2] at h
   rw [← h]
   have hbt : √(b + t * (b' - b)) ^ 2 ≤ D := by
     have h0 : b + t * (b' - b) ∈ Icc 0 D :=

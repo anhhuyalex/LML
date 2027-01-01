@@ -8,6 +8,7 @@ module
 import TauCeti.Algebra.Order.Group.MinMax
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Weighted sums of point masses, and truncation
@@ -121,5 +122,14 @@ theorem tendsto_integral_abs_sub_truncation_pow {n : ℕ} (hn : n ≠ 0)
 theorem tendsto_integral_sq_sub_truncation (hν : Integrable (fun t => t ^ 2) ν) :
     Tendsto (fun L : ℝ => ∫ t, (t - max (-L) (min L t)) ^ 2 ∂ν) atTop (𝓝 0) := by
   simpa only [sq_abs] using tendsto_integral_abs_sub_truncation_pow two_ne_zero (by simpa using hν)
+
+/-- **The truncation of a square-integrable function converges in mean square.** -/
+theorem MemLp.tendsto_integral_sq_sub_truncation {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {f : α → ℝ} (h2 : MemLp f 2 ν) :
+    Tendsto (fun L : ℝ => ∫ x, (f x - max (-L) (min L (f x))) ^ 2 ∂ν) atTop (𝓝 0) := by
+  have hf : AEMeasurable f ν := h2.aestronglyMeasurable.aemeasurable
+  refine (MeasureTheory.tendsto_integral_sq_sub_truncation (ν := ν.map f)
+    ((integrable_map_measure (by fun_prop) hf).2 h2.integrable_sq)).congr fun L => ?_
+  rw [integral_map hf (by fun_prop)]
 
 end MeasureTheory

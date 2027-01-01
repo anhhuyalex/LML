@@ -22,6 +22,8 @@ product measure, the two statements are equivalent.
 * `ProbabilityTheory.tendsto_integral_norm_inv_smul_sum_sub`: for an integrable observable `f` with
   values in a Banach space the sample mean over `Fin N → α` converges to `∫ f dμ` in `L¹(μ^⊗N)`;
   `ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub` is the real case.
+* `ProbabilityTheory.tendsto_integral_norm_inv_card_smul_sum_sub`: the same for products over any
+  finite index types, whose number of elements tends to infinity.
 * `ProbabilityTheory.exists_forall_integral_abs_sum_sub_le`: the mean absolute deviation of the sum
   is at most `η N + C`, for every `η > 0` and all `N`.
 * `ProbabilityTheory.integral_inv_card_smul_sum_comp_eval`: the sample mean has mean `∫ f dμ`.
@@ -101,6 +103,21 @@ theorem tendsto_integral_abs_inv_mul_sum_sub {f : α → ℝ} (hf : Integrable f
     Tendsto (fun N : ℕ => ∫ x : Fin N → α, |(N : ℝ)⁻¹ * ∑ i, f (x i) - ∫ a, f a ∂μ|
       ∂Measure.pi fun _ => μ) atTop (𝓝 0) := by
   simpa only [smul_eq_mul, Real.norm_eq_abs] using tendsto_integral_norm_inv_smul_sum_sub hf
+
+/-- **`L¹` law of large numbers on finite products with any index types**: the sample mean over
+`ι i → α` converges to the mean in `L¹` if the number of elements of `ι i` tends to infinity. -/
+theorem tendsto_integral_norm_inv_card_smul_sum_sub [CompleteSpace E] {T : Type*} {l : Filter T}
+    {ι : T → Type*} [∀ i, Fintype (ι i)] {f : α → E} (hf : Integrable f μ)
+    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
+    Tendsto (fun i => ∫ x : ι i → α, ‖(Fintype.card (ι i) : ℝ)⁻¹ • ∑ j, f (x j) - ∫ a, f a ∂μ‖
+      ∂Measure.pi fun _ => μ) l (𝓝 0) := by
+  refine ((tendsto_integral_norm_inv_smul_sum_sub hf).comp hcard).congr fun i => ?_
+  have hT := measurePreserving_piCongrLeft (fun _ : ι i => μ) (Fintype.equivFin (ι i)).symm
+  rw [Function.comp_apply, ← hT.integral_comp']
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  beta_reduce
+  rw [← (Fintype.equivFin (ι i)).symm.sum_comp]
+  simp [MeasurableEquiv.coe_piCongrLeft]
 
 /-- **The mean absolute deviation of a sum of independent variables is `o(N)`**, as a bound for all
 `N`: for every `η > 0` it is at most `η N + C`. -/

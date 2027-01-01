@@ -31,6 +31,8 @@ For `Φ x = x` the condition on the absolute values is not needed; this is
   function of the supremum.
 * `ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le`: the same for the supremum of the absolute
   values, which costs a factor `2`.
+* `ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le_two_mul`: for a nonnegative function, the factor
+  `2` can be put in front of the average instead of into the argument.
 * `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le`: symmetrization combined
   with contraction.
 * `ProbabilityTheory.integral_iSup_sum_indicator_sq_sub_integral_le`,
@@ -240,6 +242,49 @@ theorem ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le [Nonempty T] [Fintype ι
         ring
     _ ≤ ∑ σ, Φ (M v σ) := hc.sum_comp_iSup_option_le hm (fun i => ⟨V i, hV i⟩) h h0
     _ ≤ _ := Finset.sum_le_sum fun σ _ => hm (hbdd hV' σ).2.2
+
+/-- **The contraction principle for the largest absolute value**, with the factor `2` in front of
+the average: if `Φ` is nonnegative, convex and increasing, `|u s i - u t i| ≤ |v s i - v t i|` and
+`|u t i| ≤ |v t i|`, then the average over all signs of `Φ (⨆ t, |∑ i, σ i * u t i|)` is at most
+twice the average of `Φ (⨆ t, |∑ i, σ i * v t i|)`. For `Φ x = exp (l * x)` with large `l` this is
+much better than the factor `2` in the argument. -/
+theorem ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le_two_mul [Nonempty T] [Fintype ι]
+    [DecidableEq ι] (hc : ConvexOn ℝ univ Φ) (hm : Monotone Φ) (hΦ : ∀ x, 0 ≤ Φ x)
+    {u v : T → ι → ℝ} (hv : ∀ i, BddAbove (range fun t => |v t i|))
+    (h : ∀ i s t, |u s i - u t i| ≤ |v s i - v t i|) (h0 : ∀ i t, |u t i| ≤ |v t i|) :
+    ∑ σ : ι → Bool, Φ (⨆ t, |∑ i, labelSign (σ i) * u t i|) ≤
+      2 * ∑ σ : ι → Bool, Φ (⨆ t, |∑ i, labelSign (σ i) * v t i|) := by
+  choose V hV using hv
+  have hV' (i : ι) (t : T) : |v t i| ≤ V i := hV i ⟨t, rfl⟩
+  have hbdd {w : T → ι → ℝ} (hw : ∀ i t, |w t i| ≤ V i) (σ : ι → Bool) (t : T) :
+      |∑ i, labelSign (σ i) * w t i| ≤ ∑ i, V i :=
+    Finset.abs_sum_le_sum_of_abs_le _ fun i _ => by
+      rw [abs_mul, abs_labelSign, one_mul]
+      exact hw i t
+  have hu := hbdd fun i t => (h0 i t).trans (hV' i t)
+  let M (w : T → ι → ℝ) (σ : ι → Bool) : ℝ := ⨆ t, ∑ i, labelSign (σ i) * w t i
+  have hle (σ : ι → Bool) (t : T) : ∑ i, labelSign (σ i) * u t i ≤ M u σ :=
+    le_ciSup (f := fun t => ∑ i, labelSign (σ i) * u t i)
+      ⟨_, forall_mem_range.2 fun t => (le_abs_self _).trans (hu σ t)⟩ t
+  have hsplit (σ : ι → Bool) : Φ (⨆ t, |∑ i, labelSign (σ i) * u t i|) ≤
+      Φ (M u σ) + Φ (M u fun i => !σ i) := by
+    have hmax : ⨆ t, |∑ i, labelSign (σ i) * u t i| ≤ max (M u σ) (M u fun i => !σ i) :=
+      ciSup_le fun t => abs_le'.2 ⟨(hle σ t).trans (le_max_left _ _),
+        le_trans (by simp [labelSign_not]) ((hle (fun i => !σ i) t).trans (le_max_right _ _))⟩
+    refine (hm hmax).trans ((hm.map_max).trans_le ?_)
+    exact max_le_add_of_nonneg (hΦ _) (hΦ _)
+  have hnot : ∑ σ : ι → Bool, Φ (M u fun i => !σ i) = ∑ σ, Φ (M u σ) :=
+    (Equiv.arrowCongr (Equiv.refl ι) Equiv.boolNot).sum_comp fun σ => Φ (M u σ)
+  calc _ ≤ ∑ σ : ι → Bool, (Φ (M u σ) + Φ (M u fun i => !σ i)) :=
+        Finset.sum_le_sum fun σ _ => hsplit σ
+    _ = 2 * ∑ σ, Φ (M u σ) := by rw [Finset.sum_add_distrib, hnot, two_mul]
+    _ ≤ 2 * ∑ σ, Φ (M v σ) := by
+        gcongr 2 * ?_
+        exact hc.sum_comp_iSup_sum_labelSign_mul_le hm (fun i => ⟨V i, hV i⟩) h h0
+    _ ≤ _ := by
+        gcongr 2 * ?_
+        exact Finset.sum_le_sum fun σ _ => hm (ciSup_mono
+          ⟨_, forall_mem_range.2 (hbdd hV' σ)⟩ fun t => le_abs_self _)
 
 namespace ProbabilityTheory
 

@@ -12,6 +12,7 @@ import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.Initialization
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The feature kernel of a deep network concentrates at rate `width⁻²` in fourth moment
@@ -220,29 +221,12 @@ private lemma posSemidef_kernel (hφ : Measurable φ) {B : ℝ} (h0 : ∀ x, |φ
   cases ℓ with
   | zero => exact hk0
   | succ ℓ =>
-    set ν := multivariateGaussian 0
-      (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)
-    have hi : ∀ a b : A, Integrable (fun h : EuclideanSpace ℝ A => φ (h a) * φ (h b)) ν :=
-      fun a b => .of_bound (by fun_prop) (B * B) (.of_forall fun h =>
-        norm_mul_le_of_le (h0 _) (h0 _))
-    refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
-    · exact IsHermitian.ext fun a b => by
-        simp only [star_trivial, hk, mul_comm]
-    have e : star x ⬝ᵥ (k (ℓ + 1)) *ᵥ x = ∫ h, (∑ a, x a * φ (h a)) ^ 2 ∂ν := by
-      have hsq : ∀ h : EuclideanSpace ℝ A, (∑ a, x a * φ (h a)) ^ 2
-          = ∑ a, ∑ b, x a * x b * (φ (h a) * φ (h b)) := fun h => by
-        rw [sq, Finset.sum_mul_sum]
-        exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
-      simp_rw [hsq]
-      rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => (hi a b).const_mul _]
-      simp only [dotProduct, mulVec, star_trivial, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [integral_finsetSum _ fun b _ => (hi a b).const_mul _]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [integral_const_mul, hk]
-      ring
-    rw [e]
-    exact integral_nonneg fun h => sq_nonneg _
+    have h := TauCeti.posSemidef_integral_mul_star (𝕜 := ℝ) (μ := multivariateGaussian 0
+      (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b))
+      (φ := fun (a : A) (h : EuclideanSpace ℝ A) => φ (h a))
+      fun a => .of_bound (hφ.comp (by fun_prop)).aestronglyMeasurable B (.of_forall fun h => h0 _)
+    convert h using 1
+    exact Matrix.ext fun a b => hk ℓ a b
 
 private lemma add_pow_four_le_eight (u v : ℝ) : (u + v) ^ 4 ≤ 8 * (u ^ 4 + v ^ 4) := by
   have h : ∀ a b : ℝ, (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := fun a b => by

@@ -1,0 +1,638 @@
+\chapter{Nonsmooth and homogeneous networks}
+\label{chap:homogeneous-networks}
+
+This chapter follows Sections~9 and~10 of Telgarsky's lecture notes on deep learning theory. A ReLU
+network is not differentiable everywhere, and not convex, as a function of its weights. It is locally
+Lipschitz and positively homogeneous, and this already gives identities for its gradients, conserved
+quantities of gradient flow, and a bound for gradient descent.
+
+The generalized gradient is the one of Clarke. For a function $f$ which is Lipschitz near $x$, it is
+\[
+  \partial f(x)=\bigl\{s:\ \langle s,v\rangle\le f^\circ(x;v)\ \text{for all }v\bigr\},\qquad
+  f^\circ(x;v)=\limsup_{y\to x,\ t\downarrow0}\frac{f(y+tv)-f(y)}{t}.
+\]
+In finite dimension it is the convex hull of the limits of gradients at nearby points of
+differentiability, which is the definition in the notes. The definition above works in every normed
+space and is the one of Tau Ceti.
+
+\section{Euler's identity and norm preservation}
+
+\begin{lemma}[Euler's identity for generalized gradients]\label{lem:clarkeEuler}
+  \lean{TauCeti.apply_self_eq_of_mem_clarkeSubdiff_of_forall_pos,
+    TauCeti.apply_self_eq_of_mem_clarkeSubdiff_comp_of_forall_pos,
+    TauCeti.apply_self_eq_of_mem_clarkeSubdiff_comp_of_homogeneous,
+    TauCeti.apply_eq_of_mem_clarkeSubdiff_comp_of_map_eq_smul,
+    TauCeti.apply_eq_of_mem_clarkeSubdiff_of_tendsto_slope_comp,
+    LipschitzOnWith.tendsto_slope_of_tendsto_slope_comp}
+  \leanok
+\litsource{Telgarsky, Lemma~9.2}
+Let $E$ be a real normed space, $L\in\mathbb R$, and let $f:E\to\mathbb R$ be Lipschitz near $w$ with
+$f(cy)=c^Lf(y)$ for all $c>0$ and $y\in E$. Then $\langle s,w\rangle=L\,f(w)$ for every
+$s\in\partial f(w)$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+For $y$ near $w$ and small $t\ne0$ the vector $(1+t)y-y=ty$ is close to $tw$, and $f$ is Lipschitz, so
+\[
+  \frac{f(y+tw)-f(y)}{t}=\frac{(1+t)^L-1}{t}\,f(y)+o(1)\longrightarrow L\,f(w)
+  \qquad(y\to w,\ t\to0).
+\]
+So $f^\circ(w;w)=L f(w)$ and $f^\circ(w;-w)=-L f(w)$, and both inequalities for $\langle s,w\rangle$
+follow. The same proof works for any family of maps $\Psi_t$ with $f(\Psi_t(y))=\varphi(t)f(y)$ and
+velocity $u$ at $w$. It gives $\langle s,u\rangle=\varphi'(0)f(w)$.
+\end{proof}
+
+\begin{remark}[The proof does not need gradients]\label{rem:clarkeEuler}
+The notes prove the lemma at points of differentiability and pass to limits, which needs
+Rademacher's theorem and finite dimension. The proof above needs neither. The degree $L$ may be any
+real number, and homogeneity is only needed near $w$ and for factors near $1$. For differentiable $f$
+the identity is in Mathlib.
+\end{remark}
+
+\begin{lemma}[A conserved quantity of nonsmooth gradient flow]\label{lem:clarkeFlowConservation}
+  \uses{lem:clarkeEuler}
+  \lean{TauCeti.norm_sq_sub_norm_sq_eq_of_clarke_flow,
+    AbsolutelyContinuousOnInterval.inner_apply_self_eq}
+  \leanok
+\litsource{the general form behind Telgarsky, Lemma~9.3; this statement is not in the notes}
+Let $E$ be a Hilbert space and $w:[a,b]\to E$ absolutely continuous with $w'(t)\in-\partial f(w(t))$
+for almost every $t$, where $f$ is Lipschitz near each point $w(t)$. Let $P$ and $Q$ be bounded
+operators on $E$. Suppose that near each $w(t)$ the function $f$ is invariant under maps $\Psi_s$ with
+velocity $P^*Pw(t)-Q^*Qw(t)$ at $s=0$. Then
+\[
+  \|Pw(b)\|^2-\|Qw(b)\|^2=\|Pw(a)\|^2-\|Qw(a)\|^2.
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Put $A=P^*P-Q^*Q$. Then $\langle w,Aw\rangle=\|Pw\|^2-\|Qw\|^2$ is absolutely continuous, with
+derivative $2\langle w',Aw\rangle$ almost everywhere. Here $-w'(t)\in\partial f(w(t))$, and the
+general form of Lemma~\ref{lem:clarkeEuler} with $\varphi=1$ shows that every element of
+$\partial f(w(t))$ is orthogonal to $Aw(t)$.
+\end{proof}
+
+\begin{theorem}[Gradient flow preserves the differences of squared layer norms]\label{thm:layerNormPreservation}
+  \uses{lem:clarkeFlowConservation}
+  \lean{TauCeti.norm_sq_sub_norm_sq_eq_of_layer_scaling}
+  \leanok
+\litsource{Telgarsky, Lemma~9.3}
+Let $f$ be a function of finitely many layers $w=(w_1,\dots,w_L)$ with values in Hilbert spaces.
+Suppose that its value does not change if the layer $i$ is multiplied by $c$ and the layer $j\neq i$
+by $c^{-1}$, for every $c>0$. Let $w:[a,b]\to E$ be absolutely continuous with
+$w'(t)\in-\partial f(w(t))$ for almost every $t$, where $f$ is Lipschitz near each point $w(t)$. Then
+\[
+  \|w_i(b)\|^2-\|w_i(a)\|^2=\|w_j(b)\|^2-\|w_j(a)\|^2.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:clarkeFlowConservation} to the projections on the layers $i$ and $j$. The maps
+$\Psi_s$ multiply the layer $i$ by $1+s$ and the layer $j$ by $(1+s)^{-1}$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:layerNormPreservation}
+The notes consider a risk $\mathbb E_k\,\ell(y_kf(x_k;w))$ whose predictor is positively homogeneous of
+degree one in every layer. Such a risk is invariant under the scaling in the theorem, so the theorem
+applies. The notes also assume a chain rule for the curve and the network. Here it is not needed,
+because the identity holds for every generalized gradient of the risk. For deep linear networks the
+whole matrices $W_{i+1}^{\mathsf T}W_{i+1}-W_iW_i^{\mathsf T}$ are conserved, see
+\texttt{NeuralNetwork.hasDerivAt\_adjoint\_comp\_sub\_comp\_adjoint}.
+\end{remark}
+
+\section{Gradient descent without smoothness}
+
+\begin{lemma}[The logistic loss bounds its derivative]\label{lem:logisticSelfBounded}
+  \lean{Real.sigmoid_le_log_one_add_exp, Real.sigmoid_sq_le_log_one_add_exp,
+    Real.log_one_add_exp_add_sigmoid_mul_le}
+  \leanok
+\litsource{Telgarsky, the ``key fact'' before Lemma~9.4}
+Let $\ell(z)=\ln(1+e^{-z})$. Then $|\ell'(z)|\le\min\{1,\ell(z)\}$, so $\ell'(z)^2\le\ell(z)$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+With $s=-\ell'(z)=1/(1+e^z)\in(0,1)$ one has $\ell(z)=-\ln(1-s)\ge s\ge s^2$.
+\end{proof}
+
+\begin{lemma}[The squared distance along a sequence of steps]\label{lem:squaredDistanceSteps}
+  \lean{ConvexOpt.norm_sub_sq_eq_add_sum_of_step, ConvexOpt.norm_sub_sq_add_sum_le_of_norm_sq_le}
+  \leanok
+\litsource{Telgarsky, the squared distance potential in the proof of Lemma~9.4, with any step sizes}
+Let $w_{i+1}=w_i-\eta_ig_i$ in a real inner product space. Then
+\[
+  \|w_t-z\|^2=\|w_0-z\|^2+\sum_{i<t}\bigl(2\eta_i\langle g_i,z-w_i\rangle+\eta_i^2\|g_i\|^2\bigr).
+\]
+If moreover $\eta_i\ge0$, $\langle g_i,z-w_i\rangle\le s_i-r_i$ and $\|g_i\|^2\le r_i$, then
+\[
+  \|w_t-z\|^2+\sum_{i<t}\eta_i(2-\eta_i)\,r_i\le\|w_0-z\|^2+2\sum_{i<t}\eta_is_i.
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Expand $\|w_{i+1}-z\|^2$ and sum over $i$. For the second claim insert the two bounds.
+\end{proof}
+
+\begin{theorem}[Gradient descent for positively homogeneous models]\label{thm:homogeneousGD}
+  \uses{lem:clarkeEuler, lem:squaredDistanceSteps}
+  \lean{ConvexOpt.norm_sub_sq_add_sum_le_of_homogeneous,
+    ConvexOpt.norm_sub_sq_add_sum_le_of_features}
+  \leanok
+\litsource{the general form of Telgarsky, Lemma~9.4; this generality is not in the notes}
+Let $E$ be a Hilbert space and let $m_k:E\to\mathbb R$, $k\in\kappa$, be finitely many functions which
+are $1$-Lipschitz and positively homogeneous of degree one. Let $p_k\ge0$ with $\sum_kp_k\le1$, and let
+$\ell$ be a convex differentiable function with $(\ell')^2\le\ell$. Choose any
+$\varphi_{i,k}\in\partial m_k(w_i)$ and any $\eta_i\ge0$, and let
+$w_{i+1}=w_i-\eta_i\sum_kp_k\,\ell'(m_k(w_i))\,\varphi_{i,k}$. Then for every $z\in E$
+\[
+  \|w_t-z\|^2+\sum_{i<t}\eta_i(2-\eta_i)\sum_kp_k\,\ell(m_k(w_i))
+  \le\|w_0-z\|^2+2\sum_{i<t}\eta_i\sum_kp_k\,\ell\bigl(\langle z,\varphi_{i,k}\rangle\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Lemma~\ref{lem:clarkeEuler} gives $\langle w_i,\varphi_{i,k}\rangle=m_k(w_i)$, and
+$\|\varphi_{i,k}\|\le1$ because $m_k$ is $1$-Lipschitz. Let $g_i$ be the vector in the step $i$. By
+convexity $\langle g_i,z-w_i\rangle\le
+\sum_kp_k\ell(\langle z,\varphi_{i,k}\rangle)-\sum_kp_k\ell(m_k(w_i))$. By the Cauchy--Schwarz
+inequality $\|g_i\|^2\le\sum_kp_k\ell'(m_k(w_i))^2\le\sum_kp_k\ell(m_k(w_i))$. Apply
+Lemma~\ref{lem:squaredDistanceSteps}.
+\end{proof}
+
+\begin{theorem}[Gradient descent for shallow ReLU networks]\label{thm:shallowReluGD}
+  \uses{thm:homogeneousGD, lem:logisticSelfBounded}
+  \lean{ConvexOpt.norm_sub_sq_add_sum_le_of_shallow, ConvexOpt.lipschitzWith_sum_mul_comp_inner}
+  \leanok
+\litsource{Telgarsky, Lemma~9.4}
+Let $f(x;W)=\sum_ja_j\sigma(\langle w_j,x\rangle)$ with fixed $\sum_ja_j^2\le1$, where $\sigma$ is
+$1$-Lipschitz and positively homogeneous of degree one, as the ReLU is. Let $\|x_k\|\le1$ and
+$|y_k|\le1$. Run gradient descent with step sizes $\eta_i\in[0,1]$ on the logistic risk
+$\widehat{\mathcal R}(W)=\sum_kp_k\,\ell(y_kf(x_k;W))$, with any generalized gradients
+$\varphi_{i,k}$ of $W\mapsto y_kf(x_k;W)$ at $W_i$. Put
+$\widehat{\mathcal R}^{(i)}(Z)=\sum_kp_k\,\ell(\langle Z,\varphi_{i,k}\rangle)$. Then for every $Z$
+\[
+  \|W_t-Z\|_F^2+\sum_{i<t}\eta_i\widehat{\mathcal R}(W_i)
+  \le\|W_0-Z\|_F^2+2\sum_{i<t}\eta_i\widehat{\mathcal R}^{(i)}(Z).
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The functions $W\mapsto y_kf(x_k;W)$ are $1$-Lipschitz by the Cauchy--Schwarz inequality, and
+positively homogeneous of degree one. Apply Theorem~\ref{thm:homogeneousGD} and
+Lemma~\ref{lem:logisticSelfBounded}, and use $2-\eta_i\ge1$. In Lean the sign of the label is part of
+$\varphi_{i,k}$, and the loss is written $u\mapsto\ln(1+e^u)$ with $u=-y_kf(x_k;W)$.
+\end{proof}
+
+\begin{remark}[What the notes assume]\label{rem:shallowReluGD}
+The notes take $a_j=\pm1/\sqrt m$, $p_k=1/n$ and a constant step size. They choose one generalized
+gradient, while the bound holds for every choice, also one that changes from step to step. The factor
+$\eta_i(2-\eta_i)$ of Theorem~\ref{thm:homogeneousGD} shows that steps in $(1,2)$ are also allowed,
+with a smaller factor in front of the risks.
+\end{remark}
+
+\section{Path differentiable functions}
+
+Gradient flow of a nonsmooth function needs a chain rule along the curve. The notes assume it. This
+section gives a class of functions for which it is a theorem. The class contains the networks with
+ReLU activations.
+
+\begin{definition}[Path differentiable maps]\label{def:pathDifferentiable}
+  \lean{PathDifferentiable}
+  \leanok
+\litsource{the property assumed in Telgarsky, Section~9, in a form for curves; this definition is
+not in the notes}
+Let $E$ and $F$ be real normed spaces. A locally Lipschitz map $f:E\to F$ is \emph{path
+differentiable} if the following holds for every absolutely continuous curve $w:[a,b]\to E$ and almost
+every $t$: if $w$ has the derivative $v$ at $t$, then the limit of $s^{-1}(f(y+sv)-f(y))$ exists as
+$y\to w(t)$ and $s\to0$.
+\end{definition}
+
+\begin{theorem}[The chain rule along curves]\label{thm:pathDifferentiableChainRule}
+  \uses{def:pathDifferentiable}
+  \lean{PathDifferentiable.ae_hasDerivAt_comp}
+  \leanok
+\litsource{the chain rule in Telgarsky, Section~9, for the class of
+Definition~\ref{def:pathDifferentiable}; not proved in the notes}
+Let $f:E\to\mathbb R$ be path differentiable and $w:[a,b]\to E$ absolutely continuous. For almost every
+$t$ the following holds: if $w$ has a derivative at $t$, then
+$\frac{\mathrm d}{\mathrm dt}f(w(t))=\langle\zeta,w'(t)\rangle$ for every $\zeta\in\partial f(w(t))$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $d$ be the limit in the definition, with $v=w'(t)$. Then $f^\circ(w(t);v)=d$ and
+$f^\circ(w(t);-v)=-d$, so $\langle\zeta,v\rangle=d$ for every $\zeta\in\partial f(w(t))$. Since $f$ is
+Lipschitz near $w(t)$, the difference quotients of $f\circ w$ at $t$ have the same limit $d$.
+\end{proof}
+
+\begin{remark}[A sign in the notes]\label{rem:chainRuleSign}
+The notes print the chain rule with the sign $-\langle v,\dot w(t)\rangle$. For $f(w)=w$ on $\mathbb R$ and
+$w(t)=-t$ the derivative of $f(w(t))$ is $-1$ and $\partial f=\{1\}$, so the minus sign is a misprint.
+\end{remark}
+
+\begin{theorem}[Gradient flow follows the generalized gradient of minimal norm]\label{thm:minimumNormFlow}
+  \uses{thm:pathDifferentiableChainRule}
+  \lean{PathDifferentiable.ae_norm_le_and_hasDerivAt_of_flow,
+    PathDifferentiable.ae_hasDerivAt_neg_norm_deriv_sq_of_flow,
+    PathDifferentiable.add_integral_norm_deriv_sq_eq_of_flow,
+    PathDifferentiable.antitoneOn_of_flow}
+  \leanok
+\litsource{Telgarsky, Section~9, the ``minimum norm path'', stated there without proof}
+Let $f$ be path differentiable on a Hilbert space, and let $w:[a,b]\to E$ be absolutely continuous with
+$w'(t)\in-\partial f(w(t))$ for almost every $t$. For almost every $t$, $-w'(t)$ is the element of
+$\partial f(w(t))$ of smallest norm. Moreover
+\[
+  f(w(b))+\int_a^b\|w'(t)\|^2\,\mathrm dt=f(w(a)),
+\]
+and $f$ does not increase along the flow.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $w'(t)=-\zeta$. The chain rule holds for $\zeta$ and for every other $\xi\in\partial f(w(t))$, so
+$\|\zeta\|^2=-(f\circ w)'(t)=\langle\xi,\zeta\rangle\le\|\xi\|\,\|\zeta\|$. Hence $\|\zeta\|\le\|\xi\|$ and
+$(f\circ w)'=-\|w'\|^2$. Integrate the absolutely continuous function $f\circ w$.
+\end{proof}
+
+\begin{theorem}[Approximate stationary points of nonsmooth flows]\label{thm:clarkeStationary}
+  \uses{thm:minimumNormFlow}
+  \lean{PathDifferentiable.mul_sub_le_sub_of_flow}
+  \leanok
+\litsource{Telgarsky, Section~9, the stationary point guarantee after the minimum norm path}
+In the setting of Theorem~\ref{thm:minimumNormFlow}, let $c\le\|\zeta\|^2$ for every $t\in[a,b]$ and
+$\zeta\in\partial f(w(t))$. Then $c\,(b-a)\le f(w(a))-f(w(b))$. So the infimum of $\|\zeta\|^2$ over all
+these $t$ and $\zeta$ is at most $(f(w(a))-f(w(b)))/(b-a)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The function $-f(w(t))-ct$ is absolutely continuous, and its derivative $\|w'(t)\|^2-c$ is nonnegative
+almost everywhere.
+\end{proof}
+
+\begin{theorem}[Path differentiable maps are closed under composition]\label{thm:pathDifferentiableComp}
+  \uses{def:pathDifferentiable}
+  \lean{PathDifferentiable.comp, PathDifferentiable.prodMk, PathDifferentiable.pi,
+    ContDiff.pathDifferentiable, ContDiff.comp_pathDifferentiable}
+  \leanok
+\litsource{not in the notes}
+Every $C^1$ map is path differentiable. Compositions, pairs and finite families of path differentiable
+maps are path differentiable.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+A $C^1$ map is strictly differentiable, which gives the limit for every direction. For a composition
+$g\circ f$, the curve $f\circ w$ is absolutely continuous, because $f$ is locally Lipschitz. It has the
+derivative $d$ at $t$, where $d$ is the limit for $f$. Apply the definition to $g$ and this curve, and use
+that $g$ is Lipschitz near $f(w(t))$.
+\end{proof}
+
+\begin{theorem}[Functions of one variable]\label{thm:pathDifferentiableOneVariable}
+  \uses{def:pathDifferentiable}
+  \lean{LocallyLipschitz.pathDifferentiable_of_ae, pathDifferentiable_posPart}
+  \leanok
+\litsource{not in the notes}
+A locally Lipschitz function $f:\mathbb R\to F$ which is strictly differentiable at almost every point
+is path differentiable. In particular, the ReLU $x\mapsto\max\{x,0\}$ is path differentiable.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $Z$ be the null set of exceptional points, and let $w$ be absolutely continuous. For almost every $t$
+with $w(t)\in Z$ the derivative $w'(t)$ is zero, and then all difference quotients are zero. For all other
+$t$ use strict differentiability.
+\end{proof}
+
+\begin{theorem}[Networks are path differentiable in their weights]\label{thm:mlpPathDifferentiable}
+  \uses{thm:pathDifferentiableComp, thm:pathDifferentiableOneVariable}
+  \lean{TauCeti.Neuromanifold.MLPSpec.pathDifferentiable_realize,
+    TauCeti.Neuromanifold.MLPSpec.pathDifferentiable_realizeWeights,
+    TauCeti.Neuromanifold.MLPSpec.pathDifferentiable_evalPrefix}
+  \leanok
+\litsource{the assumption on networks in Telgarsky, Section~9; proved here, not in the notes}
+Let the activations of a multilayer network be path differentiable, for example ReLU activations. For
+every input, each output of the network is a path differentiable function of the weights and the biases.
+The same holds if the weights and the biases are path differentiable functions of other parameters, as
+for shared weights.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+By induction on the layer. A layer composes a polynomial in the weights, the biases and the values of the
+previous layer with an activation. Apply Theorem~\ref{thm:pathDifferentiableComp}.
+\end{proof}
+
+\begin{lemma}[Networks are homogeneous in their weights]\label{lem:mlpHomogeneous}
+  \lean{TauCeti.Neuromanifold.MLPSpec.realizeWeights_smul}
+  \leanok
+\litsource{Telgarsky, Section~9.1, the homogeneity of ReLU networks}
+Let a network of depth $L$ have no bias terms and positively homogeneous activations,
+$\sigma(cu)=c\,\sigma(u)$ for $c>0$. If all weights are multiplied by $c>0$, the output is multiplied by
+$c^L$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+By induction, the values of layer $i$ are multiplied by $c^i$.
+\end{proof}
+
+\section{Normalized and smoothed margins}
+
+Let $m_1,\dots,m_n$ be functions on a real normed space with $m_i(cw)=c^Lm_i(w)$ for $c>0$, where $L>0$.
+In applications $m_i(w)=y_if(x_i;w)$ is the margin of the example $i$. The exponential loss is
+$\mathcal L(w)=\sum_ie^{-m_i(w)}$. The normalized margin and the smoothed margin are
+\[
+  \gamma(w)=\frac{\min_im_i(w)}{\|w\|^L},\qquad
+  \tilde\gamma(w)=\frac{-\ln\mathcal L(w)}{\|w\|^L}.
+\]
+
+\begin{lemma}[The smooth minimum]\label{lem:smoothMinimum}
+  \lean{neg_log_sum_exp_neg_le, exists_le_neg_log_sum_exp_neg_add_log_card}
+  \leanok
+\litsource{Telgarsky, Eq.~(5)}
+For real numbers $a_1,\dots,a_n$ with $n\ge1$,
+\[
+  -\ln\sum_ie^{-a_i}\le\min_ia_i\le-\ln\sum_ie^{-a_i}+\ln n.
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Use $e^{-\min_ia_i}\le\sum_ie^{-a_i}\le n\,e^{-\min_ia_i}$ and take logarithms.
+\end{proof}
+
+\begin{theorem}[The infimum of the loss of a separable problem]\label{thm:separableInfimum}
+  \lean{iInf_sum_comp_eq_zero, tendsto_sum_comp_smul_atTop_zero}
+  \leanok
+\litsource{Telgarsky, Proposition~10.1}
+Let $\ell:\mathbb R\to[0,\infty)$ be nonincreasing with limit $0$ at $+\infty$. If
+$\sum_i\ell(m_i(\hat w))<\ell(0)$ for some $\hat w$, then $\inf_w\sum_i\ell(m_i(w))=0$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Every $\ell(m_i(\hat w))$ is less than $\ell(0)$, and $\ell$ is nonincreasing, so $m_i(\hat w)>0$. Hence
+$\ell(m_i(c\hat w))=\ell(c^Lm_i(\hat w))\to0$ as $c\to\infty$.
+\end{proof}
+
+\begin{remark}[The infimum is not attained]\label{rem:separableInfimum}
+If $\ell>0$ everywhere, as for the exponential and the logistic loss, then the total loss is positive at
+every $w$, so the infimum is not attained. The proof in the notes writes $\ell(-m_i)$ where
+$\ell(m_i)$ is meant.
+\end{remark}
+
+\begin{theorem}[Maximal margins]\label{thm:maximalMargin}
+  \uses{lem:smoothMinimum}
+  \lean{exists_isMaxOn_iInf_div_norm_rpow, iInf_smul_div_norm_rpow,
+    tendsto_neg_log_sum_exp_neg_smul_div_atTop}
+  \leanok
+\litsource{Telgarsky, Proposition~10.2}
+\begin{enumerate}
+  \item Let the space have finite dimension $\ge1$ and let all $m_i$ be continuous. Then some $u$ with
+    $\|u\|=1$ satisfies $\gamma(u)=\max_{w\ne0}\gamma(w)$.
+  \item $\gamma(cw)=\gamma(w)$ for $c>0$, and $\lim_{c\to\infty}\tilde\gamma(cw)=\gamma(w)$ for every
+    $w\ne0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The unit sphere is compact and $\gamma$ is continuous on it. The normalized margin does not change under
+scaling, so the maximum over the sphere is the maximum over all $w\neq0$. For the limit,
+Lemma~\ref{lem:smoothMinimum} gives $0\le\gamma(cw)-\tilde\gamma(cw)\le\ln n/\|cw\|^L$.
+\end{proof}
+
+\section{Gradient flow maximizes the margin of linear predictors}
+
+In this section $E$ is a Hilbert space and $m_i(w)=\langle x_i,w\rangle$, where $x_i$ is an example
+multiplied by its label. We assume that some $u$ with $\|u\|\le1$ has $\langle x_i,u\rangle\ge\gamma>0$ for
+all $i$, and that $\|x_i\|\le R$. The notes take $R=1$.
+
+\begin{lemma}[The distance moved by a gradient flow]\label{lem:flowPathLength}
+  \uses{lem:curveLength}
+  \lean{ConvexOpt.mul_norm_sub_le_sub_of_flow}
+  \leanok
+\litsource{the step $\int\dot u\ge\gamma\,\|w(t)-w(0)\|$ in the proofs of Telgarsky, Theorems~10.1
+and~10.2}
+Let $w'(t)=-a(t)\nabla F(w(t))$ with $a(t)\ge0$, and let $\|\nabla F(w(t))\|\ge\gamma$ for $0<t<T$. Then
+$\gamma\,\|w(T)-w(0)\|\le F(w(0))-F(w(T))$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Apply part (1) of Lemma~\ref{lem:curveLength} to $\gamma w$ and $\Psi=F\circ w$, since
+$-\Psi'=a\|\nabla F\|^2\ge\gamma a\|\nabla F\|=\gamma\|w'\|$.
+\end{proof}
+
+\begin{lemma}[Rates under a lower bound for the gradient]\label{lem:flowLowerGradient}
+  \lean{ConvexOpt.ForwardGFTrajectory.add_mul_le, ConvexOpt.ForwardGFTrajectory.inv_add_mul_le_inv}
+  \leanok
+\litsource{the first part is in the proof of Telgarsky, Theorem~10.2; the second is not in the notes}
+Let $w'=-\nabla f(w)$. If $\|\nabla f\|\ge\gamma$ along the curve, then
+$f(w(T))\le f(w(0))-\gamma^2T$. If $f>0$ and $\|\nabla f\|\ge\gamma f$ along the curve, then
+$1/f(w(T))\ge1/f(w(0))+\gamma^2T$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The derivatives are $(f\circ w)'=-\|\nabla f\|^2$ and $(1/f\circ w)'=\|\nabla f\|^2/f^2$.
+\end{proof}
+
+\begin{theorem}[The loss of gradient flow on separable data]\label{thm:separableFlowLoss}
+  \uses{lem:flowLowerGradient}
+  \lean{ImplicitBias.sum_exp_neg_inner_le_of_forwardGF,
+    ImplicitBias.sum_exp_neg_inner_le_log_div_of_forwardGF,
+    ImplicitBias.mul_sum_exp_neg_inner_le_norm,
+    ImplicitBias.hasGradientAt_sum_exp_neg_inner}
+  \leanok
+\litsource{Telgarsky, Lemma~10.1, with a better rate}
+Let $w'=-\nabla\mathcal L(w)$ and $w(0)=0$. For every $t\ge0$
+\[
+  \mathcal L(w(t))\le\frac{n}{1+n\gamma^2t}.
+\]
+If $2n\gamma^2t\ge1$, this is at most $\frac{1+\ln(2n\gamma^2t)}{2\gamma^2t}$, which is the bound in the
+notes.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The gradient is $-\sum_ie^{-\langle x_i,w\rangle}x_i$. Its inner product with $-u$ is at least
+$\gamma\mathcal L(w)$, so $\|\nabla\mathcal L\|\ge\gamma\mathcal L$. Apply the second part of
+Lemma~\ref{lem:flowLowerGradient} with $\mathcal L(0)=n$. For the second bound put $a=2n\gamma^2t\ge1$. Then
+$(1+\ln a)(1+\tfrac a2)\ge(2-\tfrac1a)(1+\tfrac a2)=a+\tfrac32-\tfrac1a\ge a$.
+\end{proof}
+
+\begin{theorem}[Gradient flow on the loss maximizes the margin]\label{thm:flowMaximizesMargin}
+  \uses{lem:flowPathLength, thm:separableFlowLoss, lem:smoothMinimum}
+  \lean{ImplicitBias.sub_div_log_le_smoothedMargin_of_forwardGF,
+    ImplicitBias.sub_div_le_smoothedMargin,
+    ImplicitBias.log_card_sub_log_sum_exp_neg_inner_le}
+  \leanok
+\litsource{Telgarsky, Theorem~10.1, with a better bound and for all positive times}
+Let $w'=-\nabla\mathcal L(w)$ and $w(0)=0$. For every $t>0$
+\[
+  \gamma(w(t))\ge\tilde\gamma(w(t))\ge\gamma-\frac{R\ln n}{\ln(1+n\gamma^2t)}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The curve is a flow of $F=\ln\mathcal L$ with the speed factor $a=\mathcal L(w(t))$, and
+$\|\nabla F\|\ge\gamma$. By Lemma~\ref{lem:flowPathLength}, $\gamma\|w(t)\|\le\ln n-\ln\mathcal L(w(t))$.
+So $-\ln\mathcal L(w(t))\ge\gamma\|w(t)\|-\ln n$, and it remains to bound $\|w(t)\|$ from below. Since
+$\langle x_i,w\rangle\le R\|w\|$, one has $\mathcal L(w)\ge n\,e^{-R\|w\|}$, and
+Theorem~\ref{thm:separableFlowLoss} gives $R\|w(t)\|\ge\ln(1+n\gamma^2t)$.
+\end{proof}
+
+\begin{theorem}[Gradient flow on the logarithm of the loss]\label{thm:logFlowMaximizesMargin}
+  \uses{lem:flowPathLength, lem:flowLowerGradient, lem:smoothMinimum}
+  \lean{ImplicitBias.sub_div_le_smoothedMargin_of_forwardGF_log,
+    ImplicitBias.le_norm_gradient_log_sum_exp_neg_inner,
+    ImplicitBias.hasGradientAt_log_sum_exp_neg_inner}
+  \leanok
+\litsource{Telgarsky, Theorem~10.2, with a better bound and for all positive times}
+Let $w'=-\nabla\ln\mathcal L(w)$ and $w(0)=0$. For every $t>0$
+\[
+  \gamma(w(t))\ge\tilde\gamma(w(t))\ge\gamma-\frac{R\ln n}{\gamma^2t}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+As before, with the first part of Lemma~\ref{lem:flowLowerGradient}:
+$\ln\mathcal L(w(t))\le\ln n-\gamma^2t$, so $R\|w(t)\|\ge\gamma^2t$.
+\end{proof}
+
+\begin{theorem}[The direction of gradient flow]\label{thm:flowDirection}
+  \uses{thm:flowMaximizesMargin}
+  \lean{ImplicitBias.norm_inv_norm_smul_sub_sq_le_of_forwardGF, ImplicitBias.norm_sub_sq_le_of_margin}
+  \leanok
+\litsource{the convergence mentioned without proof in Telgarsky, Remark~10.10}
+Suppose in addition that $\gamma$ is the maximal margin: $\min_i\langle x_i,v\rangle\le\gamma\|v\|$ for
+every $v$. Let $w'=-\nabla\mathcal L(w)$ and $w(0)=0$. For every $t>0$
+\[
+  \Bigl\|\frac{w(t)}{\|w(t)\|}-u\Bigr\|^2\le\frac{4R\ln n}{\gamma\,\ln(1+n\gamma^2t)}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $\|v\|\le1$ and $\langle x_i,v\rangle\ge\gamma-\varepsilon$ for all $i$. The midpoint of $u$ and $v$ has
+margins at least $\gamma-\varepsilon/2$, so its norm is at least $1-\varepsilon/(2\gamma)$. By the
+parallelogram identity $\|u-v\|^2\le4-4(1-\varepsilon/(2\gamma))^2\le4\varepsilon/\gamma$. Take
+$v=w(t)/\|w(t)\|$ and the $\varepsilon$ of Theorem~\ref{thm:flowMaximizesMargin}.
+\end{proof}
+
+\begin{theorem}[The bounds are sharp]\label{thm:equalExamples}
+  \lean{ImplicitBias.forwardGFTrajectory_log_smul, ImplicitBias.forwardGFTrajectory_smul,
+    ImplicitBias.sum_exp_neg_inner_log_smul, ImplicitBias.smoothedMargin_log_smul,
+    ImplicitBias.smoothedMargin_smul}
+  \leanok
+\litsource{not in the notes}
+Let $x_1=\dots=x_n=e$ with $\|e\|=1$, so that $\gamma=R=1$ with $u=e$. The flows from $0$ of $\mathcal L$
+and of $\ln\mathcal L$ are $\ln(1+nt)\,e$ and $t\,e$. Theorems~\ref{thm:separableFlowLoss},
+\ref{thm:flowMaximizesMargin} and~\ref{thm:logFlowMaximizesMargin} hold with equality for them.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Here $\mathcal L(se)=n\,e^{-s}$, $\nabla\mathcal L(se)=-n\,e^{-s}e$ and $\nabla\ln\mathcal L(se)=-e$.
+\end{proof}
+
+\begin{remark}[The printed bounds fail at small times]\label{rem:marginErrata}
+  \lean{ImplicitBias.exists_forwardGF_log_div_lt_sum_exp,
+    ImplicitBias.exists_forwardGF_smoothedMargin_lt,
+    ImplicitBias.exists_forwardGF_log_smoothedMargin_lt}
+  \leanok
+  \uses{thm:equalExamples}
+Three statements of the notes need a lower bound on the time. In each case, the flow of
+Theorem~\ref{thm:equalExamples} is a counterexample without it.
+\begin{itemize}
+  \item Lemma~10.1 states $\mathcal L(w_t)\le\frac{1+\ln(2tn\gamma^2)}{2t\gamma^2}$. For $n=\gamma=1$ and
+    $t=1/(2e)$ the right side is $0$, but the loss is positive. The bound holds for $2tn\gamma^2\ge1$. The
+    proof in the notes gives $\ln(2tn\gamma^2)^2$ in place of the logarithm.
+  \item Theorem~10.1 states
+    $\tilde\gamma(w_t)\ge\gamma-\frac{\ln n}{\ln t+\ln(2n\gamma^2)-2\ln\ln(2tne\gamma^2)}$. For $n=2$,
+    $\gamma=1$ and $t=e/4$ the denominator is $1-2\ln2<0$. The right side is then larger than the
+    maximal margin $1$. If $2tn\gamma^2\ge1$ and the denominator is positive, the bound
+    follows from Theorem~\ref{thm:flowMaximizesMargin}.
+  \item Theorem~10.2 states $\tilde\gamma(\theta(t))\ge\gamma-\frac{\ln n}{t\gamma^2-\ln n}$. For
+    $0<t\gamma^2<\ln n$ the right side is larger than $\gamma$. For $t\gamma^2>\ln n$ the bound follows
+    from Theorem~\ref{thm:logFlowMaximizesMargin}.
+\end{itemize}
+Theorem~10.2 also names the logistic loss, but its proof uses the exponential loss.
+\end{remark}
+
+\section{Smoothed margins of homogeneous models do not decrease}
+
+\begin{lemma}[Approximate homogeneity of the loss]\label{lem:logSumExpHomogeneous}
+  \uses{lem:clarkeEuler, lem:smoothMinimum}
+  \lean{ImplicitBias.mul_neg_log_sum_exp_neg_le_neg_apply,
+    ImplicitBias.mul_neg_log_mul_sum_exp_neg_le_neg_apply}
+  \leanok
+\litsource{Telgarsky, Lemma~10.2, without the chain rule}
+Let the $m_i$ be continuous at $w$ and positively homogeneous of degree $L\ge0$, and let $\mathcal L$ be
+Lipschitz near $w$. Then
+\[
+  -L\ln\mathcal L(w)\le\langle v,w\rangle\quad\text{for }v\in-\partial\ln\mathcal L(w),\qquad
+  -L\,\mathcal L(w)\ln\mathcal L(w)\le\langle v,w\rangle\quad\text{for }v\in-\partial\mathcal L(w).
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The loss is a smooth function $g$ of the homogeneous map $m=(m_1,\dots,m_n)$. The general form of
+Lemma~\ref{lem:clarkeEuler} gives $\langle\zeta,w\rangle=L\,g'(m(w))m(w)$ for every generalized gradient
+$\zeta$ of $g\circ m$. For $g=\ln\sum_ie^{-y_i}$ this is $-L$ times a weighted mean of the $m_i(w)$, and
+the mean is at least $\min_im_i(w)\ge-\ln\mathcal L(w)$.
+\end{proof}
+
+\begin{theorem}[The smoothed margin does not decrease]\label{thm:smoothedMarginMonotone}
+  \uses{lem:logSumExpHomogeneous, thm:minimumNormFlow}
+  \lean{ImplicitBias.monotoneOn_smoothedMargin_of_clarke_flow_log,
+    ImplicitBias.monotoneOn_smoothedMargin_of_clarke_flow,
+    ImplicitBias.monotoneOn_div_norm_rpow_of_flow}
+  \leanok
+\litsource{Telgarsky, Theorem~10.3, originally due to Lyu and Li; the chain rule is proved and not
+assumed}
+Let the $m_i$ be path differentiable and positively homogeneous of degree $L>0$ on a Hilbert space. Let
+$w:[t_0,T]\to E$ be absolutely continuous with $w'(t)\in-\partial\ln\mathcal L(w(t))$ for almost every $t$, or
+with $w'(t)\in-\partial\mathcal L(w(t))$ for almost every $t$. If $\tilde\gamma(w(t_0))>0$, then
+$t\mapsto\tilde\gamma(w(t))$ is nondecreasing on $[t_0,T]$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Let $F=-\ln\mathcal L$. In both cases $w'=av$ with $a\ge0$, $v\in\partial F(w)$ and
+$LF(w)\le\langle v,w\rangle$, by Lemma~\ref{lem:logSumExpHomogeneous}. The chain rule gives
+$(F\circ w)'=a\|v\|^2\ge0$, so $F(w(t))>0$ for all $t\ge t_0$. By the Cauchy--Schwarz inequality
+\[
+  LF(w)\,\langle v,w\rangle\le\langle v,w\rangle^2\le\|v\|^2\|w\|^2,
+  \qquad\text{so}\qquad
+  (\ln\|w\|^L)'=\frac{La\langle v,w\rangle}{\|w\|^2}\le\frac{a\|v\|^2}{F(w)}=(\ln F(w))'.
+\]
+An absolutely continuous function with nonnegative derivative almost everywhere is nondecreasing.
+\end{proof}
+
+\begin{theorem}[Deep ReLU networks]\label{thm:smoothedMarginMlp}
+  \uses{thm:smoothedMarginMonotone, thm:mlpPathDifferentiable, lem:mlpHomogeneous}
+  \lean{ImplicitBias.monotoneOn_smoothedMargin_of_mlp}
+  \leanok
+\litsource{the application of Telgarsky, Theorem~10.3, to networks}
+Let $f(x;w)$ be one output of a network of depth $L\ge1$ without bias terms, whose activations are
+positively homogeneous and path differentiable, for example ReLU activations. The weights may be a linear
+function of $w$, as for shared weights. Then Theorem~\ref{thm:smoothedMarginMonotone} holds for gradient
+flow on $\mathcal L$ with $m_i(w)=y_if(x_i;w)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The margins are path differentiable by Theorem~\ref{thm:mlpPathDifferentiable} and homogeneous of degree
+$L$ by Lemma~\ref{lem:mlpHomogeneous}.
+\end{proof}
