@@ -2341,8 +2341,12 @@ Source: Barbier, Krzakala, Macris, Miolane and Zdeborová, arXiv:1708.03395, The
     - To do (generalization): the free entropy of a separable channel should be jointly convex in all the signal-to-noise ratios `s ∈ [0,∞)^K`, not only along half-lines on which no ratio decreases. For bounded features its Hessian is half the mean of the entrywise square of the posterior covariance matrix, which is positive semidefinite by the Schur product theorem. This would replace the sign hypotheses, and `hasDerivAt_separableFreeEntropy_sqrt_add_mul` could then be proved for square-integrable features.
     - `integral_tilted_gaussianSignal_pair_eq` asks for a bounded function of two replicas; integrability is enough.
     - `separableFreeEntropy_site_eq_mul` and `separableFreeEntropy_prod` ask for bounded features; square integrable features are enough, by the comparison theorem or directly.
-    - `abs_log_scalarChannelZ_le` repeats `log_gaussianChannelZ_le` and `neg_le_log_gaussianChannelZ` in dimension one; `scalarChannelFreeEntropy_map_eq` now gives a way to transfer results.
-    - `tendsto_scalarChannelFreeEntropy` (continuity in the prior and the signal-to-noise ratio) is a case of `abs_scalarChannelFreeEntropy_map_sub_le` and the Lipschitz bound in the signal-to-noise ratio; the quantitative proof could replace the dominated convergence argument.
+    - Done 1 January: `abs_log_scalarChannelZ_le` is deleted, and `tendsto_scalarChannelFreeEntropy` is a case of `tendsto_separableFreeEntropy`, which follows from the comparison of two priors.
+    - `memLp_two_of_abs_le` (private, `SpikeWishartSecondMoment.lean`): a contraction of a square-integrable law is square-integrable. The same step is written out as `MemLp.mono` elsewhere.
+    - `abs_integral_mul_le` (`GeneralizedLinearModelBound.lean`) and `sq_integral_le_of_abs_le` (`GeneralizedLinearModelLipschitz.lean`) are both private bounds for integrals of bounded functions; compare them with `norm_integral_le_of_ae_norm_le`.
+    - `contDiff_two_integral_comp_clm` (`LogBoundedMixture.lean`) and `HasLogBoundedDerivs.integral` differentiate under the integral twice by the same argument.
+    - The facts that `glmProductLikelihood` is measurable, positive, bounded and has log-bounded derivatives are derived again in `GeneralizedLinearModelInterpolation.lean` and in the file on the averaged error. One lemma could state them.
+    - `SpikeStateEvolution.lean` works on `[0, R²]` for a prior on `[-R, R]`. With `ρ = E X²` in place of `R²` the results should hold for finite second moments, since the scalar theorems do.
   - [ ] L.6d. The same for generalized linear models (source, Theorem 2 and Corollaries), after the spiked Wishart model.
 
 **Kept, and why.** The entries of the signal are real and the design is Gaussian with unit variance: the interpolation needs a Gaussian design, and a universality step for other designs comes after the limit.
