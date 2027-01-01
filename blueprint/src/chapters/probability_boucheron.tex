@@ -6170,6 +6170,234 @@ Let $W=X_i\mathbf 1_{|X_i|\ge\tau}$, and let $\varphi$ be monotone with $\varphi
 \end{itemize}
 \end{remark}
 
+\section{The exercises of Chapter~13}\label{sec:boucheron:exercises-thirteen}
+
+\begin{theorem}[Suprema over ellipsoids]\label{thm:boucheron:ellipsoids}
+  \lean{Finset.sum_mul_le_sqrt_mul_sum_mul_sq,
+        Finset.sum_sq_div_min_le,
+        MeasureTheory.integral_iSup_sum_mul_le,
+        MeasureTheory.integral_sq_sum_eq_sum_of_pairwise,
+        MeasureTheory.integral_iSup_sum_sum_mul_le,
+        MeasureTheory.integral_iSup_sum_sub_mul_le,
+        MeasureTheory.integral_iSup_sum_sum_mul_le_min}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.5, 13.19 and~13.20, there for Gaussian or i.i.d.\ variables and with the constants $\sqrt8$, $2$ and $4$}
+Let $X_1,\dots,X_m$ be square integrable random variables, not necessarily independent or centered, let $w_j>0$ and $R,c>0$, and let $T$ be any set of vectors with $\sum_ja_j^2/w_j\le R$.
+\begin{enumerate}
+\item $\mathbb E\sup_{a\in T}\sum_ja_jX_j\le\sqrt{R\sum_jw_j\,\mathbb EX_j^2}$.
+\item If $R=1$, the supremum of $\sum_j(a_j-b_j)X_j$ over $a,b\in T$ with $\sum_j(a_j-b_j)^2\le c$ has mean at most $\sqrt{5\sum_j\min(w_j,c)\,\mathbb EX_j^2}$.
+\item Let $X_j=\sum_iY_{ji}$ with $\mathbb EY_{ji}Y_{ji'}=0$ for $i\ne i'$. Then (1) holds with $\mathbb EX_j^2=\sum_i\mathbb EY_{ji}^2$. If also $\sum_ja_j^2\le c$ for $a\in T$, then
+\[\mathbb E\sup_{a\in T}\sum_i\sum_ja_jY_{ji}\le\sqrt{(R+1)\sum_j\min(w_j,c)\sum_i\mathbb EY_{ji}^2}.\]
+\end{enumerate}
+For an orthonormal system $g_1,\dots,g_d$ of centered functions and $Y_{ji}=g_j(X_i)$, (3) gives the bound $R\sqrt{nd}$ in Exercise~13.19, where the book has $2R\sqrt{nd}$, and $\sqrt{2n\sum_j\min(\lambda_j,R^2)}$ in Exercise~13.20, where the book has the factor~$4$. No symmetrization is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+The Cauchy--Schwarz inequality gives $\sum_ja_jX_j\le\sqrt{R\sum_jw_jX_j^2}$, and Jensen's inequality gives~(1). The difference of two points of the ellipsoid satisfies $\sum_j(a_j-b_j)^2/w_j\le4$. Since $1/\min(w_j,c)\le1/w_j+1/c$, a vector with $\sum_ja_j^2/w_j\le R$ and $\sum_ja_j^2\le c$ satisfies $\sum_ja_j^2/\min(w_j,c)\le R+1$. This gives~(2) and the second part of~(3). The second moment of a sum of orthogonal variables is the sum of the second moments.
+\end{proof}
+
+\begin{theorem}[The density of one-inclusion graphs]\label{thm:boucheron:one-inclusion}
+  \lean{Finset.card_covBy_eq_add,
+        Finset.card_covBy_le_mul_card,
+        Finset.two_mul_card_covBy_mul_log_le,
+        Finset.card_filter_product_add_card_filter_product_le,
+        Finset.Shatters.of_memberSubfamily_union,
+        Finset.Shatters.insert_of_memberSubfamily_inter,
+        Real.mul_log_add_mul_log_add_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.12, corrected}
+Let $\mathcal A$ be a finite family of finite sets, and let $e(\mathcal A)$ be the number of pairs $A,B\in\mathcal A$ such that $B$ has exactly one element more than $A$ and contains $A$.
+\begin{enumerate}
+\item $e(\mathcal A)\le\frac12|\mathcal A|\log_2|\mathcal A|$.
+\item If $\mathcal A$ shatters no set with more than $V$ elements, then $e(\mathcal A)\le V|\mathcal A|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix an element $a$, and let $\mathcal A_1$ and $\mathcal A_0$ be the sections of $\mathcal A$: the sets of $\mathcal A$ that contain $a$, with $a$ removed, and the sets that do not. Then $e(\mathcal A)=e(\mathcal A_1)+e(\mathcal A_0)+|\mathcal A_1\cap\mathcal A_0|$. For (1) use induction and
+$m\log m+n\log n+2m\log2\le(m+n)\log(m+n)$ for $0\le m\le n$. For (2), the number of edges is supermodular, so $e(\mathcal A_1)+e(\mathcal A_0)\le e(\mathcal A_1\cup\mathcal A_0)+e(\mathcal A_1\cap\mathcal A_0)$. The union shatters no set with more than $V$ elements, and the intersection shatters no set with more than $V-1$ elements. Since $|\mathcal A_1\cup\mathcal A_0|+|\mathcal A_1\cap\mathcal A_0|=|\mathcal A|$, the induction closes.
+\end{proof}
+
+\begin{remark}[Two claims of Exercise 13.12 are false]\label{rem:boucheron:one-inclusion-counterexample}
+  \lean{Finset.exists_vcDim_mul_card_lt_two_mul_card_covBy,
+        ProbabilityTheory.not_exists_isSelfBounding_density}
+  \leanok
+  \uses{thm:boucheron:one-inclusion}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.12}
+The exercise asks for the bound $V/2$ of the density $e(\mathcal A)/|\mathcal A|$. The family $\{\emptyset,\{0\},\{1\}\}$ has dimension $V=1$, two edges and three elements, so its density is $\frac23>\frac12$. The bound $V$ cannot be improved: the family of $\emptyset$ and $n$ singletons has $V=1$ and density $n/(n+1)$.
+
+The exercise also asks for a proof that the density of the trace on a random sample is self-bounding. This fails for the class of all subsets of a set with two points and $n=2$. If the two sample points differ, the trace has four elements and four edges, so the density is~$1$. If they agree, the trace is $\{\emptyset,\{1,2\}\}$, with density~$0$.
+\end{remark}
+\begin{proof}
+  \leanok
+For the second claim suppose that there are functions $g_i$ of the other sample point with $0\le f-g_i\le1$ and $\sum_i(f-g_i)\le f$. At a point with $f=0$ this gives $g_i=0$, and each value of the other sample point occurs at such a point. So $g_1=g_2=0$, and the sum at a point with $f=1$ is $2>1$.
+\end{proof}
+
+\begin{theorem}[Suprema over symmetric convex hulls]\label{thm:boucheron:abs-convex-hull}
+  \lean{Seminorm.iSup_ofReal_absConvexHull}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.21, there with an unspecified constant}
+Let $p$ be a seminorm on a real vector space and $S$ a set. Then $\sup_{g}p(g)=\sup_{f\in S}p(f)$, where $g$ runs over the absolutely convex hull of $S$. In particular the constant $\kappa$ in the exercise is~$1$, and the identity holds for each sample and each choice of the signs: apply it to $p(f)=|\sum_i\varepsilon_if(X_i)|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set of all $g$ with $p(g)\le\sup_Sp$ is absolutely convex and contains $S$.
+\end{proof}
+
+\begin{theorem}[Differences of squares of Gaussian variables]\label{thm:boucheron:difference-of-squares}
+  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_mul_gaussianReal_prod,
+        ProbabilityTheory.HasGaussianLaw.map_sub_add_eq_prod,
+        ProbabilityTheory.HasGaussianLaw.integrable_and_mgf_sq_sub_sq,
+        ProbabilityTheory.HasGaussianLaw.map_sq_sub_sq,
+        ProbabilityTheory.integrable_and_mgf_sq_inner_sub_sq_inner_stdGaussian,
+        ProbabilityTheory.iIndepFun.cgf_sum_sq_inner_sub_sq_inner,
+        ProbabilityTheory.iIndepFun.cgf_sum_sq_inner_sub_sq_inner_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.26, there for standard Gaussian vectors and with larger constants in the last bound}
+Let $(U,V)$ be a centered Gaussian pair with $\mathrm{Var}\,U=\mathrm{Var}\,V=v$ and covariance $c$.
+\begin{enumerate}
+\item $U^2-V^2$ has the law of $\sqrt{v^2-c^2}\,(\xi^2-\eta^2)$ for independent standard Gaussian $\xi$ and $\eta$.
+\item $\mathbb Ee^{t(U^2-V^2)}=(1-4t^2(v^2-c^2))^{-1/2}$ if $4t^2(v^2-c^2)<1$.
+\item Let $X_1,\dots,X_d$ be independent standard Gaussian vectors in a finite-dimensional inner product space, and let $\|a\|=\|b\|$. If $4t^2(\|a\|^4-\langle a,b\rangle^2)<1$ then
+\[\log\mathbb E\exp\Big(t\sum_{i\le d}\big(\langle a,X_i\rangle^2-\langle b,X_i\rangle^2\big)\Big)=-\frac d2\log\big(1-4t^2(\|a\|^4-\langle a,b\rangle^2)\big).\]
+For $t\ge0$ and $s=2t\|a\|\,\|a-b\|<1$ this is at most $\frac d2\cdot\frac{s^2}{1-s}$.
+\end{enumerate}
+With $t=\lambda/d$ and unit vectors, the last bound is $\frac{2\lambda^2\|a-b\|^2/d}{1-2\lambda\|a-b\|/d}$. The book has $\frac{4\lambda^2\|a-b\|^2/d}{1-8\lambda\|a-b\|/d}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$U-V$ and $U+V$ are jointly Gaussian and uncorrelated, hence independent, with variances $2(v-c)$ and $2(v+c)$, and $U^2-V^2$ is their product. Integrating first over one factor gives~(2). The same representation for an independent standard pair gives~(1). In (3) the summands are independent, with $v=\|a\|^2$ and $c=\langle a,b\rangle$. Finally $\|a\|^4-\langle a,b\rangle^2\le\|a\|^2\|a-b\|^2$ and $-\log(1-s^2)\le\frac{s^2}{1-s^2}\le\frac{s^2}{1-s}$.
+\end{proof}
+
+\begin{theorem}[Star shaping]\label{thm:boucheron:star-shaping}
+  \lean{bddAbove_range_starShaped,
+        iSup_starShaped_le_of_le,
+        iSup_starShaped_div_le_of_le,
+        iSup_starShaped_eq,
+        MeasureTheory.integrable_iSup_starShaped,
+        MeasureTheory.monotoneOn_integral_iSup_starShaped,
+        MeasureTheory.antitoneOn_integral_iSup_starShaped_div,
+        MeasureTheory.integral_iSup_div_max_mul_le_integral_iSup_starShaped}
+  \leanok
+  \uses{thm:boucheron:sublinear-functions}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.27, there for sums of i.i.d.\ bounded centered vectors}
+Let $(X_s)_{s\in T}$ be a countable family of random variables with $\sup_s|X_s|$ bounded by an integrable variable, let $L:T\to\mathbb R$ be any function, and let
+\[\psi(r)=\mathbb E\sup\{\alpha X_s:\ s\in T,\ \alpha\in[0,1],\ \alpha L(s)\le r\}.\]
+Then $\psi$ is nondecreasing on $[0,\infty)$, $\psi(r)/r$ is nonincreasing on $(0,\infty)$, and $\mathbb E\sup_s\frac r{\max(r,L(s))}X_s\le\psi(r)$ for $r>0$. So $\psi$ is continuous on $(0,\infty)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set of pairs $(s,\alpha)$ grows with $r$. For $r\le r'$ and a pair that is allowed for $r'$, the pair $(s,\frac r{r'}\alpha)$ is allowed for $r$. This gives the second claim before the expectation is taken. The factor $\alpha=\frac r{\max(r,L(s))}$ is allowed for $r$. The continuity is in Theorem~\ref{thm:boucheron:sublinear-functions}.
+\end{proof}
+
+\begin{remark}[Continuity at zero in Exercise 13.27]\label{rem:boucheron:star-shaping-continuity}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.27}
+\uses{thm:boucheron:star-shaping}
+Sub-linear functions are continuous on $[0,\infty)$ by the definition of the book. The function $\psi$ of the exercise need not be continuous at~$0$ for infinite $T$. Let $n=1$, let $\omega$ be uniform on $[0,1]$, let $A_1,A_2,\dots$ be the dyadic intervals $[j2^{-k},(j+1)2^{-k})$ with $k\ge1$, in order of decreasing length, let $X_s=\mathbf 1_{A_s}-|A_s|$, and let $L(s)=(\mathbb EX_s^2)^{1/2}>0$. Then $\psi(0)=0$. For $r>0$ all but finitely many $s$ have $L(s)\le r$, and every $\omega<1$ is in infinitely many of the $A_s$, with $|A_s|\to0$. So $\psi(r)\ge1$ for all $r>0$. This counterexample is not formalized.
+\end{remark}
+
+\begin{theorem}[The Lie product formula and the Golden--Thompson inequality]\label{thm:boucheron:golden-thompson}
+  \lean{NormedSpace.tendsto_exp_smul_mul_exp_smul_pow,
+        NormedSpace.exp_one_div_smul_pow,
+        Matrix.IsHermitian.re_trace_exp_add_le,
+        Matrix.IsHermitian.trace_exp_add_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.28 and~13.29}
+\begin{enumerate}
+\item In a real Banach algebra, $\big(e^{x/m}e^{y/m}\big)^m\to e^{x+y}$ as $m\to\infty$.
+\item $\mathrm{Tr}\,e^{A+B}\le\mathrm{Tr}\,(e^Ae^B)$ for Hermitian matrices $A$ and $B$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The first part is in Tau Ceti for the group of units. For positive semidefinite $X$ and $Y$ the Araki--Lieb--Thirring inequality, also in Tau Ceti, gives $\mathrm{Tr}\,(XY)^m\le\mathrm{Tr}\,(X^mY^m)$. Apply it to $X=e^{A/m}$ and $Y=e^{B/m}$, and let $m\to\infty$.
+\end{proof}
+
+\begin{theorem}[Le Cam's Poissonization lemma]\label{thm:boucheron:poissonization}
+  \lean{Real.natCast_pow_self_le_factorial_mul_exp,
+        ProbabilityTheory.IndepFun.integral_comp_le_integral_comp_add,
+        ProbabilityTheory.integral_min_div_poissonMeasure,
+        ProbabilityTheory.one_sub_exp_neg_one_le_integral_min_div_poissonMeasure,
+        ProbabilityTheory.iIndepFun.natCast_mul_integral_comp_sum_range_succ_le,
+        ProbabilityTheory.iIndepFun.monotone_integral_comp_sum_range,
+        ProbabilityTheory.iIndepFun.min_div_mul_integral_comp_sum_range_le,
+        ProbabilityTheory.iIndepFun.integral_min_div_mul_integral_comp_sum_range_le,
+        ProbabilityTheory.iIndepFun.one_sub_exp_neg_one_mul_integral_comp_sum_range_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.34, there for the largest coordinate and a Poisson number of terms}
+Let $X_1,X_2,\dots$ be i.i.d., integrable and centered in a separable Banach space, let $\Phi$ be continuous with $\Phi(x+y)\le\Phi(x)+\Phi(y)$ and $\Phi(cx)=c\Phi(x)$ for $c>0$, and let $S_k=X_1+\dots+X_k$. Then $\mathbb E\Phi(S_k)$ is nondecreasing in $k$ and $\mathbb E\Phi(S_k)/k$ is nonincreasing. Let $N$ be independent of the $X_i$ with values in $\mathbb N$ and a finite mean, and let $n\ge1$. Then
+\[\mathbb E\min\Big(\frac Nn,1\Big)\ \mathbb E\Phi(S_n)\le\mathbb E\Phi(S_N).\]
+If $N$ is Poisson with mean $n$, then $\mathbb E\min(\frac Nn,1)=1-\frac{e^{-n}n^n}{n!}\ge1-\frac1e$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first claim is Jensen's inequality for the independent summand. For the second, $kS_{k+1}$ is the sum of the $k+1$ partial sums that omit one of the terms, and each of them has the law of $S_k$. So $\mathbb E\Phi(S_k)\ge\min(\frac kn,1)\,\mathbb E\Phi(S_n)$ for every $k$; average over $N$. The mean of $\min(\frac Nn,1)$ follows from $k\,\mathbb P(N=k)=n\,\mathbb P(N=k-1)$. The factor $1-e^{-n}n^n/n!$ tends to~$1$.
+\end{proof}
+
+\begin{theorem}[The variance of the supremum of a compound Poisson sum]\label{thm:boucheron:kac-variance}
+  \lean{ProbabilityTheory.lintegral_infinitePi_sum_erase,
+        ProbabilityTheory.lintegral_sum_range_erase_poissonMeasure,
+        ProbabilityTheory.evariance_compoundPoissonMeasure_le_lintegral_sum_erase_add,
+        ProbabilityTheory.natCast_mul_integral_convolutionPower_succ_le,
+        ProbabilityTheory.rate_mul_integral_sub_le_integral_compoundPoissonMeasure,
+        ProbabilityTheory.variance_compoundPoissonMeasure_le_of_sublinear,
+        ProbabilityTheory.variance_ciSup_compoundPoissonMeasure_le,
+        ProbabilityTheory.sum_sq_max_ciSup_sub_erase_le,
+        ProbabilityTheory.evariance_ciSup_compoundPoissonMeasure_le}
+  \leanok
+  \uses{thm:boucheron:poissonization}
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.35 and~13.36; the book has a third summand in the first bound}
+Let $T$ be finite, let $X_1,X_2,\dots$ be i.i.d.\ random vectors in $\mathbb R^T$, let $N$ be an independent Poisson variable with mean $r$, and let $Z=\max_s\sum_{i\le N}X_{i,s}$ and $\sigma^2=\max_s\mathbb EX_{1,s}^2$.
+\begin{enumerate}
+\item If $\mathbb EX_{1,s}=0$ and $|X_{1,s}|\le b$ for all $s$, then $\mathrm{Var}(Z)\le r\sigma^2+2b\,\mathbb EZ$.
+\item $\mathrm{Var}(Z)\le\mathbb E\max_s\sum_{i\le N}X_{i,s}^2+r\sigma^2$, without these two conditions.
+\end{enumerate}
+The first bound holds for every continuous sublinear functional $\Phi$ on a separable Banach space in place of the maximum, if $\Phi(\pm X_1)\le b$ and every point has a supporting functional $g\le\Phi$ with $\mathbb Eg(X_1)^2\le\sigma^2$. The book adds the summand $r\,\mathbb E\big[(\mathbb E[Z_{N+1}-Z_N\mid N])^2\big]$ to the first bound. It is not needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+The Poincar\'e inequality for compound Poisson laws bounds the variance by $r\,\mathbb E(\Phi(S+Y)-\Phi(S))^2$, where $S$ is the sum and $Y$ an independent jump. Let $g$ support $\Phi$ at $S$ and $D=\Phi(S+Y)-\Phi(S)$. Then $D\ge g(Y)$, and $D^2\le g(Y)^2+2b(D-g(Y))$ because $D+g(Y)\le 2b$. The mean of $g(Y)$ is zero, so $\mathbb E[D^2\mid S]\le\sigma^2+2b\,\mathbb E[D\mid S]$. The Chen--Stein identity for $N$ and the monotonicity of $\mathbb E\Phi(S_k)/k$ give $r\,\mathbb ED\le\mathbb E\Phi(S)$.
+
+For (2) split the squared difference in increases and decreases. By the Mecke formula, $r$ times the mean squared increase is the mean of $\sum_{i\le N}(Z-Z^{(i)})_+^2$, where $Z^{(i)}$ omits the jump $i$. If $s$ attains the maximum $Z$, then $(Z-Z^{(i)})_+\le|X_{i,s}|$. In the same way a decrease is at most $|Y_s|$ for an index $s$ that attains the maximum for $S$.
+\end{proof}
+
+\begin{theorem}[Sub-linear functions]\label{thm:boucheron:sublinear-functions}
+  \lean{AntitoneOn.map_le_div_mul_map,
+        AntitoneOn.map_le_one_add_div_mul_map,
+        AntitoneOn.map_add_le_of_div,
+        AntitoneOn.comp_div,
+        AntitoneOn.sq_le_of_sq_le_mul_add,
+        AntitoneOn.continuousOn_of_div,
+        AntitoneOn.existsUnique_mul_sq_eq,
+        AntitoneOn.integral_comp_le_two_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.41 and~13.42, the second one corrected}
+Let $\psi$ and $\rho$ be functions on $[0,\infty)$ such that $\psi(x)/x$ and $\rho(x)/x$ are nonincreasing on $(0,\infty)$.
+\begin{enumerate}
+\item If $\psi$ is nondecreasing, then it is continuous on $(0,\infty)$. If $\psi(0)\ge0$, then $\psi(u+v)\le\psi(u)+\psi(v)$. If $\psi,\rho\ge0$ and $\rho$ is nondecreasing, then $\psi(\rho(x))/x$ is nonincreasing.
+\item If $\psi$ is nondecreasing and $0<\psi(1)\le\alpha$, then $\alpha r^2=\psi(r)$ has exactly one solution in $(0,1]$.
+\item If $\psi$ is nondecreasing and $\psi(0)\ge0$, then $\mathbb E\psi(X)\le2\psi(\mathbb EX)$ for integrable $X\ge0$.
+\item Let $\psi(r)\le r^2$ and $\rho(r)\le r^2$ for some $r>0$, and let $a\ge1$ and $b,c\ge0$. If $u\ge0$ and $u^2\le a\psi(u)+b\rho(u)+c$, then $u^2\le(a+b)^2r^2+2c$.
+\end{enumerate}
+In particular (4) applies to $\frac1{\sqrt n}\psi\circ\rho$ and $\frac1{\sqrt n}\rho$ in place of $\psi$ and $\rho$, and $(a+b)^2\le2(a^2+b^2)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $x\le y$ we have $\psi(y)\le\frac yx\psi(x)$; all of (1) follows from this. The function $\psi(r)/r^2$ is strictly decreasing and continuous, which gives~(2). Part (3) follows from $\psi(s)\le(1+\frac sr)\psi(r)$ with $r=\mathbb EX$. For (4) let $u>r$. Then $\psi(u)\le\frac ur\psi(r)\le ur$ and $\rho(u)\le ur$, so $u^2\le(a+b)ur+c\le\frac12u^2+\frac12(a+b)^2r^2+c$.
+\end{proof}
+
+\begin{remark}[Exercise 13.42 needs one more condition]\label{rem:boucheron:perturbed-fixed-point}
+  \lean{AntitoneOn.exists_sq_eq_and_mul_sq_lt_sq}
+  \leanok
+  \uses{thm:boucheron:sublinear-functions}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.42}
+The exercise assumes $\sqrt n\,r_*^2=\psi(\rho(r_*))$ and has no condition on $\rho(r_*)$. Let $n=1$, $\psi(x)=\min(x,1)$, $\rho(x)=5+x$, $a=b=1$ and $c=0$. Both functions are sub-linear. Then $r_*=1$, and $u=3$ solves $u^2=\psi(\rho(u))+\rho(u)$, but $u^2=9>4=2(a^2+b^2)r_*^2$. The bound holds if also $\rho(r_*)\le\sqrt n\,r_*^2$, by Theorem~\ref{thm:boucheron:sublinear-functions}(4).
+\end{remark}
+\begin{proof}
+  \leanok
+The numbers are checked directly.
+\end{proof}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -6538,6 +6766,9 @@ See Tau~Ceti.
 \item Exercise~12.5: the variance factor $\sigma^2+2\,\mathbb EZ$ adds a square and a first power of the scale of the $X_i$. The statement is correct, and the summand $2\,\mathbb EZ$ can be omitted; see Theorem~\ref{thm:boucheron:subgamma-increments}.
 \item Exercise~12.13: the bound of $\mathbb EM^2$ holds only for the positive part of $M$, and the bound of $\log\mathbb Ee^{\lambda M}$ needs a larger constant in the quadratic term; see Remark~\ref{rem:boucheron:maximum-moments}.
 \item Exercise~12.14: the condition $0\le\lambda\le\tau_n/2$ compares a number with its reciprocal scale and must be replaced by $0\le\lambda<1/\tau_n$; the right-hand side is negative for $\lambda>1/\tau_n$. See Theorem~\ref{thm:boucheron:rare-sums}.
+\item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
+\item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
+\item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.
 \item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.
