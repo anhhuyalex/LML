@@ -1793,10 +1793,38 @@ $(MM^\top+\nu)^{-1}M=M(G+\nu)^{-1}$, and note that
 $\nu^2\operatorname{tr}(G+\nu)^{-2}=\operatorname{tr}\bigl(I-G(G+\nu)^{-1}\bigr)^2$.
 \end{proof}
 
-At $m=1/\alpha$, $\alpha>1$ (the ridgeless limit), the limits of Theorem~\ref{thm:zv:inputTeacherRidge}
-and of the variance reduce by algebra to $(1-\frac1\alpha)\bigl(1+\sum_{\ell\ge1}\frac1{\alpha_\ell-1}\bigr)$
-and $\sum_{\ell\ge0}\frac1{\alpha_\ell-1}$ with $\alpha_0=\alpha$ and $\alpha_\ell=\alpha/c_{\ell-1}$,
-which is equation (12.25) of the thesis. That $m\to1/\alpha$ as $\lambda\downarrow0$ is not formalized.
+\begin{theorem}[Ridgeless limit of the learning curve on deep linear Gaussian features]
+\label{thm:zv:gaussianFeatureRidgeless}
+\lean{LinearRegression.DoubleDescent.exists_ridgeRoot_gaussianFeatures,
+  LinearRegression.DoubleDescent.tendsto_ridgeless_of_lt,
+  LinearRegression.DoubleDescent.tendsto_ridgeless_of_forall_lt,
+  tendsto_of_tendsto_prod_one_sub_mul}
+\leanok
+\uses{thm:zv:gaussianFeatureRidge, thm:zv:inputTeacherRidge}
+\litsource{Zavatone-Veth thesis, Proposition 12.3.2 and Corollary 12.3.2, equations (12.23) and
+(12.25), for the teacher on the inputs. The limits for a signal in feature space are not stated there.}
+Let $A=\max(1,\alpha,\max_\ell c_\ell)$. As $\lambda\downarrow0$ the root $m(\lambda)$ tends to
+$1/A$. For the limits of the variance, of the bias for a signal in feature space, and of the bias for a
+teacher on the inputs:
+\begin{enumerate}
+\item if $\alpha<A$ (so $A$ is $1$ or some $c_\ell$) they are
+  \[\frac{\alpha}{A-\alpha},\qquad 0,\qquad \frac{A-1}{A-\alpha};\]
+\item if $\alpha>1$ and $\alpha>c_\ell$ for all $\ell$ they are
+  \[\frac1{\alpha-1}+\sum_\ell\frac{c_\ell}{\alpha-c_\ell},\qquad
+    \Bigl(1-\frac1\alpha\Bigr)\prod_\ell\Bigl(1-\frac{c_\ell}\alpha\Bigr),\qquad
+    \Bigl(1-\frac1\alpha\Bigr)\Bigl(1+\sum_\ell\frac{c_\ell}{\alpha-c_\ell}\Bigr).\]
+\end{enumerate}
+With $\alpha_0=\alpha$ and $\alpha_\ell=\alpha/c_{\ell-1}$, the input-teacher limits are the three cases
+of (12.25). These are limits of the closed forms: first the dimensions grow at a fixed $\lambda>0$,
+then $\lambda\downarrow0$. The input-teacher curve itself is proved only for $c_\ell<1$, and the ties
+$\alpha=A>1$ with $\alpha=c_\ell$, and $\alpha=1=A$, are not covered.
+\end{theorem}
+\begin{proof}
+\leanok
+$\lambda m(\lambda)\to0$, so the product $(1-\alpha m)(1-m)\prod_\ell(1-c_\ell m)$ tends to $0$ while
+$Am<1$; hence $m\to1/A$. If $\alpha<A$, one of $(1-m)^{-1}$, $c_\ell/(1-c_\ell m)$ tends to infinity,
+so $\sigma\to1/A$. If $\alpha=A$, everything is continuous at $m=1/\alpha$; simplify.
+\end{proof}
 
 The equation for $m$ is the product equation with $L+1$ factors, the sample ratio $\alpha$ entering
 as one more layer, so it has exactly one solution with $0\le m$ and all factors positive.

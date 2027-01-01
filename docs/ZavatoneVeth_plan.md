@@ -1585,3 +1585,12 @@ To do:
 6. `norm_inputTeacher_le` contains a general fact (`M ≥ b` as a quadratic form gives `‖M⁻¹‖ ≤ b⁻¹`):
    state it in `RidgeResolvent.lean`.
 Kept concrete: `Fin` widths and Gaussian layers (`matrixProduct` and the product resolvent limit).
+
+## Ridgeless limit of the closed forms (done, 2027-01-01)
+
+To-do (2) above is done: `GaussianFeatureRidgeless.lean` (limits as `λ ↓ 0` of the variance and of
+both biases, all three regimes of (12.25)) and the model-independent
+`tendsto_of_tendsto_prod_one_sub_mul` (`ForMathlib/Topology/Order/ProductPoleLimit.lean`, any finite
+family of factors over an ordered field). Searched Octo and Tau Ceti, no counterpart. Not covered:
+ties between the sample ratio and another pole; the limit taken jointly with the dimensions.
+Kept concrete: the three factor types `1`, `α`, `c ℓ`, because `σ` treats `α` differently.

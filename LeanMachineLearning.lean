@@ -2543,6 +2543,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
 public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
+public import LeanMachineLearning.ForMathlib.Topology.Order.ProductPoleLimit
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
@@ -2630,6 +2631,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Fe
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureResidual
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GaussianFeatureRidge
+public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GaussianFeatureRidgeless
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GaussianProductSingularValue
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GaussianSamplesStatistics
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GibbsThermalVariance
