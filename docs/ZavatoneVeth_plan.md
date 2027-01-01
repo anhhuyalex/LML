@@ -1341,10 +1341,18 @@ To do:
 To do:
 - Converging parameters with `b = 0` or `C = 0` (no caller; the trace bound needs another argument).
 - (Done: observables of linear growth in `tr L + tr L^{-1}` at finite width, through
-  `integrable_exp_neg_trace_sub_log_det_smul`.) Still open: the average of (10.39) itself.
+  `integrable_exp_neg_trace_sub_log_det_smul`.) (Done: the average of (10.39) itself, see below.)
 
 
-## Chapter 10: averaging (10.39) over the posterior (idea, not formalized)
+## Chapter 10: averaging (10.39) over the posterior (done, 2027-01-01)
+
+`tendsto_posteriorKernelCorrection_kronecker` (`DesignMixtureKernelCorrection.lean`, split from
+`DesignMixtureZeroTemperature.lean`). No new dominated convergence theorem was needed:
+`tendsto_integral_tilted_of_dominated` already takes a majorant of weight times observable. The
+trace bound `Matrix.PosDef.two_mul_abs_trace_mul_single_kronecker_le` is real and asks `G` positive
+definite (Mathlib's Cauchy-Schwarz `star_dotProduct_mulVec_mul_le` does); the only caller is real.
+The column lemma `diag_smul_sub_vecMulVec_posSemidef` is over `RCLike`. To do: drop definiteness of
+`G` by a limit, if a caller appears. Original idea:
 
 With `S = β⁻¹ + G ⊗ L`, the quadratic term of the correction is at most `(G_μμ + G_νν)/2 · yᵀS⁻¹y`
 (since `G χ G` has rank one; Mathlib's `star_dotProduct_mulVec_mul_le` gives the Cauchy-Schwarz

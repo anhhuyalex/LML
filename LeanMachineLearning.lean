@@ -1286,6 +1286,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureKernelCorrection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixturePosterior
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DualSudakov

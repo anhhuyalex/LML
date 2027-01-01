@@ -30,7 +30,8 @@ Gaussian process covariance times the average output coupling `E L`, `L = MᵀM`
   random design of full row rank.
 * `ProbabilityTheory.tendsto_posteriorMean_kroneckerDesign`: the mean at zero temperature.
 * `ProbabilityTheory.tendsto_posteriorSecondMoment_kroneckerDesign`: the second moments.
-* `ProbabilityTheory.tendsto_kernelCorrection_kronecker`: the kernel correction (10.39).
+
+The kernel correction (10.39) is in `DesignMixtureKernelCorrection.lean`.
 
 ## References
 
@@ -201,7 +202,7 @@ variable {Θ ι κ : Type*} [MeasurableSpace Θ] [Fintype ι] [Fintype κ] [Deci
   {ν : Measure Θ} {A : Θ → Matrix κ ι ℝ} {y : κ → ℝ}
 
 /-- `(β⁻¹ + Q)⁻¹ → Q⁻¹` as `β → ∞` for a positive definite `Q`. -/
-private lemma tendsto_inv_smul_one_add {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
+theorem tendsto_inv_smul_one_add {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
     Tendsto (fun β : ℝ => (β⁻¹ • 1 + Q)⁻¹) atTop (𝓝 Q⁻¹) := by
   have h0 : Tendsto (fun β : ℝ => β⁻¹ • (1 : Matrix κ κ ℝ) + Q) atTop (𝓝 Q) := by
     have := ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (1 : Matrix κ κ ℝ)).add_const Q
@@ -209,22 +210,54 @@ private lemma tendsto_inv_smul_one_add {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
   exact (continuousAt_matrix_inv Q
     (by simpa [Ring.inverse_eq_inv'] using continuousAt_inv₀ hQ.det_pos.ne')).tendsto.comp h0
 
+/-- `(1 + β Q)⁻¹ = β⁻¹ (β⁻¹ + Q)⁻¹` for `Q` positive semidefinite and `β > 0`. -/
+theorem inv_one_add_smul_eq {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : Matrix κ κ ℝ}
+    (hQ : Q.PosSemidef) {β : ℝ} (hβ : 0 < β) :
+    (1 + β • Q)⁻¹ = β⁻¹ • (β⁻¹ • 1 + Q)⁻¹ := by
+  have hK : (β⁻¹ • 1 + Q).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef hQ
+  refine inv_eq_right_inv ?_
+  have h : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
+  rw [h, Matrix.smul_mul, Matrix.mul_smul]
+  rw [smul_smul, mul_inv_cancel₀ hβ.ne', one_smul]
+  exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit)
+
+/-- The evidence at inverse temperature `β` is `β ^ (-k / 2)` times the rescaled evidence at
+noise `β⁻¹`, with `k` the number of labels. -/
+theorem evidence_eq_rescaled {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : Matrix κ κ ℝ}
+    (hQ : Q.PosSemidef) (y : κ → ℝ) {β : ℝ} (hβ : 0 < β) :
+    (√(1 + β • Q).det)⁻¹ * exp (-(β / 2) * (y ⬝ᵥ (1 + β • Q)⁻¹ *ᵥ y)) =
+      (√(β ^ Fintype.card κ))⁻¹ *
+        ((√(β⁻¹ • 1 + Q).det)⁻¹ * exp (-(y ⬝ᵥ (β⁻¹ • 1 + Q)⁻¹ *ᵥ y) / 2)) := by
+  have e : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
+  rw [inv_one_add_smul_eq hQ hβ, e, det_smul]
+  rw [sqrt_mul (pow_nonneg hβ.le _), _root_.mul_inv, mul_assoc]
+  rw [smul_mulVec, dotProduct_smul, smul_eq_mul]
+  congr 3
+  field_simp
+
+/-- The rescaled evidence is measurable in a random covariance `Q θ`. -/
+theorem measurable_rescaledEvidenceOf {Θ κ : Type*} [MeasurableSpace Θ] [Fintype κ]
+    [DecidableEq κ] {Q : Θ → Matrix κ κ ℝ} (hQ : Measurable Q) (y : κ → ℝ) (b : ℝ) :
+    Measurable fun θ => (√(b • 1 + Q θ).det)⁻¹ *
+      exp (-(y ⬝ᵥ (b • 1 + Q θ)⁻¹ *ᵥ y) / 2) := by
+  have hK : Measurable fun θ => b • (1 : Matrix κ κ ℝ) + Q θ :=
+    Measurable.of_eval_matrix _ fun i j => by
+      simp only [Matrix.add_apply]
+      exact measurable_const.add hQ.eval_matrix
+  have hinv := hK.inv
+  exact hK.matrix_det.sqrt.inv.mul
+    ((measurable_const.dotProduct (hinv.matrix_mulVec measurable_const)).neg.div_const 2).exp
+
 /-- The rescaled evidence is measurable in the parameter. -/
 private lemma measurable_rescaledEvidence (hA : Measurable A) (y : κ → ℝ) (b : ℝ) :
     Measurable fun θ => (√(b • 1 + A θ * (A θ)ᵀ).det)⁻¹ *
       exp (-(y ⬝ᵥ (b • 1 + A θ * (A θ)ᵀ)⁻¹ *ᵥ y) / 2) := by
   have hAT : Measurable fun θ => (A θ)ᵀ :=
     Measurable.of_eval_matrix _ fun i j => hA.eval_matrix
-  have hK : Measurable fun θ => b • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun i j => by
-      simp only [Matrix.add_apply]
-      exact measurable_const.add (hA.matrix_mul hAT).eval_matrix
-  have hinv := hK.inv
-  exact hK.matrix_det.sqrt.inv.mul
-    ((measurable_const.dotProduct (hinv.matrix_mulVec measurable_const)).neg.div_const 2).exp
+  exact measurable_rescaledEvidenceOf (hA.matrix_mul hAT) y b
 
 /-- The rescaled evidence converges as the noise vanishes. -/
-private lemma tendsto_rescaledEvidence {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) (y : κ → ℝ) :
+theorem tendsto_rescaledEvidence {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) (y : κ → ℝ) :
     Tendsto (fun β : ℝ => (√(β⁻¹ • 1 + Q).det)⁻¹ * exp (-(y ⬝ᵥ (β⁻¹ • 1 + Q)⁻¹ *ᵥ y) / 2))
       atTop (𝓝 ((√Q.det)⁻¹ * exp (-(y ⬝ᵥ Q⁻¹ *ᵥ y) / 2))) := by
   have h0 : Tendsto (fun β : ℝ => β⁻¹ • (1 : Matrix κ κ ℝ) + Q) atTop (𝓝 Q) := by
@@ -307,22 +340,8 @@ theorem tendsto_integral_tilted_evidence [IsFiniteMeasure ν] (hν : ν ≠ 0)
   filter_upwards [eventually_gt_atTop 0] with β hβ
   have hZ (θ : Θ) : (√(1 + β • (A θ * (A θ)ᵀ)).det)⁻¹ *
       exp (-(β / 2) * (y ⬝ᵥ (1 + β • (A θ * (A θ)ᵀ))⁻¹ *ᵥ y)) =
-      (√(β ^ Fintype.card κ))⁻¹ * w β θ := by
-    have hK : (β⁻¹ • 1 + A θ * (A θ)ᵀ).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
-      (by simpa using posSemidef_self_mul_conjTranspose (A θ))
-    have e : 1 + β • (A θ * (A θ)ᵀ) = β • (β⁻¹ • 1 + A θ * (A θ)ᵀ) := by
-      rw [smul_add, smul_inv_smul₀ hβ.ne']
-    have einv : (β • (β⁻¹ • 1 + A θ * (A θ)ᵀ))⁻¹ = β⁻¹ • (β⁻¹ • 1 + A θ * (A θ)ᵀ)⁻¹ := by
-      refine inv_eq_right_inv ?_
-      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-      rw [mul_inv_cancel₀ hβ.ne', one_smul]
-      exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit)
-    simp only [hw]
-    rw [e, det_smul, einv]
-    rw [sqrt_mul (pow_nonneg hβ.le _), _root_.mul_inv, mul_assoc]
-    rw [smul_mulVec, dotProduct_smul, smul_eq_mul]
-    congr 3
-    field_simp
+      (√(β ^ Fintype.card κ))⁻¹ * w β θ :=
+    evidence_eq_rescaled (by simpa using posSemidef_self_mul_conjTranspose (A θ)) y hβ
   have hpos (θ : Θ) : 0 < (√(β ^ Fintype.card κ))⁻¹ * w β θ := by
     have hK : (β⁻¹ • 1 + A θ * (A θ)ᵀ).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
       (by simpa using posSemidef_self_mul_conjTranspose (A θ))
@@ -507,65 +526,6 @@ private lemma measurable_dualCov [Finite τ] (hA : Measurable A) (hB : Measurabl
   exact h1.sub h2
 
 end Dual
-
-section KernelCorrection
-
-variable {p : Type*} [Fintype p] [DecidableEq p]
-
-/-- **The kernel correction at zero temperature** (Zavatone-Veth, (10.39)): the scale-dependent
-correction (10.36) to the average first layer kernel, with `Γ = 1 + β (G ⊗ L)`, tends to
-`Y L⁻¹ Yᵀ - n_d G`. -/
-theorem tendsto_kernelCorrection_kronecker {G : Matrix p p ℝ} {L : Matrix d d ℝ} (hG : G.PosDef)
-    (hL : L.PosDef) (Y : Matrix p d ℝ) (μ ν : p) :
-    Tendsto (fun β : ℝ =>
-        β ^ 2 * ((fun k : p × d => Y k.1 k.2) ⬝ᵥ
-          ((1 + β • (G ⊗ₖ L))⁻¹ * ((G * Matrix.single μ ν 1 * G) ⊗ₖ L) *
-            (1 + β • (G ⊗ₖ L))⁻¹) *ᵥ fun k : p × d => Y k.1 k.2) -
-          β * ((1 + β • (G ⊗ₖ L))⁻¹ * ((G * Matrix.single μ ν 1 * G) ⊗ₖ L)).trace)
-      atTop (𝓝 ((Y * L⁻¹ * Yᵀ) μ ν - Fintype.card d * G ν μ)) := by
-  set y : p × d → ℝ := fun k => Y k.1 k.2 with hy
-  set χ : Matrix p p ℝ := Matrix.single μ ν 1 with hχ
-  set Q := G ⊗ₖ L with hQdef
-  set N := (G * χ * G) ⊗ₖ L with hN
-  have hQ : Q.PosDef := hG.kronecker hL
-  have hGu := (isUnit_iff_isUnit_det _).1 hG.isUnit
-  have hLu := (isUnit_iff_isUnit_det _).1 hL.isUnit
-  have hQN : Q⁻¹ * N = (χ * G) ⊗ₖ (1 : Matrix d d ℝ) := by
-    rw [hQdef, hN, inv_kronecker]
-    rw [← mul_kronecker_mul, Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hGu]
-    rw [nonsing_inv_mul _ hLu]
-  have hQNQ : Q⁻¹ * N * Q⁻¹ = χ ⊗ₖ L⁻¹ := by
-    rw [hQN, hQdef, inv_kronecker]
-    rw [← mul_kronecker_mul, mul_nonsing_inv_cancel_right _ _ hGu, Matrix.one_mul]
-  have hlim : y ⬝ᵥ (Q⁻¹ * N * Q⁻¹) *ᵥ y - (Q⁻¹ * N).trace =
-      (Y * L⁻¹ * Yᵀ) μ ν - Fintype.card d * G ν μ := by
-    have e : y = vec Yᵀ := rfl
-    have hχT : χᵀ = Matrix.single ν μ 1 := by rw [hχ, transpose_single]
-    rw [hQNQ, hQN, trace_kronecker]
-    rw [trace_one, e]
-    rw [kronecker_mulVec_vec, vec_dotProduct_vec, transpose_transpose, hχT]
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, trace_mul_single]
-    rw [hχ, trace_single_mul]
-    simp [mul_comm]
-  have hform : Continuous fun K : Matrix (p × d) (p × d) ℝ =>
-      y ⬝ᵥ (K * N * K) *ᵥ y - (K * N).trace :=
-    (continuous_const.dotProduct (((continuous_id.matrix_mul continuous_const).matrix_mul
-      continuous_id).matrix_mulVec continuous_const)).sub
-      (continuous_id.matrix_mul continuous_const).matrix_trace
-  refine hlim ▸ ((hform.tendsto _).comp (tendsto_inv_smul_one_add hQ)).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with β hβ
-  have hK : (β⁻¹ • 1 + Q).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef hQ.posSemidef
-  have e : (1 + β • Q)⁻¹ = β⁻¹ • (β⁻¹ • 1 + Q)⁻¹ := by
-    refine inv_eq_right_inv ?_
-    have h : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
-    rw [h, Matrix.smul_mul, Matrix.mul_smul]
-    rw [smul_smul, mul_inv_cancel₀ hβ.ne', one_smul]
-    exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit)
-  simp only [Function.comp_apply, e, Matrix.smul_mul, Matrix.mul_smul, smul_mulVec,
-    dotProduct_smul, trace_smul, smul_eq_mul]
-  field_simp
-
-end KernelCorrection
 
 section Kronecker
 

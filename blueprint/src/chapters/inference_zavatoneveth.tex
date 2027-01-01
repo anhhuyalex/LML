@@ -2961,6 +2961,51 @@ With $K=\beta^{-1}+G\otimes L$ one has $\beta\Gamma^{-1}=K^{-1}\to G^{-1}\otimes
 Kronecker factors cancel.
 \end{proof}
 
+\begin{lemma}[The trace bound behind the average correction]
+\label{lem:zv:kroneckerTraceBound}
+\lean{Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef,
+Matrix.PosDef.two_mul_abs_trace_mul_single_kronecker_le}
+\leanok
+\litsource{Cauchy--Schwarz; the statement is in none of our sources}
+Let $G$ be positive definite with columns $g_\mu$. Then $G_{\mu\mu}G-g_\mu g_\mu^\top$ is positive
+semidefinite. If $L$ and $P$ are positive semidefinite and $E_{\mu\nu}$ is a matrix unit, then
+$2\,\lvert\operatorname{tr}[P\,((GE_{\mu\nu}G)\otimes L)]\rvert
+\le(G_{\mu\mu}+G_{\nu\nu})\operatorname{tr}[P\,(G\otimes L)]$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+The first claim is Cauchy--Schwarz for the form of $G$. For the second, $GE_{\mu\nu}G=g_\mu
+g_\nu^\top$, and $(G_{\mu\mu}+G_{\nu\nu})\,G\otimes L\pm(g_\mu g_\nu^\top+g_\nu g_\mu^\top)\otimes
+L$ is a sum of three positive semidefinite Kronecker products.
+\end{proof}
+
+\begin{theorem}[The average kernel correction at zero temperature; (10.37) with (10.39)]
+\label{thm:zv:posteriorKernelCorrection}
+\lean{ProbabilityTheory.tendsto_posteriorKernelCorrection_kronecker}
+\leanok
+\uses{thm:zv:kernelCorrection, lem:zv:kroneckerTraceBound}
+\litsource{Zavatone-Veth thesis, Section 10.4, (10.37), (10.39); the exchange of limit and average
+is proved here}
+Let $G$ be positive definite, $Y^\top Y$ positive definite, and $L$ a random positive definite
+matrix with a finite prior measure. Average $\Delta_L$ over the law of $L$ with density
+proportional to the evidence $\det(I+\beta G\otimes L)^{-1/2}
+\exp[-\tfrac\beta2y^\top(I+\beta G\otimes L)^{-1}y]$. As $\beta\to\infty$ the average tends to the
+average of $(YL^{-1}Y^\top)_{\mu\nu}-n_dG_{\nu\mu}$ under the density proportional to
+$\det(G\otimes L)^{-1/2}\exp[-\tfrac12y^\top(G\otimes L)^{-1}y]$. No moment of $L^{-1}$ is
+assumed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:zv:kernelCorrection, lem:zv:kroneckerTraceBound}
+Put $K=\beta^{-1}+G\otimes L$ and $q=y^\top K^{-1}y$. By
+Lemma~\ref{lem:zv:kroneckerTraceBound}, applied to $P=K^{-1}yy^\top K^{-1}$ and to $P=K^{-1}$,
+$\lvert\Delta_L\rvert\le\tfrac12(G_{\mu\mu}+G_{\nu\nu})(q+pn_d+1)$. The rescaled evidence
+$\det K^{-1/2}e^{-q/2}$ times $q+pn_d+1$ is bounded uniformly in $\beta$ and $L$, since
+$\det K^{-1/2}e^{-q/4}$ is bounded when $Y$ has full column rank. Dominated convergence applies.
+\end{proof}
+
 \begin{theorem}[The quadratic equation for the mode; (10.42)]
 \label{thm:zv:modeEquation}
 \lean{Matrix.one_sub_inv_mul_mul_inv_sub_smul_inv_eq_zero_iff,
