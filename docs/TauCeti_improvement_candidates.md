@@ -283,3 +283,9 @@ site and bond dependent fields and couplings: LML `SimpleGraph.exists_tendsto_pl
 `SimpleGraph.integral_character_plus_anti`. A gauge covariance lemma (`SimpleGraph.integral_tilted_isingEnergy_gauge`)
 transfers results to antiferromagnets on bipartite graphs.
 
+
+## Chi-squared average as a gamma law (2027-01-01)
+
+- The average `χ²_m / m`, that is `‖g‖² / m` for `g` standard Gaussian in `ℝ^m`, has law
+  `gammaMeasure (m / 2) (m / 2)`. A one-line statement next to `map_sum_sq_pi_gaussianReal` would
+  save composing it with `gammaMeasure_map_const_mul`.

@@ -2667,11 +2667,36 @@ variance $\|w\|^2/m$ per coordinate, and $\|w\|^2\sim\chi^2_m$. The posterior de
 only through $f$.
 \end{proof}
 
+\begin{theorem}[Proposition 13.1.1 for Gaussian data and a noisy linear teacher]
+\label{thm:zv:gaussianTeacherVariance}
+\lean{LinearRegression.DoubleDescent.tendsto_measure_evidenceScale_deviation,
+LinearRegression.DoubleDescent.tendsto_measure_networkVariance_deviation}
+\leanok
+\uses{thm:zv:deepLinearPosterior}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 13.1.1 and equation (13.2), obtained
+there with the replica method. The formulation and proof are ours.}
+Let $Z$ be a $p\times n$ standard Gaussian matrix, $X=Z/\sqrt n$, $y=X\beta+\eta\xi$ with $\xi$
+standard Gaussian, and let $p\to\infty$, $n/p\to\alpha>1$, $\|\beta\|^2/n\to q$, and
+$n_\ell/p\to a_\ell>0$. Then in probability
+\[
+ s=\frac{y^{\top}(XX^{\top})^{-1}y}{p}\to\sigma=q+\frac{\eta^2\alpha}{\alpha-1},
+\]
+and the factor $\mathbb E[R\,w]/\mathbb E[w]$ of
+Theorem~\ref{thm:zv:productScalePosterior} tends in probability to the root of
+$R_\ast=\prod_\ell\bigl(1+(\sigma/R_\ast-1)/a_\ell\bigr)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:deepLinearPosterior}
+Split $s$ into a signal term, controlled by the projector on the row space of $Z$, a cross term,
+controlled by the operator norm of $(ZZ^{\top})^{-1}$, and a noise term, which is a quadratic form
+of an inverse Wishart matrix. The convergence of the factor is uniform for $s$ near $\sigma$.
+\end{proof}
+
 \begin{remark}[Status of Proposition 13.1.1]
-Proved for unstructured weights at every depth, with two differences from the thesis. The limits are
-iterated ($\beta\to\infty$ first, then $p,n_\ell\to\infty$), and the design and targets are
-deterministic, with $s=y^{\top}(XX^{\top})^{-1}y/p\to\sigma$ assumed. The limit of $s$ for Gaussian
-data and a linear teacher, and structured weight covariances, are not proved here.
+Proved for unstructured weights at every depth and identity data covariance. The one difference
+from the thesis is that the limits are iterated: $\beta\to\infty$ first, then
+$p,n,n_\ell\to\infty$. Structured weight or data covariances are not proved here.
 \end{remark}
 
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]

@@ -1528,3 +1528,17 @@ their large-width limit. Remaining: law of the end-to-end weights (`map_prod_gau
 Done (`GaussianProductVector`, `tendsto_posteriorSecondMoment_deepLinear`): the end-to-end weights
 have the law of `√R g`, so Proposition 13.1.1 holds for unstructured weights with deterministic
 design. Next: limit of `yᵀ(XXᵀ)⁻¹y/p` for Gaussian designs with a linear teacher; Proposition 12.3.1.
+
+## Duplicate and generalization pass (2027-01-01, after Proposition 13.1.1)
+
+- Done: the deep-network posterior now reuses `integral_tilted_comp_of_map_eq`.
+- To do: `existsUnique_eq_prod_one_add_div_sub_one` (`LogProductLaplace`) and
+  `existsUnique_productEquation` (`GaussianProduct`) are the same equation in `m = 1 - σ / R`,
+  `c = 1 / α`, with right side `σ` resp. `λ m`. A common lemma: `(1 - m) ∏ (1 - c ℓ m) = h m` has
+  one root for `h` monotone and nonnegative.
+- To do: move `dotProduct_self_inv_gram_mulVec_le` (`TeacherEvidenceScale`, private) next to
+  `gramProjector`; it holds for any finite index types over `ℝ` and `ℂ`.
+- Kept concrete: `GaussianProductVector` uses `Fin` widths because `matrixProduct` does.
+
+Done (`TeacherEvidenceScale`): `s → q + η²α/(α-1)` for Gaussian data and the in-probability form of
+Proposition 13.1.1. Next: Proposition 12.3.1.
