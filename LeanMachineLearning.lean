@@ -945,6 +945,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogProductLaplace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOfIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
@@ -1000,6 +1001,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedComparison
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplaceConcave
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd

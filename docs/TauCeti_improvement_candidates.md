@@ -257,6 +257,13 @@ Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independen
 form on `Gamma0 N`, with its Fourier expansion. It belongs next to `correctedE2`, and `oddSigmaForm` is the case
 `N = 4`.
 
+## Laplace's method with concave exponents (2027-01-01)
+
+- `ConcaveOn.sub_le_of_sphere`, `MeasureTheory.integrable_exp_neg_norm_sub`,
+  `MeasureTheory.tendsto_integral_tilted_mul_of_concaveOn`
+  (`ForMathlib/MeasureTheory/Measure/TiltedLaplaceConcave.lean`): the last belongs near
+  `TauCeti/MeasureTheory/Measure/Tilted.lean`.
+
 ## Lattice graph translations (2027-01-01)
 
 `TauCeti.latticeGraph` has no lemma for the neighbour set of a translate (`N(v + u) = N(v) + u`) and no bundled
