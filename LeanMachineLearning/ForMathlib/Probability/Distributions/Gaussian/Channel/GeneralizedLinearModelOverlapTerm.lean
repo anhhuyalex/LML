@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.TwoSampleDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelObservations
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelRemainder
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelReplica
@@ -64,7 +63,6 @@ theorem integral_mul_integral_glmPartition_le (hhm : Measurable (Function.uncurr
   simp only [one_mul, integral_const, probReal_univ, smul_eq_mul] at h2 h3
   have hm : Measurable fun q : Y × (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) =>
       (q.1, glmStatistic q.2.2.1 q.2.2.2 (glmParam φ c d σ q.2.1)) := by
-    simp only [glmStatistic_apply, glmParam_def]
     fun_prop
   have hJ : Integrable (fun q : Y × (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) =>
       Ψ q.1 * h q.1 (glmStatistic q.2.2.1 q.2.2.2 (glmParam φ c d σ q.2.1)))
@@ -119,12 +117,8 @@ private theorem measurable_integrable_glm_likelihood (hB : ∀ᵐ x ∂μ, |x| �
       h z.1 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.2))) ∧
     ∀ z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ), Integrable (fun ξ : (ι → ℝ) × (κ → ℝ) =>
       h z.1 (glmStatistic ξ.1 ξ.2 (glmParam φ c d σ z.2))) 𝒫 := by
-  refine ⟨hhm.comp (f := fun z : (Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
-    (z.1.1, glmStatistic z.2.1 z.2.2 (glmParam φ c d σ z.1.2))) ?_, fun z =>
-      integrable_comp_glmStatistic hB (hhc z.1) (hm z.1).le
-        (nonneg_of_mem_Icc_mul_exp (hm z.1) (hh z.1)) (hh z.1) _⟩
-  simp only [glmStatistic_apply, glmParam_def]
-  fun_prop
+  exact ⟨by fun_prop, fun z => integrable_comp_glmStatistic hB (hhc z.1) (hm z.1).le
+    (nonneg_of_mem_Icc_mul_exp (hm z.1) (hh z.1)) (hh z.1) _⟩
 
 /-- The density of two samples of the posterior law of the model is integrable. -/
 theorem integrable_twoSampleDensity_glmParam (hB : ∀ᵐ x ∂μ, |x| ≤ B)
@@ -154,7 +148,6 @@ private theorem measurable_sum_fderiv_mul_fderiv [DecidableEq κ]
             (Pi.single k 1, 0) := by
   have hst : Measurable fun z : (Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
       (z.1.1, glmStatistic z.2.1 z.2.2 (glmParam φ b d σ z.1.2)) := by
-    simp only [glmStatistic_apply, glmParam_def]
     fun_prop
   have hdm (k : κ) : Measurable fun z : (Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) × ((ι → ℝ) × (κ → ℝ)) =>
       fderiv ℝ (h z.1.1) (glmStatistic z.2.1 z.2.2 (glmParam φ b d σ z.1.2))

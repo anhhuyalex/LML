@@ -19024,3 +19024,7 @@ ProbabilityTheory.scalarChannelOverlap_eq_self_of_isMaxOn
 ProbabilityTheory.hasDerivAt_spikeRSFreeEntropy_left
 ProbabilityTheory.measurePreserving_add_signal_gaussianReal
 MeasureTheory.Measure.map_prod_fst_eq_withDensity
+Continuous.glmStatistic_apply
+Measurable.glmStatistic_apply
+Continuous.glmParam
+Measurable.glmParam

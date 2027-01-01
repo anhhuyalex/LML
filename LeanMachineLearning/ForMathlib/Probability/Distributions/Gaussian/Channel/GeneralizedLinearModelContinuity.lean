@@ -62,7 +62,7 @@ theorem continuous_integral_mul_comp_glmStatistic (hB : ∀ᵐ x ∂μ, |x| ≤ 
   refine continuousAt_of_dominated
     (bound := fun _ => b * (K * exp (glmSideBound B p₀ + 1))) (.of_forall fun p => ?_) ?_
     (integrable_const _) (.of_forall fun ξ => ?_)
-  · exact hv.mul (hw.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable
+  · exact hv.mul (by fun_prop : Continuous _).aestronglyMeasurable
   · filter_upwards [(continuous_glmSideBound B).continuousAt.eventually_le_const
       (lt_add_one (glmSideBound B p₀))] with p hp
     filter_upwards [hvb, ae_forall_abs_eval_fst_le hB] with ξ h1 h2
@@ -116,7 +116,7 @@ private theorem continuous_integral_mul_sum_fderiv_fderiv [DecidableEq κ] (hB :
   have hi (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) : Integrable (fun ξ => ∑ k,
       fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0) (Pi.single k 1, 0)) 𝒫 :=
     ((integrable_comp_glmStatistic hB H.contDiff.continuous hm.le hM hh p).const_mul _).mono'
-      (hD2.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable
+      (hD2.comp (by fun_prop)).aestronglyMeasurable
       (.of_forall fun ξ => hb0 _)
   refine (((continuous_fst.fst).mul (c4.comp continuous_snd)).add
     ((continuous_fst.snd).mul (c5.comp continuous_snd))).congr fun z => ?_
@@ -178,7 +178,6 @@ theorem measurable_glmEntropyDeriv [DecidableEq κ] (hhm : Measurable (Function.
       glmEntropyDeriv μ (h z.1) α γ δ θ z.2 := by
   have hs : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) =>
       (r.1.1, glmStatistic r.2.1 r.2.2 r.1.2) := by
-    simp only [glmStatistic_apply]
     fun_prop
   have hint {F : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) → ℝ}
       (hF : Measurable F) : Measurable fun z => ∫ ξ, F (z, ξ) ∂𝒫 :=
@@ -217,13 +216,6 @@ theorem measurable_glmEntropyDeriv [DecidableEq κ] (hhm : Measurable (Function.
       (m2 k).pow_const 2).const_mul γ)).fun_add ((Finset.measurable_fun_sum _ fun i _ =>
         (m3 i).pow_const 2).const_mul δ)).fun_div mZ).fun_add ((mZ.log.add_const 1).fun_mul m4)
 
-omit [Fintype κ] [Fintype ι] in
-theorem continuous_glmParam : Continuous fun v : (ℝ × ℝ × ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
-    glmParam v.1.1 v.1.2.1 v.1.2.2.1 v.1.2.2.2 v.2 := by
-  simp only [glmParam_def]
-  refine .prodMk (by fun_prop) (continuous_pi fun j => ?_)
-  rcases j with j | j | j <;> simp only [Sum.elim_inl, Sum.elim_inr] <;> fun_prop
-
 variable {ν : Measure Y} [SFinite ν]
 
 /-- **Continuity of averages over the Gaussian parameters and the observations.** The function `G`
@@ -244,8 +236,7 @@ theorem continuous_integral_integral_glmParam {T : Type*} [TopologicalSpace T]
   set γ : Measure ((κ × ι) ⊕ κ ⊕ ι → ℝ) := Measure.pi fun _ => gaussianReal 0 1
   have hFm (v : T × (ℝ × ℝ × ℝ × ℝ)) : AEStronglyMeasurable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
       G z.1 v.1 (glmParam v.2.1 v.2.2.1 v.2.2.2.1 v.2.2.2.2 z.2)) (ν.prod γ) :=
-    ((hm v.1).comp (measurable_fst.prodMk ((continuous_glmParam.comp
-      (.prodMk_right v.2)).measurable.comp measurable_snd))).aestronglyMeasurable
+    ((hm v.1).comp (measurable_fst.prodMk (by fun_prop))).aestronglyMeasurable
   have hloc (v₀ : T × (ℝ × ℝ × ℝ × ℝ)) : ∃ E : ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ, Integrable E γ ∧
       ∀ᶠ v in 𝓝 v₀, ∀ z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ),
         ‖G z.1 v.1 (glmParam v.2.1 v.2.2.1 v.2.2.2.1 v.2.2.2.2 z.2)‖ ≤
@@ -265,16 +256,17 @@ theorem continuous_integral_integral_glmParam {T : Type*} [TopologicalSpace T]
     exact mul_le_mul (mul_le_mul_of_nonneg_right h1 (hb0 _)) (hle z.2 _ h3.1 h3.2)
       (exp_pos _).le (mul_nonneg ((hA0 _).trans h1) (hb0 _))
   have hint (v : T × (ℝ × ℝ × ℝ × ℝ)) : Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
-      G z.1 v.1 (glmParam v.2.1 v.2.2.1 v.2.2.2.1 v.2.2.2.2 z.2)) (ν.prod γ) := by
-    exact integrable_comp_glmParam_prod (b := fun y => A v.1 * b y) hB
+      G z.1 v.1 (glmParam v.2.1 v.2.2.1 v.2.2.2.1 v.2.2.2.2 z.2)) (ν.prod γ) :=
+    integrable_comp_glmParam_prod (b := fun y => A v.1 * b y) hB
       (fun y => mul_nonneg (hA0 _) (hb0 y)) (hi.const_mul _) (hm v.1) (fun y p => hG y v.1 p) ..
   simp only [fun v => (integral_prod _ (hint v)).symm]
   refine continuous_iff_continuousAt.2 fun v₀ => ?_
   obtain ⟨E, hE, h⟩ := hloc v₀
   refine continuousAt_of_dominated (.of_forall hFm) (h.mono fun v hv => .of_forall hv)
     ((hi.mul_prod hE).const_mul _) (.of_forall fun z => Continuous.continuousAt ?_)
-  exact (hc z.1).comp (continuous_fst.prodMk (continuous_glmParam.comp
-    (continuous_snd.prodMk continuous_const)))
+  have hp : Continuous fun v : T × (ℝ × ℝ × ℝ × ℝ) =>
+      glmParam v.2.1 v.2.2.1 v.2.2.2.1 v.2.2.2.2 z.2 := by fun_prop
+  exact (hc z.1).comp (continuous_fst.prodMk hp)
 
 variable {b : Y → ℝ}
 

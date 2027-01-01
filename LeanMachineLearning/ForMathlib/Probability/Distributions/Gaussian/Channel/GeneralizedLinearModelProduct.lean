@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPath
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelObservations
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
@@ -88,11 +87,8 @@ theorem measurable_glmProductLikelihood_glmStatistic [Fintype ι]
     (hf : Measurable (Function.uncurry f)) (φ c d σ : ℝ) :
     Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
       glmProductLikelihood f z.2 (glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
-  have h : Measurable fun z : (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) × (κ → Y) =>
-      (z.2, glmStatistic z.1.2.1 z.1.2.2 (glmParam φ c d σ z.1.1)) := by
-    simp only [glmStatistic_apply, glmParam_def]
-    fun_prop
-  exact (measurable_glmProductLikelihood hf).comp h
+  have h := measurable_glmProductLikelihood (κ := κ) hf
+  fun_prop
 
 omit [MeasurableSpace Y] in
 /-- The likelihood of all observations is between the products of the bounds. -/
