@@ -1826,6 +1826,23 @@ whenever the right-hand side is finite. The map from the blocks to the usual coo
 The partition function is the integral over the hidden variables of an exponential, and the block $k$ enters only through the term $\log f(y_k,u_k)$. This term is at most $|\log m(y_k)|+|\log M(y_k)|$ in absolute value. Apply Lemma~\ref{lem:inference-zk:independent-terms-variance}.
 \end{proof}
 
+\begin{lemma}[The law of total variance for a kernel]\label{lem:inference-zk:total-variance-kernel}
+  \lean{ProbabilityTheory.ae_memLp_two_and_memLp_two_integral_compProd,
+        ProbabilityTheory.memLp_two_compProd_of_ae_variance_le,
+        ProbabilityTheory.variance_compProd_eq}
+  \leanok
+\litsource{Standard}
+Let $a$ have the law $\mu$ and let $b$ have the law $\kappa_a$ given $a$. If $F(a,b)$ is square integrable, then almost every section $F(a,\cdot)$ and the conditional mean $a\mapsto\int F(a,b)\,d\kappa_a(b)$ are square integrable, and
+\[
+  \operatorname{Var}(F)=\int\operatorname{Var}_{\kappa_a}\bigl(F(a,\cdot)\bigr)\,d\mu(a)+\operatorname{Var}_\mu\Bigl(a\mapsto\int F(a,b)\,d\kappa_a(b)\Bigr).
+\]
+Conversely, $F$ is square integrable if the sections are square integrable with a uniform bound of their variances, and the conditional mean is square integrable.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate $F^2$ first over $b$ and use $\mathbb E\,X^2=\operatorname{Var}(X)+(\mathbb E X)^2$ for every section.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok

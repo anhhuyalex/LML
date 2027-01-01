@@ -2283,6 +2283,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVa
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceCompProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceConditionalMeans
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
