@@ -42,7 +42,7 @@ Let the maps of the set `F` be `s`-Lipschitz on `K`, and for each `x ∈ K` let 
 the maps of `F` have a cover by `M` balls of radius `δ`. Then the values of the maps of `F` on `U`
 have a cover by `N * M` balls of radius `s * r + δ`. -/
 theorem externalCoveringNumber_image2_le {E Y : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [PseudoMetricSpace Y] {K U : Set E} (hK : IsComplete K)
+    [InnerProductSpace ℝ E] [PseudoEMetricSpace Y] {K U : Set E} (hK : IsComplete K)
     (hKc : Convex ℝ K) (hU : U ⊆ K) {F : Set (E → Y)} {s r δ : ℝ≥0} {N M : ℕ}
     (hF : ∀ g ∈ F, LipschitzOnWith s g K) (hN : externalCoveringNumber r U ≤ N)
     (hM : ∀ x ∈ K, externalCoveringNumber δ ((fun g ↦ g x) '' F) ≤ M) :
@@ -64,8 +64,8 @@ theorem externalCoveringNumber_image2_le {E Y : Type*} [NormedAddCommGroup E]
   have hgw' : edist (g (metricProj K v)) w ≤ δ := hgw
   have hproj : edist u (metricProj K v) ≤ r := by
     refine le_trans ?_ huv'
-    rw [edist_comm, edist_comm u v, edist_eq_enorm_sub, edist_eq_enorm_sub]
-    exact enorm_le_iff_norm_le.2 (norm_metricProj_sub_le hK hKc v (hU hu))
+    rw [edist_comm, edist_comm u v, eDist_eq_eNorm_sub, eDist_eq_eNorm_sub]
+    exact eNorm_le_iff_norm_le.2 (norm_metricProj_sub_le hK hKc v (hU hu))
   calc edist (g u) w ≤ edist (g u) (g (metricProj K v)) + edist (g (metricProj K v)) w :=
         edist_triangle _ _ _
     _ ≤ s * r + δ := add_le_add ((hF g hg (hU hu) (hp v)).trans (by gcongr)) hgw'
