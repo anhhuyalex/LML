@@ -9347,19 +9347,19 @@ positive ones among the numbers $f(x)-h(x)$ have a positive minimum $2\varepsilo
 \end{proof}
 
 \begin{theorem}[Classes of finite and infinite pseudodimension]\label{thm:vanhandel:pseudodimension-examples}
-  \lean{FunctionClass.exists_finset_cover_of_vcDimSet_subgraph_le, FunctionClass.vcDimSet_subgraph_submodule, FunctionClass.vcDimSet_subgraph_eVariationOn_le}
+  \lean{FunctionClass.exists_finset_eLpNorm_sub_le_of_vcDimSet_subgraph_le, FunctionClass.vcDimSet_subgraph_submodule, FunctionClass.vcDimSet_subgraph_eVariationOn_le}
   \leanok
 \litsource{van Handel, Problem~7.12(a), there for $p=2$, and~(b)}
-Let $\mathcal F$ be a class of measurable functions with $|f|\le1$ and pseudodimension at most $d$, $\mu$ a probability measure, $p\ge2$ and $0<\varepsilon\le2$. There is a finite
-$G\subseteq\mathcal F$ with $|G|\le(4/\varepsilon)^{15p^2d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu<\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
+Let $\mathcal F$ be a class of measurable functions with $|f|\le1$ and pseudodimension at most $d$, $\mu$ a probability measure, $p\ge1$ and $0<\varepsilon\le2$. There is a finite
+$G\subseteq\mathcal F$ with $|G|\le(2\sqrt2(2/\varepsilon)^{p/2})^{4d}$ such that every $f\in\mathcal F$ has $g\in G$ with $\int|f-g|^pd\mu\le\varepsilon^p$. A linear space of functions of dimension $d$ has pseudodimension $d$.
 On an infinite linear order the functions of total variation at most $V>0$ have infinite pseudodimension, although their combinatorial dimension at every scale is finite.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:pseudodimension, thm:vanhandel:covering-combinatorial, thm:vanhandel:shatter-linear, thm:vanhandel:shatter-bv}
-By Theorem~\ref{thm:vanhandel:pseudodimension} the first statement is Theorem~\ref{thm:vanhandel:covering-combinatorial} with a dimension which does not depend on the scale, and the others follow
-from the values of the combinatorial dimension in Theorems~\ref{thm:vanhandel:shatter-linear} and~\ref{thm:vanhandel:shatter-bv}. The notes prove the covering bound by applying the bound for
-VC classes to the subgraphs under the product of $\mu$ and the uniform law.
+  \uses{thm:vanhandel:pseudodimension, thm:boucheron:vc-subgraph, thm:vanhandel:shatter-linear, thm:vanhandel:shatter-bv}
+The first statement is Theorem~\ref{thm:boucheron:vc-subgraph} with the envelope $1$ and $\delta=2$: the bound for
+VC classes is applied to the subgraphs under the product of $\mu$ and the uniform law, as in the notes. By Theorem~\ref{thm:vanhandel:pseudodimension} the others follow
+from the values of the combinatorial dimension in Theorems~\ref{thm:vanhandel:shatter-linear} and~\ref{thm:vanhandel:shatter-bv}.
 \end{proof}
 
 \begin{theorem}[Compression]\label{thm:vanhandel:down-compression}

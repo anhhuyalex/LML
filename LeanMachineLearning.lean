@@ -492,6 +492,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFi
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.TriangleEdgeDeletion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Trifurcation
 public import LeanMachineLearning.ForMathlib.Combinatorics.SmallSetsCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.SubgraphEnvelopeCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.TorusShellSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.TreeWeakOrder
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
@@ -1003,6 +1004,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesCont
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SubgraphSymmDiff
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoEventuallyMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform

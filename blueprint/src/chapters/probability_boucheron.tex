@@ -6412,6 +6412,24 @@ For uniform variables, $A_t=[0,t]$ and $U=[0,\sigma^2]$ the right side is $2\sqr
 By symmetrization the left side is at most $2\,\mathbb E\sup_t|\sum_{i:X_i\in A_t}\varepsilon_i|$. For fixed points, the sets $\{i:X_i\in A_t\}$ form a chain of subsets of $\{i:X_i\in U\}$. By Theorem~\ref{thm:boucheron:levy-chain} with $p=2$, the mean over the signs is at most $(2|\{i:X_i\in U\}|)^{1/2}$. Use Jensen's inequality.
 \end{proof}
 
+\begin{theorem}[Classes of functions with an envelope]\label{thm:boucheron:vc-subgraph}
+  \lean{FunctionClass.exists_finset_eLpNorm_sub_le_of_vcDimSet_subgraph_le,
+        MeasureTheory.Measure.prod_volume_symmDiff_subgraph,
+        MeasureTheory.Measure.withDensity_prod_volume_symmDiff_subgraph}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.13, there for $p=2$ and with the exponent $2V$; van der Vaart and Wellner (1996), Theorem~2.6.7}
+Let $\mathcal F$ be a class of measurable functions whose subgraphs $\{(x,t):t<f(x)\}$ have VC dimension at most $V$, let $\mu$ be any measure, and let $|f|\le F$ almost everywhere for every $f\in\mathcal F$. Let $1\le p<\infty$, $0<\varepsilon\le2$ and $\delta>0$. There is a finite $G\subseteq\mathcal F$ with
+\[
+|G|\le\Bigl(2\sqrt{1+\tfrac2\delta}\,\Bigl(\frac2\varepsilon\Bigr)^{p/2}\Bigr)^{(2+\delta)V}
+\]
+such that every $f\in\mathcal F$ has $g\in G$ with $\|f-g\|_{L^p(\mu)}\le\varepsilon\|F\|_{L^p(\mu)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:vc-covering}
+The cases $\|F\|_p\in\{0,\infty\}$ are trivial. The product of $w\,d\mu$ and Lebesgue measure gives the symmetric difference of the subgraphs of $f$ and $g$ the mass $\int w|f-g|\,d\mu$. Take $w=F^{p-1}$, and let $\nu$ be this product, conditioned on $B=\{(x,t):|t|\le F(x)\}$, which has the mass $2\int F^pd\mu$. The subgraphs differ only in $B$. Since $|f-g|^p\le(2F)^{p-1}|f-g|$, the integral $\int|f-g|^pd\mu$ is at most $2^p\int F^pd\mu$ times the $\nu$-measure of this symmetric difference. Apply Theorem~\ref{thm:vanhandel:vc-covering} to $\nu$ with the radius $(\varepsilon/2)^{p/2}$. The exact exponent $2V$ of the exercise for $p=2$ needs Haussler's sharper packing bound (Theorem~13.6 of the book).
+\end{proof}
+
 \begin{theorem}[Bounded functions and their superlevel sets]\label{thm:boucheron:superlevel-hull}
   \lean{exists_mem_absConvexHull_indicator_abs_sub_le,
         exists_mem_convexHull_indicator_abs_sub_le,
