@@ -69,6 +69,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 4.13 | done: `KullbackLeibler/CumulantLegendreTransform.lean`, without exponential moments. Kept: `Y` integrable and `t` at least the mean; for smaller `t` the infimum is 0 and the supremum need not be |
 | Exercise 4.18 | done, not strict: `MeasureTheory/Measure/LogConcaveMoments.lean`, for seminorms, all `q > 0`, and measures that need not be centered. Kept: `r ≥ 1`, because the constant is proportional to `r` |
 | Exercises 4.3, 4.5–4.9, 4.11, 4.14, 4.16, 4.17, 4.19 | in Mathlib, Tau Ceti or LML; see the blueprint remark "The other exercises of Chapter 4". Not formalized: the alternative proofs of 4.16 and 4.19, and the question in 4.17 about weaker assumptions |
+| Exercise 5.1 | done: `MeasureTheory/Integral/EntropyOfProduct.lean`, for a product of two variables, with the counterexample for signed variables |
+| Exercises 5.5, 5.6 | done: `Concentration/MeanSquaredChanges.lean`. 5.5 is for finite factors with any logarithmic Sobolev constant; 5.6 is for signs with different laws. Kept: finite factors, because the tensorization lemma that is used has them |
+| Exercises 5.9, 5.17 | done: `Moments/SignSum/MarcinkiewiczFirstMoment.lean`. 5.9 is false without centering (erratum); Hilbert space values for the square function, Banach space values and all `p` for the signs. Open: the constant `√(π/2)` in 5.17 |
+| Exercises 5.12, 5.13 | done: `Concentration/PoincareContDiffOne.lean`, `Analysis/Calculus/SmoothTruncation.lean`, `Distributions/Gaussian/GeneralCovariance.lean` (any Gaussian law on a finite-dimensional space, degenerate or not centered). Kept: `C¹` in the logarithmic Sobolev inequality, because Tau Ceti's extension is for `C¹` |
+| Exercise 5.15 | done: `Distributions/NoncentralChiSquaredSubGamma.lean`, for a real number of degrees of freedom |
+| Exercise 5.16 | done: `Concentration/GradientExponentialMoment.lean`, for any law with a logarithmic Sobolev inequality and a majorant `V` of the squared gradient, and for general Gaussian laws |
+| Exercise 5.23 | erratum (`WH` must be `WHW*`): `Algebra/Star/SelfAdjointSmul.lean`; the correct statement is in Tau Ceti |
+| Exercises 5.33, 5.34 | done: `RandomMatrix/SpectralMeasureConcentration.lean`, `Moments/SubGaussian/BoundedLipschitzDistance.lean`, `Topology/MetricSpace/LipschitzNetRealLine.lean`, with the constant 28 and a proof without the semicircle law. Kept: the line, because the exponent of the net depends on the dimension |
+| Exercises 5.2–5.4, 5.7, 5.8, 5.10, 5.11, 5.14, 5.18–5.22, 5.24–5.32, 5.36 | in Mathlib, Tau Ceti or LML; see the blueprint remark "The other exercises of Chapter 5", with errata for 5.24, 5.35 and 5.36. Open: 5.35 (one-point density of the Gaussian unitary ensemble and its moment generating function), 5.37, the optimality in 5.10, and the last claim of 5.25 |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
@@ -172,7 +181,7 @@ A second pass compared each statement with the wording of the book. State:
    influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
 2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
    formalized elsewhere".
-3. Open: the exercises. Chapters 2 to 4 are done except for the parts marked open in their rows. About 165 exercises of
+3. Open: the exercises. Chapters 2 to 5 are done except for the parts marked open in their rows. About 130 exercises of
    Chapters 5 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
 
 Kept, with the reason:

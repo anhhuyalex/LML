@@ -4811,6 +4811,248 @@ By Borell's lemma, $\mu(N\ge u)\le e^{1-u/s}$ with $s=9^{1/q}\|N\|_{L^q}$. This 
 The code within one letter of the entropy (4.2), the log-sum inequality (4.3), the total variation distance as a least probability of disagreement (4.5), the convexity of the relative entropy (4.11), Le~Cam's inequality (4.14) and Borell's lemma (4.17) are in Tau~Ceti. The distance of Mathlib is twice the one of the book. The compactness of a sum of compact sets (4.9) and the monotonicity of the relative entropy in the $\sigma$-algebra (4.10) are in Mathlib. For Exercise~4.6 see Lemma~\ref{lem:boucheron:loomis-whitney}, for Exercise~4.7 Theorem~\ref{thm:lattice_isoperimetry}, and for Exercise~4.8 Theorem~\ref{thm:boucheron:combinatorial-entropy}. Exercises~4.16 and~4.19 are special cases of the inequalities of Pr\'ekopa and Leindler and of Brunn and Minkowski, see Theorem~\ref{thm:boucheron:brunn-minkowski}; the proofs that the book asks for are not formalized. In Exercise~4.18 the strict inequality is false for $y=0$, where both sides are $0$.
 \end{remark}
 
+\section{The exercises of Chapter~5}\label{sec:boucheron:exercises-five}
+
+\begin{theorem}[The covariance is at most the entropy of the product]\label{thm:boucheron:covariance-entropy}
+  \lean{MeasureTheory.integral_mul_sub_integral_mul_integral_le_entropy,
+        MeasureTheory.variance_le_entropy_sq_of_nonneg,
+        MeasureTheory.variance_abs_le_entropy_sq,
+        MeasureTheory.entropy_sq_lt_variance_of_fair_sign}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.1, due to Lata{\l}a and Oleszkiewicz (2000), there for $X=Y$; the form for two variables is not in the book}
+Let $X,Y\ge0$ be integrable, and let $XY\log(XY)$ be integrable. Then $\mathbb E[XY]-\mathbb EX\,\mathbb EY\le\operatorname{Ent}(XY)$. In particular $\operatorname{Var}Z\le\operatorname{Ent}(Z^2)$ for $Z\ge0$, and $\operatorname{Var}|Z|\le\operatorname{Ent}(Z^2)$ for every $Z$. The condition $Z\ge0$ cannot be omitted: a fair sign has $\operatorname{Var}Z=1$ and $\operatorname{Ent}(Z^2)=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m=\mathbb EX$ and $u=\mathbb E[XY]$, both positive. Apply $\log r\ge1-\frac1r$ to $r=\frac Xm$ and to $r=\frac{mY}u$, and add: $XY\log\frac{XY}u\ge2XY-\frac um X-mY$. This uses $\log\frac Xm+\log\frac{mY}u=\log\frac{XY}u$, where the first bound is multiplied with $XY$ and gives $XY-mY$, and the second gives $XY-\frac um X$. The mean of the right-hand side is $2u-u-m\,\mathbb EY$. The book suggests a monotone family of functionals instead.
+\end{proof}
+
+\begin{theorem}[Small mean squared changes]\label{thm:boucheron:mean-squared-changes}
+  \lean{ProbabilityTheory.mul_entropy_exp_pi_le_of_sq_sub_le,
+        ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_sq_sub_le,
+        ProbabilityTheory.measureReal_integral_add_le_le_exp_of_flip_sq_sub_le}
+  \leanok
+  \uses{thm:boucheron:mean-squared-drops}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.5, there for fair signs; the form for general factors is not in the book}
+Let $X_1,\dots,X_n$ be independent with values in finite sets, with $\alpha\operatorname{Ent}(g(X_i)^2)\le\operatorname{Var}g(X_i)$ for all $g$ and some $\alpha>0$. Let $X_i'$ be independent copies. If $\sum_i\mathbb E'(f(x)-f(x_1,\dots,X_i',\dots,x_n))^2\le v$ for all $x$, then $\log\mathbb Ee^{s(f-\mathbb Ef)}\le\frac{s^2v}{8\alpha}$ for all $s\ge0$. For fair signs, if the sum of the squared changes of $f$ under the change of one sign is at most $v$, then $\mathbb P(f\ge\mathbb Ef+t)\le e^{-2t^2/v}$ for $t\ge0$. The lower tail has the same bound, because the condition is the same for $-f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the tensorization of the logarithmic Sobolev inequality, $\alpha\operatorname{Ent}(e^{sf})$ is at most the sum of the mean conditional variances of $e^{sf/2}$. Since $(e^{a/2}-e^{b/2})^2\le\frac{(a-b)^2}8(e^a+e^b)$, this is at most $\frac{s^2}8\mathbb E[Ve^{sf}]$, where $V$ is the sum of the mean squared changes. Herbst's argument gives the bound. For fair signs $\alpha=\frac12$, and a sign that is drawn again changes with probability $\frac12$.
+\end{proof}
+
+\begin{theorem}[Monotone functions of biased signs]\label{thm:boucheron:monotone-biased-signs}
+  \lean{ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_monotone,
+        ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_antitone}
+  \leanok
+  \uses{thm:boucheron:mean-squared-drops}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.6, there for signs with the same law}
+Let $X_i$ be independent signs with $\mathbb P(X_i=1)=p_i$, and let $c(p)=\frac{1}{1-2p}\log\frac{1-p}p$ be the constant of the logarithmic Sobolev inequality, $c(\frac12)=2$. Let $c\ge c(p_i)$ for all $i$, and let $\bar x^{(i)}$ be $x$ with the $i$-th sign changed. If $f$ is increasing in each coordinate and $\sum_i(1-p_i)(f(x)-f(\bar x^{(i)}))_+^2\le v$ for all $x$, then $\log\mathbb Ee^{s(f-\mathbb Ef)}\le\frac{s^2cv}4$ for $s\ge0$, so $\mathbb P(f>\mathbb Ef+t)\le e^{-t^2/(cv)}$. For decreasing $f$ the same holds with $p_i$ in place of $1-p_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $f$ is increasing, it drops at the coordinate $i$ only when $x_i$ changes from $1$ to $-1$. A new draw of $X_i$ does this with probability $1-p_i$. Theorem~\ref{thm:boucheron:mean-squared-drops} gives the bound.
+\end{proof}
+
+\begin{theorem}[Marcinkiewicz' inequality for the first moment]\label{thm:boucheron:marcinkiewicz-first}
+  \lean{ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add,
+        ProbabilityTheory.iIndepFun.eLpNorm_sum_subset_le,
+        ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_le,
+        ProbabilityTheory.iIndepFun.integral_norm_sum_units_smul_le,
+        ProbabilityTheory.norm_toLp_two_le_sqrt_two_mul_expect,
+        ProbabilityTheory.integral_norm_toLp_two_le,
+        ProbabilityTheory.integral_norm_toLp_two_le_of_iIndepFun}
+  \leanok
+  \uses{thm:boucheron:bonami-beckner}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.9, there for real variables; the conditions are corrected}
+Let $Y_1,\dots,Y_n$ be integrable with values in a Hilbert space, and let $\varepsilon_i$ be independent random signs, independent of the $Y_i$. Then
+\[
+  \mathbb E\Bigl(\sum_i\|Y_i\|^2\Bigr)^{1/2}\le\sqrt2\,\mathbb E\Bigl\|\sum_i\varepsilon_iY_i\Bigr\|.
+\]
+If the $Y_i$ are independent with $\mathbb EY_i=0$, then the right-hand side is at most $2\sqrt2\,\mathbb E\|\sum_iY_i\|$. In a Banach space, for independent centered $Y_i$, all signs $\varepsilon_i$ and $1\le p\le\infty$, $\|\sum_i\varepsilon_iY_i\|_p\le2\|\sum_iY_i\|_p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first inequality is Szarek's inequality for fixed values of the $Y_i$. If $Y$ is centered and independent of $X$, then $X=\mathbb E[X+Y\mid X]$, so $\|X\|_p\le\|X+Y\|_p$. Hence a partial sum of the $Y_i$ has at most the norm of the whole sum. The sum with signs is the difference of two partial sums.
+\end{proof}
+
+\begin{remark}[Exercise~5.9 in the book]\label{rem:boucheron:marcinkiewicz-first}
+  \lean{ProbabilityTheory.expect_norm_sum_units_smul_eq_one_and_sum_eq_zero}
+  \leanok
+  \uses{thm:boucheron:marcinkiewicz-first}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.9; the counterexample is not in the book}
+The book omits the condition $\mathbb EY_i=0$. The second inequality is false without it: for the constants $Y_1=1$ and $Y_2=-1$ the mean of $|\varepsilon_1Y_1+\varepsilon_2Y_2|$ is $1$, but $Y_1+Y_2=0$.
+\end{remark}
+
+\begin{theorem}[The inequality of Szarek for Gaussian sums]\label{thm:boucheron:szarek-gaussian}
+  \lean{ProbabilityTheory.iIndepFun.eLpNorm_two_sum_smul_gaussianReal_le}
+  \leanok
+  \uses{thm:boucheron:bonami-beckner}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.17}
+Let $g_1,\dots,g_n$ be independent standard normal variables, and let $b_1,\dots,b_n$ be vectors of a normed space. Then $Z=\|\sum_ig_ib_i\|$ satisfies $(\mathbb EZ^2)^{1/2}\le\sqrt2\,\mathbb EZ$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace each $g_i$ by a normalized sum of $m$ independent random signs, apply Szarek's inequality, and let $m\to\infty$. The limit of moments in this step is in Tau~Ceti. The better constant $\sqrt{\pi/2}$, which the book mentions, is not formalized.
+\end{proof}
+
+\begin{theorem}[The Poincar\'e inequality for $C^1$ functions]\label{thm:boucheron:poincare-c-one}
+  \lean{Real.exists_seq_contDiff_truncation,
+        ProbabilityTheory.memLp_two_and_variance_le_of_forall_bounded,
+        MeasureTheory.Measure.PoincareInequality.memLp_two_and_variance_le_of_contDiff_one}
+  \leanok
+\litsource{Compare Boucheron--Lugosi--Massart, Exercise~5.12, the density argument for the logarithmic Sobolev inequality}
+Let $\mu$ be a probability measure on a finite-dimensional normed space with $\operatorname{Var}_\mu f\le C\int\|f'\|^2d\mu$ for all smooth $f$ with compact support. Then the inequality holds for every $f\in C^1$ whose derivative is square-integrable. That $f$ is square-integrable is a part of the conclusion.
+\end{theorem}
+\begin{proof}
+  \leanok
+For compact support, approximate $f$ and $f'$ uniformly by smooth functions. For a bounded $f$, use cutoff functions. For a general $f$, apply the inequality to smooth truncations $\theta_k\circ f$ with $|\theta_k'|\le1$. Their variances are bounded, so $f$ is square-integrable, and then $k\to\infty$.
+\end{proof}
+
+\begin{theorem}[General Gaussian laws]\label{thm:boucheron:general-gaussian}
+  \lean{ProbabilityTheory.memLp_and_variance_le_integral_norm_fderiv_comp_sq_map_stdGaussian,
+        ProbabilityTheory.IsGaussian.exists_eq_map_stdGaussian,
+        ProbabilityTheory.IsGaussian.memLp_two_and_variance_le,
+        ProbabilityTheory.IsGaussian.integrable_sq_mul_log_sq_and_entropy_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.13, there for centered laws on $\mathbb R^n$}
+Let $\mu$ be a Gaussian law on a finite-dimensional normed space. Its mean is arbitrary, and its covariance $\Gamma$ may be degenerate. Then
+\[
+  \operatorname{Var}_\mu f\le\int\operatorname{Var}_\mu(f'(x))\,d\mu(x),\qquad
+  \operatorname{Ent}_\mu(f^2)\le2\int\operatorname{Var}_\mu(f'(x))\,d\mu(x),
+\]
+where $\operatorname{Var}_\mu(f'(x))$ is the variance of the linear functional $f'(x)$. On $\mathbb R^n$ it is $\langle\Gamma\nabla f(x),\nabla f(x)\rangle$. The second inequality is for $f\in C^1$, the first one for locally Lipschitz $f$ that are differentiable $\mu$-almost everywhere. The right-hand sides must be finite, and the integrability of $f^2$, respectively $f^2\log f^2$, is a conclusion.
+\end{theorem}
+\begin{proof}
+  \leanok
+The law $\mu$ is the image of a standard Gaussian law under $z\mapsto m+Lz$ with a linear map $L$. The derivative of $f(m+Lz)$ is $f'(m+Lz)\circ L$, and the square of its norm is the variance of $f'(m+Lz)$ under $\mu$.
+\end{proof}
+
+\begin{theorem}[Noncentral chi-squared variables are sub-gamma]\label{thm:boucheron:noncentral-chi-squared}
+  \lean{TauCeti.Probability.hasSubgammaMGF_sub_noncentralChiSquaredMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.15, there with an integer number of degrees of freedom}
+Let $Z^2$ have the noncentral chi-squared law with $k\ge0$ degrees of freedom and noncentrality $\delta^2$. Then $Z^2-\mathbb EZ^2$ is sub-gamma with the variance factor $2k+4\delta^2=2\,\mathbb EZ^2+2\delta^2$, which is its variance, and the scale factor $2$. In particular it is sub-gamma with the variance factor $4\,\mathbb EZ^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the formula for the exponential moments, which is in Tau~Ceti, $\log\mathbb Ee^{s(Z^2-\mathbb EZ^2)}=\frac k2\bigl(-\log(1-2s)-2s\bigr)+\frac{2\delta^2s^2}{1-2s}$ for $s<\frac12$. Use $-\log(1-u)-u\le\frac{u^2}{2(1-u)}$ for $0\le u<1$.
+\end{proof}
+
+\begin{theorem}[Exponential moments from those of the gradient]\label{thm:boucheron:gradient-exponential}
+  \lean{ProbabilityTheory.integrable_exp_and_cgf_le_of_ae_tendsto,
+        MeasureTheory.Measure.LogSobolevInequality.integrable_exp_and_cgf_le,
+        ProbabilityTheory.IsGaussian.integrable_exp_and_cgf_le}
+  \leanok
+  \uses{thm:boucheron:general-gaussian}
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.16, there for the standard Gaussian law and $V=\|\nabla f\|^2$}
+Let $\mu$ satisfy the logarithmic Sobolev inequality $\operatorname{Ent}_\mu(g^2)\le2C\int\|g'\|^2d\mu$. Let $f\in C^1$ with $\|f'\|^2\le V$, and let $\mathbb Ee^{aV}<\infty$. If $t>0$ and $Ct^2<2a$, then $e^{tf}$ is integrable and
+\[
+  \log\mathbb Ee^{t(f-\mathbb Ef)}\le\frac{Ct^2}{2a-Ct^2}\log\mathbb Ee^{aV}.
+\]
+With $C=1$ and $a=t/\theta$ this is the inequality of the book. For a general Gaussian law the same holds with $C=1$ and with the variance of $f'(x)$ in place of $\|f'(x)\|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f$ be bounded first. By the logarithmic Sobolev inequality, $\operatorname{Ent}(e^{sf})\le\frac{Cs^2}2\mathbb E[Ve^{sf}]$. By the duality formula of the entropy, $a\,\mathbb E[Ve^{sf}]\le\operatorname{Ent}(e^{sf})+\mathbb E[e^{sf}]\log\mathbb Ee^{aV}$. Together they bound $\operatorname{Ent}(e^{sf})/\mathbb Ee^{sf}$, and Herbst's argument gives the claim. For a general $f$ use smooth truncations and Fatou's lemma.
+\end{proof}
+
+\begin{lemma}[A net of bounded Lipschitz functions on the line]\label{lem:boucheron:lipschitz-net-line}
+  \lean{Real.exists_finset_lipschitzWith_abs_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, not in the book; used for Exercise~5.34}
+For $0<s\le1$ there are finitely many $1$-Lipschitz functions $g:\mathbb R\to[-1,1]$, with $\log(2N)\le15/s^2$ for their number $N$, so that every $1$-Lipschitz function $f:\mathbb R\to[-1,1]$ satisfies $|f(x)-g(x)|\le s+2s|x|$ for one of them and all $x$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Take a net for the Lipschitz functions on $[-\frac1s,\frac1s]$ in the supremum norm, and extend its members by constants. Outside of the interval the difference is at most $2\le2s|x|$.
+\end{proof}
+
+\begin{theorem}[Bounded Lipschitz distance of a random measure to its mean]\label{thm:boucheron:bounded-lipschitz-random-measure}
+  \lean{ProbabilityTheory.integral_iSup_abs_integral_sub_le_of_hasSubgaussianMGF}
+  \leanok
+  \uses{lem:boucheron:lipschitz-net-line}
+\litsource{Boucheron--Lugosi--Massart, not in the book; used for Exercise~5.34}
+Let $\mathcal B$ be the set of the $1$-Lipschitz functions $f:\mathbb R\to[-1,1]$. Let $L$ be a random probability measure on $\mathbb R$ with $\mathbb E\int|x|\,dL<\infty$, so that $\int f\,dL-\mathbb E\int f\,dL$ is sub-Gaussian with the variance factor $c\le s^4$ for every $f\in\mathcal B$. Then
+\[
+  \mathbb E\sup_{f\in\mathcal B}\Bigl|\int f\,dL-\mathbb E\int f\,dL\Bigr|\le\Bigl(8+4\,\mathbb E\int|x|\,dL\Bigr)s.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum is at most $2$, so let $s\le1$. Replace $f$ by an element $g$ of the net of Lemma~\ref{lem:boucheron:lipschitz-net-line}. The error has the mean at most $2s+4s\,\mathbb E\int|x|\,dL$. The maximum over the net has the mean at most $\sqrt{2c\log(2N)}\le\sqrt{30}\,s\le6s$.
+\end{proof}
+
+\begin{theorem}[Uniform concentration of spectral measures]\label{thm:boucheron:spectral-measure-uniform}
+  \lean{LipschitzWith.integral_spectralMeasure,
+        LipschitzWith.iSup_abs_integral_spectralMeasure_sub,
+        Matrix.IsHermitian.integral_abs_spectralMeasure_le,
+        MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_iSup_abs_integral_spectralMeasure,
+        MeasureTheory.Measure.LogSobolevInequality.integral_iSup_abs_integral_spectralMeasure_sub_le,
+        TauCeti.Probability.measureReal_iSup_abs_integral_spectralMeasure_gaussianEnsemble_ge_le,
+        TauCeti.Probability.integral_iSup_abs_integral_spectralMeasure_gaussianEnsemble_sub_le}
+  \leanok
+  \uses{thm:boucheron:bounded-lipschitz-random-measure}
+\litsource{Boucheron--Lugosi--Massart, Exercises~5.33 and~5.34, there for the Gaussian unitary ensemble and without the value of the constant}
+Let $L_A$ be the spectral measure of a Hermitian $n\times n$ matrix $A$.
+\begin{enumerate}
+\item If $f$ is $K$-Lipschitz, then $A\mapsto\int f\,dL_A$ is Lipschitz with the constant $K/\sqrt n$ for the Frobenius norm. The same holds for $A\mapsto\sup_i|\int f_i\,dL_A-m_i|$ with $K$-Lipschitz functions $f_i$ and numbers $m_i$.
+\item Let $A$ be an $M$-Lipschitz function of a vector whose law satisfies the logarithmic Sobolev inequality with the constant $C$. Then the supremum in part~1, minus its mean, is sub-Gaussian with the variance factor $CK^2M^2/n$. If $CM^2/n\le s^4$, then $\mathbb E\sup_{f\in\mathcal B}|\int f\,dL_A-\mathbb E\int f\,dL_A|\le(8+4\,\mathbb E\|A\|/\sqrt n)\,s$, with $\mathcal B$ as in Theorem~\ref{thm:boucheron:bounded-lipschitz-random-measure}.
+\item Let $A$ be from the Gaussian orthogonal or the Gaussian unitary ensemble of size $n$, with the bulk $[-2,2]$. Then the supremum exceeds its mean by $t\ge0$ with probability at most $e^{-n^2t^2/(4K^2)}$, and
+\[
+  \mathbb E\sup_{f\in\mathcal B}\Bigl|\int f\,dL_A-\mathbb E\int f\,dL_A\Bigr|\le\frac{28}{\sqrt n}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Part~1 is the inequality of Hoffman and Wielandt with the Cauchy--Schwarz inequality. Part~2 follows from Herbst's argument and Theorem~\ref{thm:boucheron:bounded-lipschitz-random-measure}, since $\int|x|\,dL_A\le\|A\|/\sqrt n$. In part~3, $M^2=2/n$ and $\mathbb E\|A\|\le\sqrt{2n}$. The matrix of the book has the bulk $[-1,1]$, so it is $\frac12A$. Its tail is that of part~3 with $K=\frac12$, which is $e^{-n^2t^2}$, and the bound for the mean is the same, because $f(\cdot/2)\in\mathcal B$ for $f\in\mathcal B$. The book refers to G\"otze and Tikhomirov for the bound of the mean. The proof here is different: it uses neither the semicircle law nor the density of the eigenvalues.
+\end{proof}
+
+\begin{remark}[Exercise~5.23 in the book]\label{rem:boucheron:gue-invariance}
+  \lean{IsSelfAdjoint.eq_zero_of_isSelfAdjoint_smul,
+        TauCeti.Probability.hasLaw_hermitianConj_gueMeasure_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~5.23; the counterexample is not in the book}
+The book says that $WH$ has the law of the Gaussian unitary ensemble if $H$ has this law and $W$ is unitary. But $WH$ need not be Hermitian. For $W=iI$ it is Hermitian only for $H=0$. The correct statement is for $WHW^*$; it is in Tau~Ceti.
+\end{remark}
+
+\begin{remark}[The other exercises of Chapter~5]\label{rem:boucheron:exercises-five}
+  \lean{MeasureTheory.Measure.variance_le_of_forall_entropy_sq_le_of_bounded,
+        MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one,
+        MeasureTheory.Measure.twoPointConstant_mul_entropy_sq_le_variance,
+        ProbabilityTheory.Kernel.logSobolevConstant_bool,
+        ProbabilityTheory.IsGaussianProcess.integrable_iSup_of_continuous,
+        ProbabilityTheory.IsGaussianProcess.measure_lt_iSup_sub_integral_le_of_continuous,
+        ProbabilityTheory.eLpNorm_ouSemigroup_le_eLpNorm_of_le,
+        TauCeti.twoPointMoment_smul_le_iff,
+        TauCeti.rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one,
+        TauCeti.christoffelDarboux_of_recurrence,
+        TauCeti.Probability.integral_norm_sum_smul_pow_le_doubleFactorial_mul,
+        TauCeti.Probability.logSobolevInequality_stdGaussian_iff,
+        TauCeti.Probability.ouSemigroup_hermiteProd,
+        TauCeti.Probability.exists_eLpNorm_ouSemigroup_gt,
+        TauCeti.Probability.gaussianEnsemble_eigenvalue_density,
+        TauCeti.Probability.integral_exp_mul_prod_abs_sub_rpow_eq_hermiteBetaSelbergConst,
+        TauCeti.Probability.integral_pow_two_mul_semicircleMeasure,
+        Polynomial.hasSum_hermite_generating_function_real,
+        Polynomial.resultant_eq_zero_iff,
+        MvPolynomial.measure_setOf_eval_eq_zero}
+  \leanok
+  \uses{thm:boucheron:gaussian-suprema}
+\litsource{Boucheron--Lugosi--Massart, Exercises~5.2--5.4, 5.7, 5.8, 5.10--5.12, 5.14, 5.18--5.22, 5.24--5.32 and~5.35--5.37}
+The following results are in Tau~Ceti, with one exception that is named: the Poincar\'e inequality from the logarithmic Sobolev inequality (5.2); the best constant on the two-point space (5.3, 5.4); the two-point inequality for vectors (5.7); the comparison of the first two moments of a Rademacher sum with the better constant $\sqrt2$ (5.8); Khinchine's inequality with the constant $(2p-1)!!$ (5.10); the best constant in the Gaussian logarithmic Sobolev inequality (5.11), and its extension to $C^1$ functions (5.12); the supremum of a Gaussian process with continuous paths (5.14); Nelson's theorem (5.18, 5.19), which is proved in this library; the Hermite polynomials as eigenfunctions (5.20); the optimality of the exponent (5.21); the generating function of the Hermite polynomials and the formula of Christoffel and Darboux (5.22); the integral of $\Delta^2$ (5.31); the moments of the semicircle law (5.32).
+
+For Exercises~5.26--5.30 and~5.36, Tau~Ceti has the joint density of the ordered eigenvalues of both ensembles, by another proof. The density vanishes where two eigenvalues are equal, so the eigenvalues are almost surely distinct. The proof in steps of the book is not formalized. The last claim of Exercise~5.25, on a polynomial in the entries of a matrix, is not formalized; that the resultant vanishes exactly if there is a common factor is in Mathlib. That the constant in Exercise~5.10 is optimal, and Exercises~5.35 and~5.37, are not formalized.
+
+Three statements in these exercises need a correction.
+\begin{itemize}
+\item Exercise~5.24: the set $\{p=1\}$ for a nonzero polynomial $p$ is not a null set for the constant $p=1$. It must be $\{p=0\}$.
+\item Exercise~5.35: the formula for the derivative of $K_n(x,x)$ needs the additional factor $\frac1{\sqrt{2\pi}}$. For $n=1$, $K_1(x,x)=\frac1{\sqrt{2\pi}}e^{-x^2/2}$ has the derivative $-\frac x{\sqrt{2\pi}}e^{-x^2/2}$, and the book has $-xe^{-x^2/2}$.
+\item Exercise~5.36: all entries of the matrix have the variance $\frac1n$ in the book, and the density of the eigenvalues contains $e^{-2n\sum_i\lambda_i^2}$. For $n=1$ the eigenvalue is the entry, with the variance $1$, but this density has the variance $\frac14$. The density formula holds if the diagonal entries have twice the variance of the other entries, and if $\sigma^2$ is twice the variance of the entries off the diagonal.
+\end{itemize}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -5139,6 +5381,11 @@ See Tau~Ceti.
 \item Exercise~4.18: the inequality cannot be strict for $y=0$; see Remark~\ref{rem:boucheron:exercises-four}.
 \item Theorem~5.3: the bound for the lower tail is false; see Remark~\ref{rem:boucheron:mean-squared-drops-lower}.
 \item Proof of Theorem~5.15: $\sum_{m\ge1}e^{-\theta m}$ is $1/(e^\theta-1)$ and not $e^\theta/(e^\theta-1)$, which is the sum over $m\ge0$. For $\theta=\log2$ the two values are $1$ and $2$. The statement is not affected; see Theorem~\ref{thm:boucheron:lasso}.
+\item Exercise~5.9: the condition $\mathbb EY_i=0$ is missing; see Remark~\ref{rem:boucheron:marcinkiewicz-first}.
+\item Exercise~5.23: $WH$ must be $WHW^*$; see Remark~\ref{rem:boucheron:gue-invariance}.
+\item Exercise~5.24: $p(x)=1$ must be $p(x)=0$; see Remark~\ref{rem:boucheron:exercises-five}.
+\item Exercise~5.35: a factor $\frac1{\sqrt{2\pi}}$ is missing in the derivative of $K_n(x,x)$; see Remark~\ref{rem:boucheron:exercises-five}.
+\item Exercise~5.36: the variance of the diagonal entries and the value of $\sigma$ must be changed; see Remark~\ref{rem:boucheron:exercises-five}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
