@@ -1347,11 +1347,13 @@ Duplicates and generalizations (29 December, after the continuity results):
   over `ℚ(z)`. No modular input is needed.
 - [x] Lemmas E.3 and E.4 for power series (`ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean`):
   `log G` satisfies no polynomial equation over series with finitely many denominator primes
-  (`Ising.eval_log_torus_free_energy_ne_zero`).
+  (`Ising.transcendental_finitelyManyDenominators_log_torus_free_energy`).
 - [x] Lemmas E.3 and E.4 as stated, with Laurent series and any field of constants
   (`ConstantExtension.lean`, `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`). Open: that
   `H, H'` are algebraically independent (Proposition E.2, needs the modular product), hence the
   transcendence degree in Theorem 4.4, and the meromorphic functions of Theorem 4.6.
+- [x] Theorem 4.4, the step from `(F', F'')` to `(F, F', F'')`, for any set of derivatives and `d ≥ 2`
+  (`Ising.trdeg_adjoin_insert_log_torus_free_energy`). Open: `trdeg (F', F'') = 2` (Proposition E.2).
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

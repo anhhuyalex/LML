@@ -4323,15 +4323,17 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Denominator primes of algebraic series]
   \label{lem:finitely_many_denominator_primes}
-  \lean{PowerSeries.coeff_mem_of_aeval_eq_zero,
+  \lean{PowerSeries.finitelyManyDenominators,
+    PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic,
+    PowerSeries.coeff_mem_of_aeval_eq_zero,
     PowerSeries.exists_padicNorm_coeff_le_one_of_eval_eq_zero,
     Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero}
   \leanok
   Let $A^+$ be the set of series $a \in \mathbb{Q}[[z]]$ whose coefficients are $p$-integral for all
   primes $p$ outside a finite set, which may depend on $a$. Let $P \ne 0$ be a polynomial whose
   coefficients all avoid the same finite set. If $f \in \mathbb{Q}[[z]]$ and $P(f) = 0$, then
-  $f \in A^+$. This is the part of Lemma~E.3 of Li, Li, Qi and Sun (arXiv:2612.02396) for power
-  series. With polynomials in $z$ as coefficients it is Eisenstein's theorem.
+  $f \in A^+$. In other words $A^+$ is algebraically closed in $\mathbb{Q}[[z]]$. This is the part of
+  Lemma~E.3 of Li, Li, Qi and Sun (arXiv:2612.02396) for power series. With polynomials in $z$ as coefficients it is Eisenstein's theorem.
 \end{lemma}
 \begin{proof}\leanok
   Take $P$ of minimal degree, so that $P'(f) \ne 0$, and let $r$ be the order of $P'(f)$. Taylor's
@@ -4345,13 +4347,13 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Transcendence of the logarithm]
   \label{thm:log_free_energy_transcendental}
   \lean{PowerSeries.not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul,
-    PowerSeries.eval_ne_zero_of_derivative_eq_mul,
+    PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul,
     PowerSeries.eval_ne_zero_of_coeff_mem_compositum,
     PowerSeries.transcendental_of_derivative_eq_mul,
     LaurentSeries.finitelyManyDenominators,
     LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure,
-    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_finitelyManyDenominators,
-    Ising.eval_log_torus_free_energy_ne_zero,
+    LaurentSeries.isAlgebraic_of_coeff_mem_finitelyManyDenominators,
+    Ising.transcendental_finitelyManyDenominators_log_torus_free_energy,
     Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum,
     Ising.transcendental_log_torus_free_energy}
   \leanok
@@ -4375,6 +4377,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\lambda \colon C \to \mathbb{Q}$ which does not vanish on one coefficient of the leading one. Since
   $\lambda$ acts linearly over $\mathbb{Q}((z))$, this is a nonzero relation for $f$ over $A$. Clearing
   the powers of $z$ brings it to $A^+$. The torus has plaquettes, so $G \ne 1$.
+\end{proof}
+
+\begin{theorem}[Transcendence degree of the jets of the free energy]
+  \label{thm:free_energy_jet_trdeg}
+  \lean{Algebra.trdeg_adjoin_insert,
+    PowerSeries.iterate_derivative_mem_finitelyManyDenominators_of_derivative_eq_mul,
+    PowerSeries.trdeg_adjoin_insert_of_derivative_eq_mul,
+    Ising.trdeg_adjoin_insert_log_torus_free_energy}
+  \leanok
+  \uses{thm:log_free_energy_transcendental}
+  Let $d \ge 2$, let $F = \log G$ and let $S$ be any set of derivatives $F^{(n)}$, $n \ge 1$. Then
+  $\operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S, F] =
+  \operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S] + 1$. In particular
+  $\operatorname{trdeg}(F, F', F'') = 1 + \operatorname{trdeg}(F', F'')$. This is the second half of the
+  proof of Theorem~4.4 of Li, Li, Qi and Sun (arXiv:2612.02396). The source also shows
+  $\operatorname{trdeg}(F', F'') = 2$ for $d = 3$, which is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The derivatives of $F$ have coefficients which are integral at every prime, because $F' = G'/G$ is
+  an integer series. So $\mathbb{Q}[z][S] \subset A^+$, and
+  Theorem~\ref{thm:log_free_energy_transcendental} shows that $F$ is transcendental over it. Adjoining
+  a transcendental element raises the transcendence degree by one.
 \end{proof}
 
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]

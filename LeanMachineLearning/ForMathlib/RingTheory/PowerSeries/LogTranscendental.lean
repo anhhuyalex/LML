@@ -5,6 +5,7 @@ Authors: Alex Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AdjoinTranscendental
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AlgebraicCoeff
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.ConstantExtension
 public import Mathlib.NumberTheory.Padics.PadicNorm
@@ -27,8 +28,10 @@ impossible for the `p`-integral coefficients of an algebraic series.
 
 Here `f` is any series with `f 0 = 0` and `g' = g * f'`.
 
-* `PowerSeries.eval_ne_zero_of_derivative_eq_mul`: `f` is transcendental over the series with
-  finitely many denominator primes.
+* `PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul`: `f` is transcendental
+  over the series with finitely many denominator primes.
+* `PowerSeries.trdeg_adjoin_insert_of_derivative_eq_mul`: adjoining `f` to such series raises the
+  transcendence degree by one.
 * `PowerSeries.eval_ne_zero_of_coeff_mem_compositum`: the same over the compositum with any field of
   constants, with Laurent series.
 * `PowerSeries.transcendental_of_derivative_eq_mul`: `f` is transcendental over `ℚ(X)`.
@@ -207,22 +210,70 @@ theorem not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul {g : ℤ⟦X⟧}
   exact mul_le_of_le_one_right (by positivity) (hint p hp hndvd _)
 
 /-- **The logarithm of an integer power series other than `1` is transcendental over the series with
-finitely many denominator primes** (Li–Li–Qi–Sun, Lemmas E.3 and E.4): it satisfies no polynomial
-equation whose coefficients are `p`-integral for all primes `p` not dividing some `M ≠ 0`, for
-instance one built from `g`, its derivatives and rational polynomials. -/
-theorem eval_ne_zero_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
-    {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+finitely many denominator primes** (Li–Li–Qi–Sun, Lemmas E.3 and E.4). -/
+theorem transcendental_finitelyManyDenominators_of_derivative_eq_mul {g : ℤ⟦X⟧}
+    (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1) {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
+      map (Int.castRingHom ℚ) g * derivative (R := ℚ) f) :
+    Transcendental finitelyManyDenominators f := fun h ↦
+  not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul hg0 hg1 hf0 hf
+    (mem_finitelyManyDenominators.1 (mem_finitelyManyDenominators_of_isAlgebraic h))
+
+/-- The derivatives of the logarithm of an integer series have finitely many denominator primes:
+they are integer series. -/
+theorem iterate_derivative_mem_finitelyManyDenominators_of_derivative_eq_mul {g : ℤ⟦X⟧}
+    (hg0 : constantCoeff g = 1) {f : ℚ⟦X⟧}
+    (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
+      map (Int.castRingHom ℚ) g * derivative (R := ℚ) f) (n : ℕ) :
+    (derivative (R := ℚ))^[n + 1] f ∈ finitelyManyDenominators := by
+  induction n with
+  | zero =>
+    have hint (a : ℤ⟦X⟧) : map (Int.castRingHom ℚ) a ∈ finitelyManyDenominators :=
+      mem_finitelyManyDenominators.2 ⟨1, one_ne_zero, fun p hp _ m ↦ by
+        have : Fact p.Prime := ⟨hp⟩
+        rw [coeff_map]
+        exact padicNorm.of_int _⟩
+    have hinv : g * invOfUnit g 1 = 1 := mul_invOfUnit _ _ (by rw [hg0, Units.val_one])
+    have h : derivative (R := ℚ) f = derivative (R := ℚ) (map (Int.castRingHom ℚ) g) *
+        map (Int.castRingHom ℚ) (invOfUnit g 1) := by
+      rw [hf, mul_right_comm, ← map_mul, hinv, map_one, one_mul]
+    rw [zero_add, Function.iterate_one, h]
+    exact mul_mem (derivative_mem_finitelyManyDenominators (hint _)) (hint _)
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact derivative_mem_finitelyManyDenominators ih
+
+/-- **Adjoining the logarithm raises the transcendence degree by one** (Li–Li–Qi–Sun, the second
+half of the proof of Theorem 4.4): over `ℚ[X]`, and over any set `s` of series with finitely many
+denominator primes, such as derivatives of the logarithm. -/
+theorem trdeg_adjoin_insert_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1)
+    (hg1 : g ≠ 1) {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
     (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
       map (Int.castRingHom ℚ) g * derivative (R := ℚ) f)
-    {P : Polynomial ℚ⟦X⟧} {M : ℕ} (hM : M ≠ 0)
-    (hPM : ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ i n, padicNorm p (coeff n (P.coeff i)) ≤ 1)
-    (hP : P ≠ 0) : P.eval f ≠ 0 := fun h ↦
-  not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul hg0 hg1 hf0 hf
-    (exists_padicNorm_coeff_le_one_of_eval_eq_zero hM hPM hP h)
+    {s : Set ℚ⟦X⟧} (hs : s ⊆ finitelyManyDenominators) :
+    Algebra.trdeg (Polynomial ℚ) (Algebra.adjoin (Polynomial ℚ) (insert f s)) =
+      Algebra.trdeg (Polynomial ℚ) (Algebra.adjoin (Polynomial ℚ) s) + 1 := by
+  have : FaithfulSMul (Polynomial ℚ) ℚ⟦X⟧ :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 (Polynomial.coe_injective ℚ)
+  refine Algebra.trdeg_adjoin_insert fun ⟨P, hP, h0⟩ ↦ ?_
+  have hle (a : Algebra.adjoin (Polynomial ℚ) s) : (a : ℚ⟦X⟧) ∈ finitelyManyDenominators := by
+    obtain ⟨a, ha⟩ := a
+    induction ha using Algebra.adjoin_induction with
+    | mem x hx => exact hs hx
+    | algebraMap q => exact coe_mem_finitelyManyDenominators q
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | mul x y _ _ hx hy => exact mul_mem hx hy
+  let ι : Algebra.adjoin (Polynomial ℚ) s →+* finitelyManyDenominators :=
+    (Algebra.adjoin (Polynomial ℚ) s).val.toRingHom.codRestrict _ hle
+  have hι : Function.Injective ι := fun a b h ↦ Subtype.ext (congrArg Subtype.val h :)
+  refine transcendental_finitelyManyDenominators_of_derivative_eq_mul hg0 hg1 hf0 hf
+    ⟨P.map ι, (Polynomial.map_ne_zero_iff hι).2 hP, ?_⟩
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+  exact h0
 
 /-- **The logarithm of an integer power series other than `1` is transcendental over the
-compositum**
-of any field of constants `K` and the Laurent series with finitely many denominator primes
+compositum** of any field of constants `K` and the Laurent series with finitely many denominator
+primes
 (Li–Li–Qi–Sun, Lemma E.4). -/
 theorem eval_ne_zero_of_coeff_mem_compositum {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
     {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
@@ -234,9 +285,8 @@ theorem eval_ne_zero_of_coeff_mem_compositum {g : ℤ⟦X⟧} (hg0 : constantCoe
     P.eval (HahnSeries.mapRingHom (algebraMap ℚ K) (f : ℚ⸨X⸩)) ≠ 0 := fun h ↦ by
   obtain ⟨Q, hQ, hQA, hQ0⟩ := LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure
     LaurentSeries.C_mem_finitelyManyDenominators hP hPK h
-  obtain ⟨R, M, hM, hRM, hR, hR0⟩ :=
-    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_finitelyManyDenominators hQ hQA hQ0
-  exact eval_ne_zero_of_derivative_eq_mul hg0 hg1 hf0 hf hM hRM hR hR0
+  exact transcendental_finitelyManyDenominators_of_derivative_eq_mul hg0 hg1 hf0 hf
+    (LaurentSeries.isAlgebraic_of_coeff_mem_finitelyManyDenominators hQ hQA hQ0)
 
 /-- **The logarithm of an integer power series other than `1` is transcendental** over `ℚ(X)`
 (Li–Li–Qi–Sun, Lemma E.4). -/

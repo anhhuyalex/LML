@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Identities
@@ -32,6 +34,8 @@ theorem with the polynomials in `X` replaced by power series.
   polynomial of minimal degree.
 * `PowerSeries.coeff_mem_of_aeval_eq_zero`: the recursion over a subring.
 * `PowerSeries.exists_padicNorm_coeff_le_one_of_eval_eq_zero`: the `p`-integrality over `ℚ`.
+* `PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic`: the series with finitely many
+  denominator primes are algebraically closed in `ℚ⟦X⟧`.
 
 ## References
 
@@ -209,6 +213,80 @@ theorem exists_padicNorm_coeff_le_one_of_eval_eq_zero {f : ℚ⟦X⟧} {P : Poly
     exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (h.trans (dvd_prod_of_mem
       (fun n ↦ (coeff n f).den) (mem_range.2 (Nat.lt_succ_of_le hm)))) _) _
 
+/-- The power series over `ℚ` whose denominators involve finitely many primes. -/
+def finitelyManyDenominators : Subring ℚ⟦X⟧ where
+  carrier := {g | ∃ M : ℕ, M ≠ 0 ∧ ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ n, padicNorm p (coeff n g) ≤ 1}
+  zero_mem' := ⟨1, one_ne_zero, fun p _ _ n ↦ by simp⟩
+  one_mem' := ⟨1, one_ne_zero, fun p _ _ n ↦ by
+    rw [coeff_one]
+    split_ifs <;> simp⟩
+  neg_mem' := fun ⟨M, hM, hg⟩ ↦ ⟨M, hM, fun p hp hpM n ↦ by simpa using hg p hp hpM n⟩
+  add_mem' := by
+    rintro g g' ⟨M, hM, hg⟩ ⟨M', hM', hg'⟩
+    obtain ⟨T, hT⟩ := exists_subring_series_padicNorm_le_one (M * M')
+    refine ⟨M * M', mul_ne_zero hM hM', (hT _).1 (add_mem ((hT g).2 ?_) ((hT g').2 ?_))⟩
+    exacts [fun p hp h ↦ hg p hp fun h' ↦ h (dvd_mul_of_dvd_left h' _),
+      fun p hp h ↦ hg' p hp fun h' ↦ h (dvd_mul_of_dvd_right h' _)]
+  mul_mem' := by
+    rintro g g' ⟨M, hM, hg⟩ ⟨M', hM', hg'⟩
+    obtain ⟨T, hT⟩ := exists_subring_series_padicNorm_le_one (M * M')
+    refine ⟨M * M', mul_ne_zero hM hM', (hT _).1 (mul_mem ((hT g).2 ?_) ((hT g').2 ?_))⟩
+    exacts [fun p hp h ↦ hg p hp fun h' ↦ h (dvd_mul_of_dvd_left h' _),
+      fun p hp h ↦ hg' p hp fun h' ↦ h (dvd_mul_of_dvd_right h' _)]
+
+theorem mem_finitelyManyDenominators {g : ℚ⟦X⟧} : g ∈ finitelyManyDenominators ↔
+    ∃ M : ℕ, M ≠ 0 ∧ ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ n, padicNorm p (coeff n g) ≤ 1 :=
+  Iff.rfl
+
+theorem X_mem_finitelyManyDenominators : (X : ℚ⟦X⟧) ∈ finitelyManyDenominators :=
+  ⟨1, one_ne_zero, fun p _ _ n ↦ by
+    rw [coeff_X]
+    split_ifs <;> simp⟩
+
+theorem C_mem_finitelyManyDenominators (c : ℚ) : C c ∈ finitelyManyDenominators := by
+  refine ⟨c.den, c.den_ne_zero, fun p hp hpc n ↦ ?_⟩
+  have : Fact p.Prime := ⟨hp⟩
+  rw [coeff_C]
+  split_ifs
+  · rw [← Rat.num_div_den c, padicNorm.div, (padicNorm.nat_eq_one_iff _).2 hpc, div_one]
+    exact padicNorm.of_int _
+  · simp
+
+theorem coe_mem_finitelyManyDenominators (q : Polynomial ℚ) :
+    (q : ℚ⟦X⟧) ∈ finitelyManyDenominators := by
+  induction q using Polynomial.induction_on with
+  | C a => simpa using C_mem_finitelyManyDenominators a
+  | add p q hp hq => simpa using add_mem hp hq
+  | monomial n a _ =>
+    simpa using mul_mem (C_mem_finitelyManyDenominators a)
+      (pow_mem X_mem_finitelyManyDenominators (n + 1))
+
+theorem derivative_mem_finitelyManyDenominators {g : ℚ⟦X⟧} (hg : g ∈ finitelyManyDenominators) :
+    derivative (R := ℚ) g ∈ finitelyManyDenominators := by
+  obtain ⟨M, hM, h⟩ := hg
+  refine ⟨M, hM, fun p hp hpM n ↦ ?_⟩
+  have : Fact p.Prime := ⟨hp⟩
+  have hn : padicNorm p ((n : ℚ) + 1) ≤ 1 := by exact_mod_cast padicNorm.of_nat (p := p) (n + 1)
+  rw [coeff_derivative, padicNorm.mul]
+  exact (mul_le_mul (h p hp hpM _) hn (padicNorm.nonneg _) zero_le_one).trans_eq (one_mul _)
+
+/-- **The series with finitely many denominator primes are algebraically closed in `ℚ⟦X⟧`**
+(Li–Li–Qi–Sun, Lemma E.3). -/
+theorem mem_finitelyManyDenominators_of_isAlgebraic {f : ℚ⟦X⟧}
+    (hf : IsAlgebraic finitelyManyDenominators f) : f ∈ finitelyManyDenominators := by
+  obtain ⟨P, hP, h0⟩ := hf
+  choose M hM h using fun i ↦ (P.coeff i).property
+  set s := range (P.natDegree + 1) with hs
+  have hN : ∏ i ∈ s, M i ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ hM i
+  refine exists_padicNorm_coeff_le_one_of_eval_eq_zero (P := P.map finitelyManyDenominators.subtype)
+    hN (fun p hp hpN i n ↦ ?_) ((Polynomial.map_ne_zero_iff Subtype.val_injective).2 hP)
+    (by rwa [eval_map])
+  rw [Polynomial.coeff_map]
+  by_cases hi : i ∈ s
+  · exact h i p hp (fun hd ↦ hpN (hd.trans (dvd_prod_of_mem M hi))) n
+  rw [coeff_eq_zero_of_natDegree_lt (by simpa [hs, Nat.lt_succ_iff] using hi)]
+  simp
+
 end PowerSeries
 
 namespace LaurentSeries
@@ -219,86 +297,56 @@ open scoped LaurentSeries
 /-- The Laurent series over `ℚ` whose denominators involve finitely many primes: the field `A` of
 Li–Li–Qi–Sun, as a subring. -/
 def finitelyManyDenominators : Subring ℚ⸨X⸩ where
-  carrier := {a | ∃ m M : ℕ, M ≠ 0 ∧ ∃ g : ℚ⟦X⟧,
-    (∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ n, padicNorm p (PowerSeries.coeff n g) ≤ 1) ∧
-      ofPowerSeries ℤ ℚ (PowerSeries.X ^ m) * a = ofPowerSeries ℤ ℚ g}
-  zero_mem' := ⟨0, 1, one_ne_zero, 0, fun p _ _ n ↦ by simp, by simp⟩
-  one_mem' := ⟨0, 1, one_ne_zero, 1, fun p _ _ n ↦ by
-    rw [PowerSeries.coeff_one]
-    split_ifs <;> simp, by simp⟩
-  neg_mem' := fun ⟨m, M, hM, g, hg, h⟩ ↦
-    ⟨m, M, hM, -g, fun p hp hpM n ↦ by simpa using hg p hp hpM n, by rw [mul_neg, h, map_neg]⟩
+  carrier := {a | ∃ m : ℕ, ∃ g ∈ PowerSeries.finitelyManyDenominators,
+    ofPowerSeries ℤ ℚ (PowerSeries.X ^ m) * a = ofPowerSeries ℤ ℚ g}
+  zero_mem' := ⟨0, 0, zero_mem _, by simp⟩
+  one_mem' := ⟨0, 1, one_mem _, by simp⟩
+  neg_mem' := fun ⟨m, g, hg, h⟩ ↦ ⟨m, -g, neg_mem hg, by rw [mul_neg, h, map_neg]⟩
   add_mem' := by
-    rintro a b ⟨m, M, hM, g, hg, ha⟩ ⟨m', M', hM', g', hg', hb⟩
-    obtain ⟨T, hT⟩ := exists_subring_series_padicNorm_le_one (M * M')
-    have h : g ∈ T := (hT g).2 fun p hp hpM ↦ hg p hp fun h ↦ hpM (dvd_mul_of_dvd_left h _)
-    have h' : g' ∈ T := (hT g').2 fun p hp hpM ↦ hg' p hp fun h ↦ hpM (dvd_mul_of_dvd_right h _)
-    have hX : (PowerSeries.X : ℚ⟦X⟧) ∈ T := (hT _).2 fun p _ _ n ↦ by
-      rw [PowerSeries.coeff_X]
-      split_ifs <;> simp
-    refine ⟨m + m', M * M', mul_ne_zero hM hM', PowerSeries.X ^ m' * g + PowerSeries.X ^ m * g',
-      (hT _).1 (add_mem (mul_mem (pow_mem hX _) h) (mul_mem (pow_mem hX _) h')), ?_⟩
+    rintro a b ⟨m, g, hg, ha⟩ ⟨m', g', hg', hb⟩
+    have hX := X_mem_finitelyManyDenominators
+    refine ⟨m + m', PowerSeries.X ^ m' * g + PowerSeries.X ^ m * g',
+      add_mem (mul_mem (pow_mem hX _) hg) (mul_mem (pow_mem hX _) hg'), ?_⟩
     rw [map_add, map_mul, map_mul, ← ha, ← hb, pow_add, map_mul]
     ring
   mul_mem' := by
-    rintro a b ⟨m, M, hM, g, hg, ha⟩ ⟨m', M', hM', g', hg', hb⟩
-    obtain ⟨T, hT⟩ := exists_subring_series_padicNorm_le_one (M * M')
-    have h : g ∈ T := (hT g).2 fun p hp hpM ↦ hg p hp fun h ↦ hpM (dvd_mul_of_dvd_left h _)
-    have h' : g' ∈ T := (hT g').2 fun p hp hpM ↦ hg' p hp fun h ↦ hpM (dvd_mul_of_dvd_right h _)
-    refine ⟨m + m', M * M', mul_ne_zero hM hM', g * g', (hT _).1 (mul_mem h h'), ?_⟩
+    rintro a b ⟨m, g, hg, ha⟩ ⟨m', g', hg', hb⟩
+    refine ⟨m + m', g * g', mul_mem hg hg', ?_⟩
     rw [map_mul, ← ha, ← hb, pow_add, map_mul]
     ring
 
 theorem C_mem_finitelyManyDenominators (c : ℚ) :
-    HahnSeries.C c ∈ finitelyManyDenominators := by
-  refine ⟨0, c.den, c.den_ne_zero, PowerSeries.C c, fun p hp hpc n ↦ ?_, by simp⟩
-  have : Fact p.Prime := ⟨hp⟩
-  rw [PowerSeries.coeff_C]
-  split_ifs
-  · rw [← Rat.num_div_den c, padicNorm.div, (padicNorm.nat_eq_one_iff _).2 hpc, div_one]
-    exact padicNorm.of_int _
-  · simp
+    HahnSeries.C c ∈ finitelyManyDenominators :=
+  ⟨0, PowerSeries.C c, PowerSeries.C_mem_finitelyManyDenominators c, by simp⟩
 
-/-- A polynomial over `finitelyManyDenominators` with a power series root gives a polynomial over
-power series with finitely many denominator primes, by clearing the powers of `X`. -/
-theorem exists_eval_eq_zero_of_coeff_mem_finitelyManyDenominators {f : ℚ⟦X⟧}
-    {Q : Polynomial ℚ⸨X⸩} (hQ : Q ≠ 0) (hQA : ∀ i, Q.coeff i ∈ finitelyManyDenominators)
+/-- A power series which is a root of a nonzero polynomial over `finitelyManyDenominators` is
+algebraic over the power series with finitely many denominator primes: clear the powers of `X`. -/
+theorem isAlgebraic_of_coeff_mem_finitelyManyDenominators {f : ℚ⟦X⟧} {Q : Polynomial ℚ⸨X⸩}
+    (hQ : Q ≠ 0) (hQA : ∀ i, Q.coeff i ∈ finitelyManyDenominators)
     (h0 : Q.eval (ofPowerSeries ℤ ℚ f) = 0) :
-    ∃ P : Polynomial ℚ⟦X⟧, ∃ M : ℕ, M ≠ 0 ∧
-      (∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ i n, padicNorm p (PowerSeries.coeff n (P.coeff i)) ≤ 1) ∧
-        P ≠ 0 ∧ P.eval f = 0 := by
-  choose m M hM g hg h using hQA
+    IsAlgebraic PowerSeries.finitelyManyDenominators f := by
+  choose m g hg h using hQA
   set s := range (Q.natDegree + 1) with hs
   set d := ∑ i ∈ s, m i with hd
-  set P : Polynomial ℚ⟦X⟧ :=
-    ∑ i ∈ s, Polynomial.monomial i (PowerSeries.X ^ (d - m i) * g i) with hP
-  have hmap : P.map (ofPowerSeries ℤ ℚ) =
+  have hX := X_mem_finitelyManyDenominators
+  set P : Polynomial PowerSeries.finitelyManyDenominators := ∑ i ∈ s, Polynomial.monomial i
+    ⟨PowerSeries.X ^ (d - m i) * g i, mul_mem (pow_mem hX _) (hg i)⟩ with hP
+  have hmap : (P.map PowerSeries.finitelyManyDenominators.subtype).map (ofPowerSeries ℤ ℚ) =
       Polynomial.C (ofPowerSeries ℤ ℚ (PowerSeries.X ^ d)) * Q := by
     conv_rhs => rw [Q.as_sum_range' (Q.natDegree + 1) (Nat.lt_succ_self _)]
-    rw [hP, Polynomial.map_sum, mul_sum]
+    rw [hP, Polynomial.map_sum, Polynomial.map_sum, mul_sum]
     refine sum_congr rfl fun i hi ↦ ?_
     have hle : m i ≤ d := hd ▸ single_le_sum (fun _ _ ↦ Nat.zero_le _) hi
-    rw [Polynomial.map_monomial, Polynomial.C_mul_monomial, map_mul, ← h i, ← mul_assoc, ← map_mul,
-      ← pow_add, Nat.sub_add_cancel hle]
-  have hN : ∏ i ∈ s, M i ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ hM i
-  refine ⟨P, _, hN, fun p hp hpM i n ↦ ?_, fun h ↦ ?_, ?_⟩
-  · obtain ⟨T, hT⟩ := exists_subring_series_padicNorm_le_one (∏ i ∈ s, M i)
-    have hX : (PowerSeries.X : ℚ⟦X⟧) ∈ T := (hT _).2 fun p _ _ n ↦ by
-      rw [PowerSeries.coeff_X]
-      split_ifs <;> simp
-    refine (hT (P.coeff i)).1 ?_ p hp hpM n
-    rw [hP, Polynomial.finsetSum_coeff]
-    refine sum_mem fun j hj ↦ ?_
-    change Finsupp.single j (PowerSeries.X ^ (d - m j) * g j) i ∈ T
-    rw [Finsupp.single_apply]
-    split_ifs
-    · exact mul_mem (pow_mem hX _) ((hT _).2 fun p hp hpN ↦ hg j p hp fun h ↦
-        hpN (h.trans (dvd_prod_of_mem M hj)))
-    · exact zero_mem _
-  · rw [h, Polynomial.map_zero] at hmap
+    rw [Polynomial.map_monomial, Polynomial.map_monomial, Subring.subtype_apply,
+      Polynomial.C_mul_monomial, map_mul, ← h i, ← mul_assoc, ← map_mul, ← pow_add,
+      Nat.sub_add_cancel hle]
+  refine ⟨P, fun h ↦ ?_, ?_⟩
+  · rw [h, Polynomial.map_zero, Polynomial.map_zero] at hmap
     refine mul_ne_zero (Polynomial.C_ne_zero.2 ?_) hQ hmap.symm
     exact (map_ne_zero_iff _ ofPowerSeries_injective).2 (pow_ne_zero _ PowerSeries.X_ne_zero)
-  · refine (ofPowerSeries_injective (Γ := ℤ) (R := ℚ)) ?_
-    rw [map_zero, ← Polynomial.eval_map_apply, hmap, Polynomial.eval_mul, h0, mul_zero]
+  · change P.eval₂ PowerSeries.finitelyManyDenominators.subtype f = 0
+    refine (ofPowerSeries_injective (Γ := ℤ) (R := ℚ)) ?_
+    rw [map_zero, ← Polynomial.eval_map, ← Polynomial.eval_map_apply, hmap, Polynomial.eval_mul,
+      h0, mul_zero]
 
 end LaurentSeries
