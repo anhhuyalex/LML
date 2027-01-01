@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogBoundedDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBlocks
@@ -147,18 +148,17 @@ theorem memLp_and_variance_glmSignalLaw_le [DecidableEq ι] (hB : ∀ᵐ x ∂μ
     MemLp H 2 (glmSignalLaw ι μ d) ∧ Var[H; glmSignalLaw ι μ d] ≤
       Fintype.card ι * (a ^ 2 + (a * |d| + b) ^ 2 * Var[id; μ]) := by
   obtain ⟨x₀, hx₀⟩ := hB.exists
-  have hB0 : -B ≤ B := by linarith [(abs_nonneg x₀).trans hx₀]
+  have hB0 : 0 ≤ B := (abs_nonneg x₀).trans hx₀
   -- the coordinates of the signal, cut off at `B`
-  obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, ∀ x, g x = projIcc (-B) B hB0 x := ⟨_, fun _ => rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, ∀ x, g x = max (-B) (min B x) := ⟨_, fun _ => rfl⟩
   have hgm : Measurable g := by
     rw [funext hg]
-    exact (continuous_subtypeVal.comp continuous_projIcc).measurable
-  have hgB (x : ℝ) : |g x| ≤ B := by
-    rw [hg]
-    exact abs_le.2 (projIcc (-B) B hB0 x).property
+    fun_prop
+  have hgB (x : ℝ) : |g x| ≤ B := hg x ▸ abs_max_neg_min_left_le hB0 x
   have hgl (x y : ℝ) : |g x - g y| ≤ |x - y| := by
-    simpa [hg, Subtype.dist_eq, Real.dist_eq] using (LipschitzWith.projIcc hB0).dist_le_mul x y
-  have hgi {x : ℝ} (hx : |x| ≤ B) : g x = x := by rw [hg, projIcc_of_mem hB0 (abs_le.1 hx)]
+    simpa only [hg, max_comm (-B), min_comm B] using abs_max_min_sub_max_min_le B (-B) x y
+  have hgi {x : ℝ} (hx : |x| ≤ B) : g x = x :=
+    (hg x).trans (TauCeti.max_neg_min_eq_self_of_abs_le hx)
   have key := memLp_and_variance_comp_add_mul_le (ι := ι) (μ := μ) (.of_bound (by fun_prop) B hB)
     hgm hgB hgl hH hb0 d ha hb
   have hT := measurePreserving_glmSignalLaw (ι := ι) (μ := μ) d
