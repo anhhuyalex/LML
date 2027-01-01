@@ -716,6 +716,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSpli
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AntitoneDivSelf
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AntitonePrimitiveTangent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
@@ -2181,6 +2182,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBlock
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceMixing
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.DisjointClassDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinMoments
@@ -2244,6 +2246,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransfor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzProcess
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LocalizedEntropyIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.BrascampLieb
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
@@ -2316,6 +2319,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherContr
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherSampleEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound

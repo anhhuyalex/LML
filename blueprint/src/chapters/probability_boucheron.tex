@@ -3226,13 +3226,13 @@ Let the new class shatter a finite set $s$. For each $y\in s$ the function $\var
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.7, there with $q(\sigma)=\sqrt{V\log(4e^2/\sigma)}$ and the condition $\sigma\ge24q(\sigma)/\sqrt{5n}$}
 Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and $\mu(A)\le\sigma^2$ for all $A\in C$, where $\sigma>0$. Let $q(\sigma)=\sqrt{60(d+1)(\frac52+\log^+\frac1\sigma)}$. If $18q(\sigma)\le\sqrt n\,\sigma$, then
 \[
-\mathbb E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le\frac{72\,\sigma\,q(\sigma)}{\sqrt n} .
+\mathbb E\sup_{A\in C}|\mu_n(A)-\mu(A)|\le\frac{36\,\sigma\,q(\sigma)}{\sqrt n} .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:vc-small-sets}
-Let $D$ be the left side. As in Theorem~\ref{thm:vanhandel:vc-small-sets}, the entropy integral ends at the radius $R=(\sup_A\mu_n(A))^{1/2}$, and $\mathbb ER^2\le\sigma^2+D$. The integral is at most a multiple of $R\sqrt{(d+1)(1+\log^+(1/R))}$. The mean of this quantity is at most a multiple of $q(\sigma)(\sigma+D/\sigma)$. The condition on $\sigma$ makes the factor of $D$ small, and the inequality can be solved for $D$.
+  \uses{thm:vanhandel:vc-small-sets, thm:boucheron:localized-entropy}
+This is the case of indicators in Theorem~\ref{thm:boucheron:localized-entropy}, with the envelope $1$ and the entropy bound $H(\varepsilon)=60d\log(4/\varepsilon)$ from Theorem~\ref{thm:vanhandel:vc-uniform-law}. The square of an indicator is the indicator, so the mean of $r^2=\sup_A\mu_n(A)$ is at most $\sigma^2+2p/n$, without contraction. The integral $\int_0^\sigma\sqrt{\log3+H}$ is at most $\sigma q(\sigma)$ by the Cauchy--Schwarz inequality.
 \end{proof}
 
 \begin{remark}
@@ -3245,7 +3245,7 @@ The book takes the covering numbers from Haussler's bound, Lemma~13.6, with the 
 \litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.21, there without a factor $\sqrt n$; see Remark~\ref{rem:boucheron:vc-risk}}
 Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$, let $A_0\in C$ and $18q(\sigma)\le\sqrt n\,\sigma$. Then
 \[
-\mathbb E\sup_{A\in C,\ \mu(A\mathbin{\triangle}A_0)\le\sigma^2}\big|n(\mu_n-\mu)(A)-n(\mu_n-\mu)(A_0)\big|\le144\,\sqrt n\,\sigma\,q(\sigma) .
+\mathbb E\sup_{A\in C,\ \mu(A\mathbin{\triangle}A_0)\le\sigma^2}\big|n(\mu_n-\mu)(A)-n(\mu_n-\mu)(A_0)\big|\le72\,\sqrt n\,\sigma\,q(\sigma) .
 \]
 \end{lemma}
 \begin{proof}
@@ -3276,13 +3276,13 @@ Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$ and l
 \]
 Let $\Lambda=1+\log^+\frac{nh^{2\theta}}{d+1}$ and $x\ge0$. With probability at least $1-e^{-x}$, all $A\in C$ with $\mu_n(A)\le\mu_n(A_0)$ satisfy
 \[
-\mu(A)-\mu(A_0)\le\Big(9\cdot10^8\,\frac{(d+1)\Lambda+x}{nh}\Big)^{\theta/(2\theta-1)} .
+\mu(A)-\mu(A_0)\le\Big(225\cdot10^6\,\frac{(d+1)\Lambda+x}{nh}\Big)^{\theta/(2\theta-1)} .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{cor:boucheron:erm-localization, lem:boucheron:vc-increments}
-Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^8D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=30000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Corollary~\ref{cor:boucheron:erm-localization} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=144\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le r^2$.
+Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=225\cdot10^6D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=15000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Corollary~\ref{cor:boucheron:erm-localization} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=72\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le r^2$.
 \end{proof}
 
 \begin{theorem}[The mean of the excess probability]\label{thm:boucheron:vc-excess-mean}
@@ -3291,7 +3291,7 @@ Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^8D/(nh)$. If $y\ge
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there for the sets of errors of classifiers}
 In Theorem~\ref{thm:boucheron:vc-excess-tail} let $\hat A\in C$ depend on the sample with $\mu_n(\hat A)\le\mu_n(A_0)$ almost surely. Then
 \[
-\mathbb E\big[\mu(\hat A)-\mu(A_0)\big]\le18\cdot10^8\Big(\frac{(d+1)\Lambda}{nh}\Big)^{\theta/(2\theta-1)} .
+\mathbb E\big[\mu(\hat A)-\mu(A_0)\big]\le45\cdot10^7\Big(\frac{(d+1)\Lambda}{nh}\Big)^{\theta/(2\theta-1)} .
 \]
 The set $\hat A$ need not be measurable as a function of the sample; the mean is then the lower integral.
 \end{theorem}
@@ -3307,7 +3307,7 @@ The exponent is at most $1$ and $(d+1)\Lambda\ge1$, so the bound of Theorem~\ref
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.21, there with $V(1+\log(nh^{2\theta}/V))$ in place of $(d+1)\Lambda$; see Remark~\ref{rem:boucheron:vc-risk}}
 Let $(X_i,Y_i)$, $i\le n$, be independent copies of $(X,Y)$ with $Y\in\{0,1\}$. Let $T$ be a countable class of measurable classifiers $s$ such that the sets $\{s=1\}$ have VC dimension at most $d$, let $s_0\in T$, and let $\ell(s)=\mathbb P(Y\ne s(X))-\mathbb P(Y\ne s_0(X))$. Suppose that $\ell(s)\ge(h\,\mathbb P(s(X)\ne s_0(X)))^\theta$ for all $s\in T$, where $0<h\le1\le\theta$. If $\hat s\in T$ makes at most as many errors on the sample as $s_0$, for example if it minimizes the empirical risk, then
 \[
-\mathbb E\,\ell(\hat s)\le18\cdot10^8\left(\frac{(d+1)\big(1+\log^+\frac{nh^{2\theta}}{d+1}\big)}{nh}\right)^{\theta/(2\theta-1)} .
+\mathbb E\,\ell(\hat s)\le45\cdot10^7\left(\frac{(d+1)\big(1+\log^+\frac{nh^{2\theta}}{d+1}\big)}{nh}\right)^{\theta/(2\theta-1)} .
 \]
 \end{corollary}
 \begin{proof}
@@ -6448,6 +6448,76 @@ So a class of functions bounded by $M$ whose superlevel sets form a Vapnik--Cher
 For $y\in[0,1]$ the number of the integers $i\in\{1,\dots,m\}$ with $i<my$ is between $my-1$ and $my$. Apply this to $y=(f(x)-a)/(b-a)$ and divide by $m$. For~(2) take $a=-M$, $b=M$; the constant function $1$ is in $\mathcal I$, and $-M+2Mg=3M(\frac23g-\frac13)$.
 \end{proof}
 
+\begin{lemma}[The primitive of a decreasing function]\label{lem:boucheron:antitone-primitive}
+  \lean{AntitoneOn.integral_le_add_mul_sub,
+        AntitoneOn.integral_le_mul_of_forall_half_le,
+        AntitoneOn.exists_forall_integral_le_mul,
+        TauCeti.IsRegularlyVarying.exists_eventually_half_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, hint to Exercise~13.15, there as a limit from Karamata's theorem (Bingham, Goldie and Teugels, 1987)}
+Let $h$ be decreasing on $(0,\infty)$ and integrable near $0$, where it may be unbounded. Then
+\[
+\int_0^yh\le\int_0^xh+h(x)(y-x)\qquad(x>0,\ y\ge0).
+\]
+If $h\ge0$ is decreasing on $(0,x]$ and $h(t/2)\le q\,h(t)$ there with $q<2$, then $h$ is integrable and $\int_0^xh\le\frac q{2-q}\,x\,h(x)$. If $h>0$ is decreasing on $(0,x_0]$ and the inequality with $q<2$ holds only for small $t$, then $\int_0^xh\le K\,x\,h(x)$ for all $x\in(0,x_0]$, with a constant $K$ that depends on $h$. If $h(1/x)$ is regularly varying at $\infty$ with index $\rho<r$, where $r>0$, then $h(t/2)\le Q\,h(t)$ for small $t$ with some $Q<2^r$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first inequality compares $h$ with $h(x)$ between $x$ and $y$. For the second, $\int_0^{x/2}h(t)\,dt=\frac12\int_0^xh(t/2)\,dt\le\frac q2\int_0^xh$ and $\int_{x/2}^xh\le\frac x2h(x/2)\le\frac q2x\,h(x)$. To avoid the use of integrability, integrate from $\delta>0$ and let $\delta\to0$. For $x\ge\delta$ the integral is at most a constant and $x\,h(x)\ge\delta\,h(x_0)$. The last claim is the definition of regular variation at the point $2$.
+\end{proof}
+
+\begin{theorem}[The entropy integral, localized at the variance]\label{thm:boucheron:localized-entropy}
+  \lean{ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_of_entropy,
+        ProbabilityTheory.integral_average_iSup_abs_sum_labelSign_mul_le_of_entropy,
+        ProbabilityTheory.average_iSup_abs_sum_labelSign_mul_le_lintegral,
+        ProbabilityTheory.integral_iSup_sum_indicator_sq_le_add}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.5 and the hints to Exercises~13.15--13.17; Gin\'e and Koltchinskii (2006), Theorem~3.1}
+Let $X_1,\dots,X_n$ be independent points with laws $\mu_i$, and let $(f_{t,i})_{t\in T}$ be a countable class with $|f_{t,i}|\le g_i\le b$. Let $\sigma,\gamma>0$ with
+\[
+\frac1n\sum_i\mathbb Ef_{t,i}(X_i)^2\le\sigma^2\ \text{ for all }t,\qquad\frac1n\sum_i\mathbb Eg_i(X_i)^2\le\gamma^2 .
+\]
+Let $H$ be a decreasing function on $(0,\infty)$ such that for all points $z_1,\dots,z_n$ and $\varepsilon\in(0,1)$ there is a finite $G\subseteq T$ with $\log|G|\le H(\varepsilon)$, and for each $t$ an $s\in G$ with $\sum_i(f_{t,i}-f_{s,i})(z_i)^2\le\varepsilon^2\sum_ig_i(z_i)^2$. Put $J=\int_0^{\sigma/\gamma}\sqrt{\log3+H(\varepsilon)}\,d\varepsilon$. If $36\,b\,\gamma J\le\sqrt n\,\sigma^2$, then
+\[
+\mathbb E\sup_{t\in T}\Big|\sum_{i\le n}\big(f_{t,i}(X_i)-\mathbb Ef_{t,i}(X_i)\big)\Big|\le36\sqrt n\,\gamma J .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:antitone-primitive, thm:vanhandel:gc-signs, thm:boucheron:weak-wimpy}
+By symmetrization the left side is at most $2p$, where $p$ is the mean of $\sup_t|\sum_i\varepsilon_if_{t,i}(X_i)|$. Let $u^2=\frac1n\sum_ig_i(X_i)^2$ and $r^2=\sup_t\frac1n\sum_if_{t,i}(X_i)^2$. For fixed points, chaining from the radius $r$ bounds the mean over the signs by
+\[
+9\sqrt n\int_0^r\sqrt{\log3+H(\varepsilon/u)}\,d\varepsilon=9\sqrt n\,u\,\mathcal J(r/u),\qquad\mathcal J(y)=\int_0^y\sqrt{\log3+H}.
+\]
+Let $x=\sigma/\gamma$ and $c=\sqrt{\log3+H(x)}$. By Lemma~\ref{lem:boucheron:antitone-primitive}, $u\,\mathcal J(r/u)\le u(J-cx)+c\,r$ and $J-cx\ge0$. So only the means of $u$ and $r$ enter, and $\mathbb Eu\le\gamma$. By symmetrization and contraction $\mathbb Er^2\le\sigma^2+4bp/n$, so $\mathbb Er\le\sigma+2bp/(n\sigma)$. Since $c\sigma=\gamma cx$ and $c\sigma\le\gamma J$, this gives $p\le9\sqrt n\,\gamma J+\frac{18\,b\,\gamma J}{\sqrt n\,\sigma^2}\,p$. The last factor is at most $\frac12$.
+\end{proof}
+
+\begin{theorem}[Regularly varying entropy]\label{thm:boucheron:regularly-varying-entropy}
+  \lean{ProbabilityTheory.exists_forall_integral_iSup_abs_sum_sub_integral_le_of_isRegularlyVarying}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.15--13.17, corrected, with the absolute value inside the supremum; Gin\'e and Koltchinskii (2006), Theorem~3.1}
+Let $H\ge0$ be decreasing on $(0,1]$, and let $H(1/x)$ be regularly varying at $\infty$ with an index below $2$. There is a constant $K$ that depends only on $H$ with the following property. In the setting of Theorem~\ref{thm:boucheron:localized-entropy}, if $\sigma\le\gamma$ and $K\,b\sqrt{\log3+H(\sigma/\gamma)}\le\sqrt n\,\sigma$, then
+\[
+\mathbb E\sup_{t\in T}\Big|\sum_{i\le n}\big(f_{t,i}(X_i)-\mathbb Ef_{t,i}(X_i)\big)\Big|\le K\sqrt n\,\sigma\sqrt{\log3+H(\sigma/\gamma)} .
+\]
+For functions with values in $[0,1]$, in particular for indicators of sets, take $g_i=1$ and $b=\gamma=1$. The constant does not depend on the class, the laws, $n$, $b$, $\sigma$ or $\gamma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:localized-entropy, lem:boucheron:antitone-primitive}
+By Lemma~\ref{lem:boucheron:antitone-primitive} with $r=2$, $H(t/2)\le Q\,H(t)$ for small $t$ with $1\le Q<4$. So $h=\sqrt{\log3+H}$ satisfies $h(t/2)\le\sqrt Q\,h(t)$ with $\sqrt Q<2$, and $\int_0^xh\le K'x\,h(x)$ on $(0,1]$. Apply Theorem~\ref{thm:boucheron:localized-entropy}, where $\gamma J\le K'\sigma\,h(\sigma/\gamma)$.
+\end{proof}
+
+\begin{remark}[A condition is missing in Exercises 13.15--13.17]\label{rem:boucheron:localized-entropy-condition}
+  \lean{ProbabilityTheory.exists_finset_integral_sq_indicator_sub_le,
+        ProbabilityTheory.exists_mul_sqrt_log_lt_integral_iSup_indicator_sub}
+  \leanok
+\litsource{correction of Boucheron--Lugosi--Massart, Exercises~13.15--13.17}
+Exercise~13.15 claims $\mathbb EZ^+\le K\sigma\sqrt{\psi(\sigma/2)}$ for all $\sigma\in(0,1)$ and all $n$. This is false. Let $\mathcal X$ have $N$ points of equal mass $\sigma^2=1/N$, and let $\mathcal T$ be the class of the singletons. For every probability measure $Q$, fewer than $2/\delta^2$ singletons have a $Q$-mass above $\delta^2/2$, and any two others have distance at most $\delta$ in $L^2(Q)$. So $\psi(\delta)=\log(3/\delta^2)$ is an admissible entropy bound, and $\psi(1/x)$ is slowly varying. For $n=1$ the left side is $1-1/N$, but the right side is $K\sqrt{\log(12N)/N}\to0$. The first inequality of the hint fails for the same class and $n=1$: its right side is at most $K\sqrt2\int_0^{\sigma/2}\sqrt\psi\to0$. The factor $\sqrt{\sigma^2+\mathbb EZ^+/\sqrt n}$ in it must be divided by $\sigma$, and then the inequality can be solved for $\mathbb EZ^+$ only if $\sqrt n\,\sigma$ is at least a multiple of $\sqrt\psi$. The same class shows that Exercise~13.16 needs the condition.
+
+Exercise~13.17 has the condition $\sigma\ge\sqrt\psi$, without $b$. If all functions are multiplied by a number, both sides of the claim are multiplied by it, and $\psi$ does not change; so a large multiple of the class above satisfies the condition and violates the claim. The condition must contain the bound $b$, as in Theorem~\ref{thm:boucheron:regularly-varying-entropy}. Moreover $\log(\delta,\mathcal T,Q)$ must be $\log N(\delta,\mathcal T,Q)$, and the argument of $\psi$ must be $\delta/(\kappa\|g\|)$, because $\psi$ is nonincreasing.
+\end{remark}
+
 \begin{remark}[Exercises 13.3, 13.4, 13.8, 13.11 and 13.22]\label{rem:boucheron:chapter13-elsewhere}
 \litsource{Boucheron--Lugosi--Massart, Exercises~13.3, 13.4, 13.8, 13.11 and~13.22}
 These exercises follow from results proved elsewhere.
@@ -7041,6 +7111,7 @@ See Tau~Ceti.
 \item Exercise~13.6 is false for two variables, where the expected maximum is $1/\sqrt\pi$. It is true from three variables on; see Remark~\ref{rem:boucheron:two-gaussians}.
 \item Exercise~13.11: the factor $V$ in the denominator of the logarithm must be omitted; otherwise the bound can be negative; see Remark~\ref{rem:boucheron:vc-entropy-suboptimal}.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
+\item Exercises~13.15--13.17: the bounds need a condition of the form $\sqrt n\,\sigma\ge Kb\sqrt\psi$; otherwise a class of disjoint sets and $n=1$ give a counterexample. See Remark~\ref{rem:boucheron:localized-entropy-condition}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.
 \item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
