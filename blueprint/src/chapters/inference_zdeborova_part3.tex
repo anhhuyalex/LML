@@ -2593,8 +2593,7 @@ The derivative is in Theorem~\ref{thm:inference-zk:glm-derivative-error}. The me
 
 \begin{theorem}[The replica formula for generalized linear models]\label{thm:inference-zk:glm-replica-formula}
   \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy,
-        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy_sub,
-        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel}
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy_sub}
   \leanok
   \uses{def:inference-zk:glm,lem:inference-zk:glm-adaptive,lem:inference-zk:glm-uniform-overlap,lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:nonlinear-channel-log-bounded,thm:inference-zk:adaptive-interpolation}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, under its hypotheses (H1)--(H3); Theorem~1 of the source has weaker hypotheses, see Remark~\ref{rem:inference-zk:glm-open}}
@@ -3213,9 +3212,42 @@ Let the output have finitely many values, with probabilities $p(y,s)$ that are m
 The densities with respect to the counting measure are at most one.
 \end{proof}
 
+\begin{lemma}[Change of the reference measure]\label{lem:inference-zk:entropy-reference-measure}
+  \lean{MeasureTheory.integrable_mixture_mul_log_of_le,
+        MeasureTheory.integral_mixture_mul_log_eq_withDensity_add,
+        MeasureTheory.integral_pi_mixture_mul_log_eq_withDensity_add,
+        ProbabilityTheory.outputFreeEntropy_eq_integral_prod,
+        ProbabilityTheory.integral_integral_prod_split_gaussianReal}
+  \leanok
+\litsource{No source found; this is the chain rule for densities}
+Given $\xi$ with the law $\mu$, let the observations $y_k$ be independent with the densities $M_k(y)\,g_k(y,\xi)$ with respect to $\sigma$-finite measures $\rho_k$, where $0\le g_k\le1$ and where $M_k\ge0$ and $M_k\log M_k$ are integrable. Let $G$ be the mixture of the product densities, and let $\tilde G$ be the mixture of the products of the $g_k$. Then
+\[
+  \int G\log G\,d\!\bigotimes_k\rho_k=\int\tilde G\log\tilde G\,d\!\bigotimes_k(M_k\rho_k)+\sum_k\mathbb E\log M_k(y_k).
+\]
+The free entropy of an output channel is an integral of this kind, in which the known part of the input belongs to the observation.
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $G=\tilde G\prod_kM_k$, so $G\log G=\prod_kM_k\,\tilde G\log\tilde G+G\sum_k\log M_k$. Both terms are integrable, and every density has the integral one.
+\end{proof}
+
+\begin{theorem}[The replica formula for densities with an integrable envelope]\label{thm:inference-zk:glm-envelope}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_envelope,
+        ProbabilityTheory.tendsto_glmFreeEntropy_of_envelope,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel}
+  \leanok
+  \uses{thm:inference-zk:glm-measurable-channel,lem:inference-zk:entropy-reference-measure,lem:inference-zk:glm-input-limit}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ, and the envelope is not in the source}
+Theorem~\ref{thm:inference-zk:glm-measurable-channel} also holds for a $\sigma$-finite measure $\nu$ and densities $f(y,s)\le M(y)$, if $M$ and $M\log M$ are integrable with respect to $\nu$. In particular it holds for the observations $\varphi(s,A)+Z$ with standard Gaussian noise $Z$, for every bounded measurable function $\varphi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use the measure $M\nu$ and the densities $f/M\le1$. By Lemma~\ref{lem:inference-zk:entropy-reference-measure} the free entropy changes by $m\,\mathbb E F(s)$ with $F(s)=\int f(y,s)\log M(y)\,\nu(dy)$, and the formula changes by $\alpha\,\mathbb EF(\sqrt\rho\,z)$. The function $F$ is bounded, so Lemma~\ref{lem:inference-zk:glm-input-limit} applies. If $|\varphi|\le B$, then the density of $\varphi(s,A)+Z$ with respect to the law of $Z$ is at most $e^{B|y|}$.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-measurable-channel,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
+  \uses{thm:inference-zk:glm-measurable-channel,thm:inference-zk:glm-envelope,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, has other hypotheses than Theorem~\ref{thm:inference-zk:glm-measurable-channel}. The prior there has a finite third moment, and the output is continuous in the input almost everywhere. Neither is needed here. Two cases of the source are not formalized: designs that are not Gaussian, and observations $\varphi(s,A)+Z$ with Gaussian noise and an unbounded function $\varphi$, for which the densities have no finite reference measure with a common bound. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, has other hypotheses than Theorem~\ref{thm:inference-zk:glm-measurable-channel} and Theorem~\ref{thm:inference-zk:glm-envelope}. The prior there has a finite third moment, and the output is continuous in the input almost everywhere. Neither is needed here. Two cases of the source are not formalized: designs that are not Gaussian, and observations $\varphi(s,A)+Z$ with Gaussian noise and an unbounded function $\varphi$, for which the densities have no integrable envelope. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
 Theorem~\ref{thm:inference-zk:glm-overlap-upper}. Theorem~2 and Corollary~4 of the source, on the limits of the overlap and of the matrix error, are Theorem~\ref{thm:inference-zk:glm-overlap-convergence} and Theorem~\ref{thm:inference-zk:glm-matrix-error}, under the stronger hypotheses used here.
 \end{remark}

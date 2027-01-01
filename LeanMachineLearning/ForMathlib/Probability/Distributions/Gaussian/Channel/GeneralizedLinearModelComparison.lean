@@ -11,7 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySc
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputFreeEntropyMixture
 
 /-!
 # Comparison of two generalized linear models
@@ -67,7 +67,7 @@ theorem glmLikelihood_map (hfm : Measurable (Function.uncurry f)) (hX : Measurab
     (hm k).comp (by fun_prop)).aestronglyMeasurable
 
 /-- The integral of `Z * log Z` is an integrable function of the design. -/
-private theorem integrable_integral_glmLikelihood_mul_log
+theorem integrable_integral_glmLikelihood_mul_log
     (hfm : Measurable (Function.uncurry f)) (hf : ∀ y s, f y s ∈ Icc 0 K) {μ : Measure ℝ}
     [IsProbabilityMeasure μ] :
     Integrable (fun Φ : κ → ι → ℝ => ∫ y, glmLikelihood μ f (.of Φ) y *
@@ -188,63 +188,6 @@ theorem abs_glmFreeEntropy_map_sub_le (hK : 1 ≤ K) (hfm : Measurable (Function
 
 end Model
 
-/-- The free entropy of an output channel is the entropy of a mixture, in which the known part of
-the input belongs to the observation. -/
-private theorem outputFreeEntropy_eq_integral_prod {h : Y → ℝ → ℝ}
-    (hhm : Measurable (Function.uncurry h)) (hh : ∀ y s, h y s ∈ Icc 0 K) (d : ℝ) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : outputFreeEntropy ν h (d ^ 2) (t * d ^ 2) = ∫ p : Y × ℝ,
-      (∫ w, h p.1 (d * (√t * p.2 + √(1 - t) * w)) ∂gaussianReal 0 1) *
-        log (∫ w, h p.1 (d * (√t * p.2 + √(1 - t) * w)) ∂gaussianReal 0 1)
-          ∂ν.prod (gaussianReal 0 1) := by
-  have h1 := outputFreeEntropy_add_sq (ν := ν) (fun y => hhm.of_uncurry_left (x := y))
-    (√t * d) (√(1 - t) * d)
-  have h2 (v w : ℝ) : √t * d * v + √(1 - t) * d * w = d * (√t * v + √(1 - t) * w) := by ring
-  have h3 : (√t * d) ^ 2 + (√(1 - t) * d) ^ 2 = d ^ 2 := by
-    rw [mul_pow, mul_pow, sq_sqrt ht.1, sq_sqrt (sub_nonneg.2 ht.2)]
-    ring
-  rw [h3, mul_pow √t, sq_sqrt ht.1] at h1
-  simp only [h2] at h1
-  rw [h1]
-  refine (integral_prod (fun p : Y × ℝ =>
-    (∫ w, h p.1 (d * (√t * p.2 + √(1 - t) * w)) ∂gaussianReal 0 1) *
-      log (∫ w, h p.1 (d * (√t * p.2 + √(1 - t) * w)) ∂gaussianReal 0 1)) ?_).symm
-  have h3 : Measurable fun p : Y × ℝ =>
-      ∫ w, h p.1 (d * (√t * p.2 + √(1 - t) * w)) ∂gaussianReal 0 1 :=
-    (hhm.comp (f := fun q : (Y × ℝ) × ℝ => (q.1.1, d * (√t * q.1.2 + √(1 - t) * q.2)))
-      (by fun_prop)).integral_prod_right'
-  refine .of_bound (h3.mul h3.log).aestronglyMeasurable (1 + K ^ 2) (.of_forall fun p => ?_)
-  have h4 := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
-    (f := fun w => h p.1 (d * (√t * p.2 + √(1 - t) * w))) (C := K)
-    (.of_forall fun w => (norm_of_nonneg (hh _ _).1).trans_le (hh _ _).2)
-  rw [probReal_univ, mul_one] at h4
-  exact (abs_mul_log_le_one_add_sq _).trans (add_le_add_right
-    (pow_le_pow_left₀ (integral_nonneg fun _ => (hh _ _).1) ((le_abs_self _).trans h4) 2) _)
-
-/-- A standard Gaussian variable is the sum of two independent ones with the variances `t` and
-`1 - t`. -/
-private theorem integral_integral_prod_split_gaussianReal {H : Y → ℝ → ℝ}
-    (hH : Measurable (Function.uncurry H)) (hb : ∀ y z, |H y z| ≤ K) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) :
-    ∫ w, ∫ p : Y × ℝ, H p.1 (√t * p.2 + √(1 - t) * w) ∂ν.prod (gaussianReal 0 1) ∂gaussianReal 0 1 =
-      ∫ z, ∫ y, H y z ∂ν ∂gaussianReal 0 1 := by
-  have h1 := map_mul_add_mul_prod_gaussianReal (a := √t) (b := √(1 - t)) (c := 1)
-    (by rw [sq_sqrt ht.1, sq_sqrt (sub_nonneg.2 ht.2)]; ring)
-  have h2 : Measurable fun z => ∫ y, H y z ∂ν := (hH.comp measurable_swap).integral_prod_right'
-  have h3 := integral_map (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
-    (φ := fun z : ℝ × ℝ => √t * z.1 + √(1 - t) * z.2) (by fun_prop) h2.aestronglyMeasurable
-  have h4 : Integrable (fun z : ℝ × ℝ => ∫ y, H y (√t * z.1 + √(1 - t) * z.2) ∂ν)
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    .of_bound (h2.comp (f := fun z : ℝ × ℝ => √t * z.1 + √(1 - t) * z.2)
-      (by fun_prop)).aestronglyMeasurable (K * ν.real univ) (.of_forall fun z =>
-        norm_integral_le_of_norm_le_const (.of_forall fun y => hb _ _))
-  have h5 : Integrable (fun q : ℝ × Y × ℝ => H q.2.1 (√t * q.2.2 + √(1 - t) * q.1))
-      ((gaussianReal 0 1).prod (ν.prod (gaussianReal 0 1))) :=
-    .of_bound (hH.comp (f := fun q : ℝ × Y × ℝ => (q.2.1, √t * q.2.2 + √(1 - t) * q.1))
-      (by fun_prop)).aestronglyMeasurable K (.of_forall fun q => hb _ _)
-  simp only [h1, one_mul, Measure.map_id'] at h3
-  rw [h3, integral_prod_symm _ h4]
-  exact integral_congr_ae (h5.prod_right_ae.mono fun w hw => integral_prod_symm _ hw)
-
 /-- **The free entropy of an output channel is continuous in the channel and in the variance of the
 input.** The densities `f, g ≤ K` are with respect to a finite measure `ν`, and the variances of the
 Gaussian inputs are `a ^ 2` and `b ^ 2`. The same fraction `t` of the variance is known in both
@@ -266,15 +209,16 @@ theorem abs_outputFreeEntropy_sub_le_of_density (hK : 1 ≤ K)
     rw [integral_prod_symm _ (.of_bound ((hm hhm d).of_uncurry_right).aestronglyMeasurable K
       (.of_forall fun p => (norm_of_nonneg (hh _ _).1).trans_le (hh _ _).2))]
     simp [hh1]
-  rw [outputFreeEntropy_eq_integral_prod hfm hf a ht,
-    outputFreeEntropy_eq_integral_prod hgm hg b ht]
+  have hc (c : ℝ) : Integrable (fun _ : Y => c) ν := integrable_const c
+  rw [outputFreeEntropy_eq_integral_prod measurable_const (hc K) (hc _) hfm hf a ht,
+    outputFreeEntropy_eq_integral_prod measurable_const (hc K) (hc _) hgm hg b ht]
   refine (abs_integral_mixture_mul_log_sub_le_of_le (ν := ν.prod (gaussianReal 0 1))
     (μ := gaussianReal 0 1) hK (hm hfm a) (hm hgm b) (fun _ _ => hf _ _) (fun _ _ => hg _ _)
     (h1 hfm hf hf1 a) (h1 hgm hg hg1 b)).trans_eq ?_
   have h2 := integral_integral_prod_split_gaussianReal (ν := ν)
-    (H := fun y z => |f y (a * z) - g y (b * z)|) (K := K)
+    (H := fun y z => |f y (a * z) - g y (b * z)|) (B := fun _ => K)
     (continuous_abs.measurable.comp ((hfm.comp (f := fun q : Y × ℝ => (q.1, a * q.2))
-      (by fun_prop)).sub (hgm.comp (f := fun q : Y × ℝ => (q.1, b * q.2)) (by fun_prop))))
+      (by fun_prop)).sub (hgm.comp (f := fun q : Y × ℝ => (q.1, b * q.2)) (by fun_prop)))) (hc K)
     (fun y z => by
       rw [abs_abs]
       exact abs_sub_le_of_nonneg_of_le (hf _ _).1 (hf _ _).2 (hg _ _).1 (hg _ _).2) ht
