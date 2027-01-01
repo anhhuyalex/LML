@@ -5037,8 +5037,25 @@ For $0\le b\le a$, $(\sqrt a-\sqrt b)^2a\le(a-b)^2$. So the sum of the mean squa
   \leanok
   \uses{thm:vanhandel:order-statistics,thm:vanhandel:poisson-poincare}
 \litsource{Boucheron--Lugosi--Massart, Exercises~3.1, 3.3, 3.6, 3.9, 3.12, 3.16, 3.19, 3.20, 3.21, 3.22 and~3.24}
-Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is not formalized. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are not formalized. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
+Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is Theorem~\ref{thm:boucheron:random-graph-connectivity}. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are Theorems~\ref{thm:boucheron:exponential-order-statistics}, \ref{thm:boucheron:uniform-order-statistics} and~\ref{thm:boucheron:jackknife-quantile}. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
 \end{remark}
+
+\begin{theorem}[Connectivity of a random graph]\label{thm:boucheron:random-graph-connectivity}
+  \lean{SimpleGraph.exists_connectedComponent_ncard_supp_le_half,
+        SimpleGraph.binomialRandom_real_setOf_not_connected_le,
+        SimpleGraph.binomialRandom_real_setOf_not_connected_le_exp}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.12, there with twice this bound; the method is due to Erd\H{o}s and R\'enyi (1960)}
+Let $n\ge1$ and $p\in[0,1]$. Then
+\[
+\mathbb P\{\mathcal G(n,p)\text{ is not connected}\}\le\sum_{1\le k\le n/2}\binom nk(1-p)^{k(n-k)} .
+\]
+If $c\ge0$ and $p\ge c\log n/n$, this probability is at most $e^{n^{(1-c)/2}}-1+2^nn^{-(c-1)n/4}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A graph that is not connected has a component with $k\le n/2$ vertices. A given set of $k$ vertices is a component with probability at most $(1-p)^{k(n-k)}$, because no edge leaves it. For the second bound use $(1-p)^{k(n-k)}\le n^{-ck(n-k)/n}$. If $2ck\le(c-1)n$, then $c(n-k)/n\ge\frac{c+1}2$, and with $\binom nk\le n^k/k!$ the term is at most $\frac1{k!}n^{(1-c)k/2}$. Otherwise $ck(n-k)/n\ge\frac{ck}2>\frac{(c-1)n}4$, and the sum of these binomial coefficients is at most $2^n$.
+\end{proof}
 
 \begin{theorem}[Shortest-path routing on the cube]\label{thm:boucheron:hypercube-routing}
   \lean{HypercubeRouting.crosses_iff,

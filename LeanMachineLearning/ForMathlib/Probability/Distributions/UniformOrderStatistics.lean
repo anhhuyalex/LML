@@ -141,8 +141,8 @@ theorem tendstoInDistribution_natCast_mul_orderStatistic_sub {ι : Type*} {l : F
       (orderStatistic ⟨k i + 1, hk i⟩ x -
         orderStatistic ⟨k i, (k i).lt_succ_self.trans (hk i)⟩ x)) t =
       cdf (betaMeasure 1 (N i)) (t / N i) := by
-    rw [← map_orderStatistic_sub_pi_uniformMeasure (hk i), cdf_eq_real, cdf_eq_real,
-      map_measureReal_apply ((hm i).const_mul _) measurableSet_Iic,
+    rw [← map_orderStatistic_sub_pi_uniformMeasure (hk i), cdf_eq_real, cdf_eq_real]
+    rw [map_measureReal_apply ((hm i).const_mul _) measurableSet_Iic,
       map_measureReal_apply (hm i) measurableSet_Iic]
     congr 1
     ext x
