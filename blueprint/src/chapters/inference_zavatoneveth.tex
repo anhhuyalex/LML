@@ -1753,6 +1753,7 @@ again a Gaussian matrix, almost surely of full column rank. Apply the induction 
 \label{thm:zv:deepUnstructured}
 \lean{LinearRegression.DoubleDescent.mulVec_eq_of_isMinOn_leastSquaresLoss_mul,
   LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_deep,
+  LinearRegression.DoubleDescent.ae_mulVec_eq_of_isMinOn_network,
   LinearRegression.DoubleDescent.measure_deepFeatureRisk_eq,
   LinearRegression.DoubleDescent.tendsto_measure_deepFeatureRisk_deviation}
 \leanok
@@ -2210,6 +2211,7 @@ applies; $\kappa p/r\le s_1$, so convergence along subsequences suffices.
 \begin{theorem}[The ridge parameter of a product of Gaussian matrices]
 \label{thm:zv:productRidgeParameter}
 \lean{ProbabilityTheory.exists_measurePreserving_join_matrixProduct,
+ProbabilityTheory.matrixProduct_add, MeasureTheory.measurePreserving_pi_sum_split,
   ProbabilityTheory.tendsto_measureReal_ridgeParameter_gaussianProduct}
 \leanok
 \uses{thm:zv:wishartProduct}

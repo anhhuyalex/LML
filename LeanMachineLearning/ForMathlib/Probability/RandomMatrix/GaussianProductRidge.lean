@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
@@ -81,40 +82,31 @@ private lemma matrixProduct_snoc (n : ℕ → ℕ) (L : ℕ)
     funext fun ℓ => Fin.snoc_castSucc ..
   rw [matrixProduct, h, Fin.snoc_last]
 
-/-- **Splitting a product of Gaussian layers**: independent families of `l` lower and `u` upper
-layers join to `l + u` layers, whose product is the product of the two products. -/
-theorem exists_measurePreserving_join_matrixProduct (n : ℕ → ℕ) (l : ℕ) : ∀ u : ℕ,
+/-- **Splitting a network of Gaussian layers** after its first `l` layers: independent families of
+`l` lower and `u` upper layers are, up to a measurable equivalence preserving the law, the families
+of `l + u` layers. The product is the product of the two products, and the lower family consists of
+the first `l` layers. -/
+theorem exists_measurePreserving_join_matrixProduct (n : ℕ → ℕ) (l u : ℕ) :
     ∃ g : (∀ ℓ : Fin l, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) ×
-          (∀ ℓ : Fin u, Fin (n (l + (ℓ + 1))) → Fin (n (l + ℓ)) → ℝ) →
+          (∀ ℓ : Fin u, Fin (n (l + (ℓ + 1))) → Fin (n (l + ℓ)) → ℝ) ≃ᵐ
         (∀ ℓ : Fin (l + u), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ),
       MeasurePreserving g ((Γ[n, l]).prod (Γ[fun j => n (l + j), u])) Γ[n, l + u] ∧
-      ∀ y, matrixProduct n (l + u) (g y) =
-        matrixProduct (fun j => n (l + j)) u y.2 * matrixProduct n l y.1
-  | 0 => ⟨Prod.fst, measurePreserving_fst, fun _ => (Matrix.one_mul _).symm⟩
-  | u + 1 => by
-    obtain ⟨g, hg, hprod⟩ := exists_measurePreserving_join_matrixProduct n l u
-    set top := Measure.pi fun _ : Fin (n (l + (u + 1))) => Measure.pi fun _ : Fin (n (l + u)) =>
-      gaussianReal 0 1
-    have hcut := (MeasurePreserving.id (Γ[n, l])).prod
-      (measurePreserving_split_last (fun j => n (l + j)) u)
-    have hswap : MeasurePreserving
-        (fun q : (∀ ℓ : Fin l, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) ×
-            ((Fin (n (l + u + 1)) → Fin (n (l + u)) → ℝ) ×
-              (∀ ℓ : Fin u, Fin (n (l + (ℓ + 1))) → Fin (n (l + ℓ)) → ℝ)) =>
-          (q.2.1, (q.1, q.2.2)))
-        ((Γ[n, l]).prod (top.prod (Γ[fun j => n (l + j), u])))
-        (top.prod ((Γ[n, l]).prod (Γ[fun j => n (l + j), u]))) :=
-      (measurePreserving_prodAssoc _ _ _).comp ((Measure.measurePreserving_swap.prod
-        (MeasurePreserving.id _)).comp ((measurePreserving_prodAssoc _ _ _).symm _))
-    have hjoin := (measurePreserving_snoc_layer n (l + u)).comp
-      (((MeasurePreserving.id top).prod hg).comp (hswap.comp hcut))
-    refine ⟨_, hjoin, fun y => ?_⟩
-    change matrixProduct n (l + u + 1) (Fin.snoc
-      (α := fun ℓ : Fin (l + u + 1) => Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ)
-      (g (y.1, fun ℓ => y.2 ℓ.castSucc)) (y.2 (Fin.last u))) = _
-    refine (matrixProduct_snoc n (l + u) _ _).trans ?_
-    rw [hprod]
-    exact ((Matrix.smul_mul _ _ _).trans (congrArg _ (Matrix.mul_assoc _ _ _))).symm
+      (∀ y, matrixProduct n (l + u) (g y) =
+        matrixProduct (fun j => n (l + j)) u y.2 * matrixProduct n l y.1) ∧
+      ∀ z, (g.symm z).1 = fun ℓ : Fin l => z (Fin.castAdd u ℓ) := by
+  set α := fun ℓ : Fin (l + u) => Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ with hα
+  let e := (MeasurableEquiv.sumPiEquivProdPi fun s => α (finSumFinEquiv s)).symm.trans
+    (MeasurableEquiv.piCongrLeft α finSumFinEquiv)
+  have hsplit : MeasurePreserving e.symm Γ[n, l + u] ((Γ[n, l]).prod (Γ[fun j => n (l + j), u])) :=
+    measurePreserving_pi_sum_split finSumFinEquiv fun ℓ : Fin (l + u) =>
+      Measure.pi fun _ : Fin (n (ℓ + 1)) => Measure.pi fun _ : Fin (n ℓ) => gaussianReal 0 1
+  have he : MeasurePreserving e ((Γ[n, l]).prod (Γ[fun j => n (l + j), u])) Γ[n, l + u] :=
+    hsplit.symm e.symm
+  have hfst (z) : (e.symm z).1 = fun ℓ : Fin l => z (Fin.castAdd u ℓ) := rfl
+  have hsnd (z) : (e.symm z).2 = fun ℓ : Fin u => z (Fin.natAdd l ℓ) := rfl
+  refine ⟨e, he, fun y => ?_, hfst⟩
+  conv_rhs => rw [← e.symm_apply_apply y, hfst, hsnd]
+  exact matrixProduct_add n l u (e y)
 
 /-- If `m` solves the product equation at `λ` and the trace at `λ` stays `δ` away from `m` on the
 events `A k`, then these events have vanishing probability. -/

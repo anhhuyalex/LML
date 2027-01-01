@@ -141,6 +141,20 @@ theorem existsUnique_productEquation (L : ℕ) {c : ℕ → ℝ} (hc : ∀ ℓ <
     exact (mul_lt_mul_of_pos_left hxy hlam).not_ge h
   exact le_antisymm (not_lt.1 (key m m' hm hm')) (not_lt.1 (key m' m hm' hm))
 
+/-- **The product of `l + u` layers** is the product of the upper `u` layers times the product of
+the lower `l` layers. -/
+lemma matrixProduct_add (n : ℕ → ℕ) (l : ℕ) : ∀ (u : ℕ)
+    (X : ∀ ℓ : Fin (l + u), Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ),
+    matrixProduct n (l + u) X =
+      matrixProduct (fun j => n (l + j)) u (fun ℓ => X (Fin.natAdd l ℓ)) *
+        matrixProduct n l fun ℓ => X (Fin.castAdd u ℓ)
+  | 0, _ => (Matrix.one_mul _).symm
+  | u + 1, X => by
+    refine (congrArg (fun M => (√(n (l + u + 1)))⁻¹ • (Matrix.of
+      (show Fin (n (l + u + 1)) → Fin (n (l + u)) → ℝ from X (Fin.last (l + u))) * M))
+      (matrixProduct_add n l u fun ℓ => X ℓ.castSucc)).trans ?_
+    exact ((Matrix.smul_mul _ _ _).trans (congrArg _ (Matrix.mul_assoc _ _ _))).symm
+
 /-- The product of the normalised layers depends continuously on the layers. -/
 lemma continuous_matrixProduct (n : ℕ → ℕ) : ∀ L, Continuous (matrixProduct n L)
   | 0 => continuous_const

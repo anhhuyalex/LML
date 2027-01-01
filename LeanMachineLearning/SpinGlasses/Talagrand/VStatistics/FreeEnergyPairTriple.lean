@@ -168,7 +168,7 @@ theorem abs_integral_three_sites_sub_decoupled_le {I : Type*} [Fintype I]
   have hδb (z₁ : Fin m → ℝ) (z₂ : Fin 3 → ℝ) (a : Fin m → ℝ) (b : Fin 3 → ℝ) :=
     (abs_pairDelta_le hu.abs_le hc0.le hψ1 (fun i => √q * z₁ i + √(1 - q) * a i)
       (fun j => √q * z₂ j + √(1 - q) * b j)).trans (by linarith : _ ≤ (11 : ℝ))
-  have hT := measurePreserving_pi_sum_split φ (gaussianReal 0 1)
+  have hT := measurePreserving_pi_sum_split φ fun _ => gaussianReal 0 1
   have h := integral_integral_pi_tilted_comp_of_map_eq (R := I) hT.measurable hT.measurable
     hT.map_eq hT.map_eq (h := fun p τ => G p.2 fun r => (τ r).2)
     (γ := fun p t => pairFieldEnergy c u (fun i => √q * p.1 i + √(1 - q) * t.1 i) +

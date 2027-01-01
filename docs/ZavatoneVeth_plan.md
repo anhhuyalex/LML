@@ -962,7 +962,19 @@ are statements on random matrices and could move to `ForMathlib` together with t
 lemmas they use (which still live under `LinearRegression`); `mulVec_eq_of_isMinOn_leastSquaresLoss_mul`
 could be stated for any loss depending on the parameter through `B β`. The narrowest-layer split is stated
 with two independent chains of layers, which is the law of one network but not proved as a single product
-measure.
+measure. (Done, 2027-01-01: `exists_measurePreserving_join_matrixProduct` is now one measurable
+equivalence, with the deterministic identity `matrixProduct_add`, and
+`ae_mulVec_eq_of_isMinOn_network` states the predictor for one network. `measurePreserving_pi_sum_split`
+was generalized to coordinates with different spaces and laws.)
+
+To do from that pass:
+* The entry law in the join is Gaussian only because `Γ[n, L]` is; the split holds for any σ-finite
+  laws per layer. Kept: every caller is Gaussian.
+* `measurePreserving_split_last` and `measurePreserving_snoc_layer` are two directions of one
+  equivalence and could be derived from `measurePreserving_pi_sum_split` with `finSumFinEquiv`.
+* `measurePreserving_finSuccProd` (`PiSnoc.lean`) is another special case of the same split.
+* `measurePreserving_pi_sum_split_prod`, `_prodAssoc`, `_inl`, `_inr` are still for one repeated
+  law; generalize them when a caller needs it.
 
 ## Generalisation pass for structured layers (done)
 
