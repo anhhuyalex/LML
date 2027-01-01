@@ -99,18 +99,11 @@ number over `(ε / 2, ε]` from below. -/
 private lemma mul_le_setLIntegral_Ioc (hΦ : Monotone Φ) (A : Set T) (ε : ℝ≥0) :
     3 * ε * Φ (externalCoveringNumber ε A) ≤
       6 * ∫⁻ x in Ioc (ε / 2 : ℝ) ε, Φ (externalCoveringNumber x.toNNReal A) := by
-  have hvol : volume (Ioc (ε / 2 : ℝ) ε) = ε / 2 := by
-    rw [Real.volume_Ioc, sub_half, ENNReal.ofReal_div_of_pos two_pos]
-    simp
-  have h : (ε / 2 : ℝ≥0∞) * Φ (externalCoveringNumber ε A) ≤
-      ∫⁻ x in Ioc (ε / 2 : ℝ) ε, Φ (externalCoveringNumber x.toNNReal A) := by
-    have hanti : Antitone fun x : ℝ ↦ Φ (externalCoveringNumber x.toNNReal A) :=
-      fun x y hxy ↦ hΦ (externalCoveringNumber_anti (Real.toNNReal_mono hxy))
-    simpa only [hvol, Real.toNNReal_coe] using
-      (hanti.antitoneOn (Ioc (ε / 2 : ℝ) ε)).measure_Ioc_mul_le_setLIntegral volume
-  refine le_trans (le_of_eq ?_) (mul_le_mul_right h 6)
-  rw [← mul_assoc, show (6 : ℝ≥0∞) = 3 * 2 by norm_num, mul_assoc 3 2,
-    ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
+  have hanti : Antitone fun x : ℝ ↦ Φ (externalCoveringNumber x.toNNReal A) :=
+    fun x y hxy ↦ hΦ (externalCoveringNumber_anti (Real.toNNReal_mono hxy))
+  have h := mul_le_mul_right ((hanti.antitoneOn _).mul_le_two_mul_setLIntegral_Ioc_half ε) 3
+  rw [Real.toNNReal_coe, ← mul_assoc, ← mul_assoc] at h
+  exact h.trans_eq (by norm_num)
 
 /-- The chain from a net of radius `ε` up to a net of one point. -/
 private lemma expectedSup_net_le (hΦ : Monotone Φ) (hX : ∀ t, Integrable (X t) μ)

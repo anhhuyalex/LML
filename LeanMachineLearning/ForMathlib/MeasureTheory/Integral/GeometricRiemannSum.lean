@@ -24,6 +24,7 @@ These bounds translate between the sums of a chaining argument and entropy integ
 
 * `AntitoneOn.measure_Ioc_mul_le_setLIntegral`: the value at the right end point, for one interval
   of any linear order.
+* `AntitoneOn.mul_le_two_mul_setLIntegral_Ioc_half`: the interval `(r / 2, r]` of the real line.
 * `MeasureTheory.mul_tsum_geometric_mul_le_setLIntegral_Ioc`: the first inequality, and
   `MeasureTheory.mul_sum_range_geometric_mul_le_setLIntegral_Ioc` for finitely many terms.
 * `MeasureTheory.setLIntegral_Ioc_le_mul_tsum_geometric`: the second inequality.
@@ -47,6 +48,17 @@ theorem _root_.AntitoneOn.measure_Ioc_mul_le_setLIntegral {β : Type*} [LinearOr
   rw [mul_comm, ← setLIntegral_const]
   exact setLIntegral_mono' measurableSet_Ioc fun x hx =>
     hg hx (right_mem_Ioc.2 (hx.1.trans_le hx.2)) hx.2
+
+/-- The value of a decreasing function at the right end point bounds its integral over the interval
+`(r / 2, r]` from below. -/
+theorem _root_.AntitoneOn.mul_le_two_mul_setLIntegral_Ioc_half {g : ℝ → ℝ≥0∞} (r : ℝ≥0)
+    (hg : AntitoneOn g (Ioc (r / 2 : ℝ) r)) :
+    r * g r ≤ 2 * ∫⁻ x in Ioc (r / 2 : ℝ) r, g x := by
+  have hvol : volume (Ioc (r / 2 : ℝ) r) = r / 2 := by
+    rw [Real.volume_Ioc, sub_half, ENNReal.ofReal_div_of_pos two_pos]
+    simp
+  have h := mul_le_mul_right (hg.measure_Ioc_mul_le_setLIntegral volume) 2
+  rwa [hvol, ← mul_assoc, ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top] at h
 
 variable {g : ℝ → ℝ≥0∞} {α : ℝ≥0}
 

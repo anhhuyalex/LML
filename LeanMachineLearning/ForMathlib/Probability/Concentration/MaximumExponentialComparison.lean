@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Hypoexponential.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GammaUpperBounds
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CdfOrderComparison
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ExponentialMaximum
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -119,10 +120,7 @@ private theorem hypoexponentialMeasure_moments {n : ℕ} :
   refine ⟨by rw [harmonic]; push_cast; exact Fin.sum_univ_eq_sum_range (fun k ↦ ((k : ℝ) + 1)⁻¹) n,
     ?_⟩
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ (((k : ℝ) + 1) ^ 2)⁻¹) n]
-  have h := (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, Nat.cast_add, Nat.cast_one,
-    one_div] at h
-  simpa using sum_le_hasSum (Finset.range n) (fun k _ ↦ by positivity) h
+  exact sum_le_hasSum (Finset.range n) (fun k _ ↦ by positivity) hasSum_inv_add_one_sq
 
 /-- The logarithmic moment generating function of the sum of exponential variables with the rates
 `1, …, n`. -/

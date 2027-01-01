@@ -68,20 +68,11 @@ private theorem exists_net_subset (F : Finset T) (ε : ℝ≥0) :
 private theorem two_mul_le_setLIntegral_Ioc (hΦ : Monotone Φ) (A : Set T) (ε : ℝ≥0) :
     2 * ε * Φ (coveringNumber ε A) ≤
       4 * ∫⁻ x in Ioc (ε / 2 : ℝ) ε, Φ (coveringNumber x.toNNReal A) := by
-  have hvol : volume (Ioc (ε / 2 : ℝ) ε) = ε / 2 := by
-    rw [Real.volume_Ioc, sub_half, ENNReal.ofReal_div_of_pos two_pos]
-    simp
   have hanti : Antitone fun x : ℝ => Φ (coveringNumber x.toNNReal A) :=
     fun x y hxy => hΦ (coveringNumber_anti (Real.toNNReal_mono hxy))
-  have h : (ε / 2 : ℝ≥0∞) * Φ (coveringNumber ε A) ≤
-      ∫⁻ x in Ioc (ε / 2 : ℝ) ε, Φ (coveringNumber x.toNNReal A) := by
-    simpa only [hvol, Real.toNNReal_coe] using
-      (hanti.antitoneOn (Ioc (ε / 2 : ℝ) ε)).measure_Ioc_mul_le_setLIntegral volume
-  refine le_trans (le_of_eq ?_) (mul_le_mul_right h 4)
-  have h2 : (2 : ℝ≥0∞) * (ε / 2) = ε := ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top
-  calc 2 * (ε : ℝ≥0∞) * Φ (coveringNumber ε A) =
-        2 * (2 * (ε / 2)) * Φ (coveringNumber ε A) := by rw [h2]
-    _ = 4 * (ε / 2 * Φ (coveringNumber ε A)) := by ring
+  have h := mul_le_mul_right ((hanti.antitoneOn _).mul_le_two_mul_setLIntegral_Ioc_half ε) 2
+  rw [Real.toNNReal_coe, ← mul_assoc, ← mul_assoc] at h
+  exact h.trans_eq (by norm_num)
 
 /-- The chain from a net of radius `ε` to the point `t₀`. -/
 private theorem expectedSup_sub_net_le (hΦ : Monotone Φ)
