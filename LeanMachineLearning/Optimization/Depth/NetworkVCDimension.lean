@@ -107,8 +107,8 @@ private theorem exists_polynomial_evalPrefix
       have hdeg : (if (k, o) ∈ signSet A x i v₀ then P₁ else P₂).natDegree ≤ r := by
         split_ifs <;> assumption
       refine (Nat.mul_le_mul hdeg (totalDegree_inputPolynomial_le A (hQdeg k) o)).trans_eq ?_
-      rw [Fin.val_succ, Finset.sum_range_succ', Fin.val_castSucc, mul_add, Finset.mul_sum]
-      simp only [pow_succ', pow_zero]
+      rw [Fin.val_succ, Finset.sum_range_succ', mul_add, Finset.mul_sum]
+      simp only [Fin.val_castSucc, pow_succ', pow_zero]
     · have hprefix := hQ v (fun j hj ↦ hv j (hj.trans i.castSucc_lt_succ)) k
       have hinput := eval_inputPolynomial A hprefix o
       have hmem : (k, o) ∈ signSet A x i v₀ ↔ 0 ≤ eval v (inputPolynomial A i (Q k) o) := by
@@ -169,7 +169,8 @@ private theorem mul_add_two_pow_lt_two_pow {q a n : ℕ} (hq : 0 < q) (hqa : q �
   have hlogc : Real.log (4 * q * a) = 2 * Real.log 2 + Real.log q + Real.log a := by
     have h4 : (4 : ℝ) * q * a = 2 ^ 2 * q * a := by norm_num
     rw [h4, Real.log_mul (by positivity) (by positivity),
-      Real.log_mul (by norm_num) (by positivity), Real.log_pow, Nat.cast_ofNat]
+      Real.log_mul (by norm_num) (by positivity), Real.log_pow]
+    norm_num
   have h1 := Real.log_le_sub_one_of_pos (show (0 : ℝ) < (n * a + 2) / (4 * q * a) by positivity)
   rw [Real.log_div (by positivity) (by positivity), hlogc] at h1
   have h2 : q * ((n * a + 2) / (4 * q * a)) = (n : ℝ) / 4 + 1 / (2 * a) := by

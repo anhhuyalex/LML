@@ -115,8 +115,8 @@ theorem vcDimSet_le_of_encard_lt {d : ℕ} (h : ∀ z : Fin (d + 1) → X, z.Inj
     rw [mem_preimage, hAt _ (e i).property, Finset.mem_filter]
     exact ⟨fun ⟨_, j, hj, hij⟩ ↦ hz hij ▸ hj, fun hi ↦ ⟨(e i).property, i, hi, rfl⟩⟩
   have hlt' := h _ hz
-  rw [huniv, encard_univ, ENat.card_eq_coe_fintype_card, Fintype.card_set, Fintype.card_fin] at hlt'
-  exact absurd hlt' (by push_cast; exact lt_irrefl _)
+  rw [huniv, encard_univ, ENat.card_eq_coe_fintype_card] at hlt'
+  exact absurd hlt' (by simp)
 
 /-- A set of `n` elements has at most `n ^ d + 1` subsets with at most `d` elements. -/
 theorem _root_.Nat.sum_range_choose_le_pow_add_one (n d : ℕ) :

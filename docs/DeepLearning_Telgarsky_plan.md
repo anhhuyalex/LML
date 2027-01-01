@@ -12,7 +12,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 3 | Barron, Maurey | done | `barron.tex` |
 | 4 | NTK, Theorem 4.1, §4.3 | done | `ntk*.tex`; Theorem 4.1 on 2027-01-01 |
 | 5 | Theorems 5.1–5.4, Lemmas 5.1–5.5 | done | `depth.tex` |
-| 7 | Theorems 7.1–7.8, Lemmas 7.2, 7.3 | done | `optimization.tex`; Lemma 7.1 (l. 2025) to be checked |
+| 7 | Theorems 7.1–7.8, Lemmas 7.1–7.3 | done | `optimization.tex` |
 | 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | done | `ConvexOpt/{GradientDominance,NonlinearLeastSquares}.lean`; weaker condition on `α`, no largest singular value. Remark 8.3: the constants for shallow networks are in the NTK files |
 | 9 | Lemma 9.2 (l. 2774) | done | `Clarke/EulerIdentity.lean`; any normed space, any real degree, no Rademacher theorem. Lemma 9.1 is Jensen's inequality, Mathlib `ConvexOn.map_integral_le` |
 | 9 | Lemma 9.3 (l. 2803) | done | `Clarke/FlowConservation.lean`; only invariance under opposite scaling of two layers, no chain rule |

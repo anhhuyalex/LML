@@ -20029,3 +20029,4 @@ TauCeti.empiricalRademacherComplexity_le_of_encard_range_le
 ThresholdNetwork.add_one_pow_lt_two_pow
 ThresholdNetwork.encard_range_activation_le
 ThresholdNetwork.vcDimSet_le
+ConvexOpt.IsStronglyConvex.mul_sub_le_norm_gradient_sq

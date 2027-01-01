@@ -99,7 +99,7 @@ private theorem encard_le_of_eval_pderiv_eq_zero {S : Type*} {G : MvPolynomial �
     have hp : eval (x s) (pderiv i (∑ j, X j ^ (d + 1) : MvPolynomial ι ℝ)) =
         (d + 1) * x s i ^ d := by
       simp [map_sum, pderiv_X, Pi.single_apply]
-    rw [map_add, map_add, pderiv_C_mul, map_mul, eval_C, hp] at hi
+    simp only [map_add, pderiv_C_mul, map_mul, eval_C, hp] at hi
     rw [map_mul, eval_C]
     field_simp
     linarith
