@@ -4321,22 +4321,49 @@ $\sigma \in \{-1, 1\}^\iota$.
   $D a_n$ are zero, the $a_n$ are $p$-th powers and $P$ is a $p$-th power.
 \end{proof}
 
-\begin{theorem}[The logarithm of the free energy per site is transcendental]
-  \label{thm:log_free_energy_transcendental}
-  \lean{PowerSeries.transcendental_of_derivative_eq_mul, Ising.transcendental_log_torus_free_energy}
+\begin{lemma}[Denominator primes of algebraic series]
+  \label{lem:finitely_many_denominator_primes}
+  \lean{PowerSeries.coeff_mem_of_aeval_eq_zero,
+    PowerSeries.exists_padicNorm_coeff_le_one_of_eval_eq_zero,
+    Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero}
   \leanok
-  \uses{thm:torus_free_energy}
-  Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f$ is transcendental over
-  $\mathbb{Q}(z)$. In particular, for $d \ge 2$ the logarithm of the series $G$ of
-  Theorem~\ref{thm:torus_free_energy} is transcendental over $\mathbb{Q}(z)$. The general statement is
-  Lemma~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396), which proves more, over a larger field.
+  Let $A^+$ be the set of series $a \in \mathbb{Q}[[z]]$ whose coefficients are $p$-integral for all
+  primes $p$ outside a finite set, which may depend on $a$. Let $P \ne 0$ be a polynomial whose
+  coefficients all avoid the same finite set. If $f \in \mathbb{Q}[[z]]$ and $P(f) = 0$, then
+  $f \in A^+$. This is the part of Lemma~E.3 of Li, Li, Qi and Sun (arXiv:2612.02396) for power
+  series. With polynomials in $z$ as coefficients it is Eisenstein's theorem.
+\end{lemma}
+\begin{proof}\leanok
+  Take $P$ of minimal degree, so that $P'(f) \ne 0$, and let $r$ be the order of $P'(f)$. Taylor's
+  formula around the truncation $g$ of $f$ below degree $n > r$ gives
+  $0 = P(g) + P'(g)(f - g) + k (f-g)^2$. Comparing the coefficients of $z^{n+r}$ yields
+  $[z^r]P'(f) \cdot f_n = -[z^{n+r}]P(g)$, which is linear in $f_n$. By induction $f_n$ is $p$-integral
+  for every prime which avoids the excluded set, the denominators of $f_0, \ldots, f_r$ and the
+  numerator of $[z^r]P'(f)$.
+\end{proof}
+
+\begin{theorem}[Transcendence of the logarithm]
+  \label{thm:log_free_energy_transcendental}
+  \lean{PowerSeries.not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul,
+    PowerSeries.eval_ne_zero_of_derivative_eq_mul,
+    PowerSeries.transcendental_of_derivative_eq_mul,
+    Ising.eval_log_torus_free_energy_ne_zero, Ising.transcendental_log_torus_free_energy}
+  \leanok
+  \uses{thm:torus_free_energy, lem:finitely_many_denominator_primes}
+  Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f \notin A^+$, and $f$ is a
+  root of no nonzero polynomial whose coefficients lie in $A^+$ with a common finite set of excluded
+  primes. In particular this holds over $\mathbb{Q}(z)$, and over the series built from $g$ and its
+  derivatives. For $d \ge 2$ it applies to the series $G$ of Theorem~\ref{thm:torus_free_energy}.
+  These are Lemmas~E.3 and~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396) for power series. The source
+  allows Laurent series and complex constants as well.
 \end{theorem}
 \begin{proof}\leanok
-  Suppose that $f$ is algebraic. By Eisenstein's theorem its coefficients are integral at every large prime
-  $p$. Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
-  \log(1 + pB)$ has coefficients divisible by $p$. If $f_l \ne 0$ is the first nonzero coefficient, the
-  coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$ divides $f_l = g_l$, which fails for large $p$. The
-  torus has plaquettes, so $G \ne 1$.
+  Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
+  \log(1 + pB)$ has coefficients divisible by $p$. Let $f_l \ne 0$ be the first nonzero coefficient.
+  If the coefficients of $f$ are $p$-integral, the coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$
+  divides $f_l = g_l$, which fails for large $p$. Hence $f \notin A^+$, and
+  Lemma~\ref{lem:finitely_many_denominator_primes} gives the rest. The torus has plaquettes, so
+  $G \ne 1$.
 \end{proof}
 
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]

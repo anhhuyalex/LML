@@ -1344,8 +1344,12 @@ Duplicates and generalizations (29 December, after the continuity results):
   (D.7–D.9). None of this is in Mathlib or Tau Ceti; Bertin's identity is the first and largest step.
 - [x] Lemma E.4, the part over `ℚ(z)` (`ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean`), and its
   consequence `Ising.transcendental_log_torus_free_energy`: for `d ≥ 2` the logarithm of `G` is transcendental
-  over `ℚ(z)`. No modular input is needed. Open: the source's larger field `CA` (Lemma E.3) and the
-  meromorphic functions of Theorem 4.6.
+  over `ℚ(z)`. No modular input is needed.
+- [x] Lemmas E.3 and E.4 for power series (`ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean`):
+  `log G` satisfies no polynomial equation over series with finitely many denominator primes
+  (`Ising.eval_log_torus_free_energy_ne_zero`). Open: Laurent series, the complex constants of `CA`, that
+  `H, H'` are algebraically independent (Proposition E.2, needs the modular product), hence the
+  transcendence degree in Theorem 4.4, and the meromorphic functions of Theorem 4.6.
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

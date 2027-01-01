@@ -23,6 +23,8 @@ coefficients such that `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`.
   the walk exponential `Φ` of the lattice.
 * `Ising.transcendental_log_torus_free_energy`: in dimension at least two, the logarithm of `G`
   is transcendental over `ℚ(z)`.
+* `Ising.eval_log_torus_free_energy_ne_zero`: it is even transcendental over the series with
+  finitely many denominator primes.
 
 ## References
 
@@ -659,6 +661,20 @@ theorem transcendental_log_torus_free_energy {d : ℕ} (hd : 2 ≤ d) {G : ℤ�
       PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f) :
     Transcendental ℚ⟮X⟯ (f : ℚ⸨X⸩) :=
   transcendental_of_derivative_eq_mul hG0 (torus_free_energy_ne_one hd hG) hf0 hf
+
+/-- **The logarithm of the free energy per site is transcendental over the series with finitely many
+denominator primes** in dimension at least two: it satisfies no polynomial equation whose
+coefficients are built from `G`, its derivatives and rational polynomials in `z`. -/
+theorem eval_log_torus_free_energy_ne_zero {d : ℕ} (hd : 2 ≤ d) {G : ℤ⟦X⟧}
+    (hG0 : constantCoeff G = 1)
+    (hG : ∀ (N L : ℕ) [NeZero L], 2 * N < L → X ^ N ∣ 𝔈[d, L, ℤ] - G ^ (L ^ d)) {f : ℚ⟦X⟧}
+    (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (PowerSeries.map (Int.castRingHom ℚ) G) =
+      PowerSeries.map (Int.castRingHom ℚ) G * derivative (R := ℚ) f)
+    {P : Polynomial ℚ⟦X⟧} {M : ℕ} (hM : M ≠ 0)
+    (hPM : ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ i n, padicNorm p (coeff n (P.coeff i)) ≤ 1)
+    (hP : P ≠ 0) : P.eval f ≠ 0 :=
+  eval_ne_zero_of_derivative_eq_mul hG0 (torus_free_energy_ne_one hd hG) hf0 hf hM hPM hP
 
 end Torus
 end Ising

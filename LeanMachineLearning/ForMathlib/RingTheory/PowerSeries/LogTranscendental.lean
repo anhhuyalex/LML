@@ -5,6 +5,7 @@ Authors: Alex Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AlgebraicCoeff
 public import Mathlib.NumberTheory.Padics.PadicNorm
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
@@ -16,19 +17,23 @@ public import TauCeti.RingTheory.PowerSeries.Log.Basic
 # Logarithms of integer power series are transcendental
 
 If `g ≠ 1` is a power series with integer coefficients and constant coefficient one, then its
-logarithm is transcendental over `ℚ(X)`: modulo a large prime `p` the series `g ^ p` is
+logarithm is transcendental over the series with finitely many denominator
+primes: modulo a large prime `p` the series `g ^ p` is
 `g (X ^ p)`, so `p (log g) - (log g) (X ^ p)` has coefficients divisible by `p`, which is
-impossible for the `p`-integral coefficients that Eisenstein's theorem gives to an algebraic series.
+impossible for the `p`-integral coefficients of an algebraic series.
 
 ## Main results
 
-* `PowerSeries.transcendental_of_derivative_eq_mul`: the theorem, for any series `f` with
-  `f 0 = 0` and `g' = g * f'`.
+Here `f` is any series with `f 0 = 0` and `g' = g * f'`.
+
+* `PowerSeries.eval_ne_zero_of_derivative_eq_mul`: `f` is transcendental over the series with
+  finitely many denominator primes.
+* `PowerSeries.transcendental_of_derivative_eq_mul`: `f` is transcendental over `ℚ(X)`.
 
 ## References
 
 * Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
-  three-dimensional Ising model*, arXiv:2612.02396, Lemma E.4.
+  three-dimensional Ising model*, arXiv:2612.02396, Lemmas E.3 and E.4.
 -/
 
 public section
@@ -151,14 +156,14 @@ private lemma natCast_mul_sub_expand_eq_logOf {G f U : ℚ⟦X⟧} {p : ℕ} (hp
   rw [hfe]
   linear_combination -hpow
 
-/-- **The logarithm of an integer power series other than `1` is transcendental** over `ℚ(X)`
-(Li–Li–Qi–Sun, Lemma E.4). -/
-theorem transcendental_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
-    {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+/-- The logarithm of an integer power series other than `1` does not have `p`-integral
+coefficients at all large primes `p`. -/
+theorem not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul {g : ℤ⟦X⟧}
+    (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1) {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
     (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
       map (Int.castRingHom ℚ) g * derivative (R := ℚ) f) :
-    Transcendental ℚ⟮X⟯ (f : ℚ⸨X⸩) := by
-  intro halg
+    ¬∃ N : ℕ, N ≠ 0 ∧ ∀ p : ℕ, p.Prime → ¬p ∣ N → ∀ n, padicNorm p (coeff n f) ≤ 1 := by
+  rintro ⟨N, hN, hint⟩
   set φ := Int.castRingHom ℚ
   -- the first nonzero coefficient of `g - 1`
   have hne : g - 1 ≠ 0 := sub_ne_zero.2 hg1
@@ -172,11 +177,10 @@ theorem transcendental_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoef
     have h := map_dvd (map φ) hdvd
     rw [map_pow, map_X, map_sub, map_one] at h
     rw [coeff_eq_of_derivative_eq_mul hl0 h hf, coeff_map, eq_intCast]
-  -- Eisenstein's theorem and a large prime
-  obtain ⟨M, hM, hmem⟩ := exists_pos_nat_sub_C_mem_scaledIntegralSeries halg
-  rw [hf0, map_zero, sub_zero, mem_scaledIntegralSeries_iff] at hmem
-  obtain ⟨p, hpM, hp⟩ := Nat.exists_infinite_primes (M + (coeff l g).natAbs + 1)
+  -- a large prime
+  obtain ⟨p, hpN, hp⟩ := Nat.exists_infinite_primes (N + (coeff l g).natAbs + 1)
   have : Fact p.Prime := ⟨hp⟩
+  have hndvd : ¬p ∣ N := Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hN) (by lia)
   obtain ⟨B, hB, hpow⟩ := exists_pow_eq_expand_mul hg0 hp
   have hlog : C (p : ℚ) * f - expand p hp.ne_zero f = logOf (1 + C (p : ℚ) * map φ B) := by
     refine natCast_mul_sub_expand_eq_logOf hp.ne_zero ?_ hf0 hf ?_ ?_
@@ -185,16 +189,6 @@ theorem transcendental_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoef
     · rw [map_add, map_one, map_mul, ← coeff_zero_eq_constantCoeff_apply (map _ B), coeff_map,
         coeff_zero_eq_constantCoeff_apply, hB, map_zero, mul_zero, add_zero]
     · rw [← map_pow, hpow, map_mul, map_expand, map_add, map_one, map_mul, map_C, map_natCast]
-  have hint : padicNorm p (coeff (p * l) f) ≤ 1 := by
-    obtain ⟨y, hy⟩ := hmem (p * l)
-    obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.1 (show IsIntegral ℤ (y : ℚ) from
-      y.property)
-    have hMp : padicNorm p (M : ℚ) = 1 :=
-      (padicNorm.nat_eq_one_iff M).2 (Nat.not_dvd_of_pos_of_lt hM (by lia))
-    have h : (M : ℚ) ^ (p * l) * coeff (p * l) f = (z : ℚ) := hy.symm.trans hz.symm
-    have h' := congrArg (padicNorm p) h
-    rw [padicNorm.mul, IsAbsoluteValue.abv_pow (padicNorm p), hMp, one_pow, one_mul] at h'
-    exact h' ▸ padicNorm.of_int z
   have hc : padicNorm p ((coeff l g : ℤ) : ℚ) = 1 := by
     refine (padicNorm.int_eq_one_iff _).2 fun h ↦ hgl (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h ?_)
     rw [Int.natAbs_natCast]
@@ -207,6 +201,41 @@ theorem transcendental_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoef
     coeff (p * l) (logOf (1 + C (p : ℚ) * map φ B)) by linear_combination -h]
   refine padicNorm.sub.trans (max_le ?_ (padicNorm_coeff_logOf_le hB _))
   rw [padicNorm.mul, padicNorm.padicNorm_p_of_prime]
-  exact mul_le_of_le_one_right (by positivity) hint
+  exact mul_le_of_le_one_right (by positivity) (hint p hp hndvd _)
+
+/-- **The logarithm of an integer power series other than `1` is transcendental over the series with
+finitely many denominator primes** (Li–Li–Qi–Sun, Lemmas E.3 and E.4): it satisfies no polynomial
+equation whose coefficients are `p`-integral for all primes `p` not dividing some `M ≠ 0`, for
+instance one built from `g`, its derivatives and rational polynomials. -/
+theorem eval_ne_zero_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
+    {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
+      map (Int.castRingHom ℚ) g * derivative (R := ℚ) f)
+    {P : Polynomial ℚ⟦X⟧} {M : ℕ} (hM : M ≠ 0)
+    (hPM : ∀ p : ℕ, p.Prime → ¬p ∣ M → ∀ i n, padicNorm p (coeff n (P.coeff i)) ≤ 1)
+    (hP : P ≠ 0) : P.eval f ≠ 0 := fun h ↦
+  not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul hg0 hg1 hf0 hf
+    (exists_padicNorm_coeff_le_one_of_eval_eq_zero hM hPM hP h)
+
+/-- **The logarithm of an integer power series other than `1` is transcendental** over `ℚ(X)`
+(Li–Li–Qi–Sun, Lemma E.4). -/
+theorem transcendental_of_derivative_eq_mul {g : ℤ⟦X⟧} (hg0 : constantCoeff g = 1) (hg1 : g ≠ 1)
+    {f : ℚ⟦X⟧} (hf0 : constantCoeff f = 0)
+    (hf : derivative (R := ℚ) (map (Int.castRingHom ℚ) g) =
+      map (Int.castRingHom ℚ) g * derivative (R := ℚ) f) :
+    Transcendental ℚ⟮X⟯ (f : ℚ⸨X⸩) := by
+  intro halg
+  obtain ⟨M, hM, hmem⟩ := exists_pos_nat_sub_C_mem_scaledIntegralSeries halg
+  rw [hf0, map_zero, sub_zero, mem_scaledIntegralSeries_iff] at hmem
+  refine not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul hg0 hg1 hf0 hf
+    ⟨M, hM.ne', fun p hp hpM n ↦ ?_⟩
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨y, hy⟩ := hmem n
+  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.1 (show IsIntegral ℤ (y : ℚ) from y.property)
+  have h : (M : ℚ) ^ n * coeff n f = (z : ℚ) := hy.symm.trans hz.symm
+  have h' := congrArg (padicNorm p) h
+  rw [padicNorm.mul, IsAbsoluteValue.abv_pow (padicNorm p), (padicNorm.nat_eq_one_iff M).2 hpM,
+    one_pow, one_mul] at h'
+  exact h' ▸ padicNorm.of_int z
 
 end PowerSeries
