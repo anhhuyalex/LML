@@ -274,3 +274,12 @@ translation isomorphism of induced finite volumes. Both are reproved in several 
 - `ProbabilityTheory.map_log_gammaMeasure` (`ForMathlib/Probability/Distributions/GammaProductTilt.lean`):
   `(gammaMeasure a r).map log` has density `r ^ a / Γ a * exp (a t - r exp t)`, for all `a r`.
   Belongs in `TauCeti/Probability/Distributions/Gamma/`.
+
+## Plus states on locally finite graphs (LML, 1 January 2027)
+
+`TauCeti.exists_isPlusState` is for the lattice with equal couplings. The same argument (antitone correlations plus
+`exists_tendsto_iff_forall_exists_tendsto_cylinder`) works on any countable locally finite graph with nonnegative
+site and bond dependent fields and couplings: LML `SimpleGraph.exists_tendsto_plusMeasure` and
+`SimpleGraph.integral_character_plus_anti`. A gauge covariance lemma (`SimpleGraph.integral_tilted_isingEnergy_gauge`)
+transfers results to antiferromagnets on bipartite graphs.
+

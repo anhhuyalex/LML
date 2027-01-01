@@ -1437,8 +1437,8 @@ Generalizations to do or record:
   of volumes, which is also built twice in `IsingBoxFreePlus.lean`.
 - [ ] `integral_exp_isingEnergy_map_addRight` should be a case of the coupling version next to it (it allows a
   constant field, which the other does not).
-- [ ] `integral_spin_plus_anti` and `integral_spin_mul_spin_plus_anti` are one statement for any character `ψ` of the
-  spins in `S`.
+- [x] `integral_spin_plus_anti` and `integral_spin_mul_spin_plus_anti` are corollaries of
+  `SimpleGraph.integral_character_plus_anti` (any locally finite graph).
 - [ ] Yang's theorem keeps `K₀, K₁ > 0` and the square lattice: the transfer matrix and Szegő's theorem need a
   one dimensional row.
 - [x] Yang with unequal couplings is now intrinsic: `exists_hasDerivWithinAt_pressure_square`
@@ -1447,3 +1447,9 @@ Generalizations to do or record:
   `abs_logZ_plus_sub_free_le` and `sum_card_neighbors_sdiff_le` (`IsingPressureDerivative.lean`, equal
   couplings) overlap with `IsingPlusPressure.lean` (general couplings). Derive the former from the latter
   once the isotropic pressure along boxes is matched with the one along cubes.
+- [x] Negative couplings: gauge covariance on any finite graph (`IsingGauge.lean`) and Yang's theorem for either
+  sign with the sign-pattern boundary condition (`IsingYangSigns.lean`).
+- [x] Infinite volume plus state for unequal couplings: `SimpleGraph.exists_tendsto_plusMeasure` (any countable
+  locally finite graph) and `exists_plusState_square_yang`. Kept: nonnegative couplings (GKS needs them).
+- [ ] Translation invariance of that plus state and its DLR property are not proved; Tau Ceti has both for equal
+  couplings only (`TauCeti.exists_isPlusState`), whose construction could then become a case of the graph one.

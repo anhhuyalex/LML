@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYang
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPlusState
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
@@ -29,6 +30,9 @@ with unequal couplings.
 * `TauCeti.exists_hasDerivWithinAt_pressure_nearestNeighbour`: in every dimension, the pressure and
   the spontaneous magnetization exist for unequal nearest-neighbour couplings.
 * `TauCeti.exists_hasDerivWithinAt_pressure_square`: Yang's formula for the right derivative.
+* `TauCeti.exists_plusState_hasDerivWithinAt_pressure`: the right derivative is the magnetization of
+  the infinite volume plus state.
+* `TauCeti.exists_plusState_square_yang`: Yang's formula in the infinite volume plus state.
 
 ## References
 
@@ -393,5 +397,80 @@ theorem exists_hasDerivWithinAt_pressure_square {K : Fin 2 → ℝ} (hK : ∀ i,
   refine (pow_left_inj₀ (rpow_nonneg hY _) hm0 two_ne_zero).1 ?_
   rw [hsq, ← rpow_natCast, ← rpow_mul hY]
   norm_num
+
+/-- **The infinite volume plus state of the nearest-neighbour ferromagnet**, in every dimension and
+with a different coupling in each direction: the plus finite volume measures converge to it, and its
+magnetization at the origin is the right derivative of the pressure at zero field. -/
+theorem exists_plusState_hasDerivWithinAt_pressure {K : Fin d → ℝ} (hK : ∀ i, 0 ≤ K i) :
+    ∃ (p : ℝ → ℝ) (μ : ProbabilityMeasure (Site d → ℤˣ)),
+      (∀ h, Tendsto (fun n : ℕ ↦ log (∑ σ, exp ((𝔾[C[n]].isingEnergy (fun _ ↦ h)
+        fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) σ)) /
+          #(C[n] : Finset (Site d))) atTop (𝓝 (p h))) ∧
+      Tendsto (fun Δ : Finset (Site d) ↦ ⟨(Measure.count.tilted (𝔾[Δ].isingEnergy
+          (fun v ↦ 0 + ∑ w ∈ (latticeGraph d).neighborFinset v.val \ Δ,
+            nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val))).map
+            fun σ v ↦ if hv : v ∈ Δ then σ ⟨v, hv⟩ else 1,
+        have := isProbabilityMeasure_tilted (μ := Measure.count) (f := 𝔾[Δ].isingEnergy
+          (fun v ↦ 0 + ∑ w ∈ (latticeGraph d).neighborFinset v.val \ Δ,
+            nearestNeighbourCoupling K s(v.val, w))
+          fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) .of_finite
+        (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).2 this⟩)
+        atTop (𝓝 μ) ∧
+      HasDerivWithinAt p (∫ σ, (((σ 0 : ℤˣ) : ℤ) : ℝ) ∂(μ : Measure (Site d → ℤˣ)))
+        (Set.Ici 0) 0 := by
+  obtain ⟨p, m, -, hp, hm, hd⟩ := exists_hasDerivWithinAt_pressure_nearestNeighbour hK
+  obtain ⟨μ, hμ⟩ := (latticeGraph d).exists_tendsto_plusMeasure (h := fun _ ↦ 0)
+    (J := nearestNeighbourCoupling K) (fun _ ↦ le_rfl) (nearestNeighbourCoupling_nonneg K hK)
+  refine ⟨p, μ, hp, hμ, ?_⟩
+  suffices ∫ σ, (((σ 0 : ℤˣ) : ℤ) : ℝ) ∂(μ : Measure (Site d → ℤˣ)) = m by rwa [this]
+  let F : BoundedContinuousFunction (Site d → ℤˣ) ℝ :=
+    BoundedContinuousFunction.mkOfCompact
+      ⟨fun σ ↦ (((σ 0 : ℤˣ) : ℤ) : ℝ),
+        (continuous_of_discreteTopology (f := fun u : ℤˣ ↦ ((u : ℤ) : ℝ))).comp
+          (continuous_apply 0)⟩
+  have hbox : Tendsto (fun r : ℕ ↦ (Λ[r] : Finset (Site d))) atTop atTop := by
+    refine tendsto_atTop.2 fun s ↦ ?_
+    refine (eventually_ge_atTop (s.sup fun x ↦ univ.sup fun i ↦ (x i).natAbs)).mono
+      fun r hr x hx ↦ Fintype.mem_piFinset.2 fun i ↦ Finset.mem_Icc.2 ?_
+    have h1 : (x i).natAbs ≤ r :=
+      (Finset.le_sup (f := fun i ↦ (x i).natAbs) (mem_univ i)).trans
+        ((Finset.le_sup (f := fun x : Site d ↦ univ.sup fun i ↦ (x i).natAbs) hx).trans hr)
+    omega
+  have h := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hμ F).comp hbox
+  refine tendsto_nhds_unique (h.congr fun r ↦ ?_) hm
+  simp only [Function.comp_apply, F, ProbabilityMeasure.coe_mk, zero_add]
+  rw [integral_map Measurable.of_discrete.aemeasurable (by fun_prop)]
+  refine integral_congr_ae (.of_forall fun σ ↦ ?_)
+  have h0 : (0 : Site d) ∈ Λ[r] :=
+    Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
+  simp only [BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk, dite_eq_left h0]
+
+/-- **Yang's spontaneous magnetization in the infinite volume plus state** of the square
+lattice with
+unequal couplings below the critical temperature. -/
+theorem exists_plusState_square_yang {K : Fin 2 → ℝ} (hK : ∀ i, 0 < K i)
+    (hs : 1 < sinh (2 * K 0) * sinh (2 * K 1)) :
+    ∃ μ : ProbabilityMeasure (Site 2 → ℤˣ),
+      Tendsto (fun Δ : Finset (Site 2) ↦ ⟨(Measure.count.tilted
+          (((latticeGraph 2).comap (Subtype.val : Δ → Site 2)).isingEnergy
+            (fun v ↦ 0 + ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Δ,
+              nearestNeighbourCoupling K s(v.val, w))
+            fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val))).map
+              fun σ v ↦ if hv : v ∈ Δ then σ ⟨v, hv⟩ else 1,
+          have := isProbabilityMeasure_tilted (μ := Measure.count)
+            (f := ((latticeGraph 2).comap (Subtype.val : Δ → Site 2)).isingEnergy
+              (fun v ↦ 0 + ∑ w ∈ (latticeGraph 2).neighborFinset v.val \ Δ,
+                nearestNeighbourCoupling K s(v.val, w))
+              fun f ↦ nearestNeighbourCoupling K (f.map Subtype.val)) .of_finite
+          (Measure.isProbabilityMeasure_map_iff Measurable.of_discrete.aemeasurable).2 this⟩)
+          atTop (𝓝 μ) ∧
+        ∫ σ, (((σ 0 : ℤˣ) : ℤ) : ℝ) ∂(μ : Measure (Site 2 → ℤˣ)) =
+          (1 - ((sinh (2 * K 0) * sinh (2 * K 1)) ^ 2)⁻¹) ^ (1 / 8 : ℝ) := by
+  obtain ⟨p, μ, hp, hμ, hd⟩ :=
+    exists_plusState_hasDerivWithinAt_pressure fun i ↦ (hK i).le
+  obtain ⟨p', hp', hd'⟩ := exists_hasDerivWithinAt_pressure_square hK hs
+  obtain rfl : p = p' := funext fun h ↦ tendsto_nhds_unique (hp h) (hp' h)
+  exact ⟨μ, hμ, (uniqueDiffOn_Ici 0 0 Set.self_mem_Ici).eq_deriv _ hd hd'⟩
 
 end TauCeti
