@@ -29,8 +29,8 @@ infinite.
 * `ProbabilityTheory.integrable_and_integral_mul_twoSampleDensity`: the law of the observation is a
   marginal.
 * `ProbabilityTheory.integral_integral_tilted_log_eq`: the Nishimori identity.
-* `ProbabilityTheory.integral_integral_mul_sq_integral_div_eq`: the mean square of the optimal
-  prediction as a mean over two samples.
+* `ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq`: the mean square of
+  the optimal prediction as a mean over two samples.
 * `ProbabilityTheory.sq_integral_integral_mul_div_le`: a Cauchy–Schwarz inequality.
 
 ## References
@@ -142,11 +142,14 @@ theorem integral_twoSampleDensity_mul_mul (g h : Ξ → ℝ) (ω : Ω) :
 the hidden variable `ξ` and on a parameter `u` that is independent of the observation. The mean
 square of its posterior mean is the mean of `∫ k u ξ * k u ξ' ∂τ` over two samples `ξ`, `ξ'` of the
 posterior law. -/
-theorem integral_integral_mul_sq_integral_div_eq {U : Type*} [MeasurableSpace U]
+theorem integrable_and_integral_mul_sq_integral_div_eq {U : Type*} [MeasurableSpace U]
     {τ : Measure U} [IsFiniteMeasure τ]
     (hi : Integrable (twoSampleDensity μ L) (ρ.prod (μ.prod μ))) {k : U → Ξ → ℝ}
     (hk : Measurable (Function.uncurry k)) {K : ℝ} (hK : ∀ u ξ, |k u ξ| ≤ K) :
-    ∫ u, ∫ ω, (∫ ξ, L ω ξ ∂μ) * ((∫ ξ, k u ξ * L ω ξ ∂μ) / ∫ ξ, L ω ξ ∂μ) ^ 2 ∂ρ ∂τ =
+    Integrable (fun z : U × Ω => (∫ ξ, L z.2 ξ ∂μ) *
+      ((∫ ξ, k z.1 ξ * L z.2 ξ ∂μ) / ∫ ξ, L z.2 ξ ∂μ) ^ 2) (τ.prod ρ) ∧
+    ∫ z : U × Ω, (∫ ξ, L z.2 ξ ∂μ) *
+        ((∫ ξ, k z.1 ξ * L z.2 ξ ∂μ) / ∫ ξ, L z.2 ξ ∂μ) ^ 2 ∂τ.prod ρ =
       ∫ p, twoSampleDensity μ L p * ∫ u, k u p.2.1 * k u p.2.2 ∂τ ∂ρ.prod (μ.prod μ) := by
   have hb : ∀ᵐ z ∂τ.prod (ρ.prod (μ.prod μ)), ‖k z.1 z.2.2.1 * k z.1 z.2.2.2‖ ≤ K * K :=
     .of_forall fun z => by
@@ -158,14 +161,16 @@ theorem integral_integral_mul_sq_integral_div_eq {U : Type*} [MeasurableSpace U]
   have h1 : Integrable (fun z : U × (Ω × (Ξ × Ξ)) =>
       twoSampleDensity μ L z.2 * (k z.1 z.2.2.1 * k z.1 z.2.2.2)) (τ.prod (ρ.prod (μ.prod μ))) :=
     (hi.comp_snd τ).mul_bdd hkm.aestronglyMeasurable hb
-  simp only [← integral_const_mul]
-  rw [integral_integral_swap (f := fun (p : Ω × (Ξ × Ξ)) u =>
-    twoSampleDensity μ L p * (k u p.2.1 * k u p.2.2)) h1.swap]
-  refine integral_congr_ae ?_
-  filter_upwards [h1.prod_right_ae] with u hu
-  rw [integral_prod _ hu]
-  exact integral_congr_ae (.of_forall fun ω => by
-    simpa only [sq] using (integral_twoSampleDensity_mul_mul (k u) (k u) ω).symm)
+  have hT := measurePreserving_prodAssoc τ ρ (μ.prod μ)
+  have h2 := (hT.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2 h1
+  have h3 := hT.integral_comp' fun z : U × (Ω × (Ξ × Ξ)) =>
+    twoSampleDensity μ L z.2 * (k z.1 z.2.2.1 * k z.1 z.2.2.2)
+  simp only [Function.comp_def, MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_mk,
+    Equiv.prodAssoc_apply] at h2 h3
+  have h4 (z : U × Ω) := integral_twoSampleDensity_mul_mul (μ := μ) (L := L) (k z.1) (k z.1) z.2
+  simp only [sq, ← h4, ← integral_const_mul]
+  refine ⟨h2.integral_prod_left, ?_⟩
+  rw [← integral_prod _ h2, h3, integral_prod_symm _ h1]
 
 /-- **Cauchy–Schwarz for two samples of the posterior law.** If `|D| ≤ |W ω| * (L ω ξ * L ω ξ')`,
 then the square of `∫ (∫ X * D) / Z` is at most the second moment of `X` under the law of two

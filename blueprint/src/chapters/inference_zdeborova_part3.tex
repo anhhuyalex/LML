@@ -2975,6 +2975,37 @@ where $z$ and $w$ are independent standard Gaussian variables.
 Replace every observation with probability $\varepsilon$ by a sign with the bias $\delta h$, or by a fair sign. Both models have regular channels, so the free entropies per coordinate converge. By Lemma~\ref{lem:inference-zk:glm-optimal-overlap-continuous} the limits differ by at least $\alpha\varepsilon\Psi(q_\varepsilon)$, where $q_\varepsilon$ is an optimal overlap for $\alpha(1-\varepsilon)$ and $\Psi$ is the free entropy of the observation of a sign. It is $\frac{\delta^2}2$ times the right side for $q_\varepsilon$, up to $3\delta^4$. By Theorem~\ref{thm:inference-zk:glm-sign-observation} the difference is at most $\alpha\varepsilon(\frac{\delta^2}2L+3\delta^4)$, where $L$ is the lower limit on the left side. Let $\delta\to0$ and then $\varepsilon\to0$.
 \end{proof}
 
+\begin{theorem}[The optimal prediction and the overlap]\label{thm:inference-zk:glm-prediction-overlap}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.glmPredictionSecondMoment_eq_integral_glmJointLaw,
+        ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq,
+        ProbabilityTheory.integral_twoSampleDensity_mul_mul}
+  \leanok
+  \uses{thm:inference-zk:glm-sign-observation}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, use this identity for the generalization error}
+Consider a generalized linear model with a regular output channel and a bounded prior. Let $k$ be a bounded measurable function, and let $u$ be a new row of the design. Then
+\[
+  \mathbb E\bigl\langle k(n^{-1/2}\langle u,x\rangle)\bigr\rangle^2=
+  \mathbb E\Bigl\langle \mathbb E_u\bigl[k(n^{-1/2}\langle u,X\rangle)\,k(n^{-1/2}\langle u,x\rangle)\bigr]\Bigr\rangle,
+\]
+where $X$ is the signal and $x$ is a sample of its posterior law.
+\end{theorem}
+\begin{proof}
+  \leanok
+The square of a posterior mean is a mean over two independent samples of the posterior law. Integrate over $u$ first. By the Nishimori identity the signal can take the place of one of the samples.
+\end{proof}
+
+\begin{lemma}[Gaussian pairs with almost equal variances]\label{lem:inference-zk:gaussian-pair-uniform}
+  \lean{ProbabilityTheory.exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt,
+        IsCompact.exists_pos_forall_lt_imp_norm_lt}
+  \leanok
+\litsource{No source found for this form}
+Let $F$ be a bounded continuous function on $\mathbb R^2$, let $\rho\ge0$ and $\varepsilon>0$. There is a $\delta>0$ such that, for every centred Gaussian pair with covariance matrix $S$ and $|S_{11}-\rho|+|S_{22}-\rho|<\delta$, the mean of $F$ differs by less than $\varepsilon$ from the mean for the variances $\rho$ and the covariance $S_{12}$, truncated to $[-\rho,\rho]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The mean of $F$ is a continuous function of the covariance matrix. The difference of the two means is a continuous function of $S$ that vanishes if $S_{11}=S_{22}=\rho$, since then $|S_{12}|\le\rho$. The matrices with diagonal entries in $[0,\rho+1]$ form a compact set.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok
