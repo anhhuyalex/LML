@@ -11,11 +11,12 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Probability.RandomField.CanonicalDist
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MajorizingMeasure
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SharpExpectedMaximum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WidthConvexHull
 import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.ClusterEntropy
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -120,7 +121,7 @@ private lemma sqrt_log_le_expectedSup (hX : IsGaussianProcess X P) (h0 : ∀ t, 
   have : Nonempty T := ⟨(hcl 0 hn).choose⟩
   choose! p hp using hcl
   have hF : ((Finset.range n).image p).Nonempty := (Finset.nonempty_range_iff.2 hn.ne').image p
-  have h := hX.mul_sqrt_log_card_div_eight_le_integral_sup' h0 hF (ε := 1) (by
+  have h := hX.mul_sqrt_log_card_div_le_integral_sup' h0 hF (ε := 1) (by
     simp only [Finset.mem_image, Finset.mem_range]
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hij
     rw [← hd]
@@ -129,8 +130,16 @@ private lemma sqrt_log_le_expectedSup (hX : IsGaussianProcess X P) (h0 : ∀ t, 
     rw [h])
   rw [Finset.card_image_of_injOn (fun i hi j hj hij => by
     rw [← hp i (Finset.mem_range.1 hi), hij, hp j (Finset.mem_range.1 hj)]), Finset.card_range,
-    one_mul, div_le_iff₀' (by norm_num)] at h
-  refine (ENNReal.ofReal_le_ofReal h).trans ?_
+    one_mul] at h
+  have hlog : √(Real.log n) ≤ 8 * √(Real.log n / (2 * Real.pi * Real.log 2)) := by
+    have h2 := Real.log_pos one_lt_two
+    rw [Real.sqrt_le_left (by positivity), mul_pow, Real.sq_sqrt (by positivity),
+      ← mul_div_assoc, le_div_iff₀ (by positivity)]
+    have hc : 2 * Real.pi * Real.log 2 ≤ 8 ^ 2 := by
+      nlinarith [Real.log_two_lt_d9, Real.pi_lt_d2]
+    linarith [mul_le_mul_of_nonneg_left hc (Real.log_natCast_nonneg n)]
+  refine (ENNReal.ofReal_le_ofReal (hlog.trans
+    (mul_le_mul_of_nonneg_left h (by norm_num)))).trans ?_
   rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   exact mul_le_mul_right (ofReal_integral_sup'_le_expectedSup hF (subset_univ _)) _
 

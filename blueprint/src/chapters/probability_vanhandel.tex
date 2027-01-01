@@ -6279,22 +6279,20 @@ $X_{p(s)}+m\le\max_{t\in G_s}X_t+(\mathbf EY_s-Y_s)$ for every $s$.
 
 \begin{theorem}[Expected maximum of independent variables]\label{thm:vanhandel:iid-expected-max}
   \lean{ProbabilityTheory.iIndepFun.mul_one_sub_exp_sub_integral_negPart_le_integral_sup',
-    ProbabilityTheory.iIndepFun.sqrt_log_card_div_four_le_integral_sup'}
+    ProbabilityTheory.integral_negPart_gaussianReal}
   \leanok
-\litsource{van Handel, Lemma~6.4 and its proof, with an explicit constant}
+\litsource{van Handel, Lemma~6.4 and its proof, for any law}
 Let $X_1,\dots,X_n$ be independent with common law $\mu$, where $\int|x|\,d\mu<\infty$. For every $\delta\ge0$
 \[
 \mathbf E\max_{i\le n}X_i\ge\delta\big(1-e^{-n\mu((\delta,\infty))}\big)-\int x^-\,d\mu .
 \]
-If $\mu=N(0,1)$, then $\mathbf E\max_{i\le n}X_i\ge\frac14\sqrt{\log n}$ for every $n\ge1$.
+If $\mu=N(0,1)$, then the last term is $\int x^-\,d\mu=1/\sqrt{2\pi}$. Theorem~\ref{thm:boucheron:gaussian-expected-maximum} gives the bound of Lemma~6.4 for Gaussian variables with the best possible constant.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:vanhandel:independent-maximum}
 The first inequality is part (3) of Theorem~\ref{thm:vanhandel:independent-maximum} with $z=\delta$, since
-$\mu([\delta,\infty))\ge\mu((\delta,\infty))$. Let $\mu=N(0,1)$ and $\delta=\sqrt{\log n}$. If $\delta\le\frac94$, use $\mathbf E\max(X_1,X_2)=\pi^{-1/2}\ge\frac9{16}$. If
-$\delta\ge\frac94$, the lower bound for Mills' ratio gives $n\mu((\delta,\infty))\ge\frac9{10}$, hence
-$\mathbf E\max_iX_i\ge\frac9{19}\delta-\frac25\ge\frac\delta4$.
+$\mu([\delta,\infty))\ge\mu((\delta,\infty))$.
 \end{proof}
 
 \begin{lemma}[Processes on product spaces]\label{lem:vanhandel:independent-copies}
@@ -6323,11 +6321,11 @@ $\mathbf E\max_{G_i}X\ge m$ for all $i$. Then
 \[
 \mathbf E\max_{t\in\bigcup_iG_i}X_t\ge\delta\,\mathbf E\max_ig_i+m
 \]
-for independent standard Gaussian variables $g_i$. In particular the left side is at least $\frac\delta4\sqrt{\log n}+m$ for $n$ sets.
+for independent standard Gaussian variables $g_i$. In particular the left side is at least $\delta\sqrt{\log n/(\pi\log2)}+m$ for $n$ sets.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:iid-expected-max, lem:vanhandel:independent-copies, thm:vanhandel:sudakov-fernique}
+  \uses{thm:boucheron:gaussian-expected-maximum, lem:vanhandel:independent-copies, thm:vanhandel:sudakov-fernique}
 Let $X^{(i)}$ be independent copies of $X$, independent of the $g_i$, and $Z_{i,t}=\delta g_i+X^{(i)}_t-X^{(i)}_{p_i}$ for $t\in G_i$.
 For equal $i$ the increments of $Z$ have the variance of those of $X$. For $i\ne j$,
 $\mathbf E|Z_{i,s}-Z_{j,t}|^2=2\delta^2+d(s,p_i)^2+d(t,p_j)^2\le4\delta^2\le d(s,t)^2$. By the Sudakov--Fernique inequality
@@ -6335,16 +6333,16 @@ $\mathbf E\max X\ge\mathbf E\max Z$. Given the $g_i$, the mean of the maximum of
 \end{proof}
 
 \begin{corollary}[Sudakov's inequality]\label{cor:vanhandel:sudakov}
-  \lean{ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_div_eight_le_integral_sup'}
+  \lean{ProbabilityTheory.IsGaussianProcess.mul_sqrt_log_card_div_le_integral_sup'}
   \leanok
-\litsource{van Handel, Theorem~6.5, with an explicit constant}
+\litsource{van Handel, Theorem~6.5, and Boucheron--Lugosi--Massart, Theorem~13.4, with the best constant}
 Let $X$ be a centred Gaussian process and $F$ a finite nonempty set of indices with $d(s,t)\ge\varepsilon$ for distinct $s,t\in F$. Then
-$\mathbf E\max_FX\ge\frac18\,\varepsilon\sqrt{\log|F|}$.
+$\mathbf E\max_FX\ge\varepsilon\sqrt{\log|F|/(2\pi\log2)}$. There is equality for two points at distance $\varepsilon$.
 \end{corollary}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:gaussian-separated-union}
-Theorem~\ref{thm:vanhandel:gaussian-separated-union} for sets of one point, $\delta=\frac\varepsilon2$ and $m=0$.
+  \uses{thm:boucheron:gaussian-expected-maximum, thm:vanhandel:sudakov-fernique}
+The increments of $\frac\varepsilon{\sqrt2}g_s$, for independent standard Gaussian variables $g_s$, have standard deviation $\varepsilon$ and are at most those of $X$. Use the Sudakov--Fernique inequality and Theorem~\ref{thm:boucheron:gaussian-expected-maximum}.
 \end{proof}
 
 \begin{definition}[Growth condition]\label{def:vanhandel:growth}

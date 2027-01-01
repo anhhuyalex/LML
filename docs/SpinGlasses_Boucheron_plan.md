@@ -132,6 +132,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 12.14 | done with sharper bounds and for all rarely positive variables: `Concentration/RareSubgammaSum.lean`. Kept: `n ≥ 3` for the tail bound, where the factor 2 uses `log n ≥ 1.04` |
 | Exercise 12.15 | was in LML: `Concentration/Bousquet.lean` |
 | Exercise 12.16 | covered by Exercise 15.10: `Concentration/UnboundedSupremumTail.lean` |
+| Exercise 13.6 | done, corrected (false for two variables, true from three on): `Gaussian/SharpExpectedMaximum.lean`, with the best constant `1/√(π log 2)` for all `n`, and Sudakov's inequality with the best constant. The law of the maximum of a sample is `Probability/MaximumDistributionFunction.lean`, for any law. These replace the constants `1/4` and `1/8` of the van Handel chapter. Kept: `1/16` in the super-Sudakov inequality (`1/6` would be possible), since the constants of four later files depend on it |
 | Exercises 13.5, 13.19, 13.20 | done with better constants, for any square integrable variables: `Moments/EllipsoidSupremum.lean`. Open: the lower bound mentioned in 13.19 |
 | Exercise 13.12 | done: `Combinatorics/SetFamily/CubeEdges.lean`; the bound `V / 2` and the self-bounding property are false (erratum, `Concentration/InclusionGraphDensity.lean`) |
 | Exercise 13.16 | the second-moment bound is in `Concentration/EmpiricalSecondMoment.lean`; the bound of the supremum waits for Exercise 13.15 |

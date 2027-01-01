@@ -6196,6 +6196,59 @@ For an orthonormal system $g_1,\dots,g_d$ of centered functions and $Y_{ji}=g_j(
 The Cauchy--Schwarz inequality gives $\sum_ja_jX_j\le\sqrt{R\sum_jw_jX_j^2}$, and Jensen's inequality gives~(1). The difference of two points of the ellipsoid satisfies $\sum_j(a_j-b_j)^2/w_j\le4$. Since $1/\min(w_j,c)\le1/w_j+1/c$, a vector with $\sum_ja_j^2/w_j\le R$ and $\sum_ja_j^2\le c$ satisfies $\sum_ja_j^2/\min(w_j,c)\le R+1$. This gives~(2) and the second part of~(3). The second moment of a sum of orthogonal variables is the sum of the second moments.
 \end{proof}
 
+\begin{theorem}[The law of the maximum of a sample]\label{thm:boucheron:maximum-law}
+  \lean{ProbabilityTheory.cdf_map_iSup_pi,
+        ProbabilityTheory.map_iSup_pi_eq_withDensity,
+        ProbabilityTheory.integral_iSup_pi_eq_integral_mul_cdf_pow,
+        ProbabilityTheory.integral_cdf_iSup_pi}
+  \leanok
+\litsource{a standard fact, not stated in Boucheron--Lugosi--Massart; used for Exercise~13.6}
+Let $X_1,\dots,X_n$ be independent with the law $\nu$ and distribution function $F$, and let $M$ be their maximum. Then $M$ has the distribution function $F^n$. If $\nu$ has no atoms, the law of $M$ has the density $nF^{n-1}$ with respect to $\nu$. So $\mathbb Eg(M)=n\int F^{n-1}g\,d\nu$ for every measurable $g$, and $\mathbb EF(M)=1-\frac1{n+1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The law $\nu$ is the image of the uniform law on $(0,1)$ under the quantile function $q$ of $\nu$, and $F(q(u))=u$ if $\nu$ has no atoms. So the measure with density $nF^{n-1}$ gives the half-line $(-\infty,t]$ the mass $n\int_0^{F(t)}u^{n-1}\,du=F(t)^n$.
+\end{proof}
+
+\begin{theorem}[The expected maximum of independent Gaussian variables]\label{thm:boucheron:gaussian-expected-maximum}
+  \lean{ProbabilityTheory.integral_iSup_pi_gaussianReal,
+        ProbabilityTheory.mul_integral_iSup_pi_gaussianReal_add_le,
+        ProbabilityTheory.sq_integral_iSup_pi_gaussianReal_add_sq_le,
+        ProbabilityTheory.sqrt_log_card_div_two_le_integral_iSup_pi_gaussianReal,
+        ProbabilityTheory.sqrt_log_card_div_le_integral_iSup_pi_gaussianReal,
+        ProbabilityTheory.iIndepFun.sqrt_log_card_div_le_integral_sup',
+        ProbabilityTheory.two_div_three_mul_sqrt_log_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.6, corrected, and van Handel, Lemma~6.4}
+Let $m_n$ be the expected maximum of $n$ independent standard Gaussian variables.
+\begin{enumerate}
+\item $m_n\ge\sqrt{\tfrac12\log n}$ for $n\ge3$.
+\item $m_n\ge\sqrt{\log n/(\pi\log2)}$ for all $n\ge1$, with equality for $n=1$ and $n=2$. So this constant, which is larger than $\frac23$, is the best possible one.
+\item $m_a^2+m_b^2\le m_{ab}^2$ for all $a,b\ge1$.
+\item $m_n=\frac{n(n-1)}{2\sqrt\pi}\,\mathbb E\Phi(Z)^{n-2}$ for $n\ge2$, where $\Phi$ is the standard Gaussian distribution function and $Z$ has the law $N(0,\frac12)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:maximum-law, thm:vanhandel:sudakov-fernique}
+(3) Let $x_i$, $i\le a$, and $y_k$, $k\le b$, be independent standard Gaussian variables and $c^2+s^2=1$ with $c,s\ge0$. The increments of $cx_i+sy_k$ have a variance of at most $2$, as those of $ab$ independent variables. The Sudakov--Fernique inequality gives $cm_a+sm_b\le m_{ab}$. Choose $(c,s)$ proportional to $(m_a,m_b)$.
+
+(4) By Theorem~\ref{thm:boucheron:maximum-law}, $m_n=n\int x\Phi(x)^{n-1}\,dN(0,1)$. Integrate by parts; the square of the standard Gaussian density is $1/(2\sqrt\pi)$ times the density of $N(0,\frac12)$.
+
+(1) By (4), $m_3=\frac3{2\sqrt\pi}$, so $m_3^2\ge\frac12\log4$. Also $\mathbb E\Phi(Z)^2\ge\frac14+\frac1{6\pi}$, by Bessel's inequality for the linear part of $\Phi$, so $m_4^2\ge\frac12\log8$. Since $m_n$ is nondecreasing, (1) follows for $n\le4$ and for $n\le8$. For $8<n<16$, (3) gives $m_n^2\ge m_9^2\ge2m_3^2\ge\frac12\log16$. For $4^{k+2}\le n\le4^{k+3}$ with $k\ge0$, (3) gives $m_n^2\ge(k+2)m_4^2\ge\frac32(k+2)\log2\ge(k+3)\log2=\frac12\log4^{k+3}$.
+
+(2) For $n\ge3$ this is weaker than (1), since $\pi\log2>2$. For $n=2$ both sides are $1/\sqrt\pi$.
+\end{proof}
+
+\begin{remark}[Exercise 13.6 is false for two variables]\label{rem:boucheron:two-gaussians}
+  \lean{ProbabilityTheory.integral_iSup_pi_gaussianReal_of_card_eq_two,
+        ProbabilityTheory.integral_iSup_pi_gaussianReal_lt_of_card_eq_two}
+  \leanok
+  \uses{thm:boucheron:gaussian-expected-maximum}
+\litsource{correction of Boucheron--Lugosi--Massart, Exercise~13.6}
+The exercise claims $m_n\ge\sqrt{\frac12\log n}$ for $n\ge2$. For $n=2$ the left side is $1/\sqrt\pi<0.565$ and the right side is $\sqrt{\frac12\log2}>0.588$.
+\end{remark}
+
 \begin{theorem}[The density of one-inclusion graphs]\label{thm:boucheron:one-inclusion}
   \lean{Finset.card_covBy_eq_add,
         Finset.card_covBy_le_mul_card,
@@ -6766,6 +6819,7 @@ See Tau~Ceti.
 \item Exercise~12.5: the variance factor $\sigma^2+2\,\mathbb EZ$ adds a square and a first power of the scale of the $X_i$. The statement is correct, and the summand $2\,\mathbb EZ$ can be omitted; see Theorem~\ref{thm:boucheron:subgamma-increments}.
 \item Exercise~12.13: the bound of $\mathbb EM^2$ holds only for the positive part of $M$, and the bound of $\log\mathbb Ee^{\lambda M}$ needs a larger constant in the quadratic term; see Remark~\ref{rem:boucheron:maximum-moments}.
 \item Exercise~12.14: the condition $0\le\lambda\le\tau_n/2$ compares a number with its reciprocal scale and must be replaced by $0\le\lambda<1/\tau_n$; the right-hand side is negative for $\lambda>1/\tau_n$. See Theorem~\ref{thm:boucheron:rare-sums}.
+\item Exercise~13.6 is false for two variables, where the expected maximum is $1/\sqrt\pi$. It is true from three variables on; see Remark~\ref{rem:boucheron:two-gaussians}.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.42: the bound needs the additional condition $\rho(r_*)\le\sqrt n\,r_*^2$; see Remark~\ref{rem:boucheron:perturbed-fixed-point}.
