@@ -2584,8 +2584,94 @@ function.
 
 \begin{remark}[Relation to Proposition 13.1.1]
 For identity weight covariances $M^{-1}_{\Sigma}(x)=1+1/x$, so equation (13.2) is the equation of
-Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the posterior of the
-deep network is the tilted density of the lemma is not yet proved.
+Lemma~\ref{lem:zv:logProductLaplace} with $R=q/a$, $\sigma=c/a$. That the scale posterior of the
+deep network is the weighted law of Theorem~\ref{thm:zv:gammaProductEvidence} is shown in
+Theorem~\ref{thm:zv:productScalePosterior} for weights of the form $\sqrt R\,g$.
+\end{remark}
+
+\begin{theorem}[Evidence-weighted product of chi-squared averages]
+\label{thm:zv:gammaProductEvidence}
+\lean{ProbabilityTheory.map_log_gammaMeasure,
+ProbabilityTheory.map_log_pi_gammaMeasure,
+ProbabilityTheory.tendsto_integral_prod_gammaMeasure_evidence}
+\leanok
+\uses{lem:zv:logProductLaplace}
+\litsource{The limit is equation (13.2) of J.~Zavatone-Veth, PhD thesis (2024), which derives it with
+the replica method. The formulation and proof below are ours.}
+Let $x_\ell$, $\ell=1,\dots,L$, be independent with the gamma law of shape and rate
+$p\,a_\ell/2$ (the law of $\chi^2_n/n$ with $n=p\,a_\ell$), let $R=\prod_\ell x_\ell$ and
+$w_p=R^{-p/2}\exp(-p\,s/(2R))$. As $p\to\infty$ with $a_\ell\to\alpha_\ell>0$, $s\to\sigma\ge0$,
+\[
+ \frac{\mathbb E[R\,w_p]}{\mathbb E[w_p]}\longrightarrow R_\ast,
+\]
+where $R_\ast=\prod_\ell\bigl(1+(\sigma/R_\ast-1)/\alpha_\ell\bigr)$ with all factors positive.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:logProductLaplace}
+The logarithm of a gamma variable of shape $a$ and rate $r$ has density
+$r^a\,e^{at-re^t}/\Gamma(a)$, so both expectations are integrals against
+$\exp\bigl(\tfrac p2\Phi(t)\bigr)$, and the normalising constants cancel.
+\end{proof}
+
+\begin{theorem}[Zero-temperature posterior with a product scale]
+\label{thm:zv:productScalePosterior}
+\lean{ProbabilityTheory.tendsto_posteriorSecondMoment_productScale,
+ProbabilityTheory.tendsto_evidenceMean_of_widths}
+\leanok
+\uses{thm:zv:gammaProductEvidence}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 13.1.1, obtained there with the replica
+method. The formulation for an arbitrary full-row-rank design and the proof are ours.}
+Let $X\in\mathbb R^{p\times n}$ have full row rank, $y\ne0$, and let the weights be $\sqrt R\,g$
+with $g$ standard Gaussian in $\mathbb R^n$ and $R=\prod_\ell x_\ell$, the $x_\ell$ independent
+gamma variables of shape and rate $n_\ell/2$. With squared loss at inverse temperature $\beta$, as
+$\beta\to\infty$ the posterior second moments of the outputs at test inputs $X'$ tend to
+\[
+ m_im_j+\bigl(X'X'^{\top}-X'X^{\top}(XX^{\top})^{-1}XX'^{\top}\bigr)_{ij}\,
+ \frac{\mathbb E[R\,w]}{\mathbb E[w]},
+\]
+with $m=X'X^{\top}(XX^{\top})^{-1}y$, $w=R^{-p/2}e^{-ps/(2R)}$, $s=y^{\top}(XX^{\top})^{-1}y/p$.
+If $p\to\infty$, $n_\ell/p\to\alpha_\ell>0$ and $s\to\sigma$, then
+$\mathbb E[R\,w]/\mathbb E[w]\to R_\ast$, the root of
+$R_\ast=\prod_\ell\bigl(1+(\sigma/R_\ast-1)/\alpha_\ell\bigr)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:gammaProductEvidence}
+Given $R$ the model is Gaussian linear regression, so the zero-temperature limit of scale averages
+applies with the design $\sqrt R\,X$, whose evidence is proportional to $w$.
+\end{proof}
+
+\begin{theorem}[Proposition 13.1.1 for unstructured weights: the posterior of the deep network]
+\label{thm:zv:deepLinearPosterior}
+\lean{ProbabilityTheory.map_inv_sqrt_smul_transpose_mulVec_gaussian,
+ProbabilityTheory.map_transpose_matrixProduct_mulVec,
+ProbabilityTheory.tendsto_posteriorSecondMoment_deepLinear}
+\leanok
+\uses{thm:zv:productScalePosterior}
+\litsource{J.~Zavatone-Veth, PhD thesis (2024), Proposition 13.1.1, obtained there with the replica
+method. The formulation and proof are ours.}
+Let the layers $X_\ell\in\mathbb R^{n_\ell\times n_{\ell-1}}$, $\ell=1,\dots,L$, and the readout
+$w\in\mathbb R^{n_L}$ be independent standard Gaussian, and
+$f=(X_1/\sqrt{n_1})^{\top}\cdots(X_L/\sqrt{n_L})^{\top}w$. Then $f$ has the law of $\sqrt R\,g$ with
+$g$ standard Gaussian in $\mathbb R^{n_0}$ and $R=\prod_{\ell\le L}\chi_\ell$, the $\chi_\ell$
+independent of law $\chi^2_{n_\ell}/n_\ell$. Consequently the zero-temperature posterior second
+moments of $x\cdot f$, given a full-row-rank design, are those of
+Theorem~\ref{thm:zv:productScalePosterior}, for every depth and all positive widths.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:productScalePosterior}
+By induction on the depth: for one layer, $X^{\top}w/\sqrt m$ is Gaussian given $\|w\|$, with
+variance $\|w\|^2/m$ per coordinate, and $\|w\|^2\sim\chi^2_m$. The posterior depends on the weights
+only through $f$.
+\end{proof}
+
+\begin{remark}[Status of Proposition 13.1.1]
+Proved for unstructured weights at every depth, with two differences from the thesis. The limits are
+iterated ($\beta\to\infty$ first, then $p,n_\ell\to\infty$), and the design and targets are
+deterministic, with $s=y^{\top}(XX^{\top})^{-1}y/p\to\sigma$ assumed. The limit of $s$ for Gaussian
+data and a linear teacher, and structured weight covariances, are not proved here.
 \end{remark}
 
 \begin{theorem}[The network variance at large width; (13.99) and Corollary 13.1.1]

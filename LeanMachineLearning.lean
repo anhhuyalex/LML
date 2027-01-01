@@ -1215,6 +1215,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUni
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaPoincare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaProductTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPAdaptive
@@ -1427,6 +1428,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProductExpMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProductScaleZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RademacherSmoothShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomFourierSeries
@@ -2382,6 +2384,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianPr
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductLowerEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductRidge
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductVector
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianRIP
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSetEmbedding
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSingularValues

@@ -269,6 +269,12 @@ form on `Gamma0 N`, with its Fourier expansion. It belongs next to `correctedE2`
 `TauCeti.latticeGraph` has no lemma for the neighbour set of a translate (`N(v + u) = N(v) + u`) and no bundled
 translation isomorphism of induced finite volumes. Both are reproved in several LML Ising files.
 
+## Logarithm of a gamma variable (2027-01-01)
+
+- `ProbabilityTheory.map_log_gammaMeasure` (`ForMathlib/Probability/Distributions/GammaProductTilt.lean`):
+  `(gammaMeasure a r).map log` has density `r ^ a / Γ a * exp (a t - r exp t)`, for all `a r`.
+  Belongs in `TauCeti/Probability/Distributions/Gamma/`.
+
 ## Plus states on locally finite graphs (LML, 1 January 2027)
 
 `TauCeti.exists_isPlusState` is for the lattice with equal couplings. The same argument (antitone correlations plus
