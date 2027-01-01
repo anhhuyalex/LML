@@ -281,9 +281,11 @@ private theorem integral_Ioi_le_of_le_exp_two_div_one_add_exp {b L c : ℝ} (hb 
       have h : -(2 * (L + log 2)) = (2 : ℕ) * -L - (2 : ℕ) * log 2 := by
         push_cast
         ring
-      rw [h, exp_sub, exp_natCast_mul, exp_natCast_mul, exp_log two_pos]
+      rw [h, exp_sub, exp_natCast_mul]
+      rw [exp_natCast_mul, exp_log two_pos]
       norm_num
-    rw [integral_const_mul, hval, he, mul_div_assoc', div_le_div_iff₀ (by positivity)
+    rw [integral_const_mul, hval, he]
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity)
       (by positivity)]
     have h := mul_le_mul_of_nonneg_left (one_sub_exp_neg_sq_div_four_mul_one_add_le hL)
       (mul_nonneg hc hb.le)

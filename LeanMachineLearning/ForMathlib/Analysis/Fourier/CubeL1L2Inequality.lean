@@ -86,7 +86,8 @@ theorem variance_eq_sum_integral_noiseStability (f : (ι → ZMod 2) → ℝ) :
   simp only [h, variance_eq_sum_sq_walshCoeff, sum_filter]
   rw [sum_comm]
   refine sum_congr rfl fun S _ ↦ ?_
-  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul]
+  rw [← sum_filter, filter_mem_eq_inter, univ_inter]
+  rw [sum_const, nsmul_eq_mul]
   split_ifs with hS
   · rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hS.card_ne_zero)]
   · simp [not_nonempty_iff_eq_empty.1 hS]
@@ -129,7 +130,8 @@ theorem variance_le_sum_expect_sq_div_log (f : (ι → ZMod 2) → ℝ) :
   rw [mul_sum, mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   have h (x : ι → ZMod 2) : |cubeDeriv i f x| = 2⁻¹ * |f x - f (x + Pi.single i 1)| := by
-    rw [cubeDeriv_eq_walsh_smul, smul_eq_mul, smul_eq_mul, abs_mul, abs_mul]
+    rw [cubeDeriv_eq_walsh_smul, smul_eq_mul, smul_eq_mul]
+    rw [abs_mul, abs_mul]
     simp
   have h1 : cubeNorm 1 (cubeDeriv i f) = 2⁻¹ * 𝔼 x, |f x - f (x + Pi.single i 1)| := by
     simp only [cubeNorm_def, h, rpow_one, inv_one, ← mul_expect]
