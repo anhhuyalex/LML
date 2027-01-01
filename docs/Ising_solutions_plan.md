@@ -1385,8 +1385,13 @@ That claim was wrong for the modular tools: Tau Ceti has the Sturm bound for fin
 (`ModularForms/DedekindEta/{Quotient,Nebentypus,QExpansion}.lean`). Bertin's identity is not there.
 
 - [x] Recurrence of `b n = ∑ k, (n choose k)² (2k choose k)` (`Combinatorics/DombRecurrence.lean`).
-- [ ] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`, by the general step
-  `W_{d+1}(2n) = ∑ i, (2n choose 2i) (2i choose i) W_d(2n - 2i)`.
+- [x] Closed walks of length `2n` on `ℤ³` number `(2n choose n) b n`
+  (`Combinatorics/ClosedWalkCount.lean`), from `Nat.card_words_sum_eq_sumElim`: words with a given sum on
+  `α ⊕ β` in `G × H` are a binomial convolution.
+- [ ] Duplicate: the walk count macro `𝔚` is declared in both `IsingEvenSubgraphCluster.lean` and
+  `IsingEvenSubgraphLimit.lean`; share one notation.
+- [ ] Generalize `sum_range_two_mul_add_one` (a sum with vanishing odd terms) to a `Finset.sum_image` form in
+  ForMathlib if a second caller appears.
 - [ ] Bertin's eta quotients as modular forms of level 12 (eta quotient criterion).
 - [ ] The Picard-Fuchs equation as a modular identity, by the Sturm bound.
 - [ ] Integrate, reduce modulo two; then the cyclic Igusa tower and pole orders (not in any library).
