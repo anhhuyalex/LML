@@ -6797,6 +6797,50 @@ Let $\mu$ be uniform on $m$ points and let $\mathcal C$ contain the sets with at
 For every number $a$ and every square-integrable $Z$, Chebyshev's inequality gives $\mathbb P(Z=a)(\mathbb EZ-a)^2\le\mathrm{Var}(Z)$. With $a=0$ and $m\ge8$ this gives $\mathrm{Var}(Z)>\frac9{100}$. The bound of the book tends to $0$ for $m\to\infty$.
 \end{proof}
 
+\begin{theorem}[Quadratic functionals of the empirical process]\label{thm:boucheron:quadratic-empirical-process}
+  \lean{MeasureTheory.exists_countable_isLUB_integral_mul_eq_sqrt,
+        ProbabilityTheory.integrable_and_integral_card_mul_integral_sq_finiteMean_sub,
+        ProbabilityTheory.memLp_sqrt_card_mul_integral_sq_finiteMean_sub,
+        ProbabilityTheory.exists_countable_isLUB_finiteMean_integral_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.38 and~13.39, there for the indicators $g_t=\mathbf 1_{(-\infty,t]}$}
+Let $P$ be a probability measure, $\nu$ an $s$-finite measure on $T$, and $g_t$, $t\in T$, a jointly measurable family of functions in $L^2(P)$ with $V=\int\mathrm{Var}_P(g_t)\,d\nu(t)<\infty$. Let $P_n$ be the empirical measure of $n\ge1$ independent points $X_1,\dots,X_n$ of law $P$, and
+\[
+  Z^2=n\int(P_ng_t-Pg_t)^2\,d\nu(t) .
+\]
+\begin{enumerate}
+\item $\mathbb EZ^2=V$ for every $n$. So $\mathbb EZ\le\sqrt V$ and $\mathrm{Var}(Z)\le V$.
+\item If $L^2(\nu)$ is separable, then there are countably many functions $s$ with $\int s^2\,d\nu\le1$ such that almost surely
+\[
+  Z=\sup_s\frac1{\sqrt n}\sum_{i=1}^n\varphi_s(X_i),\qquad \varphi_s(y)=\int s(t)\,(g_t(y)-Pg_t)\,d\nu(t) .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1) exchange the integrals and use $\mathbb E(P_ng_t-Pg_t)^2=\frac1n\mathrm{Var}_P(g_t)$. For (2), the norm of a separable Hilbert space is the supremum of countably many functionals of norm at most~$1$, and these are inner products. For almost every $y$ the function $t\mapsto g_t(y)-Pg_t$ is in $L^2(\nu)$, so the inner product of $s$ with $P_ng_t-Pg_t$ is the sample mean of $\varphi_s$.
+\end{proof}
+
+\begin{theorem}[The statistics of Cram\'er--von Mises and Anderson--Darling]\label{thm:boucheron:cramer-von-mises}
+  \lean{ProbabilityTheory.memLp_sqrt_card_mul_integral_mul_sq_empiricalCdf_sub,
+        ProbabilityTheory.memLp_sqrt_cvmStatistic,
+        ProbabilityTheory.memLp_sqrt_andersonDarling}
+  \leanok
+  \uses{thm:boucheron:quadratic-empirical-process}
+\litsource{Boucheron--Lugosi--Massart, Exercises~13.38 and~13.39, there for the uniform law on $[0,1]$}
+Let $F$ be the distribution function of a law $P$ on the real line and $F_n$ the empirical distribution function of $n\ge1$ independent points.
+\begin{enumerate}
+\item If $w\ge0$ and $wF(1-F)$ is integrable for $\nu$, then $Z^2=n\int w\,(F_n-F)^2\,d\nu$ has the mean $V=\int wF(1-F)\,d\nu$. So $\mathbb EZ\le\sqrt V$ and $\mathrm{Var}(Z)\le V$.
+\item Let $F$ be continuous. For the Cram\'er--von Mises statistic $Z^2=n\int(F_n-F)^2\,dP$ we have $V=\frac16$.
+\item Let $F$ be continuous. For the Anderson--Darling statistic $Z^2=n\int\frac{(F_n-F)^2}{F(1-F)}\,dP$ we have $V=1$.
+\end{enumerate}
+The exercises ask for the Efron--Stein bound of $\mathrm{Var}(Z)$. It gives the same number $V$: if $X_i$ is replaced by an independent copy $X_i'$, then $Z$ changes by at most the norm of $\frac1{\sqrt n}(g_\cdot(X_i)-g_\cdot(X_i'))$ in $L^2(\nu)$, and the mean square of this norm is $\frac2nV$. So for these two statistics the inequality is not better than $\mathrm{Var}(Z)\le\mathbb EZ^2$. This comparison is not formalized.
+\end{theorem}
+\begin{proof}
+  \leanok
+Part (1) is Theorem~\ref{thm:boucheron:quadratic-empirical-process} for $g_t=\sqrt{w(t)}\,\mathbf 1_{(-\infty,t]}$. If $F$ is continuous, then $F(X)$ is uniform on $[0,1]$ for $X$ of law $P$. So $V=\int_0^1u(1-u)\,du=\frac16$ in (2), and $V=1$ in~(3).
+\end{proof}
+
 \begin{theorem}[Sub-linear functions]\label{thm:boucheron:sublinear-functions}
   \lean{AntitoneOn.map_le_div_mul_map,
         AntitoneOn.map_le_one_add_div_mul_map,

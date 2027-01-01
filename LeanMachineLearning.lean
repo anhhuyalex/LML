@@ -678,6 +678,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteCoordi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.IntegrableFiniteFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2CountableSupremum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
@@ -1249,6 +1250,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
 public import LeanMachineLearning.ForMathlib.Probability.ConvergingDensities
 public import LeanMachineLearning.ForMathlib.Probability.ConvexPoincare
+public import LeanMachineLearning.ForMathlib.Probability.CramerVonMisesMean
 public import LeanMachineLearning.ForMathlib.Probability.CubeIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
@@ -2468,6 +2470,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PositiveAssociationMarg
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductCovering
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+public import LeanMachineLearning.ForMathlib.Probability.QuadraticEmpiricalProcess
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
 public import LeanMachineLearning.ForMathlib.Probability.QuantileLevels
 public import LeanMachineLearning.ForMathlib.Probability.QuantileSpacing
