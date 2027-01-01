@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The measure on a disjoint union
@@ -19,6 +20,7 @@ For measures `μ` on `α` and `ν` on `β`, the measure `μ.map Sum.inl + ν.map
 * `MeasureTheory.integrable_map_inl_add_map_inr_iff`, `MeasureTheory.integral_map_inl_add_map_inr`:
   integrability and the integral.
 * `MeasureTheory.sigmaFinite_map_inl_add_map_inr`: the measure is σ-finite.
+* `MeasureTheory.withDensity_map_inl_add_map_inr`: measures with a density.
 -/
 
 public section
@@ -49,5 +51,14 @@ instance sigmaFinite_map_inl_add_map_inr [SigmaFinite μ] [SigmaFinite ν] :
   have := MeasurableEmbedding.inl (β := β) |>.sigmaFinite_map (μ := μ)
   have := MeasurableEmbedding.inr (α := α) |>.sigmaFinite_map (μ := ν)
   infer_instance
+
+/-- A density with respect to the sum of two measures on a disjoint union is a pair of densities. -/
+theorem withDensity_map_inl_add_map_inr (g : α ⊕ β → ENNReal) :
+    (μ.map Sum.inl + ν.map Sum.inr).withDensity g =
+      (μ.withDensity fun x => g (.inl x)).map Sum.inl +
+        (ν.withDensity fun y => g (.inr y)).map Sum.inr := by
+  rw [withDensity_add_measure]
+  exact congrArg₂ (· + ·) (MeasurableEmbedding.inl.map_withDensity_comp g).symm
+    (MeasurableEmbedding.inr.map_withDensity_comp g).symm
 
 end MeasureTheory

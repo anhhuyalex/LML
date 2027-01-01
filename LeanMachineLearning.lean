@@ -1119,6 +1119,8 @@ public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.ConditionalMeanComparison
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.ObservationExchange
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.PartialGarblingFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.PosteriorMeanGarbling
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.TwoSampleDensity
 public import LeanMachineLearning.ForMathlib.Probability.BobkovLogSobolev
@@ -2096,6 +2098,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.LpOperator
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MaximalCoupling
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.PartialGarbling
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.PosteriorDensity
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma

@@ -2824,7 +2824,9 @@ The posterior law given $y$ is the mixture of the posterior laws given $x$ over 
         ProbabilityTheory.integral_mul_comp_posteriorMean_le,
         ProbabilityTheory.integral_comp_conditionalMean_le,
         ProbabilityTheory.integral_mul_withDensity_eq_integral_div_mul,
-        ProbabilityTheory.parallelComp_id_comp_withDensity}
+        ProbabilityTheory.parallelComp_id_comp_withDensity,
+        ProbabilityTheory.exists_kernel_pi_comp_withDensity_eq,
+        ProbabilityTheory.integrable_of_comp_withDensity_eq}
   \leanok
 \litsource{No source found for this form; for the comparison of experiments see D.~Blackwell, \emph{Equivalent comparisons of experiments}, Ann. Math. Statist. 24 (1953)}
 Let the parameter $x$ have the finite law $\mu$. Given $x$, let the observations $d_j$, $j\in J$, be independent with the densities $L_j(\cdot,x)$ with respect to $\nu_j$. Replace every $d_j$ by $z_j$, drawn from $d_j$ by a Markov kernel, and let $L_j'(\cdot,x)$ be the density of $z_j$ given $x$ with respect to $\rho_j$. Let $k$ be measurable with $|k|\le K$, and let $\varphi$ be bounded on $[-K,K]$ and have a supporting line at every point of $[-K,K]$, with slopes that are bounded and measurable. Write $Z(d)=\int\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$ and $m(d)=Z(d)^{-1}\int k(x)\prod_jL_j(d_j,x)\,\mathrm d\mu(x)$, and $Z'$, $m'$ for the densities $L_j'$. Then
@@ -2836,6 +2838,52 @@ The spaces of the parameter and of the observations are arbitrary measurable spa
 \begin{proof}
   \leanok
 The product of the kernels maps the joint law of $(d,x)$ to the joint law of $(z,x)$. The quotients $m$ and $m'$ are conditional means of $k(x)$: their integrals against bounded functions of the data are those of $k(x)$. Let $c(s)$ be the slope of the supporting line at $s$. Integrate $\varphi(m'(z))+c(m'(z))(m(d)-m'(z))\le\varphi(m(d))$ over the joint law of $(d,z)$. The term with $c$ vanishes, because $m(d)$ and $m'(z)$ can both be replaced by $k(x)$ there: given $d$, the observation $z$ is independent of $x$.
+\end{proof}
+
+\begin{definition}[Free entropy and information of an observation]\label{def:inference-zk:observation-information}
+  \lean{ProbabilityTheory.evidenceEntropy, ProbabilityTheory.observationInformation,
+        ProbabilityTheory.partialGarblingDensity}
+  \leanok
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, for the free entropy of generalized linear models; no source found for the general form}
+Let the parameter $x$ have the law $\mu$, and let the data $r$ have the density $A(r,x)$ with respect to $\tau$. The evidence is $Z(r)=\int A(r,x)\,\mathrm d\mu(x)$, and the free entropy is $\int Z\log Z\,\mathrm d\tau$. Let one more observation $w$ have the density $q(w,x)$ with respect to $\rho$. Its predictive density is $m_r(w)=\mathbb E[q(w,x)\mid r]$, and its information is
+\[
+  I(w)=\int Z(r)\int m_r(w)\log m_r(w)\,\mathrm d\rho(w)\,\mathrm d\tau(r).
+\]
+An observation $y$ with the density $p(y)$ is partly garbled if it is kept with probability $1-\varepsilon$, and replaced with probability $\varepsilon$ by a variable $w$ with the density $g(w,y)$ given $y$. It has the density $(1-\varepsilon)p(y)$ on the observations that are kept and $\varepsilon\int g(w,y)p(y)\,\mathrm d\nu(y)$ on the others.
+\end{definition}
+
+\begin{theorem}[The exchange of one observation]\label{thm:inference-zk:observation-exchange}
+  \lean{ProbabilityTheory.evidenceEntropy_sumElim_sub_eq,
+        ProbabilityTheory.integral_mul_log_mul_integral_eq,
+        ProbabilityTheory.observationInformation_le_of_comp}
+  \leanok
+  \uses{def:inference-zk:observation-information,thm:inference-zk:posterior-mean-comparison}
+\litsource{No source found for this form}
+Let one more observation be a true one with probability $1-\varepsilon$. With probability $\varepsilon$ it is $w$ in the first model, and noise that is independent of $x$ in the second model. The free entropies of the two models differ by exactly $\varepsilon I(w)$. If the densities of $w$ are between two positive constants, then $I(w)$ does not increase when the data $r$ are replaced by a random function of them.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the true observations the two evidences are equal. On the others they are $\varepsilon Z(r)m_r(w)$ and $\varepsilon Z(r)$. Use $\psi(st)=t\psi(s)+s\psi(t)$ for $\psi(t)=t\log t$, and $\int m_r\,\mathrm d\rho=1$. For the second statement apply Theorem~\ref{thm:inference-zk:posterior-mean-comparison} for every $w$ to the convex function that is $t\log t$ for $t\ge a$ and is extended by its tangent line at $a$, where $a$ is a lower bound of the densities.
+\end{proof}
+
+\begin{theorem}[The free entropy of observations of which a few are garbled]\label{thm:inference-zk:partial-garbling}
+  \lean{ProbabilityTheory.evidenceEntropy_partialGarbling_sub_le,
+        ProbabilityTheory.integrable_mul_log_integral_prod,
+        ProbabilityTheory.exists_kernel_comp_withDensity_eq_partialGarblingDensity,
+        ProbabilityTheory.exists_kernel_comp_eq_add,
+        ProbabilityTheory.exists_kernel_comp_withDensity_eq}
+  \leanok
+  \uses{thm:inference-zk:observation-exchange,thm:inference-zk:posterior-mean-comparison}
+\litsource{No source found for this form; the use of a few additional observations is from Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1}
+Given $x$, let the observations $y_j$, $j\in J$, be independent with densities $p_j(y,x)$ between $m_j(y)>0$ and $M_j(y)$, where $M_j(1+|\log m_j|+|\log M_j|)$ is integrable. Garble every observation with probability $\varepsilon\in(0,1)$, with densities $g_j$ between two positive constants. In the reference model replace the garbled observations by noise. Then the difference of the free entropies is at most
+\[
+  \varepsilon\sum_{i\in J}I\bigl(w_i\mid y_j,\ j\ne i\bigr),
+\]
+where $w_i$ is the garbled observation $i$, and the other observations $y_j$ are not garbled.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace the garbled observations by noise, one after the other. By Theorem~\ref{thm:inference-zk:observation-exchange} each step costs $\varepsilon$ times the information of $w_i$ given the other observations, some of which are partly garbled and some of which are partly noise. In both cases they are random functions of the true observations, with independent Markov kernels. So the information is at most the one given the true observations.
 \end{proof}
 
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}

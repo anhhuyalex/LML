@@ -262,6 +262,23 @@ theorem parallelComp_id_comp_withDensity [SFinite μ] [SFinite ν] [SFinite ρ] 
           lintegral_prod_symm _ (hLm'.mul hF).aemeasurable]
         rfl
 
+/-- If a Markov kernel maps the laws with the densities `L · x` to the laws with the densities
+`L' · x`, and the joint density `L` is integrable, then `L'` is integrable. -/
+theorem integrable_of_comp_withDensity_eq [SFinite μ] [SFinite ν] [SFinite ρ] [IsMarkovKernel κ]
+    (hL : Measurable (Function.uncurry L))
+    (hLi : Integrable (fun p : D × X => L p.1 p.2) (ν.prod μ))
+    (hL' : Measurable (Function.uncurry L')) (hL0' : ∀ z x, 0 ≤ L' z x)
+    (hκ : ∀ᵐ x ∂μ, κ ∘ₘ ν.withDensity (fun d => ENNReal.ofReal (L d x)) =
+      ρ.withDensity fun z => ENNReal.ofReal (L' z x)) :
+    Integrable (fun p : Z × X => L' p.1 p.2) (ρ.prod μ) := by
+  have hQ := parallelComp_id_comp_withDensity hL hL' hκ
+  have hP : IsFiniteMeasure ((ν.prod μ).withDensity fun p => ENNReal.ofReal (L p.1 p.2)) :=
+    isFiniteMeasure_withDensity_ofReal hLi.2
+  have hQf : IsFiniteMeasure ((ρ.prod μ).withDensity fun q => ENNReal.ofReal (L' q.1 q.2)) :=
+    hQ ▸ inferInstance
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hL'.aemeasurable
+    (.of_forall fun q => hL0' _ _)
+
 /-- The mean of a bounded function of the data for a joint law with a density. -/
 private theorem integral_fst_withDensity [SFinite μ] [SFinite ν]
     (hL : Measurable (Function.uncurry L)) (hL0 : ∀ d x, 0 ≤ L d x)
@@ -299,9 +316,7 @@ theorem integral_mul_comp_posteriorMean_le [SFinite μ] [SFinite ν] [SFinite ρ
     isFiniteMeasure_withDensity_ofReal hLi.2
   have hQf : IsFiniteMeasure ((ρ.prod μ).withDensity fun q => ENNReal.ofReal (L' q.1 q.2)) :=
     hQ ▸ inferInstance
-  have hLi' : Integrable (fun p : Z × X => L' p.1 p.2) (ρ.prod μ) :=
-    TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hL'.aemeasurable
-      (.of_forall fun q => hL0' _ _)
+  have hLi' := integrable_of_comp_withDensity_eq hL hLi hL' hL0' hκ
   have hm := measurable_integral_mul_div_integral (μ := μ) hL hk
   have hm' := measurable_integral_mul_div_integral (μ := μ) hL' hk
   have hmK (d : D) := abs_integral_mul_div_integral_le (μ := μ) hkK hK (hL0 d)
@@ -353,6 +368,36 @@ theorem integrable_prod_likelihood [IsFiniteMeasure μ]
   rw [integral_fintype_prod_eq_prod (fun j d => L j d x)]
   simp [hL1]
 
+/-- **Independent losses of information.** The Markov kernels `κ j` act on independent observations.
+If `κ j` maps the law with the density `L j · x` to the law with the density `L' j · x`, for all
+`j` and `x`, then one Markov kernel, which does not depend on `x`, maps the law with the density
+`∏ j, L j (d j) x` to the law with the density `∏ j, L' j (z j) x`. -/
+theorem exists_kernel_pi_comp_withDensity_eq (hL : ∀ j, Measurable (Function.uncurry (L j)))
+    (hL0 : ∀ j d x, 0 ≤ L j d x) (hL1 : ∀ j x, ∫ d, L j d x ∂ν j = 1)
+    (hL' : ∀ j, Measurable (Function.uncurry (L' j))) (hL0' : ∀ j z x, 0 ≤ L' j z x)
+    (hκ : ∀ j x, κ j ∘ₘ (ν j).withDensity (fun d => ENNReal.ofReal (L j d x)) =
+      (ρ j).withDensity fun z => ENNReal.ofReal (L' j z x)) :
+    ∃ κJ : Kernel (∀ j, D j) (∀ j, Z j), IsMarkovKernel κJ ∧ ∀ x,
+      κJ ∘ₘ (Measure.pi ν).withDensity (fun d => ENNReal.ofReal (∏ j, L j (d j) x)) =
+        (Measure.pi ρ).withDensity fun z => ENNReal.ofReal (∏ j, L' j (z j) x) := by
+  have hP (j : J) (x : X) :
+      IsProbabilityMeasure ((ν j).withDensity fun d => ENNReal.ofReal (L j d x)) :=
+    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (.of_forall fun d => hL0 j d x)
+      (hL1 j x)
+  refine ⟨⟨fun d => Measure.infinitePi fun j => κ j (d j),
+    Measure.measurable_infinitePi_kernel_apply κ⟩, ⟨fun d => inferInstanceAs
+      (IsProbabilityMeasure (Measure.infinitePi fun j => κ j (d j)))⟩, fun x => ?_⟩
+  rw [pi_withDensity_ofReal (fun j => (hL j).comp measurable_prodMk_right) fun j d => hL0 j d x,
+    pi_withDensity_ofReal (fun j => (hL' j).comp measurable_prodMk_right) fun j d => hL0' j d x,
+    ← Measure.infinitePi_eq_pi]
+  refine (Measure.infinitePi_bind_infinitePi _ κ).trans ?_
+  have hP' (j : J) :
+      IsProbabilityMeasure ((ρ j).withDensity fun z => ENNReal.ofReal (L' j z x)) := by
+    rw [← hκ j x]
+    infer_instance
+  rw [← Measure.infinitePi_eq_pi]
+  exact congrArg Measure.infinitePi (funext fun j => hκ j x)
+
 /-- **A loss of information in every observation does not increase the mean of a convex function of
 the posterior mean.** Given the parameter `x`, the observations `d j` are independent with the
 densities `L j · x`. Every `d j` is replaced by a random function `z j` of `d j`, with the Markov
@@ -371,30 +416,11 @@ theorem integral_mul_comp_posteriorMean_pi_le [IsFiniteMeasure μ]
         φ ((∫ x, k x * ∏ j, L' j (z j) x ∂μ) / ∫ x, ∏ j, L' j (z j) x ∂μ) ∂Measure.pi ρ ≤
       ∫ d, (∫ x, ∏ j, L j (d j) x ∂μ) *
         φ ((∫ x, k x * ∏ j, L j (d j) x ∂μ) / ∫ x, ∏ j, L j (d j) x ∂μ) ∂Measure.pi ν := by
-  have hP (j : J) (x : X) :
-      IsProbabilityMeasure ((ν j).withDensity fun d => ENNReal.ofReal (L j d x)) :=
-    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (.of_forall fun d => hL0 j d x)
-      (hL1 j x)
-  have hi := integrable_prod_likelihood (μ := μ) hL hL0 hL1
-  let κJ : Kernel (∀ j, D j) (∀ j, Z j) :=
-    ⟨fun d => Measure.infinitePi fun j => κ j (d j), Measure.measurable_infinitePi_kernel_apply κ⟩
-  have hκJ : IsMarkovKernel κJ := ⟨fun d => inferInstanceAs
-    (IsProbabilityMeasure (Measure.infinitePi fun j => κ j (d j)))⟩
-  refine integral_mul_comp_posteriorMean_le (κ := κJ) (measurable_prod_likelihood hL)
-    (fun d x => Finset.prod_nonneg fun j _ => hL0 j _ _) hi
-    (measurable_prod_likelihood hL')
-    (fun z x => Finset.prod_nonneg fun j _ => hL0' j _ _) (.of_forall fun x => ?_) hk hkK hK hφ hφB
-    hc hcC hφc
-  rw [pi_withDensity_ofReal (fun j => (hL j).comp measurable_prodMk_right) fun j d => hL0 j d x,
-    pi_withDensity_ofReal (fun j => (hL' j).comp measurable_prodMk_right) fun j d => hL0' j d x,
-    ← Measure.infinitePi_eq_pi]
-  refine (Measure.infinitePi_bind_infinitePi _ κ).trans ?_
-  have hP' (j : J) :
-      IsProbabilityMeasure ((ρ j).withDensity fun z => ENNReal.ofReal (L' j z x)) := by
-    rw [← hκ j x]
-    infer_instance
-  rw [← Measure.infinitePi_eq_pi]
-  exact congrArg Measure.infinitePi (funext fun j => hκ j x)
+  obtain ⟨κJ, hκJ, h⟩ := exists_kernel_pi_comp_withDensity_eq hL hL0 hL1 hL' hL0' hκ
+  exact integral_mul_comp_posteriorMean_le (measurable_prod_likelihood hL)
+    (fun d x => Finset.prod_nonneg fun j _ => hL0 j _ _) (integrable_prod_likelihood hL hL0 hL1)
+    (measurable_prod_likelihood hL') (fun z x => Finset.prod_nonneg fun j _ => hL0' j _ _)
+    (.of_forall h) hk hkK hK hφ hφB hc hcC hφc
 
 end Independent
 

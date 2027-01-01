@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannel
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelEndValues
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannelFreeEntropy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointUnion
@@ -57,12 +58,7 @@ private theorem integrable_bound_const_mul (hf : IsRegularOutputChannel ν f C m
     (by fun_prop : Measurable _).aestronglyMeasurable (ae_of_all _ fun y => ?_)
   have hM := hf.upper_pos y
   have hC := hf.derivBound_nonneg y
-  have h : 1 + |log (a * m y)| + |log (a * M y)| ≤
-      (1 + 2 * |log a|) * (1 + |log (m y)| + |log (M y)|) := by
-    rw [log_mul ha.ne' (hf.lower_pos y).ne', log_mul ha.ne' hM.ne']
-    have h0 := mul_nonneg (abs_nonneg (log a)) (add_nonneg (abs_nonneg (log (m y)))
-      (abs_nonneg (log (M y))))
-    linarith only [h0, abs_add_le (log a) (log (m y)), abs_add_le (log a) (log (M y))]
+  have h := one_add_abs_log_mul_add_le ha (hf.lower_pos y) hM
   rw [norm_of_nonneg (by positivity)]
   calc (1 + C y) ^ 4 * (a * M y * (1 + |log (a * m y)| + |log (a * M y)|) ^ 2)
       ≤ (1 + C y) ^ 4 * (a * M y * ((1 + 2 * |log a|) * (1 + |log (m y)| + |log (M y)|)) ^ 2) := by

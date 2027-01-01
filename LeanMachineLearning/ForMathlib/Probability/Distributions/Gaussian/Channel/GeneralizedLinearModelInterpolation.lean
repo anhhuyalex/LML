@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelTwoSamples
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelUniformBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SqrtAffine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelDerivativeError
@@ -111,7 +112,7 @@ theorem continuous_glmSideFreeEntropy (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
       hf.hasLogBoundedDerivs (y k)).contDiff.continuous)
     (fun y => Finset.prod_pos fun k _ => hf.lower_pos (y k))
     (glmProductLikelihood_mem_Icc hf.lower_pos hf.mem_Icc)
-    (prod_mul_one_add_abs_log_le hf.lower_pos hf.upper_pos)
+    (fun y => prod_mul_one_add_abs_log_le (fun k => hf.lower_pos (y k)) fun k => hf.upper_pos (y k))
     (.fintype_prod fun _ => (integrable_glm_bounds hf.measurable_derivBound hf.measurable_upper
       hf.derivBound_nonneg (fun y => (hf.upper_pos y).le) hf.integrable_sq_mul).2.2.2)
 
