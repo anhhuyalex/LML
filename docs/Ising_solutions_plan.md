@@ -947,9 +947,12 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   `SimpleGraph.integral_tilted_isingEnergy_nonneg`; the partition function under graph isomorphisms is
   `SimpleGraph.integral_exp_isingEnergy_iso`; the exhaustion by cubes is Tau Ceti's `Pi.tendsto_Icc_neg_natCast_atTop`.
 - Left to generalise:
-  - [ ] `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` takes one coupling `β` for all directions. With one
-    coupling per direction the walk inequality already applies (it allows any `J ≥ 0`); only the pressure argument needs
-    the parameter `t ↦ t • K`.
+  - [x] One coupling per direction, in fact any translation invariant `J ≥ 0` positive in the coordinate directions
+    (`tendsto_sub_integral_spin_mul_spin_coupling_of_differentiableAt`, 1 January 2027). 
+  - [x] Square lattice with `K₁ ≠ K₂ > 0`: free = plus off the line `sinh 2K₁ sinh 2K₂ = 1`
+    (`tendsto_sub_integral_spin_mul_spin_square_anisotropic`, 1 January 2027).
+  - [ ] Yang with `K₁ ≠ K₂`: the two-region lower bound of `IsingYang.lean` with direction couplings, then the
+    formula for the square of the plus-box magnetization.
   - [ ] It takes the volumes to be finite subsets of `ℤ^d`. The argument uses a graph with a free-of-boundary vertex
     set, translations and bounded degree: state it for a Cayley graph of an amenable group when a second lattice is needed.
   - [ ] `IsingRandomClusterInfinite.lean` has its own `monotone_box`; compare with Tau Ceti's box lemmas.
