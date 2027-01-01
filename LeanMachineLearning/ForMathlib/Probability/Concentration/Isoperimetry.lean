@@ -27,6 +27,12 @@ mean are equivalent, up to the constants. This holds for every random variable.
 
 * `MeasureTheory.forall_measureReal_compl_thickening_le_iff`: isoperimetry and concentration of
   Lipschitz functions about a median.
+* `MeasureTheory.measureReal_compl_thickening_add_le`: neighbourhoods of sets of small measure.
+* `MeasureTheory.measureReal_compl_thickening_le_of_integral` and
+  `MeasureTheory.measureReal_compl_thickening_le_exp_mul`: isoperimetry from concentration about the
+  mean and from exponential moments.
+* `MeasureTheory.exists_measureReal_integral_add_le_eq_zero_and_thickening`: the distance in these
+  bounds cannot be replaced by a smaller one.
 * `MeasureTheory.le_integral_add_of_measureReal_le_sub_le` and
   `MeasureTheory.measureReal_integral_add_le_le_of_median`: from a median to the mean.
 * `MeasureTheory.le_add_sqrt_of_measureReal_le_sub_le` and
@@ -35,6 +41,9 @@ mean are equivalent, up to the constants. This holds for every random variable.
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Problem 4.2.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Exercises 7.1--7.3.
+* M. Ledoux, *The Concentration of Measure Phenomenon*, AMS (2001), Section 1.3.
 -/
 
 open Metric Real Set
@@ -69,7 +78,113 @@ theorem forall_measureReal_compl_thickening_le_iff [IsFiniteMeasure μ] {α : �
       (hA.trans (measureReal_mono fun x hx ↦ (infDist_zero_of_mem hx).le)) ε hε)
     simpa [mem_thickening_iff_infDist_lt hne] using hx
 
+/-- **Neighbourhoods of small sets.** Let `α` bound the measure of the complement of the open
+`ε`-neighbourhood of every measurable set of measure at least `1 / 2`. If `α s` is smaller than the
+measure of a set `B`, then the complement of the `(s + t)`-neighbourhood of `B` has measure at most
+`α t`. -/
+theorem measureReal_compl_thickening_add_le [IsProbabilityMeasure μ] {α : ℝ → ℝ}
+    (h : ∀ A, MeasurableSet A → 1 / 2 ≤ μ.real A → ∀ ε, 0 < ε → μ.real (thickening ε A)ᶜ ≤ α ε)
+    {B : Set X} {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hB : α s < μ.real B) :
+    μ.real (thickening (s + t) B)ᶜ ≤ α t := by
+  have hm : MeasurableSet (thickening s B) := isOpen_thickening.measurableSet
+  have h1 : 1 / 2 ≤ μ.real (thickening s B) := by
+    by_contra! h2
+    have h3 : 1 / 2 ≤ μ.real (thickening s B)ᶜ := by
+      rw [probReal_compl_eq_one_sub hm]
+      linarith
+    have h4 : B ⊆ (thickening s (thickening s B)ᶜ)ᶜ := fun x hx hxt ↦ ?_
+    · exact hB.not_ge ((measureReal_mono h4).trans (h _ hm.compl h3 s hs))
+    obtain ⟨y, hy, hxy⟩ := mem_thickening_iff.1 hxt
+    exact hy (mem_thickening_iff.2 ⟨x, hx, by rwa [dist_comm]⟩)
+  refine (measureReal_mono (compl_subset_compl.2 ?_)).trans (h _ hm h1 t ht)
+  rw [add_comm]
+  exact thickening_thickening_subset t s B
+
+omit [OpensMeasurableSpace X] in
+/-- **Concentration about the mean implies an isoperimetric inequality.** If every `1`-Lipschitz
+function with values in `[0, r]` is at least `t` above its mean with probability at most `β t`, then
+the complement of the `r`-neighbourhood of `A` has measure at most `β (μ A * r)`. -/
+theorem measureReal_compl_thickening_le_of_integral [IsProbabilityMeasure μ] {β : ℝ → ℝ} {r : ℝ}
+    (hr : 0 < r) (h : ∀ f : X → ℝ, LipschitzWith 1 f → (∀ x, f x ∈ Icc 0 r) →
+      ∀ t, 0 < t → μ.real {x | ∫ y, f y ∂μ + t ≤ f x} ≤ β t)
+    {A : Set X} (hA : MeasurableSet A) (hA0 : 0 < μ.real A) :
+    μ.real (thickening r A)ᶜ ≤ β (μ.real A * r) := by
+  have hne : A.Nonempty := ne_empty_iff_nonempty.1 fun h0 ↦ by simp [h0] at hA0
+  set f : X → ℝ := fun x ↦ min (infDist x A) r
+  have hf : LipschitzWith 1 f := (lipschitz_infDist_pt A).min_const r
+  have h0 (x : X) : 0 ≤ f x := le_min infDist_nonneg hr.le
+  have h1 : ∫ x, f x ∂μ ≤ (1 - μ.real A) * r := by
+    rw [← probReal_compl_eq_one_sub hA, ← smul_eq_mul, ← integral_indicator_const r hA.compl]
+    refine integral_mono_of_nonneg (ae_of_all _ h0)
+      ((integrable_const r).indicator hA.compl) (ae_of_all _ fun x ↦ ?_)
+    by_cases hx : x ∈ A
+    · simp [f, hx, infDist_zero_of_mem hx, hr.le]
+    · simp [f, hx]
+  refine (measureReal_mono fun x hx ↦ ?_).trans
+    (h f hf (fun x ↦ ⟨h0 x, min_le_right _ _⟩) _ (mul_pos hA0 hr))
+  have h2 : r ≤ infDist x A := by simpa [mem_thickening_iff_infDist_lt hne] using hx
+  simp only [mem_ofPred_eq, f, min_eq_right h2]
+  linarith
+
+/-- **The Laplace functional and isoperimetry.** Let `E exp (l (f - E f)) ≤ L` for every
+`1`-Lipschitz function `f` with values in `[0, r]`. Then the complement of the `r`-neighbourhood of
+`A` has measure at most `exp (-l μ(A) r) L`. -/
+theorem measureReal_compl_thickening_le_exp_mul [IsProbabilityMeasure μ] {l L r : ℝ} (hl : 0 ≤ l)
+    (hr : 0 < r) (h : ∀ f : X → ℝ, LipschitzWith 1 f → (∀ x, f x ∈ Icc 0 r) →
+      ∫ x, exp (l * (f x - ∫ y, f y ∂μ)) ∂μ ≤ L)
+    {A : Set X} (hA : MeasurableSet A) (hA0 : 0 < μ.real A) :
+    μ.real (thickening r A)ᶜ ≤ exp (-l * (μ.real A * r)) * L := by
+  refine measureReal_compl_thickening_le_of_integral (β := fun t ↦ exp (-l * t) * L) hr
+    (fun f hf hfr t _ ↦ ?_) hA hA0
+  have hint : Integrable (fun x ↦ exp (l * (f x - ∫ y, f y ∂μ))) μ := by
+    refine .of_bound (by have := hf.continuous.measurable; fun_prop)
+      (exp (l * (r - ∫ y, f y ∂μ))) (ae_of_all _ fun x ↦ ?_)
+    rw [norm_eq_abs, abs_exp]
+    gcongr
+    exact (hfr x).2
+  refine (measureReal_mono fun x hx ↦ ?_).trans
+    ((ProbabilityTheory.measure_ge_le_exp_mul_mgf t hl hint).trans
+      (mul_le_mul_of_nonneg_left (h f hf hfr) (exp_nonneg _)))
+  simp only [mem_ofPred_eq] at hx ⊢
+  linarith
+
 end Isoperimetry
+
+/-- **The factor in the previous theorems is necessary.** There is a probability measure on the line
+such that no `1`-Lipschitz function exceeds its mean by more than `1 / 2`, but the complement of the
+`1 / 2`-neighbourhood of a set of measure `1 / 2` has measure `1 / 2`. So the isoperimetric bound at
+the distance `1 / 2` is not at most the deviation bound at `t = 1`. -/
+theorem exists_measureReal_integral_add_le_eq_zero_and_thickening :
+    ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧
+      (∀ f : ℝ → ℝ, LipschitzWith 1 f → ∀ t, 1 / 2 < t →
+        μ.real {x | ∫ y, f y ∂μ + t ≤ f x} = 0) ∧
+      ∃ A, MeasurableSet A ∧ 1 / 2 ≤ μ.real A ∧ μ.real (thickening (1 / 2) A)ᶜ = 1 / 2 := by
+  set μ : Measure ℝ := (2⁻¹ : ENNReal) • Measure.dirac 0 + (2⁻¹ : ENNReal) • Measure.dirac 1
+  have hμ : IsProbabilityMeasure μ := ⟨by simp [μ, ENNReal.inv_two_add_inv_two]⟩
+  have hr (s : Set ℝ) (hs : MeasurableSet s) :
+      μ.real s = (s.indicator 1 0 + s.indicator 1 1 : ℝ) / 2 := by
+    by_cases h0 : (0 : ℝ) ∈ s <;> by_cases h1 : (1 : ℝ) ∈ s <;>
+      simp [μ, measureReal_def, hs, h0, h1, ENNReal.inv_two_add_inv_two]
+  refine ⟨μ, hμ, fun f hf t ht ↦ ?_, {0}, measurableSet_singleton 0, ?_, ?_⟩
+  · have hi (x : ℝ) : Integrable f ((2⁻¹ : ENNReal) • Measure.dirac x) :=
+      (integrable_dirac (by simp)).smul_measure (by simp)
+    have h1 : ∫ y, f y ∂μ = (f 0 + f 1) / 2 := by
+      rw [integral_add_measure (hi 0) (hi 1), integral_smul_measure, integral_smul_measure]
+      simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+      ring
+    have h2 := abs_le.1 (hf.dist_le_mul 0 1)
+    norm_num at h2
+    rw [hr _ (measurableSet_le measurable_const hf.continuous.measurable), h1,
+      indicator_of_notMem, indicator_of_notMem]
+    · simp
+    · simp only [mem_ofPred_eq, not_le]
+      linarith
+    · simp only [mem_ofPred_eq, not_le]
+      linarith
+  · simp [hr]
+  · rw [hr _ isOpen_thickening.measurableSet.compl]
+    simp [thickening_singleton]
+    norm_num
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
   {a c m t C : ℝ}

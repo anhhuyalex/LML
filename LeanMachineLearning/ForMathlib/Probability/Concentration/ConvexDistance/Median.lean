@@ -35,6 +35,9 @@ at most one) to the sublevel sets of `G` in `C`. Tau Ceti's own median inequalit
   for the distance to a convex set, for intervals of length at most `w`.
 * `ProbabilityTheory.iIndepFun.measureReal_mul_measureReal_le_of_quasiconvexOn`: the two-set form
   `P (X ∈ C, G (X) ≤ a) P (X ∈ C, b ≤ G (X)) ≤ exp (-(b - a)² / (4 w² L²))`.
+* `ProbabilityTheory.iIndepFun.measureReal_median_tails_of_quasiconvexOn` and
+  `ProbabilityTheory.iIndepFun.measureReal_median_tails_le_two_mul_of_quasiconvexOn`: both tails
+  about a median of `G (X)`.
 * `ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le`: the concentration around a
   median.
 * `ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le_of_units`: the case of
@@ -207,6 +210,108 @@ theorem exists_median_measureReal_abs_sub_ge_le (hi : iIndepFun X P)
     _ ≤ (1 - c) + (2 / c * E + 2 / c * E) := by
         rw [probReal_compl_eq_one_sub₀ hCm]; gcongr
     _ = (1 - c) + 4 / c * E := by ring
+
+/-- An event `D` has at most the probability of `D ∩ A` plus that of the complement of `A`. -/
+private theorem measureReal_le_compl_add_inter [IsFiniteMeasure P] (A D : Set Ω) :
+    P.real D ≤ P.real Aᶜ + P.real (A ∩ D) := by
+  refine (measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)
+  exact (em (ω ∈ A)).symm.imp id fun h ↦ ⟨h, hω⟩
+
+/-- **Both tails about a median of a function that is quasiconvex and Lipschitz on a set.** Let the
+`X j` be independent, each almost surely in an interval of length at most `w`, let `G` be
+quasiconvex and `L`-Lipschitz on `C`, and let `p = P (X ∉ C) < 1 / 2`. For a median `m` of `G (X)`
+and `t > 0`, the probabilities of `G (X) ≥ m + t` and of `G (X) ≤ m - t` are at most
+`p + exp (-t² / (4 w² L²)) / (1 / 2 - p)`. -/
+theorem measureReal_median_tails_of_quasiconvexOn (hi : iIndepFun X P)
+    (hX : ∀ j, AEMeasurable (X j) P) (hw : 0 < w) (hwidth : ∀ j, r j - l j ≤ w)
+    (hbox : ∀ j, ∀ᵐ ω ∂P, X j ω ∈ Icc (l j) (r j)) {C : Set (EuclideanSpace ℝ J)}
+    {G : EuclideanSpace ℝ J → ℝ} (hG : QuasiconvexOn ℝ C G) {L : ℝ≥0}
+    (hL : LipschitzOnWith L G C)
+    (hp : P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C} < 1 / 2) {m : ℝ}
+    (hlo : 1 / 2 ≤ P.real {ω | G (WithLp.toLp 2 fun j => X j ω) ≤ m})
+    (hhi : 1 / 2 ≤ P.real {ω | m ≤ G (WithLp.toLp 2 fun j => X j ω)}) {t : ℝ} (ht : 0 < t) :
+    P.real {ω | m + t ≤ G (WithLp.toLp 2 fun j => X j ω)} ≤
+        P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C} +
+          (1 / 2 - P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C})⁻¹ *
+            Real.exp (-(t ^ 2 / (4 * w ^ 2 * L ^ 2))) ∧
+      P.real {ω | G (WithLp.toLp 2 fun j => X j ω) ≤ m - t} ≤
+        P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C} +
+          (1 / 2 - P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C})⁻¹ *
+            Real.exp (-(t ^ 2 / (4 * w ^ 2 * L ^ 2))) := by
+  have := hi.isProbabilityMeasure
+  set p := P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C}
+  have hsplit (D : Set Ω) :
+      P.real D ≤ p + P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ D) :=
+    measureReal_le_compl_add_inter {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} D
+  have hp' : 0 < 1 / 2 - p := by linarith
+  have hlo' : 1 / 2 - p ≤ P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C ∧
+      G (WithLp.toLp 2 fun j => X j ω) ≤ m} := sub_le_iff_le_add'.2 (hlo.trans (hsplit _))
+  have hhi' : 1 / 2 - p ≤ P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C ∧
+      m ≤ G (WithLp.toLp 2 fun j => X j ω)} := sub_le_iff_le_add'.2 (hhi.trans (hsplit _))
+  have h1 := hi.measureReal_mul_measureReal_le_of_quasiconvexOn hX hw hwidth hbox hG hL
+    (show m ≤ m + t by linarith)
+  have h2 := hi.measureReal_mul_measureReal_le_of_quasiconvexOn hX hw hwidth hbox hG hL
+    (show m - t ≤ m by linarith)
+  rw [add_sub_cancel_left] at h1
+  rw [sub_sub_cancel] at h2
+  refine ⟨(hsplit _).trans (add_le_add_right ?_ p), (hsplit _).trans (add_le_add_right ?_ p)⟩
+  · rw [← div_eq_inv_mul, le_div_iff₀' hp']
+    exact (mul_le_mul_of_nonneg_right hlo' measureReal_nonneg).trans h1
+  · rw [← div_eq_inv_mul, le_div_iff₀ hp']
+    exact (mul_le_mul_of_nonneg_left hhi' measureReal_nonneg).trans h2
+
+/-- **Both tails about a median, without a small denominator.** In the situation of
+`ProbabilityTheory.iIndepFun.measureReal_median_tails_of_quasiconvexOn` both probabilities are at
+most `2 p + 2 exp (-t² / (4 w² L²))` if `G (X)` is measurable, and `p` may be any number. -/
+theorem measureReal_median_tails_le_two_mul_of_quasiconvexOn (hi : iIndepFun X P)
+    (hX : ∀ j, AEMeasurable (X j) P) (hw : 0 < w) (hwidth : ∀ j, r j - l j ≤ w)
+    (hbox : ∀ j, ∀ᵐ ω ∂P, X j ω ∈ Icc (l j) (r j)) {C : Set (EuclideanSpace ℝ J)}
+    {G : EuclideanSpace ℝ J → ℝ} (hG : QuasiconvexOn ℝ C G) {L : ℝ≥0}
+    (hL : LipschitzOnWith L G C)
+    (hGm : AEMeasurable (fun ω ↦ G (WithLp.toLp 2 fun j => X j ω)) P) {m : ℝ}
+    (hlo : 1 / 2 ≤ P.real {ω | G (WithLp.toLp 2 fun j => X j ω) ≤ m})
+    (hhi : 1 / 2 ≤ P.real {ω | m ≤ G (WithLp.toLp 2 fun j => X j ω)}) {t : ℝ} (ht : 0 < t) :
+    P.real {ω | m + t ≤ G (WithLp.toLp 2 fun j => X j ω)} ≤
+        2 * P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C} +
+          2 * Real.exp (-(t ^ 2 / (4 * w ^ 2 * L ^ 2))) ∧
+      P.real {ω | G (WithLp.toLp 2 fun j => X j ω) ≤ m - t} ≤
+        2 * P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C} +
+          2 * Real.exp (-(t ^ 2 / (4 * w ^ 2 * L ^ 2))) := by
+  have := hi.isProbabilityMeasure
+  set p := P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∉ C}
+  have hsplit (D : Set Ω) :
+      P.real D ≤ p + P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ D) :=
+    measureReal_le_compl_add_inter {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} D
+  -- If `A` and `B` are disjoint and `P B ≥ 1 / 2`, then `P A ≤ 1 / 2`.
+  have key {A B : Set Ω} {e : ℝ} (hA : NullMeasurableSet A P) (hAB : Disjoint A B)
+      (hB : 1 / 2 ≤ P.real B)
+      (h : P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ A) *
+        P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ B) ≤ e) : P.real A ≤ 2 * p + 2 * e := by
+    have h1 : P.real A + P.real B ≤ 1 := by
+      rw [← measureReal_union₀' hA hAB.aedisjoint]
+      exact measureReal_le_one
+    have h2 : P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ A) ≤ P.real A :=
+      measureReal_mono inter_subset_right
+    have h3 := hsplit A
+    have h4 := hsplit B
+    have hp : 0 ≤ p := measureReal_nonneg
+    have h5 : 0 ≤ P.real ({ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} ∩ A) := measureReal_nonneg
+    nlinarith only [h, h1, h2, h3, h4, hp, h5, hB]
+  constructor
+  · refine key (nullMeasurableSet_le aemeasurable_const hGm)
+      (disjoint_left.2 fun ω h1 h2 ↦ ?_) hlo ?_
+    · simp only [mem_ofPred_eq] at h1 h2
+      linarith
+    · have h := hi.measureReal_mul_measureReal_le_of_quasiconvexOn hX hw hwidth hbox hG hL
+        (show m ≤ m + t by linarith)
+      rwa [add_sub_cancel_left, mul_comm] at h
+  · refine key (nullMeasurableSet_le hGm aemeasurable_const)
+      (disjoint_left.2 fun ω h1 h2 ↦ ?_) hhi ?_
+    · simp only [mem_ofPred_eq] at h1 h2
+      linarith
+    · have h := hi.measureReal_mul_measureReal_le_of_quasiconvexOn hX hw hwidth hbox hG hL
+        (show m - t ≤ m by linarith)
+      rwa [sub_sub_cancel] at h
 
 /-- **Concentration around a median for independent signs.** The case of
 `ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le` where the coordinates are

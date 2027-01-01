@@ -5357,6 +5357,150 @@ Fix $k=\lceil bnp\rceil+2$ vertices. They form a clique with probability $p^{k(k
 The book assumes only $p\ge\frac1n$. This is not enough, because a graph with $n$ vertices has at most $\frac{n^3}6$ triangles. If $6ap^3\ge1$, then the event $Z>\mathbb EZ+a(np)^3$ is empty, and the lower bound of the book is positive. For fixed $a$ the condition $\lceil bnp\rceil+2\le n$ holds if $p$ is smaller than $\frac1b$ and $n$ is large.
 \end{remark}
 
+\section{The exercises of Chapter~7}\label{sec:boucheron:exercises-seven}
+
+\begin{theorem}[Neighbourhoods, means and exponential moments]\label{thm:boucheron:concentration-function}
+  \lean{MeasureTheory.measureReal_compl_thickening_add_le,
+        MeasureTheory.measureReal_compl_thickening_le_of_integral,
+        MeasureTheory.measureReal_compl_thickening_le_exp_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~7.1, 7.2 (corrected) and~7.3; due to Ledoux (2001)}
+Let $X$ be a random point of a metric space, let $\alpha(r)$ be the largest probability of $d(X,A)\ge r$ for a measurable set $A$ with $\mathbb P(X\in A)\ge\frac12$, and let $r>0$.
+\begin{enumerate}
+\item If $\alpha(s)<\mathbb P(X\in B)$ for some $s>0$, then $\mathbb P(d(X,B)\ge s+r)\le\alpha(r)$.
+\item If $\mathbb P(f(X)\ge\mathbb Ef(X)+t)\le\beta(t)$ for all $t>0$ and all functions $f$ with the Lipschitz constant $1$ and values in $[0,r]$, then $\mathbb P(d(X,A)\ge r)\le\beta\bigl(r\,\mathbb P(X\in A)\bigr)$ for every $A$ with a positive probability. For a decreasing $\beta$ this gives $\alpha(r)\le\beta(r/2)$.
+\item If $\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le L$ for these functions $f$ and some $\lambda\ge0$, then $\mathbb P(d(X,A)\ge r)\le e^{-\lambda r\,\mathbb P(X\in A)}L$. So $\alpha(r)\le e^{-\lambda r/2}L$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $B'$ be the open $s$-neighbourhood of $B$. If $\mathbb P(X\in B')<\frac12$, then the complement $A$ of $B'$ has probability at least $\frac12$, and all points of $B$ have distance at least $s$ from $A$, so $\mathbb P(X\in B)\le\alpha(s)$, a contradiction. So $\mathbb P(X\in B')\ge\frac12$, and the $r$-neighbourhood of $B'$ is in the $(s+r)$-neighbourhood of $B$. (2) Let $f(x)=\min(d(x,A),r)$. Then $\mathbb Ef(X)\le r\,\mathbb P(X\notin A)$, so $d(X,A)\ge r$ implies $f(X)=r\ge\mathbb Ef(X)+r\,\mathbb P(X\in A)$. (3) Use (2) and Markov's inequality.
+\end{proof}
+
+\begin{remark}[The factor in Exercise~7.2]\label{rem:boucheron:concentration-function}
+  \lean{MeasureTheory.exists_measureReal_integral_add_le_eq_zero_and_thickening}
+  \leanok
+  \uses{thm:boucheron:concentration-function}
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.2; the counterexample is not in the book}
+The book states $\beta(t)\ge\alpha(t/2)$. Part~(2) of Theorem~\ref{thm:boucheron:concentration-function} gives the weaker bound $\beta(t)\ge\alpha(2t)$, and the bound of the book is false. Let $X$ be $0$ or $1$ with probability $\frac12$ each. A function $f$ with the Lipschitz constant $1$ satisfies $f(X)\le\mathbb Ef(X)+\frac12$, so $\beta(1)=0$ is admissible. But $\alpha(\frac12)\ge\mathbb P(d(X,\{0\})\ge\frac12)=\frac12$.
+\end{remark}
+
+\begin{theorem}[Exponential moments on product spaces]\label{thm:boucheron:laplace-functional-product}
+  \lean{MeasureTheory.lintegral_exp_mul_sub_integral_prod_le,
+        MeasureTheory.integrable_pi_of_abs_update_sub_le,
+        MeasureTheory.lintegral_exp_mul_sub_integral_pi_le_prod}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.5 for metric spaces; due to Ledoux (2001)}
+Let $X_1,\dots,X_n$ be independent with values in $\mathcal X_1,\dots,\mathcal X_n$, and let $c_i$ be functions on $\mathcal X_i\times\mathcal X_i$ with $\mathbb Ec_i(x,X_i)<\infty$ for all $x$. For a number $\lambda$ let $\mathbb Ee^{\lambda(g(X_i)-\mathbb Eg(X_i))}\le L_i$ for all measurable $g$ with $|g(x)-g(y)|\le c_i(x,y)$. If $|f(x)-f(y)|\le c_i(x_i,y_i)$ for all $x$ and $y$ that differ only in the coordinate $i$, then $f(X)$ is integrable and $\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le\prod_iL_i$.
+
+If $c_i$ is a distance, then the condition on $f$ is that $f$ has the Lipschitz constant $1$ for the sum of the distances, and the best $L_i$ is the Laplace functional of $\mathcal X_i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F(x_1)=\mathbb Ef(x_1,X_2,\dots,X_n)$. Then $|F(x)-F(y)|\le c_1(x,y)$, so $\mathbb Ee^{\lambda(F(X_1)-\mathbb EF(X_1))}\le L_1$. By induction the conditional mean of $e^{\lambda(f(X)-F(X_1))}$ given $X_1$ is at most $L_2\cdots L_n$. Multiply the two bounds.
+\end{proof}
+
+\begin{theorem}[The mass of a spherical cap]\label{thm:boucheron:spherical-cap}
+  \lean{TauCeti.Probability.sqrt_le_polarConstant,
+        TauCeti.Probability.polarConstant_le_sqrt,
+        TauCeti.Probability.integral_one_sub_sq_rpow_le,
+        TauCeti.Probability.le_integral_one_sub_sq_rpow,
+        TauCeti.Probability.measureReal_uniformSphereMeasure_cap_bounds,
+        TauCeti.Probability.measureReal_uniformSphereMeasure_cap_bounds_of_two_div_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.9 for (2); part~(1) is not in the book}
+Let $X$ be uniform on the unit sphere of a Euclidean space of dimension $n\ge2$, let $u$ be a unit vector, and let $0<s\le1$.
+\begin{enumerate}
+\item
+\[ \sqrt{\frac{n-2}{2\pi}}\,\frac s{(n-2)s^2+1}\,(1-s^2)^{\frac{n-1}2}\le\mathbb P(\langle u,X\rangle\ge s)\le\frac1{s\sqrt{2\pi(n-1)}}\,(1-s^2)^{\frac{n-1}2} . \]
+\item If $s\ge\sqrt{2/n}$, then $\displaystyle\frac1{6s\sqrt n}(1-s^2)^{\frac{n-1}2}\le\mathbb P(\langle u,X\rangle\ge s)\le\frac1{2s\sqrt n}(1-s^2)^{\frac{n-1}2}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The density of $\langle u,X\rangle$ on $(-1,1)$ is $c_n(1-t^2)^{(n-3)/2}$ with $c_n=\Gamma(\frac n2)\big/\bigl(\sqrt\pi\,\Gamma(\frac{n-1}2)\bigr)$. The logarithmic convexity of the Gamma function gives $\Gamma(y+\frac12)\le\sqrt y\,\Gamma(y)$, so $\sqrt{\frac{n-2}{2\pi}}\le c_n\le\sqrt{\frac{n-1}{2\pi}}$. Let $I$ be the integral of $(1-t^2)^{(n-3)/2}$ over $(s,1)$. For the upper bound, $(1-t^2)^{(n-3)/2}\le\frac ts(1-t^2)^{(n-3)/2}$, and the right-hand side has an explicit antiderivative. For the lower bound, the derivative of $-\frac1t(1-t^2)^{(n-1)/2}$ is $\bigl(n-2+\frac1{t^2}\bigr)(1-t^2)^{(n-3)/2}$, which is at most $\bigl(n-2+\frac1{s^2}\bigr)(1-t^2)^{(n-3)/2}$.
+
+(2) For $n=2$ the only case is $s=1$, where all terms are $0$. For $n\ge3$ we have $4n\le2\pi(n-1)$, which gives the upper bound. Since $1\le\frac{ns^2}2$, the lower bound in (1) is at least $\sqrt{\frac{n-2}{2\pi}}\,\frac1{s(\frac32n-2)}(1-s^2)^{(n-1)/2}$, and $\frac32n-2\le6\sqrt{\frac{n(n-2)}{2\pi}}$.
+\end{proof}
+
+\begin{theorem}[Isoperimetry on the sphere of a normed space]\label{thm:boucheron:normed-sphere}
+  \lean{MeasureTheory.norm_half_smul_add_le,
+        MeasureTheory.measurableSet_Ioo_smul_image_sphere,
+        MeasureTheory.measure_mul_measure_le_sq_of_half_smul_add_mem,
+        MeasureTheory.toSphere_real_mul_toSphere_real_le,
+        MeasureTheory.toSphere_real_mul_toSphere_real_compl_thickening_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.10, there with an additional factor $2$; see Schechtman (2003)}
+Let $E$ be a normed space of dimension $n$ with the modulus of convexity $\delta$. So $\|\frac{x+y}2\|\le1-\delta(\varepsilon)$ if $\|x\|\le1$, $\|y\|\le1$ and $\|x-y\|\ge\varepsilon$. For a measurable subset $A$ of the unit sphere let $\mu(A)$ be the volume of the cone $\bigcup_{0<a<1}aA$, divided by the volume of the unit ball. If all points of $A$ have at least the distance $t$ from all points of $B$, then $\mu(A)\mu(B)\le(1-\delta(t/2))^{2n}$. In particular, for the complement of the open $t$-neighbourhood $A_t$ of a set $A$ with $\mu(A)>0$,
+\[ \mu(A_t^c)\le\frac1{\mu(A)}\,e^{-2n\,\delta(t/2)} . \]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x=au$ and $y=bv$ with $u\in A$, $v\in B$ and $0<b\le a<1$. Then $t\le\|u-v\|\le\|u-\frac bav\|+(1-\frac ba)\le2\|u-\frac bav\|$, because $1-\frac ba=\|u\|-\|\frac bav\|$. So $\|\frac{x+y}2\|=a\,\|\frac12(u+\frac bav)\|\le1-\delta(t/2)$. Hence the midpoints of the points of the two cones are in the ball of radius $1-\delta(t/2)$. By the Brunn--Minkowski inequality the product of the volumes of the cones is at most the square of the volume of this ball.
+\end{proof}
+
+\begin{theorem}[Configuration functions and medians]\label{thm:boucheron:configuration-median}
+  \lean{ProbabilityTheory.measureReal_le_mul_measureReal_add_le_of_isGreatest}
+  \leanok
+  \uses{thm:boucheron:convex-distance-tails}
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.15; due to Talagrand (1995)}
+Let $Z$ be the value of a configuration function of independent variables. For $a\ge0$ and $t\ge0$,
+\[ \mathbb P(Z\le a)\,\mathbb P(Z\ge a+t)\le e^{-t^2/(4(a+t))} . \]
+For a median $m$ of $Z$ this gives $\mathbb P(Z\ge m+t)\le2e^{-t^2/(4(m+t))}$, and $\mathbb P(Z\le m-t)\le2e^{-t^2/(4m)}$ if $t\le m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x$ be a point with $f(x)\ge a+t$, and let $K$ be a largest configuration of $x$, so $|K|=f(x)$. Give each coordinate in $K$ the weight $f(x)^{-1/2}$. The sum of the squares of the weights is $1$. If $f(y)\le a$, then $x$ and $y$ differ in at least $f(x)-a$ coordinates in $K$, because the other coordinates in $K$ are a configuration of $y$. So the weights of the coordinates in which $x$ and $y$ differ have at least the sum $\frac{f(x)-a}{\sqrt{f(x)}}\ge\frac t{\sqrt{a+t}}$, because $s\mapsto\frac{s-a}{\sqrt s}$ is increasing. Use Theorem~\ref{thm:boucheron:convex-distance-tails}.
+\end{proof}
+
+\begin{theorem}[Functions that are convex and Lipschitz on a large set]\label{thm:boucheron:quasiconvex-on-set}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_median_tails_of_quasiconvexOn,
+        ProbabilityTheory.iIndepFun.measureReal_median_tails_le_two_mul_of_quasiconvexOn}
+  \leanok
+  \uses{thm:sg-tal:hop-median-tail}
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.16; due to Talagrand (1996)}
+Let $X=(X_1,\dots,X_n)$ have independent components with values in intervals of length at most $w$. Let $f$ be quasiconvex on a set $S\subset\mathbb R^n$, with the Lipschitz constant $L$ on $S$, and let $p=\mathbb P(X\notin S)$. Let $m$ be a median of $f(X)$, and let $t>0$. Then
+\[ \mathbb P(f(X)\ge m+t)\quad\text{and}\quad\mathbb P(f(X)\le m-t) \]
+are both at most $p+\frac1{1/2-p}e^{-t^2/(4w^2L^2)}$ if $p<\frac12$, and both at most $2p+2e^{-t^2/(4w^2L^2)}$ if $f(X)$ is measurable. The book has the first bound for the upper tail and the second bound for the lower tail, for $w=L=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the convex distance inequality for the convex sets $\{x\in S:f(x)\le a\}$, $\mathbb P(X\in S,\,f(X)\le a)\,\mathbb P(X\in S,\,f(X)\ge a+t)\le e$ with $e=e^{-t^2/(4w^2L^2)}$. For $a=m$ the first factor is at least $\frac12-p$, and for $a=m-t$ the second one. So the other factor $q$ satisfies $q(\frac12-p)\le e$, which gives the first bound. Since $m$ is a median, $q\le\frac12$. So $q\le2e+2pq\le2e+p$, which gives the second bound.
+\end{proof}
+
+\begin{theorem}[Sums far above the mean]\label{thm:boucheron:poisson-far-tail}
+  \lean{TauCeti.Probability.HasPoissonUpperMGF.measureReal_one_add_mul_add_le,
+        ProbabilityTheory.iIndepFun.measureReal_two_mul_sum_integral_add_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.17 for (2), there with $\frac38$ in place of $2\log2-1=0.386\ldots$; part~(1) is not in the book}
+Let $h(u)=(1+u)\log(1+u)-u$.
+\begin{enumerate}
+\item Let $\mathbb Ee^{\lambda S}\le e^{m(e^\lambda-1)}$ for all $\lambda\ge0$. Then $\mathbb P(S\ge(1+c)m+t)\le\exp\bigl(-\frac{h(c)}c(cm+t)\bigr)$ for $c>0$ and $t\ge0$.
+\item Let $Y_1,\dots,Y_n$ be independent with values in $[0,1]$ and let $S=\sum_iY_i$. Then $\mathbb P(S\ge2\,\mathbb ES+t)\le e^{-(2\log2-1)(\mathbb ES+t)}$ for $t\ge0$.
+\end{enumerate}
+For $Y_i=X_i^2$ part~(2) is the bound of the book for $\bigl(\sum_iX_i^2\bigr)^{1/2}\ge\bigl(2\,\mathbb E\sum_iX_i^2+t\bigr)^{1/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $m>0$ let $u=c+\frac tm$. Markov's inequality gives the bound $e^{-m\,h(u)}$. The function $h$ is convex with $h(0)=0$, so $\frac{h(u)}u\ge\frac{h(c)}c$, and $mu=cm+t$. (2) Use (1) with $c=1$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~7]\label{rem:boucheron:exercises-seven}
+  \lean{TauCeti.euclideanHausdorffMeasure_sphere_zero_one,
+        ProbabilityTheory.mul_measureReal_gaussianReal_Ici_le,
+        ProbabilityTheory.mul_gaussianPDFReal_le_one_add_sq_mul}
+  \leanok
+  \uses{thm:vanhandel:mcdiarmid, thm:boucheron:harper}
+\litsource{Boucheron--Lugosi--Massart, Exercises~7.4, 7.6--7.8 and~7.11--7.14}
+\begin{itemize}
+\item Exercises~7.4 and~7.6 are cases of the bounded differences inequality, Theorem~\ref{thm:vanhandel:mcdiarmid}. If $|f(x)-f(y)|\le\sum_id_i(x_i,y_i)$ and $D_i$ is the diameter of $\mathcal X_i$, then a change of the coordinate $i$ changes $f$ by at most $D_i$. So $\log\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le\frac{\lambda^2}8\sum_iD_i^2$, and the probability in Exercise~7.6 is at most $2\exp\bigl(-\frac{2t^2}{\sum_iD_i^2}\bigr)$. The book has $1$ in place of the factor $2$ in the exponent.
+\item Exercise~7.7 is in Tau~Ceti, for the Hausdorff measure of dimension $n-1$ on the unit sphere.
+\item Exercise~7.8 is $v\,\mathbb P(g\ge v)\le\varphi(v)$ and $v\,\varphi(v)\le(1+v^2)\,\mathbb P(g\ge v)$ for a standard Gaussian variable $g$ with the density $\varphi$, for all real $v$.
+\item Exercises~7.11--7.13 are the steps of the proof of Theorem~\ref{thm:boucheron:harper}.
+\item Exercise~7.14 is a step in a proof of Talagrand's inequality that is not used here.
+\end{itemize}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -5700,6 +5844,7 @@ See Tau~Ceti.
 \item Exercise~6.15: the clique must fit into the graph, which needs an upper bound for $p$; see Remark~\ref{rem:boucheron:triangle-lower-bound}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
 \item Exercise~7.13: the exceptional sets have a boundary that is not smaller, but for $n\le2$ it is not larger; see Remark~\ref{rem:boucheron:harper-exercise}.
+\item Exercise~7.2: the bound must be $\beta(t)\ge\alpha(2t)$; see Remark~\ref{rem:boucheron:concentration-function}.
 \item Theorem~7.8 is false for increasing sets, and with an inequality between the probabilities. It holds for decreasing sets, see Remark~\ref{rem:boucheron:harper-counterexample}.
 \item Proof of Theorem~9.8: the claim that $y\log y\le2^{k-1}$ implies $y\le2^k/k$ is false for $2\le k\le13$. The theorem is correct, with a smaller constant; see Remark~\ref{rem:boucheron:quantile-spacing}.
 \item After Corollary~9.12: the sum of the squared influences of the simple majority tends to $2/\pi$ and not to $(2/\pi)^2$; see Remark~\ref{rem:boucheron:majority-squared-influences}.

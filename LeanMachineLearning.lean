@@ -1020,6 +1020,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitSphereIsoperimetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueSubsequence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinEmpiricalCovering
@@ -1144,6 +1145,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIn
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedWeakVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.CombinatorialEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.LargestConfiguration
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Product
@@ -1152,6 +1154,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.DistanceToHalfCube
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.EmpiricalSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ExponentialMomentsProduct
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.GradientExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Isoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Janson
@@ -2208,6 +2211,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMom
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareExponential
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonFarTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
@@ -2429,6 +2433,7 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
+public import LeanMachineLearning.ForMathlib.Probability.UniformSphereCap
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.VCExcessRisk
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
