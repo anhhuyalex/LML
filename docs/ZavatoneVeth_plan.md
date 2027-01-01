@@ -1358,8 +1358,9 @@ generalizes `tendsto_integral_tilted_evidence` to domination of weight times obs
   hypothesis that `1 + vᵀA⁻¹u` is a unit; `ShermanMorrison.lean` is deleted.
 * Done in the merge: `GordonEscape.lean` was deleted on `main` (Tau Ceti has it). The lower tail of
   the smallest singular value moved to `RandomMatrix/GaussianMinimalStretch.lean`.
-* To do: state that tail for every `t ≥ 0`, `P(σ_min(G) ≤ √m - √n - t) ≤ 2 exp (-t²/2)`; no `n ≤ m`
-  is needed, as the set is empty when the level is negative. The present form is `t = (√m - √n)/2`.
+* Done: that tail is stated for every `t ≥ 0`, `P(σ_min(G) ≤ √m - √n - t) ≤ exp (-t²/2)`, from
+  the one sided Gaussian concentration (so the factor 2 is gone, also in the projector bounds that
+  use it), with no `n ≤ m`.
 * To do: `Matrix.smul_one_add_vecMulVec_mul_eq_one` (`ReplicaSymmetric.lean`, over a field) is the case
   `A = a • 1` of Tau Ceti's `Matrix.inv_add_vecMulVec` (over a commutative ring, `IsUnit` hypotheses).
   Derive it, or restate its two callers (`EquicorrelationLimit`, `RadialHessianCurvature`) with

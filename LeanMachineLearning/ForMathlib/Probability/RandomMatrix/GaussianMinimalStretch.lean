@@ -14,9 +14,9 @@ public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Mul
 
 ## Main statements
 
-* `TauCeti.Probability.measureReal_minimalStretch_le_half_sqrt_sub_le`:
-  `P(σ_min(G) ≤ (√m - √n) / 2) ≤ 2 exp (-(√m - √n)² / 8)` for an `m × n` matrix `G` with
-  independent standard Gaussian entries and `1 ≤ n ≤ m`.
+* `TauCeti.Probability.measureReal_minimalStretch_le_sqrt_sub_sqrt_sub_le`:
+  `P(σ_min(G) ≤ √m - √n - t) ≤ exp (-t² / 2)` for an `m × n` matrix `G` with independent standard
+  Gaussian entries, `n ≥ 1` and `t ≥ 0`.
 
 ## References
 
@@ -34,28 +34,20 @@ namespace TauCeti.Probability
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
 /-- **Lower tail of the smallest singular value of a Gaussian matrix.** For an `m × n` matrix `G`
-with independent standard Gaussian entries and `1 ≤ n ≤ m`,
-`P(σ_min(G) ≤ (√m - √n) / 2) ≤ 2 exp (-(√m - √n)² / 8)`: Gordon's bound on the mean and the
+with independent standard Gaussian entries, `n ≥ 1` and every `t ≥ 0`,
+`P(σ_min(G) ≤ √m - √n - t) ≤ exp (-t² / 2)`: Gordon's bound on the mean and the one-sided
 Gaussian concentration of Lipschitz functions. -/
-theorem measureReal_minimalStretch_le_half_sqrt_sub_le [Nonempty n]
-    (hnm : Fintype.card n ≤ Fintype.card m) :
+theorem measureReal_minimalStretch_le_sqrt_sub_sqrt_sub_le [Nonempty n] {t : ℝ} (ht : 0 ≤ t) :
     (stdGaussian (EuclideanSpace ℝ (m × n))).real
         {x | (toMatrix x).toEuclideanLin.minimalStretch ≤
-          (√(Fintype.card m : ℝ) - √(Fintype.card n : ℝ)) / 2} ≤
-      2 * Real.exp (-(√(Fintype.card m : ℝ) - √(Fintype.card n : ℝ)) ^ 2 / 8) := by
-  set D := √(Fintype.card m : ℝ) - √(Fintype.card n : ℝ) with hD
-  have hD0 : 0 ≤ D := sub_nonneg.2 (Real.sqrt_le_sqrt (Nat.cast_le.2 hnm))
+          √(Fintype.card m : ℝ) - √(Fintype.card n : ℝ) - t} ≤
+      Real.exp (-t ^ 2 / 2) := by
   have hmean := sqrt_sub_sqrt_le_integral_minimalStretch (m := m) (n := n)
-  have h := measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _
-    (lipschitzWith_minimalStretch_toMatrix (𝕜 := ℝ) (m := m) (n := n)) (t := D / 2)
-    (by positivity)
-  refine (measureReal_mono fun x hx => ?_).trans (h.trans_eq ?_)
-  · have hx' : (toMatrix x).toEuclideanLin.minimalStretch ≤ D / 2 := hx
-    change D / 2 ≤ |(toMatrix x).toEuclideanLin.minimalStretch -
-      ∫ y, (toMatrix y).toEuclideanLin.minimalStretch ∂stdGaussian (EuclideanSpace ℝ (m × n))|
-    rw [abs_sub_comm]
-    exact le_trans (by linarith) (le_abs_self _)
-  · rw [NNReal.coe_one]
-    ring_nf
+  have h := measureReal_integral_sub_ge_le_of_lipschitzWith_stdGaussian _
+    (lipschitzWith_minimalStretch_toMatrix (𝕜 := ℝ) (m := m) (n := n)) ht
+  rw [NNReal.coe_one, one_pow, mul_one] at h
+  refine (measureReal_mono fun x hx => ?_).trans h
+  rw [Set.mem_ofPred_eq] at hx ⊢
+  linarith
 
 end TauCeti.Probability

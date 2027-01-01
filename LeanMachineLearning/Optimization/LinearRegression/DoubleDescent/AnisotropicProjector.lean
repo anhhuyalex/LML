@@ -285,10 +285,10 @@ private lemma insertNth_rows (i : Fin (d + 1)) (g : Fin r → ℝ) (W : Fin d �
   ext k; simp
 
 /-- A tall Gaussian matrix stretches every vector by at least `(√d - √r) / 2`, outside an event of
-probability `2 exp (-(√d - √r)² / 8)`. -/
+probability `exp (-(√d - √r)² / 8)`. -/
 private lemma exists_bad_set (hr : 0 < r) (hrd : r ≤ d) :
     ∃ B : Set (Fin d → Fin r → ℝ), MeasurableSet B ∧
-      γ[d, r].real B ≤ 2 * Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8) ∧
+      γ[d, r].real B ≤ Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8) ∧
       ∀ W ∉ B, ∀ v : Fin r → ℝ, ((√(d : ℝ) - √(r : ℝ)) / 2) ^ 2 * (v ⬝ᵥ v) ≤
         (Matrix.of W *ᵥ v) ⬝ᵥ (Matrix.of W *ᵥ v) := by
   have : Nonempty (Fin r) := ⟨⟨0, hr⟩⟩
@@ -311,9 +311,12 @@ private lemma exists_bad_set (hr : 0 < r) (hrd : r ≤ d) :
       (m := Fin d) (n := Fin r)).continuous.measurable measurableSet_Iic
   refine ⟨T ⁻¹' A, hTm hAm, ?_, fun W hW v => ?_⟩
   · rw [← map_measureReal_apply hTm hAm, hmap]
-    have h := TauCeti.Probability.measureReal_minimalStretch_le_half_sqrt_sub_le
-      (m := Fin d) (n := Fin r) (by simpa using hrd)
-    simpa only [Fintype.card_fin, ← hl] using h
+    have h := TauCeti.Probability.measureReal_minimalStretch_le_sqrt_sub_sqrt_sub_le
+      (m := Fin d) (n := Fin r) hl0
+    have e : √(d : ℝ) - √(r : ℝ) - l = l := by rw [hl]; ring
+    have e2 : -(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8 = -l ^ 2 / 2 := by rw [hl]; ring
+    rw [Fintype.card_fin, Fintype.card_fin, e] at h
+    rwa [e2]
   · have hW' : l < (Matrix.toEuclideanLin (Matrix.of W)).minimalStretch := by
       have e : EuclideanSpace.toMatrix (T W) = Matrix.of W := by ext; simp [hT]
       simpa only [Set.mem_preimage, hA, Set.mem_ofPred_eq, e, not_le] using hW
@@ -416,7 +419,7 @@ private lemma measureReal_quadForm_inv_sub_trace_le {N : Matrix (Fin r) (Fin r) 
 /-- The mean of the distance of a diagonal entry from its value given by the full Gram matrix. -/
 theorem integral_diag_error_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hc : c = s0 * ((√(d : ℝ) - √(r : ℝ)) / 2) ^ 2)
-    (hp : p = 2 * Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) {η : ℝ} (hη : 0 < η)
+    (hp : p = Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) {η : ℝ} (hη : 0 < η)
     (i : Fin (d + 1)) :
     ∫ G, δ[s, G, i] ∂γ[d + 1, r] ≤ η + s1 / c + 2 * s1 ^ 2 * r / (c ^ 2 * η ^ 2) + p := by
   have hD : 0 < √(d : ℝ) - √(r : ℝ) :=
@@ -761,7 +764,7 @@ private lemma integral_row_section_le (u : Fin (d + 1) → ℝ) (i : Fin (d + 1)
 /-- The mean square of a row of the projector, weighted by `u²`. -/
 private lemma integral_row_sq_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hc : c = s0 * ((√(d : ℝ) - √(r : ℝ)) / 2) ^ 2)
-    (hp : p = 2 * Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin (d + 1) → ℝ)
+    (hp : p = Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin (d + 1) → ℝ)
     (i : Fin (d + 1)) :
     ∫ G, ∑ k : Fin d, u (i.succAbove k) ^ 2 * 𝐐[s, G] i (i.succAbove k) ^ 2 ∂γ[d + 1, r] ≤
       (s1 / c + p) * (u ⬝ᵥ u) := by
@@ -796,7 +799,7 @@ mean square error of `uᵀ (1 - P) u` against `∑ᵢ uᵢ² κ / (sᵢ + κ)` i
 theorem integral_sq_projector_quadForm_sub_le (hr : 0 < r) (hrd : r < d) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hκ0 : 0 < κ) (hκ : ∑ k, s k / (s k + κ) = r)
     (hc : c = s0 * ((√(d : ℝ) - √(r : ℝ)) / 2) ^ 2)
-    (hp : p = 2 * Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin (d + 1) → ℝ) {η : ℝ}
+    (hp : p = Real.exp (-(√(d : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin (d + 1) → ℝ) {η : ℝ}
     (hη : 0 < η) :
     ∫ G, (u ⬝ᵥ (𝐐[s, G] *ᵥ u) - ∑ i, u i ^ 2 * (κ / (s i + κ))) ^ 2 ∂γ[d + 1, r] ≤
       (u ⬝ᵥ u) ^ 2 * (2 * ((1 + (s1 / s0) ^ 3) *

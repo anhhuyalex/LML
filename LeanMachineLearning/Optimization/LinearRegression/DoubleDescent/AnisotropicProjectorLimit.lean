@@ -92,7 +92,7 @@ private lemma eventually_projector_error_le {d r : ℕ → ℕ} {ρ s0 s1 : ℝ}
     (hs0 : 0 < s0) (hr : ∀ᶠ k in atTop, r k < d k) (hd : Tendsto d atTop atTop)
     (hratio : Tendsto (fun k => (r k : ℝ) / (d k : ℝ)) atTop (𝓝 ρ)) {K η : ℝ}
     (hη : 0 < η) {D c p : ℕ → ℝ} (hD : ∀ k, D k = √(d k : ℝ) - √(r k : ℝ))
-    (hc : ∀ k, c k = s0 * (D k / 2) ^ 2) (hp : ∀ k, p k = 2 * Real.exp (-D k ^ 2 / 8)) :
+    (hc : ∀ k, c k = s0 * (D k / 2) ^ 2) (hp : ∀ k, p k = Real.exp (-D k ^ 2 / 8)) :
     ∀ᶠ k in atTop, 2 * (K * (η + s1 / c k + 2 * s1 ^ 2 * r k / (c k ^ 2 * η ^ 2) + p k)) +
       4 * (s1 / c k + p k) ≤ 2 * K * η + η := by
   obtain ⟨hDtop, hdD⟩ := tendsto_sqrt_sub_sqrt hρ1 hr hd hratio
@@ -106,8 +106,7 @@ private lemma eventually_projector_error_le {d r : ℕ → ℕ} {ρ s0 s1 : ℝ}
   have hinv : Tendsto (fun k => (c k)⁻¹) atTop (𝓝 0) := hctop.inv_tendsto_atTop
   have hp0 : Tendsto p atTop (𝓝 0) := by
     have h : Tendsto (fun k => D k ^ 2 / 8) atTop atTop := hD2.atTop_div_const (by norm_num)
-    have h' := (Real.tendsto_exp_neg_atTop_nhds_zero.comp h).const_mul 2
-    rw [mul_zero] at h'
+    have h' := (Real.tendsto_exp_neg_atTop_nhds_zero.comp h)
     exact h'.congr fun k => by rw [hp, neg_div, Function.comp_apply]
   have hrc : Tendsto (fun k => (r k : ℝ) * ((c k)⁻¹) ^ 2) atTop (𝓝 0) := by
     -- `r / c² ≤ d / c² = (d / D²) · 16 / (s0² D²)`
@@ -136,7 +135,7 @@ private lemma integral_sq_projector_quadForm_sub_le_of_lt {n r : ℕ} {s : Fin n
     {s0 s1 κ c p : ℝ} (hr : 0 < r) (hrn : r < n - 1) (hs0 : 0 < s0)
     (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hκ0 : 0 < κ) (hκ : ∑ k, s k / (s k + κ) = r)
     (hc : c = s0 * ((√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) / 2) ^ 2)
-    (hp : p = 2 * Real.exp (-(√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin n → ℝ) {η : ℝ}
+    (hp : p = Real.exp (-(√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) ^ 2 / 8)) (u : Fin n → ℝ) {η : ℝ}
     (hη : 0 < η) :
     ∫ G, (u ⬝ᵥ (𝐐[s, G] *ᵥ u) - ∑ i, u i ^ 2 * (κ / (s i + κ))) ^ 2 ∂γ[n, r] ≤
       (u ⬝ᵥ u) ^ 2 * (2 * ((1 + (s1 / s0) ^ 3) *
@@ -311,7 +310,7 @@ private lemma integral_abs_inv_trace_sub_le {n r : ℕ} {s : Fin n → ℝ} {s0 
     (hr : 0 < r) (hrn : r < n - 1) (hs0 : 0 < s0) (hs : ∀ k, s k ∈ Set.Icc s0 s1) (hκ0 : 0 < κ)
     (hκ : ∑ k, s k / (s k + κ) = r)
     (hc : c = s0 * ((√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) / 2) ^ 2)
-    (hp : p = 2 * Real.exp (-(√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) ^ 2 / 8)) {η : ℝ} (hη : 0 < η)
+    (hp : p = Real.exp (-(√((n - 1 : ℕ) : ℝ) - √(r : ℝ)) ^ 2 / 8)) {η : ℝ} (hη : 0 < η)
     (i : Fin n) :
     Integrable (fun G => (1 + s i * Matrix.trace (((𝐅[s, G])ᵀ * 𝐅[s, G])⁻¹))⁻¹ -
       κ / (s i + κ)) γ[n, r] ∧
