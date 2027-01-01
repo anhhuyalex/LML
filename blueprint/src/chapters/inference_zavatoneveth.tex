@@ -1675,8 +1675,9 @@ Theorem~\ref{thm:zv:structuredAnisotropic}. For a positive ridge, depth $L=0$ wi
 target is Theorem~\ref{thm:hdr:anisotropic-ridge}, and Theorem~\ref{thm:zv:randomFeatureRidge} below
 treats every depth conditionally on the features. For unstructured weights,
 Theorem~\ref{thm:zv:gaussianFeatureRidge} gives explicit limits at every depth and every $\lambda>0$.
-The curve (12.18) of Proposition 12.3.1 for structured layer covariances and a teacher in input space
-is not formalized for $L\ge1$.
+Theorem~\ref{thm:zv:inputTeacherRidge} treats a teacher on the inputs when every hidden width
+exceeds the input width. The curve (12.18) of Proposition 12.3.1 for structured layer covariances is
+not formalized for $L\ge1$.
 
 \begin{lemma}[From deterministic to random environments]
 \label{lem:zv:uniformSequence}
@@ -1766,6 +1767,36 @@ is increasing; the traces of $K(K+t)^{-1}$ and of its square decrease in $t$, so
 $t=\nu_n$. Finally $\nu^2\operatorname{tr}(GSG)/d=\nu(m-\sigma)+o(1)$ by
 $\nu G=I-SG$. Apply Theorem~\ref{thm:zv:randomFeatureRidge}.
 \end{proof}
+
+\begin{theorem}[Ridge regression on deep linear Gaussian features, teacher on the inputs]
+\label{thm:zv:inputTeacherRidge}
+\lean{LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_inputTeacher,
+  Matrix.PosSemidef.antitoneOn_trace_mul_inv_add_smul_one_pow,
+  Matrix.PosSemidef.mul_trace_inv_mul_self_mul_inv}
+\leanok
+\uses{thm:zv:randomFeatureRidge, thm:zv:secondTraceFixedRidge, thm:zv:gaussianFeatureRidge}
+\litsource{Zavatone-Veth thesis, Proposition 12.3.1 (a replica computation). This closed form for
+unstructured weights is not stated in the thesis.}
+Let the features be $Mg$ with $M=Y\in\mathbb R^{n_L\times n_0}$, $g\sim\mathcal N(0,I_{n_0})$, let
+$y=g\cdot w$, and let $v$ be the ridge solution on the features. Assume $c_\ell<1$ for all $\ell$.
+Then the error $|M^\top v-w|^2$, averaged over an isotropic $w$ with $\mathbb E|w|^2=1$, tends in
+probability to
+\[\frac{1-2m+\sigma}{1-\alpha\sigma},\]
+with $m,\sigma$ as in Theorem~\ref{thm:zv:gaussianFeatureRidge}.
+\end{theorem}
+\begin{proof}
+\leanok
+The Gram matrix $G=M^\top M$ is bounded below with high probability. So $M$ is injective and
+$y=(Mg)\cdot a$ with $a=MG^{-1}w$: a teacher on the features with covariance proportional to
+$MG^{-2}M^\top$. Apply Theorem~\ref{thm:zv:randomFeatureRidge}, reduce all traces to $G$ with
+$(MM^\top+\nu)^{-1}M=M(G+\nu)^{-1}$, and note that
+$\nu^2\operatorname{tr}(G+\nu)^{-2}=\operatorname{tr}\bigl(I-G(G+\nu)^{-1}\bigr)^2$.
+\end{proof}
+
+At $m=1/\alpha$, $\alpha>1$ (the ridgeless limit), the limits of Theorem~\ref{thm:zv:inputTeacherRidge}
+and of the variance reduce by algebra to $(1-\frac1\alpha)\bigl(1+\sum_{\ell\ge1}\frac1{\alpha_\ell-1}\bigr)$
+and $\sum_{\ell\ge0}\frac1{\alpha_\ell-1}$ with $\alpha_0=\alpha$ and $\alpha_\ell=\alpha/c_{\ell-1}$,
+which is equation (12.25) of the thesis. That $m\to1/\alpha$ as $\lambda\downarrow0$ is not formalized.
 
 The equation for $m$ is the product equation with $L+1$ factors, the sample ratio $\alpha$ entering
 as one more layer, so it has exactly one solution with $0\le m$ and all factors positive.

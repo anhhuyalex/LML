@@ -1564,3 +1564,24 @@ Open, in order:
 Kept concrete in `GaussianFeatureRidge`: `Fin` widths (`matrixProduct` uses them) and the Gaussian
 layer law (the product resolvent limit needs it). `tendsto_measureReal_spectral_statistic` takes any
 `Ψ` continuous at the limit, so further statistics of `K` at the effective ridge need no new proof.
+
+## Teacher on the inputs (done) and duplicate / generalization pass (2027-01-01)
+
+Done: `tendsto_lintegral_ridge_bias_inputTeacher` (all hidden widths above the input width).
+Reuse found by Octo: the push-through identity is `Matrix.inv_mul_sub_smul_one_mul`
+(`CoResolvent.lean`, `z = -t`); no second copy. `antitoneOn_trace_mul_inv_add_smul_one_pow` now gives
+the first-power lemma; it and `mul_trace_inv_mul_self_mul_inv` are in `RidgeResolvent.lean`.
+
+To do:
+1. Widths below the input width (`c ℓ ≥ 1`): the same limit should hold; `G` is then singular.
+   Perturb `G` by `ε` (the error is continuous in `G`) or split the Gaussian input.
+2. The limit `λ ↓ 0` of the closed forms (`m → min 1 (1/α) …`), which gives (12.23)/(12.25).
+3. `tendsto_lintegral_of_root` and `tendsto_lintegral_of_good` overlap: the first is the case
+   `G = fun _ _ => True`. Merge them and move the result to `ForMathlib` next to
+   `tendsto_lintegral_of_forall_seq`.
+4. `exists_tendsto_measure_norm_gram` and `exists_tendsto_measure_not_le_gram` are statements about
+   `matrixProduct`: move them next to `exists_tendsto_measureReal_opNorm_matrixProduct`.
+5. `GaussianFeatureRidge.lean` is about 930 lines: split off the teacher on the inputs after 3 and 4.
+6. `norm_inputTeacher_le` contains a general fact (`M ≥ b` as a quadratic form gives `‖M⁻¹‖ ≤ b⁻¹`):
+   state it in `RidgeResolvent.lean`.
+Kept concrete: `Fin` widths and Gaussian layers (`matrixProduct` and the product resolvent limit).

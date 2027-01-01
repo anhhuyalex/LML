@@ -360,14 +360,41 @@ theorem trace_mul_inv_add_smul_one (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν)
   hM.isHermitian.trace_mul_inv_add_smul_one fun i =>
     (add_pos_of_nonneg_of_pos (hM.eigenvalues_nonneg i) hν).ne'
 
+/-- The traces of the powers of `M (M + ν)⁻¹` decrease with `ν > 0`. -/
+theorem antitoneOn_trace_mul_inv_add_smul_one_pow (hM : M.PosSemidef) (j : ℕ) :
+    AntitoneOn (fun ν : ℝ => ((M * (M + ν • 1)⁻¹) ^ j).trace) (Set.Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  have h0 := hM.eigenvalues_nonneg
+  have e (u : ℝ) (hu : 0 < u) : ((M * (M + u • 1)⁻¹) ^ j).trace =
+      ∑ i, (hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + u)) ^ j := by
+    simpa using hM.isHermitian.trace_mul_inv_add_smul_one_pow
+      (fun i => (add_pos_of_nonneg_of_pos (h0 i) hu).ne') j
+  simp only [e a ha, e b hb]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h := h0 i
+  exact pow_le_pow_left₀ (div_nonneg h (add_nonneg h hb.le))
+    (div_le_div_of_nonneg_left h (add_pos_of_nonneg_of_pos h ha) (by gcongr)) j
+
 /-- `tr (M (M + ν)⁻¹)` decreases with `ν > 0`. -/
 theorem antitoneOn_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
     AntitoneOn (fun ν : ℝ => (M * (M + ν • 1)⁻¹).trace) (Set.Ioi 0) := by
-  intro a (ha : 0 < a) b (hb : 0 < b) hab
-  simp only [hM.trace_mul_inv_add_smul_one ha, hM.trace_mul_inv_add_smul_one hb]
-  refine Finset.sum_le_sum fun i _ => ?_
-  have h := hM.eigenvalues_nonneg i
-  exact div_le_div_of_nonneg_left h (add_pos_of_nonneg_of_pos h ha) (by gcongr)
+  simpa only [pow_one] using hM.antitoneOn_trace_mul_inv_add_smul_one_pow 1
+
+/-- `t tr (T M T) = tr (M T) - tr ((M T) ^ 2)` for the resolvent `T = (M + t)⁻¹`. -/
+theorem mul_trace_inv_mul_self_mul_inv (hM : M.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    t * ((M + t • 1)⁻¹ * M * (M + t • 1)⁻¹).trace =
+      (M * (M + t • 1)⁻¹).trace - ((M * (M + t • 1)⁻¹) ^ 2).trace := by
+  set T := (M + t • 1)⁻¹ with hT
+  have h1 : M * T + t • T = 1 := by
+    have h : (M + t • 1) * T = 1 := mul_nonsing_inv _
+      ((isUnit_iff_isUnit_det _).1 (hM.isUnit_add_smul_one ht))
+    rwa [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul] at h
+  have h2 : M * T * (M * T) + t • (M * T * T) = M * T := by
+    rw [← Matrix.mul_smul, ← Matrix.mul_add, h1, Matrix.mul_one]
+  have h3 := congrArg Matrix.trace h2
+  rw [trace_add, trace_smul, smul_eq_mul] at h3
+  rw [sq, Matrix.mul_assoc, trace_mul_comm]
+  linear_combination h3
 
 /-- `ν tr (M (M + ν)⁻¹)` increases with `ν > 0`. -/
 theorem monotoneOn_mul_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :

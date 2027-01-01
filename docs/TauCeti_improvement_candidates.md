@@ -289,3 +289,12 @@ transfers results to antiferromagnets on bipartite graphs.
 - The average `χ²_m / m`, that is `‖g‖² / m` for `g` standard Gaussian in `ℝ^m`, has law
   `gammaMeasure (m / 2) (m / 2)`. A one-line statement next to `map_sum_sq_pi_gaussianReal` would
   save composing it with `gammaMeasure_map_const_mul`.
+
+## From every deterministic sequence to a random environment (2027-01-01)
+
+`MeasureTheory.tendsto_lintegral_of_forall_seq`
+(`LeanMachineLearning/ForMathlib/MeasureTheory/Integral/UniformSequence.lean`): if `f k ≤ C`, the good
+sets `G k` have probability tending to one and `f k (x k) → 0` for every eventually good sequence,
+then `∫⁻ f k → 0`, with spaces depending on `k` and no measurability. Useful for any conditional
+limit theorem in random matrix theory or high-dimensional statistics. Checked only against the LML
+tree; search Tau Ceti again before proposing it.

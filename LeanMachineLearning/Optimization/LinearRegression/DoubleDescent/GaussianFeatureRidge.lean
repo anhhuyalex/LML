@@ -7,8 +7,9 @@ module
 
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatureRidge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductSecondTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GaussianProductSingularValue
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
-import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 
 /-!
 # The learning curve of ridge regression on deep linear Gaussian features
@@ -24,6 +25,8 @@ tends to `α σ / (1 - α σ)` and its bias for an isotropic signal in feature s
 
 * `LinearRegression.DoubleDescent.tendsto_lintegral_ridge_variance_gaussianFeatures`
 * `LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_gaussianFeatures`
+* `LinearRegression.DoubleDescent.tendsto_lintegral_ridge_bias_inputTeacher`: the teacher on the
+  inputs, when all hidden widths exceed the input width; the limit is `(1 - 2 m + σ) / (1 - α σ)`.
 
 ## References
 
@@ -48,22 +51,6 @@ local notation "Γ[" n ", " L "]" => Measure.pi fun ℓ : Fin L =>
 local notation "𝐊[" n ", " L ", " X "]" => ((matrixProduct n L X)ᵀ * matrixProduct n L X)
 local notation "𝐅[" M ", " t "]" => (M * (M + t • 1)⁻¹)
 
-/-- The traces of `M (M + t)⁻¹` and of its square decrease with `t`. -/
-private lemma antitone_trace_pow {d : Type*} [Fintype d] [DecidableEq d] {M : Matrix d d ℝ}
-    (hM : M.PosSemidef) (j : ℕ) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
-    (𝐅[M, t] ^ j).trace ≤ (𝐅[M, s] ^ j).trace := by
-  have h0 := hM.eigenvalues_nonneg
-  have ht : 0 < t := hs.trans_le hst
-  have e (u : ℝ) (hu : 0 < u) : (𝐅[M, u] ^ j).trace =
-      ∑ i, (hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + u)) ^ j := by
-    simpa using hM.isHermitian.trace_mul_inv_add_smul_one_pow
-      (fun i => (add_pos_of_nonneg_of_pos (h0 i) hu).ne') j
-  rw [e t ht, e s hs]
-  refine Finset.sum_le_sum fun i _ => ?_
-  have := h0 i
-  exact pow_le_pow_left₀ (div_nonneg this (add_nonneg this ht.le))
-    (div_le_div_of_nonneg_left this (add_pos_of_nonneg_of_pos this hs) (by linarith)) j
-
 /-- **Concentration of the effective ridge.** If the normalised traces at `ν - δ` and `ν + δ` are
 within `τ` of their limits `g`, and `t (1 - a g t)` crosses `λ` between these points with a margin,
 then every root `t` of `t - λ = t tr (M (M + t)⁻¹) / n` lies between them. -/
@@ -78,7 +65,7 @@ private lemma ridgeRoot_mem_Icc {d : Type*} [Fintype d] [DecidableEq d] {M : Mat
   have hpos : 0 < 1 - 𝐅[M, t].trace / n := pos_of_mul_pos_right (ht' ▸ hlam) ht.le
   have hanti {s u : ℝ} (hs : 0 < s) (hsu : s ≤ u) : 𝐅[M, u].trace / n ≤ 𝐅[M, s].trace / n := by
     refine div_le_div_of_nonneg_right ?_ hn.le
-    simpa only [pow_one] using antitone_trace_pow hM 1 hs hsu
+    exact hM.antitoneOn_trace_mul_inv_add_smul_one hs (hs.trans_le hsu) hsu
   constructor <;> by_contra h <;> rw [not_le] at h
   · refine (lt_irrefl lam) (lt_of_le_of_lt ?_ hlo)
     rw [← ht']
@@ -95,8 +82,7 @@ local notation "π[" k ", " Y "]" => Measure.pi fun _ : Fin (p k) =>
 set_option hygiene false in
 local notation "𝐒[" k ", " z "]" => ((p k : ℝ)⁻¹ • ∑ i, vecMulVec (z i) (z i))
 set_option hygiene false in
-local notation "𝐑[" k ", " z "]" =>
-  (𝐒[k, z] + lam • (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ))⁻¹
+local notation "𝐑[" k ", " z "]" => (𝐒[k, z] + lam • 1)⁻¹
 
 /-- The limits of the first and second traces of the Gram matrix at a fixed ridge, in the form
 used below. -/
@@ -191,8 +177,10 @@ private lemma abs_trace_pow_sub_lt_of_mem_Icc {d : Type*} [Fintype d] [Decidable
     (h1 : |(𝐅[M, a] ^ j).trace / N - x| < τ) (h2 : |(𝐅[M, b] ^ j).trace / N - y| < τ)
     (hx : |x - z| < η / 2) (hy : |y - z| < η / 2) (hτ : τ ≤ η / 2 := by assumption) :
     |(𝐅[M, t] ^ j).trace / N - z| < η := by
-  have u := div_le_div_of_nonneg_right (antitone_trace_pow hM j ha hmem.1) hN.le
-  have l := div_le_div_of_nonneg_right (antitone_trace_pow hM j ht hmem.2) hN.le
+  have u := div_le_div_of_nonneg_right (hM.antitoneOn_trace_mul_inv_add_smul_one_pow j ha ht
+    hmem.1) hN.le
+  have l := div_le_div_of_nonneg_right (hM.antitoneOn_trace_mul_inv_add_smul_one_pow j ht
+    (ht.trans_le hmem.2) hmem.2) hN.le
   rw [abs_lt] at h1 h2 hx hy ⊢
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, hx.1, hx.2, hy.1, hy.2]
 
@@ -311,20 +299,26 @@ private lemma tendsto_lintegral_of_root {Ω Z : ℕ → Type*} [∀ k, Measurabl
         rw [lintegral_add_right _ (measurable_one.indicator (measurableSet_toMeasurable _ _)),
           lintegral_indicator_one (measurableSet_toMeasurable _ _), measure_toMeasurable]
 
-/-- The widths of the top layer are `o` of the square of the feature dimension. -/
+/-- The ratio of the top width to the input width has a positive limit. -/
+private lemma exists_tendsto_top_width_div {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
+    ∃ r : ℝ, 0 < r ∧ Tendsto (fun k => (n k L : ℝ) / n k 0) atTop (𝓝 r) := by
+  cases L with
+  | zero =>
+    refine ⟨1, one_pos, tendsto_const_nhds.congr' ?_⟩
+    filter_upwards [hn0.eventually_gt_atTop 0] with k hk
+    rw [div_self (Nat.cast_ne_zero.2 hk.ne')]
+  | succ L =>
+    exact ⟨(c L)⁻¹, inv_pos.2 (hc L L.lt_succ_self),
+      ((hratio L L.lt_succ_self).inv₀ (hc L L.lt_succ_self).ne').congr fun k => inv_div _ _⟩
+
+/-- The top width is `o` of the square of the input width. -/
 private lemma tendsto_top_width_div_sq {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
     (hc : ∀ ℓ < L, 0 < c ℓ) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
     (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
     Tendsto (fun k => (n k L : ℝ) / (n k 0 : ℝ) ^ 2) atTop (𝓝 0) := by
-  obtain ⟨r, hr⟩ : ∃ r, Tendsto (fun k => (n k L : ℝ) / n k 0) atTop (𝓝 r) := by
-    cases L with
-    | zero =>
-      refine ⟨1, tendsto_const_nhds.congr' ?_⟩
-      filter_upwards [hn0.eventually_gt_atTop 0] with k hk
-      rw [div_self (Nat.cast_ne_zero.2 hk.ne')]
-    | succ L =>
-      exact ⟨(c L)⁻¹, ((hratio L L.lt_succ_self).inv₀ (hc L L.lt_succ_self).ne').congr
-        fun k => inv_div _ _⟩
+  obtain ⟨r, -, hr⟩ := exists_tendsto_top_width_div hc hn0 hratio
   have h := hr.mul (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hn0))
   rw [mul_zero] at h
   exact h.congr fun k => by simp only [Function.comp_apply]; ring
@@ -346,22 +340,6 @@ private lemma exists_tendsto_measure_norm_gram {n : ℕ → ℕ → ℕ} {L : �
   change ‖𝐊[n k, L, X]‖ ≤ C ^ 2
   rw [e, ← sq]
   exact pow_le_pow_left₀ (norm_nonneg _) (not_lt.1 hcon) 2
-
-/-- The trace identity behind the bias: `t tr (T K T) = tr (K T) - tr ((K T) ^ 2)`. -/
-private lemma trace_mul_resolvent_sq {d : Type*} [Fintype d] [DecidableEq d] {K : Matrix d d ℝ}
-    (hK : K.PosSemidef) {t : ℝ} (ht : 0 < t) :
-    t * ((K + t • 1)⁻¹ * K * (K + t • 1)⁻¹).trace = 𝐅[K, t].trace - (𝐅[K, t] ^ 2).trace := by
-  set T := (K + t • 1)⁻¹ with hT
-  have hu : IsUnit (K + t • 1).det :=
-    (Matrix.isUnit_iff_isUnit_det _).1 (hK.posDef_add_smul_one ht).isUnit
-  have h1 : K * T + t • T = 1 := by
-    rw [← Matrix.mul_nonsing_inv _ hu, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul]
-  have h2 : K * T * (K * T) + t • (K * T * T) = K * T := by
-    rw [← Matrix.mul_smul, ← Matrix.mul_add, h1, Matrix.mul_one]
-  have h3 := congrArg Matrix.trace h2
-  rw [trace_add, trace_smul, smul_eq_mul] at h3
-  rw [sq, Matrix.mul_assoc, trace_mul_comm]
-  linear_combination h3
 
 /-- The limit of the second trace is smaller than that of the first. -/
 private lemma mul_secondTraceLimit_lt_one {L : ℕ} {c : ℕ → ℝ} {α m : ℝ} (hc : ∀ ℓ < L, 0 < c ℓ)
@@ -497,7 +475,7 @@ private lemma tendsto_lintegral_ridge_bias_gaussianFeatures_of_pos {n : ℕ → 
           (𝐊[n k, L, X] + t • 1)⁻¹).trace / n k 0) =
         t * (𝐅[𝐊[n k, L, X], t].trace / n k 0 -
           (𝐅[𝐊[n k, L, X], t] ^ 2).trace / n k 0) := by
-      rw [← sub_div, ← trace_mul_resolvent_sq (hpsd k X) ht.1]
+      rw [← sub_div, ← (hpsd k X).mul_trace_inv_mul_self_mul_inv ht.1]
       ring
     have e2 : (𝐊[n k, L, X] * (𝐊[n k, L, X] + t • 1)⁻¹ * 𝐊[n k, L, X] *
           (𝐊[n k, L, X] + t • 1)⁻¹).trace / p k =
@@ -531,5 +509,421 @@ theorem tendsto_lintegral_ridge_bias_gaussianFeatures {n : ℕ → ℕ → ℕ} 
     (p := fun k => p (k + N)) (fun k => (hN _ (Nat.le_add_left _ _)).1)
     (fun k => (hN _ (Nat.le_add_left _ _)).2) hc hα (hn0.comp hshift) (hpt.comp hshift)
     (fun ℓ h => (hratio ℓ h).comp hshift) (hαratio.comp hshift) hlam hm hm1 hcm hν hαm hνlam heq hε)
+
+/-- If all hidden widths exceed the input width in proportion, then the smallest eigenvalue of the
+Gram matrix stays away from zero with probability tending to one. -/
+private lemma exists_tendsto_measure_not_le_gram {n : ℕ → ℕ → ℕ} {L : ℕ} {c : ℕ → ℝ}
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hc1 : ∀ ℓ < L, c ℓ < 1)
+    (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ))) :
+    ∃ b : ℝ, 0 < b ∧ Tendsto (fun k => (Γ[n k, L])
+      {X | ¬ ∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x}) atTop (𝓝 0) := by
+  obtain ⟨ρ, ⟨hρ0, hρ1⟩, hρc⟩ : ∃ ρ : ℝ, (0 < ρ ∧ ρ < 1) ∧ ∀ ℓ < L, c ℓ < ρ := by
+    have h := (Finset.range L).eventually_all.2 fun ℓ hℓ =>
+      (eventually_gt_nhds (hc1 ℓ (Finset.mem_range.1 hℓ))).filter_mono
+        (nhdsWithin_le_nhds (s := Set.Iio 1))
+    obtain ⟨ρ, ⟨h1, h0⟩, h2⟩ := ((h.and ((eventually_gt_nhds one_pos).filter_mono
+      nhdsWithin_le_nhds)).and (eventually_mem_nhdsWithin (a := (1 : ℝ)))).exists
+    exact ⟨ρ, ⟨h0, h2⟩, fun ℓ hℓ => h1 ℓ (Finset.mem_range.2 hℓ)⟩
+  have hwide : ∀ᶠ k in atTop, ∀ j < L, (n k 0 : ℝ) ≤ ρ * n k (j + 1) := by
+    have h := (Finset.range L).eventually_all.2 fun j hj =>
+      ((hratio j (Finset.mem_range.1 hj)).eventually_lt_const (hρc j (Finset.mem_range.1 hj))).and
+        ((hratio j (Finset.mem_range.1 hj)).eventually_const_lt (hc j (Finset.mem_range.1 hj)))
+    refine h.mono fun k hk j hj => ?_
+    obtain ⟨h1, h0⟩ := hk j (Finset.mem_range.2 hj)
+    have hw : (0 : ℝ) < n k (j + 1) := by
+      refine (Nat.cast_nonneg _).lt_of_ne fun h => ?_
+      rw [← h, div_zero] at h0
+      exact h0.false
+    exact ((div_lt_iff₀ hw).1 h1).le
+  obtain ⟨b, hb, h⟩ := exists_tendsto_measure_not_forall_le_matrixProduct_mulVec n L hρ0 hρ1 hn0
+    (fun k => (1 : Matrix (Fin (n k 0)) (Fin (n k 0)) ℝ)) (fun k => by simp) hwide
+  refine ⟨b, hb, h.congr fun k => congrArg _ (Set.ext fun X => not_congr (forall_congr' fun x =>
+    ?_))⟩
+  rw [one_mulVec, ← mulVec_mulVec, dotProduct_mulVec x, vecMul_transpose]
+
+/-- The identities for a teacher on the inputs: with features `M g`, `G = Mᵀ M` invertible and the
+signal covariance `M G⁻² Mᵀ`, every trace reduces to one of `G`. -/
+private lemma input_teacher_traces {d e : Type*} [Fintype d] [DecidableEq d] [Fintype e]
+    [DecidableEq e] (M : Matrix d e ℝ) (hG : IsUnit (Mᵀ * M).det) {t : ℝ} (ht : 0 < t) :
+    (M * Mᵀ * (M * Mᵀ + t • 1)⁻¹).trace = 𝐅[Mᵀ * M, t].trace ∧
+      (M * Mᵀ * (M * Mᵀ + t • 1)⁻¹ * (M * Mᵀ) * (M * Mᵀ + t • 1)⁻¹).trace =
+        (𝐅[Mᵀ * M, t] ^ 2).trace ∧
+      (M * (Mᵀ * M)⁻¹ * (Mᵀ * M)⁻¹ * Mᵀ * (M * Mᵀ + t • 1)⁻¹ * (M * Mᵀ) *
+          (M * Mᵀ + t • 1)⁻¹).trace =
+        ((Mᵀ * M + t • 1)⁻¹ * (Mᵀ * M + t • 1)⁻¹).trace := by
+  set G := Mᵀ * M with hGdef
+  set T := (M * Mᵀ + t • 1)⁻¹ with hT
+  set U := (G + t • 1)⁻¹ with hU
+  have hpush : T * M = M * U := by
+    have h : IsUnit (Mᵀ * M - (-t) • 1).det := by
+      have hpsd : (Mᵀ * M).PosSemidef := by
+        simpa only [conjTranspose_eq_transpose_of_trivial] using
+          posSemidef_conjTranspose_mul_self M
+      rw [neg_smul, sub_neg_eq_add]
+      exact (isUnit_iff_isUnit_det _).1 (hpsd.isUnit_add_smul_one ht)
+    simpa only [neg_smul, sub_neg_eq_add] using
+      inv_mul_sub_smul_one_mul (U := M) (V := Mᵀ) (neg_ne_zero.2 ht.ne') h
+  have hkey : Mᵀ * (T * M) = G * U := by rw [hpush, ← Matrix.mul_assoc]
+  have hGpsd : G.PosSemidef := by
+    simpa [hGdef] using posSemidef_conjTranspose_mul_self M
+  have hcomm : U * G = G * U := by
+    have h : (G + t • 1) * U = 1 := mul_nonsing_inv _
+      ((isUnit_iff_isUnit_det _).1 (hGpsd.isUnit_add_smul_one ht))
+    have h' : U * (G + t • 1) = 1 := nonsing_inv_mul _
+      ((isUnit_iff_isUnit_det _).1 (hGpsd.isUnit_add_smul_one ht))
+    rw [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul] at h
+    rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] at h'
+    exact add_right_cancel (h'.trans h.symm)
+  have hcyc (B : Matrix e d ℝ) : (M * B * T).trace = (B * (T * M)).trace := by
+    rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hcyc, hkey]
+  · rw [show M * Mᵀ * T * (M * Mᵀ) * T = M * (Mᵀ * T * M * Mᵀ) * T by
+      simp only [Matrix.mul_assoc], hcyc,
+      show Mᵀ * T * M * Mᵀ * (T * M) = Mᵀ * (T * M) * (Mᵀ * (T * M)) by
+        simp only [Matrix.mul_assoc], hkey, sq]
+  · rw [show M * G⁻¹ * G⁻¹ * Mᵀ * T * (M * Mᵀ) * T = M * (G⁻¹ * G⁻¹ * Mᵀ * T * M * Mᵀ) * T by
+      simp only [Matrix.mul_assoc], hcyc]
+    rw [show G⁻¹ * G⁻¹ * Mᵀ * T * M * Mᵀ * (T * M) =
+        G⁻¹ * (G⁻¹ * (Mᵀ * (T * M) * (Mᵀ * (T * M)))) by simp only [Matrix.mul_assoc], hkey]
+    congr 1
+    rw [Matrix.mul_assoc G U, nonsing_inv_mul_cancel_left G _ hG, ← Matrix.mul_assoc U, hcomm,
+      Matrix.mul_assoc G, nonsing_inv_mul_cancel_left G _ hG]
+
+/-- `(ν (G + ν)⁻¹)² = (1 - G (G + ν)⁻¹)²`, in traces. -/
+private lemma sq_mul_trace_resolvent_sq {d : Type*} [Fintype d] [DecidableEq d] {G : Matrix d d ℝ}
+    (hG : G.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    t ^ 2 * ((G + t • 1)⁻¹ * (G + t • 1)⁻¹).trace =
+      Fintype.card d - 2 * 𝐅[G, t].trace + (𝐅[G, t] ^ 2).trace := by
+  have h := (hG.smul_inv_add_smul_one_facts ht).1
+  have e : t ^ 2 * ((G + t • 1)⁻¹ * (G + t • 1)⁻¹).trace =
+      ((1 - 𝐅[G, t]) * (1 - 𝐅[G, t])).trace := by
+    rw [← h, Matrix.smul_mul, Matrix.mul_smul, smul_smul, trace_smul, smul_eq_mul, sq]
+  rw [e, sq]
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul, trace_sub, trace_one]
+  ring
+
+/-- The error of ridge regression for a noiseless teacher on the inputs. -/
+private lemma inputTeacher_error {d e : Type*} [Fintype d] [DecidableEq d] [Fintype e]
+    [DecidableEq e] (M : Matrix d e ℝ) (hG : IsUnit (Mᵀ * M).det) {S : Matrix d d ℝ}
+    (hS : S.PosSemidef) {lam : ℝ} (hlam : 0 < lam) :
+    ((Mᵀ * (S + lam • 1)⁻¹ * S * M * (Mᵀ * M)⁻¹ - 1)ᵀ *
+        (Mᵀ * (S + lam • 1)⁻¹ * S * M * (Mᵀ * M)⁻¹ - 1)).trace =
+      lam ^ 2 * (M * (Mᵀ * M)⁻¹ * (Mᵀ * M)⁻¹ * Mᵀ * (S + lam • 1)⁻¹ * (M * Mᵀ) *
+        (S + lam • 1)⁻¹).trace := by
+  set R := (S + lam • 1)⁻¹ with hR
+  set G := Mᵀ * M with hGdef
+  have hRS : R * S = 1 - lam • R := by
+    have h : R * (S + lam • 1) = 1 := nonsing_inv_mul _
+      ((isUnit_iff_isUnit_det _).1 (hS.isUnit_add_smul_one hlam))
+    rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one] at h
+    exact eq_sub_of_add_eq h
+  have hB : Mᵀ * R * S * M * G⁻¹ - 1 = -(lam • (Mᵀ * R * M * G⁻¹)) := by
+    rw [Matrix.mul_assoc Mᵀ R, hRS, Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul,
+      Matrix.sub_mul, ← hGdef, mul_nonsing_inv G hG, Matrix.mul_smul, Matrix.smul_mul,
+      Matrix.smul_mul]
+    abel
+  have hRt : Rᵀ = R := hS.transpose_inv_add_smul_one hlam
+  have hGt : G⁻¹ᵀ = G⁻¹ := by rw [transpose_nonsing_inv, hGdef, transpose_mul, transpose_transpose]
+  rw [hB, transpose_neg, transpose_smul, Matrix.neg_mul, Matrix.mul_neg, neg_neg,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, trace_smul, smul_eq_mul, sq]
+  congr 1
+  simp only [transpose_mul, transpose_transpose, hRt, hGt]
+  rw [show M * G⁻¹ * G⁻¹ * Mᵀ * R * (M * Mᵀ) * R = (M * G⁻¹) * (G⁻¹ * Mᵀ * R * M * Mᵀ * R) by
+    simp only [Matrix.mul_assoc], trace_mul_comm (M * G⁻¹)]
+  simp only [Matrix.mul_assoc]
+
+/-- The signal covariance of a teacher on the inputs is bounded if the Gram matrix is bounded
+below. -/
+private lemma norm_inputTeacher_le {d e : Type*} [Fintype d] [DecidableEq d] [Fintype e]
+    [DecidableEq e] (M : Matrix d e ℝ) {b : ℝ} (hb : 0 < b)
+    (h : ∀ x : e → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ (Mᵀ * M) *ᵥ x) :
+    IsUnit (Mᵀ * M).det ∧ ‖M * (Mᵀ * M)⁻¹ * (Mᵀ * M)⁻¹ * Mᵀ‖ ≤ b⁻¹ := by
+  set G := Mᵀ * M with hGdef
+  have hsymm : Gᵀ = G := by rw [hGdef, transpose_mul, transpose_transpose]
+  have hP : (G - b • 1).PosSemidef := by
+    refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
+    · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_sub, transpose_smul,
+        transpose_one, hsymm]
+    · rw [star_trivial, sub_mulVec, dotProduct_sub, smul_mulVec, one_mulVec, dotProduct_smul,
+        smul_eq_mul]
+      exact sub_nonneg.2 (h x)
+  have e1 : G - b • 1 + b • 1 = G := sub_add_cancel _ _
+  have hG : IsUnit G.det :=
+    (isUnit_iff_isUnit_det _).1 (e1 ▸ hP.isUnit_add_smul_one hb)
+  have hnorm : ‖G⁻¹‖ ≤ b⁻¹ := e1 ▸ hP.l2_opNorm_inv_add_smul_one_le hb
+  refine ⟨hG, ?_⟩
+  have hGt : G⁻¹ᵀ = G⁻¹ := by rw [transpose_nonsing_inv, hsymm]
+  set N := M * G⁻¹ with hN
+  have hNN : Nᵀ * N = G⁻¹ := by
+    rw [hN, transpose_mul, hGt, Matrix.mul_assoc, ← Matrix.mul_assoc Mᵀ, ← hGdef,
+      mul_nonsing_inv G hG, Matrix.mul_one]
+  have e2 : M * G⁻¹ * G⁻¹ * Mᵀ = N * Nᵀ := by
+    rw [hN, transpose_mul, hGt]
+    simp only [Matrix.mul_assoc]
+  have h1 := l2_opNorm_conjTranspose_mul_self N
+  have h2 := l2_opNorm_conjTranspose_mul_self Nᵀ
+  rw [conjTranspose_eq_transpose_of_trivial] at h1 h2
+  rw [transpose_transpose, show ‖Nᵀ‖ = ‖N‖ by
+    rw [← conjTranspose_eq_transpose_of_trivial, l2_opNorm_conjTranspose]] at h2
+  rw [e2, h2, ← h1, hNN]
+  exact hnorm
+
+set_option hygiene false in
+local notation "ϖ[" k ", " M "]" => Measure.pi fun _ : Fin (p k) =>
+  Measure.map (fun g => M *ᵥ g) (Measure.pi fun _ : Fin (n k 0) => gaussianReal 0 1)
+
+/-- As `tendsto_lintegral_of_root`, when the comparison holds only on environments in `G`, which
+have probability tending to one. -/
+private lemma tendsto_lintegral_of_good {Ω Z : ℕ → Type*} [∀ k, MeasurableSpace (Ω k)]
+    [∀ k, MeasurableSpace (Z k)] {μ : ∀ k, Measure (Ω k)} {ρ : ∀ k, Ω k → Measure (Z k)}
+    (hρ : ∀ k ω (B : Set (Z k)), ρ k ω B ≤ 1) {R : ∀ k, Ω k → ℝ → Prop}
+    (hR : ∀ k ω, ∃ t, R k ω t) {G : ∀ k, Ω k → Prop} {f : ∀ k, Ω k → Z k → ℝ}
+    {e : ∀ k, Ω k → ℝ → ℝ} {v ε : ℝ}
+    (hG : Tendsto (fun k => μ k {ω | ¬ G k ω}) atTop (𝓝 0))
+    (hf : Tendsto (fun k => ∫⁻ ω, ρ k ω
+      {z | ∃ t, R k ω t ∧ G k ω ∧ ε / 2 ≤ |f k ω z - e k ω t|} ∂μ k) atTop (𝓝 0))
+    (he : Tendsto (fun k => μ k {ω | ∃ t, R k ω t ∧ ε / 2 ≤ |e k ω t - v|}) atTop (𝓝 0)) :
+    Tendsto (fun k => ∫⁻ ω, ρ k ω {z | ε ≤ |f k ω z - v|} ∂μ k) atTop (𝓝 0) := by
+  have hsum := (hf.add he).add hG
+  simp only [add_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ => zero_le)
+    fun k => ?_
+  set B1 := toMeasurable (μ k) {ω | ∃ t, R k ω t ∧ ε / 2 ≤ |e k ω t - v|} with hB1
+  set B2 := toMeasurable (μ k) {ω | ¬ G k ω} with hB2
+  have m1 : MeasurableSet B1 := measurableSet_toMeasurable _ _
+  have m2 : MeasurableSet B2 := measurableSet_toMeasurable _ _
+  calc ∫⁻ ω, ρ k ω {z | ε ≤ |f k ω z - v|} ∂μ k
+      ≤ ∫⁻ ω, ρ k ω {z | ∃ t, R k ω t ∧ G k ω ∧ ε / 2 ≤ |f k ω z - e k ω t|} +
+          B1.indicator 1 ω + B2.indicator 1 ω ∂μ k := by
+        refine lintegral_mono fun ω => ?_
+        by_cases h1 : ω ∈ B1
+        · rw [Set.indicator_of_mem h1]
+          exact (hρ k ω _).trans (le_add_self.trans le_self_add)
+        by_cases h2 : ω ∈ B2
+        · rw [Set.indicator_of_mem h2]
+          exact (hρ k ω _).trans le_add_self
+        refine le_trans (measure_mono fun z hz => ?_) (le_self_add.trans le_self_add)
+        obtain ⟨t, ht⟩ := hR k ω
+        have hGω : G k ω := by
+          by_contra h
+          exact h2 (subset_toMeasurable _ _ h)
+        have hclose : |e k ω t - v| < ε / 2 := by
+          by_contra h
+          exact h1 (subset_toMeasurable _ _ ⟨t, ht, not_lt.1 h⟩)
+        have hz' : ε ≤ |f k ω z - v| := hz
+        have := abs_sub_le (f k ω z) (e k ω t) v
+        exact ⟨t, ht, hGω, by linarith⟩
+    _ = _ := by
+        rw [lintegral_add_right _ (measurable_one.indicator m2),
+          lintegral_add_right _ (measurable_one.indicator m1), lintegral_indicator_one m1,
+          lintegral_indicator_one m2, measure_toMeasurable, measure_toMeasurable]
+
+/-- The good event of the conditional step has probability tending to one. -/
+private lemma tendsto_measure_compl_inputTeacher {n : ℕ → ℕ → ℕ} {L : ℕ} {r b s : ℝ}
+    (hrt : Tendsto (fun k => (n k L : ℝ) / n k 0) atTop (𝓝 r)) (hb : 0 < b)
+    (hs : Tendsto (fun k => (Γ[n k, L]) {X | ‖𝐊[n k, L, X]‖ ≤ s}ᶜ) atTop (𝓝 0))
+    (hlow : Tendsto (fun k => (Γ[n k, L])
+      {X | ¬ ∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x}) atTop (𝓝 0)) :
+    Tendsto (fun k => (Γ[n k, L]) {X |
+      ‖matrixProduct (n k) L X * (matrixProduct (n k) L X)ᵀ‖ ≤ s ∧
+        ‖((n k L : ℝ) / n k 0) • (matrixProduct (n k) L X * (𝐊[n k, L, X])⁻¹ *
+          (𝐊[n k, L, X])⁻¹ * (matrixProduct (n k) L X)ᵀ)‖ ≤ (r + 1) / b}ᶜ) atTop (𝓝 0) := by
+  have hsum := hs.add hlow
+  rw [add_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
+    (.of_forall fun _ => zero_le) ?_
+  filter_upwards [hrt.eventually_lt_const (lt_add_one r)] with k hk
+  refine (measure_mono fun X hX => ?_).trans (measure_union_le _ _)
+  by_contra hcon
+  simp only [Set.mem_union, Set.mem_compl_iff, Set.mem_ofPred_eq, not_or, not_not] at hcon
+  obtain ⟨h1, h2⟩ := hcon
+  refine hX ⟨?_, ?_⟩
+  · have a1 := l2_opNorm_conjTranspose_mul_self (matrixProduct (n k) L X)
+    have a2 := l2_opNorm_conjTranspose_mul_self (matrixProduct (n k) L X)ᴴ
+    rw [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] at a2
+    rw [conjTranspose_eq_transpose_of_trivial] at a1 a2
+    rwa [a2, ← a1]
+  · rw [norm_smul, Real.norm_of_nonneg (by positivity), div_eq_mul_inv (r + 1)]
+    exact mul_le_mul hk.le (norm_inputTeacher_le _ hb h2).2 (norm_nonneg _)
+      ((div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)).trans hk.le)
+
+/-- The deviation of the error for a teacher on the inputs is the deviation of the bias of ridge
+regression with signal covariance `(n_L / n₀) M G⁻² Mᵀ`. -/
+private lemma inputTeacher_event {d e p : ℕ} (M : Matrix (Fin d) (Fin e) ℝ) (he : 0 < e)
+    (hd : 0 < d) (hp : 0 < p) {b lam t ε : ℝ} (hb : 0 < b)
+    (hgood : ∀ x : Fin e → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ (Mᵀ * M) *ᵥ x)
+    {S : Matrix (Fin d) (Fin d) ℝ} (hS : S.PosSemidef) (hlam : 0 < lam) (ht : 0 < t)
+    (hroot : t - lam = t * 𝐅[Mᵀ * M, t].trace / p)
+    (hfar : ε ≤ |((Mᵀ * (S + lam • 1)⁻¹ * S * M * (Mᵀ * M)⁻¹ - 1)ᵀ *
+          (Mᵀ * (S + lam • 1)⁻¹ * S * M * (Mᵀ * M)⁻¹ - 1)).trace / e -
+        (1 - 2 * (𝐅[Mᵀ * M, t].trace / e) + (𝐅[Mᵀ * M, t] ^ 2).trace / e) /
+          (1 - (e : ℝ) / p * ((𝐅[Mᵀ * M, t] ^ 2).trace / e))|) :
+    t - lam = t * (M * Mᵀ * (M * Mᵀ + t • 1)⁻¹).trace / Fintype.card (Fin p) ∧
+      ε ≤ |lam ^ 2 * ((((d : ℝ) / e) • (M * (Mᵀ * M)⁻¹ * (Mᵀ * M)⁻¹ * Mᵀ) * (S + lam • 1)⁻¹ *
+            (M * Mᵀ) * (S + lam • 1)⁻¹).trace / Fintype.card (Fin d)) -
+        t ^ 2 * ((((d : ℝ) / e) • (M * (Mᵀ * M)⁻¹ * (Mᵀ * M)⁻¹ * Mᵀ) *
+              (M * Mᵀ + t • 1)⁻¹ * (M * Mᵀ) * (M * Mᵀ + t • 1)⁻¹).trace / Fintype.card (Fin d)) /
+          (1 - (M * Mᵀ * (M * Mᵀ + t • 1)⁻¹ * (M * Mᵀ) * (M * Mᵀ + t • 1)⁻¹).trace /
+            Fintype.card (Fin p))| := by
+  have hG := (norm_inputTeacher_le M hb hgood).1
+  have hGpsd : (Mᵀ * M).PosSemidef := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self M
+  obtain ⟨t1, t2, t3⟩ := input_teacher_traces M hG ht
+  have hsq := sq_mul_trace_resolvent_sq hGpsd ht
+  rw [Fintype.card_fin] at hsq
+  have he' : (e : ℝ) ≠ 0 := (Nat.cast_pos.2 he).ne'
+  have hd' : (d : ℝ) ≠ 0 := (Nat.cast_pos.2 hd).ne'
+  have hp' : (p : ℝ) ≠ 0 := (Nat.cast_pos.2 hp).ne'
+  refine ⟨by rwa [t1, Fintype.card_fin], ?_⟩
+  simp only [Matrix.smul_mul, trace_smul, smul_eq_mul, Fintype.card_fin]
+  rw [t2, t3]
+  rw [inputTeacher_error M hG hS hlam] at hfar
+  convert hfar using 3
+  · field_simp
+  · congr 1
+    · field_simp
+      linear_combination hsq
+    · field_simp
+
+/-- The conditional step for a teacher on the inputs: on weights whose Gram matrix is bounded below
+the error is close to its deterministic equivalent at every root of the ridge equation. -/
+private lemma tendsto_lintegral_inputTeacher_conditional {n : ℕ → ℕ → ℕ} {L : ℕ} {p : ℕ → ℕ}
+    {c : ℕ → ℝ} {α lam b ε : ℝ} (hN : ∀ k, 0 < n k 0) (hNL : ∀ k, 0 < n k L) (hp : ∀ k, 0 < p k)
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hα : 0 < α) (hn0 : Tendsto (fun k => n k 0) atTop atTop)
+    (hpt : Tendsto p atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    (hαratio : Tendsto (fun k => (n k 0 : ℝ) / p k) atTop (𝓝 α)) (hlam : 0 < lam) (hb : 0 < b)
+    (hlow : Tendsto (fun k => (Γ[n k, L])
+      {X | ¬ ∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x}) atTop (𝓝 0))
+    (hε : 0 < ε) :
+    Tendsto (fun k => ∫⁻ X, ϖ[k, matrixProduct (n k) L X] {z | ∃ t : ℝ, (0 < t ∧
+      t - lam = t * 𝐅[𝐊[n k, L, X], t].trace / p k) ∧
+      (∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x) ∧
+      ε ≤ |(((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)ᵀ *
+          ((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)).trace / n k 0 -
+        (1 - 2 * (𝐅[𝐊[n k, L, X], t].trace / n k 0) +
+            (𝐅[𝐊[n k, L, X], t] ^ 2).trace / n k 0) /
+          (1 - (n k 0 : ℝ) / p k * ((𝐅[𝐊[n k, L, X], t] ^ 2).trace / n k 0))|} ∂Γ[n k, L])
+      atTop (𝓝 0) := by
+  have (k : ℕ) : Nonempty (Fin (n k L)) := Fin.pos_iff_nonempty.1 (hNL k)
+  have (k : ℕ) : Nonempty (Fin (p k)) := Fin.pos_iff_nonempty.1 (hp k)
+  obtain ⟨s, hs⟩ := exists_tendsto_measure_norm_gram hc hn0 hratio
+  obtain ⟨r, hr, hrt⟩ := exists_tendsto_top_width_div hc hn0 hratio
+  have hbad := tendsto_measure_compl_inputTeacher hrt hb hs hlow
+  have hdim : Tendsto (fun k => (n k L : ℝ) / p k) atTop (𝓝 (r * α)) :=
+    (hrt.mul hαratio).congr fun k => by
+      have := (Nat.cast_pos (α := ℝ)).2 (hN k)
+      field_simp
+  have he : Tendsto (fun k => (n k 0 : ℝ) / (n k L : ℝ) ^ 2) atTop (𝓝 0) := by
+    have h := (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hn0)).mul
+      ((hrt.inv₀ hr.ne').pow 2)
+    rw [zero_mul] at h
+    refine h.congr fun k => ?_
+    have := (Nat.cast_pos (α := ℝ)).2 (hN k)
+    have := (Nat.cast_pos (α := ℝ)).2 (hNL k)
+    simp only [Function.comp_apply]
+    field_simp
+  have hcond := tendsto_lintegral_ridge_bias_randomFeatures (μ := fun k => Γ[n k, L])
+    (d := fun k => Fin (n k L)) (e := fun k => Fin (n k 0)) (ι := fun k => Fin (p k))
+    (M := fun k X => matrixProduct (n k) L X)
+    (A := fun k X => ((n k L : ℝ) / n k 0) • (matrixProduct (n k) L X * (𝐊[n k, L, X])⁻¹ *
+      (𝐊[n k, L, X])⁻¹ * (matrixProduct (n k) L X)ᵀ))
+    (s := s) (a := (r + 1) / b) hbad hlam (mul_pos hr hα) (by simpa using hpt)
+    (by simpa using hdim) (by simpa using he) hε
+  beta_reduce at hcond
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hcond
+    (fun _ => zero_le) fun k => lintegral_mono fun X => ?_
+  refine measure_mono fun z hz => ?_
+  obtain ⟨t, ht, hgood, hfar⟩ := hz
+  have h := inputTeacher_event (matrixProduct (n k) L X) (hN k) (hNL k) (hp k) hb hgood
+    (S := (Fintype.card (Fin (p k)) : ℝ)⁻¹ • ∑ i, vecMulVec (z i) (z i))
+    (posSemidef_smul_sum_vecMulVec (by positivity) z) hlam ht.1 ht.2
+    (by simpa only [Fintype.card_fin] using hfar)
+  exact ⟨t, ht.1, h⟩
+
+private lemma tendsto_lintegral_ridge_bias_inputTeacher_of_pos {n : ℕ → ℕ → ℕ} {L : ℕ}
+    {p : ℕ → ℕ} {c : ℕ → ℝ} {α lam m ν ε : ℝ} {b : ℝ}
+    (hN : ∀ k, 0 < n k 0) (hNL : ∀ k, 0 < n k L) (hp : ∀ k, 0 < p k)
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hα : 0 < α)
+    (hn0 : Tendsto (fun k => n k 0) atTop atTop) (hpt : Tendsto p atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    (hαratio : Tendsto (fun k => (n k 0 : ℝ) / p k) atTop (𝓝 α))
+    (hlam : 0 < lam) (hm : 0 < m) (hm1 : m < 1) (hcm : ∀ ℓ < L, c ℓ * m < 1) (hν : 0 < ν)
+    (hαm : α * m < 1) (hνlam : ν * (1 - α * m) = lam)
+    (heq : ν * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m)) (hε : 0 < ε) (hb : 0 < b)
+    (hlow : Tendsto (fun k => (Γ[n k, L])
+      {X | ¬ ∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x}) atTop (𝓝 0)) :
+    Tendsto (fun k => ∫⁻ X, ϖ[k, matrixProduct (n k) L X] {z | ε ≤
+      |(((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)ᵀ *
+          ((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)).trace / n k 0 -
+        (1 - 2 * m + σ[c, L, m]) / (1 - α * σ[c, L, m])|} ∂Γ[n k, L]) atTop (𝓝 0) := by
+  classical
+  set V := (1 - 2 * m + σ[c, L, m]) / (1 - α * σ[c, L, m]) with hV
+  have hpsd (k : ℕ) (X) : (𝐊[n k, L, X]).PosSemidef := by
+    simpa using posSemidef_conjTranspose_mul_self (matrixProduct (n k) L X)
+  have hcond := tendsto_lintegral_inputTeacher_conditional hN hNL hp hc hα hn0 hpt hratio
+    hαratio hlam hb hlow (half_pos hε)
+  have hΨ : ContinuousAt (fun q : ℝ × ℝ × ℝ × ℝ =>
+      (1 - 2 * q.2.2.1 + q.2.2.2) / (1 - q.2.1 * q.2.2.2)) (ν, α, m, σ[c, L, m]) :=
+    ContinuousAt.div (Continuous.continuousAt (by fun_prop))
+      (Continuous.continuousAt (by fun_prop))
+      (sub_pos.2 (mul_secondTraceLimit_lt_one hc hα hm hm1 hcm hαm)).ne'
+  have hstat := ENNReal.tendsto_ofReal (tendsto_measureReal_spectral_statistic hc hα hn0 hp hratio
+    hαratio hlam hm hm1 hcm hν hαm hνlam heq (half_pos hε) hΨ)
+  replace hstat := hstat.congr fun _ => ofReal_measureReal
+  rw [ENNReal.ofReal_zero] at hstat
+  refine tendsto_lintegral_of_good
+    (fun k X B => pi_map_mulVec_gaussian_apply_le_one (ι := fun k => Fin (p k))
+      (d := fun k => Fin (n k L)) (e := fun k => Fin (n k 0)) k _ B)
+    (R := fun k X t => 0 < t ∧ t - lam = t * 𝐅[𝐊[n k, L, X], t].trace / p k)
+    (fun k X => ((hpsd k X).existsUnique_ridge_selfConsistent (Nat.cast_pos.2 (hp k)) hlam).exists)
+    (G := fun k X => ∀ x : Fin (n k 0) → ℝ, b * (x ⬝ᵥ x) ≤ x ⬝ᵥ 𝐊[n k, L, X] *ᵥ x)
+    (e := fun k X t => (1 - 2 * (𝐅[𝐊[n k, L, X], t].trace / n k 0) +
+        (𝐅[𝐊[n k, L, X], t] ^ 2).trace / n k 0) /
+      (1 - (n k 0 : ℝ) / p k * ((𝐅[𝐊[n k, L, X], t] ^ 2).trace / n k 0)))
+    hlow hcond
+    (by simpa only [and_assoc, hV] using hstat)
+
+/-- **The bias of ridge regression on deep linear Gaussian features for a teacher on the inputs**:
+the error `|Mᵀ v - w|²` of the noiseless teacher `y = g · w`, averaged over an isotropic `w`, where
+`v` is the ridge solution on the features `M g`. If every hidden width exceeds the input width in
+proportion, it tends in probability to `(1 - 2 m + σ) / (1 - α σ)`. -/
+theorem tendsto_lintegral_ridge_bias_inputTeacher {n : ℕ → ℕ → ℕ} {L : ℕ}
+    {p : ℕ → ℕ} {c : ℕ → ℝ} {α lam m ν ε : ℝ}
+    (hc : ∀ ℓ < L, 0 < c ℓ) (hc1 : ∀ ℓ < L, c ℓ < 1) (hα : 0 < α)
+    (hn0 : Tendsto (fun k => n k 0) atTop atTop) (hpt : Tendsto p atTop atTop)
+    (hratio : ∀ ℓ < L, Tendsto (fun k => (n k 0 : ℝ) / n k (ℓ + 1)) atTop (𝓝 (c ℓ)))
+    (hαratio : Tendsto (fun k => (n k 0 : ℝ) / p k) atTop (𝓝 α))
+    (hlam : 0 < lam) (hm : 0 < m) (hm1 : m < 1) (hcm : ∀ ℓ < L, c ℓ * m < 1) (hν : 0 < ν)
+    (hαm : α * m < 1) (hνlam : ν * (1 - α * m) = lam)
+    (heq : ν * m = (1 - m) * ∏ ℓ ∈ Finset.range L, (1 - c ℓ * m)) (hε : 0 < ε) :
+    Tendsto (fun k => ∫⁻ X, ϖ[k, matrixProduct (n k) L X] {z | ε ≤
+      |(((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)ᵀ *
+          ((matrixProduct (n k) L X)ᵀ * 𝐑[k, z] * 𝐒[k, z] * matrixProduct (n k) L X *
+            (𝐊[n k, L, X])⁻¹ - 1)).trace / n k 0 -
+        (1 - 2 * m + σ[c, L, m]) / (1 - α * σ[c, L, m])|} ∂Γ[n k, L]) atTop (𝓝 0) := by
+  obtain ⟨b, hb, hlow⟩ := exists_tendsto_measure_not_le_gram hc hc1 hn0 hratio
+  obtain ⟨r, hr, hrt⟩ := exists_tendsto_top_width_div hc hn0 hratio
+  have hNL : ∀ᶠ k in atTop, 0 < n k L := by
+    filter_upwards [hrt.eventually_const_lt hr] with k hk
+    refine Nat.pos_of_ne_zero fun h => ?_
+    rw [h, Nat.cast_zero, zero_div] at hk
+    exact hk.false
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    ((hn0.eventually_gt_atTop 0).and ((hpt.eventually_gt_atTop 0).and hNL))
+  have hshift := tendsto_add_atTop_nat N
+  refine (tendsto_add_atTop_iff_nat N).1 (tendsto_lintegral_ridge_bias_inputTeacher_of_pos
+    (n := fun k => n (k + N)) (p := fun k => p (k + N)) (b := b)
+    (fun k => (hN _ (Nat.le_add_left _ _)).1) (fun k => (hN _ (Nat.le_add_left _ _)).2.2)
+    (fun k => (hN _ (Nat.le_add_left _ _)).2.1) hc hα (hn0.comp hshift) (hpt.comp hshift)
+    (fun ℓ h => (hratio ℓ h).comp hshift) (hαratio.comp hshift) hlam hm hm1 hcm hν hαm hνlam
+    heq hε hb (hlow.comp hshift))
 
 end LinearRegression.DoubleDescent
