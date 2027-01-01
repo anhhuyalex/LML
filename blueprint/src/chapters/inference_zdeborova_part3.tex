@@ -3055,6 +3055,41 @@ Consider a generalized linear model with a regular output channel and a bounded 
 The upper bound $\mathbb P(|Q_n|\ge b)\to0$ for $b>q$ comes from a side channel of vanishing strength. For the lower bound, choose a bounded function $h$ of the observation whose mean $k(s)$ depends on the input $s$: the sign of the difference of the two densities. The mean square of the optimal prediction of $k$ is asymptotically at least $M(q)$. It also differs from $\mathbb E\,M(\bar Q_n)$ by $o(1)$. Since $M(\bar Q_n)\le M(|\bar Q_n|)$ and $M$ is strictly increasing, $|Q_n|$ cannot stay below $q$ with positive probability.
 \end{proof}
 
+\begin{lemma}[The error of the optimal estimator and two posterior samples]\label{lem:inference-zk:two-sample-mmse}
+  \lean{ProbabilityTheory.integral_sq_sub_integral_tilted_log_eq,
+        ProbabilityTheory.IsRegularOutputChannel.integral_sq_sub_integral_tilted_glm_eq}
+  \leanok
+\litsource{F. Krzakala and L. Zdeborov\'a, Statistical physics of inference, Chapter~7, Theorem~13 (the Nishimori identity); the form for general functions is not in the source}
+Let an observation have a positive likelihood given the unknown $\xi$, and let $g$ be a bounded measurable function of the unknown. The mean square error of the posterior mean of $g$ is
+\[
+\mathbb E\,g(\xi)^2-\mathbb E\,g(\xi_1)g(\xi_2),
+\]
+where $\xi_1,\xi_2$ are two samples of the posterior law for the same observation. In the second mean one sample can be replaced by the unknown itself.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given the observation, the unknown has the posterior law. The error is then the variance of $g$ under this law, which is $\langle g^2\rangle-\langle g\rangle^2$. The mean of $\langle g^2\rangle$ is $\mathbb E\,g(\xi)^2$, and $\langle g\rangle^2$ is the mean of $g(\xi_1)g(\xi_2)$.
+\end{proof}
+
+\begin{theorem}[The optimal error for the matrix of products]\label{thm:inference-zk:glm-matrix-error}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_sum_integral_sq_mul_sub,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_sum_integral_sq_prod_sub,
+        ProbabilityTheory.IsRegularOutputChannel.sum_integral_sq_prod_sub_eq,
+        MeasureTheory.tendsto_integral_comp_of_tendsto_measureReal_le_dist}
+  \leanok
+  \uses{lem:inference-zk:two-sample-mmse, thm:inference-zk:glm-overlap-convergence}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Corollary~4 (the matrix, $k=2$); the hypotheses here differ}
+Under the hypotheses of Theorem~\ref{thm:inference-zk:glm-overlap-convergence}, let $X$ be the signal, $\rho$ the second moment of the prior and $q$ the optimal overlap. Then
+\[
+\frac1{n^2}\sum_{i,j}\mathbb E\bigl(X_iX_j-\langle x_ix_j\rangle\bigr)^2\longrightarrow\rho^2-q^2 ,
+\]
+where $\langle\cdot\rangle$ is the mean under the posterior law. For every even $k$, the same error for the products of $k$ entries of the signal, divided by $n^k$, tends to $\rho^k-q^k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:inference-zk:two-sample-mmse} to each product of $k$ entries and take the sum. The normalized error is $\mathbb E(|X|^2/n)^k-\mathbb E\,Q_n^k$ for every $n$. The first mean tends to $\rho^k$ by the law of large numbers. For even $k$ we have $Q_n^k=|Q_n|^k$, which is bounded, and $|Q_n|\to q$ in probability.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok
@@ -3068,10 +3103,10 @@ Use Lemma~\ref{lem:inference-zk:sup-inf-exchange}. The free entropies of the two
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper}
+  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
 \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
 function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
 outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
-Theorem~\ref{thm:inference-zk:glm-overlap-upper}. The lower bound without a side channel and the optimal errors of the source (Theorem~2 and Corollary~4) are not formalized.
+Theorem~\ref{thm:inference-zk:glm-overlap-upper}. Theorem~2 and Corollary~4 of the source, on the limits of the overlap and of the matrix error, are Theorem~\ref{thm:inference-zk:glm-overlap-convergence} and Theorem~\ref{thm:inference-zk:glm-matrix-error}, under the stronger hypotheses used here.
 \end{remark}

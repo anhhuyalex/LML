@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import LeanMachineLearning.ForMathlib.Probability.Bayes.ObservationExchange
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The density of two samples from a posterior law
@@ -34,6 +36,7 @@ infinite.
   the optimal prediction as a mean over two samples.
 * `ProbabilityTheory.integral_twoSampleDensity_mul_fst_and_snd`: the law of each sample is the
   prior.
+* `ProbabilityTheory.integral_sq_sub_integral_tilted_log_eq`: the optimal mean square error.
 * `ProbabilityTheory.sq_integral_integral_mul_div_le`: a Cauchy–Schwarz inequality.
 
 ## References
@@ -221,6 +224,115 @@ theorem integral_twoSampleDensity_mul_fst_and_snd [IsFiniteMeasure μ]
   refine (integral_prod_swap (μ := μ) (ν := μ)
     fun v => twoSampleDensity μ L (ω, v) * g v.2).symm.trans ?_
   simp only [twoSampleDensity_swap, Prod.snd_swap]
+
+omit [SFinite μ] in
+/-- The variance of a bounded function under a finite measure with the density `w`, multiplied by
+the total mass. -/
+private theorem integral_mul_sub_div_sq {w g : Ξ → ℝ} (hw : Integrable w μ) (hw0 : ∀ ξ, 0 ≤ w ξ)
+    (hg : Measurable g) {K : ℝ} (hK : ∀ᵐ ξ ∂μ, |g ξ| ≤ K) :
+    ∫ ξ, w ξ * (g ξ - (∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ) ^ 2 ∂μ =
+      ∫ ξ, w ξ * g ξ ^ 2 ∂μ -
+        (∫ ξ, w ξ ∂μ) * (((∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ) *
+          ((∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ)) := by
+  have h0 : (∫ ξ, g ξ * w ξ ∂μ) =
+      (∫ ξ, w ξ ∂μ) * ((∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ) := by
+    rcases eq_or_ne (∫ ξ, w ξ ∂μ) 0 with h | h
+    · rw [h, zero_mul]
+      exact integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg hw0 hw).1 h).mono
+        fun ξ hξ => by simp [hξ])
+    · rw [mul_div_cancel₀ _ h]
+  generalize (∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ = m at *
+  have h1 : Integrable (fun ξ => g ξ * w ξ) μ := hw.bdd_mul (c := K) hg.aestronglyMeasurable hK
+  have h2 : Integrable (fun ξ => w ξ * g ξ ^ 2) μ :=
+    hw.mul_bdd (c := K ^ 2) (hg.pow_const 2).aestronglyMeasurable (hK.mono fun ξ hξ => by
+      rw [norm_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) hξ 2)
+  have h3 : Integrable (fun ξ => w ξ * g ξ ^ 2 - 2 * m * (g ξ * w ξ)) μ :=
+    h2.sub (h1.const_mul _)
+  calc ∫ ξ, w ξ * (g ξ - m) ^ 2 ∂μ
+      = ∫ ξ, (w ξ * g ξ ^ 2 - 2 * m * (g ξ * w ξ) + m ^ 2 * w ξ) ∂μ :=
+        integral_congr_ae (.of_forall fun ξ => by ring)
+    _ = ∫ ξ, w ξ * g ξ ^ 2 ∂μ - 2 * m * ∫ ξ, g ξ * w ξ ∂μ + m ^ 2 * ∫ ξ, w ξ ∂μ := by
+        rw [integral_add h3 (hw.const_mul _), integral_sub h2 (h1.const_mul _),
+          integral_const_mul, integral_const_mul]
+    _ = _ := by
+        rw [h0]
+        ring
+
+omit [SFinite μ] in
+/-- A weighted mean of a function bounded by `K` is bounded by `|K|`. -/
+private theorem abs_integral_mul_div_le {w g : Ξ → ℝ} (hw : Integrable w μ) (hw0 : ∀ ξ, 0 ≤ w ξ)
+    {K : ℝ} (hK : ∀ᵐ ξ ∂μ, |g ξ| ≤ K) :
+    |(∫ ξ, g ξ * w ξ ∂μ) / ∫ ξ, w ξ ∂μ| ≤ |K| := by
+  have hZ : 0 ≤ ∫ ξ, w ξ ∂μ := integral_nonneg hw0
+  rw [abs_div, abs_of_nonneg hZ]
+  refine div_le_of_le_mul₀ hZ (abs_nonneg K) ?_
+  rw [← integral_const_mul, ← norm_eq_abs]
+  refine norm_integral_le_of_norm_le (hw.const_mul _) (hK.mono fun ξ hξ => ?_)
+  rw [norm_mul, norm_of_nonneg (hw0 ξ)]
+  exact mul_le_mul_of_nonneg_right (hξ.trans (le_abs_self K)) (hw0 ξ)
+
+/-- **The optimal mean square error.** Let the likelihood `L · ξ` be a probability density for
+every `ξ`, and let the function `g` of the unknown be almost surely bounded. The mean square error
+of the posterior mean of `g` is the second moment of `g` under the prior, minus the mean of
+`g ξ₁ * g ξ₂` for two samples `ξ₁`, `ξ₂` of the posterior law. -/
+theorem integral_sq_sub_integral_tilted_log_eq [IsFiniteMeasure μ]
+    (hLm : Measurable (Function.uncurry L))
+    (hL : ∀ ω ξ, 0 < L ω ξ) (hL1 : ∀ ξ, ∫ ω, L ω ξ ∂ρ = 1)
+    (hi : Integrable (twoSampleDensity μ L) (ρ.prod (μ.prod μ))) {g : Ξ → ℝ} (hg : Measurable g)
+    {K : ℝ} (hK : ∀ᵐ ξ ∂μ, |g ξ| ≤ K) :
+    ∫ p : Ω × Ξ, (g p.2 - ∫ ξ, g ξ ∂μ.tilted fun ξ => log (L p.1 ξ)) ^ 2
+        ∂(ρ.prod μ).withDensity (fun p => ENNReal.ofReal (L p.1 p.2)) =
+      ∫ ξ, g ξ ^ 2 ∂μ -
+        ∫ p, twoSampleDensity μ L p * (g p.2.1 * g p.2.2) ∂ρ.prod (μ.prod μ) := by
+  have hL0 (ω ξ) := (hL ω ξ).le
+  have hLi : Integrable (fun p : Ω × Ξ => L p.1 p.2) (ρ.prod μ) :=
+    integrable_uncurry_of_integral_eq_one hLm hL0 hL1
+  have hm (ω : Ω) : ∫ ξ, g ξ ∂μ.tilted (fun ξ => log (L ω ξ)) =
+      (∫ ξ, g ξ * L ω ξ ∂μ) / ∫ ξ, L ω ξ ∂μ := by
+    rw [integral_tilted]
+    simp only [exp_log (hL _ _), smul_eq_mul]
+    rw [← integral_div]
+    exact integral_congr_ae (.of_forall fun ξ => by ring)
+  have hK2 : ∀ᵐ p ∂ρ.prod μ, ‖g p.2 ^ 2‖ ≤ K ^ 2 :=
+    (Measure.quasiMeasurePreserving_snd.ae hK).mono fun p hp => by
+      rw [norm_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) hp 2
+  have i1 : Integrable (fun p : Ω × Ξ => L p.1 p.2 * g p.2 ^ 2) (ρ.prod μ) :=
+    hLi.mul_bdd ((hg.comp measurable_snd).pow_const 2).aestronglyMeasurable hK2
+  have i2 : Integrable (fun p : Ω × (Ξ × Ξ) => twoSampleDensity μ L p * (g p.2.1 * g p.2.2))
+      (ρ.prod (μ.prod μ)) := by
+    refine hi.mul_bdd (c := K * K) (by fun_prop) ?_
+    filter_upwards [Measure.quasiMeasurePreserving_snd.ae
+      (Measure.quasiMeasurePreserving_fst.ae hK), Measure.quasiMeasurePreserving_snd.ae
+      (Measure.quasiMeasurePreserving_snd.ae hK)] with p h1 h2
+    exact norm_mul_le_of_le h1 h2
+  have hmK (ω : Ω) (hω : Integrable (L ω) μ) :=
+    abs_integral_mul_div_le hω (hL0 ω) hK
+  have hmm : Measurable fun ω => (∫ ξ, g ξ * L ω ξ ∂μ) / ∫ ξ, L ω ξ ∂μ :=
+    ((hg.comp measurable_snd).mul hLm).integral_prod_right'.div hLm.integral_prod_right'
+  have i3 : Integrable (fun p : Ω × Ξ => L p.1 p.2 * (g p.2 - (∫ ξ, g ξ * L p.1 ξ ∂μ) /
+      ∫ ξ, L p.1 ξ ∂μ) ^ 2) (ρ.prod μ) := by
+    refine hLi.mul_bdd (c := (|K| + |K|) ^ 2) (((hg.comp measurable_snd).sub
+      (hmm.comp measurable_fst)).pow_const 2).aestronglyMeasurable ?_
+    filter_upwards [Measure.quasiMeasurePreserving_snd.ae hK,
+      Measure.quasiMeasurePreserving_fst.ae hLi.prod_right_ae] with p h1 h2
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans
+      (add_le_add (h1.trans (le_abs_self K)) (hmK _ h2))) 2
+  have h1 : ∫ p : Ω × Ξ, L p.1 p.2 * g p.2 ^ 2 ∂ρ.prod μ = ∫ ξ, g ξ ^ 2 ∂μ := by
+    rw [integral_prod_symm _ i1]
+    simp only [integral_mul_const, hL1, one_mul]
+  simp only [hm]
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (ρ := fun p : Ω × Ξ => L p.1 p.2) hLm.aemeasurable (.of_forall fun p => hL0 _ _)]
+  simp only [smul_eq_mul]
+  rw [← h1, integral_prod _ i1, integral_prod _ i2, ← integral_sub i1.integral_prod_left
+    i2.integral_prod_left]
+  refine (integral_prod _ i3).trans ?_
+  refine integral_congr_ae (hLi.prod_right_ae.mono fun ω hω => ?_)
+  refine (integral_mul_sub_div_sq hω (hL0 ω) hg hK).trans ?_
+  rw [← integral_twoSampleDensity_mul_mul]
 
 /-- **Functions of two samples that are close outside an exceptional set.** Let `F` and `G` be
 bounded by `R`, and let them differ by at most `ε` at two samples outside the set `A`. Then their

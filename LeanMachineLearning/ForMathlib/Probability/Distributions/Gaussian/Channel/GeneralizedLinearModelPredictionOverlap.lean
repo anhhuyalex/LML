@@ -183,7 +183,7 @@ private theorem posSemidef_normalized_gram (a : Fin 2 → ι → ℝ) :
 
 /-- The weak law of large numbers for the normalized squared norm of a vector with independent
 bounded coordinates. -/
-private theorem measureReal_le_abs_avg_sq_sub_le [Nonempty ι] {B : ℝ}
+theorem measureReal_le_abs_inv_card_mul_sum_mul_self_sub_le [Nonempty ι] {B : ℝ}
     (hB : ∀ᵐ x ∂μ, |x| ≤ B) {t : ℝ} (ht : 0 < t) :
     (Measure.pi fun _ : ι => μ).real {x | t ≤ |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i -
       ∫ x, x ^ 2 ∂μ|} ≤ Var[fun x => x ^ 2; μ] / (Fintype.card ι * t ^ 2) := by
@@ -345,7 +345,7 @@ theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_l
   · simp only [mem_ofPred_eq, not_le] at h1 h2
     rw [integral_comp_input_mul_comp_input hkc.measurable]
     exact (h _ (posSemidef_normalized_gram _) (by simpa using add_lt_add h1 h2)).le
-  · have h3 := measureReal_le_abs_avg_sq_sub_le (ι := ι) hB (half_pos hδ)
+  · have h3 := measureReal_le_abs_inv_card_mul_sum_mul_self_sub_le (ι := ι) hB (half_pos hδ)
     rw [hρ'] at h3
     have hK0 : 0 ≤ 4 * (K * K) := mul_nonneg zero_le_four (mul_self_nonneg K)
     refine add_le_add le_rfl ((mul_le_mul_of_nonneg_left h3 hK0).trans_eq ?_)
