@@ -1523,6 +1523,44 @@ In the setting of Theorem~\ref{thm:inference-zk:spike-wishart-limit} let $\alpha
 Use Theorem~\ref{thm:inference-zk:mmse-from-free-entropy} with $u_{(j,k)}=u_jv_k$, $c^2=1/n$ and $r=1/m$. The limit of the normalized free entropy is $\Phi_\alpha/\alpha$, and $2\Phi_\alpha'(\lambda)/\alpha=q_1q_2$.
 \end{proof}
 
+\begin{theorem}[The information-theoretic threshold of the spiked Wishart model]\label{thm:inference-zk:spike-wishart-threshold}
+  \lean{ProbabilityTheory.spikeWishartThreshold,
+        ProbabilityTheory.IsOptimalSpikeWishartOverlap.mul_le_mul_of_lt,
+        ProbabilityTheory.IsOptimalSpikeWishartOverlap.eq_sq_integral_of_lt_threshold,
+        ProbabilityTheory.IsOptimalSpikeWishartOverlap.lt_mul_of_threshold_lt,
+        ProbabilityTheory.differentiableAt_spikeWishartRSFreeEntropy_of_lt_threshold,
+        ProbabilityTheory.tendsto_mmse_spikeWishart_of_lt_threshold,
+        ProbabilityTheory.exists_lt_forall_mmse_spikeWishart_le_of_threshold_lt}
+  \leanok
+  \uses{thm:inference-zk:spike-wishart-mmse, thm:inference-zk:spike-wishart-limit,
+        thm:inference-zk:separable-mmse}
+\litsource{Miolane 2017, arXiv:1702.00473, Equation~(14) and the two statements after it. The source restricts the definition to
+signal-to-noise ratios with a unique maximizer. Below the threshold the source does not mention exceptional values, and above it
+the source states $\lim\mathrm{MMSE}<\mathrm{DMSE}$}
+Let the priors $\mu_1,\mu_2$ have finite second moments, with means $m_1,m_2$ and second moments $\rho_1,\rho_2$, and let
+$\alpha>0$. Let $\lambda_c(\alpha)\in[0,\infty]$ be the supremum of all $\lambda>0$ for which there are optimal overlaps with
+$q_1q_2=m_1^2m_2^2$. Optimal overlaps always satisfy $q_1\ge m_1^2$ and $q_2\ge m_2^2$, and $q_1q_2$ is nondecreasing in
+$\lambda$.
+\begin{enumerate}
+\item If $0<\lambda<\lambda_c(\alpha)$, then the optimal overlaps are unique and equal to $(m_1^2,m_2^2)$. The mean square error
+per entry tends to $\rho_1\rho_2-m_1^2m_2^2$, which is the error of the constant estimator $m_1m_2$. This holds for every such
+$\lambda$.
+\item If $\lambda>\lambda_c(\alpha)$, then $q_1q_2>m_1^2m_2^2$ for all optimal overlaps, and there is a number
+$c<\rho_1\rho_2-m_1^2m_2^2$ such that the mean square error per entry is at most $c$ for all large matrices. This also holds for
+every such $\lambda$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The optimal overlaps give supporting lines of $\Phi$ with slope $\alpha q_1q_2/2$, so their product is nondecreasing. The overlap of
+a scalar channel is nondecreasing in the signal-to-noise ratio and equals the squared mean at zero. This gives the lower bounds for
+$q_1$ and $q_2$. If the product equals $m_1^2m_2^2$, then one of the two bounds is an equality, and by the fixed-point equations the
+other one is too, also if a mean is zero. So the optimal overlaps are unique below the threshold, $\Phi$ is differentiable there, and
+Theorem~\ref{thm:inference-zk:spike-wishart-mmse} applies. Above the threshold choose $\lambda'\in(\lambda_c(\alpha),\lambda)$ where
+$\Phi$ is differentiable. The limit of the error at $\lambda'$ is below $\rho_1\rho_2-m_1^2m_2^2$, and the error at $\lambda$ is at
+most the error at $\lambda'$ by Theorem~\ref{thm:inference-zk:separable-mmse}.
+\end{proof}
+
 \begin{remark}[Adaptive interpolation: what the theorem needs]\label{rem:inference-zk:adaptive-scope}
   \uses{thm:inference-zk:adaptive-interpolation}
 Theorem~\ref{thm:inference-zk:adaptive-interpolation} asks that $q$ be nondecreasing in $a$ and $b$. All hypotheses are

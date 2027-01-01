@@ -276,6 +276,12 @@ theorem scalarChannelOverlap_le {t : ℝ} (ht : 0 ≤ t) :
   exact integral_sq_integral_separablePosterior_le (fun _ => measurable_id) measurable_id
     ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2) _
 
+omit [IsProbabilityMeasure μ] h2 in
+/-- At signal-to-noise ratio zero the overlap is the square of the mean of the prior. -/
+theorem scalarChannelOverlap_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    scalarChannelOverlap μ 0 = (∫ x, x ∂μ) ^ 2 := by
+  simp [scalarChannelOverlap_def]
+
 omit h2 [IsProbabilityMeasure μ] in
 theorem scalarChannelOverlap_nonneg (μ : Measure ℝ) (t : ℝ) : 0 ≤ scalarChannelOverlap μ t := by
   rw [scalarChannelOverlap_def]
@@ -369,6 +375,13 @@ theorem monotoneOn_scalarChannelOverlap_Ici : MonotoneOn (scalarChannelOverlap �
     (fun x hx y hy => scalarChannelFreeEntropy_add_mul_sub_le h2 hx hy) hx hy hxy
   dsimp only at h
   linarith
+
+/-- **The overlap is at least the square of the mean of the prior**, which is its value at
+signal-to-noise ratio zero. -/
+theorem sq_integral_le_scalarChannelOverlap {t : ℝ} (ht : 0 ≤ t) :
+    (∫ x, x ∂μ) ^ 2 ≤ scalarChannelOverlap μ t :=
+  (scalarChannelOverlap_zero μ).symm.trans_le
+    (monotoneOn_scalarChannelOverlap_Ici h2 self_mem_Ici ht ht)
 
 /-- The free entropy is Lipschitz on `[0, ∞)` with constant `𝔼 [X²] / 2`. -/
 theorem lipschitzOnWith_scalarChannelFreeEntropy :
