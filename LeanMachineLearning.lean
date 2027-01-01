@@ -327,6 +327,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.MoreauEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Optimization.ProximalGradient
 public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
+public import LeanMachineLearning.ForMathlib.Analysis.PositiveDefinite.DotProductKernel
 public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.Real.HolderTripleExponents
@@ -341,6 +342,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.SymmetricSmoothing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinSeries
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinSqrt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
@@ -2702,6 +2704,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Algebra.AverageStability
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.GeometricPartialSums
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.Option
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares

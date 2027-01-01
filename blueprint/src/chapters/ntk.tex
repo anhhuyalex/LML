@@ -491,9 +491,71 @@ The \emph{NTK RKHS predictor class} (associated to the ReLU limiting NTK $k$) is
 \]
 \end{definition}
 
+The universality rests on a criterion for dot-product kernels, which we state for an arbitrary compact space. A kernel $K$ on a compact space $X$ is \emph{universal} if the finite combinations of its sections $K(x,\cdot)$ are uniformly dense in $C(X)$.
+
+\begin{lemma}[Functions dominated by a kernel]\label{lem:ntk:kernel-domination}
+  \lean{Matrix.PosSemidef.exists_inner_kolmogorovFeature_eq}
+  \leanok
+\litsource{Aronszajn, 1950, in a form that is not in Telgarsky's notes; the original text was not checked}
+Let $K$ be a positive semidefinite kernel with canonical feature map $\Phi$ into its Hilbert space $H_K$. If $K(a,b)=\overline{g(a)}\,g(b)+R(a,b)$ with a positive semidefinite kernel $R$, then there is $u\in H_K$ with $\langle u,\Phi(a)\rangle=g(a)$ for all $a$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Let $\Phi_R$ be the feature map of $R$. The map $a\mapsto(g(a),\Phi_R(a))$ into $\mathbb C\oplus H_R$ (or $\mathbb R\oplus H_R$) also has the Gram kernel $K$. So there is an isometry $T$ of $H_K$ into this space with $T\Phi(a)=(g(a),\Phi_R(a))$. Take $u=T^*(1,0)$.
+\end{proof}
+
+\begin{theorem}[Universality of dot-product kernels]\label{thm:ntk:dot-product-universal}
+  \uses{lem:ntk:kernel-domination}
+  \lean{TauCeti.isUniversalKernel_of_hasSum_mul_inner_pow, TauCeti.isUniversalKernel_of_hasSum_mul_inner_pow_of_inner_eq_one, TauCeti.exists_posSemidef_inner_pow_sub_mul_of_mem_closure, TauCeti.posSemidef_of_hasSum_mul_inner_pow, TauCeti.continuous_uncurry_of_hasSum_mul_inner_pow}
+  \leanok
+\litsource{Part~1: Steinwart and Christmann 2008, Corollary~4.57, as cited in Telgarsky, proof of Theorem~4.1; the text of the book was not checked. Part~2 is not in the notes}
+Let $X$ be a compact space, $\varphi$ a continuous injective map of $X$ into a real inner product space, and
+\[
+  K(x,y)=\sum_ia_i\,\langle\varphi(x),\varphi(y)\rangle^{e_i},\qquad a_i\ge0,
+\]
+where the series converges for all $x,y\in X$.
+\begin{enumerate}
+  \item If for every $n\ge0$ there is $i$ with $a_i>0$ and $e_i=n$, then $K$ is universal.
+  \item Suppose that $\langle u,\varphi(x)\rangle=1$ for some vector $u$ and all $x\in X$. If for every $n$ there is $i$ with $a_i>0$ and $e_i\ge n$, then $K$ is universal.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Write $G(x,y)=\langle\varphi(x),\varphi(y)\rangle$, and for a function $f$ on $X$ write $f\otimes f$ for the kernel $f(x)f(y)$. We say that $f$ is dominated by $G^n$ if $G^n-c\,f\otimes f$ is positive semidefinite for some $c>0$.
+\begin{enumerate}
+  \item A linear function $f(x)=\langle u,\varphi(x)\rangle$ is dominated by $G$: with $c=1/(1+\|u\|^2)$ the difference is the Gram kernel of $\varphi(x)-cf(x)u$ plus $c^2f\otimes f$. The constant $1$ is dominated by $G^0$.
+  \item If $f$ is dominated by $G^n$ with the constant $c$ and $g$ by $G^m$ with the constant $d$, then $fg$ is dominated by $G^{n+m}$, because
+  \[
+    G^{n+m}-cd\,(fg)\otimes(fg)=G^n\,(G^m-d\,g\otimes g)+(G^n-c\,f\otimes f)\,d\,(g\otimes g)
+  \]
+  is positive semidefinite by the Schur product theorem. So a product of $n$ linear functions is dominated by $G^n$.
+  \item If $f$ is dominated by $G^{e_i}$ and $a_i>0$, then $K$ is the sum of a positive multiple of $f\otimes f$ and a positive semidefinite kernel. By Lemma~\ref{lem:ntk:kernel-domination}, $f$ is a function of the Hilbert space of $K$.
+  \item In part~1 this holds for all products of linear functions. In part~2 the constant $1$ is itself a linear function, so a product of $n$ linear functions is also a product of $e_i$ linear functions for every $e_i\ge n$.
+  \item The products of linear functions span an algebra that separates the points of $X$, which is dense by the Stone--Weierstrass theorem. If the functions of the Hilbert space of a continuous kernel span a dense subspace, then the sections do so too (\texttt{Continuous.isUniversalKernel\_inner\_of\_dense} in Tau Ceti). \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[The arcsine series]\label{lem:ntk:arcsin-series}
+  \lean{Real.hasSum_arcsin, Real.hasSum_of_tendsto_nhdsLT_one}
+  \leanok
+\litsource{Telgarsky, proof of Theorem~4.1, the Maclaurin series of $\arccos$}
+For $|t|\le1$,
+\[
+  \arcsin t=\sum_{k\ge0}\frac{\binom{2k}k}{4^k(2k+1)}\,t^{2k+1}.
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+For $|t|<1$ integrate the series $\sum_k\binom{2k}k(s^2/4)^k=(1-s^2)^{-1/2}$ from $0$ to $t$. All coefficients are nonnegative, and for $0<t<1$ each partial sum is at most $\arcsin t$. Let $t\uparrow1$: the partial sums at $1$ are at most $\arcsin1$, so the series converges at $1$, and its sum is $\arcsin 1$ by monotonicity. The case $t=-1$ follows because the series is odd.
+\end{proof}
+
 \begin{theorem}[Universal approximation via the NTK RKHS]\label{thm:ntk:universal}
   \uses{def:ntk:rkhs, def:ntk:domain, prop:ntk:reluNTK}
-  \lean{NTK.isUniversal}
+  \lean{NTK.isUniversal, NTK.isUniversalKernel_reluNTK, NTK.hasSum_reluNTK}
+  \leanok
 \litsource{Telgarsky, Theorem~4.1}
 For $\sigma = \sigma_{\mathrm{ReLU}}$, the class $\mathcal{H}$ is a universal approximator
 over $\mathcal{X}$: for every continuous $g : \mathcal{X} \to \mathbb{R}$ and every
@@ -501,19 +563,41 @@ $\epsilon > 0$, there exists $h \in \mathcal{H}$ such that
 \[
   \sup_{x \in \mathcal{X}} |g(x) - h(x)| \le \epsilon.
 \]
+More generally, the ReLU NTK is universal on every compact set of unit vectors on which some linear function is constantly $1$.
 \end{theorem}
 
 \begin{proof}
-  \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK, lem:ntk:reducedDomain, lem:ntk:reducedKernelCoeff}
-\textbf{(The statement is formalized; its Lean proof is \texttt{sorry}, so the theorem carries no \texttt{\textbackslash leanok}.)}
-Consider the bijection $\phi : \mathcal{X} \to U := \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$
-that drops the $d$-th coordinate (Lemma~\ref{lem:ntk:reducedDomain}).
-By the kernel universality criterion \cite{steinwart2008support} (Corollary~4.57),
-a dot-product kernel on a compact domain is universal if its power series, which must converge on the domain,
-has only positive coefficients. Only this direction is needed.
-Because all Maclaurin coefficients of $\tilde{f}$ are strictly positive (Lemma~\ref{lem:ntk:reducedKernelCoeff}), $\tilde{k}$ is a universal kernel over $U$, and thus $\mathcal{H}$ is a universal
-approximator over $\mathcal{X}$.
+  \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK, thm:ntk:dot-product-universal, lem:ntk:arcsin-series, lem:ntk:reducedDomain}
+  \leanok
+Let $x,x'$ be unit vectors and $t=x^\top x'$. By Proposition~\ref{prop:ntk:reluNTK}, by $\arccos=\frac\pi2-\arcsin$ and by Lemma~\ref{lem:ntk:arcsin-series},
+\[
+  k(x,x')=\frac t4+\frac{t\arcsin t}{2\pi}
+  =\frac t4+\frac1{2\pi}\sum_{k\ge0}\frac{\binom{2k}k}{4^k(2k+1)}\,t^{2k+2}.
+\]
+This is a dot-product kernel in which every even power $t^{2k+2}$ has a positive coefficient. On $\mathcal X$ the linear function $\sqrt2\,x_d$ is constantly $1$. So part~2 of Theorem~\ref{thm:ntk:dot-product-universal} applies.
 \end{proof}
+
+\begin{remark}[Comparison with the proof in the notes]\label{rem:ntk:universal-proof}
+The notes drop the last coordinate, expand $k$ in powers of $u^\top u'$ for the remaining vectors, and use that all coefficients of this expansion are positive (Lemma~\ref{lem:ntk:reducedKernelCoeff}) together with part~1 of Theorem~\ref{thm:ntk:dot-product-universal}. The proof above keeps the last coordinate, so the expansion at the shifted point $\frac12$ is not needed. It also avoids the question whether that expansion converges on the boundary $\|u\|^2=\frac12$ of the domain, which the notes do not discuss.
+\end{remark}
+
+\begin{theorem}[The bias is necessary on the sphere]\label{thm:ntk:bias-necessary}
+  \uses{prop:ntk:reluNTK}
+  \lean{NTK.not_isUniversalKernel_reluNTK_sphere, NTK.reluNTK_sub_reluNTK_neg}
+  \leanok
+\litsource{It contradicts Telgarsky, Remark~4.15; the theorem is not in the notes}
+For $d\ge2$ the ReLU NTK is not universal on the unit sphere of $\mathbb R^d$.
+\end{theorem}
+
+\begin{proof}
+  \uses{prop:ntk:reluNTK}
+  \leanok
+For unit vectors $p,x$ the closed form gives $k(p,x)-k(p,-x)=\frac12p^\top x$. So for every finite combination $f$ of sections the odd function $o(x)=f(x)-f(-x)$ is linear. Let $v,v'$ be the unit vectors $(\frac12,\pm\frac{\sqrt3}2)$ in the first two coordinates. Then $v+v'=e_1$, so $o(v)+o(v')=o(e_1)$. This relation is preserved under uniform limits. For $f(x)=x_1^3$ it says $\frac14+\frac14=2$, which is false.
+\end{proof}
+
+\begin{remark}[Erratum to Remark~4.15 of the notes]\label{rem:ntk:bias-erratum}
+Remark~4.15 says that ``if we restrict to $\|x\|=1$, the bias should not be necessary''. This is false for $d\ge2$ by Theorem~\ref{thm:ntk:bias-necessary}: without a constant coordinate the class contains no odd functions other than the linear ones, even approximately.
+\end{remark}
 
 Finally, we show that wide networks near their initialization approximate every function of $\mathcal H$. Together with Theorem~\ref{thm:ntk:universal} this gives the approximation of every continuous function on the NTK domain.
 
