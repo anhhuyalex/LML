@@ -9,9 +9,12 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import Mathlib.Algebra.Order.Chebyshev
+public import TauCeti.Statistics.Learning.Risk.Basic
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Topology.Order.IsLUB
 
 /-!
 # The variance of the supremum of an empirical process
@@ -29,11 +32,14 @@ integrability is assumed.
 ## Main results
 
 * `ProbabilityTheory.evariance_iSup_sum_pi_le_sum_lintegral_iSup_sq`: `Var Z ≤ V`.
+* `ProbabilityTheory.evariance_iSup_sum_pi_le_of_mem_closure`: the same for a separable family.
 * `ProbabilityTheory.evariance_iSup_sum_pi_le`: `Var Z ≤ Σ² + σ²` for centered functions.
 * `ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le_of_abs_le`: the same bound for real numbers.
+* `ProbabilityTheory.variance_iSup_sum_pi_le_add_average_labelSign`: the same with random signs.
 * `ProbabilityTheory.integral_sq_le_of_le_of_le`: the second moment of a bounded increment.
-* `ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le`: `Var Z ≤ 2 b 𝔼 Z + ∑ i, v i` for functions
-  bounded above by `b`, with nonnegative means and with second moments at most `v i`.
+* `ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le`:
+  `Var Z ≤ (2 b - 𝔼 Z / n) 𝔼 Z + ∑ i, v i` for functions bounded above by `b`, with nonnegative
+  means and with second moments at most `v i`.
 
 ## References
 
@@ -102,6 +108,28 @@ theorem evariance_iSup_sum_pi_le_sum_lintegral_iSup_sq (hf : ∀ t i, Measurable
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_right]
   refine Real.abs_le_sqrt ((ENNReal.ofReal_le_iff_le_toReal hx).1 ?_)
   exact le_iSup (fun t ↦ ENNReal.ofReal (f t i (x i) ^ 2)) t
+
+omit [Countable T] in
+/-- **The strong variance bounds the variance of a supremum**, for a separable family (Boucheron,
+Lugosi and Massart, Exercise 11.3): the index set may be uncountable, if almost surely the values of
+the process on a fixed countable set `S` are dense among all its values. -/
+theorem evariance_iSup_sum_pi_le_of_mem_closure {S : Set T} (hS : S.Countable)
+    (hf : ∀ t ∈ S, ∀ i, Measurable (f t i))
+    (hsep : ∀ᵐ x ∂Measure.pi P, ∀ t,
+      ∑ i, f t i (x i) ∈ closure ((fun t => ∑ i, f t i (x i)) '' S)) :
+    evariance (fun x ↦ ⨆ t, ∑ i, f t i (x i)) (Measure.pi P) ≤
+      ∑ i, ∫⁻ y, ⨆ t, ENNReal.ofReal (f t i y ^ 2) ∂P i := by
+  have := hS.to_subtype
+  have hsup : (fun x : ∀ i, α i ↦ ⨆ t, ∑ i, f t i (x i)) =ᵐ[Measure.pi P]
+      fun x ↦ ⨆ s : S, ∑ i, f s i (x i) := hsep.mono fun x hx => by
+    have h := TauCeti.csSup_eq_of_subset_of_subset_closure (Set.image_subset_range _ S)
+      (Set.range_subset_iff.2 hx)
+    rw [Set.image_eq_range] at h
+    exact h
+  rw [evariance_congr hsup]
+  refine (evariance_iSup_sum_pi_le_sum_lintegral_iSup_sq (f := fun s : S => f s)
+    fun s i => hf s s.property i).trans (Finset.sum_le_sum fun i _ => lintegral_mono fun y => ?_)
+  exact iSup_le fun s => le_iSup (fun t => ENNReal.ofReal (f t i y ^ 2)) s.val
 
 omit [Countable T] in
 /-- The mean squared drops of the supremum under resampling, for one member `t` of the family
@@ -389,17 +417,32 @@ private theorem integral_sq_iSup_sub_iSup_le [DecidableEq ι] (hf : ∀ t i, Mea
     refine sub_le_sub_right (le_ciSup (f := fun t ↦ f t i y + c t) ?_ t) _
     exact ⟨b + ⨆ t, c t, forall_mem_range.2 fun t ↦ add_le_add (hy t) (le_ciSup hcb t)⟩
 
-/-- **The variance of the supremum of a bounded process.** Let `x i` be independent, and let the
+/-- A bound for `𝔼 D²` gives one for `𝔼 (D - c)²`. -/
+private theorem integral_sub_const_sq_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {D : Ω → ℝ} (hD : MemLp D 2 μ) (c : ℝ) {B v : ℝ}
+    (h : ∫ ω, D ω ^ 2 ∂μ ≤ B * ∫ ω, D ω ∂μ + v) :
+    ∫ ω, (D ω - c) ^ 2 ∂μ ≤ (B - 2 * c) * ∫ ω, D ω ∂μ + v + c ^ 2 := by
+  have h1 (ω : Ω) : (D ω - c) ^ 2 = D ω ^ 2 - 2 * c * D ω + c ^ 2 := by ring
+  simp only [h1]
+  rw [integral_add (by exact hD.integrable_sq.sub ((hD.integrable one_le_two).const_mul _))
+    (integrable_const _), integral_sub hD.integrable_sq
+    ((hD.integrable one_le_two).const_mul _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
+  linarith
+
+/-- **The variance of the supremum of a bounded process** (Boucheron, Lugosi and Massart,
+Theorem 11.10 and Exercise 11.17). Let `x i` be independent for the `n` indices `i`, and let the
 members of a countable family satisfy `f t i ≤ b` and `0 ≤ 𝔼 f t i (x i)`. For the supremum
-`Z = ⨆ t, ∑ i, f t i (x i)` we have `Var Z ≤ 2 b 𝔼 Z + ∑ i, v i` if `𝔼 f t i (x i) ^ 2 ≤ v i` for
-all `t`. -/
+`Z = ⨆ t, ∑ i, f t i (x i)` we have `Var Z ≤ (2 b - 𝔼 Z / n) 𝔼 Z + ∑ i, v i` if
+`𝔼 f t i (x i) ^ 2 ≤ v i` for all `t`. -/
 theorem memLp_and_variance_iSup_sum_pi_le (hf : ∀ t i, Measurable (f t i)) (hb0 : 0 ≤ b)
     (hb : ∀ i, ∀ᵐ y ∂P i, ∀ t, f t i y ≤ b) (h2 : ∀ t i, MemLp (f t i) 2 (P i))
     (h0 : ∀ t i, 0 ≤ ∫ y, f t i y ∂P i) {v : ι → ℝ}
     (hv : ∀ t i, ∫ y, f t i y ^ 2 ∂P i ≤ v i) :
     MemLp (fun x ↦ ⨆ t, ∑ i, f t i (x i)) 2 (Measure.pi P) ∧
       Var[fun x ↦ ⨆ t, ∑ i, f t i (x i); Measure.pi P] ≤
-        2 * b * ∫ x, ⨆ t, ∑ i, f t i (x i) ∂Measure.pi P + ∑ i, v i := by
+        (2 * b - (∫ x, ⨆ t, ∑ i, f t i (x i) ∂Measure.pi P) / Fintype.card ι) *
+          ∫ x, ⨆ t, ∑ i, f t i (x i) ∂Measure.pi P + ∑ i, v i := by
   classical
   have hZ := memLp_iSup_sum hf hb h2 Finset.univ
   have hD (i : ι) : MemLp (fun x : ∀ i, α i ↦ (⨆ t, ∑ j, f t j (x j)) -
@@ -407,20 +450,94 @@ theorem memLp_and_variance_iSup_sum_pi_le (hf : ∀ t i, Measurable (f t i)) (hb
     hZ.sub (memLp_iSup_sum hf hb h2 (Finset.univ.erase i))
   have hD1 (i : ι) := (hD i).integrable one_le_two
   refine ⟨hZ, ?_⟩
+  set m := ∫ x, ⨆ t, ∑ i, f t i (x i) ∂Measure.pi P with hm
+  set c := m / Fintype.card ι with hc
+  have hmb : m ≤ Fintype.card ι * b := by
+    refine (integral_mono_ae (hZ.integrable one_le_two) (integrable_const (Fintype.card ι * b))
+      ((Measure.ae_pi_of_ae hb).mono fun x hx ↦ ciSup_le fun t ↦ ?_)).trans_eq (by simp)
+    exact (Finset.sum_le_sum fun i _ ↦ hx i t).trans_eq (by simp)
+  have hcb : c ≤ b := div_le_of_le_mul₀ (Nat.cast_nonneg _) hb0 (by rwa [mul_comm])
+  have hDc (i : ι) := ((hD i).sub (memLp_const c)).integrable_sq
+  have hDi (i : ι) := integral_sq_iSup_sub_iSup_le hf hb0 hb h2 h0 i fun t ↦ hv t i
+  have hsum : ∑ i, ∫ x, ((⨆ t, ∑ j, f t j (x j)) -
+      ⨆ t, ∑ j ∈ Finset.univ.erase i, f t j (x j)) ∂Measure.pi P ≤ m := by
+    rw [← integral_finsetSum _ fun i _ ↦ hD1 i]
+    exact integral_mono_ae (integrable_finsetSum _ fun i _ ↦ hD1 i) (hZ.integrable one_le_two)
+      ((Measure.ae_pi_of_ae hb).mono fun x hx ↦ sum_iSup_sub_iSup_le hx)
   refine (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le (measurable_iSup_sum_pi hf Finset.univ)
-    (a := fun i x ↦ ⨆ t, ∑ j ∈ Finset.univ.erase i, f t j (x j))
-    (integrable_finsetSum _ fun i _ ↦ (hD i).integrable_sq) (fun i ↦ .iSup fun t ↦
-      Finset.measurable_fun_sum _ fun j _ ↦ (hf t j).comp (measurable_pi_apply j))
-    (fun i x y ↦ iSup_congr fun t ↦ Finset.sum_congr rfl fun j hj ↦ by
-      rw [update_of_ne (Finset.ne_of_mem_erase hj)]) (ae_of_all _ fun x ↦ le_rfl)).2.trans ?_
-  rw [integral_finsetSum _ fun i _ ↦ (hD i).integrable_sq]
-  refine (Finset.sum_le_sum fun i _ ↦
-    integral_sq_iSup_sub_iSup_le hf hb0 hb h2 h0 i fun t ↦ hv t i).trans ?_
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← integral_finsetSum _ fun i _ ↦ hD1 i]
-  refine add_le_add (mul_le_mul_of_nonneg_left (integral_mono_ae
-    (integrable_finsetSum _ fun i _ ↦ hD1 i) (hZ.integrable one_le_two) ?_) (by positivity)) le_rfl
-  exact (Measure.ae_pi_of_ae hb).mono fun x hx ↦ sum_iSup_sub_iSup_le hx
+    (a := fun i x ↦ (⨆ t, ∑ j ∈ Finset.univ.erase i, f t j (x j)) + c)
+    (integrable_finsetSum _ fun i _ ↦ hDc i) (fun i ↦ (Measurable.iSup fun t ↦
+      Finset.measurable_fun_sum _ fun j _ ↦ (hf t j).comp (measurable_pi_apply j)).add_const c)
+    (fun i x y ↦ congrArg (· + c) (iSup_congr fun t ↦ Finset.sum_congr rfl fun j hj ↦ by
+      rw [update_of_ne (Finset.ne_of_mem_erase hj)]))
+    (ae_of_all _ fun x ↦ Finset.sum_le_sum fun i _ ↦
+      (congrArg (· ^ 2) (sub_sub _ _ _).symm).le)).2.trans ?_
+  rw [integral_finsetSum _ fun i _ ↦ hDc i]
+  refine (Finset.sum_le_sum fun i _ ↦ (integral_sub_const_sq_le (hD i) c (hDi i))).trans ?_
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul,
+    Finset.card_univ]
+  have hcm : Fintype.card ι * c ^ 2 = c * m := by
+    rcases eq_or_ne (Fintype.card ι : ℝ) 0 with h | h
+    · simp [hc, h]
+    · rw [hc]
+      field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hcb)]
 
 end Bounded
+
+section Symmetrized
+
+open Finset TauCeti
+
+variable {Z : Type*} [MeasurableSpace Z] (μ : ι → Measure Z) [∀ i, IsProbabilityMeasure (μ i)]
+  [Nonempty T] {f : T → ι → Z → ℝ} {F : ι → Z → ℝ}
+
+/-- **The variance of a supremum and the symmetrized squares** (Boucheron, Lugosi and Massart,
+Exercise 11.19, last inequality, for any independent variables): for centered functions with square
+integrable envelopes and `∑ i, 𝔼 f t i (x i) ^ 2 ≤ v`, the variance of `⨆ t, ∑ i, f t i (x i)` is at
+most `2 v` plus twice the mean of `⨆ t, ∑ i, σ i * f t i (x i) ^ 2` with independent uniform
+signs. -/
+theorem variance_iSup_sum_pi_le_add_average_labelSign [DecidableEq ι]
+    (hf : ∀ t i, Measurable (f t i)) (h0 : ∀ t i, ∫ y, f t i y ∂μ i = 0)
+    (hF : ∀ i, MemLp (F i) 2 (μ i)) (hfF : ∀ i, ∀ᵐ y ∂μ i, ∀ t, |f t i y| ≤ F i y) {v : ℝ}
+    (hv : ∀ t, ∑ i, ∫ y, f t i y ^ 2 ∂μ i ≤ v) :
+    Var[fun x ↦ ⨆ t, ∑ i, f t i (x i); Measure.pi μ] ≤
+      2 * v + 2 * (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        ∫ x, ⨆ t, ∑ i, labelSign (σ i) * f t i (x i) ^ 2 ∂Measure.pi μ) := by
+  have hsq (i : ι) : ∀ᵐ y ∂μ i, ∀ t, |f t i y ^ 2| ≤ F i y ^ 2 := (hfF i).mono fun y hy t => by
+    rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hy t) 2
+  have hFi (i : ι) : Integrable (fun y => F i y ^ 2) (μ i) := (hF i).integrable_sq
+  have hm (t : T) (i : ι) : Measurable fun y => f t i y ^ 2 := (hf t i).pow_const 2
+  have hs (σ : ι → Bool) := integrable_iSup_sum_labelSign_mul μ (f := fun t i y => f t i y ^ 2)
+    hm hFi hsq σ
+  have h1 := integral_comp_iSup_sum_sub_integral_le μ (f := fun t i y => f t i y ^ 2) hm hFi hsq
+    (convexOn_id convex_univ) monotone_id fun σ => (hs σ).const_mul 2
+  have h2 := integrable_comp_iSup_sum_sub_integral μ (f := fun t i y => f t i y ^ 2) hm hFi hsq
+    (convexOn_id convex_univ) monotone_id fun σ => (hs σ).const_mul 2
+  simp only [id, integral_const_mul, ← mul_sum, mul_left_comm _ (2 : ℝ)] at h1 h2
+  have h3 : ∫ x, ⨆ t, ∑ i, f t i (x i) ^ 2 ∂Measure.pi μ ≤
+      ∫ x, ⨆ t, ∑ i, (f t i (x i) ^ 2 - ∫ y, f t i y ^ 2 ∂μ i) ∂Measure.pi μ + v := by
+    have h4 : Integrable (fun x : ι → Z => ⨆ t, ∑ i, f t i (x i) ^ 2) (Measure.pi μ) := by
+      simpa using hs fun _ => true
+    have h5 : ∫ x, (⨆ t, ∑ i, (f t i (x i) ^ 2 - ∫ y, f t i y ^ 2 ∂μ i)) + v ∂Measure.pi μ =
+        ∫ x, ⨆ t, ∑ i, (f t i (x i) ^ 2 - ∫ y, f t i y ^ 2 ∂μ i) ∂Measure.pi μ + v := by
+      rw [integral_add h2 (integrable_const v)]
+      simp
+    rw [← h5]
+    refine integral_mono_ae h4 (h2.add (integrable_const v)) ?_
+    filter_upwards [Measure.ae_pi_of_ae hsq] with x hx
+    refine ciSup_le fun t => ?_
+    have hb : BddAbove (Set.range fun t => ∑ i, (f t i (x i) ^ 2 - ∫ y, f t i y ^ 2 ∂μ i)) :=
+      ⟨∑ i, F i (x i) ^ 2, Set.forall_mem_range.2 fun t => sum_le_sum fun i _ =>
+        (sub_le_self _ (integral_nonneg fun y => sq_nonneg _)).trans
+          ((le_abs_self _).trans (hx i t))⟩
+    have h6 := le_ciSup hb t
+    rw [sum_sub_distrib] at h6
+    linarith [hv t]
+  have h7 := (memLp_and_variance_iSup_sum_pi_le_of_abs_le hf h0 hF hfF hv).2
+  linarith
+
+end Symmetrized
 
 end ProbabilityTheory

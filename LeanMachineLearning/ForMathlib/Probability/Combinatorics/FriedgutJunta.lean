@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisR
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverage
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
 import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Friedgut's junta theorem for families of sets
@@ -28,7 +29,8 @@ The theorem holds for all families and all `p ∈ [0, 1]`, with constants indepe
 * `ProbabilityTheory.exists_setBernoulli_real_symmDiff_mul_log_le`: the junta theorem.
 * `ProbabilityTheory.exists_setBernoulli_real_symmDiff_lt`: approximation up to an error `δ` by a
   family that depends on at most `exp (2 A / δ) + 1` points.
-
+* `IsUpperSet.exists_setBernoulli_real_symmDiff_lt_of_lt`: increasing families with a wide
+  threshold.
 * `ProbabilityTheory.exists_integral_indicator_sub_sq_mul_max_log_le`: approximation in mean square
   by a real function of the points with an influence of at least `ε`.
 
@@ -38,7 +40,7 @@ The theorem holds for all families and all `p ∈ [0, 1]`, with constants indepe
 * E. Friedgut, *Boolean functions with low average sensitivity depend on few coordinates*,
   Combinatorica 18 (1998), 27–35.
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Theorem 9.7.
+  (2013), Theorem 9.7 and Exercise 9.9.
 -/
 
 public section
@@ -207,5 +209,33 @@ theorem exists_setBernoulli_real_symmDiff_lt (u : Finset ι) (S : Set (Set ι)) 
   refine lt_of_mul_lt_mul_right ((h.trans ?_).trans_lt hlog)
     (Real.log_natCast_nonneg _)
   linarith
+
+/-- **An increasing family with a wide threshold is close to a junta** (Boucheron, Lugosi and
+Massart, last part of Exercise 9.9): for `p < q` and `δ > 0` there are a parameter `r` between `p`
+and `q`, a set `J` whose number of points is bounded in terms of `δ` and of the slope
+`(ℙ_q(S) - ℙ_p(S)) / (q - p)`, and an increasing family `S'` such that `s ∈ S` and `s ∩ J ∈ S'` are
+equivalent at the parameter `r` up to an event of probability less than `δ`. -/
+theorem _root_.IsUpperSet.exists_setBernoulli_real_symmDiff_lt_of_lt {S : Set (Set ι)}
+    (hS : IsUpperSet S) (u : Finset ι) {p q : I} (hpq : p < q) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ r ∈ Set.Ioo p q, ∃ J ⊆ u, #J ≤ ⌊Real.exp (2 * ((setBer((u : Set ι), q).real S -
+        setBer((u : Set ι), p).real S) / (q - p)) / δ)⌋₊ + 1 ∧
+      ∃ S' : Set (Set ι), IsUpperSet S' ∧
+        setBer((u : Set ι), r).real (symmDiff S {s | s ∩ J ∈ S'}) < δ := by
+  have hpq' : (p : ℝ) < q := hpq
+  obtain ⟨r, hr, h⟩ := exists_hasDerivAt_eq_slope
+    (fun t ↦ setBer((u : Set ι), Set.projIcc 0 1 zero_le_one t).real S)
+    (fun t ↦ ∑ i ∈ u, setBer((u : Set ι), Set.projIcc 0 1 zero_le_one t).real (pivotalSet S i))
+    hpq' (fun t ht ↦ ((hS.hasDerivWithinAt_setBernoulli_real u
+      ⟨t, p.property.1.trans ht.1, ht.2.trans q.property.2⟩).continuousWithinAt.mono
+        (Set.Icc_subset_Icc p.property.1 q.property.2)))
+    fun t ht ↦ by
+      have ht' : t ∈ Set.Icc (0 : ℝ) 1 := ⟨p.property.1.trans ht.1.le, ht.2.le.trans q.property.2⟩
+      rw [Set.projIcc_of_mem zero_le_one ht']
+      exact (hS.hasDerivWithinAt_setBernoulli_real u ⟨t, ht'⟩).hasDerivAt
+        (Icc_mem_nhds (p.property.1.trans_lt ht.1) (ht.2.trans_le q.property.2))
+  have hr' : r ∈ Set.Icc (0 : ℝ) 1 := ⟨p.property.1.trans hr.1.le, hr.2.le.trans q.property.2⟩
+  simp only [Set.projIcc_of_mem zero_le_one hr', Set.projIcc_val] at h
+  obtain ⟨J, hJ, hJc, S', hS', hlt⟩ := exists_setBernoulli_real_symmDiff_lt u S ⟨r, hr'⟩ h.le hδ
+  exact ⟨⟨r, hr'⟩, ⟨hr.1, hr.2⟩, J, hJ, hJc, S', hS' hS, hlt⟩
 
 end ProbabilityTheory

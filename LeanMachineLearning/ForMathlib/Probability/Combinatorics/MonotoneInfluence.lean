@@ -33,6 +33,9 @@ inequality bounds the sum of their squares.
 * `IsUpperSet.setBernoulli_real_pivotalSet_le_of_forall_eq`: equal influences are small.
 * `IsUpperSet.setBernoulli_real_half_pivotalSet_le`: for `p = 1 / 2` they are at most
   `√(2 / (π (n - 1)))`.
+* `ProbabilityTheory.mul_sum_sq_setBernoulli_real_insert_sub_le` and
+  `ProbabilityTheory.mul_sq_sum_setBernoulli_real_insert_sub_le`: the sum of the squared signed
+  influences and the square of their sum, for any family.
 * `IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le`: the sum of the squared influences.
 * `IsUpperSet.mul_sq_sum_setBernoulli_real_pivotalSet_le`: the square of the total influence.
 * `ProbabilityTheory.tendsto_sum_sq_pivotalSet_majority`: its limit for the simple majority.
@@ -215,11 +218,12 @@ theorem IsUpperSet.setBernoulli_real_half_pivotalSet_le (hS : IsUpperSet S) {u :
   rw [div_le_div_iff₀ (by positivity) (Real.sqrt_pos.2 (by positivity)), one_mul]
   exact choose_half_mul_sqrt_le m
 
-/-- **The sum of the squared influences** of an increasing family: `p (1 - p) ∑ I_i²` is at most the
-variance `ℙ_p(S) (1 - ℙ_p(S))`. There is equality for `S = {s | i ∈ s}`. -/
-theorem IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S) (u : Finset ι)
-    (p : I) :
-    (p : ℝ) * (1 - p) * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ^ 2 ≤
+/-- **The sum of the squared signed influences** of any family: `p (1 - p)` times the sum is at most
+the variance `ℙ_p(S) (1 - ℙ_p(S))`. -/
+theorem ProbabilityTheory.mul_sum_sq_setBernoulli_real_insert_sub_le (S : Set (Set ι))
+    (u : Finset ι) (p : I) :
+    (p : ℝ) * (1 - p) * ∑ i ∈ u, (setBer((u : Set ι), p).real {s | insert i s ∈ S} -
+        setBer((u : Set ι), p).real {s | s \ {i} ∈ S}) ^ 2 ≤
       setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) := by
   -- all functions on the cube `u → Bool` are square-integrable
   set μ := Measure.pi fun _ : u ↦ Ber(true, false, p)
@@ -249,10 +253,32 @@ theorem IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S
   rw [mul_sum]
   refine sum_congr rfl fun i hi ↦ ?_
   rw [hcov, hvar, hmem hi, mul_comm _ (p : ℝ)]
-  rw [hS.setBernoulli_real_setOf_mem_inter_sub hi p]
+  rw [setBernoulli_real_setOf_mem_inter_sub hi S p]
   rcases eq_or_ne ((p : ℝ) * (1 - p)) 0 with h0 | h0
   · simp [h0]
   · field_simp
+
+/-- **The sum of the squared influences** of an increasing family: `p (1 - p) ∑ I_i²` is at most the
+variance `ℙ_p(S) (1 - ℙ_p(S))`. There is equality for `S = {s | i ∈ s}`. -/
+theorem IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S) (u : Finset ι)
+    (p : I) :
+    (p : ℝ) * (1 - p) * ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ^ 2 ≤
+      setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) := by
+  simpa only [hS.setBernoulli_real_insert_sub_sdiff] using
+    mul_sum_sq_setBernoulli_real_insert_sub_le S u p
+
+/-- **The derivative of `ℙ_p(S)` is at most of the order `√n`** for any family `S`: the square of
+the sum of the signed influences times `p (1 - p)` is at most `n ℙ_p(S) (1 - ℙ_p(S))`. -/
+theorem ProbabilityTheory.mul_sq_sum_setBernoulli_real_insert_sub_le (S : Set (Set ι))
+    (u : Finset ι) (p : I) :
+    (p : ℝ) * (1 - p) * (∑ i ∈ u, (setBer((u : Set ι), p).real {s | insert i s ∈ S} -
+        setBer((u : Set ι), p).real {s | s \ {i} ∈ S})) ^ 2 ≤
+      #u * (setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S)) := by
+  refine (mul_le_mul_of_nonneg_left sq_sum_le_card_mul_sum_sq
+    (mul_nonneg p.property.1 (sub_nonneg.2 p.property.2))).trans ?_
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (mul_sum_sq_setBernoulli_real_insert_sub_le S u p)
+    (Nat.cast_nonneg _)
 
 /-- **The total influence of an increasing family is at most of the order `√n`** (Boucheron, Lugosi
 and Massart, Corollary 9.16, without the factor `1 - ℙ_p(S)`): the square of the sum of the
@@ -261,13 +287,8 @@ theorem IsUpperSet.mul_sq_sum_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S
     (p : I) :
     (p : ℝ) * (1 - p) * (∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) ^ 2 ≤
       #u * (setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S)) := by
-  have h := mul_le_mul_of_nonneg_left (sq_sum_le_card_mul_sum_sq (s := u)
-    (f := fun i ↦ setBer((u : Set ι), p).real (pivotalSet S i)))
-      (mul_nonneg p.property.1 (sub_nonneg.2 p.property.2))
-  refine h.trans ?_
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (hS.mul_sum_sq_setBernoulli_real_pivotalSet_le u p)
-    (Nat.cast_nonneg _)
+  simpa only [hS.setBernoulli_real_insert_sub_sdiff] using
+    mul_sq_sum_setBernoulli_real_insert_sub_le S u p
 
 open Filter in
 /-- **The squared influences of the simple majority** (Boucheron, Lugosi and Massart, remark after

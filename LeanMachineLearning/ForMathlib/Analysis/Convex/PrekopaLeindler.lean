@@ -83,4 +83,19 @@ theorem measure_rpow_mul_measure_rpow_le {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) {
   rwa [lintegral_indicator_one hA, lintegral_indicator_one hB, lintegral_indicator_one hC,
     measure_toMeasurable] at key
 
+/-- **The Brunn--Minkowski inequality for midpoints**: if `C` contains all midpoints of a point of
+`A` and a point of `B`, then `μ A * μ B ≤ μ C ^ 2`. The set `C` need not be measurable. -/
+theorem measure_mul_measure_le_sq_of_half_smul_add_mem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {A B C : Set E} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (h : ∀ a ∈ A, ∀ b ∈ B, (1 / 2 : ℝ) • (a + b) ∈ C) : μ A * μ B ≤ μ C ^ 2 := by
+  have h1 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  have h2 := measure_rpow_mul_measure_rpow_le μ (s := 1 / 2) (C := C) (by norm_num) (by norm_num)
+    hA hB fun a ha b hb ↦ by rw [h1, ← smul_add]; exact h a ha b hb
+  rw [h1, ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h2
+  refine Eq.trans_le ?_ (pow_le_pow_left h2 2)
+  rw [← ENNReal.rpow_mul_natCast]
+  norm_num
+
 end MeasureTheory

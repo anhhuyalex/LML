@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Probability.Concentration.NormIndependentCoordinates
 import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSupremumMoments
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
@@ -31,12 +33,13 @@ most `16 ‖M‖_2 𝔼 Z + v + 4 / 3 ‖M‖_2 ^ 2`, and the inequality of the 
 ## Main results
 
 * `ProbabilityTheory.eLpNorm_iSup_abs_sum_le_of_centered`: the inequality above.
+* `ProbabilityTheory.eLpNorm_iSup_abs_sum_le_mul`: `‖Z‖_q ≤ 8 q 𝔼 Z + 20 q ‖M‖_q`.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
   (2013), second bound of Theorem 15.14, there with the constants `20` and `4` in place of `12` and
-  `2`.
+  `2`, and Exercise 11.18.
 -/
 
 open MeasureTheory Set TauCeti
@@ -287,5 +290,116 @@ theorem eLpNorm_iSup_abs_sum_le_of_centered (hf : ∀ i t, Measurable (f i t))
     ← ENNReal.ofReal_add (by positivity) hE]
   repeat rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal (by linarith)
+
+/-- The wimpy variance is bounded by the mean and by the second moment of the largest envelope. -/
+private theorem sum_integral_sq_le_sq_add (hf : ∀ i t, Measurable (f i t))
+    (hFm : ∀ i, Measurable (F i)) (hfF : ∀ i t x, |f i t x| ≤ F i x)
+    (h0 : ∀ i t, ∫ x, f i t x ∂μ i = 0)
+    (hM : MemLp (fun z ↦ ⨆ i, F i (z i)) 2 (Measure.pi μ)) (t : T) :
+    ∑ i, ∫ x, f i t x ^ 2 ∂μ i ≤
+      (2 * √2 * (∫ z, ⨆ t, |∑ i, f i t (z i)| ∂Measure.pi μ) +
+        √(∫ z, (⨆ i, F i (z i)) ^ 2 ∂Measure.pi μ)) ^ 2 := by
+  have hF0 (i : ι) (x : Z) : 0 ≤ F i x :=
+    (abs_nonneg _).trans (hfF i (Classical.arbitrary T) x)
+  have hF (i : ι) := (memLp_and_integral_sq_le hFm hF0 hM i).1
+  have hL (i : ι) : MemLp (f i t) 2 (μ i) :=
+    (hF i).mono' (hf i t).aestronglyMeasurable (ae_of_all _ fun x ↦ hfF i t x)
+  have hsup (z : ι → Z) (t : T) : |∑ i, f i t (z i)| ≤ ∑ i, F i (z i) :=
+    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hfF i t _)
+  have hi : Integrable (fun z ↦ ⨆ t, |∑ i, f i t (z i)|) (Measure.pi μ) := by
+    refine integrable_iSup_of_abs_le (fun t ↦ Measurable.aemeasurable ?_)
+      (integrable_finsetSum Finset.univ fun i _ ↦
+        integrable_comp_eval ((hF i).integrable one_le_two))
+      (ae_of_all _ fun z t ↦ by rw [abs_abs]; exact hsup z t)
+    exact measurable_norm.comp
+      (Finset.measurable_fun_sum _ fun i _ ↦ (hf i t).comp (measurable_pi_apply i))
+  have h := (iIndepFun_pi (μ := μ) (X := fun i x ↦ f i t x)
+    fun i ↦ (hf i t).aemeasurable).sqrt_sum_integral_norm_sq_le
+      (fun i ↦ (hL i).comp_measurePreserving (measurePreserving_eval μ i)) fun i ↦
+        (integral_comp_eval (μ := μ) (i := i) (hf i t).aestronglyMeasurable).trans (h0 i t)
+  have he (i : ι) : ∫ z, ‖f i t (z i)‖ ^ 2 ∂Measure.pi μ = ∫ x, f i t x ^ 2 ∂μ i := by
+    simp only [Real.norm_eq_abs, sq_abs]
+    exact integral_comp_eval (μ := μ) (i := i) (f := fun x ↦ f i t x ^ 2)
+      ((hf i t).pow_const 2).aestronglyMeasurable
+  simp only [he] at h
+  have hE : 0 ≤ ∫ z, ⨆ t, |∑ i, f i t (z i)| ∂Measure.pi μ :=
+    integral_nonneg fun z ↦ Real.iSup_nonneg fun t ↦ abs_nonneg _
+  refine (Real.sqrt_le_left (by positivity)).1 (h.trans (add_le_add
+    (mul_le_mul_of_nonneg_left (integral_mono_of_nonneg (ae_of_all _ fun z ↦ norm_nonneg _) hi
+      (ae_of_all _ fun z ↦ le_ciSup (f := fun t ↦ |∑ i, f i t (z i)|)
+        ⟨_, forall_mem_range.2 (hsup z)⟩ t)) (by positivity))
+    (Real.sqrt_le_sqrt (integral_mono_of_nonneg
+      (ae_of_all _ fun z ↦ Real.iSup_nonneg fun i ↦ sq_nonneg _) hM.integrable_sq
+        (ae_of_all _ fun z ↦ Real.iSup_le (fun i ↦ ?_) (sq_nonneg _))))))
+  exact pow_le_pow_left₀ (norm_nonneg _) ((hfF i t _).trans
+    (le_ciSup (f := fun i ↦ F i (z i)) (finite_range _).bddAbove i)) 2
+
+/-- The numerical step for `eLpNorm_iSup_abs_sum_le_mul`. -/
+private theorem sqrt_mul_sq_le {q E w : ℝ} (hq : 2 ≤ q) (hE0 : 0 ≤ E) (hw0 : 0 ≤ w) :
+    2 * √(1.271 * q) ≤ 1.6 * q ∧
+      2 * E + 2 * √(2 * (1.271 * q) * (2 * √2 * E + w) ^ 2) ≤ 8 * q * E + 2.4 * q * w := by
+  have hr : √(1.271 * q) ≤ 0.8 * q := Real.sqrt_le_iff.2 ⟨by linarith, by nlinarith⟩
+  have hr0 := Real.sqrt_nonneg (1.271 * q)
+  refine ⟨by linarith, ?_⟩
+  have h2 : √2 ≤ 1.5 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+  have hs : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
+  rw [Real.sqrt_mul (by positivity), Real.sqrt_mul zero_le_two, Real.sqrt_sq (by positivity)]
+  have e : 2 * E + 2 * (√2 * √(1.271 * q) * (2 * √2 * E + w)) =
+      2 * E + 8 * √(1.271 * q) * E + 2 * √2 * √(1.271 * q) * w := by
+    linear_combination 4 * √(1.271 * q) * E * hs
+  have h3 : √2 * √(1.271 * q) ≤ 1.5 * (0.8 * q) := by gcongr
+  have h4 := mul_le_mul_of_nonneg_right h3 hw0
+  have h5 := mul_le_mul_of_nonneg_right hr hE0
+  have h6 := mul_le_mul_of_nonneg_right hq hE0
+  linarith
+
+/-- **The Hoffmann-Jørgensen inequality for moments** (Boucheron, Lugosi and Massart,
+Exercise 11.18, for centered variables): with the notation of `eLpNorm_iSup_abs_sum_le_of_centered`,
+`‖Z‖_q ≤ 8 q 𝔼 Z + 20 q ‖M‖_q` for real `q ≥ 2`. -/
+theorem eLpNorm_iSup_abs_sum_le_mul (hf : ∀ i t, Measurable (f i t))
+    (hFm : ∀ i, Measurable (F i)) (hfF : ∀ i t x, |f i t x| ≤ F i x)
+    (h0 : ∀ i t, ∫ x, f i t x ∂μ i = 0) {q : ℝ} (hq : 2 ≤ q) :
+    eLpNorm (fun z ↦ ⨆ t, |∑ i, f i t (z i)|) (ENNReal.ofReal q) (Measure.pi μ) ≤
+      ENNReal.ofReal (8 * q * ∫ z, ⨆ t, |∑ i, f i t (z i)| ∂Measure.pi μ) +
+        ENNReal.ofReal (20 * q) *
+          eLpNorm (fun z ↦ ⨆ i, F i (z i)) (ENNReal.ofReal q) (Measure.pi μ) := by
+  set M : (ι → Z) → ℝ := fun z ↦ ⨆ i, F i (z i) with hMdef
+  by_cases hMq : eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) = ∞
+  · rw [hMq, ENNReal.mul_top (by simpa using (by linarith : 0 < q))]
+    simp
+  have hML : MemLp M (ENNReal.ofReal q) (Measure.pi μ) := (memLp_iff_eLpNorm_of_ne_zero
+    (by simpa using (by linarith : 0 < q))).2 (lt_top_iff_ne_top.2 hMq)
+  have h2q : (2 : ℝ≥0∞) ≤ ENNReal.ofReal q := by simpa using ENNReal.ofReal_le_ofReal hq
+  have hM2 : MemLp M 2 (Measure.pi μ) := hML.mono_exponent h2q
+  set w := √(∫ z, M z ^ 2 ∂Measure.pi μ) with hw
+  set E := ∫ z, ⨆ t, |∑ i, f i t (z i)| ∂Measure.pi μ with hE
+  have hE0 : 0 ≤ E := integral_nonneg fun z ↦ Real.iSup_nonneg fun t ↦ abs_nonneg _
+  have hwM : eLpNorm M 2 (Measure.pi μ) = ENNReal.ofReal w := by
+    simpa only [Real.norm_eq_abs, sq_abs] using hM2.eLpNorm_two_eq_ofReal_sqrt_integral
+  have h := eLpNorm_iSup_abs_sum_le_of_centered (v := (2 * √2 * E + w) ^ 2) hf hFm hfF h0
+    (fun t ↦ sum_integral_sq_le_sq_add hf hFm hfF h0 hM2 t) hq
+  refine h.trans ?_
+  have hwq : ENNReal.ofReal w ≤ eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) :=
+    hwM ▸ eLpNorm_le_eLpNorm_of_exponent_le h2q
+  have hw0 : 0 ≤ w := Real.sqrt_nonneg _
+  obtain ⟨hr, hreal⟩ := sqrt_mul_sq_le hq hE0 hw0
+  rw [hwM]
+  calc _ ≤ ENNReal.ofReal (8 * q * E + 2.4 * q * w) +
+        ENNReal.ofReal (12 * (1.271 * q)) * eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) +
+        ENNReal.ofReal (1.6 * q) * eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) := by
+        gcongr
+    _ ≤ ENNReal.ofReal (8 * q * E) +
+        ENNReal.ofReal (2.4 * q) * eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) +
+        ENNReal.ofReal (12 * (1.271 * q)) * eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) +
+        ENNReal.ofReal (1.6 * q) * eLpNorm M (ENNReal.ofReal q) (Measure.pi μ) := by
+        rw [ENNReal.ofReal_add (by positivity) (by positivity),
+          ENNReal.ofReal_mul (p := 2.4 * q) (by positivity)]
+        gcongr
+    _ ≤ _ := by
+        simp only [add_assoc, ← add_mul]
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        gcongr
+        linarith
 
 end ProbabilityTheory

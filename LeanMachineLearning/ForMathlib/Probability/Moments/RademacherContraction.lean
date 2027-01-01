@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+import Mathlib.Logic.Equiv.Bool
 import TauCeti.Logic.Equiv.BitFlip
 import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
@@ -28,6 +29,8 @@ For `Φ x = x` the condition on the absolute values is not needed; this is
 
 * `ConvexOn.sum_comp_iSup_sum_labelSign_mul_le`: the contraction principle for a convex increasing
   function of the supremum.
+* `ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le`: the same for the supremum of the absolute
+  values, which costs a factor `2`.
 * `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le`: symmetrization combined
   with contraction.
 * `ProbabilityTheory.integral_iSup_sum_indicator_sq_sub_integral_le`,
@@ -156,6 +159,85 @@ theorem ConvexOn.sum_comp_iSup_sum_labelSign_mul_le [Fintype ι] [DecidableEq ι
     · simpa [abs_mul] using ⟨V j, hV j⟩
     · simpa [← mul_sub, abs_mul] using h j
     · simpa [abs_mul] using h0 j
+
+/-- The supremum of a bounded family and of `0` is between `0` and the largest absolute value. -/
+private theorem iSup_option_elim_zero_bounds [Nonempty T] {S : T → ℝ}
+    (hS : BddAbove (range fun t => |S t|)) :
+    0 ≤ ⨆ o : Option T, o.elim 0 S ∧ (∀ t, S t ≤ ⨆ o : Option T, o.elim 0 S) ∧
+      ⨆ o : Option T, o.elim 0 S ≤ ⨆ t, |S t| := by
+  have hle (o : Option T) : o.elim 0 S ≤ ⨆ t, |S t| := by
+    rcases o with _ | t
+    · exact Real.iSup_nonneg fun t => abs_nonneg _
+    · exact (le_abs_self _).trans (le_ciSup hS t)
+  have hb : BddAbove (range fun o : Option T => o.elim 0 S) := ⟨_, forall_mem_range.2 hle⟩
+  exact ⟨le_ciSup hb none, fun t => le_ciSup hb (some t), ciSup_le hle⟩
+
+/-- The contraction principle for the supremum of the process and of `0`. -/
+private theorem ConvexOn.sum_comp_iSup_option_le [Fintype ι] [DecidableEq ι]
+    (hc : ConvexOn ℝ univ Φ) (hm : Monotone Φ) {u v : T → ι → ℝ}
+    (hv : ∀ i, BddAbove (range fun t => |v t i|))
+    (h : ∀ i s t, |u s i - u t i| ≤ |v s i - v t i|) (h0 : ∀ i t, |u t i| ≤ |v t i|) :
+    ∑ σ : ι → Bool, Φ (⨆ o : Option T, o.elim 0 fun t => ∑ i, labelSign (σ i) * u t i) ≤
+      ∑ σ : ι → Bool, Φ (⨆ o : Option T, o.elim 0 fun t => ∑ i, labelSign (σ i) * v t i) := by
+  have key := hc.sum_comp_iSup_sum_labelSign_mul_le hm
+    (u := fun (o : Option T) => o.elim 0 u) (v := fun (o : Option T) => o.elim 0 v)
+    (fun i => ?_) ?_ ?_
+  · have hz (w : T → ι → ℝ) (σ : ι → Bool) (o : Option T) :
+        ∑ i, labelSign (σ i) * (o.elim 0 w : ι → ℝ) i =
+          o.elim 0 fun t => ∑ i, labelSign (σ i) * w t i := by cases o <;> simp
+    simpa only [hz] using key
+  · obtain ⟨V, hV⟩ := hv i
+    refine ⟨max V 0, forall_mem_range.2 ?_⟩
+    rintro (_ | t)
+    · simp
+    · exact (hV ⟨t, rfl⟩).trans (le_max_left _ _)
+  · rintro i (_ | s) (_ | t)
+    · simp
+    · simpa using h0 i t
+    · simpa using h0 i s
+    · exact h i s t
+  · rintro i (_ | t)
+    · simp
+    · exact h0 i t
+
+/-- **The contraction principle for the largest absolute value** of a Rademacher process (Boucheron,
+Lugosi and Massart, Theorem 11.6, second inequality): if `|u s i - u t i| ≤ |v s i - v t i|` and
+`|u t i| ≤ |v t i|`, then the average over all signs of `Φ (2⁻¹ * ⨆ t, |∑ i, σ i * u t i|)` is at
+most the average of `Φ (⨆ t, |∑ i, σ i * v t i|)`. -/
+theorem ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le [Nonempty T] [Fintype ι] [DecidableEq ι]
+    (hc : ConvexOn ℝ univ Φ) (hm : Monotone Φ) {u v : T → ι → ℝ}
+    (hv : ∀ i, BddAbove (range fun t => |v t i|))
+    (h : ∀ i s t, |u s i - u t i| ≤ |v s i - v t i|) (h0 : ∀ i t, |u t i| ≤ |v t i|) :
+    ∑ σ : ι → Bool, Φ (2⁻¹ * ⨆ t, |∑ i, labelSign (σ i) * u t i|) ≤
+      ∑ σ : ι → Bool, Φ (⨆ t, |∑ i, labelSign (σ i) * v t i|) := by
+  let M (w : T → ι → ℝ) (σ : ι → Bool) : ℝ :=
+    ⨆ o : Option T, o.elim 0 fun t => ∑ i, labelSign (σ i) * w t i
+  choose V hV using hv
+  have hV' (i : ι) (t : T) : |v t i| ≤ V i := hV i ⟨t, rfl⟩
+  have hbdd {w : T → ι → ℝ} (hw : ∀ i t, |w t i| ≤ V i) (σ : ι → Bool) :=
+    iSup_option_elim_zero_bounds (S := fun t => ∑ i, labelSign (σ i) * w t i)
+      ⟨∑ i, V i, forall_mem_range.2 fun t => Finset.abs_sum_le_sum_of_abs_le _ fun i _ => by
+        rw [abs_mul, abs_labelSign, one_mul]
+        exact hw i t⟩
+  have hu := hbdd fun i t => (h0 i t).trans (hV' i t)
+  have hhalf (σ : ι → Bool) : Φ (2⁻¹ * ⨆ t, |∑ i, labelSign (σ i) * u t i|) ≤
+      2⁻¹ * Φ (M u σ) + 2⁻¹ * Φ (M u fun i => !σ i) := by
+    refine (hm ?_).trans (hc.2 (mem_univ (M u σ)) (mem_univ (M u fun i => !σ i))
+      (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num : (0 : ℝ) ≤ 2⁻¹) (by norm_num))
+    simp only [smul_eq_mul, ← mul_add]
+    refine mul_le_mul_of_nonneg_left (ciSup_le fun t => abs_le'.2 ⟨?_, ?_⟩) (by norm_num)
+    · exact ((hu σ).2.1 t).trans (le_add_of_nonneg_right (hu _).1)
+    · refine le_trans ?_ (((hu fun i => !σ i).2.1 t).trans (le_add_of_nonneg_left (hu _).1))
+      simp [labelSign_not]
+  have hnot : ∑ σ : ι → Bool, Φ (M u fun i => !σ i) = ∑ σ, Φ (M u σ) :=
+    (Equiv.arrowCongr (Equiv.refl ι) Equiv.boolNot).sum_comp fun σ => Φ (M u σ)
+  calc _ ≤ ∑ σ : ι → Bool, (2⁻¹ * Φ (M u σ) + 2⁻¹ * Φ (M u fun i => !σ i)) :=
+        Finset.sum_le_sum fun σ _ => hhalf σ
+    _ = ∑ σ, Φ (M u σ) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hnot]
+        ring
+    _ ≤ ∑ σ, Φ (M v σ) := hc.sum_comp_iSup_option_le hm (fun i => ⟨V i, hV i⟩) h h0
+    _ ≤ _ := Finset.sum_le_sum fun σ _ => hm (hbdd hV' σ).2.2
 
 namespace ProbabilityTheory
 

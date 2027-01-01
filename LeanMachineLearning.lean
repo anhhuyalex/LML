@@ -313,6 +313,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.SymmetricSmoothing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinSqrt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
@@ -631,6 +632,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiBlock
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiExchangeCoordinate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
@@ -726,6 +728,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperb
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GeometricRiemannSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HalfLineFolding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.HomogeneousFunctional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
@@ -945,6 +948,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurableRep
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MixtureReplacement
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NeymanPearson
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
@@ -1022,6 +1026,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitSphereIsoperimetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueSubsequence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinEmpiricalCovering
@@ -1111,6 +1116,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.DecodingError
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.DistanceToFamily
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.DistinctValues
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.EntropyIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FirstPassagePercolation
@@ -1131,6 +1137,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.PivotalIs
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomGraphEigenvalue
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomSubgraphConnectivity
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ThresholdWidth
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TravellingSalesman
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TriangleCountNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TriangleLowerBound
@@ -1146,6 +1153,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIn
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedWeakVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.CombinatorialEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.LargestConfiguration
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Product
@@ -1154,6 +1162,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.DistanceToHalfCube
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.EmpiricalSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ExponentialMomentsProduct
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.GradientExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Isoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Janson
@@ -1165,6 +1174,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.MeanSquar
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MeanSquaredDrops
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovski
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NemirovskiOptimality
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormIndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormSumBousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OperatorNormIndependentColumns
@@ -1190,6 +1200,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumO
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVarianceCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.TauCetiResults
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.TransportSeparatedSets
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.UnboundedSupremumTail
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.UnitIntervalSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
@@ -1208,6 +1219,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExponentialMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaPoincare
@@ -1432,6 +1444,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticFormNormalApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuantileLogBounds
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomFourierSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RectangleProcess
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RegressionDecomposition
@@ -2106,10 +2119,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuationCGF
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CoordinateCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBessel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBlocks
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceMixing
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
@@ -2226,6 +2241,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMom
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareExponential
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonFarTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
@@ -2303,10 +2319,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Var
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SumMeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricContraction
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricMultiplierRate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSumComparison
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetrizationCounterexamples
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetrizationTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
@@ -2448,6 +2467,7 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
+public import LeanMachineLearning.ForMathlib.Probability.UniformSphereCap
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.VCExcessRisk
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
