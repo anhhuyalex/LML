@@ -1000,6 +1000,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedComparison
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplaceConcave
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd

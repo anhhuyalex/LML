@@ -1489,3 +1489,22 @@ Generalization and duplicate to do (2027-01-01):
 - Correction (2027-01-01): the first version assumed `r ≤ ρ' d`, which is only part of the first case
   of (12.27) (the thesis orders neither `d` nor `r`). The theorem now covers both orders.
 - Depth above one needs the statistics conditionally on the previous layers.
+
+## Laplace's method with converging exponents (2027-01-01)
+
+Done: `MeasureTheory.tendsto_integral_tilted_mul_of_concaveOn` in
+`ForMathlib/MeasureTheory/Measure/TiltedLaplaceConcave.lean`, over any finite dimensional normed space
+and Haar measure, for concave exponents converging locally uniformly.
+
+Next: Proposition 13.1.1 for unstructured weights at every depth. The squared norm of the feature
+vector is a product of independent chi-squared averages `R`; in `t = log r` the exponent
+`∑ (a_ℓ (t_ℓ - exp t_ℓ)) - ∑ t_ℓ - s exp (-∑ t_ℓ)` is strictly concave and its critical point is
+`R = ∏ (1 + (s / R - 1) / a_ℓ)`, which is (13.2).
+
+Generalization and duplicate to do:
+- The fixed-exponent `tendsto_integral_tilted_mul_atTop` (`TiltedLaplace`) needs no concavity, so
+  neither statement implies the other. A common form would assume a uniform gap off a neighbourhood.
+- Apply the converging-exponent lemma to the Section 10.5 posterior with parameters `C_n, a_n` that
+  only converge (open there): needs concavity of `b tr L + tr (C L⁻¹) - a log det L` in suitable
+  coordinates.
+- `integrable_exp_neg_norm_sub` only uses a Haar measure; Mathlib candidate.
