@@ -15,6 +15,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 
 * `MeasurePreserving.integral_comp_of_aestronglyMeasurable`: `∫ g (f x) dμ = ∫ g dν` for a
   measure preserving `f`, without a measurable embedding.
+* `MeasurePreserving.memLp_comp_iff`: the same for membership in `L^p`.
 * `integral_comp_eq_of_perm_equivariant_of_stronglyMeasurable`,
   `integral_comp_eq_of_perm_equivariant`: if every permutation of the index set is implemented by
   a measure preserving map of the base space, `F_i ∘ φ = F_{π i}`, then `𝔼 G(F_i)` does not
@@ -27,6 +28,15 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 @[expose] public section
 
 namespace MeasureTheory
+
+/-- A function composed with a measure-preserving map is in `L^p` exactly if the function is. The
+map need not be a measurable embedding. -/
+theorem MeasurePreserving.memLp_comp_iff {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NormedAddCommGroup E] {p : ENNReal} {f : α → β}
+    (hf : MeasurePreserving f μ ν) {g : β → E} (hg : AEStronglyMeasurable g ν) :
+    MemLp (fun x => g (f x)) p μ ↔ MemLp g p ν := by
+  rw [← hf.map_eq] at hg ⊢
+  exact (memLp_map_measure_iff hg hf.measurable.aemeasurable).symm
 
 /-- Integral of a function composed with a measure-preserving map. Unlike
 `MeasurePreserving.integral_comp` this needs no measurable embedding, which coordinate projections

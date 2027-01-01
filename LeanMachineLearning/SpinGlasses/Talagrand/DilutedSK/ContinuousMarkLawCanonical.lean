@@ -251,7 +251,7 @@ theorem canonical_bound_hypotheses {ν : Measure T} [IsProbabilityMeasure ν] {f
   have hS2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE2 : Integrable (fun t => Real.exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hS2
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2 hS2
   have h2e := integrable_and_integral_map_comp_le (G := fun s => Real.exp (2 * s)) hf hS'm hSle
     hS'0 (by fun_prop) (fun s _ => (Real.exp_pos _).le)
     (fun a b _ hab => Real.exp_le_exp.2 (by linarith)) hE2

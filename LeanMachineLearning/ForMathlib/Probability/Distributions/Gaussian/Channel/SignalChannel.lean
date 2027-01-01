@@ -198,6 +198,25 @@ instance isMarkovKernel_gaussianSignalPosteriorKernel (ν : Measure α) [IsProba
     {g : α → κ → ℝ} (hg : Measurable g) : IsMarkovKernel (gaussianSignalPosteriorKernel ν hg) :=
   ⟨fun y => isProbabilityMeasure_tilted_gaussianSignalEnergy hg y⟩
 
+/-- **The joint law of the planted model**: the signal `x ∼ ν` and the observation `g x + z`, with
+independent standard Gaussian noise `z`, have the joint law `ν ⊗ₘ gaussianSignalKernel g`. -/
+theorem measurePreserving_signal_add_noise {ν : Measure α} [IsProbabilityMeasure ν]
+    {g : α → κ → ℝ} (hg : Measurable g) :
+    MeasurePreserving (fun p : α × (κ → ℝ) => (p.1, fun k => g p.1 k + p.2 k))
+      (ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1)) (ν ⊗ₘ gaussianSignalKernel g) := by
+  have hm : Measurable fun p : α × (κ → ℝ) => (p.1, fun k : κ => g p.1 k + p.2 k) :=
+    measurable_fst.prodMk (measurable_signal_add_noise hg)
+  have := isMarkovKernel_gaussianSignalKernel hg
+  refine ⟨hm, ?_⟩
+  ext s hs
+  rw [Measure.compProd_apply hs, Measure.map_apply hm hs, Measure.prod_apply (hm hs)]
+  refine lintegral_congr fun x => ?_
+  rw [gaussianSignalKernel_apply hg x, pi_gaussianReal_one_eq_map_add fun k => g x k,
+    Measure.map_apply (f := fun z : κ → ℝ => fun j => g x j + z j)
+      (Measurable.of_eval fun k => measurable_const.add (measurable_pi_apply k))
+      (measurable_prodMk_left hs)]
+  rfl
+
 /-- The joint law of the planted model: integrating against `ν ⊗ₘ gaussianSignalKernel g` is
 integrating against `ν × (∏ k, N(0, 1))` with `y k = g x k + z k`. -/
 theorem integral_compProd_gaussianSignalKernel {ν : Measure α} [IsProbabilityMeasure ν]
@@ -205,21 +224,8 @@ theorem integral_compProd_gaussianSignalKernel {ν : Measure α} [IsProbabilityM
     ∫ p, f p ∂(ν ⊗ₘ gaussianSignalKernel g) =
       ∫ p : α × (κ → ℝ), f (p.1, fun k => g p.1 k + p.2 k)
         ∂ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  have hm : Measurable fun p : α × (κ → ℝ) => (p.1, fun k : κ => g p.1 k + p.2 k) :=
-    measurable_fst.prodMk (measurable_signal_add_noise hg)
-  have := isMarkovKernel_gaussianSignalKernel hg
-  have hlaw : ν ⊗ₘ gaussianSignalKernel g =
-      (ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1)).map
-        fun p : α × (κ → ℝ) => (p.1, fun k => g p.1 k + p.2 k) := by
-    ext s hs
-    rw [Measure.compProd_apply hs, Measure.map_apply hm hs, Measure.prod_apply (hm hs)]
-    refine lintegral_congr fun x => ?_
-    rw [gaussianSignalKernel_apply hg x, pi_gaussianReal_one_eq_map_add fun k => g x k,
-      Measure.map_apply (f := fun z : κ → ℝ => fun j => g x j + z j)
-        (Measurable.of_eval fun k => measurable_const.add (measurable_pi_apply k))
-        (measurable_prodMk_left hs)]
-    rfl
-  rw [hlaw, integral_map hm.aemeasurable (hlaw ▸ hf.aestronglyMeasurable)]
+  have h := measurePreserving_signal_add_noise (ν := ν) hg
+  rw [← h.map_eq, integral_map h.measurable.aemeasurable hf.aestronglyMeasurable]
 
 /-- Integrals against a kernel evaluated at a measurable function of the parameter are strongly
 measurable in the parameter. -/
@@ -229,13 +235,28 @@ theorem stronglyMeasurable_integral_kernel_comp {β γ : Type*} [MeasurableSpace
     StronglyMeasurable fun c => ∫ x, F c x ∂K (φ c) :=
   StronglyMeasurable.integral_kernel_prod_right (κ := K.comap φ hφ) hF
 
+/-- The pair of an observation and a sample of its posterior law has the same joint law as the pair
+of an observation and the signal. -/
+private theorem compProd_gaussianSignalPosteriorKernel [StandardBorelSpace α] [Nonempty α]
+    {ν : Measure α} [IsProbabilityMeasure ν] {g : α → κ → ℝ} (hg : Measurable g) :
+    (gaussianSignalKernel g ∘ₘ ν) ⊗ₘ gaussianSignalPosteriorKernel ν hg =
+      (ν ⊗ₘ gaussianSignalKernel g).map Prod.swap := by
+  have := isMarkovKernel_gaussianSignalKernel hg
+  rw [Measure.compProd_congr (ae_eq_posterior_gaussianSignal hg (gaussianSignalKernel_apply hg)
+    fun y => rfl), compProd_posterior_eq_map_swap]
+
 /-- **Nishimori identity for any additive unit-variance Gaussian channel**: under the planted
 model, the signal `x₀` can be replaced by a posterior sample `x`, also in functions of the
-observation `y = g x₀ + z`: `𝔼 F(x₀, y) = 𝔼 ⟨F(x, y)⟩`. -/
-theorem integral_tilted_gaussianSignal_eq [StandardBorelSpace α] [Nonempty α]
+observation `y = g x₀ + z`: `𝔼 F(x₀, y) = 𝔼 ⟨F(x, y)⟩`. The function `F` is measurable, and
+`F(x₀, y)` is integrable in the planted model. Then `⟨F(x, y)⟩` is integrable too. -/
+theorem integrable_and_integral_tilted_gaussianSignal_eq [StandardBorelSpace α] [Nonempty α]
     {ν : Measure α} [IsProbabilityMeasure ν] {g : α → κ → ℝ} (hg : Measurable g)
-    {F : α → (κ → ℝ) → ℝ} (hF : Measurable (Function.uncurry F)) {B : ℝ}
-    (hB : ∀ x y, |F x y| ≤ B) :
+    {F : α → (κ → ℝ) → ℝ} (hF : Measurable (Function.uncurry F))
+    (hFi : Integrable (fun p : α × (κ → ℝ) => F p.1 fun k => g p.1 k + p.2 k)
+      (ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1))) :
+    Integrable (fun p : α × (κ → ℝ) => ∫ x, F x (fun k => g p.1 k + p.2 k)
+        ∂ν.tilted ((fun y x => ∑ k, (y k * g x k - g x k ^ 2 / 2)) fun k => g p.1 k + p.2 k))
+      (ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1)) ∧
     ∫ p : α × (κ → ℝ), F p.1 (fun k => g p.1 k + p.2 k)
         ∂ν.prod (Measure.pi fun _ : κ => gaussianReal 0 1) =
       ∫ p : α × (κ → ℝ),
@@ -246,18 +267,21 @@ theorem integral_tilted_gaussianSignal_eq [StandardBorelSpace α] [Nonempty α]
   have := isMarkovKernel_gaussianSignalKernel hg
   set κ_ch := gaussianSignalKernel g with hκ_ch
   set η := gaussianSignalPosteriorKernel ν hg with hη
-  have hpost : η =ᵐ[κ_ch ∘ₘ ν] κ_ch†ν :=
-    ae_eq_posterior_gaussianSignal hg (gaussianSignalKernel_apply hg) fun y => rfl
+  have hT := measurePreserving_signal_add_noise (ν := ν) hg
   have hsnd : (ν ⊗ₘ κ_ch).map Prod.snd = κ_ch ∘ₘ ν := Measure.snd_compProd ν κ_ch
-  have hswap : (κ_ch ∘ₘ ν) ⊗ₘ η = (ν ⊗ₘ κ_ch).map Prod.swap := by
-    rw [Measure.compProd_congr hpost, compProd_posterior_eq_map_swap]
+  have hswap : (κ_ch ∘ₘ ν) ⊗ₘ η = (ν ⊗ₘ κ_ch).map Prod.swap :=
+    compProd_gaussianSignalPosteriorKernel hg
   have hFs : StronglyMeasurable fun q : (κ → ℝ) × α => F q.2 q.1 :=
     (hF.comp measurable_swap).stronglyMeasurable
   have hG : StronglyMeasurable fun y : κ → ℝ => ∫ x, F x y ∂η y :=
     stronglyMeasurable_integral_kernel_comp η measurable_id (F := fun y x => F x y) hFs
-  have hi : Integrable (fun q : (κ → ℝ) × α => F q.2 q.1) ((κ_ch ∘ₘ ν) ⊗ₘ η) :=
-    .of_bound hFs.aestronglyMeasurable B
-      (ae_of_all _ fun q => (Real.norm_eq_abs _).le.trans (hB _ _))
+  have hi : Integrable (fun q : (κ → ℝ) × α => F q.2 q.1) ((κ_ch ∘ₘ ν) ⊗ₘ η) := by
+    rw [hswap, integrable_map_measure hFs.aestronglyMeasurable measurable_swap.aemeasurable]
+    exact (hT.integrable_comp hF.stronglyMeasurable.aestronglyMeasurable).1 hFi
+  have hGi : Integrable (fun p : α × (κ → ℝ) => ∫ x, F x p.2 ∂η p.2) (ν ⊗ₘ κ_ch) :=
+    (integrable_map_measure hG.aestronglyMeasurable measurable_snd.aemeasurable).1
+      (hsnd ▸ hi.integral_compProd)
+  refine ⟨(hT.integrable_comp hGi.aestronglyMeasurable).2 hGi, ?_⟩
   have hjoint : ∫ p, F p.1 p.2 ∂(ν ⊗ₘ κ_ch) = ∫ p, (∫ x, F x p.2 ∂η p.2) ∂(ν ⊗ₘ κ_ch) := by
     have h1 : ∫ p, F p.1 p.2 ∂(ν ⊗ₘ κ_ch) = ∫ q, F q.2 q.1 ∂((κ_ch ∘ₘ ν) ⊗ₘ η) := by
       rw [hswap, integral_map measurable_swap.aemeasurable hFs.aestronglyMeasurable]
@@ -305,7 +329,9 @@ theorem integral_tilted_gaussianSignal_pair_eq [StandardBorelSpace α] [Nonempty
   have hFb (x₀ : α) (y : κ → ℝ) : |F x₀ y| ≤ B := by
     have := isProbabilityMeasure_tilted_gaussianSignalEnergy (ν := ν) hg y
     exact abs_integral_le_of_forall_abs_le _ fun x => hB _ _
-  exact integral_tilted_gaussianSignal_eq hg hF hFb
+  exact (integrable_and_integral_tilted_gaussianSignal_eq hg hF (.of_bound
+    (hF.comp (measurable_fst.prodMk (measurable_signal_add_noise hg))).aestronglyMeasurable B
+    (ae_of_all _ fun p => (Real.norm_eq_abs _).le.trans (hFb _ _)))).2
 
 end GaussianSignalPosterior
 

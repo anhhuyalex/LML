@@ -11,11 +11,12 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CStarAlgebraSeries
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CStarCauchySchwarz
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Fourier.BooleanCube.Influence
 import TauCeti.Analysis.Fourier.BooleanCube.Laplacian
 import TauCeti.Probability.Distributions.Rademacher.Int
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # The variance of the norm of a Rademacher sum
@@ -137,9 +138,8 @@ theorem variance_norm_sum_smul_le_of_rademacherMeasure (hind : iIndepFun ξ μ)
   have h := variance_norm_sum_walsh_le hs
   rw [TauCeti.variance_def] at h
   have h1 : Var[fun ω => ‖∑ i, ξ i ω • v i‖; μ] = Var[fun x : ι → ℝ => ‖∑ i, x i • v i‖;
-      Measure.pi fun _ : ι => TauCeti.Probability.rademacherMeasure] := by
-    rw [← hlaw.map_eq, variance_map hF.aemeasurable hlaw.aemeasurable]
-    rfl
+      Measure.pi fun _ : ι => TauCeti.Probability.rademacherMeasure] :=
+    hlaw.variance_fun_comp hF.aemeasurable
   rwa [h1, variance_eq_integral hF.aemeasurable, hcube, hcube]
 
 /-- **The variance of the norm of a Rademacher series in a C⋆-algebra** (Boucheron, Lugosi and

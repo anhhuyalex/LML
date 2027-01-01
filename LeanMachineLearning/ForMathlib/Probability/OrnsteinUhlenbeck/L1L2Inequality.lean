@@ -16,9 +16,9 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 # Talagrand's `L¹`–`L²` inequality for the Gaussian law
 
 For a Lipschitz function `f` of a standard Gaussian vector,
-`Var f ≤ 2 ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. The bound improves the Poincaré inequality
-`Var f ≤ ∑ᵢ ‖∂ᵢ f‖₂²` when each partial derivative is concentrated on a small set. The proof writes
-the variance as an integral along the Ornstein–Uhlenbeck semigroup and bounds
+`Var f ≤ (6 / 5) ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. The bound improves the Poincaré
+inequality `Var f ≤ ∑ᵢ ‖∂ᵢ f‖₂²` when each partial derivative is concentrated on a small set. The
+proof writes the variance as an integral along the Ornstein–Uhlenbeck semigroup and bounds
 `‖P_t (∂ᵢ f)‖₂` by `‖∂ᵢ f‖_{1 + e^(-2t)}`, by Nelson's theorem.
 
 ## Main results
@@ -57,29 +57,12 @@ private theorem measurable_sq_lpNorm_ouSemigroup (hg : Measurable g) :
   have h2 : StronglyMeasurable (Function.uncurry fun (t : ℝ) x ↦ ouSemigroup t g x ^ 2) := h1.pow 2
   exact h2.integral_prod_right.measurable
 
-/-- **Hypercontractivity between `1 + e^(-2t)` and `2`**, for a bounded measurable `g`:
-`∫ (P_t g)² dγ ≤ ‖g‖²_{1 + e^(-2t)}`. -/
-private theorem integral_sq_ouSemigroup_le (hg : Measurable g) (hK : ∀ x, ‖g x‖ ≤ K) {t : ℝ}
-    (ht : 0 ≤ t) : ∫ x, ouSemigroup t g x ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) ≤
-      lpNorm g (ENNReal.ofReal (1 + exp (-(2 * t)))) (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 := by
-  have hmem (r : ℝ≥0∞) : MemLp g r (stdGaussian (EuclideanSpace ℝ ι)) :=
-    .of_bound hg.aestronglyMeasurable K (.of_forall hK)
-  have h := eLpNorm_ouSemigroup_le_eLpNorm_of_le (p := 1 + exp (-(2 * t))) (q := 2) ht
-    (le_add_of_nonneg_right (exp_nonneg _)) (by rw [add_sub_cancel_left, ← exp_add]; norm_num) g
-  rw [ENNReal.ofReal_ofNat] at h
-  have h2 := memLp_ouSemigroup ht one_le_two (hmem 2)
-  have h3 : ∫ x, ouSemigroup t g x ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) =
-      lpNorm (ouSemigroup t g) 2 (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 := by
-    simp [sq_lpNorm_two_eq_integral_norm_sq h2.aestronglyMeasurable]
-  rw [h3]
-  exact pow_le_pow_left₀ lpNorm_nonneg (ENNReal.toReal_mono (hmem _).eLpNorm_ne_top h) 2
-
 /-- **Talagrand's `L¹`–`L²` inequality for the Gaussian law** (van Handel, Corollary 8.18, with the
 constant `2`): for a Lipschitz function `f`, with `∂ᵢ f` the derivative along the `i`-th coordinate,
 which exists almost everywhere,
-`Var f ≤ 2 ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. -/
+`Var f ≤ (6 / 5) ∑ᵢ ‖∂ᵢ f‖₂² / (1 + log (‖∂ᵢ f‖₂ / ‖∂ᵢ f‖₁))`. -/
 theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : LipschitzWith K f) :
-    Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤ 2 * ∑ i,
+    Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤ 6 / 5 * ∑ i,
       lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
           (stdGaussian (EuclideanSpace ℝ ι)) ^ 2 /
         (1 + log (lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
@@ -99,7 +82,8 @@ theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : Lip
   have hG0 (i : ι) (s : ℝ) : 0 ≤ G i s := by positivity
   have hGle (i : ι) : ∀ s ∈ Ioi (0 : ℝ), G i s ≤ exp (-s) *
       lpNorm (g i) (ENNReal.ofReal (1 + exp (-(2 * (1 / 2) * s)))) γ ^ 2 := fun s hs ↦ by
-    have h := integral_sq_ouSemigroup_le (hg i) (hgK i) (half_pos hs).le
+    have h := integral_sq_ouSemigroup_le_sq_lpNorm
+      (.of_bound (hg i).aestronglyMeasurable _ (.of_forall (hgK i))) (half_pos hs).le
     rw [show 2 * (s / 2) = 2 * (1 / 2) * s by ring] at h
     exact mul_le_mul_of_nonneg_left h (exp_nonneg _)
   have hGi (i : ι) : IntegrableOn (G i) (Ioi 0) := by
@@ -135,19 +119,19 @@ theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log [DecidableEq ι] (hf : Lip
   ring
 
 /-- **When the Poincaré inequality can be improved** (van Handel, Problem 8.11(b), with the constant
-`2`): if `A = ∑ᵢ ‖∂ᵢ f‖₁²` is much smaller than `B = ∑ᵢ ‖∂ᵢ f‖₂²`, then the bound
-`Var f ≤ 2 B / (1 + log (B / A) / 2)` improves on the Poincaré inequality `Var f ≤ B`. -/
+`6 / 5`): if `A = ∑ᵢ ‖∂ᵢ f‖₁²` is much smaller than `B = ∑ᵢ ‖∂ᵢ f‖₂²`, then the bound
+`Var f ≤ (6 / 5) B / (1 + log (B / A) / 2)` improves on the Poincaré inequality `Var f ≤ B`. -/
 theorem variance_stdGaussian_le_sum_lpNorm_sq_div_log_sum [DecidableEq ι]
     (hf : LipschitzWith K f) :
     Var[f; stdGaussian (EuclideanSpace ℝ ι)] ≤
-      2 * ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
+      6 / 5 * ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
           (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
         (1 + log ((∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 2
             (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) /
           ∑ i, lpNorm (fun x ↦ fderiv ℝ f x (EuclideanSpace.single i 1)) 1
             (stdGaussian (EuclideanSpace ℝ ι)) ^ 2) / 2)) := by
   refine (variance_stdGaussian_le_sum_lpNorm_sq_div_log hf).trans
-    (mul_le_mul_of_nonneg_left (sum_sq_lpNorm_two_div_log_le _ fun i _ ↦ ?_) zero_le_two)
+    (mul_le_mul_of_nonneg_left (sum_sq_lpNorm_two_div_log_le _ fun i _ ↦ ?_) (by norm_num))
   refine .of_bound (measurable_fderiv_apply_const ℝ f _).aestronglyMeasurable K (.of_forall
     fun x ↦ ((fderiv ℝ f x).le_opNorm _).trans ?_)
   simpa using norm_fderiv_le_of_lipschitz ℝ hf

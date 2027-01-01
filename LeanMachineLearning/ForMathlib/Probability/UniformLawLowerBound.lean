@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialExpectedSup
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SumFourthMoment
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -59,22 +60,12 @@ private lemma integral_indicator_sub (hA : MeasurableSet A) (i : ι) :
     integral_sub h (integrable_const _), integral_indicator_one hA]
   simp
 
-/-- An indicator function differs from the probability of the set by at most `1`. -/
-theorem abs_indicator_sub_le (A : Set Z) (x : Z) :
-    |A.indicator (1 : Z → ℝ) x - μ.real A| ≤ 1 := by
-  have h0 : 0 ≤ μ.real A := measureReal_nonneg
-  have h1 : μ.real A ≤ 1 := measureReal_le_one
-  by_cases hx : x ∈ A
-  · rw [Set.indicator_of_mem hx, Pi.one_apply, abs_of_nonneg (sub_nonneg.2 h1)]
-    exact sub_le_self _ h0
-  · rwa [Set.indicator_of_notMem hx, zero_sub, abs_neg, abs_of_nonneg h0]
-
 private lemma memLp_indicator_sub (hA : MeasurableSet A) (i : ι) (p : ℝ≥0∞) :
     MemLp (fun z : ι → Z => A.indicator (1 : Z → ℝ) (z i) - μ.real A) p
       (Measure.pi fun _ => μ) :=
   .of_bound (((measurable_one.indicator hA).sub_const _).comp
     (measurable_pi_apply i)).aestronglyMeasurable 1
-      (.of_forall fun z => abs_indicator_sub_le A (z i))
+      (.of_forall fun z => abs_indicator_one_sub_measureReal_le_one μ A (z i))
 
 omit [IsProbabilityMeasure μ] in
 private lemma inv_mul_sum_indicator_sub [Nonempty ι] (A : Set Z) (z : ι → Z) :
@@ -159,7 +150,8 @@ theorem div_sqrt_le_integral_abs_sum_indicator_sub (hA : MeasurableSet A) {v : �
         rw [one_mul]
         refine sum_le_sum fun i _ => integral_mono_of_nonneg (.of_forall fun z => by positivity)
           (memLp_indicator_sub hA i 2).integrable_sq (.of_forall fun z => ?_)
-        have h1 := (sq_le_one_iff_abs_le_one _).2 (abs_indicator_sub_le (μ := μ) A (z i))
+        have h1 := (sq_le_one_iff_abs_le_one _).2
+          (abs_indicator_one_sub_measureReal_le_one μ A (z i))
         calc (A.indicator (1 : Z → ℝ) (z i) - μ.real A) ^ 4
             = (A.indicator 1 (z i) - μ.real A) ^ 2 * (A.indicator 1 (z i) - μ.real A) ^ 2 := by
               ring

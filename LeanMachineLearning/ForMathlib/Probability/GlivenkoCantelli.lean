@@ -33,8 +33,8 @@ This file first proves the inequalities for a fixed sample size, and then the eq
 
 ## Main results
 
-* `ProbabilityTheory.integral_iSup_abs_sum_sub_le_two_mul_average`,
-  `ProbabilityTheory.integral_average_le_two_mul_add`: uniform deviations and random signs.
+* `ProbabilityTheory.integral_average_le_two_mul_add`: random signs against uniform deviations; the
+  converse is `ProbabilityTheory.integral_iSup_abs_sum_sub_integral_le_two_mul_average`.
 * `ProbabilityTheory.integral_iSup_abs_sum_gaussian_le_mul_average_add`,
   `ProbabilityTheory.average_iSup_abs_sum_le_sqrt_mul_integral_gaussian`: random signs and Gaussian
   multipliers.
@@ -133,20 +133,6 @@ theorem integrable_average_iSup_abs_sum [DecidableEq ι] (hf : ∀ t, Measurable
     Integrable (fun z : ι → Z => ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
       ⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) (Measure.pi fun _ : ι => μ) :=
   (integrable_finsetSum _ fun _ _ => integrable_iSup_abs_sum_mul μ hf hC _).const_mul _
-
-/-- **Symmetrization** for a class of bounded functions and independent samples with the same law:
-the uniform deviation is at most twice the average with random signs. -/
-theorem integral_iSup_abs_sum_sub_le_two_mul_average [DecidableEq ι] (hf : ∀ t, Measurable (f t))
-    (hC : ∀ t x, |f t x| ≤ C) :
-    ∫ z, ⨆ t, |∑ i, (f t (z i) - ∫ x, f t x ∂μ)| ∂(Measure.pi fun _ : ι => μ) ≤
-      2 * ∫ z, ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
-        ⨆ t, |∑ i, labelSign (σ i) * f t (z i)| ∂Measure.pi fun _ : ι => μ := by
-  refine (integral_iSup_abs_sum_sub_integral_le_two_mul (fun _ : ι => μ) (f := fun t _ => f t)
-    (F := fun _ _ => C) (fun t _ => hf t) (fun _ => integrable_const _)
-      fun _ => ae_of_all _ fun x t => hC t x).trans_eq ?_
-  rw [integral_const_mul, integral_finsetSum _ fun σ _ => integrable_iSup_abs_sum_mul μ hf hC _,
-    ← Finset.mul_sum]
-  ring
 
 /-- The expected supremum with fixed signs, bounded by twice the uniform deviation. The means of the
 functions contribute `C |∑ i, σ i|`. -/
@@ -512,7 +498,9 @@ theorem glivenkoCantelli_tfae (hf : ∀ t, Measurable (f t)) (hC : ∀ t x, |f t
   tfae_have 3 → 1 := fun h => by
     refine squeeze_zero (fun n => div_nonneg (integral_nonneg fun z =>
       Real.iSup_nonneg fun t => abs_nonneg _) n.cast_nonneg) (fun n => ?_) (hz 2 h)
-    have h1 := integral_iSup_abs_sum_sub_le_two_mul_average (ι := Fin n) μ hf hC
+    have h1 := integral_iSup_abs_sum_sub_integral_le_two_mul_average (fun _ : Fin n => μ)
+      (f := fun t _ => f t) (F := fun _ _ => C) (fun t _ => hf t) (fun _ => integrable_const _)
+      fun _ => ae_of_all _ fun x t => hC t x
     rw [Fintype.card_fin] at h1
     exact div_le_div_of_nonneg_right h1 n.cast_nonneg
   tfae_have 1 → 3 := tendsto_div_zero_of_le_two_mul_add hrad fun n => by

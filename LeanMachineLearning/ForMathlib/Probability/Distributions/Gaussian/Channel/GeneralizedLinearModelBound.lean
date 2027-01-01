@@ -92,7 +92,7 @@ theorem integrable_comp_glmStatistic (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hhc : Con
     (hM : 0 ≤ M) (hh : ∀ u, h u ∈ Icc (m * exp u.2) (M * exp u.2))
     (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) :
     Integrable (fun ξ => h (glmStatistic ξ.1 ξ.2 p)) 𝒫 :=
-  .of_mem_Icc _ _ (hhc.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aemeasurable
+  .of_mem_Icc _ _ (by fun_prop : Continuous _).aemeasurable
     (ae_mem_Icc hB hm hM hh p)
 
 /-- **Bounds of the partition function.** If the likelihood is between `m * exp u₀` and

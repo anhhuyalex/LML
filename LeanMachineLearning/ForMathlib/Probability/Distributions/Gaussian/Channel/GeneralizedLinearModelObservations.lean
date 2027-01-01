@@ -65,10 +65,9 @@ theorem exists_integrable_exp_glmSideBound_le (hB : 0 ≤ B) (D : ℝ) :
 theorem measurable_uncurry_glmPartition (hhm : Measurable (Function.uncurry h)) :
     Measurable fun z : Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) => glmPartition μ (h z.1) z.2 := by
   have h1 : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) =>
-      (r.1.1, glmStatistic r.2.1 r.2.2 r.1.2) := by
-    simp only [glmStatistic_apply]
+      h r.1.1 (glmStatistic r.2.1 r.2.2 r.1.2) := by
     fun_prop
-  exact (hhm.comp h1).stronglyMeasurable.integral_prod_right'.measurable
+  exact h1.stronglyMeasurable.integral_prod_right'.measurable
 
 /-- The mean of `Z log Z` over the Gaussian variables is a measurable function of the
 observations. -/
@@ -89,12 +88,6 @@ theorem abs_glmParam_side_le {d D : ℝ} (hd : |d| ≤ D) (φ c σ : ℝ)
   exact ⟨pow_le_pow_left₀ (abs_nonneg _) hd 2, fun i =>
     mul_le_mul_of_nonneg_right hd (abs_nonneg _)⟩
 
-omit [Fintype κ] [Fintype ι] in
-private theorem measurable_glmParam (φ c d σ : ℝ) :
-    Measurable (glmParam (κ := κ) (ι := ι) φ c d σ) := by
-  simp only [funext fun g => glmParam_def (κ := κ) (ι := ι) φ c d σ g]
-  fun_prop
-
 omit [Fintype κ] in
 /-- The upper constant in the bounds of a likelihood is nonnegative. -/
 theorem nonneg_of_mem_Icc_mul_exp {f : (κ → ℝ) × ℝ → ℝ} {m M : ℝ} (hm : 0 < m)
@@ -112,8 +105,8 @@ theorem integrable_comp_glmParam_prod (hB : 0 ≤ B)
     Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) => G z.1 (glmParam φ c d σ z.2))
       (ν.prod (Measure.pi fun _ => gaussianReal 0 1)) := by
   obtain ⟨E, hE, hle⟩ := exists_integrable_exp_glmSideBound_le (κ := κ) (ι := ι) hB |d|
-  refine (hi.mul_prod hE).mono' (hm.comp (measurable_fst.prodMk
-    ((measurable_glmParam φ c d σ).comp measurable_snd))).aestronglyMeasurable
+  refine (hi.mul_prod hE).mono' (hm.comp
+    (measurable_fst.prodMk (by fun_prop))).aestronglyMeasurable
       (.of_forall fun z => (hG _ _).trans (mul_le_mul_of_nonneg_left ?_ (hb0 _)))
   have h := abs_glmParam_side_le (le_refl |d|) φ c σ z.2
   exact hle z.2 _ h.1 h.2
@@ -193,7 +186,7 @@ theorem hasDerivAt_integral_integral_mul_log_glm [DecidableEq κ] (hB : ∀ᵐ x
     (hev.and (hφ.eventually_nhds.and (hφ'.and (hc.eventually_nhds.and (hc'.and
       (hd.eventually_nhds.and (hd'.and (hσ.eventually_nhds.and hσ'))))))))
     (.of_forall fun s =>
-      aestronglyMeasurable_integral_mul_log_glm hhm (measurable_glmParam _ _ _ _))
+      aestronglyMeasurable_integral_mul_log_glm hhm (by fun_prop))
     (integrable_mul_log_glm hB hhm (fun y => (H y).contDiff.continuous) hm hh
       (fun y => (le_mul_of_one_le_left (hK y)
         (one_le_pow₀ (le_add_of_nonneg_right (H y).nonneg))).trans (hb y)) hi _ _ _

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregmanTFAE
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -26,8 +27,6 @@ fails: its `Φ`-entropy is `2 ^ (p - 1)`, and the sum of the two mean entropies 
 
 ## Main results
 
-* `concaveOn_inv_of_convexOn_jensenGap`: the analytic part, for the gaps
-  `l Φ(x) + (1 - l) Φ(y) - Φ(l x + (1 - l) y)`.
 * `MeasureTheory.concaveOn_inv_of_convexOn_phiEntropy`: convexity of the `Φ`-entropy on functions
   with finitely many values is enough.
 * `not_hasJointlyConvexBregman_abs_rpow`: `|x| ^ p` for `1 < p < 2` on the real line.
@@ -44,127 +43,6 @@ public section
 
 open Set Filter Topology MeasureTheory
 open scoped ENNReal
-
-/-- The second derivative of a convex function of two variables in a direction, for the gap
-`l Φ(x) + (1 - l) Φ(y) - Φ(l x + (1 - l) y)`. -/
-private theorem jensenGap_second_order {Φ Φ' Φ'' : ℝ → ℝ} {S : Set ℝ} (hSo : IsOpen S)
-    (hS : Convex ℝ S)
-    (h1 : ∀ x ∈ S, HasDerivAt Φ (Φ' x) x) (h2 : ∀ x ∈ S, HasDerivAt Φ' (Φ'' x) x) {l : ℝ}
-    (hl : l ∈ Ioo (0 : ℝ) 1) (hgap : ConvexOn ℝ (S ×ˢ S) fun p : ℝ × ℝ =>
-      l * Φ p.1 + (1 - l) * Φ p.2 - Φ (l * p.1 + (1 - l) * p.2)) {x y : ℝ} (hx : x ∈ S)
-    (hy : y ∈ S) (u v : ℝ) :
-    Φ'' (l * x + (1 - l) * y) * (l * u + (1 - l) * v) ^ 2 ≤
-      l * (Φ'' x * u ^ 2) + (1 - l) * (Φ'' y * v ^ 2) := by
-  let c : ℝ →ᵃ[ℝ] ℝ × ℝ := AffineMap.lineMap (x, y) (x + u, y + v)
-  have hc (t : ℝ) : c t = (x + t * u, y + t * v) := by
-    ext <;> simp [c, AffineMap.lineMap_apply] <;> ring
-  let T : Set ℝ := c ⁻¹' (S ×ˢ S)
-  have hT {t : ℝ} (ht : t ∈ T) : x + t * u ∈ S ∧ y + t * v ∈ S := by
-    simpa only [T, mem_preimage, hc, mem_prod] using ht
-  have hTo : IsOpen T := (hSo.prod hSo).preimage c.continuous_of_finiteDimensional
-  have h0 : (0 : ℝ) ∈ T := by simp [T, hc, hx, hy]
-  have hl1 : 0 ≤ 1 - l := (sub_pos.2 hl.2).le
-  have hin (x u t : ℝ) : HasDerivAt (fun t => x + t * u) u t := by
-    simpa using ((hasDerivAt_id t).mul_const u).const_add x
-  have hz {t : ℝ} (ht : t ∈ T) : l * (x + t * u) + (1 - l) * (y + t * v) ∈ S :=
-    hS (hT ht).1 (hT ht).2 hl.1.le hl1 (add_sub_cancel l 1)
-  have hzin (t : ℝ) : HasDerivAt (fun t => l * (x + t * u) + (1 - l) * (y + t * v))
-      (l * u + (1 - l) * v) t := ((hin x u t).const_mul l).add ((hin y v t).const_mul (1 - l))
-  let D (t : ℝ) : ℝ := l * (Φ' (x + t * u) * u) + (1 - l) * (Φ' (y + t * v) * v) -
-    Φ' (l * (x + t * u) + (1 - l) * (y + t * v)) * (l * u + (1 - l) * v)
-  have hD {t : ℝ} (ht : t ∈ T) : HasDerivAt ((fun p : ℝ × ℝ =>
-      l * Φ p.1 + (1 - l) * Φ p.2 - Φ (l * p.1 + (1 - l) * p.2)) ∘ c) (D t) t := by
-    simp only [Function.comp_def, hc]
-    exact ((((h1 _ (hT ht).1).comp t (hin x u t)).const_mul l).add
-      (((h1 _ (hT ht).2).comp t (hin y v t)).const_mul (1 - l))).sub
-        ((h1 _ (hz ht)).comp t (hzin t))
-  have hmono : MonotoneOn D T :=
-    ((hgap.comp_affineMap c).monotoneOn_deriv fun t ht => (hD ht).differentiableAt).congr
-      fun t ht => (hD ht).deriv
-  have hD0 : HasDerivAt D (l * (Φ'' x * u ^ 2) + (1 - l) * (Φ'' y * v ^ 2) -
-      Φ'' (l * x + (1 - l) * y) * (l * u + (1 - l) * v) ^ 2) 0 := by
-    refine (((((h2 _ (hT h0).1).comp 0 (hin x u 0)).mul_const u).const_mul l).add
-      ((((h2 _ (hT h0).2).comp 0 (hin y v 0)).mul_const v).const_mul (1 - l)) |>.sub
-        (((h2 _ (hz h0)).comp 0 (hzin 0)).mul_const (l * u + (1 - l) * v))).congr_deriv ?_
-    simp only [zero_mul, add_zero]
-    ring
-  exact sub_nonneg.1 (hD0.hasDerivWithinAt.nonneg_of_monotoneOn
-    (accPt_principal_iff_nhdsWithin.2 (by
-      rw [sdiff_eq, inter_comm, nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds
-        (hTo.mem_nhds h0))]
-      infer_instance)) hmono)
-
-/-- The second derivative does not vanish: otherwise it would vanish on an interval. -/
-private theorem ne_zero_of_jensenGap_second_order {Φ' Φ'' : ℝ → ℝ} {S : Set ℝ} (hSo : IsOpen S)
-    (hS : Convex ℝ S) (h2 : ∀ x ∈ S, HasDerivAt Φ' (Φ'' x) x) (hmono : StrictMonoOn Φ' S)
-    (key : ∀ {l : ℝ}, l ∈ Ioo (0 : ℝ) 1 → ∀ {x y : ℝ}, x ∈ S → y ∈ S → ∀ u v : ℝ,
-      Φ'' (l * x + (1 - l) * y) * (l * u + (1 - l) * v) ^ 2 ≤
-        l * (Φ'' x * u ^ 2) + (1 - l) * (Φ'' y * v ^ 2)) {x : ℝ} (hx : x ∈ S) : Φ'' x ≠ 0 := by
-  intro hzero
-  obtain ⟨y, hxy, hyS⟩ : ∃ y, x < y ∧ y ∈ S :=
-    (Filter.nonempty_of_mem (inter_mem (self_mem_nhdsWithin (a := x) (s := Ioi x))
-      (mem_nhdsWithin_of_mem_nhds (hSo.mem_nhds hx))))
-  -- Then `Φ''` vanishes on `(x, y)`, so `Φ'` is constant there.
-  obtain ⟨p, hxp, hpy⟩ := exists_between hxy
-  obtain ⟨q, hpq, hqy⟩ := exists_between hpy
-  have hsub : Icc x y ⊆ S := hS.ordConnected.out hx hyS
-  have hI : Icc p q ⊆ S := (Icc_subset_Icc hxp.le hqy.le).trans hsub
-  obtain ⟨r, hr, hre⟩ := exists_hasDerivAt_eq_slope Φ' Φ'' hpq
-    (fun z hz => (h2 z (hI hz)).continuousAt.continuousWithinAt)
-    fun z hz => h2 z (hI (Ioo_subset_Icc_self hz))
-  have hr1 : x < r := hxp.trans hr.1
-  have hr2 : r < y := hr.2.trans hqy
-  have hyx : 0 < y - x := sub_pos.2 hxy
-  have hl : (y - r) / (y - x) ∈ Ioo (0 : ℝ) 1 :=
-    ⟨div_pos (sub_pos.2 hr2) hyx, (div_lt_one hyx).2 (by linarith)⟩
-  have hrl : (y - r) / (y - x) * x + (1 - (y - r) / (y - x)) * y = r := by
-    field_simp
-    ring
-  have h3 := key hl hx hyS 1 0
-  rw [hrl, hzero] at h3
-  have h4 : 0 < Φ'' r := hre ▸ div_pos (sub_pos.2 (hmono (hI (left_mem_Icc.2 hpq.le))
-    (hI (right_mem_Icc.2 hpq.le)) hpq)) (sub_pos.2 hpq)
-  have h5 : 0 < Φ'' r * ((y - r) / (y - x)) ^ 2 := mul_pos h4 (pow_pos hl.1 2)
-  simp only [mul_one, mul_zero, add_zero, one_pow, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow] at h3
-  exact absurd h3 (not_le.2 h5)
-
-/-- **Necessity of the concavity of `1 / Φ''`, analytic part** (Boucheron, Lugosi and Massart, proof
-of Proposition 14.3). Let `Φ` be strictly convex and twice differentiable on an open interval. If
-all the gaps `l Φ(x) + (1 - l) Φ(y) - Φ(l x + (1 - l) y)` are convex functions of `(x, y)`, then
-`Φ'' > 0` and `1 / Φ''` is concave. -/
-theorem concaveOn_inv_of_convexOn_jensenGap {Φ Φ' Φ'' : ℝ → ℝ} {S : Set ℝ} (hSo : IsOpen S)
-    (hΦ : StrictConvexOn ℝ S Φ) (h1 : ∀ x ∈ S, HasDerivAt Φ (Φ' x) x)
-    (h2 : ∀ x ∈ S, HasDerivAt Φ' (Φ'' x) x) (hgap : ∀ l ∈ Ioo (0 : ℝ) 1,
-      ConvexOn ℝ (S ×ˢ S) fun p : ℝ × ℝ =>
-        l * Φ p.1 + (1 - l) * Φ p.2 - Φ (l * p.1 + (1 - l) * p.2)) :
-    (∀ x ∈ S, 0 < Φ'' x) ∧ ConcaveOn ℝ S fun x => (Φ'' x)⁻¹ := by
-  have hS := hΦ.1
-  have key {l : ℝ} (hl : l ∈ Ioo (0 : ℝ) 1) {x y : ℝ} (hx : x ∈ S) (hy : y ∈ S) (u v : ℝ) :=
-    jensenGap_second_order hSo hS h1 h2 hl (hgap l hl) hx hy u v
-  have hmono : StrictMonoOn Φ' S :=
-    (hΦ.strictMonoOn_deriv fun x hx => (h1 x hx).differentiableAt).congr fun x hx => (h1 x hx).deriv
-  have h0 {x : ℝ} (hx : x ∈ S) : 0 ≤ Φ'' x := by
-    have h := (h2 x hx).hasDerivWithinAt (s := S)
-    refine h.nonneg_of_monotoneOn (accPt_principal_iff_nhdsWithin.2 ?_) hmono.monotoneOn
-    rw [sdiff_eq, inter_comm,
-      nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (hSo.mem_nhds hx))]
-    infer_instance
-  have hpos : ∀ x ∈ S, 0 < Φ'' x := fun x hx => (h0 hx).lt_of_ne'
-    (ne_zero_of_jensenGap_second_order hSo hS h2 hmono key hx)
-  refine ⟨hpos, concaveOn_iff_forall_pos.2 ⟨hS, fun x hx y hy a b ha hb hab => ?_⟩⟩
-  obtain rfl : b = 1 - a := by linarith
-  have h3 := key ⟨ha, by linarith⟩ hx hy (Φ'' x)⁻¹ (Φ'' y)⁻¹
-  have hx0 := hpos x hx
-  have hy0 := hpos y hy
-  have hz0 := hpos _ (hS hx hy ha.le hb.le hab)
-  simp only [smul_eq_mul] at hz0 ⊢
-  have hw : 0 < a * (Φ'' x)⁻¹ + (1 - a) * (Φ'' y)⁻¹ := by positivity
-  have e (z : ℝ) (hz : 0 < z) : z * z⁻¹ ^ 2 = z⁻¹ := by field_simp
-  rw [e _ hx0, e _ hy0] at h3
-  rw [le_inv_comm₀ hw hz0, ← one_div, le_div_iff₀ hw]
-  refine le_of_mul_le_mul_right ?_ hw
-  linarith
 
 namespace MeasureTheory
 

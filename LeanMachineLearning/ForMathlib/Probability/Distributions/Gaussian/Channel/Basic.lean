@@ -221,7 +221,7 @@ theorem rnDeriv_conv_multivariateGaussian_ae_eq
 omit [DecidableEq ι] in
 /-- The exponent of the channel likelihood ratio is bounded above:
 `λ ⟪x, y⟫ - λ ‖x‖² / 2 ≤ λ ‖y‖² / 2` for `λ ≥ 0`. -/
-private theorem channel_exponent_le {lam : ℝ} (hlam : 0 ≤ lam) (x y : EuclideanSpace ℝ ι) :
+theorem mul_inner_sub_mul_norm_sq_le {lam : ℝ} (hlam : 0 ≤ lam) (x y : EuclideanSpace ℝ ι) :
     lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2 ≤ lam * ‖y‖ ^ 2 / 2 := by
   have h1 : inner ℝ x y ≤ ‖x‖ * ‖y‖ := real_inner_le_norm x y
   have h2 : inner ℝ x y ≤ (‖x‖ ^ 2 + ‖y‖ ^ 2) / 2 := by
@@ -230,14 +230,14 @@ private theorem channel_exponent_le {lam : ℝ} (hlam : 0 ≤ lam) (x y : Euclid
 
 omit [DecidableEq ι] in
 /-- The integrand of `gaussianChannelZ` is integrable (it is bounded). -/
-private theorem integrable_channel_exp (μ : Measure (EuclideanSpace ℝ ι))
-    [IsProbabilityMeasure μ] {lam : ℝ} (hlam : 0 ≤ lam) (y : EuclideanSpace ℝ ι) :
+theorem integrable_exp_mul_inner_sub (μ : Measure (EuclideanSpace ℝ ι))
+    [IsFiniteMeasure μ] {lam : ℝ} (hlam : 0 ≤ lam) (y : EuclideanSpace ℝ ι) :
     Integrable (fun x => exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2)) μ :=
   integrable_of_measurable_bound (M := exp (lam * ‖y‖ ^ 2 / 2))
     (by fun_prop : Continuous fun x : EuclideanSpace ℝ ι =>
       exp (lam * inner ℝ x y - lam * ‖x‖ ^ 2 / 2)).measurable fun x => by
     rw [abs_of_pos (exp_pos _)]
-    exact exp_le_exp.2 (channel_exponent_le hlam x y)
+    exact exp_le_exp.2 (mul_inner_sub_mul_norm_sq_le hlam x y)
 
 omit [DecidableEq ι] in
 /-- **Upper bound on the log likelihood ratio:** `log Z(λ, y) ≤ λ ‖y‖² / 2`. -/
@@ -248,8 +248,8 @@ theorem log_gaussianChannelZ_le (μ : Measure (EuclideanSpace ℝ ι)) [IsProbab
   have hZ : gaussianChannelZ μ Δ⁻¹ y ≤ exp (Δ⁻¹ * ‖y‖ ^ 2 / 2) :=
     calc gaussianChannelZ μ Δ⁻¹ y
         ≤ ∫ _x, exp (Δ⁻¹ * ‖y‖ ^ 2 / 2) ∂μ :=
-          integral_mono (integrable_channel_exp μ hlam y) (integrable_const _)
-            fun x => exp_le_exp.2 (channel_exponent_le hlam x y)
+          integral_mono (integrable_exp_mul_inner_sub μ hlam y) (integrable_const _)
+            fun x => exp_le_exp.2 (mul_inner_sub_mul_norm_sq_le hlam x y)
       _ = exp (Δ⁻¹ * ‖y‖ ^ 2 / 2) := by simp
   exact (log_le_log (gaussianChannelZ_pos μ hΔ y) hZ).trans_eq (log_exp _)
 
@@ -273,7 +273,7 @@ theorem neg_le_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [IsPr
     (hin'.const_mul _).sub ((hx2.const_mul _).div_const 2)
   rw [gaussianChannelZ_def]
   have hJ := MeasureTheory.integral_le_log_integral_exp (μ := μ) hA_int
-    (integrable_channel_exp μ hlam.le y)
+    (integrable_exp_mul_inner_sub μ hlam.le y)
   have hin : |∫ x, inner ℝ x y ∂μ| ≤ (∫ x, ‖x‖ ∂μ) * ‖y‖ :=
     calc |∫ x, inner ℝ x y ∂μ| ≤ ∫ x, ‖x‖ * ‖y‖ ∂μ := by
           refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg

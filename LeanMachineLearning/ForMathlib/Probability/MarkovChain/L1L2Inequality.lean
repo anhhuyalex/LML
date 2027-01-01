@@ -22,14 +22,14 @@ import TauCeti.Probability.MarkovChain.Product.SpectralGap
 
 Let `H_t` be the semigroup of a reversible chain on a finite space, with stationary law `π` and
 Dirichlet form `E`, and let `c Ent (g²) ≤ E g` for all `g`. If `E (H_t f) ≤ ∑ᵢ ‖H_t gᵢ‖₂²` for all
-`t > 0`, then `Var f ≤ (4 / c) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. The variance decays along the
-semigroup, so it is at most `4 ∫₀ᵀ E (H_t f) dt` for the time `T = log 2 / (4 c)`, and
+`t > 0`, then `Var f ≤ (12 / (5 c)) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. The variance decays
+along the semigroup, so it is at most `4 ∫₀ᵀ E (H_t f) dt` for the time `T = log 2 / (4 c)`, and
 hypercontractivity bounds the integrand.
 
 For a product `π = ⨂ᵢ πᵢ` of probability measures on finite spaces, write
 `δᵢ f x = f x - ∫ f (update x i y) dπᵢ y`. If every factor satisfies
 `α Ent (g²) ≤ Var g`, then
-`Var f ≤ (2 / α) ∑ᵢ ‖δᵢ f‖₂² / (1 + log (‖δᵢ f‖₂ / ‖δᵢ f‖₁))`.
+`Var f ≤ (6 / (5 α)) ∑ᵢ ‖δᵢ f‖₂² / (1 + log (‖δᵢ f‖₂ / ‖δᵢ f‖₁))`.
 This improves on the Efron–Stein (Poincaré) inequality `Var f ≤ ∑ᵢ ‖δᵢ f‖₂²` when `δᵢ f` is
 much smaller in `L¹` than in `L²`.
 
@@ -72,12 +72,12 @@ variable {S ι : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measura
 /-- **The `L¹`–`L²` inequality for a reversible chain** (van Handel, Theorem 8.17). Let `H_t` be
 the semigroup, and let `c Ent (g²) ≤ E g` for all `g`, with `c > 0`. If
 `E (H_t f) ≤ ∑ᵢ ‖H_t gᵢ‖₂²` for all `t > 0`, then
-`Var f ≤ (4 / c) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. -/
+`Var f ≤ (12 / (5 c)) ∑ᵢ ‖gᵢ‖₂² / (1 + log (‖gᵢ‖₂ / ‖gᵢ‖₁))`. -/
 theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log (hrev : κ.IsReversible π)
     (hc0 : 0 < c) (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g)
     {f : S → ℝ} {g : ι → S → ℝ} (h : ∀ t, 0 < t → κ.dirichletForm π (κ.heatSemigroup t *ᵥ f) ≤
       ∑ i, lpNorm (κ.heatSemigroup t *ᵥ g i) 2 π ^ 2) :
-    Var[f; π] ≤ 4 / c * ∑ i,
+    Var[f; π] ≤ 12 / (5 * c) * ∑ i,
       lpNorm (g i) 2 π ^ 2 / (1 + log (lpNorm (g i) 2 π / lpNorm (g i) 1 π)) := by
   have hπ := hrev.invariant
   have hb : 0 < 4 * c := by positivity
@@ -114,20 +114,22 @@ theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log (hrev : κ.IsRever
       exact pow_le_pow_left₀ lpNorm_nonneg hG 2
   have hsum := hle.trans (sum_le_sum fun i _ => hterm i)
   rw [← mul_sum, hbT, Real.exp_log two_pos] at hsum
-  rw [show 4 / c = 4 * (2 * 2 / (4 * c)) by field_simp; norm_num, mul_assoc]
+  have h5 : 12 / (5 * c) = 4 * (6 / 5 * 2 / (4 * c)) := by
+    field_simp
+    norm_num
+  rw [h5, mul_assoc]
   linarith
 
-/-- **The abstract `L¹`–`L²` inequality** (van Handel, Theorem 8.17): let
-`E g ≤ ∑ᵢ ∫ Γᵢ(g)² dπ` for all `g`, let `|Γᵢ (H_t f)| ≤ A H_t |Γᵢ f|` for all `t > 0`, and let
-`c Ent (g²) ≤ E g` for all `g`, with `c > 0`. Then
-`Var f ≤ (4 A² / c) ∑ᵢ ‖Γᵢ f‖₂² / (1 + log (‖Γᵢ f‖₂ / ‖Γᵢ f‖₁))`. The operators `Γᵢ` are arbitrary
-functions. -/
+/-- **The abstract `L¹`–`L²` inequality** (van Handel, Theorem 8.17): let `E g ≤ ∑ᵢ ∫ Γᵢ(g)² dπ` for
+all `g`, let `|Γᵢ (H_t f)| ≤ A H_t |Γᵢ f|` for all `t > 0`, and let `c Ent (g²) ≤ E g` for all `g`,
+with `c > 0`. Then `Var f ≤ (12 A² / (5 c)) ∑ᵢ ‖Γᵢ f‖₂² / (1 + log (‖Γᵢ f‖₂ / ‖Γᵢ f‖₁))`. The
+operators `Γᵢ` are arbitrary functions. -/
 theorem Kernel.IsReversible.variance_le_sum_lpNorm_sq_div_log_of_abs_le (hrev : κ.IsReversible π)
     (hc0 : 0 < c) (hc : ∀ g : S → ℝ, c * π.entropy (fun x => g x ^ 2) ≤ κ.dirichletForm π g)
     {Γ : ι → (S → ℝ) → S → ℝ} (hΓ : ∀ g, κ.dirichletForm π g ≤ ∑ i, ∫ x, Γ i g x ^ 2 ∂π)
     {A : ℝ} {f : S → ℝ} (h : ∀ t, 0 < t → ∀ i x,
       |Γ i (κ.heatSemigroup t *ᵥ f) x| ≤ A * (κ.heatSemigroup t *ᵥ fun y => |Γ i f y|) x) :
-    Var[f; π] ≤ 4 * A ^ 2 / c * ∑ i,
+    Var[f; π] ≤ 12 * A ^ 2 / (5 * c) * ∑ i,
       lpNorm (Γ i f) 2 π ^ 2 / (1 + log (lpNorm (Γ i f) 2 π / lpNorm (Γ i f) 1 π)) := by
   have hn (i : ι) (p : ℝ≥0∞) : lpNorm (A • fun y => |Γ i f y|) p π = |A| * lpNorm (Γ i f) p π := by
     rw [lpNorm_const_smul, lpNorm_fun_abs .of_discrete]
@@ -321,7 +323,7 @@ private theorem variance_pi_le_sum_of_le_half [∀ i, Finite (T i)] [Nonempty ι
     (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
     (f : (∀ i, T i) → ℝ) :
     Var[f; Measure.pi π] ≤ ∑ i,
-      2 * (lpNorm (f - coordAverage π i f) 2 (Measure.pi π) ^ 2 /
+      2 * (3 / 5 * lpNorm (f - coordAverage π i f) 2 (Measure.pi π) ^ 2 /
         (α * (1 + log (lpNorm (f - coordAverage π i f) 2 (Measure.pi π) /
           lpNorm (f - coordAverage π i f) 1 (Measure.pi π))))) := by
   classical
@@ -358,12 +360,12 @@ private theorem variance_pi_le_sum_of_le_half [∀ i, Finite (T i)] [Nonempty ι
 omit [∀ i, Fintype (T i)] in
 /-- **Talagrand's `L¹`–`L²` inequality** (van Handel, Theorem 8.17 and Corollary 8.19): if every
 factor satisfies `α Ent (g²) ≤ Var g` with `α > 0`, then
-`Var f ≤ (2 / α) ∑ᵢ ‖δᵢ f‖₂² / (1 + log (‖δᵢ f‖₂ / ‖δᵢ f‖₁))`, where
+`Var f ≤ (6 / (5 α)) ∑ᵢ ‖δᵢ f‖₂² / (1 + log (‖δᵢ f‖₂ / ‖δᵢ f‖₁))`, where
 `δᵢ f x = f x - ∫ f (update x i y) dπᵢ y`. -/
 theorem variance_pi_le_sum_lpNorm_sq_div_log [∀ i, Finite (T i)] {α : ℝ} (hα : 0 < α)
     (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
     (f : (∀ i, T i) → ℝ) :
-    Var[f; Measure.pi π] ≤ 2 / α * ∑ i,
+    Var[f; Measure.pi π] ≤ 6 / (5 * α) * ∑ i,
       lpNorm (fun x => f x - ∫ y, f (update x i y) ∂π i) 2 (Measure.pi π) ^ 2 /
         (1 + log (lpNorm (fun x => f x - ∫ y, f (update x i y) ∂π i) 2 (Measure.pi π) /
           lpNorm (fun x => f x - ∫ y, f (update x i y) ∂π i) 1 (Measure.pi π))) := by
@@ -377,7 +379,7 @@ theorem variance_pi_le_sum_lpNorm_sq_div_log [∀ i, Finite (T i)] {α : ℝ} (h
     exact div_nonneg (sq_nonneg _)
       (add_nonneg zero_le_one (log_lpNorm_two_div_lpNorm_one_nonneg MemLp.of_discrete))
   have hsum0 := sum_nonneg fun i (_ : i ∈ Finset.univ) => hterm i
-  have hRHS := mul_nonneg (div_nonneg zero_le_two hα.le) hsum0
+  have hRHS := mul_nonneg (by positivity : 0 ≤ 6 / (5 * α)) hsum0
   rcases isEmpty_or_nonempty ι with hι | hι
   · have hf : f = fun _ => f isEmptyElim := funext fun x => congrArg f (Subsingleton.elim _ _)
     refine le_of_eq_of_le ?_ hRHS
@@ -386,8 +388,7 @@ theorem variance_pi_le_sum_lpNorm_sq_div_log [∀ i, Finite (T i)] {α : ℝ} (h
   rcases le_or_gt α (1 / 2) with hα2 | hα2
   · refine (variance_pi_le_sum_of_le_half π hα hα2 h f).trans_eq ?_
     rw [mul_sum]
-    refine sum_congr rfl fun i _ => ?_
-    field_simp
+    exact sum_congr rfl fun i _ => by rw [← div_div]; ring
   -- If `α > 1 / 2`, every factor is concentrated at a point.
   have hzero (i : ι) (g : T i → ℝ) : Var[g; π i] = 0 := by
     have h2 := (Kernel.const (T i) (π i)).two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le

@@ -236,11 +236,8 @@ private lemma integral_variance_sqrt_two_mul_sub [IsProbabilityMeasure P] {W : �
   have hzv : Var[fun p : Ω × ℝ × ℝ => z p.2; P.prod γ₂] = 1 := by
     rw [← variance_id_map hzs.measurable.aemeasurable, hzs.map_eq, variance_id_gaussianReal]
     simp
-  have hWv : Var[fun p : Ω × ℝ × ℝ => W p.1; P.prod γ₂] = Var[W; P] := by
-    have hfst : MeasurePreserving Prod.fst (P.prod γ₂) P := measurePreserving_fst
-    rw [← hfst.map_eq] at hW
-    conv_rhs => rw [← hfst.map_eq]
-    exact (variance_map hW.aemeasurable hfst.measurable.aemeasurable).symm
+  have hWv : Var[fun p : Ω × ℝ × ℝ => W p.1; P.prod γ₂] = Var[W; P] :=
+    measurePreserving_fst.variance_fun_comp hW.aemeasurable
   rw [variance_fun_sub hsW h1, hind.covariance_eq_zero hsW h1, variance_const_mul, hWv, hzv,
     Real.sq_sqrt zero_le_two]
   ring

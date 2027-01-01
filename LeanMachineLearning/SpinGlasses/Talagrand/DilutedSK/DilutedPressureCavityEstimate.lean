@@ -195,7 +195,7 @@ theorem exists_uniform_dilutedPressure_cavity_le {θ : T → (Fin (q + 1) → �
               (ν.map θ).prod (Measure.pi fun _ : Fin q => μ γ)) ∂poissonMeasure γ| ≤ C / M := by
   have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2
       (integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU)
   have h632 (t : ℝ≥0) (ht : (t : ℝ) ≤ γ₀) := four_mul_integral_mul_exp_two_le_one hS0 hU ht
     t.val_nonneg h610

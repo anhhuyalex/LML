@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
@@ -113,8 +114,7 @@ theorem memLp_and_variance_prod_pi_le_of_abs_sub_le {ι κ : Type*} [Fintype ι]
         rw [Function.comp_apply, Function.comp_apply, e]
         exact h2 j (fun i => w (.inl i)) (fun j => w (.inr j)) y)
   rw [Fintype.sum_sum_type] at key
-  rw [← hT.map_eq, memLp_map_measure_iff hf.aestronglyMeasurable hT.measurable.aemeasurable,
-    variance_map hf.aemeasurable hT.measurable.aemeasurable]
+  rw [← hT.memLp_comp_iff hf.aestronglyMeasurable, ← hT.variance_fun_comp hf.aemeasurable]
   exact key
 
 /-- **A Lipschitz function of a linear combination of independent vectors.** Let the entries `x a i`

@@ -100,18 +100,6 @@ private theorem tendsto_integral_slope_sq_of_cutoff_mul
     ((hs.const_mul 2).add (integrable_const _))
     (fun n => ae_of_all _ (hSqBound n)) (ae_of_all _ hslopeLim)
 
-/-- **Variance bounds pass to the limit.** If square-integrable functions converge almost everywhere
-and their variances are at most `b n → b'`, then the limit has extended variance at most `b'`. -/
-theorem evariance_le_ofReal_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ}
-    {Y : ι → Ω → ℝ} {b : ι → ℝ} {b' : ℝ} (hY : ∀ n, MemLp (Y n) 2 μ)
-    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) l (𝓝 (X x))) (hb : ∀ n, Var[Y n; μ] ≤ b n)
-    (hb' : Tendsto b l (𝓝 b')) : evariance X μ ≤ ENNReal.ofReal b' := by
-  refine (evariance_le_liminf_of_ae_tendsto (fun n => (hY n).aemeasurable) hlim).trans
-    ((liminf_le_liminf (.of_forall fun n => ?_)).trans_eq (ENNReal.tendsto_ofReal hb').liminf_eq)
-  rw [← (hY n).ofReal_variance_eq]
-  exact ENNReal.ofReal_le_ofReal (hb n)
-
 private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
     (hC : Convex ℝ C) (hZ : IntegrableOn (fun x => Real.exp (-H x)) C μ₀) (hC0 : μ₀ C ≠ 0)
     (hmid : ∀ x ∈ C, ∀ y ∈ C,
@@ -149,11 +137,11 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
       (ae_of_all _ (hFM n))
   have hSfin := tendsto_integral_slope_sq_of_cutoff_mul hφ hφc hφ₁ hφe hg hgM
     (hf.limsup_max_sub_div_norm_truncate_le (M : ℝ)) hs
-  have hgl : evariance g G ≤ ENNReal.ofReal ((2 * κ)⁻¹ * ∫ x, slope(g, x) ^ 2 ∂G) :=
-    evariance_le_ofReal_of_ae_tendsto (fun n => MemLp.of_bound (hFmeas n).aestronglyMeasurable _
-      (ae_of_all _ (hFM n))) (ae_of_all _ hFlim) (fun n => (hbound n).2)
-      (hSfin.const_mul (2 * κ)⁻¹)
-  refine hgl.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity)))
+  obtain ⟨hgL, hgV⟩ := memLp_two_and_variance_le_of_ae_tendsto_of_tendsto
+    (.of_forall fun n => ⟨MemLp.of_bound (hFmeas n).aestronglyMeasurable _ (ae_of_all _ (hFM n)),
+      (hbound n).2⟩) (ae_of_all _ hFlim) (hSfin.const_mul (2 * κ)⁻¹)
+  refine hgL.ofReal_variance_eq.ge.trans (ENNReal.ofReal_le_ofReal (hgV.trans ?_))
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hs ?_
   exact ae_of_all _ fun x =>
     pow_le_pow_left₀ (hg.limsup_max_sub_div_norm_nonneg x)

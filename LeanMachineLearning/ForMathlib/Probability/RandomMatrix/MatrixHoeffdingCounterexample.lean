@@ -18,6 +18,7 @@ import Mathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Rademacher.Int
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # A sum of independent matrices with a norm of large variance
@@ -205,7 +206,7 @@ private lemma variance_norm_sum_entry (hκ : Fintype.card κ = 720) :
     norm_num
   have hFX : AEStronglyMeasurable (fun ω : Fin 4 ⊕ κ → ℝ × Fin 3 ↦ F fun i ↦ (ω (.inl i)).1) P :=
     (hFm.comp (by fun_prop)).aestronglyMeasurable
-  rw [← hlaw.map_eq, variance_map hFm.aemeasurable hlaw.aemeasurable] at hvar
+  rw [← hlaw.variance_fun_comp hFm.aemeasurable] at hvar
   rw [variance_congr hae, variance_const_add hFX]
   exact hvar
 

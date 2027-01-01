@@ -287,21 +287,6 @@ private theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le_of_foral
       exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left (hb ξ x) _)) 2
   simpa only [h1, h2] using h
 
-omit [IsProbabilityMeasure μ] in
-/-- Measurable functions that are almost everywhere bounded by `B` have versions that are bounded by
-`B` everywhere. -/
-private theorem exists_measurable_abs_le_ae_eq {κ : Type*} [Countable κ] {v : κ → X → ℝ}
-    (hv : ∀ j, Measurable (v j)) {B : ℝ}
-    (hB : 0 ≤ B) (hvb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ B) :
-    ∃ u : κ → X → ℝ, (∀ j, Measurable (u j)) ∧ (∀ j x, |u j x| ≤ B) ∧
-      ∀ᵐ x ∂μ, ∀ j, u j x = v j x := by
-  refine ⟨fun j x => max (-B) (min (v j x) B),
-    fun j => measurable_const.max ((hv j).min measurable_const), fun j x => abs_le.2
-      ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩,
-    ae_all_iff.2 fun j => (hvb j).mono fun x hx => ?_⟩
-  beta_reduce
-  rw [min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
-
 /-- **Overlap concentration for an inference problem given by its likelihood.** The data `ω` and the
 hidden variable `x` have the density `exp (E ω x)` with respect to `ρ ⊗ μ`, and for every feature
 `v j` of the hidden variable, `√t * v j x` is also observed with independent standard Gaussian
@@ -327,7 +312,10 @@ theorem intervalIntegral_integral_tilted_sq_overlap_sub_mean_le [StandardBorelSp
         36 * (2 * (4 * V) + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * (4 * V) * s / δ ^ 2) := by
-  obtain ⟨u, hum, hub, huv⟩ := exists_measurable_abs_le_ae_eq (μ := μ) hv hB hvb
+  choose u hum hub' huv' using fun j => (hv j).aemeasurable.exists_ae_eq_range_subset
+    (t := Icc (-B) B) ((hvb j).mono fun x => abs_le.1) ⟨0, neg_nonpos.2 hB, hB⟩
+  have hub (j : ι) (x : X) : |u j x| ≤ B := abs_le.2 (hub' j (mem_range_self x))
+  have huv : ∀ᵐ x ∂μ, ∀ j, u j x = v j x := ae_all_iff.2 fun j => (huv' j).symm
   have hS (a : ℝ) (r : Ω × (ι → ℝ)) :
       sideChannelEnergy E u a r =ᵐ[μ] sideChannelEnergy E v a r :=
     huv.mono fun x hx => by simp only [sideChannelEnergy_def, hx]

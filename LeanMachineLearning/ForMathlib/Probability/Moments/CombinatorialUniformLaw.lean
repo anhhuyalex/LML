@@ -8,15 +8,16 @@ module
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
-import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
-import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import TauCeti.Statistics.Learning.Rademacher.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AntitonePrimitiveTangent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Moments.LocalizedEntropyIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherSampleEntropy
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 
 /-!
@@ -43,6 +44,8 @@ bounds the covering numbers under the empirical measure.
 * `ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq`: the bound of
   the order `σ √((d + 1) log (1 / σ) / n)` for sets of probability at most `σ²`, if `σ` is not too
   small.
+* `ProbabilityTheory.integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq`: a bound for the
+  counts that holds for all `σ > 0` and all sample sizes.
 * `ProbabilityTheory.empiricalRademacherComplexity_le_of_shatters` and
   `ProbabilityTheory.empiricalRademacherComplexity_indicator_le`: the same bounds for the
   empirical Rademacher complexity on any sample.
@@ -65,89 +68,23 @@ namespace ProbabilityTheory
 
 variable {X T ι : Type*} [Fintype ι] {f : T → X → ℝ} {d : ℝ → ℕ}
 
-/-- The vector of values of a function on a sample, scaled by `√n`: its Euclidean distance is the
-`L²` distance of the empirical measure. -/
-local notation "sampleVec" => fun (z : ι → X) (g : X → ℝ) =>
-  (WithLp.toLp 2 fun i => g (z i) / √(Fintype.card ι) : EuclideanSpace ℝ ι)
-
-private lemma dist_sampleVec_sq (z : ι → X) (g h : X → ℝ) :
-    dist (sampleVec z g) (sampleVec z h) ^ 2 =
-      (∑ i, (g (z i) - h (z i)) ^ 2) / Fintype.card ι := by
-  rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq, sum_div]
-  refine sum_congr rfl fun i _ => ?_
-  rw [PiLp.sub_apply, div_sub_div_same, div_pow, sq_sqrt (Nat.cast_nonneg _)]
-
-/-- An `ε`-net of the class under the empirical measure gives a net of the sample vectors. -/
-private lemma exists_finset_sampleVec_net [Nonempty ι] {F : Set (X → ℝ)} (z : ι → X)
-    (hb : ∀ g ∈ F, ∀ x, |g x| ≤ 1) {ε : ℝ} (hε : 0 < ε) (hε2 : ε ≤ 2) {k : ℕ}
-    (hd : ∀ I : Finset X, Shatters F (ε / 34) I → #I ≤ k) :
-    ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧ log #G ≤ 60 * k * log (4 / ε) ∧
-      ∀ g ∈ F, ∃ h ∈ G, dist (sampleVec z g) (sampleVec z h) < ε := by
-  have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_cover_sample_of_shatters_card_le z le_rfl hε hε2
-    (fun g hg i => hb g hg (z i)) hd
-  refine ⟨G, hG, hcard.trans_eq (by ring), fun g hg => ?_⟩
-  obtain ⟨h, hhG, hlt⟩ := hcov g hg
-  refine ⟨h, hhG, lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
-  rw [dist_sampleVec_sq, div_lt_iff₀' hn]
-  simpa only [rpow_two, sq_abs] using hlt
-
-/-- The vectors of the class and their negatives, together with `0`. -/
-private lemma externalCoveringNumber_sampleVec_le [Nonempty ι] [Nonempty T] (z : ι → X)
+/-- **Nets of a class on a sample**, in terms of the combinatorial dimension. -/
+private lemma exists_finset_sum_sq_sub_le [Nonempty ι] [Nonempty T] (z : ι → X)
     (hb : ∀ t x, |f t x| ≤ 1) {ε : ℝ} (hε : ε ∈ Set.Ioo (0 : ℝ) 1) {k : ℕ}
     (hd : ∀ I : Finset X, Shatters (Set.range f) (ε / 34) I → #I ≤ k) :
-    ∃ m : ℕ, 0 < m ∧ log m ≤ log 3 + 60 * k * log (4 / ε) ∧
-      Metric.externalCoveringNumber ε.toNNReal
-        (insert 0 (Set.range (fun t => sampleVec z (f t)) ∪
-          Set.range fun t => -sampleVec z (f t))) ≤ m := by
-  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_sampleVec_net (F := Set.range f) z
-    (Set.forall_mem_range.2 hb) hε.1 (by linarith only [hε.2]) hd
-  have hG0 : 0 < #G := by
-    obtain ⟨h, hh, -⟩ := hcov _ (Set.mem_range_self (Classical.arbitrary T))
-    exact card_pos.2 ⟨h, hh⟩
-  set C : Finset (EuclideanSpace ℝ ι) := insert 0 (G.image (fun g => sampleVec z g) ∪
-    G.image fun g => -sampleVec z g) with hC
-  refine ⟨#C, card_pos.2 (insert_nonempty _ _), ?_, ?_⟩
-  · have hC3 : #C ≤ 3 * #G := by
-      refine (card_insert_le _ _).trans ?_
-      have := (card_union_le (G.image (fun g => sampleVec z g))
-        (G.image fun g => -sampleVec z g)).trans (add_le_add card_image_le card_image_le)
-      omega
-    have h := log_le_log (by exact_mod_cast card_pos.2 (insert_nonempty _ _))
-      (show (#C : ℝ) ≤ 3 * #G by exact_mod_cast hC3)
-    rw [log_mul three_ne_zero (by exact_mod_cast hG0.ne')] at h
-    linarith only [h, hcard]
-  refine le_of_le_of_eq (Metric.IsCover.externalCoveringNumber_le_encard
-    (C := (C : Set (EuclideanSpace ℝ ι))) fun v hv => ?_) (Set.encard_coe_eq_coe_finsetCard C)
-  have hclose {a b : EuclideanSpace ℝ ι} (h : dist a b < ε) : edist a b ≤ ε.toNNReal := by
-    rw [edist_dist, ← ENNReal.ofReal, ENNReal.ofReal_le_ofReal_iff hε.1.le]
-    exact h.le
-  rcases hv with rfl | ⟨t, rfl⟩ | ⟨t, rfl⟩
-  · exact ⟨0, by simp [hC], by simp⟩
-  all_goals obtain ⟨g, hg, h⟩ := hcov _ (Set.mem_range_self t)
-  · exact ⟨_, mem_coe.2 (mem_insert_of_mem (mem_union_left _ (mem_image_of_mem _ hg))), hclose h⟩
-  exact ⟨_, mem_coe.2 (mem_insert_of_mem (mem_union_right _ (mem_image_of_mem _ hg))),
-    hclose (by rwa [dist_neg_neg])⟩
-
-/-- Past the radius of the class under the empirical measure, one point covers the sample
-vectors. -/
-private lemma externalCoveringNumber_sampleVec_le_one (z : ι → X) {r : ℝ} (hr : 0 ≤ r)
-    (hfr : ∀ t, (∑ i, f t (z i) ^ 2) / Fintype.card ι ≤ r ^ 2) {ε : ℝ} (hε : r ≤ ε) :
-    Metric.externalCoveringNumber ε.toNNReal
-      (insert 0 (Set.range (fun t => sampleVec z (f t)) ∪
-        Set.range fun t => -sampleVec z (f t))) ≤ (1 : ℕ) := by
-  have hnorm (t : T) : ‖sampleVec z (f t)‖ ≤ r := by
-    refine le_of_sq_le_sq ?_ hr
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simpa only [div_pow, sq_sqrt (Nat.cast_nonneg _), ← sum_div] using hfr t
-  refine (Metric.externalCoveringNumber_le_one_of_subset_closedEBall (x := 0)
-    fun v hv => ?_).trans_eq Nat.cast_one.symm
-  rw [Metric.mem_closedEBall, edist_zero_right, ← ofReal_norm, ← ENNReal.ofReal]
-  refine ENNReal.ofReal_le_ofReal (le_trans ?_ hε)
-  rcases hv with rfl | ⟨t, rfl⟩ | ⟨t, rfl⟩
-  · simpa using hr
-  · exact hnorm t
-  exact (norm_neg _).trans_le (hnorm t)
+    ∃ G : Finset T, log #G ≤ 60 * k * log (4 / ε) ∧
+      ∀ s, ∃ t ∈ G, ∑ i, (f s (z i) - f t (z i)) ^ 2 ≤ Fintype.card ι * ε ^ 2 := by
+  classical
+  obtain ⟨G, hG, hcard, hcov⟩ := exists_finset_cover_sample_of_shatters_card_le (F := Set.range f) z
+    le_rfl hε.1 (by linarith only [hε.2]) (Set.forall_mem_range.2 fun t i => hb t (z i)) hd
+  choose! t ht using fun g (hg : g ∈ Set.range f) => hg
+  refine ⟨G.image t, ?_, fun s => ?_⟩
+  · rw [card_image_of_injOn fun g hg g' hg' h => by rw [← ht g (hG hg), h, ht g' (hG hg')]]
+    exact hcard.trans_eq (by ring)
+  obtain ⟨g, hg, hlt⟩ := hcov _ (Set.mem_range_self s)
+  refine ⟨t g, mem_image_of_mem t hg, ?_⟩
+  rw [ht g (hG hg)]
+  simpa only [rpow_two, sq_abs] using hlt.le
 
 /-- The Rademacher sums on a fixed sample, bounded by the entropy integral of the dimension up to
 the radius of the class under the empirical measure. -/
@@ -159,49 +96,13 @@ private lemma sum_iSup_abs_sum_labelSign_le [DecidableEq ι] [Nonempty ι] [Coun
     ((2 : ℝ≥0∞) ^ Fintype.card ι)⁻¹ *
         ∑ σ : ι → Bool, ENNReal.ofReal (⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) ≤
       ENNReal.ofReal √(Fintype.card ι) * (9 * ∫⁻ ε in Set.Ioo (0 : ℝ) r,
-        ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε))) := by
-  set s : Set (EuclideanSpace ℝ ι) := insert 0 (Set.range (fun t => sampleVec z (f t)) ∪
-    Set.range fun t => -sampleVec z (f t)) with hs
-  have hsc : s.Countable := ((Set.countable_range _).union (Set.countable_range _)).insert _
-  have hsum (σ : ι → Bool) : ENNReal.ofReal (⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) ≤
-      ENNReal.ofReal √(Fintype.card ι) *
-        ⨆ v ∈ s, ENNReal.ofReal (∑ i, labelSign (σ i) * (v i - (0 : EuclideanSpace ℝ ι) i)) := by
-    set B := ENNReal.ofReal √(Fintype.card ι) *
-      ⨆ v ∈ s, ENNReal.ofReal (∑ i, labelSign (σ i) * (v i - (0 : EuclideanSpace ℝ ι) i))
-    rcases eq_or_ne B ⊤ with hB | hB
-    · simp [hB]
-    refine ENNReal.ofReal_le_of_le_toReal (ciSup_le fun t => ?_)
-    have hn : (0 : ℝ) < √(Fintype.card ι) := sqrt_pos.2 (by exact_mod_cast Fintype.card_pos)
-    refine (ENNReal.ofReal_le_iff_le_toReal hB).1 ?_
-    have hle (v : EuclideanSpace ℝ ι) (hv : v ∈ s) : ENNReal.ofReal
-        (√(Fintype.card ι) * ∑ i, labelSign (σ i) * v i) ≤ B := by
-      rw [ENNReal.ofReal_mul hn.le]
-      refine mul_le_mul_right (le_trans (le_of_eq ?_) (le_iSup₂ v hv)) _
-      simp
-    have heq : ∑ i, labelSign (σ i) * f t (z i) =
-        √(Fintype.card ι) * ∑ i, labelSign (σ i) * sampleVec z (f t) i := by
-      rw [mul_sum]
-      exact sum_congr rfl fun i _ => by field_simp
-    rcases abs_cases (∑ i, labelSign (σ i) * f t (z i)) with ⟨h, -⟩ | ⟨h, -⟩
-    · rw [h, heq]
-      exact hle _ (Set.mem_insert_of_mem _ (Or.inl ⟨t, rfl⟩))
-    rw [h, heq, ← mul_neg, ← sum_neg_distrib]
-    refine le_of_eq_of_le ?_ (hle _ (Set.mem_insert_of_mem _ (Or.inr ⟨t, rfl⟩)))
-    simp only [PiLp.neg_apply, mul_neg]
-  refine (mul_le_mul_right (sum_le_sum fun σ _ => hsum σ) _).trans ?_
-  rw [← mul_sum, mul_left_comm]
-  refine mul_le_mul_right ((sum_iSup_labelSign_le_lintegral_coveringNumber hsc
-    (Set.mem_insert _ _)).trans (mul_le_mul_right ?_ _)) _
-  rw [← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioi]
-  refine lintegral_mono (Set.indicator_le' (fun ε hε0 => ?_) fun _ _ => zero_le)
-  by_cases hε1 : ε < r
-  · rw [Set.indicator_of_mem (show ε ∈ Set.Ioo (0 : ℝ) r from ⟨hε0, hε1⟩)]
-    have hε : ε ∈ Set.Ioo (0 : ℝ) 1 := ⟨hε0, hε1.trans_le hr1⟩
-    obtain ⟨m, hm0, hlog, hN⟩ := externalCoveringNumber_sampleVec_le z hb hε (hd ε hε)
-    exact Metric.log_rpow_le_ofReal_sqrt hN hm0 hlog
-  refine (Metric.log_rpow_le_ofReal_sqrt (L := 0) (externalCoveringNumber_sampleVec_le_one z hr hfr
-    (not_lt.1 hε1)) one_pos (by simp)).trans ?_
-  simp
+        ENNReal.ofReal √(log 3 + 60 * d ε * log (4 / ε))) :=
+  average_iSup_abs_sum_labelSign_mul_le_lintegral (v := fun t i => f t (z i))
+    (H := fun ε => 60 * d ε * log (4 / ε)) hr hfr fun ε hε => by
+      have hε1 : ε ∈ Set.Ioo (0 : ℝ) 1 := ⟨hε.1, hε.2.trans_le hr1⟩
+      obtain ⟨G, hG, hcov⟩ := exists_finset_sum_sq_sub_le z hb hε1 (hd ε hε1)
+      exact ⟨G, hG, fun s => (hcov s).imp fun t ht =>
+        ⟨ht.1, (div_le_iff₀' (by exact_mod_cast Fintype.card_pos)).2 ht.2⟩⟩
 
 /-- The mean square of a function bounded by `1` over a sample is at most `1`. -/
 private lemma sum_sq_div_le_one {g : X → ℝ} (hg : ∀ x, |g x| ≤ 1) (z : ι → X) :
@@ -257,6 +158,16 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_of_shatters [Countable T] [Nonemp
     (sqrt_le_one.2 (ciSup_le fun t => sum_sq_div_le_one (hb t) z)))).trans_eq ?_
   simp
 
+/-- The entropy of a class of constant dimension is antitone in the radius. -/
+private lemma antitoneOn_mul_log_div (d : ℕ) :
+    AntitoneOn (fun ε : ℝ => 60 * d * log (4 / ε)) (Set.Ioi 0) := fun x hx y hy hxy =>
+  mul_le_mul_of_nonneg_left (log_le_log (div_pos four_pos hy)
+    (div_le_div_of_nonneg_left four_pos.le hx hxy)) (by positivity)
+
+private lemma antitoneOn_sqrt_log_three_add_mul_log (d : ℕ) :
+    AntitoneOn (fun ε : ℝ => √(log 3 + 60 * d * log (4 / ε))) (Set.Ioi 0) := fun _ hx _ hy hxy =>
+  sqrt_le_sqrt (add_le_add_right (antitoneOn_mul_log_div d hx hy hxy) _)
+
 private lemma log_three_add_le (d : ℕ) : log 3 + 60 * d * (log 4 + 1) ≤ 144 * (d + 1) := by
   have h4 : log 4 = 2 * log 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
@@ -282,6 +193,22 @@ section VCClass
 variable {mX : MeasurableSpace X} (μ : Measure X) [IsProbabilityMeasure μ] {C : Set (Set X)}
 
 omit [IsProbabilityMeasure μ] in
+/-- The largest deviation of the frequencies is the largest deviation of the sums, divided by the
+size of the sample. -/
+private lemma iSup_abs_average_sub_eq [Nonempty ι] (hm : ∀ A ∈ C, MeasurableSet A) (z : ι → X) :
+    (⨆ A : C, |(∑ i, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|) =
+      (⨆ A : C, |∑ i, (A.val.indicator (1 : X → ℝ) (z i) - ∫ x, A.val.indicator 1 x ∂μ)|) /
+        Fintype.card ι := by
+  have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  rw [div_eq_inv_mul, Real.mul_iSup_of_nonneg (inv_nonneg.2 hn0.le)]
+  refine iSup_congr fun A => ?_
+  rw [← abs_of_nonneg (inv_nonneg.2 hn0.le), ← abs_mul]
+  exact congrArg _ (by
+    simp only [sum_sub_distrib, sum_const, card_univ, integral_indicator_one (hm _ A.property),
+      nsmul_eq_mul]
+    field_simp)
+
+omit [IsProbabilityMeasure μ] in
 /-- The expected largest deviation of the frequencies, from a bound for the deviation of the
 sums. -/
 private lemma integral_iSup_abs_average_le_of_lintegral_le [Nonempty ι] (hC : C.Countable)
@@ -293,18 +220,7 @@ private lemma integral_iSup_abs_average_le_of_lintegral_le [Nonempty ι] (hC : C
       ∂Measure.pi (fun _ : ι => μ) ≤ B := by
   have : Countable C := hC.to_subtype
   have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have heq (z : ι → X) :
-      (⨆ A : C, |(∑ i, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|) =
-        (⨆ A : C, |∑ i, (A.val.indicator (1 : X → ℝ) (z i) - ∫ x, A.val.indicator 1 x ∂μ)|) /
-          Fintype.card ι := by
-    rw [div_eq_inv_mul, Real.mul_iSup_of_nonneg (inv_nonneg.2 hn0.le)]
-    refine iSup_congr fun A => ?_
-    rw [← abs_of_nonneg (inv_nonneg.2 hn0.le), ← abs_mul]
-    exact congrArg _ (by
-      simp only [sum_sub_distrib, sum_const, card_univ, integral_indicator_one (hm _ A.property),
-        nsmul_eq_mul]
-      field_simp)
-  simp only [heq]
+  simp only [iSup_abs_average_sub_eq μ hm]
   rw [integral_div, div_le_iff₀ hn0, integral_eq_lintegral_of_nonneg_ae
     (ae_of_all _ fun z => Real.iSup_nonneg fun A => abs_nonneg _)
     (Measurable.aestronglyMeasurable (Measurable.iSup fun A => by
@@ -312,6 +228,16 @@ private lemma integral_iSup_abs_average_le_of_lintegral_le [Nonempty ι] (hC : C
         measurable_one.indicator (hm _ A.property)
       fun_prop))]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
+
+/-- A class of indicators of VC dimension at most `d` shatters at no scale a set of more than `d`
+points. -/
+private lemma card_le_of_shatters_indicator {d : ℕ} (hvc : C.vcDimSet ≤ d) {ε : ℝ} (hε : 0 < ε)
+    {I : Finset X}
+    (hI : Shatters (Set.range fun A : C => A.val.indicator (1 : X → ℝ)) ε I) : #I ≤ d := by
+  have hsub : (Set.range fun A : C => A.val.indicator (1 : X → ℝ)) ⊆
+      (fun s => s.indicator (1 : X → ℝ)) '' C :=
+    Set.range_subset_iff.2 fun A => ⟨A.val, A.property, rfl⟩
+  exact_mod_cast (Set.vcDimSet_le_iff.1 hvc) I ((hI.mono hsub).exists_mem_iff_of_indicator hε)
 
 /-- The entropy bound for a class of indicators of VC dimension at most `d`, up to the radius under
 the empirical measure, which is the square root of the largest frequency. -/
@@ -326,12 +252,8 @@ private lemma lintegral_iSup_abs_sum_indicator_le (hC : C.Countable) (hne : C.No
   have : Nonempty C := hne.to_subtype
   have h := lintegral_iSup_abs_sum_sub_integral_le_of_shatters_radius (ι := ι) (d := fun _ => d) μ
     (f := fun A : C => A.val.indicator 1) (fun A => measurable_one.indicator (hm _ A.property))
-    (fun A x => by by_cases hx : x ∈ A.val <;> simp [hx]) fun ε hε I hI => by
-      have hsub : (Set.range fun A : C => A.val.indicator (1 : X → ℝ)) ⊆
-          (fun s => s.indicator (1 : X → ℝ)) '' C :=
-        Set.range_subset_iff.2 fun A => ⟨A.val, A.property, rfl⟩
-      exact_mod_cast (Set.vcDimSet_le_iff.1 hvc) I
-        ((hI.mono hsub).exists_mem_iff_of_indicator (div_pos hε.1 (by norm_num)))
+    (fun A x => by by_cases hx : x ∈ A.val <;> simp [hx]) fun ε hε I hI =>
+      card_le_of_shatters_indicator hvc (div_pos hε.1 (by norm_num)) hI
   have hsq (A : C) (x : X) : A.val.indicator (1 : X → ℝ) x ^ 2 = A.val.indicator 1 x := by
     by_cases hx : x ∈ A.val <;> simp [hx]
   simpa only [hsq] using h
@@ -491,20 +413,16 @@ theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le [Nonempty �
     .of_bound hg.aestronglyMeasurable 1 (ae_of_all _ fun z => by
       rw [norm_eq_abs, abs_of_nonneg (h0 z)]
       exact h1 z)
-  -- Jensen's inequality, twice
-  have hJ {g : (ι → X) → ℝ} (hg : Measurable g) (h0 : ∀ z, 0 ≤ g z) (h1 : ∀ z, g z ≤ 1) :
-      ∫ z, √(g z) ∂Measure.pi (fun _ : ι => μ) ≤ √(∫ z, g z ∂Measure.pi fun _ : ι => μ) :=
-    strictConcaveOn_sqrt.concaveOn.le_map_integral continuous_sqrt.continuousOn isClosed_Ici
-      (ae_of_all _ h0) (hint hg h0 h1) (hint hg.sqrt (fun _ => sqrt_nonneg _)
-        fun z => sqrt_le_one.2 (h1 z))
   have hMean : ∫ z, M z ∂Measure.pi (fun _ : ι => μ) ≤
       δ + 216 * √((d + 1) / Fintype.card ι) :=
     (integral_iSup_average_indicator_le μ hC hne hm hδ).trans
       (add_le_add_right (integral_iSup_abs_average_indicator_sub_le μ hC hne hm hvc) δ)
   have hroot : ∫ z, √√(M z) ∂Measure.pi (fun _ : ι => μ) ≤
       √√(δ + 216 * √((d + 1) / Fintype.card ι)) :=
-    (hJ hMm.sqrt (fun _ => sqrt_nonneg _) fun z => sqrt_le_one.2 (hM1 z)).trans
-      (sqrt_le_sqrt ((hJ hMm hM0 hM1).trans (sqrt_le_sqrt hMean)))
+    (integral_sqrt_le_sqrt_integral_of_integrable (hint hMm.sqrt (fun _ => sqrt_nonneg _)
+      fun z => sqrt_le_one.2 (hM1 z)) (.of_forall fun _ => sqrt_nonneg _)).trans (sqrt_le_sqrt
+        ((integral_sqrt_le_sqrt_integral_of_integrable (hint hMm hM0 hM1) (.of_forall hM0)).trans
+          (sqrt_le_sqrt hMean)))
   refine integral_iSup_abs_average_le_of_lintegral_le μ hC hm (by positivity)
     ((lintegral_iSup_abs_sum_indicator_le μ hC hne hm hvc).trans ?_)
   have hbound : ∫⁻ z, (∫⁻ ε in Set.Ioo (0 : ℝ) √(M z),
@@ -523,119 +441,178 @@ theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le [Nonempty �
   linear_combination
     (-270 * √(d + 1) * √√(δ + 216 * (√(d + 1) / √(Fintype.card ι)))) * hs
 
-/-- The mean of the root of the largest frequency, by Jensen's inequality. -/
-private lemma integral_sqrt_iSup_average_indicator_le (hC : C.Countable) (hne : C.Nonempty)
-    (hm : ∀ A ∈ C, MeasurableSet A) {δ : ℝ} (hδ : ∀ A ∈ C, μ.real A ≤ δ) :
-    Integrable (fun z : ι → X =>
-        √(⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι))
-          (Measure.pi fun _ : ι => μ) ∧
-      ∫ z, √(⨆ A : C, (∑ i : ι, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι)
-          ∂Measure.pi (fun _ : ι => μ) ≤
-        √(δ + ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
-          ∂Measure.pi (fun _ : ι => μ)) := by
+/-- The entropy integral of a class of constant dimension `d` up to `σ > 0` is at most
+`σ √(60 (d + 1) (5 / 2 + log⁺ σ⁻¹))`. -/
+private lemma intervalIntegrable_and_integral_sqrt_log_le (d : ℕ) {σ : ℝ} (hσ : 0 < σ) :
+    IntervalIntegrable (fun ε => √(log 3 + 60 * d * log (4 / ε))) volume 0 σ ∧
+      ∫ ε in 0..σ, √(log 3 + 60 * d * log (4 / ε)) ≤
+        σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) := by
+  have h3 : log 3 ≤ 2 := (log_le_sub_one_of_pos three_pos).trans_eq (by norm_num)
+  have h4 : log 4 = 2 * log 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
+  have hle {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :
+      √(log 3 + 60 * d * (log (4 / u) + 1)) ≤ √(60 * (d + 1) * (5 / 2 + log⁺ u⁻¹)) := by
+    have h1 : log (4 / u) + 1 ≤ 5 / 2 + log⁺ u⁻¹ := by
+      have h2 : log u⁻¹ ≤ log⁺ u⁻¹ := le_max_right _ _
+      rw [log_inv] at h2
+      rw [log_div four_ne_zero hu.ne']
+      linarith [log_two_lt_d9]
+    have hp : 0 ≤ log⁺ u⁻¹ := posLog_nonneg
+    have h5 := mul_le_mul_of_nonneg_left h1 (show (0 : ℝ) ≤ 60 * d by positivity)
+    exact sqrt_le_sqrt (by linarith)
+  have hint {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :=
+    intervalIntegrable_and_integral_sqrt_add_mul_log_div_le (a := log 3) (b := 60 * d) (c := 4)
+      (log_nonneg (by norm_num)) (by positivity) hu (by linarith)
+  rcases le_total σ 1 with h | h
+  · exact ⟨(hint hσ h).1, (hint hσ h).2.trans (mul_le_mul_of_nonneg_left (hle hσ h) hσ.le)⟩
+  -- Past `1`, the integral grows at most linearly.
+  have hanti := antitoneOn_sqrt_log_three_add_mul_log d
+  obtain ⟨hi, hJ⟩ := hint one_pos le_rfl
+  have h1 := hanti.integral_le_add_mul_sub one_pos hi hσ.le
+  have h2 := hle one_pos le_rfl
+  have h6 : √(log 3 + 60 * d * log (4 / 1)) ≤ √(log 3 + 60 * d * (log (4 / 1) + 1)) :=
+    sqrt_le_sqrt (add_le_add_right (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) _)
+  have h7 : log⁺ σ⁻¹ = log⁺ (1 : ℝ)⁻¹ := by
+    simp [posLog, log_inv, log_nonneg h]
+  refine ⟨hanti.intervalIntegrable_of_le one_pos hi hσ.le, ?_⟩
+  rw [h7]
+  have h8 := mul_le_mul_of_nonneg_right (h6.trans h2) (sub_nonneg.2 h)
+  linarith
+
+/-- The sum of the squares of the indicators in terms of the Rademacher sums. -/
+private lemma integral_iSup_sum_indicator_sq_le [DecidableEq ι] [Nonempty ι] (hC : C.Countable)
+    (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {σ : ℝ} (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2) :
+    ∫ z : ι → X, (⨆ A : C, ∑ i, A.val.indicator (1 : X → ℝ) (z i) ^ 2)
+        ∂Measure.pi (fun _ : ι => μ) ≤ Fintype.card ι * σ ^ 2 +
+      2 * ∫ z, ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ τ : ι → Bool,
+        ⨆ A : C, |∑ i, labelSign (τ i) * A.val.indicator (1 : X → ℝ) (z i)|
+          ∂Measure.pi (fun _ : ι => μ) := by
   have : Countable C := hC.to_subtype
   have : Nonempty C := hne.to_subtype
-  have hfm (A : C) : Measurable (A.val.indicator (1 : X → ℝ)) :=
-    measurable_one.indicator (hm _ A.property)
-  let M (z : ι → X) : ℝ := ⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι
-  have hMm : Measurable M := Measurable.iSup fun A => by have := hfm A; fun_prop
-  have hM0 (z) : 0 ≤ M z := Real.iSup_nonneg fun A => div_nonneg (sum_nonneg fun i _ =>
-    Set.indicator_nonneg (fun _ _ => zero_le_one) _) (Nat.cast_nonneg _)
-  have hM1 (z) : M z ≤ 1 := ciSup_le fun A => sum_indicator_div_le_one A.val z
-  have hint {g : (ι → X) → ℝ} (hg : Measurable g) (h0 : ∀ z, 0 ≤ g z) (h1 : ∀ z, g z ≤ 1) :
-      Integrable g (Measure.pi fun _ : ι => μ) :=
-    .of_bound hg.aestronglyMeasurable 1 (ae_of_all _ fun z => by
-      rw [norm_eq_abs, abs_of_nonneg (h0 z)]
-      exact h1 z)
-  have hMi := hint hMm.sqrt (fun _ => sqrt_nonneg _) fun z => sqrt_le_one.2 (hM1 z)
-  exact ⟨hMi, (strictConcaveOn_sqrt.concaveOn.le_map_integral continuous_sqrt.continuousOn
-    isClosed_Ici (ae_of_all _ hM0) (hint hMm hM0 hM1) hMi).trans
-      (sqrt_le_sqrt (integral_iSup_average_indicator_le μ hC hne hm hδ))⟩
-
-/-- The entropy integral up to `u ≤ 1` is at most `(u + v) √(60 (d + 1) (5 / 2 + log⁺ v⁻¹))`, for
-every `v > 0`. -/
-private lemma lintegral_sqrt_log_le_add (d : ℕ) {u v : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) (hv : 0 < v) :
-    ∫⁻ ε in Set.Ioo (0 : ℝ) u, ENNReal.ofReal √(log 3 + 60 * d * log (4 / ε)) ≤
-      ENNReal.ofReal ((u + v) * √(60 * (d + 1) * (5 / 2 + log⁺ v⁻¹))) := by
-  obtain ⟨w, hw⟩ : ∃ w, w = max u (min v 1) := ⟨_, rfl⟩
-  have hw0 : 0 < w := hw ▸ lt_max_of_lt_right (lt_min hv one_pos)
-  have hw1 : w ≤ 1 := hw ▸ max_le hu1 (min_le_right _ _)
-  have hwuv : w ≤ u + v := hw ▸ max_le (by linarith) ((min_le_left _ _).trans (by linarith))
-  have hlog : log (4 / w) + 1 ≤ 5 / 2 + log⁺ v⁻¹ := by
-    have h1 : -log w ≤ log⁺ v⁻¹ := by
-      rcases le_total v 1 with h | h
-      · have h2 : v ≤ w := by simp [hw, h]
-        rw [← log_inv]
-        exact (log_le_log (inv_pos.2 hw0) (inv_anti₀ hv h2)).trans (le_max_right _ _)
-      · have h2 : w = 1 := hw1.antisymm (by simp [hw, h])
-        simpa [h2] using posLog_nonneg
-    have h4 : log 4 = 2 * log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
-    rw [log_div four_ne_zero hw0.ne']
-    linarith [log_two_lt_d9]
-  have h3 : log 3 ≤ 2 := (log_le_sub_one_of_pos three_pos).trans_eq (by norm_num)
-  have hp : 0 ≤ log⁺ v⁻¹ := posLog_nonneg
-  refine (lintegral_mono_set ((Set.Ioo_subset_Ioo_right (hw ▸ le_max_left _ _)).trans
-    Set.Ioo_subset_Ioc_self)).trans ((lintegral_sqrt_add_mul_log_div_le
-      (log_nonneg (by norm_num)) (by positivity) hw0 (by linarith)).trans ?_)
-  refine ENNReal.ofReal_le_ofReal (mul_le_mul hwuv (sqrt_le_sqrt ?_) (sqrt_nonneg _)
-    (by positivity))
-  have h5 := mul_le_mul_of_nonneg_left hlog (show (0 : ℝ) ≤ 60 * d by positivity)
+  have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hsq (A : C) (x : X) : A.val.indicator (1 : X → ℝ) x ^ 2 = A.val.indicator 1 x := by
+    by_cases hx : x ∈ A.val <;> simp [hx]
+  have hsym := integral_iSup_abs_sum_sub_integral_le_two_mul_average (fun _ : ι => μ)
+    (f := fun (A : C) _ => A.val.indicator (1 : X → ℝ)) (F := fun _ _ => 1)
+    (fun A _ => measurable_one.indicator (hm _ A.property)) (fun _ => integrable_const _)
+    fun _ => .of_forall fun x A => by by_cases hx : x ∈ A.val <;> simp [hx]
+  have hfreq := integral_iSup_average_indicator_le (ι := ι) μ hC hne hm h
+  have hdiv (z : ι → X) : (⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι) =
+      (⨆ A : C, ∑ i, A.val.indicator (1 : X → ℝ) (z i)) / Fintype.card ι := by
+    simp only [div_eq_mul_inv, Real.iSup_mul_of_nonneg (inv_nonneg.2 hn0.le)]
+  simp only [iSup_abs_average_sub_eq μ hm, hdiv, integral_div] at hfreq
+  rw [div_le_iff₀' hn0, mul_add, mul_div_cancel₀ _ hn0.ne'] at hfreq
+  simp only [hsq]
   linarith
 
 /-- **The small sets of a VC class, with the variance factor** (Boucheron, Lugosi and Massart,
 Theorem 13.7, with other constants). For a countable class of measurable sets of VC dimension at
 most `d` and probability at most `σ²`, let `q = √(60 (d + 1) (5 / 2 + log⁺ σ⁻¹))`. If
 `18 q ≤ √n σ`, then the expected largest deviation of the frequencies in a sample of size `n` from
-the probabilities is at most `72 σ q / √n`. -/
+the probabilities is at most `36 σ q / √n`. This is the case of the indicators of the sets in
+`ProbabilityTheory.integral_average_iSup_abs_sum_labelSign_mul_le_of_entropy`. -/
 theorem integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq [Nonempty ι]
     (hC : C.Countable) (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ}
     (hvc : C.vcDimSet ≤ d) {σ : ℝ} (hσ : 0 < σ) (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2)
     (hσn : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) ≤ √(Fintype.card ι) * σ) :
     ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
         ∂Measure.pi (fun _ : ι => μ) ≤
-      72 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) / √(Fintype.card ι) := by
+      36 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) / √(Fintype.card ι) := by
+  classical
   have : Countable C := hC.to_subtype
   have : Nonempty C := hne.to_subtype
-  have hs0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
-  set q := √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) with hq
-  have hq0 : 0 ≤ q := sqrt_nonneg _
-  set e := ∫ z, (⨆ A : C, |(∑ i : ι, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val|)
-    ∂Measure.pi (fun _ : ι => μ) with he
-  have he0 : 0 ≤ e := integral_nonneg fun z => Real.iSup_nonneg fun A => abs_nonneg _
-  obtain ⟨hMi, hroot⟩ := integral_sqrt_iSup_average_indicator_le (ι := ι) μ hC hne hm h
-  replace hroot := hroot.trans (sqrt_le_iff.2 ⟨by positivity, show _ ≤ (σ + e / (2 * σ)) ^ 2 by
-    have h1 : (σ + e / (2 * σ)) ^ 2 = σ ^ 2 + e + (e / (2 * σ)) ^ 2 := by
-      field_simp
-      ring
-    rw [h1]
-    exact le_add_of_nonneg_right (sq_nonneg _)⟩)
-  have hi : Integrable (fun z : ι → X => (√(⨆ A : C, (∑ i, A.val.indicator (1 : X → ℝ) (z i)) /
-      Fintype.card ι) + σ) * q) (Measure.pi fun _ : ι => μ) :=
-    (hMi.add (integrable_const σ)).mul_const q
-  have key : e ≤ 18 * q / √(Fintype.card ι) * (2 * σ + e / (2 * σ)) := by
-    refine integral_iSup_abs_average_le_of_lintegral_le μ hC hm (by positivity)
-      ((lintegral_iSup_abs_sum_indicator_le μ hC hne hm hvc).trans ?_)
-    refine (mul_le_mul_right (lintegral_mono fun z => lintegral_sqrt_log_le_add d
-      (sqrt_nonneg _) (sqrt_le_one.2 (ciSup_le fun A : C => sum_indicator_div_le_one A.val z)) hσ)
-        _).trans ?_
-    rw [← hq, ← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun z => by positivity),
-      ← ENNReal.ofReal_mul (by positivity), integral_mul_const]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [integral_add hMi (integrable_const σ), integral_const, probReal_univ, one_smul]
-    have h2 : 18 * q / √(Fintype.card ι) * (2 * σ + e / (2 * σ)) * Fintype.card ι =
-        18 * √(Fintype.card ι) * ((2 * σ + e / (2 * σ)) * q) := by
-      nth_rw 2 [← mul_self_sqrt (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ Fintype.card ι)]
-      field_simp
-    rw [h2]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) hq0)
-      (by positivity)
-  have h3 : 18 * q / √(Fintype.card ι) * (e / (2 * σ)) ≤ e / 2 := by
-    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [mul_le_mul_of_nonneg_right hσn he0]
-  have h4 : 72 * σ * q / √(Fintype.card ι) = 2 * (18 * q / √(Fintype.card ι) * (2 * σ)) := by ring
-  rw [h4]
-  linarith
+  have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hs0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.2 hn0
+  have hfm (A : C) (_ : ι) : Measurable (A.val.indicator (1 : X → ℝ)) :=
+    measurable_one.indicator (hm _ A.property)
+  have hf1 (A : C) (x : X) : |A.val.indicator (1 : X → ℝ) x| ≤ 1 := by
+    by_cases hx : x ∈ A.val <;> simp [hx]
+  obtain ⟨hi, hJ⟩ := intervalIntegrable_and_integral_sqrt_log_le d hσ
+  set q := √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹))
+  have key := integral_average_iSup_abs_sum_labelSign_mul_le_of_entropy (fun _ : ι => μ)
+    (f := fun (A : C) _ => A.val.indicator (1 : X → ℝ)) (g := fun _ _ => 1) (b := 1) (γ := 1)
+    (H := fun ε => 60 * d * log (4 / ε)) hfm (fun _ => measurable_const) (fun A _ => hf1 A)
+    (fun _ _ => le_rfl) hσ one_pos zero_le_two
+    (integral_iSup_sum_indicator_sq_le μ hC hne hm h) (by simp)
+    (fun z ε hε => by
+      obtain ⟨G, hG, hcov⟩ := exists_finset_sum_sq_sub_le
+        (f := fun A : C => A.val.indicator (1 : X → ℝ)) z hf1 hε
+          fun I hI => card_le_of_shatters_indicator hvc (div_pos hε.1 (by norm_num)) hI
+      exact ⟨G, hG, fun s => (hcov s).imp fun t ht => ⟨ht.1, ht.2.trans_eq (by simp [mul_comm])⟩⟩)
+    (antitoneOn_mul_log_div d) (by rwa [div_one]) (by
+      rw [div_one, one_mul]
+      have h1 := mul_le_mul_of_nonneg_left hσn hσ.le
+      linarith)
+  have hsym := integral_iSup_abs_sum_sub_integral_le_two_mul_average (fun _ : ι => μ)
+    (f := fun (A : C) _ => A.val.indicator (1 : X → ℝ)) (F := fun _ _ => 1) hfm
+    (fun _ => integrable_const _) fun _ => .of_forall fun x A => hf1 A x
+  rw [div_one, one_mul] at key
+  simp only [iSup_abs_average_sub_eq μ hm]
+  rw [integral_div, div_le_div_iff₀ hn0 hs0]
+  have h2 := mul_le_mul_of_nonneg_left hJ (by positivity : 0 ≤ 36 * √(Fintype.card ι : ℝ))
+  have h3 := mul_le_mul_of_nonneg_right ((hsym.trans (mul_le_mul_of_nonneg_left key
+    zero_le_two)).trans (le_of_eq_of_le (by ring) h2)) hs0.le
+  refine h3.trans_eq ?_
+  linear_combination 36 * σ * q * mul_self_sqrt hn0.le
+
+/-- **The small sets of a VC class for every sample size**: for a countable class of measurable sets
+of VC dimension at most `d` and probability at most `σ²`, let `Q = 60 (d + 1) (5 / 2 + log⁺ σ⁻¹)`.
+The expected largest deviation of the number of points of a set, among `n` independent points, from
+its mean is at most `36 σ √(Q n) + 648 Q`. For a small sample the second summand is needed: with one
+point the deviation is almost `1` for arbitrarily small `σ`. -/
+theorem integral_iSup_abs_sum_indicator_sub_le_of_measureReal_le_sq (hC : C.Countable)
+    (hne : C.Nonempty) (hm : ∀ A ∈ C, MeasurableSet A) {d : ℕ} (hvc : C.vcDimSet ≤ d) {σ : ℝ}
+    (hσ : 0 < σ) (h : ∀ A ∈ C, μ.real A ≤ σ ^ 2) :
+    ∫ z : ι → X, (⨆ A : C, |∑ i, (A.val.indicator 1 (z i) - μ.real A.val)|)
+        ∂Measure.pi (fun _ : ι => μ) ≤
+      36 * σ * √(60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) * √(Fintype.card ι) +
+        648 * (60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹)) := by
+  have hL : 0 ≤ log⁺ σ⁻¹ := posLog_nonneg
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp only [univ_eq_empty, sum_empty, abs_zero, Real.iSup_const_zero, integral_zero]
+    positivity
+  have hn0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hs0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.2 hn0
+  have hsum (z : ι → X) : ⨆ A : C, |∑ i, (A.val.indicator 1 (z i) - μ.real A.val)| =
+      Fintype.card ι *
+        ⨆ A : C, |(∑ i, A.val.indicator 1 (z i)) / Fintype.card ι - μ.real A.val| := by
+    rw [Real.mul_iSup_of_nonneg hn0.le]
+    refine iSup_congr fun A => ?_
+    rw [← abs_of_pos hn0, ← abs_mul, abs_of_pos hn0]
+    rw [mul_sub, mul_div_cancel₀ _ hn0.ne']
+    simp
+  simp only [hsum, integral_const_mul]
+  set Q := 60 * (d + 1) * (5 / 2 + log⁺ σ⁻¹) with hQ
+  have hQ0 : 0 < Q := by positivity
+  have hq0 := sqrt_pos.2 hQ0
+  have hsq := mul_self_sqrt hn0.le
+  have hQsq := mul_self_sqrt hQ0.le
+  rcases le_total (18 * √Q) (√(Fintype.card ι) * σ) with hc | hc
+  · have h1 := integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq μ hC hne hm hvc hσ h
+      hc
+    rw [le_div_iff₀ hs0] at h1
+    have h2 := mul_le_mul_of_nonneg_right h1 hs0.le
+    rw [mul_assoc, hsq, mul_comm] at h2
+    exact h2.trans (le_add_of_nonneg_right (by positivity))
+  -- For a smaller sample, take the smallest radius that the condition allows.
+  · set τ := 18 * √Q / √(Fintype.card ι) with hτ
+    have hστ : σ ≤ τ := (le_div_iff₀' hs0).2 hc
+    have hτ0 := hσ.trans_le hστ
+    have hτQ : 60 * (d + 1) * (5 / 2 + log⁺ τ⁻¹) ≤ Q := by
+      have h3 : log⁺ τ⁻¹ ≤ log⁺ σ⁻¹ :=
+        posLog_le_posLog (by linarith [inv_nonneg.2 hτ0.le]) (by gcongr)
+      rw [hQ]
+      gcongr
+    have hτn : √(Fintype.card ι) * τ = 18 * √Q := mul_div_cancel₀ _ hs0.ne'
+    have h1 := integral_iSup_abs_average_indicator_sub_le_of_measureReal_le_sq μ hC hne hm hvc hτ0
+      (fun A hA => (h A hA).trans (by gcongr)) (by rw [hτn]; gcongr)
+    have h4 := h1.trans (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (sqrt_le_sqrt hτQ) (by positivity)) hs0.le)
+    rw [le_div_iff₀ hs0] at h4
+    have h2 := mul_le_mul_of_nonneg_right h4 hs0.le
+    rw [mul_assoc, hsq, mul_comm] at h2
+    refine h2.trans ((le_of_eq ?_).trans (le_add_of_nonneg_left (by positivity)))
+    linear_combination 36 * √Q * hτn + 648 * hQsq
 
 end VCClass
 

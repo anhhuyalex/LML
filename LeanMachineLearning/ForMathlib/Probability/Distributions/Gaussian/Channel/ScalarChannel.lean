@@ -7,7 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralCompact
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExpGrowth
 public import TauCeti.Probability.Distributions.Tilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -111,30 +113,22 @@ theorem scalarChannelZ_pos (hlam : 0 ≤ lam) (y : ℝ) : 0 < Z[μ, lam, y] :=
 
 /-! ### Transfer from the noise coordinate `z` to the observation coordinate `y` -/
 
-omit hμ in
-/-- **Law transfer for the scalar channel (Cameron--Martin in each `x₀`):**
-`𝔼 [h(x₀, √lam x₀ + z)] = 𝔼 [h(x₀, y) exp (energy lam y x₀)]` for `x₀ ∼ μ` and `z, y ∼ N(0, 1)`
-independent, i.e. the observation `Y = √lam x₀ + z` has density `exp (energy lam y x₀)` against
-`N(0, 1)` given `x₀`. -/
-theorem integral_prod_comp_add_eq (hlam : 0 ≤ lam) {h : ℝ → ℝ → ℝ}
-    (h₁ : Integrable (fun p : ℝ × ℝ => h p.1 (√lam * p.1 + p.2)) (μ.prod (gaussianReal 0 1)))
-    (h₂ : Integrable (fun p : ℝ × ℝ => h p.1 p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2))
-      (μ.prod (gaussianReal 0 1))) :
-    ∫ p : ℝ × ℝ, h p.1 (√lam * p.1 + p.2) ∂μ.prod (gaussianReal 0 1) =
-      ∫ p : ℝ × ℝ, h p.1 p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2)
-        ∂μ.prod (gaussianReal 0 1) := by
-  rw [integral_prod _ h₁, integral_prod _ h₂]
-  refine integral_congr_ae (.of_forall fun x₀ => ?_)
-  have := integral_gaussianReal_add_const_eq (h x₀) (√lam * x₀)
-  simp only [add_comm _ (√lam * x₀)] at this
-  refine this.trans (integral_congr_ae (.of_forall fun u => ?_))
-  simp only [mul_pow, sq_sqrt hlam]
+omit hμ [IsProbabilityMeasure μ] in
+/-- **The joint law of the hidden value and the observation of the scalar channel**: for `x₀ ∼ μ`
+and `z ∼ N(0, 1)` independent, `(x₀, √lam x₀ + z)` has the density `exp (energy lam y x₀)` with
+respect to `μ ⊗ N(0, 1)`. -/
+theorem measurePreserving_scalarChannel (μ : Measure ℝ) (hlam : 0 ≤ lam) :
+    MeasurePreserving (fun p : ℝ × ℝ => (p.1, √lam * p.1 + p.2)) (μ.prod (gaussianReal 0 1))
+      ((μ.prod (gaussianReal 0 1)).withDensity fun p =>
+        ENNReal.ofReal (exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2))) := by
+  simpa only [mul_pow, sq_sqrt hlam] using
+    measurePreserving_add_signal_gaussianReal (m := μ) (u := fun x => √lam * x) (by fun_prop)
 
-
-/-- Integrability on the product space of the two sides of `integral_prod_comp_add_eq` when
-`h x₀ y = φ x₀ * g y` with `φ` continuous and `g` continuous with exponential growth. -/
+/-- Integrability of `φ x₀ * g y` with respect to the joint law of the hidden value and the
+observation, on both sides of `measurePreserving_scalarChannel`. Here `φ` is continuous, and `g` is
+continuous with exponential growth. -/
 theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (hφ : Continuous φ)
-    (hg : Continuous g) {C c : ℝ} (hc : 0 ≤ c) (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
+    (hg : Continuous g) {C c : ℝ} (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
     Integrable (fun p : ℝ × ℝ => φ p.1 * g (√lam * p.1 + p.2)) (μ.prod (gaussianReal 0 1)) ∧
       Integrable (fun p : ℝ × ℝ => φ p.1 * g p.2 * exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2))
         (μ.prod (gaussianReal 0 1)) := by
@@ -147,20 +141,9 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
   have hR := TauCeti.nonneg_of_ae_abs_le hμ
   have hC : 0 ≤ C := (abs_nonneg _).trans (by simpa using hb 0)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨by linarith, hR⟩)
-  constructor
-  · refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) c).comp_snd μ
-      |>.const_mul (M * C * exp (c * (√lam * R)))).mono' (by fun_prop) ?_
-    filter_upwards [hp, hM'] with p hp hM'
-    have hy : |√lam * p.1 + p.2| ≤ √lam * R + |p.2| :=
-      (abs_add_le _ _).trans (add_le_add (by
-        rw [abs_mul, abs_of_nonneg (sqrt_nonneg lam)]; gcongr) le_rfl)
-    calc ‖φ p.1 * g (√lam * p.1 + p.2)‖ = |φ p.1| * |g (√lam * p.1 + p.2)| := by
-          rw [Real.norm_eq_abs, abs_mul]
-      _ ≤ M * (C * exp (c * (√lam * R + |p.2|))) := by
-          exact mul_le_mul hM' ((hb _).trans (by gcongr)) (abs_nonneg _) hM0
-      _ = M * C * exp (c * (√lam * R)) * exp (c * |p.2|) := by
-          rw [mul_add, exp_add]; ring
-  · refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (c + √lam * R)).comp_snd μ
+  have h₂ : Integrable (fun p : ℝ × ℝ => φ p.1 * g p.2 *
+      exp (√lam * p.1 * p.2 - lam * p.1 ^ 2 / 2)) (μ.prod (gaussianReal 0 1)) := by
+    refine ((integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (c + √lam * R)).comp_snd μ
       |>.const_mul (M * C * exp (lam * R ^ 2 / 2))).mono' (by
         fun_prop) ?_
     filter_upwards [hp, hM'] with p hp hM'
@@ -173,6 +156,11 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
             (exp_le_exp.2 ((le_abs_self _).trans hE)) (exp_pos _).le (by positivity)
       _ = M * C * exp (lam * R ^ 2 / 2) * exp ((c + √lam * R) * |p.2|) := by
           rw [add_mul, exp_add, exp_add]; ring
+  have h₁ := (measurePreserving_scalarChannel μ hlam).integrable_comp
+    (g := fun p : ℝ × ℝ => φ p.1 * g p.2) (by fun_prop)
+  refine ⟨h₁.2 ?_, h₂⟩
+  rw [integrable_withDensity_iff (by fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  simpa only [ENNReal.toReal_ofReal (exp_pos _).le] using h₂
 
 
 /-- A continuous function times the likelihood weight is integrable for a compactly supported
@@ -385,9 +373,9 @@ theorem integrable_log_scalarChannelZ {p q : Measure ℝ} [IsProbabilityMeasure 
     [IsProbabilityMeasure q] {R R' s : ℝ} (hp : ∀ᵐ x ∂p, |x| ≤ R) (hq : ∀ᵐ x ∂q, |x| ≤ R')
     (hs : 0 ≤ s) :
     Integrable (fun z : ℝ × ℝ => log (Z[p, s, (√s * z.1 + z.2)])) (q.prod (gaussianReal 0 1)) := by
-  obtain ⟨C, c, -, hc, hb⟩ := isExpBdd_log_Z hp hs
+  obtain ⟨C, c, -, -, hb⟩ := isExpBdd_log_Z hp hs
   simpa only [one_mul] using (integrable_prod_scalarChannel hq hs (φ := fun _ => 1)
-    continuous_const (continuous_log_scalarChannelZ hp hs) hc fun y => hb s ⟨hs, le_rfl⟩ y).1
+    continuous_const (continuous_log_scalarChannelZ hp hs) fun y => hb s ⟨hs, le_rfl⟩ y).1
 
 /-! ### The free entropy in the observation coordinate -/
 
@@ -398,11 +386,16 @@ include hμ
 
 /-- **Law transfer:** `𝔼 [φ(x₀) g(√lam x₀ + z)] = 𝔼_{y ∼ N(0,1)} [g(y) ∫ φ exp (energy) ∂μ]`. -/
 theorem integral_prod_comp_add_eq_integral (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (hφ : Continuous φ)
-    (hg : Continuous g) {C c : ℝ} (hc : 0 ≤ c) (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
+    (hg : Continuous g) {C c : ℝ} (hb : ∀ y, |g y| ≤ C * exp (c * |y|)) :
     ∫ p : ℝ × ℝ, φ p.1 * g (√lam * p.1 + p.2) ∂μ.prod (gaussianReal 0 1) =
       ∫ y, g y * (∫ x, φ x * exp (√lam * x * y - lam * x ^ 2 / 2) ∂μ) ∂gaussianReal 0 1 := by
-  obtain ⟨h₁, h₂⟩ := integrable_prod_scalarChannel hμ hlam hφ hg hc hb
-  rw [integral_prod_comp_add_eq (h := fun x₀ y => φ x₀ * g y) hlam h₁ h₂, integral_prod_symm _ h₂]
+  have h₂ := (integrable_prod_scalarChannel hμ hlam hφ hg hb).2
+  rw [(measurePreserving_scalarChannel μ hlam).integral_comp_of_aestronglyMeasurable
+      (g := fun p => φ p.1 * g p.2) (by fun_prop),
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, mul_comm (exp _)]
+  rw [integral_prod_symm _ h₂]
   refine integral_congr_ae (.of_forall fun y => ?_)
   simp only [← integral_const_mul]
   exact integral_congr_ae (.of_forall fun x => by ring)
@@ -420,19 +413,11 @@ theorem map_prod_gaussianReal_eq_withDensity (q : Measure ℝ) [IsFiniteMeasure 
     refine .of_bound (by fun_prop) (exp (y ^ 2 / 2)) (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
     nlinarith [sq_nonneg (√s * x - y), sq_sqrt hs]
-  have hlaw (x : ℝ) : (gaussianReal 0 1).map (fun z => √s * x + z) =
-      (gaussianReal 0 1).withDensity
-        fun y => ENNReal.ofReal (exp (√s * x * y - s * x ^ 2 / 2)) := by
-    have h := TauCeti.Probability.withDensity_exp_mul_sub_gaussianReal 0 1 (√s * x)
-    simp only [zero_mul, zero_add, NNReal.coe_one, one_mul, mul_pow, sq_sqrt hs] at h
-    rw [h, gaussianReal_map_const_add, zero_add]
-  ext S hS
-  rw [Measure.map_apply (by fun_prop) hS, Measure.prod_apply (hS.preimage (by fun_prop)),
-    withDensity_apply _ hS]
-  simp_rw [ofReal_integral_eq_lintegral_ofReal (hint _) (ae_of_all _ fun _ => (exp_pos _).le)]
-  rw [lintegral_lintegral_swap (by fun_prop)]
-  refine lintegral_congr fun x => ?_
-  rw [← withDensity_apply _ hS, ← hlaw, Measure.map_apply (by fun_prop) hS]
-  rfl
+  have h := congrArg Measure.snd (measurePreserving_scalarChannel q hs).map_eq
+  rw [Measure.snd_withDensity_prod (by fun_prop),
+    Measure.snd_map_prodMk (Y := fun p => √s * p.1 + p.2) measurable_fst
+      (by fun_prop)] at h
+  simpa only [ofReal_integral_eq_lintegral_ofReal (hint _) (ae_of_all _ fun _ => (exp_pos _).le)]
+    using h
 
 end ProbabilityTheory

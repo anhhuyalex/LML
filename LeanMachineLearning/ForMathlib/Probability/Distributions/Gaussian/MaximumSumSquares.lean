@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
@@ -143,8 +144,7 @@ theorem tendsto_integral_iSup_sum_sq_gaussian_div
     rw [deriv_cgf_sq_gaussianReal ht, h1, inv_inv]
   have h2 : MemLp (fun x : ℝ ↦ x ^ 2) 2 (gaussianReal 0 1) :=
     (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
-      simpa only [← pow_mul, id_eq] using
-        (memLp_id_gaussianReal (μ := 0) (v := 1) 4).integrable_pow
+      simpa only [← pow_mul] using TauCeti.integrable_pow_gaussianReal 0 1 4
   have h := tendsto_integral_iSup_average (κ := κ) (ι := ι) (f := fun x : ℝ ↦ x ^ 2)
     (by fun_prop) h2 hι (θ := (1 - r⁻¹) / 2) (div_nonneg (sub_nonneg.2 (inv_le_one_of_one_le₀ hr))
       zero_le_two) (mem_interior_integrableExpSet_sq_gaussianReal ht) (by

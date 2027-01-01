@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Moments.PaleyZygmund
 import Mathlib.Tactic.Positivity.Finset
 
@@ -19,6 +20,8 @@ Talagrand, Proposition A.12.1, (A.80): for `X ≥ 0` (almost everywhere) in `L²
 It is stated without division as `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`.
 Consequence used for Lemma 4.3.12: if `E X² ≤ C (E X)²` then
 `E min d X ≥ min d (E X / 2) / (4 C)` for every `d ≥ 0`.
+
+In the other direction, the variance is at least `P (X = a) (E X - a)²` for every number `a`.
 -/
 
 @[expose] public section
@@ -49,6 +52,22 @@ theorem sq_integral_le_measureReal_ne_zero_mul_integral_sq [IsFiniteMeasure P] {
   simp only [e1, e2] at h
   rw [integral_indicator₀ hS, setIntegral_const, smul_eq_mul, mul_one] at h
   simpa using h
+
+omit [IsProbabilityMeasure P] in
+/-- A variable that takes a value `a` far from its mean with positive probability has a large
+variance: `P(X = a) (𝔼 X - a)² ≤ Var X`. -/
+theorem measureReal_eq_mul_sq_integral_sub_le_variance [IsFiniteMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) (a : ℝ) :
+    P.real {ω | X ω = a} * ((∫ ω, X ω ∂P) - a) ^ 2 ≤ Var[X; P] := by
+  rcases eq_or_ne ((∫ ω, X ω ∂P) - a) 0 with h | h
+  · simp [h, variance_nonneg X P]
+  have h1 : P {ω | X ω = a} ≤ ENNReal.ofReal (Var[X; P] / |(∫ ω, X ω ∂P) - a| ^ 2) := by
+    refine (measure_mono (Set.ofPred_subset_ofPred.2 fun ω hω ↦ ?_)).trans
+      (meas_ge_le_variance_div_sq hX (abs_pos.2 h))
+    rw [hω, abs_sub_comm]
+  have h2 := ENNReal.toReal_le_of_le_ofReal
+    (div_nonneg (variance_nonneg X P) (sq_nonneg _)) h1
+  rwa [le_div_iff₀ (by positivity), sq_abs] at h2
 
 /-- **Paley--Zygmund inequality (Talagrand (A.80)).** For an almost everywhere nonnegative `X`
 in `L²`, `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`. -/

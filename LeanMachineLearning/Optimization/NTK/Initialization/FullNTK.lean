@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoPi
 import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
 public import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
@@ -168,7 +169,8 @@ lemma integrable_fullNTK_summand {d : ℕ}
   have h2_prod : Integrable (fun p : (Fin d → ℝ) × ℝ =>
       (deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x')) * p.2 ^ 2)
       ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    (hdφ_int.mul_const (x ⬝ᵥ x')).mul_prod integrable_sq_gaussianReal
+    (hdφ_int.mul_const (x ⬝ᵥ x')).mul_prod
+      (TauCeti.integrable_pow_gaussianReal 0 1 2)
   have h2 : Integrable (fun p : (Fin d → ℝ) × ℝ =>
       p.2 ^ 2 * deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x'))
       ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
@@ -178,7 +180,7 @@ lemma integrable_fullNTK_summand {d : ℕ}
 
 /-- Square-integrability (`MemLp 2`) of the full single-neuron NTK summand under
 `MemLp 2` hypotheses on the activation product and derivative product.
-Uses the fourth-moment Gaussian readout bound `integrable_pow_four_gaussianReal`. -/
+Uses that the fourth moment of the Gaussian readout is finite. -/
 lemma memLp_two_fullNTK_summand {d : ℕ}
     (φ : ℝ → ℝ)
     (x x' : Fin d → ℝ)
@@ -200,9 +202,7 @@ lemma memLp_two_fullNTK_summand {d : ℕ}
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     (memLp_two_iff_integrable_sq hd_scaled.aestronglyMeasurable).1 hd_scaled
   have ha4 : Integrable (fun a : ℝ => (a ^ 2) ^ 2) (gaussianReal 0 1) := by
-    have heq : (fun a : ℝ => (a ^ 2) ^ 2) = (fun a => a ^ 4) := by ext a; ring
-    rw [heq]
-    exact integrable_pow_four_gaussianReal
+    simpa only [← pow_mul] using TauCeti.integrable_pow_gaussianReal 0 1 4
   have h2_sq_prod : Integrable (fun p : (Fin d → ℝ) × ℝ =>
       (deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x')) ^ 2 * (p.2 ^ 2) ^ 2)
       ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) :=
@@ -256,7 +256,8 @@ lemma integral_fullNTK_summand {d : ℕ}
   have h2_prod : Integrable (fun p : (Fin d → ℝ) × ℝ =>
       (deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x')) * p.2 ^ 2)
       ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) :=
-    (hdφ_int.mul_const (x ⬝ᵥ x')).mul_prod integrable_sq_gaussianReal
+    (hdφ_int.mul_const (x ⬝ᵥ x')).mul_prod
+      (TauCeti.integrable_pow_gaussianReal 0 1 2)
   have h2 : Integrable (fun p : (Fin d → ℝ) × ℝ =>
       p.2 ^ 2 * deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x'))
       ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod (gaussianReal 0 1)) := by

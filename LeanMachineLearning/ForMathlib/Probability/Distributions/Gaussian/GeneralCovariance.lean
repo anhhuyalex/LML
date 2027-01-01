@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import LeanMachineLearning.ForMathlib.Probability.Concentration.GradientExponentialMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BecknerInequality
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
@@ -36,11 +37,12 @@ nondegenerate covariance. They follow from the inequalities for the standard Gau
   inequality.
 * `ProbabilityTheory.IsGaussian.integrable_exp_and_cgf_le`: exponential moments of a function from
   those of the variance of its derivative.
+* `ProbabilityTheory.IsGaussian.integral_sq_sub_rpow_integral_le`: Beckner's inequality.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Exercises 5.13 and 5.16.
+  (2013), Exercises 5.13, 5.16 and 14.5.
 -/
 
 public section
@@ -169,4 +171,25 @@ theorem IsGaussian.integrable_exp_and_cgf_le (hf : ContDiff ℝ 1 f) {a t : ℝ}
   refine ⟨?_, key.2⟩
   rw [← hA.map_eq] at hm ⊢
   exact (integrable_map_measure hm hA.aemeasurable).2 key.1
+
+/-- **Beckner's inequality for a general Gaussian law:** for a `C¹` function `f` and `1 ≤ r ≤ 2`,
+`E f² - (E |f| ^ r) ^ (2 / r) ≤ (2 - r) ∫ Var[f'(x)] dμ(x)`. -/
+theorem IsGaussian.integral_sq_sub_rpow_integral_le (hf : ContDiff ℝ 1 f)
+    (hdf : Integrable (fun x ↦ Var[fderiv ℝ f x; μ]) μ) {r : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) :
+    ∫ x, f x ^ 2 ∂μ - (∫ x, |f x| ^ r ∂μ) ^ (2 / r) ≤
+      (2 - r) * ∫ x, Var[fderiv ℝ f x; μ] ∂μ := by
+  obtain ⟨A, hAc, hA, hd⟩ := IsGaussian.exists_measurePreserving_norm_fderiv_sq μ
+  have hD := hd f (hf.differentiable one_ne_zero)
+  have key := integral_sq_sub_rpow_integral_le_integral_norm_fderiv_sq_stdGaussian
+    (hf.comp (hAc.of_le (mod_cast le_top))).locallyLipschitz
+    (by simpa only [Function.comp_def, hD] using hA.integrable_comp_of_integrable hdf) h1 h2
+  have hc := hf.continuous
+  have hlaw : HasLaw A μ (stdGaussian _) := ⟨hA.aemeasurable, hA.map_eq⟩
+  have e1 := hlaw.integral_comp (hc.pow 2).aestronglyMeasurable
+  have e2 := hlaw.integral_comp (f := fun x ↦ |f x| ^ r)
+    (hc.abs.rpow_const fun _ ↦ .inr (zero_le_one.trans h1)).aestronglyMeasurable
+  have e3 := hlaw.integral_comp hdf.1
+  simp only [Function.comp_def, Pi.pow_apply] at e1 e2 e3
+  simpa only [Function.comp_def, hD, e1, e2, e3] using key
+
 end ProbabilityTheory

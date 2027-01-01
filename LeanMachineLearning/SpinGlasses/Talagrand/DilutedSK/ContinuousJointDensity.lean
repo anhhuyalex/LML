@@ -93,7 +93,7 @@ theorem exists_continuousSpinCost_lt_of_slot_invariant (q : ℕ) (γ₀ : ℝ≥
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   have hS0 : 0 ≤ᵐ[ν] Sθ := ae_of_all _ fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)
   have hE : 1 ≤ ∫ t, exp (2 * Sθ t) ∂ν := one_le_integral_exp_mul (by norm_num) hS0
-    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2
+    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2
       (integrable_mul_exp_mul_of_le hSm.aemeasurable hS0 (by norm_num) hU))
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN0
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
@@ -233,7 +233,7 @@ theorem exists_coupling_siteDensities_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     (fun a b ha hab => mul_le_mul hab (exp_le_exp.2 (by linarith)) (exp_pos _).le (ha.trans hab))
     hU
   have hE2 : Integrable (fun t => exp (2 * Sθ t)) ν :=
-    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2
+    integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2
       (integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU)
   have h2e := integrable_and_integral_map_comp_le (G := fun s => exp (2 * s)) hf hS'm
     (fun t => ciSup_le (hθ t)) hS'0 (by fun_prop) (fun s _ => (exp_pos _).le)
@@ -576,7 +576,7 @@ theorem exists_integral_abs_dilutedJointDensity_sub_prod_marginals_le_div (q : �
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure η
   have hS0 : 0 ≤ᵐ[ν] Sθ := ae_of_all _ fun t => (abs_nonneg _).trans (hθ t fun _ => x₀)
   have hE : 1 ≤ ∫ t, exp (2 * Sθ t) ∂ν := one_le_integral_exp_mul (by norm_num) hS0
-    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable hS0 2
+    (integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 2
       (integrable_mul_exp_mul_of_le hSm.aemeasurable hS0 (by norm_num) hU))
   rcases s.eq_empty_or_nonempty with rfl | hs
   · have : IsEmpty {i : ι // ¬ i ∉ (∅ : Finset ι)} := ⟨fun i => i.property (notMem_empty _)⟩

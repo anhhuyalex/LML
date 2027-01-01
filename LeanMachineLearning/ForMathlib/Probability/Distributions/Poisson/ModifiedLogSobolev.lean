@@ -8,12 +8,11 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import LeanMachineLearning.ForMathlib.Analysis.Convex.Bregman.Segment
 import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropySemicontinuity
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Semicontinuity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPhiEntropy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PhiSobolev
 
 /-!
 # Modified logarithmic Sobolev inequalities for Poisson laws
@@ -71,49 +70,10 @@ theorem integrable_and_entropy_compoundPoissonMeasure_le (hf : Measurable f) (hf
       (compoundPoissonMeasure r μ).entropy f ≤
         r * ∫ p : E × E, (f (p.1 + p.2) * (log (f (p.1 + p.2)) - log (f p.1)) -
           (f (p.1 + p.2) - f p.1)) ∂(compoundPoissonMeasure r μ).prod μ := by
-  have hconv : ConvexOn ℝ (Set.Ioi 0) fun x : ℝ ↦ x * log x :=
-    convexOn_mul_log.subset Set.Ioi_subset_Ici_self (convex_Ioi 0)
-  have hdiff (x : ℝ) (hx : x ∈ Set.Ioi (0 : ℝ)) : DifferentiableAt ℝ (fun x ↦ x * log x) x :=
-    (hasDerivAt_mul_log (ne_of_gt hx)).differentiableAt
-  have hD0 (p : E × E) : 0 ≤ f (p.1 + p.2) * (log (f (p.1 + p.2)) - log (f p.1)) -
-      (f (p.1 + p.2) - f p.1) := by
-    rw [← bregmanDiv_mul_log _ (hf0 _)]
-    exact hconv.bregmanDiv_nonneg (hf0 _) (hf0 _) (hdiff _ (hf0 _))
-  -- The truncations of `f` to `[1 / (n + 1), n + 1]`.
-  set F : ℕ → E → ℝ := fun n x ↦ max (1 / (n + 1)) (min (n + 1) (f x))
-  have hl (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := by positivity
-  have hle (n : ℕ) : 1 / (n + 1 : ℝ) ≤ n + 1 :=
-    ((div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])).trans
-      (by linarith [n.cast_nonneg (α := ℝ)])
-  have hFK (n : ℕ) (x : E) : F n x ∈ Set.Icc (1 / (n + 1 : ℝ)) (n + 1) :=
-    ⟨le_max_left _ _, max_le (hle n) (min_le_left _ _)⟩
-  have hF0 (n : ℕ) (x : E) : 0 < F n x := (hl n).trans_le (hFK n x).1
-  have hFm (n : ℕ) : Measurable (F n) := by fun_prop
-  have hFi (n : ℕ) : Integrable (F n) (compoundPoissonMeasure r μ) :=
-    .of_mem_Icc _ _ (hFm n).aemeasurable (ae_of_all _ (hFK n))
-  have hFl (n : ℕ) : Integrable (fun x ↦ F n x * log (F n x)) (compoundPoissonMeasure r μ) :=
-    integrable_comp_of_ae_mem_isCompact isCompact_Icc (hFm n).aestronglyMeasurable
-      (ae_of_all _ (hFK n)) continuous_mul_log
-  refine Measure.integrable_and_entropy_le_of_tendsto (F := F)
-    (fun n ↦ ae_of_all _ fun x ↦ (hF0 n x).le) hFi hFl (ae_of_all _ fun x ↦ ?_) fun n ↦ ?_
-  · have h1 : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)) atTop atTop :=
-      tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-    have h2 : Tendsto (fun n : ℕ ↦ min (n + 1 : ℝ) (f x)) atTop (𝓝 (f x)) :=
-      tendsto_const_nhds.congr' ((h1.eventually_ge_atTop (f x)).mono fun n hn ↦
-        (min_eq_right hn).symm)
-    simpa [F, max_eq_right (hf0 x).le] using tendsto_one_div_add_atTop_nhds_zero_nat.max h2
-  have key := hasJointlyConvexBregman_mul_log.ofReal_phiEntropy_compoundPoissonMeasure_le (μ := μ)
-    (hFm n).stronglyMeasurable (K := Set.Icc (1 / (n + 1 : ℝ)) (n + 1)) isCompact_Icc
-    (by rw [interior_Ici]; exact fun x hx ↦ (hl n).trans_le hx.1) (hFK n) r
-  rw [phiEntropy_mul_log] at key
-  rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg r.coe_nonneg (integral_nonneg hD0)),
-    ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-    ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hD0)]
-  rw [lintegral_prod _ hi.1.aemeasurable.ennreal_ofReal]
-  refine key.trans (mul_le_mul_right (lintegral_mono fun x ↦ lintegral_mono fun y ↦
-    ENNReal.ofReal_le_ofReal ?_) _)
-  rw [← bregmanDiv_mul_log _ (hf0 _)]
-  exact hconv.bregmanDiv_max_min_le hdiff (hl n) (hl n |>.trans_le (hle n)) (hle n) (hf0 _) (hf0 _)
+  have key := hasJointlyConvexBregman_mul_log.integrable_and_phiEntropy_compoundPoissonMeasure_le
+    (μ := μ) (r := r) tendsto_deriv_mul_log_atTop hf hf0
+  simp only [bregmanDiv_mul_log _ (hf0 _), phiEntropy_mul_log] at key
+  exact key hi
 
 end Compound
 
@@ -126,15 +86,13 @@ theorem integrable_and_entropy_poissonMeasure_le (hf0 : ∀ n, 0 < f n)
     Integrable f (poissonMeasure r) ∧ Integrable (fun n ↦ f n * log (f n)) (poissonMeasure r) ∧
       (poissonMeasure r).entropy f ≤ r * ∫ n, (f (n + 1) * (log (f (n + 1)) - log (f n)) -
         (f (n + 1) - f n)) ∂poissonMeasure r := by
-  have hm : MeasurePreserving (fun n : ℕ ↦ (n, 1)) (poissonMeasure r)
-      ((poissonMeasure r).prod (.dirac 1)) := ⟨by fun_prop, by rw [Measure.prod_dirac]⟩
+  have hm := measurePreserving_prodMk_one_poissonMeasure r
   have h2 := integrable_and_entropy_compoundPoissonMeasure_le (μ := .dirac 1) (f := f)
     .of_discrete hf0 (r := r)
-  rw [compoundPoissonMeasure_dirac_one] at h2
   have he : MeasurableEmbedding fun n : ℕ ↦ (n, 1) :=
     .of_measurable_inverse (g := Prod.fst) (by fun_prop) .of_discrete measurable_fst fun _ ↦ rfl
   have h3 := h2 ((hm.integrable_comp_emb he).1 hi)
-  rwa [← hm.integral_comp he] at h3
+  rwa [← hm.integral_comp he, compoundPoissonMeasure_dirac_one] at h3
 
 /-- A bound for the integrand in Wu's inequality gives a weaker inequality. -/
 private theorem integrable_and_entropy_poissonMeasure_le_of_le {g : ℕ → ℝ} (hf0 : ∀ n, 0 < f n)

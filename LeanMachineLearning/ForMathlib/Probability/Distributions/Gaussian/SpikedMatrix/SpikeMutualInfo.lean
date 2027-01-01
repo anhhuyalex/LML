@@ -7,10 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelMutualInfo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeWignerFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
-import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
 import Mathlib.Probability.Independence.Integration
 
@@ -40,7 +39,7 @@ open scoped NNReal Matrix
 
 namespace ProbabilityTheory
 
-variable {ι : Type*} [Fintype ι] [LinearOrder ι] {μ : Measure ℝ} [IsProbabilityMeasure μ] {R : ℝ}
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
 omit [IsProbabilityMeasure μ] in
 private theorem measurable_spikeWignerSignal_apply (lam : ℝ) (p : SymPairs ι) :
@@ -48,19 +47,16 @@ private theorem measurable_spikeWignerSignal_apply (lam : ℝ) (p : SymPairs ι)
   simp only [spikeWignerSignal_def]
   fun_prop
 
-/-- The coordinates of the rank-one signal of a bounded prior have second moments. -/
-private theorem memLp_two_spikeWignerSignal (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (lam : ℝ) (p : SymPairs ι) :
+/-- The coordinates of the rank-one signal have second moments if the prior has a fourth moment. -/
+private theorem memLp_two_spikeWignerSignal (h4 : Integrable (fun x => x ^ 4) μ) (lam : ℝ)
+    (p : SymPairs ι) :
     MemLp (fun x => spikeWignerSignal lam x p) 2 (Measure.pi fun _ : ι => μ) := by
-  refine .of_bound (measurable_spikeWignerSignal_apply lam p).aestronglyMeasurable
-    (√(lam / Fintype.card ι) * R * R) ((Measure.ae_pi_of_ae fun _ => hμ).mono fun x hx => ?_)
-  have hR : 0 ≤ R := (abs_nonneg _).trans (hx p.val.1)
-  rw [spikeWignerSignal_def, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-  exact mul_le_mul (mul_le_mul_of_nonneg_left (hx _) (sqrt_nonneg _)) (hx _) (abs_nonneg _)
-    (by positivity)
+  simp only [spikeWignerSignal_def, mul_assoc]
+  exact (memLp_two_mul_pi h4 _ _).const_mul _
 
 /-- **The spike-Wigner model as a Gaussian channel** (Zdeborová, (12.101)): the free entropy of the
 channel with input `(x*ᵢ x*ⱼ / √N)`, `i ≤ j`, at signal-to-noise ratio `lam` is `𝔼 log Z_B`. -/
-theorem gaussianChannelFreeEntropy_spikeWigner (hμ : ∀ᵐ x ∂μ, |x| ≤ R) {lam : ℝ}
+theorem gaussianChannelFreeEntropy_spikeWigner (h4 : Integrable (fun x => x ^ 4) μ) {lam : ℝ}
     (hlam : 0 < lam) :
     gaussianChannelFreeEntropy ((Measure.pi fun _ : ι => μ).map fun x =>
         WithLp.toLp 2 (spikeWignerSignal 1 x)) lam =
@@ -68,7 +64,7 @@ theorem gaussianChannelFreeEntropy_spikeWigner (hμ : ∀ᵐ x ∂μ, |x| ≤ R)
         ∂Measure.pi (fun _ : ι => μ) := by
   rw [← separableFreeEntropy_pairs_eq]
   refine (gaussianChannelFreeEntropy_map_toLp (measurable_spikeWignerSignal_apply 1)
-    (memLp_two_spikeWignerSignal hμ 1) hlam).trans (separableFreeEntropy_congr_mul _ fun p x => ?_)
+    (memLp_two_spikeWignerSignal h4 1) hlam).trans (separableFreeEntropy_congr_mul _ fun p x => ?_)
   rw [spikeWignerSignal_def, div_eq_mul_one_div lam, sqrt_mul hlam.le]
   ring
 
@@ -90,7 +86,7 @@ private theorem integral_sq_mul_sq_pi (i j : ι) :
   congr 1 <;> exact integral_comp_eval (μ := fun _ : ι => μ) (f := fun a => a ^ 2) (by fun_prop)
 
 /-- The mean squared norm of the rank-one signal. -/
-theorem integral_norm_sq_map_spikeWignerSignal [Nonempty ι] (hμ : ∀ᵐ x ∂μ, |x| ≤ R) :
+theorem integral_norm_sq_map_spikeWignerSignal [Nonempty ι] (h4 : Integrable (fun x => x ^ 4) μ) :
     ∫ y, ‖y‖ ^ 2 ∂(Measure.pi fun _ : ι => μ).map (fun x =>
         WithLp.toLp 2 (spikeWignerSignal 1 x)) =
       Fintype.card ι * (∫ x, x ^ 2 ∂μ) ^ 2 / 2 +
@@ -102,7 +98,7 @@ theorem integral_norm_sq_map_spikeWignerSignal [Nonempty ι] (hμ : ∀ᵐ x ∂
       (∑ p : SymPairs ι, E p.val.1 p.val.2) / Fintype.card ι := by
     rw [sum_div]
     refine (integral_norm_sq_map_toLp (measurable_spikeWignerSignal_apply 1)
-      (memLp_two_spikeWignerSignal hμ 1)).trans (sum_congr rfl fun p _ => ?_)
+      (memLp_two_spikeWignerSignal h4 1)).trans (sum_congr rfl fun p _ => ?_)
     rw [hE, ← integral_div]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     simp only [spikeWignerSignal_def, mul_pow]
@@ -125,27 +121,28 @@ theorem integral_norm_sq_map_spikeWignerSignal [Nonempty ι] (hμ : ∀ᵐ x ∂
   field_simp
   linear_combination h2 + h3
 
-/-- **Mutual information of the spike-Wigner model** (Zdeborová, (12.103)): for a bounded prior and
-`lam > 0`, the mutual information between the rank-one signal and the observation, per variable,
-tends to `lam (𝔼 x²)² / 4` minus the limit of the free entropy. -/
-theorem tendsto_gaussianChannelMutualInfo_spikeWigner (hμ : ∀ᵐ x ∂μ, |x| ≤ R) {lam : ℝ}
-    (hlam : 0 < lam) :
+/-- **Mutual information of the spike-Wigner model** (Zdeborová, (12.103)): for a prior with a
+finite fourth moment, `K ≥ 𝔼 x²` and `lam > 0`, the mutual information between the rank-one signal
+and the observation, per variable, tends to `lam (𝔼 x²)² / 4` minus the limit of the free
+entropy. -/
+theorem tendsto_gaussianChannelMutualInfo_spikeWigner (h4 : Integrable (fun x => x ^ 4) μ)
+    {K : ℝ} (hK : ∫ x, x ^ 2 ∂μ ≤ K) {lam : ℝ} (hlam : 0 < lam) :
     Tendsto (fun N : ℕ => gaussianChannelMutualInfo ((Measure.pi fun _ : Fin (N + 1) => μ).map
         fun x => WithLp.toLp 2 (spikeWignerSignal 1 x)) lam / ((N + 1 : ℕ) : ℝ)) atTop
       (𝓝 (lam * (∫ x, x ^ 2 ∂μ) ^ 2 / 4 -
-        sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)))) := by
+        sSup (spikeRSFreeEntropy μ lam '' Icc 0 K))) := by
   set ρ := ∫ x, x ^ 2 ∂μ with hρ
   set κ := ∫ x, x ^ 4 ∂μ
   have h1 : Tendsto (fun N : ℕ => (κ - ρ ^ 2 / 2) / ((N + 1 : ℕ) : ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop
       (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
   have h2 := (((tendsto_const_nhds (x := ρ ^ 2 / 2)).add h1).const_mul (lam / 2)).sub
-    (tendsto_integral_log_spikeWignerZ hμ hlam.le)
+    (tendsto_integral_log_spikeWignerZ h4 hK hlam.le)
   rw [show lam * ρ ^ 2 / 4 = lam / 2 * (ρ ^ 2 / 2 + 0) by ring]
   refine h2.congr' (Eventually.of_forall fun N => Eq.symm ?_)
   dsimp only
-  rw [gaussianChannelMutualInfo_def, gaussianChannelFreeEntropy_spikeWigner hμ hlam,
-    integral_norm_sq_map_spikeWignerSignal hμ, Fintype.card_fin, ← hρ]
+  rw [gaussianChannelMutualInfo_def, gaussianChannelFreeEntropy_spikeWigner h4 hlam]
+  rw [integral_norm_sq_map_spikeWignerSignal h4, Fintype.card_fin, ← hρ]
   have hN : ((N + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp
   ring

@@ -846,7 +846,7 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   have : Nonempty X := nonempty_of_isProbabilityMeasure η
   have hS0 (t) : 0 ≤ Sθ t := (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
   have hγ0 : 0 ≤ γ := le_trans (by positivity) hγ
-  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 4 hU
+  have hVi := integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable 4 hU
   have hUU : ∫ t, exp (4 * Sθ t) * Sθ t ∂ν = ∫ t, Sθ t * exp (4 * Sθ t) ∂ν :=
     integral_congr_ae (ae_of_all _ fun t => mul_comm _ _)
   have hU0 : 0 ≤ ∫ t, Sθ t * exp (4 * Sθ t) ∂ν :=

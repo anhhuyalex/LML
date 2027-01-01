@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
@@ -28,6 +29,7 @@ If `log N(ε) ≤ C ε ^ (-p)` with `p < 2`, then the integral is at most
 
 * `lintegral_sqrt_add_mul_log_div_le`:
   `∫₀^δ √(a + b log (c / ε)) dε ≤ δ √(a + b (log (c / δ) + 1))`.
+* `intervalIntegrable_and_integral_sqrt_add_mul_log_div_le`: the same for the Bochner integral.
 * `Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_le_rpow`: the entropy integral.
 * `Metric.setLIntegral_sqrt_log_externalCoveringNumber_le_of_log_le_rpow`: the case of exponential
   covering numbers.
@@ -81,6 +83,25 @@ theorem lintegral_sqrt_add_mul_log_div_le {a b c δ : ℝ} (ha : 0 ≤ a) (hb : 
     _ ≤ _ := by
         refine ENNReal.ofReal_le_ofReal (hCS.trans_eq ?_)
         rw [Real.sqrt_mul hδ.le, mul_right_comm, Real.mul_self_sqrt hδ.le]
+
+/-- The function `√(a + b log (c / ε))` is integrable on `(0, δ)`, and its integral is at most
+`δ √(a + b (log (c / δ) + 1))`. -/
+theorem intervalIntegrable_and_integral_sqrt_add_mul_log_div_le {a b c δ : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hδ : 0 < δ) (hc : δ ≤ c) :
+    IntervalIntegrable (fun ε ↦ √(a + b * Real.log (c / ε))) volume 0 δ ∧
+      ∫ ε in (0 : ℝ)..δ, √(a + b * Real.log (c / ε)) ≤
+        δ * √(a + b * (Real.log (c / δ) + 1)) := by
+  have h := lintegral_sqrt_add_mul_log_div_le ha hb hδ hc
+  have hm : AEStronglyMeasurable (fun ε ↦ √(a + b * Real.log (c / ε)))
+      (volume.restrict (Ioc 0 δ)) := by
+    have : Measurable fun ε ↦ Real.log (c / ε) := Real.measurable_log.comp (by fun_prop)
+    exact (measurable_const.add (this.const_mul b)).sqrt.aestronglyMeasurable
+  have h0 : 0 ≤ᵐ[volume.restrict (Ioc 0 δ)] fun ε ↦ √(a + b * Real.log (c / ε)) :=
+    .of_forall fun _ ↦ Real.sqrt_nonneg _
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le hδ.le).2
+    ((lintegral_ofReal_ne_top_iff_integrable hm h0).1 (h.trans_lt ENNReal.ofReal_lt_top).ne), ?_⟩
+  rw [intervalIntegral.integral_of_le hδ.le, integral_eq_lintegral_of_nonneg_ae h0 hm]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
 
 namespace Metric
 

@@ -176,9 +176,7 @@ theorem integral_mul_comp_glmStatistic_eq_integral (hB : ∀ᵐ x ∂μ, |x| ≤
         B * |e'|))).const_mul (K * (M * exp (glmSideBound B ((σ', b'), y)))))).mono' ?_ ?_
     · refine (hv.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_fst.comp
         Measure.quasiMeasurePreserving_fst)).mul (Measurable.aestronglyMeasurable
-          (hhc.measurable.comp ?_))
-      simp only [glmStatistic_apply]
-      fun_prop
+          (hhc.measurable.comp (by fun_prop)))
     · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hvb,
         Measure.quasiMeasurePreserving_fst.ae (ae_forall_abs_eval_fst_le hB)] with q h1 h2
       have hB0 (i : ι) : 0 ≤ B := (abs_nonneg _).trans (h2 i)
@@ -199,7 +197,7 @@ theorem integral_mul_comp_glmStatistic_eq_integral (hB : ∀ᵐ x ∂μ, |x| ≤
   have hj (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) :
       Integrable (fun ξ => v ξ.1 * h (glmStatistic ξ.1 ξ.2 p)) 𝒫 := by
     refine Integrable.bdd_mul (.of_bound (C := M * exp (glmSideBound B p)) (hhc.comp
-      (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable ?_) hvm hvb
+      (by fun_prop)).aestronglyMeasurable ?_) hvm hvb
     filter_upwards [ae_forall_abs_eval_fst_le hB] with ξ h1
     exact (hM _).trans (mul_le_mul_of_nonneg_left (exp_le_exp.2 ((le_abs_self _).trans
       (abs_glmStatistic_snd_le h1 _ _))) hM0)
@@ -280,7 +278,7 @@ theorem integrable_glmPartition_glmParam (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hhc :
   have hM := nonneg_of_mem_Icc_mul_exp hm hh
   obtain ⟨E, hE, hle⟩ := exists_integrable_exp_glmSideBound_le (κ := κ) (ι := ι) hB0 |d|
   refine (hE.const_mul M).mono' ((continuous_glmPartition hB hhc hm hh).comp
-    (continuous_glmParam.comp (.prodMk_right (φ, c, d, σ)))).aestronglyMeasurable
+    (by fun_prop)).aestronglyMeasurable
       (.of_forall fun g => ?_)
   have h1 := glmPartition_mem_Icc hB hhc hm.le hM hh (glmParam φ c d σ g)
   have h2 := abs_glmParam_side_le (le_refl |d|) φ c σ g
@@ -299,7 +297,7 @@ private theorem integrable_sq_div_glmPartition (hB : ∀ᵐ x ∂μ, |x| ≤ B) 
     (nonneg_of_mem_Icc_mul_exp hm hh) hh
   refine ((integrable_glmPartition_glmParam hB hhc hm hh φ c d σ).const_mul (B ^ 2)).mono'
     ((continuous_sq_div_glmPartition hB hhc hm hh i).comp
-      (continuous_glmParam.comp (.prodMk_right (φ, c, d, σ)))).aestronglyMeasurable
+      (by fun_prop)).aestronglyMeasurable
         (.of_forall fun g => ?_)
   rw [norm_of_nonneg (h1 _ i).1]
   exact (h1 _ i).2
@@ -433,17 +431,15 @@ theorem measurable_uncurry_glmOverlapIntegrand [SigmaFinite μ]
     Measurable fun z : Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) =>
       glmOverlapIntegrand μ (h z.1) z.2 := by
   have h1 : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) × ((ι → ℝ) × (κ → ℝ)) =>
-      (r.1.1, glmStatistic r.2.1 r.2.2 r.1.2) := by
-    simp only [glmStatistic_apply]
+      h r.1.1 (glmStatistic r.2.1 r.2.2 r.1.2) := by
     fun_prop
   have h2 (i : ι) : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) ×
-      ((ι → ℝ) × (κ → ℝ)) => r.2.1 i * h r.1.1 (glmStatistic r.2.1 r.2.2 r.1.2) :=
-    (by fun_prop : Measurable fun r : (Y × ((ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ))) ×
-      ((ι → ℝ) × (κ → ℝ)) => r.2.1 i).mul (hhm.comp h1)
+      ((ι → ℝ) × (κ → ℝ)) => r.2.1 i * h r.1.1 (glmStatistic r.2.1 r.2.2 r.1.2) := by
+    fun_prop
   simp only [glmOverlapIntegrand_def, glmPartition_def]
   exact (Finset.measurable_fun_sum _ fun i _ =>
     ((h2 i).stronglyMeasurable.integral_prod_right'.measurable.pow_const 2).div
-      (hhm.comp h1).stronglyMeasurable.integral_prod_right'.measurable).const_mul _
+      h1.stronglyMeasurable.integral_prod_right'.measurable).const_mul _
 
 omit [MeasurableSpace Y] in
 /-- The overlap is at most `B ^ 2 * M y` times an exponential of the side channel. -/
@@ -561,11 +557,7 @@ theorem integral_integral_glmOverlapIntegrand_mem_Icc (hB : ∀ᵐ x ∂μ, |x| 
       F q.2.2 * h q.1 (glmStatistic q.2.2.1 q.2.2.2 (glmParam φ c d σ q.2.1)))
       (ν.prod (Measure.prod γ[(κ × ι) ⊕ κ ⊕ ι] 𝒫)) := by
     refine (hi.mul_prod h2).mono' ?_ (.of_forall fun q => ?_)
-    · have h5 : Measurable fun q : Y × (((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) =>
-          (q.1, glmStatistic q.2.2.1 q.2.2.2 (glmParam φ c d σ q.2.1)) := by
-        simp only [glmStatistic_apply, glmParam_def]
-        fun_prop
-      exact ((hFm.comp measurable_snd.snd).mul (hhm.comp h5)).aestronglyMeasurable
+    · exact (by fun_prop : Measurable _).aestronglyMeasurable
     · have h4 := hh q.1 (glmStatistic q.2.2.1 q.2.2.2 (glmParam φ c d σ q.2.1))
       rw [norm_mul, norm_of_nonneg (hF0 _),
         norm_of_nonneg ((mul_pos (hm _) (exp_pos _)).le.trans h4.1), mul_left_comm]

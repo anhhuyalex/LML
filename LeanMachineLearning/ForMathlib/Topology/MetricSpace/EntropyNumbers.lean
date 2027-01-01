@@ -26,6 +26,7 @@ chaining arguments, with the entropy integral `∫ √(log N(ε)) dε`, and choo
 * `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`: if `N ε ≥ 2 ^ 2 ^ n` for `ε < σ n`, then
   `∑ n, √(2 ^ n) σ n ≤ 5 ∫ √(log N(ε)) dε`, for any function `N`. Local versions follow by replacing
   `N` by `1` beyond a radius.
+* `Metric.tsum_two_pow_mul_le_lintegral_log`: the same for `∑ n, 2 ^ n σ n` and `∫ log N(ε) dε`.
 * `Metric.exists_nets_of_entropy`: nets whose radii are close to the entropy numbers.
 * `Metric.exists_nets_forall_exists_level_le`: nets of a finite set such that, for any two points at
   distance `δ`, the chaining sum from a suitable level on is at most a constant times
@@ -79,18 +80,23 @@ theorem log_rpow_le_ofReal_sqrt {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) 
   refine (ENNReal.rpow_le_rpow h1 (by norm_num)).trans_eq ?_
   rw [ENNReal.ofReal_rpow_of_nonneg (h0.trans hL) (by norm_num), Real.sqrt_eq_rpow, one_div]
 
+/-- At a radius with covering number at least `2 ^ 2 ^ n`, the entropy is at least
+`2 ^ n log 2`. -/
+theorem two_pow_mul_log_two_le_log {N : ℕ∞} {n : ℕ} (h : ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ N) :
+    ENNReal.ofReal (2 ^ n * Real.log 2) ≤ (ENNReal.log N).toENNReal := by
+  have hM : ENNReal.log ((2 ^ 2 ^ n : ℕ) : ℝ≥0∞) = (2 ^ n * Real.log 2 : ℝ) := by
+    rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by positivity), Nat.cast_pow,
+      Real.log_pow]
+    push_cast
+    rfl
+  rw [← EReal.real_coe_toENNReal, ← hM]
+  exact EReal.toENNReal_le_toENNReal (ENNReal.log_le_log (by exact_mod_cast h))
+
 /-- At a radius with covering number at least `2 ^ 2 ^ n`, the entropy term is at least
 `(4 / 5) √(2 ^ n)`. -/
 theorem sqrt_two_pow_le_log_rpow {N : ℕ∞} {n : ℕ} (h : ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ N) :
     (NNReal.sqrt (2 ^ n) : ℝ≥0∞) ≤ 5 / 4 * (ENNReal.log N).toENNReal ^ (2⁻¹ : ℝ) := by
-  have hlog : ENNReal.ofReal (2 ^ n * Real.log 2) ≤ (ENNReal.log N).toENNReal := by
-    have hM : ENNReal.log ((2 ^ 2 ^ n : ℕ) : ℝ≥0∞) = (2 ^ n * Real.log 2 : ℝ) := by
-      rw [← ENNReal.ofReal_natCast, ENNReal.log_ofReal_of_pos (by positivity), Nat.cast_pow,
-        Real.log_pow]
-      push_cast
-      rfl
-    rw [← EReal.real_coe_toENNReal, ← hM]
-    exact EReal.toENNReal_le_toENNReal (ENNReal.log_le_log (by exact_mod_cast h))
+  have hlog := two_pow_mul_log_two_le_log h
   refine le_trans ?_ (mul_le_mul_right (ENNReal.rpow_le_rpow hlog (by norm_num)) _)
   have h54 : (5 / 4 : ℝ≥0∞) = ENNReal.ofReal (5 / 4) := by
     rw [ENNReal.ofReal_div_of_pos four_pos, ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
@@ -127,6 +133,38 @@ theorem tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log {N : ℝ≥0 → ℕ∞} {σ
   have h54 : (5 / 4 : ℝ≥0∞) ≠ ∞ := ENNReal.div_ne_top ENNReal.ofNat_ne_top four_ne_zero
   rw [lintegral_const_mul' _ _ h54, ← mul_assoc,
     ENNReal.mul_div_cancel four_ne_zero ENNReal.ofNat_ne_top]
+
+/-- **The entropy integral without the square root.** If the covering number at every radius below
+`σ n` is at least `2 ^ 2 ^ n`, then `∑ 2 ^ n σ n ≤ 3 ∫ log N(ε) dε`. -/
+theorem tsum_two_pow_mul_le_lintegral_log {N : ℝ≥0 → ℕ∞} {σ : ℕ → ℝ≥0∞}
+    (hσ : ∀ n (ε : ℝ≥0), (ε : ℝ≥0∞) < σ n → ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ N ε) :
+    ∑' n, 2 ^ n * σ n ≤
+      3 * ∫⁻ ε in Ioi (0 : ℝ), (ENNReal.log (N ε.toNNReal : ℝ≥0∞)).toENNReal := by
+  have hA (n : ℕ) : MeasurableSet {ε : ℝ | ENNReal.ofReal ε < σ n} :=
+    ENNReal.measurable_ofReal measurableSet_Iio
+  have hmain := tsum_mul_measure_le_mul_lintegral (μ := volume.restrict (Ioi (0 : ℝ)))
+    (w := fun n ↦ (2 : ℝ≥0∞) ^ n) (K := 2)
+    (g := fun ε ↦ ENNReal.ofReal (3 / 2) * (ENNReal.log (N ε.toNNReal : ℝ≥0∞)).toENNReal)
+    hA ENNReal.ofNat_ne_top (fun m ↦ by
+      have h := Nat.geomSum_lt (m := 2) (n := m + 1) (s := Finset.range (m + 1)) le_rfl
+        fun k hk ↦ Finset.mem_range.1 hk
+      rw [pow_succ'] at h
+      exact_mod_cast h.le)
+    fun n x hx ↦ by
+      refine le_trans ?_ (mul_le_mul_right (two_pow_mul_log_two_le_log (hσ n x.toNNReal hx)) _)
+      rw [← ENNReal.ofReal_mul (by norm_num)]
+      have : (2 : ℝ≥0∞) ^ n = ENNReal.ofReal (2 ^ n) := by
+        rw [ENNReal.ofReal_pow two_pos.le, ENNReal.ofReal_ofNat]
+      rw [this]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have h1 : (1 : ℝ) ≤ 3 / 2 * Real.log 2 := by linarith [Real.log_two_gt_d9]
+      nlinarith [pow_pos (two_pos (α := ℝ)) n]
+  simp only [ENNReal.volume_restrict_Ioi_setOf_ofReal_lt] at hmain
+  refine hmain.trans_eq ?_
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc]
+  congr 1
+  rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le]
+  norm_num
 
 /-- **The local form**: if in addition `σ n ≤ δ` for all `n`, only radii up to `δ` count. -/
 theorem tsum_sqrt_two_pow_mul_le_setLIntegral_sqrt_log {N : ℝ≥0 → ℕ∞} {σ : ℕ → ℝ≥0∞} {δ : ℝ≥0}
@@ -212,6 +250,18 @@ theorem nnDist_le_mul_setLIntegral_sqrt_log {t u : T} (ht : t ∈ s) (hu : u ∈
   · refine two_le_externalCoveringNumber hu (hε.trans_le (ENNReal.div_le_div_right ?_ 2))
     rw [← eDist_nnDist]
     exact le_iSup₂ (f := fun t (_ : t ∈ s) ↦ edist t u) t ht
+
+/-- Below the `n`-th entropy number of a set the covering numbers are at least `2 ^ 2 ^ n`. For
+`n = 0` the entropy number is replaced by half of the radius around a point of the set. -/
+theorem two_pow_two_pow_le_externalCoveringNumber {t₀ : T} (ht₀ : t₀ ∈ s) {n : ℕ} {ε : ℝ≥0}
+    (hε : (ε : ℝ≥0∞) < if n = 0 then (⨆ t ∈ s, edist t t₀) / 2 else
+      ⨅ (ε : ℝ≥0) (_ : externalCoveringNumber ε s ≤ ((2 ^ 2 ^ n : ℕ) : ℕ∞)), (ε : ℝ≥0∞)) :
+    ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε s := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact two_le_externalCoveringNumber ht₀ hε
+  rw [ite_eq_right hn] at hε
+  exact (not_le.1 fun hle ↦ hε.not_ge (iInf₂_le (f := fun (ε : ℝ≥0)
+    (_ : externalCoveringNumber ε s ≤ ((2 ^ 2 ^ n : ℕ) : ℕ∞)) ↦ (ε : ℝ≥0∞)) ε hle)).le
 
 /-- The radii of the chaining nets: if `σ 0` is half the largest distance to `t₀` and `σ n` the
 entropy number, then `s` is covered by `2 ^ 2 ^ n` points within `2 σ n + δ n`. -/
@@ -400,11 +450,8 @@ theorem exists_nets_forall_exists_level_le (F : Finset T) {t₀ : T} (ht₀ : t�
   let σ (n : ℕ) : ℝ≥0∞ := if n = 0 then (⨆ t ∈ (F : Set T), edist t t₀) / 2 else
     ⨅ (ε : ℝ≥0) (_ : externalCoveringNumber ε (F : Set T) ≤ ((2 ^ 2 ^ n : ℕ) : ℕ∞)), (ε : ℝ≥0∞)
   have hσ (n : ℕ) (ε : ℝ≥0) (hε : (ε : ℝ≥0∞) < σ n) :
-      ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε (F : Set T) := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact two_le_externalCoveringNumber ht₀ hε
-    refine (not_le.1 fun hle ↦ hε.not_ge ?_).le
-    simpa only [σ, ite_eq_right hn] using iInf₂_le ε hle
+      ((2 ^ 2 ^ n : ℕ) : ℕ∞) ≤ externalCoveringNumber ε (F : Set T) :=
+    two_pow_two_pow_le_externalCoveringNumber ht₀ hε
   -- a finite set is covered by its own points
   have hzero (n : ℕ) (hn : F.card ≤ n) (h0 : n ≠ 0) : σ n = 0 := by
     refine le_antisymm ?_ zero_le

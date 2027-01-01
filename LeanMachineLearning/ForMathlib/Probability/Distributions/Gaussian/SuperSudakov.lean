@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.RandomField.CanonicalDist
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SharpExpectedMaximum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Moments.SubGaussian.Basic
@@ -131,6 +132,9 @@ private lemma ofReal_add_le_expectedSup [PseudoMetricSpace T] (hX : IsGaussianPr
       rw [dist_comm (s : T) t] at h2
       linarith [hball s t ht, hball s' t' ht']) hbG
   rw [Fintype.card_coe] at key
+  have hlog := mul_le_mul_of_nonneg_left (two_div_three_mul_sqrt_log_le N.card)
+    (by positivity : 0 ≤ ε / 4)
+  have hlog0 : 0 ≤ ε * √(log N.card) := by positivity
   rw [← ENNReal.ofReal_toReal hb, ← ENNReal.ofReal_add (by positivity) ENNReal.toReal_nonneg]
   refine (ENNReal.ofReal_le_ofReal (by linarith)).trans (le_iSup₂_of_le _
     (Finset.univ_nonempty.biUnion fun s _ => hG s) (le_iSup_of_le ?_ le_rfl))
@@ -180,15 +184,21 @@ have mutual canonical distances of at least `ε > 0`, then the expected supremum
 theorem expectedSup_eq_top_of_infinite (hX : IsGaussianProcess X P) (h0 : ∀ t, P[X t] = 0)
     {A : Set T} (hA : A.Infinite) {ε : ℝ} (hε : 0 < ε)
     (hsep : A.Pairwise fun s t => ε ≤ canonicalDist X P s t) : expectedSup X P A = ∞ := by
-  have h (n : ℕ) : ENNReal.ofReal (ε * √(log (n + 1 : ℕ)) / 8) ≤ expectedSup X P A := by
+  have h (n : ℕ) : ENNReal.ofReal (ε * √(log (n + 1 : ℕ) / (2 * Real.pi * log 2))) ≤
+      expectedSup X P A := by
     obtain ⟨F, hFA, hF⟩ := hA.exists_subset_card_eq (n + 1)
     have hne : F.Nonempty := Finset.card_pos.1 (by omega)
     rw [← hF]
-    exact (ENNReal.ofReal_le_ofReal (hX.mul_sqrt_log_card_div_eight_le_integral_sup' h0 hne
-      fun s hs t ht => hsep (hFA hs) (hFA ht))).trans (ofReal_integral_sup'_le_expectedSup hne hFA)
-  have hlim : Filter.Tendsto (fun n : ℕ => ε * √(log (n + 1 : ℕ)) / 8) Filter.atTop Filter.atTop :=
-    ((Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp
-      (Filter.tendsto_add_atTop_nat 1)))).const_mul_atTop hε).atTop_div_const (by norm_num)
+    exact (ENNReal.ofReal_le_ofReal (hX.mul_sqrt_log_card_div_le_integral_sup' h0 hne
+      fun s hs t ht => hsep (hFA hs) (hFA ht))).trans
+        (ofReal_integral_sup'_le_expectedSup hne hFA)
+  have hc : 0 < 2 * Real.pi * log 2 := by
+    have := Real.log_pos one_lt_two
+    positivity
+  have hlim : Filter.Tendsto (fun n : ℕ => ε * √(log (n + 1 : ℕ) / (2 * Real.pi * log 2)))
+      Filter.atTop Filter.atTop :=
+    (Real.tendsto_sqrt_atTop.comp ((Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp
+      (Filter.tendsto_add_atTop_nat 1))).atTop_div_const hc)).const_mul_atTop hε
   exact top_le_iff.1 (le_of_tendsto' (ENNReal.tendsto_ofReal_atTop.comp hlim) h)
 
 end ProbabilityTheory.IsGaussianProcess

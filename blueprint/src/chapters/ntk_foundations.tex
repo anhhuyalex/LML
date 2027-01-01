@@ -177,11 +177,11 @@ Chapter~\ref{chap:ntkgf}.
 Let $\gamma=\mathcal N(0,1)$ denote the standard real Gaussian.
 
 \begin{lemma}[Moments of the standard Gaussian]\label{lem:ntkf:gaussMoments}
-  \lean{NTK.integrable_sq_gaussianReal, ProbabilityTheory.integral_sq_gaussianReal_zero_one,
-        NTK.integrable_pow_four_gaussianReal, NTK.memLp_sq_gaussianReal_two}
+  \lean{TauCeti.integrable_pow_gaussianReal, ProbabilityTheory.integral_sq_gaussianReal_zero_one,
+        NTK.memLp_sq_gaussianReal_two}
   \leanok
 \litsource{No source found for this form; standard Gaussian moments}
-Under $\gamma$ the functions $x\mapsto x^2$ and $x\mapsto x^4$ are integrable, $x\mapsto x^2$ lies
+Under $\gamma$ every power $x\mapsto x^n$ is integrable, $x\mapsto x^2$ lies
 in $L^2(\gamma)$, and $\mathbb E[X^2]=1$.
 \end{lemma}
 

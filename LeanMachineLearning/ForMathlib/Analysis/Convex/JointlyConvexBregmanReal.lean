@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -23,6 +24,8 @@ is concave, and so is its mean `(Φ x - Φ 0) / x` over `[0, x]`.
 ## Main results
 
 * `HasJointlyConvexBregman.bregmanDiv_add_le`: monotonicity of the divergence along a ray.
+* `HasJointlyConvexBregman.bregmanDiv_add_le_of_nonneg`: the same on the half-line, up to the
+  boundary.
 * `HasJointlyConvexBregman.concaveOn_deriv`: the derivative is concave.
 * `HasJointlyConvexBregman.concaveOn_secant`: `x ↦ (Φ x - Φ 0) / x` is concave.
 
@@ -91,6 +94,41 @@ theorem bregmanDiv_add_le (h : HasJointlyConvexBregman Φ s) {v : E}
 end Ray
 
 variable {Φ : ℝ → ℝ}
+
+/-- On the half-line the divergence does not increase if both points are translated by `ε > 0`. The
+points may be `0` if `Φ` is continuously differentiable up to the boundary. -/
+theorem bregmanDiv_add_le_of_nonneg (h : HasJointlyConvexBregman Φ (Ici 0))
+    (hd : DifferentiableAt ℝ Φ 0) (hc : ContinuousWithinAt (deriv Φ) (Ici 0) 0) {x y ε : ℝ}
+    (hx : 0 ≤ x) (hy : 0 ≤ y) (hε : 0 < ε) :
+    bregmanDiv Φ (x + ε) (y + ε) ≤ bregmanDiv Φ x y := by
+  have hint {x : ℝ} (hx : 0 < x) : x ∈ interior (Ici (0 : ℝ)) := by rwa [interior_Ici]
+  have hd' {y : ℝ} (hy : 0 ≤ y) : HasDerivAt Φ (deriv Φ y) y := by
+    rcases hy.eq_or_lt with rfl | hy
+    · exact hd.hasDerivAt
+    · exact (h.differentiableAt (hint hy)).hasDerivAt
+  have hc' : ContinuousWithinAt (deriv Φ) (Ici 0) y := by
+    rcases hy.eq_or_lt with rfl | hy
+    · exact hc
+    · refine (h.convexOn.continuousAt_deriv (Ici_mem_nhds hy) ?_).continuousWithinAt
+      filter_upwards [Ioi_mem_nhds hy] with z hz using h.differentiableAt (hint hz)
+  have hlim {z : ℝ} (hz : 0 ≤ z) : Tendsto (fun δ ↦ z + δ) (𝓝[>] 0) (𝓝[Ici 0] z) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using (tendsto_id.const_add z).mono_left (nhdsWithin_le_nhds (a := (0 : ℝ)))
+    · filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ) using add_nonneg hz hδ.le
+  have hT : Tendsto (fun δ ↦ bregmanDiv Φ (x + δ) (y + δ)) (𝓝[>] 0) (𝓝 (bregmanDiv Φ x y)) := by
+    rw [(hd' hy).bregmanDiv_eq]
+    refine ((((h.continuousOn x hx).tendsto.comp (hlim hx)).sub
+      ((h.continuousOn y hy).tendsto.comp (hlim hy))).sub
+        ((hc'.tendsto.comp (hlim hy)).mul_const (x - y))).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with δ (hδ : 0 < δ)
+    rw [(hd' (add_nonneg hy hδ.le)).bregmanDiv_eq, add_sub_add_right_eq_sub]
+    rfl
+  refine ge_of_tendsto hT ?_
+  filter_upwards [Ioo_mem_nhdsGT hε] with δ hδ
+  have h1 := h.bregmanDiv_add_le (v := ε - δ)
+    (fun z hz r hr ↦ add_nonneg hz (mul_nonneg hr (sub_pos.2 hδ.2).le))
+    (hint (add_pos_of_nonneg_of_pos hx hδ.1)) (hint (add_pos_of_nonneg_of_pos hy hδ.1))
+  simpa only [add_assoc, add_sub_cancel] using h1
 
 /-- **The derivative is concave** (Boucheron, Lugosi and Massart, Lemma 14.5). -/
 theorem concaveOn_deriv (h : HasJointlyConvexBregman Φ (Ici 0)) :

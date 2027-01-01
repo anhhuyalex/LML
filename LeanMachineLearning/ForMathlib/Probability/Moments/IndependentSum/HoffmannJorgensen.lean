@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ChainMaximal
 import Mathlib.MeasureTheory.Integral.Layercake
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.FirstPassage
@@ -25,7 +26,7 @@ The increment is independent of the past, so the probability of the second event
 
 Tau Ceti has the case of the levels `t`, `2 t`, `s` in
 `TauCeti.Probability.IndependentSeries.HoffmannJorgensen`. For symmetric vectors the increments are
-bounded by Lévy's inequality, applied to a rotation of the sequence. Integration over the levels
+bounded by Lévy's inequality for the chain of the index sets `[j, k)`. Integration over the levels
 then bounds the mean of `‖S N‖` by a quantile of `‖S N‖` and the mean of the largest `‖X i‖`.
 
 ## Main results
@@ -197,47 +198,30 @@ section Symmetric
 variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [MeasurableNeg E] [MeasurableAdd₂ E] {X : ℕ → Ω → E} {N : ℕ}
 
-/-- **Lévy's inequality for the increments** after a fixed time `j ≤ N`: for independent symmetric
+/-- **Lévy's inequality for the increments** after a fixed time `j`: for independent symmetric
 `X i` with partial sums `S k`, `P(∃ k ∈ [j, N], t < ‖S k - S j‖) ≤ 2 P(t < ‖S N‖)`. -/
 theorem measureReal_exists_lt_norm_partialSum_sub_le (hind : iIndepFun X μ)
-    (hsymm : ∀ i < N, IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ) {j : ℕ} (hj : j ≤ N) (t : ℝ) :
+    (hsymm : ∀ i < N, IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ) (j : ℕ) (t : ℝ) :
     μ.real {ω | ∃ k ∈ Finset.Icc j N, t < ‖partialSum X k ω - partialSum X j ω‖} ≤
       2 * μ.real {ω | t < ‖partialSum X N ω‖} := by
   have := hind.isProbabilityMeasure
-  -- The rotation moves the terms `X j, …, X (N - 1)` to the front.
-  set σ : ℕ → ℕ := fun i ↦ if i < N - j then j + i else if i < N then i - (N - j) else i
-  have hσ : Function.Injective σ := fun a b h ↦ by
-    simp only [σ] at h
-    split_ifs at h <;> omega
-  have hσN (i : ℕ) (hi : i < N) : σ i < N := by
-    simp only [σ]
-    split_ifs <;> omega
-  have h1 (m : ℕ) (hm : m ≤ N - j) (ω : Ω) :
-      partialSum (fun i ↦ X (σ i)) m ω = partialSum X (j + m) ω - partialSum X j ω := by
-    simp only [partialSum_apply, Finset.sum_range_add, add_sub_cancel_left]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    simp only [σ]
-    rw [ite_eq_left ((Finset.mem_range.1 hi).trans_le hm)]
-  have h2 (ω : Ω) : partialSum (fun i ↦ X (σ i)) N ω = partialSum X N ω := by
-    have h3 := partialSum_add_eq_add_partialSum (fun i ↦ X (σ i)) (N - j) j ω
-    rw [Nat.sub_add_cancel hj, h1 _ le_rfl, Nat.add_sub_cancel' hj] at h3
-    rw [h3, sub_add_eq_add_sub, sub_eq_iff_eq_add]
-    refine congrArg _ ?_
-    simp only [partialSum_apply]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hi' := Finset.mem_range.1 hi
-    simp only [σ]
-    rw [ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel_left]
-  have h := (hind.precomp hσ).measure_exists_lt_norm_partialSum_le (N := N)
-    (fun i hi ↦ hsymm _ (hσN i hi)) t
-  simp only [h2] at h
+  -- The index sets `[j, k)` form a chain.
+  have h := hind.measure_exists_mem_lt_norm_sum_le_of_isChain (u := Finset.range N)
+    (𝒞 := range fun k : Iic N ↦ Finset.Ico j k) (fun i hi ↦ hsymm i (Finset.mem_range.1 hi))
+    (by
+      rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ -
+      exact (le_total k.val l.val).imp (Finset.Ico_subset_Ico_right ·)
+        (Finset.Ico_subset_Ico_right ·))
+    (by
+      rintro _ ⟨k, rfl⟩ i hi
+      exact Finset.mem_range.2 ((Finset.mem_Ico.1 hi).2.trans_le k.property)) t
   have h3 := ENNReal.toReal_mono (by finiteness) h
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat] at h3
+  simp only [partialSum_apply]
   refine (measureReal_mono fun ω hω ↦ ?_).trans h3
   obtain ⟨k, hk, hlt⟩ := hω
   obtain ⟨hjk, hkN⟩ := Finset.mem_Icc.1 hk
-  refine ⟨k - j, by omega, ?_⟩
-  rwa [h1 _ (by omega), Nat.add_sub_cancel' hjk]
+  exact ⟨_, ⟨⟨k, hkN⟩, rfl⟩, by rwa [Finset.sum_Ico_eq_sub _ hjk]⟩
 
 /-- **The Hoffmann-Jørgensen inequality for symmetric vectors** (Boucheron, Lugosi and Massart,
 Corollary 11.14, there with `t = u`): for independent symmetric `X i` with partial sums `S k` and
@@ -251,7 +235,7 @@ theorem measureReal_exists_lt_norm_partialSum_le_add_four_mul (hind : iIndepFun 
   have := hind.isProbabilityMeasure
   have h := hind.measureReal_exists_lt_norm_partialSum_and_le_mul
     (fun i hi ↦ (hsymm i hi).aemeasurable_snd) ht hu hs
-    fun j hj ↦ hind.measureReal_exists_lt_norm_partialSum_sub_le hsymm hj u
+    fun j hj ↦ hind.measureReal_exists_lt_norm_partialSum_sub_le hsymm j u
   have h1 := ENNReal.toReal_mono (by finiteness) (hind.measure_exists_lt_norm_partialSum_le hsymm t)
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat] at h1
   have h2 := mul_le_mul_of_nonneg_right h1

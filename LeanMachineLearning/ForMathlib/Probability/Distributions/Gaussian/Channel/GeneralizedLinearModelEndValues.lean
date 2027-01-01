@@ -134,7 +134,7 @@ theorem integral_integral_mul_log_glm_zero [SigmaFinite ν] {μ : Measure ℝ} [
   have hv := integrable_scalarChannelZ_mul_log hB (sq_nonneg d)
   have hv1 : ∫ y, Z[μ, d ^ 2, y] ∂gaussianReal 0 1 = 1 := by
     simpa using (integral_prod_comp_add_eq_integral hB (sq_nonneg d) (φ := fun _ => 1)
-      (g := fun _ => 1) continuous_const continuous_const le_rfl (C := 1) (by simp)).symm
+      (g := fun _ => 1) continuous_const continuous_const (C := 1) (c := 0) (by simp)).symm
   have hψ := scalarChannelFreeEntropy_eq_integral hB (sq_nonneg d)
   simp only [sqrt_sq hd] at hv hv1 hψ
   have hT := measurePreserving_observation_noise_side (κ := κ) (ι := ι) ν (gaussianReal 0 1)

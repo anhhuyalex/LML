@@ -16,7 +16,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
-# The mean of the maximum of a sample and the distribution function
+# The law of the maximum of a sample and the distribution function
 
 For `n ≥ 1` independent variables with an atomless law `ν` on `ℝ`, the distribution function `F` of
 `ν` satisfies `𝔼 F(max_i x i) = n / (n + 1)`. If `F` is concave on a closed convex set that carries
@@ -26,6 +26,9 @@ least the quantile of the order `n / (n + 1)`.
 ## Main results
 
 * `ProbabilityTheory.integral_cdf_pow_of_noAtoms`: `∫ F ^ n dν = 1 / (n + 1)`.
+* `ProbabilityTheory.map_iSup_pi_eq_withDensity`: the maximum has the density `n F ^ (n - 1)`.
+* `ProbabilityTheory.integral_iSup_pi_eq_integral_mul_cdf_pow`: the mean of a function of the
+  maximum.
 * `ProbabilityTheory.integral_cdf_iSup_pi`: `𝔼 F(max_i x i) = 1 - 1 / (n + 1)`.
 * `ProbabilityTheory.one_sub_le_cdf_integral_iSup_pi`: the bound for concave `F`.
 
@@ -56,47 +59,97 @@ theorem integral_cdf_pow_of_noAtoms [NullSingletonClass ν] (n : ℕ) :
     ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
   simp [integral_pow]
 
+/-- The product of an integrable function and a power of a distribution function is integrable. -/
+theorem integrable_cdf_pow_mul {μ : Measure ℝ} (ν : Measure ℝ)
+    {g : ℝ → ℝ} (hg : Integrable g μ) (n : ℕ) : Integrable (fun x ↦ cdf ν x ^ n * g x) μ :=
+  hg.bdd_mul (c := 1) ((monotone_cdf ν).measurable.pow_const n).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (pow_nonneg (cdf_nonneg ν x) _)]
+      exact pow_le_one₀ (cdf_nonneg ν x) (cdf_le_one ν x))
+
+/-- The distribution function of the maximum of `n ≥ 1` independent variables with law `ν` is the
+`n`-th power of the distribution function of `ν`. -/
+theorem cdf_map_iSup_pi [Nonempty ι] (t : ℝ) :
+    cdf ((Measure.pi fun _ : ι ↦ ν).map fun x ↦ ⨆ i, x i) t = cdf ν t ^ Fintype.card ι := by
+  have hm : Measurable fun x : ι → ℝ ↦ ⨆ i, x i := by fun_prop
+  have := (Measure.isProbabilityMeasure_map_iff (μ := Measure.pi fun _ : ι ↦ ν) hm.aemeasurable).2
+    inferInstance
+  have hset : (fun x : ι → ℝ ↦ ⨆ i, x i) ⁻¹' Iic t = univ.pi fun _ ↦ Iic t := by
+    ext x
+    simp only [mem_preimage, mem_Iic, ciSup_le_iff (finite_range x).bddAbove, mem_univ_pi]
+  rw [cdf_eq_real, map_measureReal_apply hm measurableSet_Iic, hset, cdf_eq_real]
+  simp only [measureReal_def, Measure.pi_pi, Finset.prod_const, ENNReal.toReal_pow,
+    Finset.card_univ]
+
+/-- **The law of the maximum of a sample**: for `n ≥ 1` independent variables with an atomless law
+`ν` and distribution function `F`, it has the density `n F ^ (n - 1)` with respect to `ν`. -/
+theorem map_iSup_pi_eq_withDensity [Nonempty ι] [NullSingletonClass ν] :
+    (Measure.pi fun _ : ι ↦ ν).map (fun x ↦ ⨆ i, x i) =
+      ν.withDensity fun x ↦ ENNReal.ofReal (Fintype.card ι * cdf ν x ^ (Fintype.card ι - 1)) := by
+  have hm : Measurable fun x : ι → ℝ ↦ ⨆ i, x i := by fun_prop
+  have := (Measure.isProbabilityMeasure_map_iff (μ := Measure.pi fun _ : ι ↦ ν) hm.aemeasurable).2
+    inferInstance
+  set n := Fintype.card ι
+  have hn : n ≠ 0 := Fintype.card_ne_zero
+  have hd : Measurable fun x ↦ ENNReal.ofReal (n * cdf ν x ^ (n - 1)) :=
+    (((monotone_cdf ν).measurable.pow_const _).const_mul _).ennreal_ofReal
+  refine Measure.ext_of_Iic _ _ fun t ↦ ?_
+  have hF0 := cdf_nonneg ν t
+  have hF1 := cdf_le_one ν t
+  have hleft : (Measure.pi fun _ : ι ↦ ν).map (fun x ↦ ⨆ i, x i) (Iic t) =
+      ENNReal.ofReal (cdf ν t ^ n) := by
+    rw [← cdf_map_iSup_pi, cdf_eq_real, ofReal_measureReal]
+  rw [hleft, withDensity_apply _ measurableSet_Iic, ← lintegral_indicator measurableSet_Iic]
+  nth_rw 2 [← Measure.map_quantile_volume_Ioo ν]
+  rw [lintegral_map (hd.indicator measurableSet_Iic) (Measure.measurable_quantile ν)]
+  have hq : ∀ u ∈ Ioo (0 : ℝ) 1, (Iic t).indicator (fun x ↦ ENNReal.ofReal (n * cdf ν x ^ (n - 1)))
+      (ν.quantile u) = (Iic (cdf ν t)).indicator (fun u ↦ ENNReal.ofReal (n * u ^ (n - 1))) u := by
+    intro u hu
+    simp only [indicator, mem_Iic, Measure.quantile_le_iff ν hu.1 hu.2,
+      Measure.cdf_quantile_of_noAtoms ν hu.1 hu.2]
+  have hset : Iic (cdf ν t) ∩ Ioc 0 1 = Ioc 0 (cdf ν t) := by
+    ext u
+    simp only [mem_inter_iff, mem_Iic, mem_Ioc]
+    exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, h.1, h.2.trans hF1⟩⟩
+  rw [setLIntegral_congr_fun measurableSet_Ioo hq, setLIntegral_congr Ioo_ae_eq_Ioc,
+    lintegral_indicator measurableSet_Iic]
+  rw [Measure.restrict_restrict measurableSet_Iic, hset, ← ofReal_integral_eq_lintegral_ofReal]
+  · rw [← intervalIntegral.integral_of_le hF0]
+    simp only [intervalIntegral.integral_const_mul, integral_pow]
+    congr 1
+    have h1 : ((n - 1 : ℕ) : ℝ) + 1 = n := by exact_mod_cast Nat.sub_one_add_one hn
+    rw [h1, Nat.sub_one_add_one hn, zero_pow hn, sub_zero]
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    field_simp
+  · exact (by fun_prop : Continuous fun u : ℝ ↦ (n : ℝ) * u ^ (n - 1)).integrableOn_Ioc
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    have := hu.1.le
+    positivity
+
+/-- **The mean of a function of the maximum of a sample**: it is `n ∫ F ^ (n - 1) g dν`. -/
+theorem integral_iSup_pi_eq_integral_mul_cdf_pow [Nonempty ι] [NullSingletonClass ν] {g : ℝ → ℝ}
+    (hg : Measurable g) :
+    ∫ x : ι → ℝ, g (⨆ i, x i) ∂Measure.pi (fun _ ↦ ν) =
+      Fintype.card ι * ∫ x, cdf ν x ^ (Fintype.card ι - 1) * g x ∂ν := by
+  have hm : Measurable fun x : ι → ℝ ↦ ⨆ i, x i := by fun_prop
+  have hc (x : ℝ) : 0 ≤ (Fintype.card ι : ℝ) * cdf ν x ^ (Fintype.card ι - 1) :=
+    mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (cdf_nonneg ν x) _)
+  rw [← integral_map hm.aemeasurable hg.aestronglyMeasurable, map_iSup_pi_eq_withDensity,
+    integral_withDensity_eq_integral_toReal_smul
+      (((monotone_cdf ν).measurable.pow_const _).const_mul _).ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top), ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [smul_eq_mul, ENNReal.toReal_ofReal (hc x), mul_assoc]
+
 /-- **The distribution function at the maximum of a sample**: for `n ≥ 1` independent variables with
 an atomless law `ν`, the mean of `ν (-∞, max_i x i]` is `n / (n + 1)`. -/
 theorem integral_cdf_iSup_pi [Nonempty ι] [NullSingletonClass ν] :
     ∫ x : ι → ℝ, cdf ν (⨆ i, x i) ∂Measure.pi (fun _ ↦ ν) =
       1 - 1 / (Fintype.card ι + 1) := by
-  set P := Measure.pi fun _ : ι ↦ ν
-  have hsup : Measurable fun x : ι → ℝ ↦ ⨆ i, x i := by fun_prop
-  have hS : MeasurableSet {p : (ι → ℝ) × ℝ | p.2 ≤ ⨆ i, p.1 i} :=
-    measurableSet_le measurable_snd (hsup.comp measurable_fst)
-  have hint : Integrable (fun p : (ι → ℝ) × ℝ ↦
-      {p : (ι → ℝ) × ℝ | p.2 ≤ ⨆ i, p.1 i}.indicator (fun _ ↦ (1 : ℝ)) p) (P.prod ν) :=
-    (integrable_const 1).indicator hS
-  have h1 (x : ι → ℝ) : ∫ y, {p : (ι → ℝ) × ℝ | p.2 ≤ ⨆ i, p.1 i}.indicator
-      (fun _ ↦ (1 : ℝ)) (x, y) ∂ν = cdf ν (⨆ i, x i) := by
-    rw [cdf_eq_real, ← integral_indicator_one measurableSet_Iic]
-    rfl
-  have h2 (y : ℝ) : ∫ x, {p : (ι → ℝ) × ℝ | p.2 ≤ ⨆ i, p.1 i}.indicator
-      (fun _ ↦ (1 : ℝ)) (x, y) ∂P = 1 - cdf ν y ^ Fintype.card ι := by
-    have h3 : {x : ι → ℝ | y ≤ ⨆ i, x i}ᶜ = univ.pi fun _ ↦ Iio y := by
-      ext x
-      simp only [mem_compl_iff, mem_ofPred_eq, not_le, mem_univ_pi, mem_Iio]
-      exact ⟨fun h i ↦ (le_ciSup (finite_range x).bddAbove i).trans_lt h, fun h ↦ by
-        obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := x)
-        exact hi ▸ h i⟩
-    have h4 : P.real {x : ι → ℝ | y ≤ ⨆ i, x i}ᶜ = cdf ν y ^ Fintype.card ι := by
-      rw [h3, cdf_eq_real, ← measureReal_congr Iio_ae_eq_Iic]
-      simp [P, measureReal_def, Measure.pi_pi]
-    have h5 : MeasurableSet {x : ι → ℝ | y ≤ ⨆ i, x i} := measurableSet_le measurable_const hsup
-    rw [← h4, probReal_compl_eq_one_sub h5, sub_sub_cancel, ← integral_indicator_one h5]
-    rfl
-  calc ∫ x, cdf ν (⨆ i, x i) ∂P = ∫ y, 1 - cdf ν y ^ Fintype.card ι ∂ν := by
-        simp only [← h1, ← h2]
-        exact integral_integral_swap hint
-    _ = _ := by
-        have hb : Integrable (fun y ↦ cdf ν y ^ Fintype.card ι) ν :=
-          .of_bound ((monotone_cdf ν).measurable.pow_const _).aestronglyMeasurable 1
-            (ae_of_all _ fun y ↦ by
-              rw [Real.norm_of_nonneg (pow_nonneg (cdf_nonneg ν y) _)]
-              exact pow_le_one₀ (cdf_nonneg ν y) (cdf_le_one ν y))
-        rw [integral_sub (integrable_const _) hb, integral_cdf_pow_of_noAtoms]
-        simp
+  rw [integral_iSup_pi_eq_integral_mul_cdf_pow (monotone_cdf ν).measurable]
+  simp only [← pow_succ, Nat.sub_one_add_one Fintype.card_ne_zero, integral_cdf_pow_of_noAtoms]
+  field_simp
+  ring
 
 /-- **A lower bound for the mean of the maximum of a sample.** Let the atomless law `ν` be supported
 in the closed convex set `s`, and let its distribution function be concave on `s`. For `n`

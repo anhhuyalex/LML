@@ -21,8 +21,8 @@ The pseudodimension of a class `F` of functions is the VC dimension of the class
 graph of a function `h` on a finite set `I ⊆ X`, and the finitely many functions which realize the
 subsets of `I` have a positive gap above `h`. So the subgraphs shatter a set of `n` points if and
 only if `F` `ε`-shatters a set of `n` points for some `ε > 0`: the pseudodimension is the supremum
-over `ε > 0` of the combinatorial dimension at scale `ε`, and the bounds for covering numbers in
-terms of the combinatorial dimension apply to it.
+over `ε > 0` of the combinatorial dimension at scale `ε`. The covering numbers of a class of finite
+pseudodimension are bounded in `Combinatorics/SubgraphEnvelopeCovering.lean`.
 
 ## Main results
 
@@ -30,7 +30,6 @@ terms of the combinatorial dimension apply to it.
   values in a linear order.
 * `FunctionClass.vcDimSet_subgraph_eq_iSup`: the pseudodimension is the supremum of the
   combinatorial dimensions.
-* `FunctionClass.exists_finset_cover_of_vcDimSet_subgraph_le`: covering numbers in `L^p(μ)`.
 * `FunctionClass.vcDimSet_subgraph_submodule`, `FunctionClass.vcDimSet_subgraph_eVariationOn_le`:
   linear spaces of functions, and functions of bounded variation.
 
@@ -141,19 +140,6 @@ theorem vcDimSet_subgraph_eq_iSup (F : Set (X → ℝ)) :
     exact le_iSup₂_of_le ε hε (le_iSup₂_of_le I hsh le_rfl)
   · obtain ⟨s, hs, hsh⟩ := exists_shatters_subgraph_iff_exists_shatters.2 ⟨ε, hε, I, rfl, hI⟩
     exact hs ▸ Set.card_le_vcDimSet hsh
-
-/-- **Covering numbers of a class with finite pseudodimension** (van Handel, Problem 7.12(a), there
-for `p = 2`): a class of measurable functions with values in `[-1, 1]` and pseudodimension at most
-`d` has, for every probability measure `μ`, an `ε`-net in `L^p(μ)` of at most `(4 / ε) ^ (15 p² d)`
-of its functions. -/
-theorem exists_finset_cover_of_vcDimSet_subgraph_le {mX : MeasurableSpace X} {μ : Measure X}
-    [IsProbabilityMeasure μ] {p ε : ℝ} {d : ℕ} (hp : 2 ≤ p) (hε : 0 < ε) (hε2 : ε ≤ 2)
-    (hm : ∀ f ∈ F, AEMeasurable f μ) (hbound : ∀ f ∈ F, ∀ x, |f x| ≤ 1)
-    (hd : ((fun f : X → ℝ ↦ {q : X × ℝ | q.2 < f q.1}) '' F).vcDimSet ≤ d) :
-    ∃ G : Finset (X → ℝ), (G : Set (X → ℝ)) ⊆ F ∧ log #G ≤ 15 * p ^ 2 * d * log (4 / ε) ∧
-      ∀ f ∈ F, ∃ g ∈ G, ∫⁻ x, ENNReal.ofReal (|f x - g x| ^ p) ∂μ < ENNReal.ofReal (ε ^ p) :=
-  exists_finset_cover_of_shatters_card_le hp hε hε2 hm hbound
-    (vcDimSet_subgraph_le_iff.1 hd _ (by positivity))
 
 /-- **The pseudodimension of a linear space of functions** (van Handel, Problem 7.12(b)) is its
 dimension. -/

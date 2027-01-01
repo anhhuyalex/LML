@@ -205,9 +205,11 @@ theorem hasSubgammaMGF_sqrt_pearson_sub_integral {b : ℝ≥0} (hb : 0 < b)
       (Measure.pi fun _ ↦ ρ) := by
   have hn : (0 : ℝ) < Fintype.card ι := mod_cast Fintype.card_pos
   have hp := real_singleton_pos_of_one_le hbp
-  have h := hasSubgammaMGF_norm_sum_sub_integral (ι := ι) (P := ρ)
-    (X := pearsonVector ρ (Fintype.card ι)) (measurable_of_finite _) integral_apply_pearsonVector hb
-    (ae_of_all _ fun y ↦ ?_) (v := 1) fun φ hφ ↦ integral_apply_pearsonVector_sq_le hn hp hφ
+  have h := hasSubgammaMGF_norm_sum_sub_integral (P := fun _ : ι ↦ ρ)
+    (X := fun _ ↦ pearsonVector ρ (Fintype.card ι)) (fun _ ↦ measurable_of_finite _)
+    (fun _ ↦ integral_apply_pearsonVector) hb
+    (fun _ ↦ ae_of_all _ fun y ↦ ?_) (v := 1) fun _ φ hφ ↦
+      integral_apply_pearsonVector_sq_le hn hp hφ
   · simpa only [norm_sum_pearsonVector] using h
   · refine abs_le_of_sq_le_sq' ?_ b.coe_nonneg |>.2
     rw [norm_pearsonVector_sq hn hp, div_le_iff₀ hn, sub_le_iff_le_add,
@@ -230,7 +232,8 @@ theorem measureReal_le_sqrt_pearson_le {b : ℝ≥0} (hb : 0 < b)
   set m := ∫ y : ι → J, √(∑ j, ((#{i | y i = j} : ℝ) - Fintype.card ι * ρ.real {j}) ^ 2 /
     (Fintype.card ι * ρ.real {j})) ∂Measure.pi fun _ ↦ ρ
   have hm0 : 0 ≤ m := integral_nonneg fun y ↦ sqrt_nonneg _
-  refine (measureReal_mono fun y hy ↦ ?_).trans (h.measureReal_ge_sqrt_add_le (by positivity) ht)
+  refine (measureReal_mono fun y hy ↦ ?_).trans
+    (h.measureReal_ge_sqrt_add_le (.inl (by positivity)) ht)
   simp only [Set.mem_ofPred_eq] at hy ⊢
   push_cast [Real.coe_toNNReal _ hm0]
   have h1 : √(2 * (1 + 2 * b * m) * t) ≤ √(2 * t) + √(4 * (ε * m) * (ε⁻¹ * b * t)) := by

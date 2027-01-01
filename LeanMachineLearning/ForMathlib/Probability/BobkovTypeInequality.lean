@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.LipschitzCutoffApproximation
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.DerivativeTensorization
-import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzCutoff
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Calculus.Rademacher
@@ -149,49 +149,35 @@ theorem apply_integral_le_of_locallyLipschitz (hμ : μ ≪ μ₀) (hα : Contin
     α (∫ x, f x ∂μ) ≤ ∫ x, √(α (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ := by
   obtain ⟨y, -, hy⟩ :=
     isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (zero_le_one' ℝ)) hα.continuousOn
-  obtain ⟨φ, hφ, hφc, hφ1, hφe⟩ := exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one E
-  have hF (n) : ∃ K, LipschitzWith K fun x => φ n x • f x :=
-    hf.exists_lipschitzWith_smul (hφ n).locallyLipschitz (hφc n)
-  have hF01 (n x) : φ n x • f x ∈ Icc (0 : ℝ) 1 :=
-    ⟨mul_nonneg (hφ1 n x).1 (h01 x).1,
-      (mul_le_of_le_one_left (h01 x).1 (hφ1 n x).2).trans (h01 x).2⟩
-  have hFc (n) : Continuous fun x => φ n x • f x := (hφ n).continuous.smul hf.continuous
-  have he (x) : ∀ᶠ n in atTop, (fun x => φ n x • f x) =ᶠ[𝓝 x] f :=
-    (hφe x).mono fun n h => h.mono fun y hy => by simp [hy]
-  have hD : ∀ᵐ x ∂μ, DifferentiableAt ℝ f x ∧ ∀ n, DifferentiableAt ℝ (φ n) x :=
-    hμ.ae_le ((hf.locallyLipschitzOn.ae_differentiableAt_of_mem
-      isOpen_univ |>.mono fun x h => h (mem_univ x)).and
-        (ae_all_iff.2 fun n => (hφ n).ae_differentiableAt))
+  obtain ⟨g, hg, -, hgc, hge, hgd⟩ := hf.exists_seq_lipschitzWith_eventuallyEq μ₀
+  have hg01 (n x) : g n x ∈ Icc (0 : ℝ) 1 := by
+    obtain ⟨c, hc, h⟩ := hgc n x
+    rw [h]
+    exact ⟨mul_nonneg hc.1 (h01 x).1, (mul_le_of_le_one_left (h01 x).1 hc.2).trans (h01 x).2⟩
+  have hgm (n) : Continuous (g n) := (hg n).choose_spec.continuous
   refine le_of_tendsto_of_tendsto' ((hα.tendsto _).comp
     (tendsto_integral_of_dominated_convergence (fun _ => 1)
-      (fun n => (hFc n).aestronglyMeasurable) (integrable_const _)
+      (fun n => (hgm n).aestronglyMeasurable) (integrable_const _)
       (fun n => .of_forall fun x => ?_)
-      (.of_forall fun x => tendsto_nhds_of_eventually_eq ((he x).mono fun n h => h.eq_of_nhds))))
+      (.of_forall fun x => tendsto_nhds_of_eventually_eq ((hge x).mono fun n h => h.eq_of_nhds))))
     (tendsto_integral_of_dominated_convergence
       (fun x => α y + (‖fderiv ℝ f x‖ + 1)) (fun n => ?_)
       ((integrable_const _).add (hi.add (integrable_const _))) (fun n => ?_)
       (.of_forall fun x => tendsto_nhds_of_eventually_eq
-        ((he x).mono fun n h => by rw [h.eq_of_nhds, h.fderiv_eq])))
-    fun n => apply_integral_le_of_lipschitzWith hμ hα hαn hC1
-      (hF n).choose_spec (hF01 n)
-  · rw [Real.norm_of_nonneg (hF01 n x).1]
-    exact (hF01 n x).2
-  · have h1 := (hFc n).measurable
-    have h2 := (measurable_fderiv ℝ fun x => φ n x • f x).norm
+        ((hge x).mono fun n h => by rw [h.eq_of_nhds, h.fderiv_eq])))
+    fun n => apply_integral_le_of_lipschitzWith hμ hα hαn hC1 (hg n).choose_spec (hg01 n)
+  · rw [Real.norm_of_nonneg (hg01 n x).1]
+    exact (hg01 n x).2
+  · have h1 := (hgm n).measurable
+    have h2 := (measurable_fderiv ℝ (g n)).norm
     have h3 := hα.measurable
     exact Measurable.aestronglyMeasurable (by fun_prop)
-  · filter_upwards [hD] with x hx
-    have h : ‖fderiv ℝ (fun x => φ n x • f x) x‖ ≤ ‖fderiv ℝ f x‖ + 1 := by
-      rw [fderiv_fun_smul (hx.2 n) hx.1]
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_of_nonneg (hφ1 n x).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hφ1 n x).2
-      · rw [ContinuousLinearMap.norm_smulRight_apply, Real.norm_of_nonneg (h01 x).1]
-        exact (mul_le_of_le_one_left (h01 x).1 (norm_fderiv_le_of_lipschitz ℝ (hφ n))).trans
-          (h01 x).2
+  · filter_upwards [hμ.ae_le hgd] with x hx
     rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
     refine (Real.sqrt_add_le_add_sqrt _ _).trans ?_
     rw [Real.sqrt_sq (hαn _), Real.sqrt_sq (norm_nonneg _)]
-    exact add_le_add (hy (hF01 n x)) h
+    refine add_le_add (hy (hg01 n x)) ((hx n).trans (add_le_add_right ?_ _))
+    rw [abs_of_nonneg (h01 x).1]
+    exact (h01 x).2
 
 end MeasureTheory
