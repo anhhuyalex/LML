@@ -2279,6 +2279,78 @@ Theorem~\ref{thm:zv:thermalProduct}. Two points remain: structured weight covari
 levels of minimal width, which Theorem~\ref{thm:zv:lowRankLayers} excludes and the thesis does not.
 \end{remark}
 
+\begin{lemma}[A power of $x$ over a power of $1+x$]
+\label{lem:zv:rpowIntegral}
+\lean{MeasureTheory.integral_rpow_div_one_add_rpow}
+\leanok
+\litsource{The classical Beta integral; see any table of integrals.}
+For $-1<q$ and $q+1<p$,
+\[
+  \int_0^\infty\frac{x^q}{1+x^p}\,dx=\frac{\pi/p}{\sin\bigl(\pi(q+1)/p\bigr)} .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+With $s=(q+1)/p\in(0,1)$,
+\[
+\begin{aligned}
+  \int_0^\infty\frac{x^q}{1+x^p}\,dx
+  &=\int_0^\infty\!\!\int_0^\infty x^qe^{-(1+x^p)t}\,dt\,dx &&\text{($1/a=\int_0^\infty e^{-at}dt$)}\\
+  &=\int_0^\infty e^{-t}\,\frac{\Gamma(s)}{p}\,t^{-s}\,dt &&\text{(Tonelli, Gamma integral in $x$)}\\
+  &=\frac{\Gamma(s)\,\Gamma(1-s)}{p} &&\text{(Gamma integral in $t$)}\\
+  &=\frac{\pi/p}{\sin\pi s} &&\text{(Euler's reflection formula).}
+\end{aligned}
+\]
+\end{proof}
+
+\begin{theorem}[Power law spectra: the two ends of (12.32)]
+\label{thm:zv:powerLawRidge}
+\lean{MeasureTheory.existsUnique_powerLaw_ridgeParameter,
+  MeasureTheory.tendsto_powerLaw_ridgeParameter_div_rpow,
+  MeasureTheory.tendsto_powerLaw_ridgeParameter_div_one_sub_inv}
+\leanok
+\uses{lem:zv:rpowIntegral}
+\litsource{The approximation (12.32) is due to Maloney, Roberts and Sully (2022) and is quoted in
+J.~Zavatone-Veth, PhD thesis (2024), Corollary 12.5.1. The two limits below, with their proofs, are
+not in the thesis.}
+Let the spectrum be $\sigma=\zeta u^{-p}$ with $u$ uniform on $(0,1]$, $\zeta>0$, the limit of the
+eigenvalues $\zeta(n/j)^{p}$, $j\le n$, with $p=1+\omega$. For every $\alpha>1$ there is exactly one
+$\kappa(\alpha)>0$ with $\mathbb E\,\sigma/(\sigma+\kappa)=1/\alpha$. Moreover
+\[
+  \frac{\kappa(\alpha)}{\alpha^{p}}\xrightarrow[\alpha\to\infty]{}
+  \zeta\Bigl(\frac{\pi/p}{\sin(\pi/p)}\Bigr)^{p}\quad(p>1),
+  \qquad
+  \frac{\kappa(\alpha)}{1-1/\alpha}\xrightarrow[\alpha\downarrow1]{}\zeta\,(p+1)\quad(p\ge0).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:rpowIntegral}
+Put $c=\kappa/\zeta$, so that the equation is $F(c)=\int_0^1\frac{du}{1+cu^p}=\frac1\alpha$, with a
+unique root because $F$ decreases strictly from $1$ to $0$. As $\alpha\to\infty$ the root tends to
+infinity since $F(c)\ge1/(1+c)$, and the substitution $v=c^{1/p}u$ gives
+\[
+  \frac{c^{1/p}}{\alpha}=c^{1/p}F(c)=\int_0^{c^{1/p}}\frac{dv}{1+v^p}
+  \to\frac{\pi/p}{\sin(\pi/p)} .
+\]
+As $\alpha\downarrow1$, the bounds
+\[
+  \frac{c}{(1+c)(p+1)}\le1-F(c)=1-\frac1\alpha\le\frac{c}{p+1}
+\]
+first give $c\to0$ and then $c/(1-1/\alpha)\to p+1$.
+\end{proof}
+
+\begin{remark}[What this says about (12.32)]
+The thesis approximates $\chi(\alpha)=\kappa/\alpha$ by
+$\zeta\{k(\alpha^{\omega}-1)+[2+\omega(1-k)](1-1/\alpha)\}$ with
+$k=\operatorname{sinc}(\pi/p)^{-p}$, and $\operatorname{sinc}(\pi/p)^{-1}=(\pi/p)/\sin(\pi/p)$.
+Theorem~\ref{thm:zv:powerLawRidge} shows that this is exact to leading order at both ends:
+$\chi\sim\zeta k\alpha^{\omega}$ as $\alpha\to\infty$, and $\chi\sim\zeta(2+\omega)(1-1/\alpha)$ as
+$\alpha\downarrow1$. In particular the scaling law (12.33), $\bar\varepsilon\sim\alpha^{\omega}$, rests
+on a theorem. The mean of this spectrum is infinite for $p\ge1$. How close the formula is between
+the two ends is not bounded here.
+\end{remark}
+
 \begin{lemma}[Lemma 12.6.1: large weight scales]
 \label{lem:zv:largeWeightScale}
 \lean{MeasureTheory.integral_comp_div_add_map_const_mul,

@@ -841,6 +841,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDiff
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SumProjectionSecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PolynomialApproximation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowerLawSpectrum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProdSection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
