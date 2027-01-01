@@ -120,7 +120,7 @@ private theorem prod_mul_one_add_abs_log_le (hm : ∀ y, 0 < m y) (hM : ∀ y, 0
 
 omit [MeasurableSpace Y] in
 /-- The condition on the channel for all observations follows from the one for one observation. -/
-private theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y)
+theorem glm_product_bound_le (hC : ∀ y, 0 ≤ C y) (hm : ∀ y, 0 < m y) (hM : ∀ y, 0 < M y)
     (y : κ → Y) :
     (1 + (5 * ∏ k, (1 + 4 * C (y k)) - 1) / 2) ^ 2 *
         ((∏ k, M (y k)) * (1 + |log (∏ k, m (y k))| + |log (∏ k, M (y k))|)) ≤

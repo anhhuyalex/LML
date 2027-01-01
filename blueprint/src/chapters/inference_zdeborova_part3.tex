@@ -2134,6 +2134,44 @@ Consider the interpolating model with a side channel of strength $t$, a prior su
 The data are the design, the known noise and the observations, and the hidden variables are the signal and the hidden noise. The features are the coordinates of the signal. Apply Theorem~\ref{thm:inference-zk:density-overlap}.
 \end{proof}
 
+\begin{lemma}[The weight of the overlap term]\label{lem:inference-zk:glm-overlap-weight}
+  \lean{ProbabilityTheory.fderiv_glmProductLikelihood_single,
+        ProbabilityTheory.abs_sum_fderiv_glmProductLikelihood_mul_le,
+        ProbabilityTheory.integral_sq_sum_sq_add_mul_glmProductLikelihood_le,
+        MeasureTheory.integrable_and_integral_sq_sum_add_mul_prod_le,
+        MeasureTheory.integrable_and_integral_mul_prod_erase}
+  \leanok
+  \uses{def:inference-zk:log-bounded-derivs}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, proof of Proposition~5, bound of the first factor; the constant is ours}
+Let $h_y(u)=e^{u_2}\prod_{k\le K}f(y_k,u_k)$ with $|\partial_sf|\le C\,f$, $f\le M$ and $\int f(y,s)\,d\nu(y)=1$. Then $\partial_kh=\frac{f'(y_k,u_k)}{f(y_k,u_k)}\,h$, and
+\[
+  \Bigl|\sum_k\partial_kh_y(u)\,\partial_kh_y(u')\Bigr|\le c(y)\,h_y(u)\,h_y(u'),\qquad c(y)=\sum_kC(y_k)^2 .
+\]
+For every constant $a$ one has $\int(c(y)+a)^2h_y(u)\,d\nu^{\otimes K}(y)\le2\bigl(K^2\int C^4M\,d\nu+a^2\bigr)e^{u_2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first bound is clear. For the second one, $(c+a)^2\le2K\sum_kC(y_k)^4+2a^2$, and the integral of a function of one coordinate with a product density is an integral over this coordinate.
+\end{proof}
+
+\begin{theorem}[The error of the derivative of the free entropy]\label{thm:inference-zk:glm-derivative-error}
+  \lean{ProbabilityTheory.abs_integral_integral_glmEntropyDeriv_sub_le,
+        ProbabilityTheory.integral_integral_glmPartition_eq_one,
+        ProbabilityTheory.integrable_glmEntropyDeriv_glmParam}
+  \leanok
+  \uses{lem:inference-zk:glm-derivative-adaptive,thm:inference-zk:glm-overlap-term,lem:inference-zk:glm-overlap-weight,thm:inference-zk:glm-remainder}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Propositions~3 and~5; the explicit constants are ours}
+Let the prior $\mu$ be bounded, let $m\le f\le M$ and $|f'|,|f''|\le C\,f$, and let $(1+C)^2M(1+|\log m|+|\log M|)$ and $C^4M$ be integrable. Let $n$ be the number of coordinates of the signal and $K$ the number of observations. Put $\rho=\int x^2\,d\mu$ and $J=\int(1+C)^2M\,d\nu$. Let $D(q,r)$ be the derivative of the free entropy when the variances of the matrix entries, of the known noise and of the hidden noise have the derivatives $-\frac1n$, $q$ and $\rho-q$, and the strength of the side channel has the derivative $r$. Then
+\[
+  \Bigl|D(q,r)-\frac{n\,r\,q}2\Bigr|\le\frac12\sqrt{2\,\mathbb E\bigl\langle(R-q)^2\bigr\rangle\Bigl(K^2\!\int C^4M\,d\nu+n^2r^2\Bigr)}+\frac12\sqrt{K\,J\,\frac{\operatorname{Var}_\mu(x^2)}n\operatorname{Var}(\log Z)} .
+\]
+If $K/n$ and $\operatorname{Var}(\log Z)/n$ are bounded, then the second term is $O(\sqrt n)$, and the first one is $n$ times a constant times the square root of $\mathbb E\langle(R-q)^2\rangle$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integrate the formula of Lemma~\ref{lem:inference-zk:glm-derivative-adaptive}. The mean of $Z$ with respect to the reference law of the observations is one. The first term is bounded by Theorem~\ref{thm:inference-zk:glm-overlap-term} and Lemma~\ref{lem:inference-zk:glm-overlap-weight}, and the last term by Theorem~\ref{thm:inference-zk:glm-remainder}.
+\end{proof}
+
 \begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
   \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
   \leanok

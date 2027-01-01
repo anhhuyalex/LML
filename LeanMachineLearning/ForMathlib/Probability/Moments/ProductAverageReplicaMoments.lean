@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverageReplicaPower
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
@@ -55,33 +56,6 @@ theorem integrable_pow_sum_mul_prod (Q : Measure W) [IsProbabilityMeasure Q] (f 
   exact integrable_finsetSum _ fun τ _ =>
     (Integrable.fintype_prod (f := fun j w => ∏ l, f w (τ l (i j))) fun j => hf n _).const_mul _
 
-omit [Fintype ι] [Nonempty ι] [Fintype S] [DecidableEq ι] [MeasurableSpace W] in
-/-- One distinguished factor and equal other factors, as a product over all coordinates. -/
-private theorem mul_prod_erase_eq_prod_ite (F G : W → ℝ) (j₀ : J) (w : J → W) :
-    F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j) = ∏ j, (if j = j₀ then F else G) (w j) := by
-  rw [← mul_prod_erase univ (fun j => (if j = j₀ then F else G) (w j)) (mem_univ j₀),
-    ite_eq_left_of_eq_true _ _ (eq_true rfl)]
-  exact congrArg _ (Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj])
-
-/-- The integral over i.i.d. coordinates of a product with one distinguished factor. -/
-theorem integrable_and_integral_mul_prod_erase (Q : Measure W) [IsProbabilityMeasure Q]
-    {F G : W → ℝ} (hF : Integrable F Q) (hG : Integrable G Q) (j₀ : J) :
-    Integrable (fun w : J → W => F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j))
-        (Measure.pi fun _ : J => Q) ∧
-      ∫ w : J → W, F (w j₀) * ∏ j ∈ univ.erase j₀, G (w j) ∂Measure.pi (fun _ : J => Q) =
-        (∫ w, F w ∂Q) * (∫ w, G w ∂Q) ^ (card J - 1) := by
-  simp_rw [mul_prod_erase_eq_prod_ite]
-  refine ⟨Integrable.fintype_prod_dep fun j => ?_, ?_⟩
-  · split_ifs
-    exacts [hF, hG]
-  · have hcard : #(univ.erase j₀) = card J - 1 := by
-      rw [card_erase_of_mem (mem_univ j₀), card_univ]
-    rw [integral_fintype_prod_eq_prod (fun j => if j = j₀ then F else G),
-      ← mul_prod_erase univ _ (mem_univ j₀), ← hcard, ← prod_const]
-    congr 1
-    · simp
-    · exact Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj]
-
 omit [Nonempty ι] in
 /-- The summand of the second moment combination is integrable if `f` and `m` have all moments. -/
 theorem integrable_pow_sum_mul_mul_prod_erase (Q : Measure W) [IsProbabilityMeasure Q]
@@ -96,8 +70,9 @@ theorem integrable_pow_sum_mul_mul_prod_erase (Q : Measure W) [IsProbabilityMeas
     rw [sum_pow_sum_mul_eq μ (fun σ => f (w j₀) (σ x)) n, sum_mul]
     exact sum_congr rfl fun τ _ => mul_assoc _ _ _
   simp_rw [hx]
-  exact integrable_finsetSum _ fun τ _ => (integrable_and_integral_mul_prod_erase Q
-    (F := fun w => ∏ l, f w (τ l x)) (hf n fun l => τ l x) (hm n) j₀).1.const_mul _
+  exact integrable_finsetSum _ fun τ _ => (integrable_and_integral_mul_prod_erase j₀
+    (F := fun w => ∏ l, f w (τ l x)) (f := fun _ w => m w ^ n) (hf n fun l => τ l x)
+      fun _ _ => hm n).1.const_mul _
 
 /-- The weighted average of the tangent-line expression for `x ↦ x ^ q` at `c`, expanded. -/
 private theorem sum_mul_pow_sub_mul_pow_pred_add {T : Type*} [Fintype T] {wt : T → ℝ}
@@ -159,10 +134,11 @@ theorem zero_le_replica_moment_combination (Q : Measure W) [IsProbabilityMeasure
       simp_rw [fun x : ι => sum_pow_sum_mul_eq μ (fun σ => f (w j₀) (σ x)) n, sum_mul]
       rw [sum_comm]
       simp only [hA, hwt, sum_mul, mul_sum, mul_assoc]
-    simp_rw [h1]
-    have h2 := fun τ => integrable_and_integral_mul_prod_erase Q (hAi τ) (hm n) j₀
-    rw [integral_finsetSum _ fun τ _ => (h2 τ).1.const_mul _]
-    exact sum_congr rfl fun τ _ => by rw [integral_const_mul, (h2 τ).2, hAa]
+    have h2 := fun τ => integrable_and_integral_mul_prod_erase (μ := fun _ => Q) j₀
+      (f := fun _ w => m w ^ n) (hAi τ) fun _ _ => hm n
+    rw [integral_congr_ae (.of_forall h1), integral_finsetSum _ fun τ _ => (h2 τ).1.const_mul _]
+    simp only [integral_const_mul, h2, hAa, prod_const, card_erase_of_mem (mem_univ j₀), ← hc]
+    rfl
   have hW : ∫ w, ∏ j, m (w j) ^ n ∂π = c ^ card J :=
     integral_fintype_prod_eq_pow (ι := J) (𝕜 := ℝ) (fun w : W => m w ^ n) (μ := Q)
   rw [hU, hV, hW]

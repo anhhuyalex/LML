@@ -22,6 +22,7 @@ may vanish, so this holds at the end points of the interpolation.
 
 * `ProbabilityTheory.continuous_glmEntropyDeriv`, `ProbabilityTheory.measurable_glmEntropyDeriv`:
   the derivative for fixed observations.
+* `ProbabilityTheory.integrable_glmEntropyDeriv_glmParam`: its integrability.
 * `ProbabilityTheory.continuous_integral_integral_glmEntropyDeriv`: the derivative.
 * `ProbabilityTheory.continuous_integral_integral_mul_log_glm`: the free entropy.
 
@@ -293,6 +294,30 @@ theorem continuous_integral_integral_glmParam {T : Type*} [TopologicalSpace T]
     (continuous_snd.prodMk continuous_const)))
 
 variable {b : Y → ℝ}
+
+omit [SFinite ν] in
+/-- **The formula for the derivative of the free entropy is integrable** over the observations and
+the Gaussian parameters. -/
+theorem integrable_glmEntropyDeriv_glmParam [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
+    (hhm : Measurable (Function.uncurry h)) (H : ∀ y, HasLogBoundedDerivs (h y) (C y))
+    (hm : ∀ y, 0 < m y) (hh : ∀ y u, h y u ∈ Icc (m y * exp u.2) (M y * exp u.2))
+    (hb : ∀ y, (1 + C y) ^ 2 * (M y * (1 + |log (m y)| + |log (M y)|)) ≤ b y)
+    (hi : Integrable b ν) (α a δ θ φ c d σ : ℝ) :
+    Integrable (fun z : Y × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
+      glmEntropyDeriv μ (h z.1) α a δ θ (glmParam φ c d σ z.2))
+        (ν.prod (Measure.pi fun _ => gaussianReal 0 1)) := by
+  have hB0 : 0 ≤ B := hB.exists.elim fun x hx => (abs_nonneg x).trans hx
+  have hb0 (y : Y) : 0 ≤ b y := (mul_nonneg (sq_nonneg _)
+    (mul_nonneg (nonneg_of_mem_Icc_mul_exp (hm y) (hh y)) (by positivity))).trans (hb y)
+  set A := 2 * (Fintype.card κ * (|α| * (Fintype.card ι * B ^ 2) + |a| + |θ|) +
+    |δ| * (Fintype.card ι * B ^ 2))
+  have hA : 0 ≤ A := by positivity
+  refine integrable_comp_glmParam_prod (b := fun y => A * b y)
+    (G := fun y p => glmEntropyDeriv μ (h y) α a δ θ p) hB0 (fun y => mul_nonneg hA (hb0 y))
+    (hi.const_mul A) (measurable_glmEntropyDeriv hhm H _ _ _ _) (fun y p => ?_) φ c d σ
+  refine (abs_glmEntropyDeriv_le hB (H y) (hm y) (hh y) p _ _ _ _).trans ?_
+  gcongr
+  exact hb y
 
 /-- **The derivative of the free entropy is continuous** in the derivatives `α`, `γ`, `δ`, `θ` of
 the variances and in the standard deviations `φ`, `c`, `d`, `σ`, which may vanish. -/

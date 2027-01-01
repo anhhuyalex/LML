@@ -24,6 +24,8 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
   an integral against a finite measure on a finite discrete space is a finite weighted sum, so it
   commutes with an outer integral as soon as each coordinate is integrable (no joint
   integrability needed).
+* `MeasureTheory.integrable_and_integral_mul_prod_erase`: a product with one distinguished factor,
+  for σ-finite measures.
 * `MeasureTheory.integral_pi_mul_of_update_eq`: a function of one coordinate and a function that
   does not depend on this coordinate have the product of their means as mean.
 * `MeasureTheory.integral_pi_mul_of_ne`: two distinct coordinates are independent.
@@ -34,6 +36,32 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
 open MeasureTheory Finset
 
 namespace MeasureTheory
+
+/-- **The integral of a product with one distinguished factor.** With respect to a product of
+σ-finite measures, `x ↦ F (x i) * ∏ j ≠ i, f j (x j)` is integrable if `F` and the functions `f j`
+for `j ≠ i` are integrable, and its integral is the product of the integrals. -/
+theorem integrable_and_integral_mul_prod_erase {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {E : ι → Type*} [∀ i, MeasurableSpace (E i)] {μ : ∀ i, Measure (E i)}
+    [∀ i, SigmaFinite (μ i)] (i : ι) {F : E i → 𝕜} {f : ∀ i, E i → 𝕜} (hF : Integrable F (μ i))
+    (hf : ∀ j ≠ i, Integrable (f j) (μ j)) :
+    Integrable (fun x => F (x i) * ∏ j ∈ univ.erase i, f j (x j)) (Measure.pi μ) ∧
+      ∫ x, F (x i) * ∏ j ∈ univ.erase i, f j (x j) ∂Measure.pi μ =
+        (∫ t, F t ∂μ i) * ∏ j ∈ univ.erase i, ∫ t, f j t ∂μ j := by
+  have h1 : (fun x : ∀ i, E i => F (x i) * ∏ j ∈ univ.erase i, f j (x j)) =
+      fun x => ∏ j, Function.update f i F j (x j) := by
+    funext x
+    rw [← mul_prod_erase _ _ (mem_univ i), Function.update_self]
+    congr 1
+    exact Finset.prod_congr rfl fun j hj => by rw [Function.update_of_ne (ne_of_mem_erase hj)]
+  rw [h1]
+  refine ⟨.fintype_prod_dep fun j => ?_, ?_⟩
+  · obtain rfl | hj := eq_or_ne j i
+    · rwa [Function.update_self]
+    · rw [Function.update_of_ne hj]
+      exact hf j hj
+  · rw [integral_fintype_prod_eq_prod, ← mul_prod_erase _ _ (mem_univ i), Function.update_self]
+    congr 1
+    exact Finset.prod_congr rfl fun j hj => by rw [Function.update_of_ne (ne_of_mem_erase hj)]
 
 /-- **Integrating out one coordinate of a product measure.** If `g` does not depend on the
 coordinate `i`, then `∫ f (x i) * g x = (∫ f) * ∫ g`. No integrability is needed: if one factor is
