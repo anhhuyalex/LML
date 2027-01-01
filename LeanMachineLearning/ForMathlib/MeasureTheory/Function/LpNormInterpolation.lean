@@ -106,7 +106,8 @@ theorem lpNorm_le_mul_exp_mul_of_lpNorm_le {f : Ω → F} {A L r : ℝ} (h2 : Me
   have e3 : (A * exp (L / 2)) ^ θ =
       (A * exp 1) ^ θ * exp (L * (1 / 2 - 1 / r)) := by
     rw [mul_rpow hA0.le (exp_nonneg _), mul_rpow hA0.le (exp_nonneg _),
-      ← exp_mul, ← exp_mul, mul_assoc, ← exp_add]
+      ← exp_mul]
+    rw [← exp_mul, mul_assoc, ← exp_add]
     congr 2
     rw [← hθe]
     field_simp

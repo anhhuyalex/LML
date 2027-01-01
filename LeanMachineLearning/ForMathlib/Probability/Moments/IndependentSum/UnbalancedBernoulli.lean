@@ -171,7 +171,7 @@ theorem iIndepFun.lpNorm_sum_bool_le_rpow_mul (hY : iIndepFun Y P)
         rw [one_div, Real.log_inv] at hL
         linarith
       field_simp
-    rw [h1, Real.sqrt_mul (by norm_num), Real.sqrt_div zero_le_one, Real.sqrt_one, Real.exp_half,
-      Real.exp_log (one_div_pos.2 hp0)]
+    rw [h1, Real.sqrt_mul (by norm_num), Real.sqrt_div zero_le_one]
+    rw [Real.sqrt_one, Real.exp_half, Real.exp_log (one_div_pos.2 hp0)]
 
 end ProbabilityTheory

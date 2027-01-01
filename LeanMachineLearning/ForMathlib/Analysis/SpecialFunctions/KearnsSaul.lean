@@ -50,7 +50,8 @@ private theorem cosh_sinh_half_log {p L : ℝ} (hp0 : 0 < p) (hq : 0 < 1 - p)
     exp (L / 2) * exp (L / 2) * p = 1 - p ∧ cosh (L / 2) * (2 * p * exp (L / 2)) = 1 ∧
       sinh (L / 2) * (2 * p * exp (L / 2)) = 1 - 2 * p := by
   have hE : exp (L / 2) * exp (L / 2) * p = 1 - p := by
-    rw [← exp_add, add_halves, hLdef, exp_log (div_pos hq hp0), div_mul_cancel₀ _ hp0.ne']
+    rw [← exp_add, add_halves, hLdef]
+    rw [exp_log (div_pos hq hp0), div_mul_cancel₀ _ hp0.ne']
   have hinv : exp (-(L / 2)) * exp (L / 2) = 1 := by rw [← exp_add]; simp
   refine ⟨hE, ?_, ?_⟩
   · rw [cosh_eq]
@@ -68,7 +69,8 @@ private theorem mul_exp_add_mul_exp_eq_cosh_div_cosh {p L : ℝ} (hp0 : 0 < p) (
   have hinv : exp (-(L / 2)) * exp (L / 2) = 1 := by rw [← exp_add]; simp
   have hdiv : cosh ((t - L) / 2) / cosh (L / 2) =
       cosh ((t - L) / 2) * (2 * p * exp (L / 2)) := by
-    rw [div_eq_iff (cosh_pos _).ne', mul_assoc, mul_comm _ (cosh (L / 2)), hcosh, mul_one]
+    rw [div_eq_iff (cosh_pos _).ne', mul_assoc, mul_comm _ (cosh (L / 2))]
+    rw [hcosh, mul_one]
   rw [hdiv]
   have e1 : exp (t * (1 - p)) = exp ((1 / 2 - p) * t) * exp (t / 2) := by
     rw [← exp_add]; ring_nf
@@ -76,7 +78,8 @@ private theorem mul_exp_add_mul_exp_eq_cosh_div_cosh {p L : ℝ} (hp0 : 0 < p) (
     rw [← exp_add]; ring_nf
   have e3 : exp ((t - L) / 2) = exp (t / 2) * exp (-(L / 2)) := by rw [← exp_add]; ring_nf
   have e4 : exp (-((t - L) / 2)) = exp (-(t / 2)) * exp (L / 2) := by rw [← exp_add]; ring_nf
-  rw [e1, e2, cosh_eq, e3, e4]
+  rw [e1, e2, cosh_eq]
+  rw [e3, e4]
   linear_combination (-exp ((1 / 2 - p) * t) * exp (t / 2) * p) * hinv -
     exp ((1 / 2 - p) * t) * exp (-(t / 2)) * hE
 
@@ -106,8 +109,8 @@ theorem mul_exp_add_mul_exp_le_exp_twoPointConstant {p : ℝ} (hp0 : 0 ≤ p) (h
   have hL : 0 < L := log_pos ((one_lt_div hp0).2 (by linarith))
   obtain ⟨-, hcosh, hsinh⟩ := cosh_sinh_half_log hp0 hq hLdef
   have htanh : tanh (L / 2) = 1 - 2 * p := by
-    rw [tanh_eq_sinh_div_cosh, div_eq_iff (cosh_pos _).ne', ← hsinh, mul_assoc,
-      mul_comm _ (cosh _), hcosh, mul_one]
+    rw [tanh_eq_sinh_div_cosh, div_eq_iff (cosh_pos _).ne', ← hsinh]
+    rw [mul_assoc, mul_comm _ (cosh _), hcosh, mul_one]
   have hle := log_cosh_le_add_tanh_div_mul (half_pos hL) ((t - L) / 2)
   rw [← sub_le_iff_le_add', ← log_div (cosh_pos _).ne' (cosh_pos _).ne',
     log_le_iff_le_exp (div_pos (cosh_pos _) (cosh_pos _)), htanh] at hle
@@ -170,8 +173,8 @@ theorem negMulLog_one_sub_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2) :
 theorem twoPointConstant_mul_log_eq {q : ℝ} (h0 : 0 < q) (h1 : q < 1) (hq : q ≠ 1 / 2) :
     twoPointConstant q = 2 * (q * (1 - q)) * (sinh (log ((1 - q) / q)) / log ((1 - q) / q)) := by
   have h1' : 0 < 1 - q := sub_pos.2 h1
-  rw [twoPointConstant_of_ne hq, sinh_eq, ← log_inv, exp_log (div_pos h1' h0),
-    exp_log (inv_pos.2 (div_pos h1' h0))]
+  rw [twoPointConstant_of_ne hq, sinh_eq, ← log_inv]
+  rw [exp_log (div_pos h1' h0), exp_log (inv_pos.2 (div_pos h1' h0))]
   field_simp
   ring
 
@@ -191,7 +194,8 @@ theorem twoPointConstant_le_mul_one_sub_div {p q : ℝ} (hp0 : 0 < p) (hp : p �
   · rw [twoPointConstant_half, le_div_iff₀ hpL]
     have h := mul_le_mul_of_nonneg_left
       (one_sub_inv_le_log_of_pos (mul_pos two_pos hp0)) hp0.le
-    rw [log_mul two_ne_zero hp0.ne', mul_inv, mul_sub, mul_left_comm, mul_inv_cancel₀ hp0.ne'] at h
+    rw [log_mul two_ne_zero hp0.ne', mul_inv, mul_sub] at h
+    rw [mul_left_comm, mul_inv_cancel₀ hp0.ne'] at h
     have h2 := mul_le_mul_of_nonneg_left (log_two_lt_d9.le.trans (by norm_num : _ ≤ (1 : ℝ))) hp0.le
     rw [negMulLog]
     linarith
