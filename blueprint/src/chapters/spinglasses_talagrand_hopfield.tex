@@ -2253,12 +2253,13 @@ The book recalls Theorem~4.4.4 for $\rho_0\le m^*/2$ and $\alpha\le m^{*2}\rho_0
   \lean{ProbabilityTheory.integral_pow_le_of_measureReal_abs_ge_le,
         ProbabilityTheory.integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le}
   \leanok
+  \uses{thm:boucheron:tail-moments}
 \talsource{Appendix, (A.35); Section~3.2, (3.22)}
-Let $Z$ be a measurable random variable on a finite measure space with $\mathbb P(|Z|\ge u)\le A\exp(-u^2/s)$ for all $u>0$, where $s>0$ (this implies $A\ge0$). Then $Z^{2k}$ is integrable and $\mathbb E Z^{2k}\le A\,k!\,s^k$ for every $k\ge1$. If the tail bound holds for $|X-a|$ under a probability measure, for some number $a$, then $\mathbb E(X-\mathbb EX)^{2k}\le4^kA\,k!\,s^k$.
+Let $Z$ be a measurable random variable on a finite measure space with $\mathbb P(|Z|\ge u)\le A\exp(-u^2/s)$ for all $u>0$, where $s>0$. Then $Z^{2k}$ is integrable and $\mathbb E Z^{2k}\le A\,k!\,s^k$ for every $k\ge1$. If the tail bound holds for $|X-a|$ under a probability measure, for some number $a$, then $\mathbb E(X-\mathbb EX)^{2k}\le4^kA\,k!\,s^k$.
 \end{lemma}
 \begin{proof}
   \leanok
-By the layer-cake formula, $\mathbb E|Z|^{2k}=\int_0^\infty 2k\,u^{2k-1}\mathbb P(|Z|\ge u)\,du\le A\int_0^\infty2k\,u^{2k-1}e^{-u^2/s}\,du=A\,s^k\,\Gamma(k+1)=A\,k!\,s^k$. For the recentering, $(X-\mathbb EX)=(X-a)-\mathbb E(X-a)$ and Jensen's inequality give $\mathbb E(X-\mathbb EX)^{2k}\le2^{2k}\mathbb E(X-a)^{2k}$, which is the symmetrization step (3.22).
+The first bound is the case of exponents $2k$ and $2$ in Theorem~\ref{thm:boucheron:tail-moments}. By the layer-cake formula, $\mathbb E|Z|^{2k}=\int_0^\infty 2k\,u^{2k-1}\mathbb P(|Z|\ge u)\,du\le A\int_0^\infty2k\,u^{2k-1}e^{-u^2/s}\,du=A\,s^k\,\Gamma(k+1)=A\,k!\,s^k$. For the recentering, $(X-\mathbb EX)=(X-a)-\mathbb E(X-a)$ and Jensen's inequality give $\mathbb E(X-\mathbb EX)^{2k}\le2^{2k}\mathbb E(X-a)^{2k}$, which is the symmetrization step (3.22).
 \end{proof}
 
 \begin{lemma}[Centred even moments of a quasiconvex Lipschitz function]\label{lem:sg-tal:hop-quasiconvex-moments}
