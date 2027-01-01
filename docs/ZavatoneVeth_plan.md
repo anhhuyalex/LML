@@ -278,8 +278,13 @@ composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multipl
 
 * Done: pathwise existence, uniqueness, stability and measurability for any Lipschitz drift with a
   continuous forcing in a Banach space (`Analysis/ODE/AdditiveForcing.lean`): (14.11), and (14.12)
-  with constant matrices, when `grad U` is Lipschitz. Still open: drifts that are not globally
-  Lipschitz (Poisson likelihood with a Gamma prior, spike and slab) and state dependent noise; the
+  with constant matrices, when `grad U` is Lipschitz.
+* Done: forward existence, uniqueness and measurability for a locally Lipschitz, one-sided Lipschitz
+  drift on a finite dimensional inner product space (semiconvex `U`), via the time-dependent form
+  of `exists_forall_nonneg_hasDerivAt_of_isCompact`. Kept: finite dimension (compactness of balls;
+  a Hilbert space with `b` Lipschitz on balls would need a truncation argument, no caller), and a
+  one-sided bound on all of `E`. Still open: drifts on an open domain (Poisson likelihood with a
+  Gamma prior), state dependent noise; the
   law of the solution (invariance under the semigroup, needs the Fokker-Planck equation).
   To do: derive the existence part of the linear sampler from it where that shortens `LinearLangevin`.
 

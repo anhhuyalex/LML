@@ -3554,6 +3554,44 @@ existence and uniqueness theorem. Stability is Gr\"onwall's inequality for the d
 two functions $y$, and measurability follows since the solution depends continuously on the path.
 \end{proof}
 
+\begin{theorem}[Drifts that are not globally Lipschitz]
+\label{thm:zv:additiveNoiseOneSided}
+\lean{ODE.norm_sub_sq_le_gronwallBound_of_inner_le,
+  ODE.existsUnique_forward_eq_forcing_add_integral,
+  ODE.measurable_of_forward_eq_forcing_add_integral}
+\leanok
+\uses{lem:zv:odeForwardCompact}
+\litsource{The substitution $y=x-w$ is Doss's. This statement under a one-sided Lipschitz condition
+is standard for stochastic differential equations but is not in the thesis, and we did not take it
+from a particular source.}
+Let $b$ be a locally Lipschitz drift on a finite dimensional inner product space with
+\[
+  \langle b(u)-b(v),u-v\rangle\le c\,\|u-v\|^2
+\]
+for some real $c$, and let $w$ be a continuous path. Then there is a continuous $x$ with
+$x(t)=w(t)+\int_0^tb(x(u))\,du$ for all $t\ge0$, any two agree on $[0,\infty)$, and if $w$ is random
+then $x(t)$ is measurable. The condition holds for $b=-\nabla U$ with $U+\tfrac c2\|\cdot\|^2$
+convex, for instance the double well $U(z)=(z^2-1)^2/4$, whose gradient is not globally Lipschitz.
+\end{theorem}
+\begin{proof}
+\leanok
+If $y'=b(y+w)$ and $z'=b(z+w)-e$ with $\|e\|\le\delta$, then
+\[
+\begin{aligned}
+  \tfrac{d}{dt}\|y-z\|^2
+  &=2\langle y-z,\,b(y+w)-b(z+w)\rangle+2\langle y-z,\,e\rangle
+    &&\text{(chain rule)}\\
+  &\le 2|c|\,\|y-z\|^2+2\|y-z\|\,\delta &&\text{(one-sided bound, Cauchy--Schwarz)}\\
+  &\le (2|c|+1)\,\|y-z\|^2+\delta^2 &&\text{($2ab\le a^2+b^2$),}
+\end{aligned}
+\]
+so Gr\"onwall's inequality applies. With $z=0$ and $e=b(w)$ it bounds $\|y(t)\|$ on every bounded
+time interval, so the maximal solution cannot leave a compact set in finite time and is defined on
+$[0,\infty)$. With $e=0$ it gives uniqueness. With $z$ the solution for a nearby path $w'$ and
+$e=b(z+w)-b(z+w')$, small by the Lipschitz bound on a ball, it shows that $x(t)$ depends
+continuously on the path, which gives measurability.
+\end{proof}
+
 \paragraph{(14.12) of the thesis.}
 The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
 density $e^{-U}$ is infinitesimally invariant. The sign of the correction matters: the drift is
@@ -3704,11 +3742,14 @@ boundary of the domain. Both assumptions can be removed when the priors form a b
 
 \begin{lemma}[Forward existence from a compact a priori bound]
 \label{lem:zv:odeForwardCompact}
-\lean{exists_forall_nonneg_hasDerivAt_of_isCompact}
+\lean{exists_forall_nonneg_hasDerivAt_of_isCompact,
+  exists_forall_nonneg_hasDerivAt_of_forall_isCompact}
 \leanok
 Let $F$ be locally Lipschitz on an open subset $D$ of a Banach space, $K\subseteq D$ compact and
 $w_0\in D$, such that every solution of $\dot w=F(w)$ on $[0,t]$ from $w_0$ in $D$ has $w(t)\in K$.
-Then there is a solution from $w_0$ on $[0,\infty)$, and it stays in $K$.
+Then there is a solution from $w_0$ on $[0,\infty)$, and it stays in $K$. The same holds for a
+time-dependent field $\dot w=F(t,w)$, locally Lipschitz in $w$ uniformly in $t$, with a compact set
+$K_T$ for each time horizon $T$.
 \end{lemma}
 \begin{proof}
 \leanok
