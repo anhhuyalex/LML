@@ -2247,7 +2247,7 @@ $\sigma \in \{-1, 1\}^\iota$.
     TauCeti.integral_sq_sum_spin_le_split,
     sum_piFinset_Icc_inv_sum_sq_le,
     sum_inv_le_of_injOn_momenta,
-    TauCeti.integral_sq_sum_spin_torus_le}
+    TauCeti.integral_sq_sum_spin_torus_le, TauCeti.exists_lowMomenta}
   \leanok
   Let $d \ge 3$, $\beta > 0$, $\delta > 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. For every $A \subset G$,
   \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
@@ -2296,6 +2296,36 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_torus_decay, thm:ising_torus_comparison}
   Below $\beta_c$ sharpness bounds the zero momentum of a torus by $O(1/|G|)$. Let the torus grow, then
   let $\beta$ increase to $\beta_c$ in the finite volume $\Lambda$.
+\end{proof}
+
+\begin{theorem}[Explicit bounds for the critical point of $\mathbb{Z}^d$]
+  \label{thm:ising_critical_bounds}
+  \lean{tendsto_sum_fin_div_pow_integral, TauCeti.one_le_add_sum_inv_eigenvalue,
+    TauCeti.inv_two_mul_le_isingCriticalBeta, TauCeti.isingCriticalBeta_le_lintegral}
+  \leanok
+  \uses{thm:ising_critical_decay}
+  In every dimension $\beta_c(d) \ge 1/(2d)$. For $d \ge 3$, with
+  $\lambda(\theta) = \sum_{i=1}^d (2 - 2\cos 2\pi\theta_i)$,
+  \[
+    \beta_c(d) \le \int_{(0,1]^d} \frac{d\theta}{\lambda(\theta)} .
+  \]
+  For $d = 3$ the right side is half of Watson's integral, about $0.2527$; the numerical value is not
+  formalized. The upper bound is the infrared bound of Fr\"ohlich, Simon and Spencer, and the lower one
+  the flux criterion of Simon for the single site.
+\end{theorem}
+\begin{proof}\leanok
+  Lower bound: the flux of $\{0\}$ is $2 d \beta$, and a flux below $1$ gives a unique Gibbs measure.
+
+  Upper bound: let $\beta < \beta_c$. On the torus of side $2n$ with $N = (2n)^d$ sites, $\sigma_0^2 = 1$
+  and the infrared bound give
+  \[
+    1 \le \frac{\mathbb{E}\, M^2}{N^2} + \frac{1}{N \beta} \sum_{k \ne 0} \frac{1}{\lambda(k / 2n)},
+    \qquad M = \sum_x \sigma_x .
+  \]
+  By sharpness $\mathbb{E}\, M^2 \le C N$, so the first term vanishes as $n \to \infty$. In the sum,
+  replace $1/\lambda$ by $1/\max(\lambda, 4\delta^2)$; the momenta with $\lambda < 4\delta^2$ contribute
+  $O(\delta^{d-2})$. The truncated sum is a Riemann sum of a continuous function. Let $n \to \infty$ and
+  then $\delta \to 0$.
 \end{proof}
 
 \begin{theorem}[Trifurcation points; Burton--Keane]
@@ -4303,6 +4333,193 @@ $\sigma \in \{-1, 1\}^\iota$.
   on $L$. Hence $E_L = F^{L^d}$ modulo $z^N$ for one $F \in \mathbb{Q}[[z]]$; two coprime values of $L^d$ show
   that $F$ is integral. Reducing modulo two and taking the odd root $L^d$ identifies $\bar F$ with the series
   of Theorem~\ref{thm:even_subgraph_limit}.
+\end{proof}
+
+\begin{lemma}[Separability through derivations]
+  \label{lem:separable_of_derivation}
+  \lean{IsSeparable.of_derivation, LaurentSeries.isSeparable_of_isAlgebraic,
+    Polynomial.exists_pow_eq_of_derivative_eq_zero}
+  \leanok
+  Let $L/K$ be an extension in characteristic $p$, $D$ a derivation of $K$ which extends to $L$ and whose
+  constants are $p$-th powers. Every element of $L$ algebraic over $K$ is separable over $K$. In particular,
+  over a perfect field $k$, a series in $k((X))$ algebraic over $k(X)$ is separable over it. This is Lemma~D.4
+  of Li, Li, Qi and Sun (arXiv:2612.02396) for $k = \mathbb{F}_2$.
+\end{lemma}
+\begin{proof}\leanok
+  If the minimal polynomial $P$ of $x$ were inseparable then $P' = 0$, so differentiating $P(x) = 0$ shows that
+  the polynomial with coefficients $D a_n$ vanishes at $x$. Its degree is smaller than that of $P$, so all
+  $D a_n$ are zero, the $a_n$ are $p$-th powers and $P$ is a $p$-th power.
+\end{proof}
+
+\begin{lemma}[Denominator primes of algebraic series]
+  \label{lem:finitely_many_denominator_primes}
+  \lean{PowerSeries.finitelyManyDenominators,
+    PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic,
+    PowerSeries.coeff_mem_of_aeval_eq_zero,
+    PowerSeries.exists_padicNorm_coeff_le_one_of_eval_eq_zero,
+    Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero}
+  \leanok
+  Let $A^+$ be the set of series $a \in \mathbb{Q}[[z]]$ whose coefficients are $p$-integral for all
+  primes $p$ outside a finite set, which may depend on $a$. Let $P \ne 0$ be a polynomial whose
+  coefficients all avoid the same finite set. If $f \in \mathbb{Q}[[z]]$ and $P(f) = 0$, then
+  $f \in A^+$. In other words $A^+$ is algebraically closed in $\mathbb{Q}[[z]]$. This is the part of
+  Lemma~E.3 of Li, Li, Qi and Sun (arXiv:2612.02396) for power series. With polynomials in $z$ as coefficients it is Eisenstein's theorem.
+\end{lemma}
+\begin{proof}\leanok
+  Take $P$ of minimal degree, so that $P'(f) \ne 0$, and let $r$ be the order of $P'(f)$. Taylor's
+  formula around the truncation $g$ of $f$ below degree $n > r$ gives
+  $0 = P(g) + P'(g)(f - g) + k (f-g)^2$. Comparing the coefficients of $z^{n+r}$ yields
+  $[z^r]P'(f) \cdot f_n = -[z^{n+r}]P(g)$, which is linear in $f_n$. By induction $f_n$ is $p$-integral
+  for every prime which avoids the excluded set, the denominators of $f_0, \ldots, f_r$ and the
+  numerator of $[z^r]P'(f)$.
+\end{proof}
+
+\begin{theorem}[Transcendence of the logarithm]
+  \label{thm:log_free_energy_transcendental}
+  \lean{PowerSeries.not_exists_padicNorm_coeff_le_one_of_derivative_eq_mul,
+    PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul,
+    PowerSeries.eval_ne_zero_of_coeff_mem_compositum,
+    PowerSeries.transcendental_of_derivative_eq_mul,
+    LaurentSeries.finitelyManyDenominators,
+    LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure,
+    LaurentSeries.isAlgebraic_of_coeff_mem_finitelyManyDenominators,
+    Ising.transcendental_finitelyManyDenominators_log_torus_free_energy,
+    Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum,
+    Ising.transcendental_log_torus_free_energy}
+  \leanok
+  \uses{thm:torus_free_energy, lem:finitely_many_denominator_primes}
+  Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f \notin A^+$, and $f$ is a
+  root of no nonzero polynomial whose coefficients lie in $A^+$ with a common finite set of excluded
+  primes. In particular this holds over $\mathbb{Q}(z)$, and over the series built from $g$ and its
+  derivatives. For $d \ge 2$ it applies to the series $G$ of Theorem~\ref{thm:torus_free_energy}.
+  Moreover let $A \subset \mathbb{Q}((z))$ be the Laurent series whose denominators involve finitely
+  many primes and $C$ any field of constants. Then $f$ is transcendental over the compositum $CA$
+  inside $C((z))$. These are Lemmas~E.3 and~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396), where
+  $C = \mathbb{C}$.
+\end{theorem}
+\begin{proof}\leanok
+  Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
+  \log(1 + pB)$ has coefficients divisible by $p$. Let $f_l \ne 0$ be the first nonzero coefficient.
+  If the coefficients of $f$ are $p$-integral, the coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$
+  divides $f_l = g_l$, which fails for large $p$. Hence $f \notin A^+$, and
+  Lemma~\ref{lem:finitely_many_denominator_primes} gives the statement over $A^+$. For $CA$, clear the
+  denominators of a relation $P(f) = 0$ and apply to its coefficients a $\mathbb{Q}$-linear form
+  $\lambda \colon C \to \mathbb{Q}$ which does not vanish on one coefficient of the leading one. Since
+  $\lambda$ acts linearly over $\mathbb{Q}((z))$, this is a nonzero relation for $f$ over $A$. Clearing
+  the powers of $z$ brings it to $A^+$. The torus has plaquettes, so $G \ne 1$.
+\end{proof}
+
+\begin{theorem}[Transcendence degree of the jets of the free energy]
+  \label{thm:free_energy_jet_trdeg}
+  \lean{Algebra.trdeg_adjoin_insert,
+    PowerSeries.iterate_derivative_mem_finitelyManyDenominators_of_derivative_eq_mul,
+    PowerSeries.trdeg_adjoin_insert_of_derivative_eq_mul,
+    Ising.trdeg_adjoin_insert_log_torus_free_energy}
+  \leanok
+  \uses{thm:log_free_energy_transcendental}
+  Let $d \ge 2$, let $F = \log G$ and let $S$ be any set of derivatives $F^{(n)}$, $n \ge 1$. Then
+  $\operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S, F] =
+  \operatorname{trdeg}_{\mathbb{Q}[z]} \mathbb{Q}[z][S] + 1$. In particular
+  $\operatorname{trdeg}(F, F', F'') = 1 + \operatorname{trdeg}(F', F'')$. This is the second half of the
+  proof of Theorem~4.4 of Li, Li, Qi and Sun (arXiv:2612.02396). The source also shows
+  $\operatorname{trdeg}(F', F'') = 2$ for $d = 3$, which is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The derivatives of $F$ have coefficients which are integral at every prime, because $F' = G'/G$ is
+  an integer series. So $\mathbb{Q}[z][S] \subset A^+$, and
+  Theorem~\ref{thm:log_free_energy_transcendental} shows that $F$ is transcendental over it. Adjoining
+  a transcendental element raises the transcendence degree by one.
+\end{proof}
+
+\begin{lemma}[Smallness of a product spreads to every branch]
+  \label{lem:branch_smallness}
+  \lean{Complex.norm_le_sqrt_of_norm_le_on_small_disk,
+    Complex.exists_forall_norm_le_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.exists_ball_isRootBranches,
+    Polynomial.IsSeparableFamily.exists_norm_le_rpow_of_norm_prod_le,
+    Polynomial.IsSeparableFamily.norm_prod_componentRoots_le}
+  \leanok
+  Let $F_z$, $z \in \Omega \subset \mathbb{C}$, be separable polynomials of constant degree with
+  holomorphic coefficients, $C$ a connected component of $\{(z, w) : F_z(w) = 0\}$ and $L \subset C$
+  compact. There are a small circle about the base point, a compact $K \subset \Omega$ and
+  $\kappa > 0$ such that every entire $g$ with $|g| \le 1$ over $K$, whose product over the roots in
+  $C$ is at most $\varepsilon \le 1$ on the circle, satisfies $|g| \le \varepsilon^\kappa$ on $L$.
+  If $g$ vanishes to order $t$ along one branch at $0$, that product is at most $(|z|/R)^t$.
+  We did not find these statements in a source; they replace the Green function of the Riemann
+  surface in Proposition~E.7 below.
+\end{lemma}
+\begin{proof}\leanok
+  If a product of $n$ functions bounded by one is at most $\varepsilon$ on a circle, the
+  Poisson--Jensen inequality gives one factor which is at most $\varepsilon^{1/(3n)}$ on the disk of
+  half the radius. Along a branch the three-circle theorem, applied on a chain of disks, carries this
+  smallness to any compact subset of the component: the set of points to which it spreads is open and
+  closed. For the order statement the product over $C$ is holomorphic off the discrete set
+  $\mathbb{C} \setminus \Omega$ and bounded, hence extends; apply the Schwarz lemma.
+\end{proof}
+
+\begin{theorem}[Arithmetic algebraization]
+  \label{thm:arithmetic_algebraization}
+  \lean{PowerSeries.exists_isSeparableFamily_of_relation,
+    PowerSeries.exists_intVec_coeff_sum_eq_zero,
+    Complex.norm_le_on_circle_of_transfer,
+    PowerSeries.isAlgebraic_of_meromorphic_relation}
+  \leanok
+  \uses{lem:branch_smallness}
+  Let $f \in \mathbb{Q}[[z]]$ converge near $0$, with the coefficients up to degree $N$ having a common
+  denominator at most $D^{N+1}$. If the germ of $f$ at $0$ is algebraic over the field of meromorphic
+  functions on $\mathbb{C}$, then $f$ is algebraic over $\mathbb{Q}[z]$. This is Proposition~E.7 of
+  Li, Li, Qi and Sun (arXiv:2612.02396).
+\end{theorem}
+\begin{proof}\leanok
+  Suppose $f$ is transcendental. Siegel's lemma gives a nonzero $P \in \mathbb{Z}[z, w]$ of degrees
+  $n$ and $m$ with $P(z, f)$ of order $t \ge (m+1)(n+1)/2$. The germ is a root of a separable family
+  off a closed countable set, and a polynomial $q$ clears the poles of all roots on the disk of radius
+  $R$. By Lemma~\ref{lem:branch_smallness}, $q(z)^m P(z, f(z))$ is at most
+  $H R^{-t\kappa}$ on a small circle, where $H$ bounds it on the disk of radius $R$. Cauchy's estimate
+  then contradicts the arithmetic lower bound for the leading coefficient of $P(z, f)$ once $m$, then
+  $R$, then $n$ are large. The source argues on the Riemann surface with Green functions; this proof
+  uses no Riemann surface theory beyond the field of meromorphic functions.
+\end{proof}
+
+\begin{lemma}[Convergence of the logarithm from zero free polynomials]
+  \label{lem:log_coeff_zero_free}
+  \lean{Complex.norm_iteratedDeriv_div_factorial_le_of_re_le,
+    PowerSeries.norm_coeff_le_of_zero_free_pow}
+  \leanok
+  Let $g \in \mathbb{C}[[z]]$ with $g(0) = 1$ and $f = \log g$. Suppose that for every $N$ there are
+  $V \ge 1$ and a polynomial $E$ with $E(0) = 1$, without zeros and with $|E| \le e^{aV}$ on
+  $|z| < t$, such that $E = g^V$ below degree $N$. Then $|f_n| \le 2 a (2/t)^n$. This is the usual way
+  in which a free energy inherits a radius of convergence from finite volume; we took the statement
+  from no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Let $\ell$ be the analytic logarithm of $E$. Its real part is at most $aV$, so by
+  Borel--Carath\'eodory $|\ell| \le 2aV$ on $|z| = t/2$, and Cauchy's estimate bounds its Taylor
+  coefficients. The $n$-th of them is $V f_n$ for $n < N$.
+\end{proof}
+
+\begin{theorem}[The logarithm of the free energy is not algebraic over meromorphic functions]
+  \label{thm:log_free_energy_not_meromorphically_algebraic}
+  \lean{Ising.norm_sum_pow_card_even_cayley,
+    Ising.exists_norm_coeff_log_torus_free_energy_le,
+    Ising.exists_intCast_eq_lcmUpto_mul_coeff_log,
+    Ising.not_meromorphic_relation_log_torus_free_energy}
+  \leanok
+  \uses{thm:arithmetic_algebraization, lem:log_coeff_zero_free, thm:log_free_energy_transcendental,
+    thm:torus_free_energy}
+  Let $d \ge 2$, let $G$ be the series of Theorem~\ref{thm:torus_free_energy} and $f = \log G$. Then
+  $f$ has a positive radius of convergence, and no nonzero polynomial whose coefficients are
+  meromorphic functions on $\mathbb{C}$ vanishes on the germ of $f$ at $0$. This is Theorem~4.6 of Li,
+  Li, Qi and Sun (arXiv:2612.02396) for $\log G$; its statements for $G$ and $H$ are not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The even subgraphs of the torus are the sets of edges even at every vertex star, so by the polymer
+  representation and Dobrushin's criterion their generating polynomial has no zeros, and is at most
+  $e^{4 t d L^d}$, on a disk whose radius does not depend on $L$. Apply
+  Lemma~\ref{lem:log_coeff_zero_free}. Since $f' = G'/G$ is an integer series,
+  $\operatorname{lcm}(1, \dots, N) \le 4^N$ clears $f_1, \dots, f_N$. So
+  Theorem~\ref{thm:arithmetic_algebraization} would make $f$ algebraic over $\mathbb{Q}(z)$, against
+  Theorem~\ref{thm:log_free_energy_transcendental}.
 \end{proof}
 
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]

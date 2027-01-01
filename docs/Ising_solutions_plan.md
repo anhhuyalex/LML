@@ -487,7 +487,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     nearest-neighbour coupling (the uniqueness criterion is stated for it); exponential decay is for the
     free boundary condition.
   - [ ] Not done: exponential decay for the plus and infinite-volume states; finiteness of the susceptibility
-    below `β_c`; continuity of the magnetization at `β_c` in `d = 3`.
+    below `β_c`. (Continuity of the magnetization at `β_c` in `d = 3` is done: `IsingContinuity.lean`.)
   - [ ] Generalize volume monotonicity to many-body interactions (characters of the configurations), through
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
@@ -1034,6 +1034,15 @@ in its own generality, in steps.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 
+## Critical point of `ℤ^d` (1 January 2027)
+
+- [x] `1/(2d) ≤ β_c(d)` and, for `d ≥ 3`, `β_c(d) ≤ ∫ dθ/λ(θ)` (`IsingCriticalBounds.lean`, roadmap step 55).
+- [ ] Certify the value of the integral for `d = 3`: `∫ dθ/λ = ∫₀^∞ (e^{-2t} I₀(2t))³ dt ≈ 0.2527`.
+- [ ] Lower bound `artanh(1/(2d))`: needs the flux with `tanh β` (Duminil-Copin–Tassion); ours uses `β`.
+- [ ] Integrability of `1/λ` for `d ≥ 3`. The bound is stated with a lower integral, so it is not needed.
+- [ ] `tendsto_sum_fin_div_pow_integral` takes the right endpoints of the cells; tagged points need
+  uniform continuity. No caller.
+
 ## Checklist against `Atlas_3D_Ising_reuse_plan.md` (29 December)
 
 Every result of the two indexes and of "New work" in that plan. Tau Ceti roadmap items (to-dos 1–3, 5, 10) are out
@@ -1337,6 +1346,33 @@ Duplicates and generalizations (29 December, after the continuity results):
   identifies its reduction modulo two, so Theorem 4.1 for `G` is a statement about one explicit integer series.
   Generalization kept: the cluster lemmas are for Cayley multigraphs; only the transfer between sides uses the
   torus, so the free energy of any sequence of Cayley quotients with the same small balls would follow the same way.
+- [x] Lemma D.4 (`ForMathlib/FieldTheory/SeparableOfDerivation.lean`), for every perfect field of
+  characteristic `p`, through a criterion for any pair of compatible derivations.
+- Appendix D, what the model half rests on: Bertin's Mahler measure theorem (the walk series of the cubic
+  lattice as an eta product, D.2), theta series, the cyclic Igusa tower (D.2, D.3, D.5) and pole estimates
+  (D.7–D.9). None of this is in Mathlib or Tau Ceti; Bertin's identity is the first and largest step.
+- [x] Lemma E.4, the part over `ℚ(z)` (`ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean`), and its
+  consequence `Ising.transcendental_log_torus_free_energy`: for `d ≥ 2` the logarithm of `G` is transcendental
+  over `ℚ(z)`. No modular input is needed.
+- [x] Lemmas E.3 and E.4 for power series (`ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean`):
+  `log G` satisfies no polynomial equation over series with finitely many denominator primes
+  (`Ising.transcendental_finitelyManyDenominators_log_torus_free_energy`).
+- [x] Lemmas E.3 and E.4 as stated, with Laurent series and any field of constants
+  (`ConstantExtension.lean`, `Ising.eval_log_torus_free_energy_ne_zero_of_coeff_mem_compositum`). Open: that
+  `H, H'` are algebraically independent (Proposition E.2, needs the modular product), hence the
+  transcendence degree in Theorem 4.4, and the meromorphic functions of Theorem 4.6.
+- [x] Proposition E.7, arithmetic algebraization (`ForMathlib/Analysis/Complex/Algebraization.lean`,
+  `PowerSeries.isAlgebraic_of_meromorphic_relation`), by a route without Riemann surfaces: a Schwarz lemma for the
+  product of the branches over a connected component, three circles and Siegel's lemma.
+- [x] Theorem 4.6 for `F = log G`, every `d ≥ 2`
+  (`Ising.not_meromorphic_relation_log_torus_free_energy`), with convergence proved from the zero free disk of the
+  torus polynomials. Theorem 4.6 for `G` and `H` still needs Theorems 4.1 and 4.4.
+- To generalize: `norm_coeff_le_of_zero_free_pow` to holomorphic `E` in place of polynomials (no caller);
+  `norm_sum_pow_card_even_cayley` from Cayley multigraphs to every finite graph of maximal degree `Δ`.
+- Generalizations to record for E.7: coefficients in a number field in place of `ℚ`; the transfer of smallness over
+  any connected Riemann surface; `natCast_le_analyticOrderAt_of_norm_le_pow` for normed-space-valued functions.
+- [x] Theorem 4.4, the step from `(F', F'')` to `(F, F', F'')`, for any set of derivatives and `d ≥ 2`
+  (`Ising.trdeg_adjoin_insert_log_torus_free_energy`). Open: `trdeg (F', F'') = 2` (Proposition E.2).
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

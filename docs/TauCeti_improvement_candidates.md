@@ -206,6 +206,31 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `PowerSeries.linearIndependent_map_of_free` | `ForMathlib/RingTheory/PowerSeries/LinearIndependent.lean` | Generalizes `PowerSeries.exists_equation_of_equation_map` from derivatives to any family and from fields to free extensions. |
 | `Ising.exists_torus_free_energy` | `ForMathlib/Probability/LatticeFieldTheory/IsingEvenSubgraphCluster.lean` | The high temperature series of the free energy per site exists with integer coefficients, in every dimension. |
 | `Matrix.det_halfEdge_eq_sum_prod` | `ForMathlib/Combinatorics/EvenSubgraphDeterminant.lean` | The weighted even subgraph polynomial of a finite multigraph is a determinant in characteristic two. |
+| `IsSeparable.of_derivation`, `LaurentSeries.isSeparable_of_isAlgebraic` | `ForMathlib/FieldTheory/SeparableOfDerivation.lean` | Positive characteristic companion of `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic` (`RingTheory/PowerSeries/Eisenstein`), which assumes characteristic zero. |
+| `PowerSeries.transcendental_finitelyManyDenominators_of_derivative_eq_mul` | `ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean` | The logarithm of an integer power series other than `1` is transcendental over the series with finitely many denominator primes, hence over `ℚ(X)`. |
+| `PowerSeries.mem_finitelyManyDenominators_of_isAlgebraic`, `PowerSeries.coeff_mem_of_aeval_eq_zero` | `ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean` | Eisenstein's theorem with power series coefficients in place of polynomials: the recursion for a simple root over any subring of any field. Generalizes the integrality results of `RingTheory/PowerSeries/Eisenstein`. |
+| `Polynomial.exists_eval₂_eq_zero_and_derivative_eval₂_ne_zero` | `ForMathlib/RingTheory/PowerSeries/AlgebraicCoeff.lean` | In characteristic zero a root is a simple root of some polynomial, over any domain and any injective ring map. In that characteristic it is more general than `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`, which also covers positive characteristic. Belongs in a file about polynomials. |
+| `LaurentSeries.exists_eval_eq_zero_of_coeff_mem_closure` | `ForMathlib/RingTheory/PowerSeries/ConstantExtension.lean` | Descent of a polynomial relation from the compositum with a field of constants. Companion of `HahnSeries.exists_mul_eval₂_C_eq_eval₂_C_of_mapRingHom` (`RingTheory/HahnSeries/Map`), which descends relations with constant coefficients; belongs next to it. |
+| `Algebra.trdeg_adjoin_insert` | `ForMathlib/RingTheory/PowerSeries/AdjoinTranscendental.lean` | Adjoining a transcendental element raises the transcendence degree by one. A Mathlib statement; not found there. |
+| `TauCeti.isingCriticalBeta_le_lintegral`, `TauCeti.inv_two_mul_le_isingCriticalBeta` | `ForMathlib/Probability/LatticeFieldTheory/IsingCriticalBounds.lean` | Explicit bounds for `TauCeti.isingCriticalBeta`: the infrared upper bound and `1/(2d)` from below. |
 | `StrictMonoOn.exists_continuous_rightInverse_Icc` | `ForMathlib/Topology/StrictMonoInverse.lean` | A continuous strictly increasing function on a segment has a globally continuous right inverse; order topology only. |
 | `Matrix.PosDef.diag_smul_sub_vecMulVec_posSemidef` | `ForMathlib/LinearAlgebra/Matrix/PosSemidef.lean` | `Gᵢᵢ G - gᵢ gᵢᴴ ≥ 0` over `RCLike`, the matrix form of Cauchy–Schwarz for a column. |
 | `MeasureTheory.integral_rpow_div_one_add_rpow` | `ForMathlib/MeasureTheory/Integral/PowerLawSpectrum.lean` | `∫₀^∞ x^q/(1+x^p) = (π/p)/sin(π(q+1)/p)`; short proof by Tonelli and the reflection formula. |
+
+## Analytic tools behind the arithmetic algebraization criterion (2027-01-01)
+
+Proved in `LeanMachineLearning/ForMathlib/Analysis/Complex/`; each is independent of the Ising model.
+
+- `Complex.exists_forall_norm_le_of_norm_prod_le` (`TwoConstants`): if a product of functions bounded by `1` is small
+  on a circle, one factor is small on the half disk.
+- `Polynomial.IsSeparableFamily` (`RootBranches`): holomorphic root branches of a separable family, and transfer of
+  smallness over a connected component of the root space. Tau Ceti's `SimpleRoots.Covering` is what it rests on.
+- `TauCeti.RiemannSurface.MeromorphicFunction.{poles, regularOn, evalRegular, exists_isClosed_countable_poles}`
+  (`MeromorphicRelation`): joint evaluation of finitely many meromorphic functions off their poles, and `CharZero`.
+- `Complex.natCast_le_analyticOrderAt_of_norm_le_pow` (`RootBranches`): a converse to Tau Ceti's Schwarz lemma at
+  higher order.
+- `Complex.norm_iteratedDeriv_div_factorial_le_of_re_le` (`LogCoeffBound`): all Taylor coefficients from a bound on
+  the real part, combining Borel–Carathéodory with Cauchy's estimate.
+- `PowerSeries.norm_coeff_le_of_zero_free_pow` (`LogCoeffBound`): radius of convergence of a free energy from zero
+  free finite volume polynomials.
+

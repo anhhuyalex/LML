@@ -78,6 +78,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
 public import LeanMachineLearning.ForMathlib.Analysis.BertrandSeries
+public import LeanMachineLearning.ForMathlib.Analysis.BoxIntegral.RiemannSumCube
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
@@ -154,15 +155,21 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TracialPolynomial
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TwoPointSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Algebraization
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.AlgebraizationEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.LogCoeffBound
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.MeromorphicRelation
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PolydiscTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.RandomFeatureFixedPoint
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.RootBranches
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SteepestDescent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.TracelessEigenvector
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.TwoConstants
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.VitaliPolydisc
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.AdmissiblePartitionsConvexHull
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedAbove
@@ -532,6 +539,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
 public import LeanMachineLearning.ForMathlib.FieldTheory.DifferentialJets
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncBaseChange
 public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncSimpleRoot
+public import LeanMachineLearning.ForMathlib.FieldTheory.SeparableOfDerivation
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
@@ -1982,6 +1990,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingClusterSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingContinuity
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBounds
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
@@ -1999,6 +2008,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFirstResidue
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreeEnergyMeromorphic
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFugacitySeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
@@ -2434,6 +2444,9 @@ public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Tri
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.CurryLog
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AdjoinTranscendental
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.AlgebraicCoeff
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.ConstantExtension
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialJets
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
@@ -2441,6 +2454,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.HasseDerivRe
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogTranscendental
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
