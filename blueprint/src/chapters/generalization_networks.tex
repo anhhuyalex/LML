@@ -1,0 +1,355 @@
+\chapter{Generalization bounds for deep networks}
+\label{chap:generalization-networks}
+
+This chapter follows Sections~12 to~15 of Telgarsky's lecture notes on deep learning theory. A network is
+chosen with the help of a sample. So its error on the sample says something about its probability of error
+only if the bound holds for all networks of a class at the same time. The size of the class is measured by
+its Rademacher complexity. We bound this complexity for deep networks by the norms of the weight matrices,
+and for general classes by covering numbers.
+
+Let $\varepsilon_1,\dots,\varepsilon_n$ be independent signs, which are $\pm1$ with probability $\frac12$. For a
+class $\mathcal F$ of functions and a sample $z=(z_1,\dots,z_n)$ the empirical Rademacher complexity is
+\[
+  \mathfrak R_z(\mathcal F)=\mathbf E_\varepsilon\sup_{f\in\mathcal F}\frac1n\sum_{i=1}^n\varepsilon_if(z_i).
+\]
+The notes use the number $\mathrm{URad}=n\,\mathfrak R_z$ and call it the unnormalized complexity. All bounds
+below are stated for $n\,\mathfrak R_z$, to make the comparison easy. In Lean the complexity is an extended real
+number, so the suprema can be infinite.
+
+\section{Concentration and symmetrization}
+
+\begin{remark}[Results which are proved elsewhere]\label{rem:gen:links}
+  \uses{thm:vanhandel:chernoff-hoeffding, thm:vanhandel:mcdiarmid, thm:hdr:symmetrization, thm:hdr:generalization,
+    thm:vanhandel:rademacher-contraction}
+\litsource{Telgarsky, Sections~12 and~13}
+Markov's inequality and its version for increasing functions (Theorem~12.1, Corollary~12.1) are in Mathlib.
+The Chernoff bound~(7) for sub-Gaussian variables and the inequality of Hoeffding (Theorems~12.2 and~12.3) are
+Theorem~\ref{thm:vanhandel:chernoff-hoeffding}. McDiarmid's inequality (Theorem~13.2) is
+Theorem~\ref{thm:vanhandel:mcdiarmid}. Symmetrization (Lemmas~13.1 and~13.2) is
+Theorem~\ref{thm:hdr:symmetrization}. The uniform bound of Theorem~13.1 is
+Theorem~\ref{thm:hdr:generalization}, with $\log(1/\delta)$ in place of $\log(2/\delta)$. The contraction
+inequality for Lipschitz functions (Lemma~13.3) is Theorem~\ref{thm:vanhandel:rademacher-contraction}.
+\end{remark}
+
+\begin{theorem}[Linear predictors and finite classes]\label{thm:gen:linear-finite}
+  \lean{TauCeti.empiricalRademacherComplexity_inner_le, TauCeti.empiricalRademacherComplexity_le_massart,
+    TauCeti.expect_norm_sum_labelSign_smul_le}
+  \leanok
+\litsource{Telgarsky, Theorems~13.3 and~13.5}
+Let $x_1,\dots,x_n$ be points of a real inner product space.
+\begin{enumerate}
+\item For the class of the functions $x\mapsto\langle w,x\rangle$ with $\|w\|\le B$,
+  $n\,\mathfrak R_x\le B\bigl(\sum_i\|x_i\|^2\bigr)^{1/2}$.
+\item Let $\mathcal F$ be finite with $\bigl(\sum_if(z_i)^2\bigr)^{1/2}\le r$ for all $f\in\mathcal F$. Then
+  $n\,\mathfrak R_z(\mathcal F)\le r\sqrt{2\log|\mathcal F|}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+See Tau Ceti. For the first part the supremum is $B\,\|\sum_i\varepsilon_ix_i\|$, and the second moment of this norm is
+$\sum_i\|x_i\|^2$. The second part is the bound for the expected maximum of sub-Gaussian variables.
+\end{proof}
+
+\begin{theorem}[The uniform bound for a separable space of parameters]\label{thm:gen:separable}
+  \uses{thm:hdr:generalization}
+  \lean{ProbabilityTheory.measureReal_not_forall_gap_le_le_of_continuous}
+  \leanok
+\litsource{Telgarsky, Theorem~13.1 with Remark~12.3}
+Let $T$ be a separable and first countable topological space. Let $f_t$, $t\in T$, be measurable functions with
+values in $[a,b]$, where $a<b$, such that $t\mapsto f_t(x)$ is continuous for every $x$. Let $z_1,\dots,z_n$ be
+independent with laws $\mu_1,\dots,\mu_n$, let $n\ge1$ and $0<\delta\le1$. With probability at least $1-\delta$, for every
+$t\in T$,
+\[
+  \frac1n\sum_{i=1}^n\Bigl(\int f_t\,d\mu_i-f_t(z_i)\Bigr)\le
+  2\,\mathfrak R_z+3(b-a)\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:hdr:generalization} to a countable dense subset $D$ of $T$. The complexity of the smaller
+class is at most the complexity of the full class. By dominated convergence the left side is continuous in $t$. So
+the set of the $t$ which satisfy the inequality is closed, and it contains $D$.
+\end{proof}
+
+\begin{remark}[Measurability]\label{rem:gen:measurability}
+Remark~12.3 of the notes says that a supremum over an uncountable class may fail to be measurable, and that
+countable subclasses are enough for networks. Theorem~\ref{thm:gen:separable} is this argument. It does not need
+that the bad event is measurable: in Lean the event has a small outer measure.
+\end{remark}
+
+\begin{theorem}[The margin bound]\label{thm:gen:margin}
+  \uses{thm:gen:separable, thm:vanhandel:rademacher-contraction}
+  \lean{ProbabilityTheory.measureReal_not_forall_marginError_le_le,
+    TauCeti.empiricalRademacherComplexity_rampLoss_le, TauCeti.marginError_le_integral_rampLoss}
+  \leanok
+\litsource{Telgarsky, Theorem~13.4, with $\log(1/\delta)$ in place of $\log(2/\delta)$}
+For $\gamma>0$ let $\ell_\gamma(u)=\max\{0,\min\{1,1-u/\gamma\}\}$. Let $h_t$, $t\in T$, be measurable real functions, where
+$T$ is separable and first countable and $t\mapsto h_t(x)$ is continuous. Let $(x_i,y_i)$, $i\le n$, be independent with the
+law of $(X,Y)$ and labels $y_i\in\{-1,1\}$. With probability at least $1-\delta$, for every $t\in T$,
+\[
+  \mathbf P(Y\,h_t(X)\le0)\le\frac1n\sum_{i=1}^n\ell_\gamma(y_ih_t(x_i))+\frac2\gamma\,\mathfrak R_x(h)
+  +3\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The indicator of $u\le0$ is at most $\ell_\gamma(u)$. The functions $(x,y)\mapsto\ell_\gamma(yh_t(x))$ have values in
+$[0,1]$, so Theorem~\ref{thm:gen:separable} applies to them. Since $\ell_\gamma$ is $1/\gamma$-Lipschitz, the contraction
+inequality bounds their complexity by $\gamma^{-1}$ times the complexity of the functions $(x,y)\mapsto yh_t(x)$. The
+labels $y_i$ do not change the law of the signs.
+\end{proof}
+
+\section{Operations on classes}
+
+\begin{lemma}[Rules for the Rademacher complexity]\label{lem:gen:operations}
+  \lean{TauCeti.empiricalRademacherComplexity_nonneg, TauCeti.empiricalRademacherComplexity_const_mul_add,
+    TauCeti.empiricalRademacherComplexity_convexHull,
+    TauCeti.empiricalRademacherComplexity_le_of_mem_closure_convexHull,
+    TauCeti.empiricalRademacherComplexity_sigma_le, TauCeti.empiricalRademacherComplexity_neg,
+    TauCeti.empiricalRademacherComplexity_comp_left_le, TauCeti.empiricalRademacherComplexity_add_le}
+  \leanok
+\litsource{Telgarsky, Lemma~14.1; the closed convex hull and the sum of two classes are not in the notes}
+Let $\mathcal F$ be a nonempty class of real functions.
+\begin{enumerate}
+\item $\mathfrak R_z(\mathcal F)\ge0$.
+\item $\mathfrak R_z(c\,\mathcal F+u)=|c|\,\mathfrak R_z(\mathcal F)$ for every $c\in\mathbb R$ and every function $u$.
+\item $\mathfrak R_z(\operatorname{conv}\mathcal F)=\mathfrak R_z(\mathcal F)$. More generally, if the vectors of values of the
+  functions of $\mathcal G$ are in the closed convex hull of the vectors of values of $\mathcal F$, then
+  $\mathfrak R_z(\mathcal G)\le\mathfrak R_z(\mathcal F)$.
+\item Let $\mathcal F_1,\dots,\mathcal F_k$ be classes with $\sup_{f\in\mathcal F_j}\sum_i\varepsilon_if(z_i)\ge0$ for all signs.
+  Then $\mathfrak R_z(\bigcup_j\mathcal F_j)\le\sum_j\mathfrak R_z(\mathcal F_j)$.
+\item $\mathfrak R_z(-\mathcal F)=\mathfrak R_z(\mathcal F)$.
+\item If each function of $\mathcal H$ is a sum of a function of $\mathcal F$ and a function of $\mathcal G$, then
+  $\mathfrak R_z(\mathcal H)\le\mathfrak R_z(\mathcal F)+\mathfrak R_z(\mathcal G)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \leanok
+For fixed signs, $f\mapsto\sum_i\varepsilon_if(z_i)$ is a continuous linear function of the vector of values. So its
+supremum does not change under closed convex hulls. Part~1 compares with a single function, whose average is~$0$. For part~2
+with $c<0$ use that $-\varepsilon$ has the law of $\varepsilon$. In part~4 a supremum of nonnegative numbers is at most their sum.
+\end{proof}
+
+\section{Peeling the layers of a network}
+
+Consider networks with $L$ hidden layers, without biases and with a linear output,
+\[
+  x\mapsto W_{L+1}\,\sigma_L\bigl(W_L\cdots\sigma_1(W_1x)\cdots\bigr),
+\]
+where the activation $\sigma_i$ acts on each coordinate and is $\rho_i$-Lipschitz. There are $L+1$ weight matrices. A
+Lipschitz function of the output, as in the notes, changes the complexity at most by its Lipschitz constant. Let $X$ be
+the matrix with the rows $x_1,\dots,x_n$, and let $\|X\|_F$ and $\|X\|$ be its Frobenius norm and its operator norm.
+
+\begin{lemma}[Exponential moments of the norm of a signed sum]\label{lem:gen:exp-norm}
+  \uses{thm:vanhandel:mcdiarmid, thm:gen:linear-finite}
+  \lean{TauCeti.expect_exp_mul_norm_sum_labelSign_smul_le,
+    TauCeti.expect_exp_mul_norm_sum_labelSign_smul_le_of_sum_sq_le,
+    TauCeti.expect_exp_mul_norm_sum_labelSign_smul_pi_le}
+  \leanok
+\litsource{Telgarsky, Lemma~14.3 and Remark~14.6; the third part is not in the notes}
+Let $x_1,\dots,x_n$ be vectors of a real normed space, $S=\|\sum_i\varepsilon_ix_i\|$ and $\lambda\in\mathbb R$.
+\begin{enumerate}
+\item $\mathbf E\,e^{\lambda S}\le\exp\bigl(\lambda\,\mathbf ES+\frac{\lambda^2}2\sum_i\|x_i\|^2\bigr)$.
+\item If $\sum_ig(x_i)^2\le v$ for every linear functional $g$ of norm at most~$1$, then
+  $\mathbf E\,e^{\lambda S}\le\exp\bigl(\lambda\,\mathbf ES+\frac{\lambda^2}2\,4v\bigr)$.
+\item For the maximum norm on $\mathbb R^d$ with $d\ge1$, if $\sum_ix_{ij}^2\le v$ for all $j$ and $\lambda\ge0$, then
+  $\mathbf E\,e^{\lambda S}\le2d\,e^{\lambda^2v/2}$.
+\end{enumerate}
+In an inner product space $\mathbf ES\le(\sum_i\|x_i\|^2)^{1/2}$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+A change of the sign $\varepsilon_i$ changes $S$ by at most $2\|x_i\|$, so part~1 is the theorem on bounded differences.
+For part~2, $S$ is a convex function of the signs with the Lipschitz constant $\sqrt v$, and convex Lipschitz functions of
+bounded independent variables are sub-Gaussian. Part~3 is a union bound over the $2d$ signed coordinates.
+\end{proof}
+
+\begin{lemma}[Peeling one layer]\label{lem:gen:peeling}
+  \uses{thm:vanhandel:convex-contraction}
+  \lean{NeuralNetwork.expect_exp_mul_iSup_le_two_mul_of_layer, NeuralNetwork.expect_exp_mul_iSup_norm_layer_le,
+    NeuralNetwork.expect_exp_mul_iSup_norm_toLp_layer_le,
+    NeuralNetwork.expect_exp_mul_iSup_le_two_pow_mul_partialProd,
+    ConvexOn.sum_comp_iSup_abs_sum_labelSign_mul_le_two_mul}
+  \leanok
+\litsource{Telgarsky, the induction step in the proofs of Theorems~14.1 and~14.2, and Lemma~14.2}
+Let $u_{t,k}\in\mathbb R^p$ be the inputs of a layer, for the sample point $k$ and the network $t$ of a finite class. Let
+$\sigma$ be $\rho$-Lipschitz with $\sigma(0)=0$, and $\lambda\ge0$. Suppose that one of the following holds:
+\begin{enumerate}
+\item $\|\cdot\|$ is the maximum norm, and the rows of each $W_t$ have $\ell^1$ norm at most $B$, or
+\item $\|\cdot\|$ is the Euclidean norm, $\|W_t\|_F\le B$, and $\sigma(cu)=c\,\sigma(u)$ for all $c\ge0$.
+\end{enumerate}
+Then
+\[
+  \mathbf E\exp\Bigl(\lambda\max_t\Bigl\|\sum_k\varepsilon_k\,\sigma(W_tu_{t,k})\Bigr\|\Bigr)\le
+  2\,\mathbf E\exp\Bigl(\lambda\rho B\max_t\Bigl\|\sum_k\varepsilon_ku_{t,k}\Bigr\|\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+  \leanok
+In both cases the norm on the left is at most $b\max_s|\sum_k\varepsilon_k\sigma(v_{s,k})|$, where $v_{s,k}$ are the inputs of single
+units. In the first case the units are the rows of the matrices, and $b=1$. In the second case the units are the normalized
+rows and $b=B$, because by homogeneity the squared norm is the sum of the numbers
+$\|w\|^2\bigl(\sum_k\varepsilon_k\sigma(\langle w/\|w\|,u_{t,k}\rangle)\bigr)^2$ over the rows $w$. For a convex increasing function $\Phi\ge0$,
+\[
+  \mathbf E\,\Phi\Bigl(\max_s\Bigl|\sum_k\varepsilon_k\sigma(v_{s,k})\Bigr|\Bigr)\le
+  2\,\mathbf E\,\Phi\Bigl(\rho\max_s\Bigl|\sum_k\varepsilon_kv_{s,k}\Bigr|\Bigr).
+\]
+This follows from Theorem~\ref{thm:vanhandel:convex-contraction}, applied to the two signs of the absolute value.
+Use it with $\Phi(r)=e^{\lambda br}$. Finally, $|\sum_k\varepsilon_kv_{s,k}|$ is at most the norm of the weights of the unit times the norm of
+$\sum_k\varepsilon_ku_{t,k}$.
+\end{proof}
+
+\begin{theorem}[Frobenius norms]\label{thm:gen:frobenius}
+  \uses{lem:gen:peeling, lem:gen:exp-norm}
+  \lean{NeuralNetwork.empiricalRademacherComplexity_realizeWeights_le_of_frobenius,
+    NeuralNetwork.empiricalRademacherComplexity_realizeWeights_le_of_frobenius_of_sum_sq_le,
+    NeuralNetwork.expect_exp_mul_sum_labelSign_mul_realizeWeights_le,
+    ProbabilityTheory.integral_le_add_sqrt_of_forall_mgf_le, Finset.expect_le_add_sqrt_of_forall_expect_exp_le,
+    TauCeti.empiricalRademacherComplexity_le_of_forall_selection}
+  \leanok
+\litsource{Telgarsky, Theorem~14.2 and Remark~14.6, after Golowich, Rakhlin and Shamir (2018), Theorem~1}
+Let the activations be positively homogeneous and $\rho_i$-Lipschitz. Consider the coordinates of all networks with
+$\|W_i\|_F\le B_i$ for all $i$, and put $C=\prod_{i=1}^{L+1}B_i\prod_{i=1}^L\rho_i$. Then
+\[
+  n\,\mathfrak R_x\le C\,\|X\|_F\bigl(1+\sqrt{2L\log2}\bigr)\qquad\text{and}\qquad
+  n\,\mathfrak R_x\le C\bigl(\|X\|_F+2\,\|X\|\sqrt{2L\log2}\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+It is enough to bound, for every choice of a network for each sign vector, the average of the signed sum of the outputs. This
+choice has finitely many values, so the suprema are maxima. Apply Lemma~\ref{lem:gen:peeling} to each hidden layer, and the
+inequality of Cauchy and Schwarz to the output layer. The result is
+\[
+  \mathbf E\,e^{\lambda\sum_k\varepsilon_kf(x_k)}\le2^L\,\mathbf E\exp\Bigl(\lambda C\Bigl\|\sum_k\varepsilon_kx_k\Bigr\|\Bigr)
+  \qquad(\lambda\ge0).
+\]
+Lemma~\ref{lem:gen:exp-norm} bounds the right side by $2^L\exp(\lambda C\|X\|_F+\lambda^2C^2V/2)$ with $V=\|X\|_F^2$ or
+$V=4\|X\|^2$. By Jensen's inequality the mean of the signed sum is at most
+$\frac{L\log2}\lambda+C\|X\|_F+\frac{\lambda C^2V}2$. Take the best $\lambda$.
+\end{proof}
+
+\begin{theorem}[$\ell^1$ norms of the rows]\label{thm:gen:rows}
+  \uses{lem:gen:peeling, lem:gen:exp-norm}
+  \lean{NeuralNetwork.empiricalRademacherComplexity_realizeWeights_le_of_rows,
+    NeuralNetwork.expect_exp_mul_sum_labelSign_mul_realizeWeights_le_of_rows}
+  \leanok
+\litsource{a stronger form of Telgarsky, Theorem~14.1; this bound is not in the notes}
+Let the activations be $\rho_i$-Lipschitz with $\sigma_i(0)=0$. Consider the coordinates of all networks for which the rows of
+$W_i$ have $\ell^1$ norms at most $B_i$. Let $C$ be as in Theorem~\ref{thm:gen:frobenius}, let $d$ be the dimension of the inputs,
+and let $\|X\|_{2,\infty}$ be the largest Euclidean norm of a column of $X$. Then
+\[
+  n\,\mathfrak R_x\le C\,\|X\|_{2,\infty}\sqrt{2\bigl((L+1)\log2+\log d\bigr)}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The proof is the same as for Theorem~\ref{thm:gen:frobenius}, with the maximum norm. The last part of
+Lemma~\ref{lem:gen:exp-norm} gives $2^{L+1}d\,\exp(\lambda^2C^2\|X\|_{2,\infty}^2/2)$.
+\end{proof}
+
+\begin{remark}[Theorem~14.1 of the notes is false for one input]\label{rem:gen:one-input}
+  \uses{thm:gen:rows}
+  \lean{NeuralNetwork.empiricalRademacherComplexity_mul_unitInterval_eq_one}
+  \leanok
+Theorem~14.1 of the notes states $n\,\mathfrak R_x\le\|X\|_{2,\infty}(2\rho B)^M\sqrt{2\log d}$ for networks with $M$ weight matrices.
+For $d=1$ the right side is $0$. But the class of the functions $x\mapsto wx$ with $|w|\le1$ and the sample $x_1=1$ have
+$n\,\mathfrak R_x=\mathbf E|\varepsilon_1|=1$. The base case of the proof is the finite class of the $d$ coordinates, which has
+complexity~$0$ for $d=1$. The step to the next layer uses the union of this class and its negative. The union rule in
+Lemma~14.1 needs nonnegative suprema for all signs, and the class of the coordinates does not have this property.
+
+For $d\ge2$ the printed bound is true. It follows from Theorem~\ref{thm:gen:rows} with $M=L+1$, because
+$M\log2+\log d\le(M+1)\log d\le4^M\log d$. The factor $2^M$ of the notes is not needed.
+\end{remark}
+
+\begin{theorem}[The margin bound for deep networks]\label{thm:gen:network-margin}
+  \uses{thm:gen:margin, thm:gen:frobenius}
+  \lean{NeuralNetwork.measureReal_not_forall_marginError_realizeWeights_le_le,
+    TauCeti.Neuromanifold.MLPSpec.continuous_realize, TauCeti.Neuromanifold.MLPSpec.continuous_evalPrefix,
+    TauCeti.Neuromanifold.MLPSpec.continuous_realizeWeights}
+  \leanok
+\litsource{the combination of Telgarsky, Theorems~13.4 and~14.2; this statement is not in the notes}
+In the setting of Theorem~\ref{thm:gen:frobenius} let $(x_i,y_i)$, $i\le n$, be independent labelled points with the law of
+$(X,Y)$, and let $\gamma>0$ and $0<\delta\le1$. With probability at least $1-\delta$, every coordinate $f$ of every network
+with $\|W_i\|_F\le B_i$ for all $i$ satisfies
+\[
+  \mathbf P(Yf(X)\le0)\le\frac1n\sum_{i=1}^n\ell_\gamma(y_if(x_i))+
+  \frac{2\,C\bigl(\sum_i\|x_i\|^2\bigr)^{1/2}\bigl(1+\sqrt{2L\log2}\bigr)}{\gamma\,n}+3\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The output of a network is a continuous function of the weights, and the weights are in a subset of a finite-dimensional
+space. So Theorem~\ref{thm:gen:margin} applies. Use the first bound of Theorem~\ref{thm:gen:frobenius} for the complexity.
+\end{proof}
+
+The number of parameters and the widths of the hidden layers do not occur in this bound.
+
+\section{Covering numbers}
+
+Let $U\subseteq\mathbb R^n$ be the set of the vectors of values $(f(z_1),\dots,f(z_n))$, $f\in\mathcal F$. Let $\mathcal N(\beta)$ be the smallest
+number of points of $U$ such that every point of $U$ has Euclidean distance at most $\beta$ from one of them.
+
+\begin{theorem}[One scale]\label{thm:gen:one-scale}
+  \uses{thm:gen:linear-finite, lem:gen:operations}
+  \lean{TauCeti.empiricalRademacherComplexity_le_of_coveringNumber,
+    TauCeti.empiricalRademacherComplexity_le_add_of_approx,
+    TauCeti.empiricalRademacherComplexity_le_of_sqrt_sum_sq_le}
+  \leanok
+\litsource{Telgarsky, Theorem~15.1}
+If $\|u\|_2\le R$ for all $u\in U$, then for every $\alpha>0$
+\[
+  n\,\mathfrak R_z(\mathcal F)\le\alpha\sqrt n+R\sqrt{2\log\mathcal N(\alpha)}.
+\]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+The set $U$ is bounded, so $\mathcal N(\alpha)$ is finite. Write each vector of values as a point of the cover plus a vector of norm at
+most $\alpha$. The signed sum of the second vector is at most $\alpha\sqrt n$, by the inequality of Cauchy and Schwarz. The first
+vectors form a finite class.
+\end{proof}
+
+\begin{theorem}[Dudley's entropy integral with a cutoff]\label{thm:gen:dudley}
+  \uses{thm:gen:linear-finite, lem:gen:operations}
+  \lean{TauCeti.empiricalRademacherComplexity_le_sum_coveringNumber,
+    TauCeti.empiricalRademacherComplexity_le_setIntegral_coveringNumber,
+    TauCeti.empiricalRademacherComplexity_le_of_chain, AntitoneOn.mul_sum_range_geometric_mul_le_intervalIntegral}
+  \leanok
+\litsource{Telgarsky, Theorem~15.2, where $R=\sqrt n$}
+Let $R>0$ with $\mathcal N(R)\le1$. For example, $0\in U$ and $\|u\|_2\le R$ for all $u\in U$. Then for every $N\ge0$ and every $\alpha>0$
+\[
+  n\,\mathfrak R_z(\mathcal F)\le2^{-N}R\sqrt n+6R\sum_{i=1}^N2^{-i}\sqrt{\log\mathcal N(2^{-i}R)},\qquad
+  n\,\mathfrak R_z(\mathcal F)\le4\alpha\sqrt n+12\int_\alpha^{R/2}\sqrt{\log\mathcal N(\beta)}\,d\beta,
+\]
+where the integral is $0$ if $\alpha\ge R/2$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+For $0\le i\le N$ let $\pi_i(u)$ be a nearest point of a smallest cover with the radius $r_i=2^{-i}R$. The point $\pi_0(u)$ does not
+depend on $u$, so it does not contribute. By Lemma~\ref{lem:gen:operations} the complexity is at most the sum of the complexities
+of $u-\pi_N(u)$ and of the increments $\pi_{i+1}(u)-\pi_i(u)$, for $i<N$. The first is at most $r_N\sqrt n$. The increments have norm at
+most $r_i+r_{i+1}=3r_{i+1}$ and at most $\mathcal N(r_{i+1})^2$ values. So their class has complexity at most
+$3r_{i+1}\sqrt{4\log\mathcal N(r_{i+1})}$.
+
+For the integral, $\mathcal N$ is decreasing, so $r_{i+1}\sqrt{\log\mathcal N(r_{i+1})}$ is at most twice the integral of
+$\sqrt{\log\mathcal N}$ over $[r_{i+2},r_{i+1}]$. Let $N$ be the smallest number with $r_{N+2}<\alpha$. Then $r_N<4\alpha$, and
+the intervals are in $[\alpha,R/2]$ if $N\ge1$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes and with the other entropy bound]\label{rem:gen:dudley}
+  \uses{thm:gen:dudley, lem:vanhandel:rademacher-dudley}
+The notes assume $U\subseteq[-1,1]^n$ and $0\in U$. Then $R=\sqrt n$ is possible. Only $\mathcal N(R)\le1$ is used. The cutoff $\alpha$
+matters if the integral diverges at $0$. Without a cutoff, Lemma~\ref{lem:vanhandel:rademacher-dudley} has the constant~$9$ in place
+of~$12$.
+\end{remark}

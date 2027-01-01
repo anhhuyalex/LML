@@ -2440,9 +2440,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductScore
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherComplexityOperations
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherContraction
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherCovering
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherNormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherSampleEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
@@ -2824,7 +2827,9 @@ public import LeanMachineLearning.Optimization.ConvexOpt.StrongConvexity
 public import LeanMachineLearning.Optimization.Depth
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
 public import LeanMachineLearning.Optimization.Depth.Basic
+public import LeanMachineLearning.Optimization.Depth.NetworkMarginBound
 public import LeanMachineLearning.Optimization.Depth.Products
+public import LeanMachineLearning.Optimization.Depth.RademacherLayerPeeling
 public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 public import LeanMachineLearning.Optimization.Depth.Separation
 public import LeanMachineLearning.Optimization.Depth.Sobolev
