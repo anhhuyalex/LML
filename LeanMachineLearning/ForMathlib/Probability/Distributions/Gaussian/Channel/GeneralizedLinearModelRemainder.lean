@@ -163,7 +163,7 @@ theorem integral_exp_glmStatistic_snd (x : ι → ℝ) (w : κ → ℝ) (φ c d 
 
 /-- An integral over the hidden variables and the Gaussian parameters with the density of the side
 channel is an integral over the hidden variables. -/
-private theorem integrable_and_integral_mul_exp_glmStatistic_snd {F : (ι → ℝ) × (κ → ℝ) → ℝ}
+theorem integrable_and_integral_mul_exp_glmStatistic_snd {F : (ι → ℝ) × (κ → ℝ) → ℝ}
     (hF : Integrable F 𝒫) (φ c d σ : ℝ) :
     Integrable (fun δ => F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2)
       (Measure.prod γ 𝒫) ∧

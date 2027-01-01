@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.Variance
@@ -30,6 +32,8 @@ information.
 * `MeasureTheory.integral_sum_div_mul_prod_eq_zero`: the mean of the sum of the scores.
 * `MeasureTheory.integral_sq_sum_div_mul_prod_eq`: its second moment.
 * `MeasureTheory.integrable_sq_sum_div_mul_prod`: the integrability of its square.
+* `MeasureTheory.integrable_and_integral_sq_sum_add_mul_prod_le`: the second moment of a sum of
+  arbitrary functions of the coordinates plus a constant.
 -/
 
 public section
@@ -55,7 +59,7 @@ theorem integral_deriv_eq_zero_of_integral_eq_const {Y E : Type*} [MeasurableSpa
   exact h.unique (hasDerivAt_const s c)
 
 variable {ι : Type*} [Fintype ι] {Y : ι → Type*} [∀ k, MeasurableSpace (Y k)]
-  {ν : ∀ k, Measure (Y k)} [∀ k, SigmaFinite (ν k)] {f g : ∀ k, Y k → ℝ}
+  {ν : ∀ k, Measure (Y k)} [∀ k, SigmaFinite (ν k)] {f g w : ∀ k, Y k → ℝ}
 
 /-- An integral with a product density is an integral for the product of the measures. -/
 private theorem integral_mul_prod_eq (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, Measurable (f k))
@@ -161,5 +165,45 @@ theorem integrable_sq_sum_div_mul_prod (hf : ∀ k y, 0 < f k y) (hfm : ∀ k, M
   rw [integrable_withDensity_iff hp.ennreal_ofReal
     (.of_forall fun _ => ENNReal.ofReal_lt_top)] at h3
   simpa only [ENNReal.toReal_ofReal (Finset.prod_nonneg fun k _ => (hf k _).le)] using h3
+
+/-- **The second moment of a sum of functions of the coordinates plus a constant**, with a product
+of nonnegative functions `f k` as density. It is integrable if all `f k` and `w k ^ 2 * f k` are
+integrable. If the functions `f k` are probability densities, then it is at most
+`2 * (|ι| * ∑ k, ∫ w k ^ 2 * f k + a ^ 2)`. -/
+theorem integrable_and_integral_sq_sum_add_mul_prod_le (hf0 : ∀ k y, 0 ≤ f k y)
+    (hf : ∀ k, Integrable (f k) (ν k)) (hw : ∀ k, Measurable (w k))
+    (hi : ∀ k, Integrable (fun y => w k y ^ 2 * f k y) (ν k)) (a : ℝ) :
+    Integrable (fun y : ∀ k, Y k => (∑ k, w k (y k) + a) ^ 2 * ∏ k, f k (y k)) (Measure.pi ν) ∧
+      ((∀ k, ∫ y, f k y ∂ν k = 1) →
+        ∫ y, (∑ k, w k (y k) + a) ^ 2 * ∏ k, f k (y k) ∂Measure.pi ν ≤
+          2 * (Fintype.card ι * ∑ k, ∫ y, w k y ^ 2 * f k y ∂ν k + a ^ 2)) := by
+  classical
+  have h1 (k : ι) : Integrable (fun y : ∀ k, Y k => w k (y k) ^ 2 * ∏ j, f j (y j))
+      (Measure.pi ν) ∧ ∫ y, w k (y k) ^ 2 * ∏ j, f j (y j) ∂Measure.pi ν =
+        (∫ y, w k y ^ 2 * f k y ∂ν k) * ∏ j ∈ Finset.univ.erase k, ∫ y, f j y ∂ν j := by
+    simp only [← Finset.mul_prod_erase _ (fun j => f j _) (Finset.mem_univ k), ← mul_assoc]
+    exact integrable_and_integral_mul_prod_erase (F := fun y => w k y ^ 2 * f k y) k (hi k)
+      fun j _ => hf j
+  have hP : Integrable (fun y : ∀ k, Y k => ∏ k, f k (y k)) (Measure.pi ν) := .fintype_prod_dep hf
+  have hP0 (y : ∀ k, Y k) : 0 ≤ ∏ k, f k (y k) := Finset.prod_nonneg fun k _ => hf0 k _
+  have hb (y : ∀ k, Y k) : (∑ k, w k (y k) + a) ^ 2 * ∏ k, f k (y k) ≤
+      2 * (Fintype.card ι * ∑ k, w k (y k) ^ 2 * ∏ j, f j (y j) + a ^ 2 * ∏ k, f k (y k)) := by
+    have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => w k (y k))
+    rw [Finset.card_univ] at h2
+    rw [← Finset.sum_mul, ← mul_assoc, ← add_mul, ← mul_assoc]
+    refine mul_le_mul_of_nonneg_right ?_ (hP0 y)
+    linarith [add_sq_le (a := ∑ k, w k (y k)) (b := a)]
+  have hs : Integrable (fun y : ∀ k, Y k => ∑ k, w k (y k) ^ 2 * ∏ j, f j (y j)) (Measure.pi ν) :=
+    integrable_finsetSum _ fun k _ => (h1 k).1
+  have hB := ((hs.const_mul (Fintype.card ι : ℝ)).fun_add (hP.const_mul (a ^ 2))).const_mul 2
+  have hwm : Measurable fun y : ∀ k, Y k => (∑ k, w k (y k) + a) ^ 2 :=
+    ((Finset.measurable_fun_sum _ fun k _ => (hw k).comp (measurable_pi_apply k)).add_const
+      a).pow_const 2
+  have hI := hB.mono' (hwm.aestronglyMeasurable.mul hP.aestronglyMeasurable) (.of_forall fun y =>
+    (Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (hP0 y))).trans_le (hb y))
+  refine ⟨hI, fun h => (integral_mono hI hB hb).trans_eq ?_⟩
+  rw [integral_const_mul, integral_add (hs.const_mul _) (hP.const_mul _)]
+  rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun k _ => (h1 k).1]
+  simp only [fun k => (h1 k).2, h, Finset.prod_const_one, mul_one, integral_fintype_prod_eq_prod]
 
 end MeasureTheory

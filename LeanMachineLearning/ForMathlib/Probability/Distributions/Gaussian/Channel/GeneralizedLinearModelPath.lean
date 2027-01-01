@@ -50,6 +50,11 @@ namespace ProbabilityTheory
 
 variable {κ ι : Type*} [Fintype κ] [Fintype ι]
 
+/-- The directions in which the likelihood is differentiated are unit vectors. -/
+theorem norm_single_prod_zero {κ : Type*} [Fintype κ] [DecidableEq κ] (k : κ) :
+    ‖((Pi.single k 1 : κ → ℝ), (0 : ℝ))‖ = 1 := by
+  simp [Prod.norm_def, Pi.norm_single]
+
 /-- The linear statistics of an interpolating generalized linear model for the hidden variables `x`
 and `w`, as a linear map of the parameters `((σ, b), y)`. The Gaussian vector `y` consists of the
 design `Φ`, the known part `V` of the noise and the observation `Y` of the side channel. The first

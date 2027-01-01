@@ -36,6 +36,8 @@ the limit of the measurable difference quotients along `x + 1/(n+1)`.
   everywhere is strongly measurable, with values in any real normed space (no completeness).
 * `MeasureTheory.stronglyMeasurable_uncurry_of_hasDerivAt`: the derivative of a jointly strongly
   measurable family is jointly strongly measurable in the parameter and the variable.
+* `MeasureTheory.stronglyMeasurable_uncurry_fderiv_apply`: the directional derivatives of a jointly
+  measurable family of functions are jointly measurable.
 * `MeasureTheory.stronglyMeasurable_fderiv_apply_of_differentiable`: the directional derivative of
   a differentiable function is strongly measurable.
 -/
@@ -128,6 +130,23 @@ theorem stronglyMeasurable_uncurry_of_hasDerivAt {G G' : α → 𝕜 → F}
     (fun p => HasDerivAt.comp_const_add p.2 0
       (by simpa only [add_zero, Function.uncurry_def] using h p.1 p.2))
     fun s => hG.comp_measurable (g := fun p : α × 𝕜 => (p.1, p.2 + s)) (by fun_prop)
+
+/-- **A directional derivative of a jointly measurable family is jointly measurable.** If every
+`f ω` is differentiable and `(ω, x) ↦ f ω x` is strongly measurable, then
+`(ω, x) ↦ fderiv ℝ (f ω) x w` is strongly measurable, with values in any real normed space. -/
+theorem stronglyMeasurable_uncurry_fderiv_apply {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace ℝ F] [MeasurableSpace E] [MeasurableAdd E] {f : α → E → F}
+    (hm : StronglyMeasurable (Function.uncurry f)) (hf : ∀ ω, Differentiable ℝ (f ω)) (w : E) :
+    StronglyMeasurable fun p : α × E => fderiv ℝ (f p.1) p.2 w := by
+  refine stronglyMeasurable_of_hasDerivAt_param
+    (G := fun (p : α × E) (s : ℝ) => f p.1 (p.2 + s • w)) (x := 0) (fun p => ?_) fun s =>
+      hm.comp_measurable (g := fun p : α × E => (p.1, p.2 + s • w))
+        (measurable_fst.prodMk (measurable_snd.add_const _))
+  have hl : HasDerivAt (fun s : ℝ => p.2 + s • w) w 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add p.2
+  have h0 : HasFDerivAt (f p.1) (fderiv ℝ (f p.1) p.2) (p.2 + (0 : ℝ) • w) := by
+    simpa using (hf p.1 p.2).hasFDerivAt
+  exact h0.comp_hasDerivAt 0 hl
 
 /-- The derivative of a differentiable function in a fixed direction is strongly measurable,
 with values in any real normed space. -/

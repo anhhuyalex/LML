@@ -102,6 +102,23 @@ theorem map_mul_add_mul_prod_gaussianReal {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^
   simpa only [TauCeti.Probability.stdGaussian_real, smul_eq_mul] using
     map_smul_add_smul_prod_stdGaussian (E := ℝ) h
 
+/-- The sum of two independent Gaussian vectors with independent centered coordinates: the variances
+of every coordinate add up. -/
+theorem map_mul_add_mul_prod_pi_gaussianReal {ι : Type*} [Fintype ι] {a b c : ι → ℝ}
+    (h : ∀ i, c i ^ 2 = a i ^ 2 + b i ^ 2) :
+    ((Measure.pi fun _ : ι => gaussianReal 0 1).prod (Measure.pi fun _ : ι => gaussianReal 0 1)).map
+        (fun p i => a i * p.1 i + b i * p.2 i) =
+      (Measure.pi fun _ : ι => gaussianReal 0 1).map fun g i => c i * g i := by
+  have h1 := measurePreserving_arrowProdEquivProdArrow ℝ ℝ ι (fun _ => gaussianReal 0 1)
+    (fun _ => gaussianReal 0 1)
+  have h2 (i : ι) : Measurable fun q : ℝ × ℝ => a i * q.1 + b i * q.2 := by fun_prop
+  have h3 (i : ι) : Measurable fun y : ℝ => c i * y := by fun_prop
+  rw [← h1.map_eq, Measure.map_map (by fun_prop) h1.measurable,
+    Measure.pi_map_pi (f := fun i y => c i * y) fun i => (h3 i).aemeasurable]
+  simp only [← map_mul_add_mul_prod_gaussianReal (h _)]
+  exact Measure.pi_map_pi (f := fun i (q : ℝ × ℝ) => a i * q.1 + b i * q.2) fun i =>
+    (h2 i).aemeasurable
+
 /-- **The splitting of a Gaussian step.** If `F(x + c y)` is integrable for a standard Gaussian `y`
 and `c ^ 2 = a ^ 2 + b ^ 2`, then `F(x + a y + b z)` is integrable for two independent standard
 Gaussian variables, with the same mean. -/

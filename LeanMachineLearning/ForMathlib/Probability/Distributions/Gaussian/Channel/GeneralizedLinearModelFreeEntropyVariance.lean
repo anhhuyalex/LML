@@ -12,11 +12,11 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelSignal
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelVariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.PiWithDensity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzVariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceCompProd
 import Mathlib.Probability.Kernel.MeasurableIntegral
-import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # The variance of the free entropy of a generalized linear model
@@ -63,27 +63,12 @@ theorem measurePreserving_glmSignalLaw (d : ℝ) :
     MeasurePreserving (fun p : (ι → ℝ) × (ι → ℝ) => (fun i => p.1 i + d * p.2 i, p.2))
       ((Measure.pi fun _ => gaussianReal 0 1).prod (Measure.pi fun _ => μ))
       (glmSignalLaw ι μ d) := by
-  have hm : Measurable fun p : (ι → ℝ) × (ι → ℝ) => ((fun i => p.1 i + d * p.2 i, p.2) :
-    (ι → ℝ) × (ι → ℝ)) := by fun_prop
-  refine ⟨hm, Measure.ext_of_lintegral _ fun g hg => ?_⟩
-  have hD : Measurable fun r : (ι → ℝ) × (ι → ℝ) =>
-      ENNReal.ofReal (exp (∑ i, d * r.1 i * r.2 i - d ^ 2 * (∑ i, r.2 i ^ 2) / 2)) := by fun_prop
-  have hg2 : Measurable fun p : (ι → ℝ) × (ι → ℝ) => g (fun i => p.1 i + d * p.2 i, p.2) :=
-    hg.comp hm
-  rw [lintegral_map hg hm, glmSignalLaw_def, lintegral_withDensity_eq_lintegral_mul _ hD hg]
-  rw [lintegral_prod_symm _ hg2.aemeasurable, lintegral_prod_symm _ (hD.mul hg).aemeasurable]
-  refine lintegral_congr fun x => ?_
-  have h := TauCeti.Probability.map_add_right_pi_gaussianReal_eq_withDensity (fun _ : ι => 0)
-    (fun _ => 1) (a := fun i => d * x i) fun _ h => absurd h one_ne_zero
-  have hx : Measurable fun z : ι → ℝ => g (z, x) := hg.comp measurable_prodMk_right
-  have h2 := congrArg (fun m => ∫⁻ z, g (z, x) ∂m) h
-  rw [lintegral_map hx (by fun_prop), lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hx]
-    at h2
-  refine h2.trans (lintegral_congr fun z => ?_)
-  simp only [Pi.mul_apply]
-  congr 4
-  simp only [NNReal.coe_one, div_one, sub_zero, mul_one, Finset.sum_sub_distrib, mul_pow,
-    Finset.mul_sum, Finset.sum_div, mul_right_comm]
+  have h := measurePreserving_add_signal_pi_gaussianReal (m := Measure.pi fun _ : ι => μ)
+    (u := fun x i => d * x i) (by fun_prop)
+  rw [glmSignalLaw_def]
+  convert! h using 6 with r
+  simp only [Finset.sum_sub_distrib, mul_pow, Finset.mul_sum, Finset.sum_div, mul_left_comm,
+    mul_assoc]
 
 /-- The law of the side channel and the signal is a probability measure. -/
 theorem isProbabilityMeasure_glmSignalLaw (d : ℝ) : IsProbabilityMeasure (glmSignalLaw ι μ d) := by

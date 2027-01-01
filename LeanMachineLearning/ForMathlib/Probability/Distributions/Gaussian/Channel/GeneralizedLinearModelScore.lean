@@ -22,6 +22,9 @@ and its second moment is at most the number of observations times a constant.
 
 ## Main results
 
+* `ProbabilityTheory.fderiv_glmProductLikelihood_single`: a first derivative is the likelihood times
+  a score.
+* `ProbabilityTheory.abs_sum_fderiv_glmProductLikelihood_mul_le`: products of first derivatives.
 * `ProbabilityTheory.fderiv_fderiv_glmProductLikelihood_single`: a second derivative is the
   likelihood times a score.
 * `ProbabilityTheory.integral_sum_score_mul_prod_eq_zero`: the mean of the sum of the scores.
@@ -60,6 +63,52 @@ private theorem prod_add_smul_single_eq (g : κ → ℝ → ℝ) (u : (κ → �
   · simp
   · exact Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj]
 
+/-- The first derivative in one input, with the densities of the other observations. -/
+private theorem fderiv_glmProductLikelihood_single_eq_prod_erase {y : κ → Y}
+    (hf : ∀ k, Differentiable ℝ (f (y k))) (u : (κ → ℝ) × ℝ) (k : κ) :
+    fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0) =
+      deriv (f (y k)) (u.1 k) * ((∏ j ∈ Finset.univ.erase k, f (y j) (u.1 j)) * exp u.2) := by
+  refine fderiv_apply_eq_of_line (a := fun s => f (y k) (u.1 k + s)) ?_ ?_ fun s => ?_
+  · simp only [funext (glmProductLikelihood_def f y)]
+    fun_prop
+  · simpa using ((hf k (u.1 k + 0)).hasDerivAt).comp_const_add (u.1 k) 0
+  · rw [glmProductLikelihood_def, prod_add_smul_single_eq fun j => f (y j)]
+    simp [mul_assoc]
+
+/-- **The first derivative in one input** is the likelihood times the score. -/
+theorem fderiv_glmProductLikelihood_single {y : κ → Y} (hf : ∀ k, Differentiable ℝ (f (y k)))
+    (u : (κ → ℝ) × ℝ) (k : κ) (h0 : f (y k) (u.1 k) ≠ 0) :
+    fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0) =
+      deriv (f (y k)) (u.1 k) / f (y k) (u.1 k) * glmProductLikelihood f y u := by
+  rw [fderiv_glmProductLikelihood_single_eq_prod_erase hf, glmProductLikelihood_def,
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ k)]
+  field_simp
+
+/-- **The scores at two inputs.** If the derivatives of `f y` are at most `C y * f y`, then the sum
+over the observations of the products of the derivatives of the likelihood at two inputs is at most
+`∑ k, C (y k) ^ 2` times the product of the likelihoods. -/
+theorem abs_sum_fderiv_glmProductLikelihood_mul_le (H : ∀ y, HasLogBoundedDerivs (f y) (C y))
+    (y : κ → Y) (u u' : (κ → ℝ) × ℝ) :
+    |∑ k, fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0) *
+      fderiv ℝ (glmProductLikelihood f y) u' (Pi.single k 1, 0)| ≤
+        (∑ k, C (y k) ^ 2) * (glmProductLikelihood f y u * glmProductLikelihood f y u') := by
+  have h0 (u : (κ → ℝ) × ℝ) : 0 ≤ glmProductLikelihood f y u :=
+    mul_nonneg (Finset.prod_nonneg fun k _ => ((H (y k)).pos _).le) (exp_pos _).le
+  have h1 (u : (κ → ℝ) × ℝ) (k : κ) :
+      |fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0)| ≤
+        C (y k) * glmProductLikelihood f y u := by
+    have hp := (H (y k)).pos (u.1 k)
+    rw [fderiv_glmProductLikelihood_single (fun k => (H (y k)).contDiff.differentiable two_ne_zero)
+      u k hp.ne']
+    simp only [abs_mul, abs_div, abs_of_nonneg (h0 u), abs_of_pos hp]
+    exact mul_le_mul_of_nonneg_right ((div_le_iff₀ hp).2 ((H (y k)).abs_deriv_le _)) (h0 u)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [abs_mul]
+  refine (mul_le_mul (h1 u k) (h1 u' k) (abs_nonneg _)
+    (mul_nonneg (H (y k)).nonneg (h0 u))).trans_eq ?_
+  ring
+
 /-- **The second derivative in one input** is the likelihood times the second-order score. -/
 theorem fderiv_fderiv_glmProductLikelihood_single (H : ∀ y, HasLogBoundedDerivs (f y) (C y))
     (y : κ → Y) (u : (κ → ℝ) × ℝ) (k : κ) :
@@ -70,14 +119,8 @@ theorem fderiv_fderiv_glmProductLikelihood_single (H : ∀ y, HasLogBoundedDeriv
     simp only [funext (glmProductLikelihood_def f y)]
     fun_prop
   have hD := (hC.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero
-  have h1 (u : (κ → ℝ) × ℝ) : fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0) =
-      deriv (f (y k)) (u.1 k) * ((∏ j ∈ Finset.univ.erase k, f (y j) (u.1 j)) * exp u.2) := by
-    refine fderiv_apply_eq_of_line (a := fun s => f (y k) (u.1 k + s))
-      (hC.differentiable two_ne_zero u) ?_ fun s => ?_
-    · simpa using (((hf k).differentiable two_ne_zero (u.1 k + 0)).hasDerivAt).comp_const_add
-        (u.1 k) 0
-    · rw [glmProductLikelihood_def, prod_add_smul_single_eq fun j => f (y j)]
-      simp [mul_assoc]
+  have h1 := fun u => fderiv_glmProductLikelihood_single_eq_prod_erase (y := y)
+    (fun j => (hf j).differentiable two_ne_zero) u k
   have h2 : fderiv ℝ (fun u => fderiv ℝ (glmProductLikelihood f y) u (Pi.single k 1, 0)) u
       (Pi.single k 1, 0) = deriv (deriv (f (y k))) (u.1 k) *
         ((∏ j ∈ Finset.univ.erase k, f (y j) (u.1 j)) * exp u.2) := by

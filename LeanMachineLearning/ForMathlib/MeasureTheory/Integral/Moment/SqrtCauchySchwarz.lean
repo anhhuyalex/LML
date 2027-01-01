@@ -22,6 +22,8 @@ concave Jensen inequality for `x ↦ x ^ (1 / 2)`.
 ## Main declarations
 
 * `MeasureTheory.integral_sqrt_mul_sqrt_le_of_integrable`: `∫ √a √b ≤ √(∫ a) √(∫ b)`.
+* `MeasureTheory.integrable_and_norm_integral_sq_le_of_ae_norm_sq_le_mul`: `‖∫ D‖² ≤ ∫ a ∫ b` if
+  `‖D‖² ≤ a b`.
 * `MeasureTheory.integral_sqrt_le_sqrt_integral_of_integrable`: `∫ √a ≤ √(∫ a)`.
 * `MeasureTheory.integrable_sqrt_add_const_and_integral_le`: `∫ √(a + c) ≤ √(∫ a + c)`.
 * `MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt`: the averaged bound.
@@ -77,6 +79,26 @@ theorem integral_sqrt_mul_sqrt_le_of_integrable {a b : α → ℝ} (ha : Integra
   exact (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le
     (memLp_two_sqrt_of_integrable ha ha0) (memLp_two_sqrt_of_integrable hb hb0)
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hsq ha0) (hsq hb0))
+
+omit [IsProbabilityMeasure μ] in
+/-- **Cauchy-Schwarz from a pointwise bound of the square.** If `‖D x‖ ^ 2 ≤ a x * b x` almost
+everywhere, with `a, b` nonnegative and integrable, then `D` is integrable and
+`‖∫ D‖ ^ 2 ≤ (∫ a) * ∫ b`. -/
+theorem integrable_and_norm_integral_sq_le_of_ae_norm_sq_le_mul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {D : α → E} {a b : α → ℝ}
+    (hD : AEStronglyMeasurable D μ) (ha : Integrable a μ) (hb : Integrable b μ)
+    (ha0 : 0 ≤ᵐ[μ] a) (hb0 : 0 ≤ᵐ[μ] b) (h : ∀ᵐ x ∂μ, ‖D x‖ ^ 2 ≤ a x * b x) :
+    Integrable D μ ∧ ‖∫ x, D x ∂μ‖ ^ 2 ≤ (∫ x, a x ∂μ) * ∫ x, b x ∂μ := by
+  have hi : Integrable (fun x => √(a x) * √(b x)) μ :=
+    (memLp_two_sqrt_of_integrable ha ha0).integrable_mul (memLp_two_sqrt_of_integrable hb hb0)
+  have hle : ∀ᵐ x ∂μ, ‖D x‖ ≤ √(a x) * √(b x) := by
+    filter_upwards [h, ha0] with x h1 h2
+    rw [← Real.sqrt_mul h2]
+    exact Real.le_sqrt_of_sq_le h1
+  refine ⟨hi.mono' hD hle, ?_⟩
+  refine (pow_le_pow_left₀ (norm_nonneg _) ((norm_integral_le_of_norm_le hi hle).trans
+    (integral_sqrt_mul_sqrt_le_of_integrable ha hb ha0 hb0)) 2).trans_eq ?_
+  rw [mul_pow, Real.sq_sqrt (integral_nonneg_of_ae ha0), Real.sq_sqrt (integral_nonneg_of_ae hb0)]
 
 omit [IsProbabilityMeasure μ] in
 /-- **Averaged covariance bound.** If `|Φ| ≤ φ`, the integral over `ω` of the covariance of `Φ ω`

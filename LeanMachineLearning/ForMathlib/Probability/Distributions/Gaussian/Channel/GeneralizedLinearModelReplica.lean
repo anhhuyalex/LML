@@ -96,7 +96,7 @@ private theorem integrable_fderiv_glmStatistic [DecidableEq κ] (hB : ∀ᵐ x �
     (H.contDiff.continuous_fderiv two_ne_zero).clm_apply continuous_const
   exact ((integrable_comp_glmStatistic hB H.contDiff.continuous hm hM hh p).const_mul C).mono'
     (hD.comp (continuous_clm_apply.1 continuous_glmStatistic p)).aestronglyMeasurable
-    (.of_forall fun ξ => H.abs_fderiv_apply_le _ (by simp [Prod.norm_def, Pi.norm_single]))
+    (.of_forall fun ξ => H.abs_fderiv_apply_le _ (norm_single_prod_zero k).le)
 
 /-- **The derivative of the free entropy with two replicas.** Let the coordinates of the signal be
 bounded, let the likelihood `h` lie between two multiples of the exponential of the side channel,
@@ -130,7 +130,7 @@ theorem glmEntropyDeriv_eq_integral_prod [DecidableEq κ] (hB : ∀ᵐ x ∂μ, 
   rw [glmEntropyDeriv_def, key]
 
 /-- The difference between the overlap of two bounded signals and a number is bounded. -/
-private theorem ae_abs_overlap_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (q : ℝ) :
+theorem ae_abs_overlap_sub_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) (q : ℝ) :
     ∀ᵐ v ∂Measure.prod 𝒫 𝒫, ‖(Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1.1 i * v.2.1 i - q‖ ≤
       |(Fintype.card ι : ℝ)⁻¹| * ∑ _i : ι, B * B + |q| := by
   have hx : ∀ᵐ ξ ∂𝒫, ∀ i, |ξ.1 i| ≤ B := ae_forall_abs_eval_fst_le hB
