@@ -76,8 +76,8 @@ private theorem mul_le_half_rpow_add (hpq : p.HolderConjugate q) (hq : 2 ≤ q) 
     rw [mul_rpow (by positivity) hx, rpow_inv_rpow ha.le hp.ne']
     field
   have h3 : ((2 / p) ^ p⁻¹ * l) ^ q / q ≤ 2 ^ (q - 2) * l ^ q := by
-    rw [mul_rpow (by positivity) hl, ← rpow_mul (by positivity), ← div_eq_inv_mul,
-      hpq.symm.div_conj_eq_sub_one, mul_div_right_comm]
+    rw [mul_rpow (by positivity) hl, ← rpow_mul (by positivity), ← div_eq_inv_mul]
+    rw [hpq.symm.div_conj_eq_sub_one, mul_div_right_comm]
     gcongr
     calc (2 / p) ^ (q - 1) / q ≤ 2 ^ (q - 1) / 2 := by
           have := hpq.symm.sub_one_pos
@@ -257,7 +257,8 @@ theorem iIndepFun.measureReal_sum_ge_le_of_tail_le {ι : Type*} [Fintype ι] {X 
     exact Finset.prod_pos fun i _ ↦ mgf_pos (hb i l).1
   · rw [hsum]
     refine (Finset.prod_le_prod₀ (fun i _ ↦ mgf_nonneg) fun i _ ↦ (hb i l).2).trans_eq ?_
-    rw [← exp_sum, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul]
+    rw [← exp_sum, ← Finset.mul_sum, Finset.sum_add_distrib]
+    rw [← Finset.sum_mul, ← Finset.sum_mul]
     rw [abs_of_nonneg hl]
     congr 1
     rw [hCdef]
