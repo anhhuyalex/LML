@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpBounds
 import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstTruncation
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
@@ -72,15 +73,6 @@ private theorem exp_sub_one_le_mul_of_le {u w c : ℝ} (hu : 0 < u) (hc : exp u 
     _ ≤ w / u * (c * u) := mul_le_mul_of_nonneg_left hc (div_nonneg hw hu.le)
     _ = c * w := by field_simp
 
-/-- A function that is bounded above has bounded exponentials. -/
-private theorem integrable_mul_exp_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {H Y : Ω → ℝ} (hH : Integrable H μ) (hY : AEMeasurable Y μ) {M s : ℝ} (hs : 0 ≤ s)
-    (h : ∀ ω, Y ω ≤ M) : Integrable (fun ω ↦ H ω * exp (s * Y ω)) μ := by
-  refine hH.mul_bdd (c := exp (s * M)) (hY.const_mul s).exp.aestronglyMeasurable
-    (ae_of_all _ fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le]
-  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (h ω) hs)
-
 section Lower
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
@@ -94,36 +86,25 @@ private theorem integrable_and_mgf_neg_le_of_entropy_le_monotone (hX : Integrabl
       c * s ^ 2 * ∫ ω, g (X ω) * exp (s * -max (X ω) (-n)) ∂μ) :
     Integrable (fun ω ↦ exp (-t * X ω)) μ ∧
       mgf X μ (-t) ≤ exp (-t * ∫ ω, X ω ∂μ + c * t ^ 2 * ∫ ω, g (X ω) ∂μ) := by
-  rcases ht.eq_or_lt with rfl | ht
-  · simp
-  have hT (n : ℕ) : Integrable (fun ω ↦ -max (X ω) (-n)) μ :=
-    (hX.sup (integrable_const _)).neg
-  have he (n : ℕ) (s : ℝ) (hs : 0 ≤ s) : Integrable (fun ω ↦ exp (s * -max (X ω) (-n))) μ :=
-    integrable_exp_mul_of_le s n hs (hT n).aemeasurable
-      (ae_of_all _ fun ω ↦ neg_le.1 (le_max_right _ _))
-  refine integrable_and_integral_exp_le_of_ae_tendsto (l := atTop)
-    (Y := fun (n : ℕ) ω ↦ t * -max (X ω) (-n)) (fun n ↦ he n t ht.le) (ae_of_all _ fun ω ↦ ?_)
-    fun n ↦ ?_
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈-X ω⌉₊] with n hn
-    rw [max_eq_left (neg_le.1 ((Nat.le_ceil _).trans (Nat.cast_le.2 hn))), mul_neg, neg_mul]
-  have key := TauCeti.cgf_le_of_entropy_le (v := 2 * (c * ∫ ω, g (X ω) ∂μ)) (hT n) ht
-    (he n t ht.le) fun s hs ↦ ?_
-  · rw [← mgf, ← exp_cgf (he n t ht.le)]
-    refine exp_le_exp.2 (key.trans (add_le_add ?_ (le_of_eq (by ring))))
-    rw [integral_neg, mul_neg, neg_mul]
-    exact neg_le_neg (mul_le_mul_of_nonneg_left
-      (integral_mono hX (hX.sup (integrable_const _)) fun ω ↦ le_max_left _ _) ht.le)
-  · have hassoc := integral_comp_mul_integral_comp_le (μ := μ) (X := X) (f := g)
+  have hmin (n : ℕ) (ω : Ω) : min (-X ω) n = -max (X ω) (-n) := by rw [← min_neg_neg, neg_neg]
+  have key := integrable_and_mgf_le_of_entropy_min_le (X := fun ω ↦ -X ω)
+    (v := 2 * (c * ∫ ω, g (X ω) ∂μ)) hX.neg ht fun n s hs ↦ ?_
+  · rw [mgf, integral_neg] at key
+    simp only [neg_mul, ← mul_neg, mgf]
+    exact ⟨key.1, key.2.trans_eq (congrArg exp (by ring))⟩
+  · simp only [hmin]
+    have hT : AEMeasurable (fun ω ↦ -max (X ω) (-n)) μ :=
+      (hX.aemeasurable.max aemeasurable_const).neg
+    have hle (ω : Ω) : -max (X ω) (-n) ≤ n := neg_le.1 (le_max_right _ _)
+    have hassoc := integral_comp_mul_integral_comp_le (μ := μ) (X := X) (f := g)
       (g := fun x ↦ -exp (s * -max x (-n))) hg
       (fun x y hxy ↦ neg_le_neg (exp_le_exp.2 (mul_le_mul_of_nonneg_left
-        (neg_le_neg (max_le_max_right _ hxy)) hs.1.le))) hgi (he n s hs.1.le).neg
-      ((integrable_mul_exp_of_le hgi (hT n).aemeasurable hs.1.le fun ω ↦
-        neg_le.1 (le_max_right _ (-(n : ℝ)))).neg.congr (ae_of_all _ fun ω ↦ (mul_neg _ _).symm))
+        (neg_le_neg (max_le_max_right _ hxy)) hs.1.le))) hgi
+      (integrable_exp_mul_of_le s n hs.1.le hT (ae_of_all _ hle)).neg
+      ((hgi.mul_exp_mul_of_le hT hs.1.le hle).neg.congr
+        (ae_of_all _ fun ω ↦ (mul_neg _ _).symm))
     simp only [mul_neg (g _), integral_neg, mul_neg (∫ ω, g (X ω) ∂μ), neg_le_neg_iff] at hassoc
-    refine (h n s hs).trans ((mul_le_mul_of_nonneg_left hassoc (by positivity)).trans_eq ?_)
-    rw [mgf]
-    ring
+    exact (h n s hs).trans ((mul_le_mul_of_nonneg_left hassoc (by positivity)).trans_eq (by ring))
 
 omit [IsProbabilityMeasure μ] in
 /-- Chernoff's bound for the lower tail with the best rate `r / (2 c)`. -/
@@ -259,7 +240,7 @@ theorem integrable_and_cgf_pi_le_of_rise_le (hf : Measurable f) (ht : 0 < t) (hb
     exact exp_le_exp.2 (key.trans (add_le_add_left (mul_le_mul_of_nonneg_left
       (integral_mono (hF n) hfi fun x ↦ min_le_left _ _) ht.le) _))
   · have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
-      integrable_mul_exp_of_le hH (hF n).aemeasurable hs.1.le fun x ↦ min_le_right _ _
+      hH.mul_exp_mul_of_le (hF n).aemeasurable hs.1.le fun x ↦ min_le_right _ _
     have h3 := entropy_exp_neg_pi_le_of_drop_le (f := fun x ↦ -min (f x) n) (V := V)
       (hf.min measurable_const).neg hs.1.le hs.2.le ht hb hc hc0.le
       (by simpa only [neg_mul_neg, Pi.neg_apply] using hm (hF n).neg)
@@ -291,7 +272,7 @@ theorem integrable_and_mgf_neg_pi_le_of_rise_le_monotone (hf : Measurable f) (hg
   have hT : Integrable (fun x ↦ -max (f x) (-n)) (Measure.pi P) :=
     (hfi.sup (integrable_const _)).neg
   have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
-    integrable_mul_exp_of_le hH hT.aemeasurable hs.1.le fun x ↦
+    hH.mul_exp_mul_of_le hT.aemeasurable hs.1.le fun x ↦
       neg_le.1 (le_max_right (f x) (-(n : ℝ)))
   rw [one_mul]
   exact TauCeti.entropy_exp_le_of_resampling (f := fun x ↦ -max (f x) (-n))
@@ -332,7 +313,7 @@ theorem integrable_and_mgf_neg_pi_le_of_drop_le_monotone (hf : Measurable f) (hg
   have hT : Integrable (fun x ↦ max (f x) (-n)) (Measure.pi P) := hfi.sup (integrable_const _)
   have hneg (x : ∀ i, α i) : s * -max (f x) (-n) = -s * max (f x) (-n) := by ring
   have hm {H : (∀ i, α i) → ℝ} (hH : Integrable H (Measure.pi P)) :=
-    integrable_mul_exp_of_le hH hT.neg.aemeasurable hs.1.le fun x ↦
+    hH.mul_exp_mul_of_le hT.neg.aemeasurable hs.1.le fun x ↦
       neg_le.1 (le_max_right (f x) (-(n : ℝ)))
   simp only [Pi.neg_apply, hneg] at hm ⊢
   exact entropy_exp_neg_pi_le_of_drop_le (f := fun x ↦ max (f x) (-n)) (hf.max measurable_const)

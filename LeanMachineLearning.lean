@@ -1129,6 +1129,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Tribes
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TribesTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.VertexExposure
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.AssociatedVarianceProxy
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIncrements
@@ -2091,6 +2092,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMo
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HazardRatePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstComparison
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HolderModulusOfContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
