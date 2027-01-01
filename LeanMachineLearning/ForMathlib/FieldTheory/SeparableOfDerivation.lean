@@ -6,6 +6,7 @@ Authors: Alex Nguyen
 module
 
 public import Mathlib.FieldTheory.Perfect
+public import TauCeti.Algebra.Polynomial.Expand
 public import TauCeti.RingTheory.Derivation.Localization
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.PowerSeries.Derivative
@@ -21,8 +22,6 @@ functions over a perfect field.
 
 ## Main results
 
-* `Polynomial.exists_pow_eq_of_derivative_eq_zero`: a polynomial with derivative zero whose
-  coefficients are `p`-th powers is a `p`-th power.
 * `IsSeparable.of_derivation`: the separability criterion.
 * `LaurentSeries.isSeparable_of_isAlgebraic`: over a perfect field `k`, a formal Laurent series
   which is algebraic over `k(X)` is separable over it.
@@ -38,25 +37,6 @@ public section
 
 open Finset Polynomial
 open scoped LaurentSeries PowerSeries RatFunc
-
-namespace Polynomial
-
-/-- A polynomial with derivative zero whose coefficients are `p`-th powers is a `p`-th power. -/
-theorem exists_pow_eq_of_derivative_eq_zero {A : Type*} [CommRing A] [NoZeroDivisors A] (p : ℕ)
-    [Fact p.Prime] [CharP A p] {f : A[X]} (hf : derivative f = 0)
-    (h : ∀ n, ∃ b, b ^ p = f.coeff n) : ∃ g, g ^ p = f := by
-  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  choose b hb using h
-  set g : A[X] := ∑ n ∈ range ((contract p f).natDegree + 1), C (b (n * p)) * X ^ n with hg
-  have hmap : g.map (frobenius A p) = contract p f := by
-    conv_rhs => rw [(contract p f).as_sum_range_C_mul_X_pow]
-    rw [hg, Polynomial.map_sum]
-    refine sum_congr rfl fun n _ ↦ ?_
-    rw [Polynomial.map_mul, map_C, Polynomial.map_pow, map_X, frobenius_def, hb, coeff_contract hp]
-  refine ⟨g, ?_⟩
-  rw [← map_frobenius_expand p, map_expand, hmap, expand_contract p hf hp]
-
-end Polynomial
 
 /-- If a derivation of `K` extends to `L` and `P x = 0` with `P' = 0`, then `x` is also a root of
 the polynomial obtained by differentiating the coefficients of `P`. -/
