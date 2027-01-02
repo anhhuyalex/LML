@@ -8264,6 +8264,23 @@ For every $\varepsilon>0$ there is $L$ such that if $L\alpha(1+\tau^2)\le1$ and 
 The overlaps of two uniform sign vectors exceed $c$ with probability at most $e^{-Nc^2/2}$, so Theorem~\ref{thm:pp:intersection-mass} applies. The second claim is a union bound.
 \end{proof}
 
+\begin{theorem}[Pairs of sign vectors with a field on one coordinate]\label{thm:pp:tilted-pairs}
+  \lean{sum_mul_exp_eq_sum_mul_cosh_of_involutive,
+        sum_exp_mul_eq_card_mul_cosh,
+        sum_exp_mul_exp_mul_eq_card_mul_cosh_sq,
+        sum_mul_mul_card_sq_le}
+  \leanok
+\litsource{Talagrand, Volume~II, Lemma~9.3.9 and Proposition~9.3.10, stated without the perceptron model}
+Let $0\le w\le1$ on $\{-1,1\}^n$ with $w=1$ on $A$, and set $W(\sigma)=w(\sigma)e^{y\sigma_i}$. Let $A$ be stable under the flip of the $i$-th coordinate, and $B\subset\{-1,1\}^n\times\{-1,1\}^n$ stable under this flip in either member. Then
+\[
+  \Big(\sum_{(\sigma,\sigma')\in B}W(\sigma)W(\sigma')\Big)\lvert A\rvert^2\le\lvert B\rvert\Big(\sum_\sigma W(\sigma)\Big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If an involution $g$ preserves a finite set $S$ and a function $f$, and changes the sign of $h$, then $\sum_Sfe^h=\sum_Sf\cosh h$. Apply this to the flip. The sum of $W$ is at least $\lvert A\rvert\cosh y$, and the sum over $B$ of $e^{y(\sigma_i+\sigma'_i)}$ is $\lvert B\rvert\cosh^2y$.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

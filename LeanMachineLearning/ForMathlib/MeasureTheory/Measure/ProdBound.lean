@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Real
@@ -27,6 +28,7 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
   is at most `c` off an event `E` has integral at most `μ E + ofReal c`. This turns the integrated
   Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds;
+* `MeasureTheory.measureReal_prod_le_of_le_smul`: domination by multiples passes to products;
 * `MeasureTheory.Measure.ae_prod_of_forall_ae`: on a product whose first factor is countable, a
   property that holds almost everywhere in every section holds almost everywhere, with no
   measurability hypothesis.
@@ -121,6 +123,22 @@ theorem Measure.ae_prod_of_forall_ae {α β : Type*} [MeasurableSpace α] [Measu
   · rintro ⟨a, b⟩ hx
     exact Set.mem_iUnion.2 ⟨a, rfl, hx⟩
   · rw [Measure.prod_prod, ae_iff.1 (h a), mul_zero]
+
+/-- Measures dominated by multiples of finite measures have a product dominated by the product of
+the multiples. -/
+theorem measureReal_prod_le_of_le_smul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ μ' : Measure α} {ν ν' : Measure β} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hμ : μ' ≤ ENNReal.ofReal a • μ)
+    (hν : ν' ≤ ENNReal.ofReal b • ν) (S : Set (α × β)) :
+    (μ'.prod ν').real S ≤ a * b * (μ.prod ν).real S := by
+  have := Measure.smul_finite ν (ENNReal.ofReal_ne_top (r := b))
+  have := isFiniteMeasure_of_le _ hν
+  have h := Measure.prod_mono hμ hν S
+  rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, smul_apply, smul_eq_mul,
+    ← ENNReal.ofReal_mul ha] at h
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _))
+    h).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (mul_nonneg ha hb), ← measureReal_def]
 
 end MeasureTheory
 

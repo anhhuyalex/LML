@@ -54,11 +54,13 @@ Order for what is left: step 16 first, because its hard part is done; then the f
 State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.65) for any measurable weight between the indicator of `[τ, ∞)` and 1, the quotient bound (9.68), Propositions 9.4.5 (for the uniform measure) and 9.4.6, and the model-free core of (9.85)-(9.86). Left for Proposition 9.5.2:
 
 - Lemma 9.3.8 is in Lean: `exists_forall_measureReal_ncard_halfspace_le_exp` (9.39) and `measureReal_patternLaw_exists_sqrt_lt_abs_le` (9.40).
-- Propositions 9.3.9-9.3.10 and (9.81) for the Gibbs measure (9.46), from `exists_forall_integral_max_noisy_halfspace_rpow_neg_le`.
+- Lemma 9.3.9 and Proposition 9.3.10 are in Lean without the model: `sum_mul_mul_card_sq_le`. Left: apply it to the interpolating field.
+- (9.81) for the Gibbs measure (9.46), from `exists_forall_integral_max_noisy_halfspace_rpow_neg_le`.
 - The Cauchy-Schwarz step (9.83), and the terms of `hasDerivAt_cavity_v_ibp`.
 
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
 
+- The one-coordinate field of `sum_mul_mul_card_sq_le` could be a field on several coordinates, with a product of `cosh`, or spins with any symmetric law in place of `±1`. Only the involution identity `sum_mul_exp_eq_sum_mul_cosh_of_involutive` is general.
 - Integrability of polynomially bounded functions under a Gaussian measure on a Banach space. Today there is a private finite-dimensional lemma in `IntegrationByParts/Wick.lean` and a public one-dimensional `integrable_gaussianReal_of_norm_le_pow`.
 - Wick integration by parts for a Gaussian measure with any covariance, for polynomial growth instead of bounded derivatives, and for vector-valued functions.
 - The widely-spread sampling bound (Proposition 9.4.4) in a normed space, with the distance to the span in the statement.

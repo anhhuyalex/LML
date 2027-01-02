@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -79,13 +80,9 @@ theorem exists_isProbabilityMeasure_integral_eq_div {T : Type*} [MeasurableSpace
       (hle S)).trans_eq ?_
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (inv_nonneg.2 hZ.le), measureReal_def,
       div_eq_inv_mul]
-  have h := Measure.prod_mono hle hle S
-  simp only [Measure.prod_smul_left, Measure.prod_smul_right, smul_apply, smul_eq_mul,
-    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hZ.le)] at h
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _))
-    h).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), measureReal_def]
-  field_simp
+  refine (measureReal_prod_le_of_le_smul (inv_nonneg.2 hZ.le) (inv_nonneg.2 hZ.le) hle hle
+    S).trans_eq ?_
+  rw [← sq, inv_pow, inv_mul_eq_div]
 
 end MeasureTheory
 

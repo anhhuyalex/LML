@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.WeaklyCorrelatedCount
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionConcentration
 import Mathlib.Analysis.Complex.ExponentialBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 
 /-!
 # The mass of an intersection of random half-spaces
@@ -129,23 +130,6 @@ private theorem integral_max_measureReal_forall_inner_rpow_neg_le_pow {E T : Typ
     · rw [integral_mul_const]
       exact mul_le_mul_of_nonneg_right ih hA
 
-/-- A measure with density at most `1 / b` has a product at most `1 / b²` times the product. -/
-private theorem prod_real_le_of_forall_real_le_div {T : Type*} [MeasurableSpace T]
-    {ν G : Measure T} [IsProbabilityMeasure ν] [IsProbabilityMeasure G] {b : ℝ} (hb : 0 < b)
-    (h : ∀ S, G.real S ≤ ν.real S / b) (A : Set (T × T)) :
-    (G.prod G).real A ≤ (ν.prod ν).real A / b ^ 2 := by
-  have hle : G ≤ ENNReal.ofReal b⁻¹ • ν := Measure.le_iff.2 fun S _ => by
-    rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal (μ := ν),
-      ← ENNReal.ofReal_mul (inv_nonneg.2 hb.le), inv_mul_eq_div]
-    exact ENNReal.ofReal_le_ofReal (h S)
-  have h2 := Measure.prod_mono hle hle A
-  rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, smul_apply,
-    smul_eq_mul, ← ENNReal.ofReal_mul (inv_nonneg.2 hb.le)] at h2
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (measure_ne_top _ _)) h2).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ← measureReal_def]
-  ring
-
 /-- A probability bound by one is a bound `L exp (-n / L)` for bounded `n`. -/
 private theorem one_le_mul_exp_neg_div {L n : ℝ} (hL : 3 ≤ L) (hn : n ≤ L) :
     1 ≤ L * Real.exp (-(n / L)) := by
@@ -211,8 +195,15 @@ theorem exists_forall_integral_max_measureReal_forall_inner_rpow_neg_le :
   refine integral_max_measureReal_forall_inner_rpow_neg_le_pow hσ hb hb1 (by positivity)
     (fun G _ hG => ?_) M
   have hη0 : 0 ≤ η := measureReal_nonneg.trans hov
-  have hG2 := (prod_real_le_of_forall_real_le_div hb hG _).trans
-    (div_le_div_of_nonneg_right hov (sq_nonneg b))
+  have hle : G ≤ ENNReal.ofReal b⁻¹ • ν := Measure.le_iff.2 fun S _ => by
+    rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal (μ := ν),
+      ← ENNReal.ofReal_mul (inv_nonneg.2 hb.le), inv_mul_eq_div]
+    exact ENNReal.ofReal_le_ofReal (hG S)
+  have hG2 : (G.prod G).real {q | c < ⟪σ q.1, σ q.2⟫} ≤ η / b ^ 2 := by
+    refine (measureReal_prod_le_of_le_smul (inv_nonneg.2 hb.le) (inv_nonneg.2 hb.le) hle hle
+      _).trans ?_
+    rw [← sq, inv_pow, inv_mul_eq_div]
+    exact div_le_div_of_nonneg_right hov (sq_nonneg b)
   have hCη : C * (η / b ^ 2) ≤ b ^ 2 := by
     rw [← mul_div_assoc, div_le_iff₀ (by positivity), ← pow_add]
     exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hη0).trans hη
