@@ -9284,12 +9284,65 @@ The free energy per spin converges in $L^1$ to $P_b$ by Theorem~\ref{thm:pp:hopf
 For $E\ge(1+\alpha)/2$ take for $\sigma$ the pattern $x_0$. Its own term is $N/2$. The patterns $x_a$, $a\ne0$, are independent of $x_0$, so $\mathbb E(N^{-1/2}x_0\cdot x_a)^2=1$. Hence the mean of the largest energy per spin is at least $\frac12+\frac{M_N-1}{2N}$.
 \end{proof}
 
+\begin{lemma}[Random signs are dominated by Gaussians for convex functions]\label{lem:pp:sign-gaussian-convex}
+  \lean{ConvexOn.integral_sqrt_smul_pi_rademacherMeasure_le_integral_gaussian}
+  \leanok
+\litsource{Ledoux and Talagrand, \emph{Probability in Banach Spaces} (1991), Lemma 4.5; van Handel, \emph{Probability in High Dimension} (2016), Problem 7.1}
+Let $F:\mathbb R^n\to\mathbb R$ be convex, $\varepsilon$ a vector of independent random signs and $g$ a standard Gaussian vector with $\mathbb E|F(g)|<\infty$. Then $\mathbb E F(\sqrt{2/\pi}\,\varepsilon)\le\mathbb E F(g)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The vector $g$ has the law of $(\varepsilon_i|g_i|)_i$ with $\varepsilon$ independent of $g$, and $\mathbb E|g_i|=\sqrt{2/\pi}$. Apply Jensen's inequality to the mean over $|g|$.
+\end{proof}
+
+\begin{theorem}[Sharp comparison of random signs with Gaussian patterns]\label{thm:pp:hopfield-sign-gaussian-compare}
+  \lean{SpinGlasses.integral_max_sum_half_sq_patternField_rademacher_le,
+        SpinGlasses.half_pi_le_of_forall_integral_max_rademacher_le,
+        SpinGlasses.integral_perceptronFreeEnergy_rademacher_le}
+  \leanok
+  \uses{lem:pp:sign-gaussian-convex, thm:pp:hopfield-energy-bounds}
+\litsource{No source found for this statement}
+Let $H(\sigma,x)=\sum_{a<M}(N^{-1/2}\sigma\cdot x_a)^2/2$, let the patterns $\varepsilon$ have independent random signs as entries, and let the patterns $g$ have independent standard Gaussian entries. For all $M$ and $N$:
+\begin{enumerate}
+\item $\mathbb E\max_\sigma H(\sigma,\varepsilon)\le\frac\pi2\,\mathbb E\max_\sigma H(\sigma,g)$, and no constant below $\pi/2$ works for all $M$ and $N$;
+\item the mean free energy for $\varepsilon$ at the inverse temperature $b\ge0$ is at most the one for $g$ at $\pi b/2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The largest energy and the free energy are convex in the patterns, and $H(\sigma,\sqrt{2/\pi}\,x)=\frac2\pi H(\sigma,x)$. So both inequalities follow from Lemma~\ref{lem:pp:sign-gaussian-convex}. If the first one holds with a constant $c$, then the bounds of Theorem~\ref{thm:pp:hopfield-energy-bounds} give $1+\alpha\le c\,(\sqrt\alpha+\sqrt{2/\pi})^2$ for every $\alpha>0$. Let $\alpha\to0$.
+\end{proof}
+
+\begin{theorem}[Two-sided bounds for the largest energy]\label{thm:pp:hopfield-energy-bounds}
+  \lean{SpinGlasses.le_integral_max_sum_half_sq_patternField,
+        SpinGlasses.sq_add_half_le_of_tendsto_integral_abs_max,
+        SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc}
+  \leanok
+  \uses{lem:pp:sign-gaussian-convex, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state}
+\litsource{No source found for this statement}
+Let $M_N/N\to\alpha>0$.
+\begin{enumerate}
+\item Let the entries be independent with mean $0$ and variance $1$, and let $\mathbb E|x_{0i}|\ge m\ge0$ for the entries of one pattern. If the largest energy per spin converges in $L^1$ to $E$, then $E\ge(m^2+\alpha)/2$.
+\item The limits $E$ for random signs and $E_G$ for Gaussian patterns satisfy
+\[
+ \tfrac12\bigl(\tfrac2\pi+\alpha\bigr)\le E_G\le\tfrac12\bigl(\sqrt\alpha+\sqrt{2/\pi}\bigr)^2,
+ \qquad
+ \tfrac12(1+\alpha)\le E\le\tfrac\pi2E_G\le\tfrac12\bigl(1+\sqrt{\pi\alpha/2}\bigr)^2 .
+\]
+\end{enumerate}
+So $E_G\to1/\pi$ and $E\to1/2$ for $\alpha\to0$: the bounds are sharp for a small load.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first part take for $\sigma$ the signs of the pattern $x_0$. Its own term is $(\sum_i|x_{0i}|)^2/(2N)$, with mean at least $Nm^2/2$, and every other term has mean $\frac12$. For random signs $m=1$ and for Gaussians $m=\sqrt{2/\pi}$. The upper bound for $E_G$ is Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound $E\le\frac\pi2E_G$ is the limit of $\mathbb E\max_\sigma H(\sigma,\varepsilon)\le\frac\pi2\mathbb E\max_\sigma H(\sigma,g)$, which follows from Lemma~\ref{lem:pp:sign-gaussian-convex}.
+\end{proof}
+
 \begin{theorem}[Random signs beat Gaussian patterns at a small load]\label{thm:pp:hopfield-sign-gaussian}
   \lean{SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt,
         SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
         SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt}
   \leanok
-  \uses{thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:hopfield-sign-limit}
+  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:hopfield-sign-limit}
 \litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy}
 Let $0<\alpha<(\pi-2)^2/(8\pi)$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
 \begin{enumerate}

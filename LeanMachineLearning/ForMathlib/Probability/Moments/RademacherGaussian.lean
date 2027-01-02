@@ -18,6 +18,8 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import TauCeti.Statistics.Learning.Risk.Basic
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.Distributions.Rademacher.Int
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 
 /-!
@@ -33,6 +35,8 @@ For standard Gaussians `𝔼|g i| = √(2 / π)`, which compares Rademacher and 
 ## Main results
 
 * `ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi`
+* `ConvexOn.integral_sqrt_smul_pi_rademacherMeasure_le_integral_gaussian`: the same for standard
+  Gaussians, as an inequality between integrals.
 * `ProbabilityTheory.average_labelSign_le_sqrt_mul_integral_gaussian`,
   `ProbabilityTheory.integral_gaussian_le_sqrt_mul_average_labelSign`: for a sublinear functional of
   `n` variables, the Rademacher and the Gaussian averages agree up to the factors `√(π / 2)` and
@@ -93,6 +97,32 @@ theorem ConvexOn.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi [DecidableEq 
   rw [ProbabilityTheory.integral_pi_eq_integral_average_labelSign_mul_abs hint, integral_smul,
     integral_finsetSum _ fun σ _ => habs σ]
   exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun σ _ => hJ σ) (by positivity)
+
+/-- **Random signs are dominated by Gaussians**: `𝔼 F(√(2/π) ε) ≤ 𝔼 F(g)` for every convex `F`,
+independent random signs `ε` and independent standard Gaussians `g`. -/
+theorem ConvexOn.integral_sqrt_smul_pi_rademacherMeasure_le_integral_gaussian
+    {F : (ι → ℝ) → ℝ} (hF : ConvexOn ℝ univ F)
+    (hint : Integrable F (Measure.pi fun _ : ι => gaussianReal 0 1)) :
+    ∫ x, F (√(2 / π) • x) ∂(Measure.pi fun _ : ι => TauCeti.Probability.rademacherMeasure) ≤
+      ∫ g, F g ∂Measure.pi fun _ : ι => gaussianReal 0 1 := by
+  classical
+  have h := hF.inv_two_pow_mul_sum_comp_labelSign_le_integral_pi (fun _ => gaussianReal 0 1)
+    (fun _ => (memLp_id_gaussianReal 1).integrable le_rfl) hint
+  have hm : ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) := by
+    simpa using TauCeti.Probability.integral_abs_gaussianReal 1
+  let e : Bool ≃ ℤˣ :=
+    { toFun := fun b => if b then 1 else -1
+      invFun := fun u => decide (u = 1)
+      left_inv := by decide
+      right_inv := by decide }
+  have he (b : Bool) : (((e b : ℤˣ) : ℤ) : ℝ) = labelSign b := by
+    cases b <;> simp [e, labelSign_def]
+  rw [TauCeti.Probability.integral_pi_rademacherMeasure, smul_eq_mul,
+    ← (Equiv.piCongrRight fun _ : ι => e).sum_comp]
+  refine le_of_eq_of_le ?_ h
+  congr 1
+  refine Finset.sum_congr rfl fun σ _ => congrArg F (funext fun i => ?_)
+  simp [he, hm, mul_comm]
 
 namespace ProbabilityTheory
 
