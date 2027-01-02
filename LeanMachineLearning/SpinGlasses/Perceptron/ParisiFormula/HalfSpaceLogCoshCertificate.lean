@@ -33,20 +33,20 @@ theorem integral_log_two_mul_cosh_mem_Icc_left :
     ∫ z, Real.log (2 * Real.cosh (3275 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Set.Icc (6283089902 / 2 ^ 32 : ℝ) (6283104264 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 3275) (by norm_num)
-    2048 5 50 96 (k := 32) (l := 6283089902) (u := 6283104264) (by decide +kernel)
+    0 2048 5 50 96 (k := 32) (l := 6283089902) (u := 6283104264) (by decide +kernel)
 
 /-- `𝔼 log (2 cosh (b z))` for `b = 3287 / 2048`: about `1.4669968`. -/
 theorem integral_log_two_mul_cosh_mem_Icc_middle :
     ∫ z, Real.log (2 * Real.cosh (3287 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Set.Icc (6300696171 / 2 ^ 32 : ℝ) (6300710621 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 3287) (by norm_num)
-    2048 5 50 96 (k := 32) (l := 6300696171) (u := 6300710621) (by decide +kernel)
+    0 2048 5 50 96 (k := 32) (l := 6300696171) (u := 6300710621) (by decide +kernel)
 
 /-- `𝔼 log (2 cosh (b z))` for `b = 3299 / 2048`: about `1.4710994`. -/
 theorem integral_log_two_mul_cosh_mem_Icc_right :
     ∫ z, Real.log (2 * Real.cosh (3299 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Set.Icc (6318316613 / 2 ^ 32 : ℝ) (6318331151 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 3299) (by norm_num)
-    2048 5 50 96 (k := 32) (l := 6318316613) (u := 6318331151) (by decide +kernel)
+    0 2048 5 50 96 (k := 32) (l := 6318316613) (u := 6318331151) (by decide +kernel)
 
 end SpinGlasses

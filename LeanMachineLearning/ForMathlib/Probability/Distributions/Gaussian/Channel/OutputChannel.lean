@@ -96,24 +96,24 @@ private theorem gaussianReal_zero_conv (s t : ℝ≥0) :
   rw [gaussianReal_conv_gaussianReal, add_zero]
 
 /-- **The free entropy of the output channel is convex in the variance of the known part.** -/
-theorem convexOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 < m y)
+theorem convexOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 ≤ m y)
     (hb : ∀ y s, f y s ∈ Icc (m y) (M y))
     (hi : ∀ q ∈ Icc 0 c, Integrable (fun y => splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)) ν) :
     ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
   integral_convexOn_of_integrand_ae (convex_Icc 0 c) (.of_forall fun y =>
     convexOn_splitIntegral gaussianReal_zero_conv hasJointlyConvexBregman_mul_log (hf y)
-      isCompact_Icc (convex_Icc _ _) (fun _ hx => (hm y).le.trans hx.1) (hb y)) fun q hq => hi q hq
+      isCompact_Icc (convex_Icc _ _) (fun _ hx => (hm y).trans hx.1) (hb y)) fun q hq => hi q hq
 
 /-- The free entropy of the output channel is nondecreasing in the variance of the known part. -/
-theorem monotoneOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 < m y)
+theorem monotoneOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 ≤ m y)
     (hb : ∀ y s, f y s ∈ Icc (m y) (M y))
     (hi : ∀ q ∈ Icc 0 c, Integrable (fun y => splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)) ν) :
     MonotoneOn (outputFreeEntropy ν f c) (Icc 0 c) := fun x hx y hy hxy =>
   integral_mono (hi x hx) (hi y hy) fun z =>
     monotoneOn_splitIntegral gaussianReal_zero_conv (hf z) isCompact_Icc (hb z)
-      (convexOn_mul_log.subset (fun _ h => (hm z).le.trans h.1) (convex_Icc _ _))
+      (convexOn_mul_log.subset (fun _ h => (hm z).trans h.1) (convex_Icc _ _))
       continuous_mul_log.continuousOn hx hy hxy
 
 /-- **The free entropy of the output channel is Lipschitz** if the densities are Lipschitz in the
@@ -289,7 +289,8 @@ theorem exists_outputFreeEntropy_nonlinearKernel_bounds {L : ℝ≥0}
     integral_nonneg fun y => div_nonneg (sq_nonneg _) (exp_pos _).le, fun c => ?_⟩
   have hi (q : ℝ) (_ : q ∈ Icc 0 c) := integrable_splitIntegral_nonlinearKernel (P := P) hφ hB
     (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)
-  exact ⟨convexOn_outputFreeEntropy hf hm hb hi, monotoneOn_outputFreeEntropy hf hm hb hi,
+  exact ⟨convexOn_outputFreeEntropy hf (fun y => (hm y).le) hb hi,
+    monotoneOn_outputFreeEntropy hf (fun y => (hm y).le) hb hi,
     fun x hx y hy hxy =>
       outputFreeEntropy_sub_le (lipschitzWith_nonlinearKernel hφ hB hL) hm hb hi hLi hx hy hxy⟩
 
