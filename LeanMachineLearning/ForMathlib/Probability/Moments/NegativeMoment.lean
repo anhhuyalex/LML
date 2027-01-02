@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.MellinTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 
 /-!
 # Negative moments from a polynomial Laplace bound
@@ -38,6 +39,8 @@ is integrable, `log Y` integrable (`ae_pos_and_integrable_log_of_measureReal_le_
 * `ProbabilityTheory.mellin_integral_exp_neg_mul_eq_Gamma_mul`: the Gamma--Laplace identity at
   a complex exponent
 * `ProbabilityTheory.integral_rpow_neg_eq_integral_laplace`
+* `ProbabilityTheory.integral_abs_div_pow_le_sqrt_add`: a ratio whose denominator has negative
+  moments only after truncation
 -/
 
 @[expose] public section
@@ -384,5 +387,58 @@ theorem integral_rpow_neg_eq_integral_laplace [SFinite P] (hYm : AEMeasurable Y 
     rw [Complex.ofReal_cpow hω.le, Complex.ofReal_neg]
   rw [hmellin, hmoment, Complex.Gamma_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at h
   rw [h, inv_mul_cancel_left₀ (Real.Gamma_pos_of_pos hk).ne']
+
+/-- **A ratio whose denominator is rarely small** (the step (9.82)–(9.83) of Talagrand, *Mean
+Field Models for Spin Glasses*, Volume II). Let `|X| ≤ C Z^k` with `Z > 0`, and let the negative
+moment of order `2 k` of `max b Z` be at most `K`. Then the mean of `|X / Z^k|` is at most
+`√(K E X²)`, up to `C K b^(2k)` from the event `Z ≤ b`. -/
+theorem integral_abs_div_pow_le_sqrt_add [IsFiniteMeasure P] {X Z : Ω → ℝ} {b C K : ℝ} {k : ℕ}
+    (hZm : Measurable Z) (hX : MemLp X 2 P) (hZ : ∀ ω, 0 < Z ω) (hb : 0 < b) (hC : 0 ≤ C)
+    (hXZ : ∀ ω, |X ω| ≤ C * Z ω ^ k)
+    (hK : ∫ ω, (max b (Z ω))⁻¹ ^ (2 * k) ∂P ≤ K) :
+    ∫ ω, |X ω / Z ω ^ k| ∂P ≤ √(K * ∫ ω, X ω ^ 2 ∂P) + C * (K * b ^ (2 * k)) := by
+  set m : Ω → ℝ := fun ω => (max b (Z ω))⁻¹ with hm
+  have hm0 (ω) : 0 ≤ m ω := inv_nonneg.2 (hb.le.trans (le_max_left _ _))
+  have hmm : Measurable m := (measurable_const.max hZm).inv
+  have hmb (ω) : m ω ≤ b⁻¹ := inv_anti₀ hb (le_max_left _ _)
+  have hmk : MemLp (fun ω => m ω ^ k) 2 P :=
+    .of_bound (hmm.pow_const k).aestronglyMeasurable (b⁻¹ ^ k) (ae_of_all _ fun ω => by
+      rw [norm_pow, Real.norm_of_nonneg (hm0 ω)]
+      exact pow_le_pow_left₀ (hm0 ω) (hmb ω) k)
+  have hmk2 : (fun ω => (m ω ^ k) ^ 2) = fun ω => m ω ^ (2 * k) :=
+    funext fun ω => by rw [← pow_mul, mul_comm]
+  have hm2 : Integrable (fun ω => m ω ^ (2 * k)) P := hmk2 ▸ hmk.integrable_sq
+  have hK0 : 0 ≤ K := (integral_nonneg fun ω => pow_nonneg (hm0 ω) _).trans hK
+  set E : Set Ω := {ω | Z ω ≤ b} with hE
+  have hEm : MeasurableSet E := measurableSet_le hZm measurable_const
+  have hEK : P.real E ≤ K * b ^ (2 * k) := by
+    have h : ∫ ω, E.indicator (fun _ => b⁻¹ ^ (2 * k)) ω ∂P ≤ ∫ ω, m ω ^ (2 * k) ∂P :=
+      integral_mono ((integrable_const _).indicator hEm) hm2
+        (Set.indicator_le' (g := fun ω => m ω ^ (2 * k)) (fun ω (hω : Z ω ≤ b) => by
+          simp only [hm, max_eq_left hω, le_refl]) fun ω _ => pow_nonneg (hm0 ω) _)
+    rw [integral_indicator_const _ hEm, smul_eq_mul, inv_pow] at h
+    exact (mul_inv_le_iff₀ (pow_pos hb _)).1 (h.trans hK)
+  have hpt (ω) : |X ω / Z ω ^ k| ≤ |X ω| * m ω ^ k + E.indicator (fun _ => C) ω := by
+    rw [abs_div, abs_of_pos (pow_pos (hZ ω) k)]
+    by_cases hω : ω ∈ E
+    · rw [indicator_of_mem hω]
+      exact le_add_of_nonneg_of_le (mul_nonneg (abs_nonneg _) (pow_nonneg (hm0 ω) k))
+        ((div_le_iff₀ (pow_pos (hZ ω) k)).2 (hXZ ω))
+    · have hbZ : b ≤ Z ω := le_of_lt (lt_of_not_ge hω)
+      rw [indicator_of_notMem hω, add_zero, hm, inv_pow, max_eq_right hbZ, div_eq_mul_inv]
+  have hprod : Integrable (fun ω => |X ω| * m ω ^ k) P := hX.abs.integrable_mul hmk
+  have hind : Integrable (E.indicator fun _ => C) P := (integrable_const C).indicator hEm
+  have hcs : ∫ ω, |X ω| * m ω ^ k ∂P ≤ √(∫ ω, X ω ^ 2 ∂P) * √K := by
+    refine (le_abs_self _).trans (abs_integral_mul_le_of_integral_sq_le hX.abs hmk
+      (sqrt_nonneg _) (sqrt_nonneg _) ?_ ?_)
+    · rw [sq_sqrt (integral_nonneg fun ω => sq_nonneg _)]
+      exact le_of_eq (integral_congr_ae (ae_of_all _ fun ω => sq_abs (X ω)))
+    · rw [sq_sqrt hK0, hmk2]
+      exact hK
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (hprod.add hind)
+    (ae_of_all _ hpt)).trans ?_
+  rw [integral_add' hprod hind, integral_indicator_const _ hEm, smul_eq_mul, mul_comm (P.real E),
+    sqrt_mul hK0, mul_comm (√K)]
+  exact add_le_add hcs (mul_le_mul_of_nonneg_left hEK hC)
 
 end ProbabilityTheory

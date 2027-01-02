@@ -62,6 +62,10 @@ State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.
 
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
 
+- `NTK.integral_gaussianRowMeasure_eq_integral_stdGaussian` (`Fin d` only) and the private `integral_prod_stdGaussian` (`Interpolation.lean`) are the same change of coordinates; one lemma for a finite index type and a product with any measure, next to `ProbabilityTheory.pi_gaussianReal_eq_map_stdGaussian`, would serve both.
+- `exists_forall_abs_integral_replica_iteratedFDeriv_le` uses the cube only through `exists_forall_measureReal_pi_smartPath_not_widelySpread_le`, and the Gibbs measure of the model only through independent samples. It could take any replica law with a bound on the probability of not being widely spread; that is `abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread`, so nothing is to be done there.
+- The lemmas on the interpolating system assume `u ≤ 0`, `u = 0` on `[τ, ∞)`. Several only use `exp ∘ u ∈ [0, 1]`, equal to one on `[τ, ∞)`, as `exists_forall_integral_max_noisy_halfspace_rpow_neg_le` does. Stating them for such a weight `f` would also cover hard constraints. Kept because the smart path is defined with `u`.
+
 - The overlap count behind (9.47) is proved for sign vectors from the one-sided bound. A two-sided form of `measureReal_prod_uniformOn_le_overlap_le`, for any symmetric reference measure, would replace the private count.
 
 - `sum_mul_mul_card_sq_le` has a field on one sign. Several commuting involutions would give a product of `cosh`, and a measure-preserving involution would give an integral version. No caller.

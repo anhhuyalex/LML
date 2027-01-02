@@ -31,7 +31,7 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 /-- The inner product of two sign vectors divided by `√N` is their overlap. -/
-private theorem inner_toLp_sign_div_sqrt {N : ℕ} (s t : Fin N → ℤˣ) :
+theorem inner_toLp_sign_div_sqrt {N : ℕ} (s t : Fin N → ℤˣ) :
     ⟪(WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) : EuclideanSpace ℝ (Fin N)),
       WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)⟫ = overlap[N, s, t] := by
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, dotProduct]
@@ -39,6 +39,16 @@ private theorem inner_toLp_sign_div_sqrt {N : ℕ} (s t : Fin N → ℤˣ) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N),
     mul_comm ((t i : ℤ) : ℝ)]
+
+/-- A sign vector divided by `√N` has norm at most one. -/
+theorem norm_toLp_sign_div_sqrt_le_one {N : ℕ} (s : Fin N → ℤˣ) :
+    ‖(WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) : EuclideanSpace ℝ (Fin N))‖ ≤ 1 := by
+  rw [norm_eq_sqrt_real_inner, inner_toLp_sign_div_sqrt, Real.sqrt_le_one]
+  have h1 (u : ℤˣ) : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 := by
+    rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+  simp only [dotProduct, h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    mul_one]
+  exact inv_mul_le_one
 
 /-- The uniform mass of the configurations that satisfy the constraints is their fraction. -/
 private theorem measureReal_uniformOn_forall_le_inner_eq {N M : ℕ} (τ : ℝ)

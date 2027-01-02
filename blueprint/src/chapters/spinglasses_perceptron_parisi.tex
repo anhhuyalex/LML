@@ -8364,6 +8364,17 @@ with universal $\delta,L>0$ depending only on $n$.
 The field is $\sqrt{1-v}\sqrt{1-q}\,\xi^l+\sqrt v\sqrt{N/(N+1)}\,s_l\cdot g$ plus a part orthogonal to both. When the normalized spins $s_l$ are widely spread, Proposition~9.4.6 shows that the $x_l$ are too, uniformly in $v$. Then apply the bound for averages of high derivatives (Proposition~9.4.3), and Theorem~\ref{thm:pp:interpolating-spread} for the exceptional set.
 \end{proof}
 
+\begin{lemma}[A ratio whose denominator is rarely small]\label{lem:pp:ratio-rarely-small}
+  \lean{ProbabilityTheory.integral_abs_div_pow_le_sqrt_add}
+  \leanok
+\litsource{Talagrand, Volume~II, the step (9.82)--(9.83), stated for any random variables}
+Let $\lvert X\rvert\le CZ^k$ with $Z>0$ and $X$ square integrable on a finite measure space, and let $\mathbb E\max(b,Z)^{-2k}\le K$ with $b>0$. Then $\mathbb E\lvert X/Z^k\rvert\le\sqrt{K\,\mathbb EX^2}+CKb^{2k}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Bound $\lvert X/Z^k\rvert$ by $\lvert X\rvert\max(b,Z)^{-k}+C1_{Z\le b}$. Apply the Cauchy--Schwarz inequality to the first term and Markov's inequality to the event $Z\le b$.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

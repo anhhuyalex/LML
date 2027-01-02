@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTilte
 import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.GoodEvent
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.OneSiteField
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignBall
@@ -51,7 +52,8 @@ private theorem card_filter_le_abs_overlap_le {N : ℕ} (hN : N ≠ 0) {c : ℝ}
     set μ := uniformOn (Set.univ : Set (Fin N → ℤˣ))
     have h1 (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) : (μ.prod μ).real {p} = (4 ^ N)⁻¹ := by
       have h2 (σ : Fin N → ℤˣ) : μ.real {σ} = (2 ^ N)⁻¹ := by
-        simp [μ, measureReal_def, uniformOn_univ]
+        rw [← coe_singleton, uniformOn_univ_real_finset]
+        simp
       rw [show ({p} : Set _) = {p.1} ×ˢ {p.2} by simp, measureReal_prod_prod, h2, h2, ← mul_inv,
         ← mul_pow]
       norm_num
@@ -405,13 +407,9 @@ private theorem card_filter_le_of_ball {N : ℕ} {θ ρ : ℝ}
     exact mul_le_of_le_one_left (Nat.cast_nonneg _) (by linarith))
   rw [Fintype.card_fin, show {σ : Fin N → ℤˣ | ∑ i,
       ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) - y i) ^ 2 ≤ θ} = (S : Set _) by ext; simp [hS],
-    ← sum_measureReal_singleton] at h
-  have h1 (σ : Fin N → ℤˣ) : (uniformOn (Set.univ : Set (Fin N → ℤˣ))).real {σ} = (2 ^ N)⁻¹ := by
-    simp [measureReal_def, uniformOn_univ]
-  rw [sum_congr rfl fun σ _ => h1 σ, sum_const, nsmul_eq_mul, ← div_eq_mul_inv,
-    div_le_iff₀' (by positivity)] at h
-  refine h.trans_eq ?_
-  ring_nf
+    Finset.uniformOn_univ_real_finset, Fintype.card_fun, Fintype.card_units_int, Fintype.card_fin,
+    Nat.cast_pow, div_le_iff₀' (by positivity)] at h
+  exact h.trans_eq (by ring_nf)
 
 private theorem le_two_mul_exp_of_mul_card_le {N : ℕ} {m a S : ℝ} (h : m * a ≤ 2 * S)
     (hS : S ≤ 2 ^ N * exp (-(N / 2))) (ha : 2 ^ N * exp (-(1 / 4 * N)) ≤ a) (ha0 : 0 < a) :
@@ -423,15 +421,6 @@ private theorem le_two_mul_exp_of_mul_card_le {N : ℕ} {m a S : ℝ} (h : m * a
   calc 2 * S ≤ 2 * (2 ^ N * exp (-(N / 2))) := mul_le_mul_of_nonneg_left hS (by norm_num)
     _ = 2 * exp (-(N / 4)) * (2 ^ N * exp (-(1 / 4 * N))) := by rw [hexp]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left ha (by positivity)
-
-private theorem norm_toLp_inv_sqrt_sign_le_one {N : ℕ} (σ : Fin N → ℤˣ) :
-    ‖WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)‖ ≤ 1 := by
-  rw [EuclideanSpace.norm_eq, Real.sqrt_le_one]
-  have h1 (e : ℤˣ) : ((e : ℤ) : ℝ) ^ 2 = 1 := by
-    rcases Int.units_eq_one_or e with rfl | rfl <;> simp
-  simp only [Real.norm_eq_abs, sq_abs, mul_pow, h1, mul_one, sum_const, card_univ,
-    Fintype.card_fin, nsmul_eq_mul, inv_pow, Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) N)]
-  exact mul_inv_le_one
 
 /-- **Replicas of the interpolating system are widely spread** (Talagrand, Volume II, Propositions
 9.4.4 and 9.4.5). On a good disorder, except on a set of exponentially small probability for
@@ -481,7 +470,7 @@ theorem exists_forall_measureReal_pi_smartPath_not_widelySpread_le (n : ℕ) :
     have h := measureReal_smartPath_tilted_mem_mul_card_le hu hu0 huτ ht0 ht1 hg hM A hA S
     rw [hset]
     exact le_two_mul_exp_of_mul_card_le h hScard hAc hA0
-  have hs1 (x : SmartPathState N M) : ‖s x‖ ≤ 1 := norm_toLp_inv_sqrt_sign_le_one x.1.1
+  have hs1 (x : SmartPathState N M) : ‖s x‖ ≤ 1 := norm_toLp_sign_div_sqrt_le_one x.1.1
   refine (measureReal_pi_not_widelySpread_le hsm hs1 hδ0 hball n).trans ?_
   have hexp : exp (-((N : ℝ) / 4)) ≤ exp (-(N / max K 4)) :=
     exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left (Nat.cast_nonneg _) four_pos
