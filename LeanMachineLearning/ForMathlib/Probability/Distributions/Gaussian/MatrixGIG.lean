@@ -68,12 +68,7 @@ theorem nonsingularWishartMeasure_eq_tilted (hS : S.PosDef) (hn : (p : ℝ) - 1 
   have hsupp : (nonsingularWishartPDF n S).support ⊆ P := fun A hA => by
     by_contra h
     exact hA (nonsingularWishartPDF_of_not_posDef n S h)
-  have hPm : MeasurableSet P := by
-    have e : P = (nonsingularWishartPDF n S).support := by
-      refine Set.Subset.antisymm (fun A hA => ?_) hsupp
-      exact ((nonsingularWishartPDF_pos_iff hS hn).2 hA).ne'
-    rw [e]
-    exact measurableSet_support (measurable_nonsingularWishartPDF n S)
+  have hPm : MeasurableSet P := measurableSet_setOf_posDef_selfAdjoint
   have hρd : nonsingularWishartMeasure n S = ρ.withDensity (nonsingularWishartPDF n S) := by
     rw [hW, hρ, ← withDensity_indicator hPm, Set.indicator_eq_self.2 hsupp]
   have hK0 : 0 < K := by
@@ -175,6 +170,17 @@ theorem tilted_nonsingularWishartMeasure_evidence (hS : S.PosDef) (hn : (d : ℝ
   simp only [Pi.add_apply, he]
   ring
 
+/-- The inverse of `c⁻¹` times the identity is `c` times the identity. -/
+private lemma inv_inv_smul_one {c : ℝ} (hc : c ≠ 0) :
+    (c⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = c • 1 := by
+  refine inv_eq_right_inv ?_
+  rw [smul_mul_smul_comm, inv_mul_cancel₀ hc, one_smul, Matrix.one_mul]
+
+/-- The inclusion of the symmetric matrices is a measurable embedding. -/
+private lemma measurableEmbedding_val_selfAdjoint : MeasurableEmbedding (Subtype.val :
+    selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) → Matrix (Fin d) (Fin d) ℝ) :=
+  .subtypeVal (Submodule.isClosed_of_finiteDimensional _).measurableSet
+
 /-- The finite width law of `tilted_nonsingularWishartMeasure_evidence`, with scale `n⁻¹`,
 written as a Boltzmann measure at inverse temperature `n / 2`. -/
 private theorem integral_tilted_trace_sub_log_det_eq {n : ℝ} (hn0 : 0 < n) (hn : (d : ℝ) < n)
@@ -191,13 +197,8 @@ private theorem integral_tilted_trace_sub_log_det_eq {n : ℝ} (hn0 : 0 < n) (hn
           exp (-((fun k : Fin p × Fin d => Y k.1 k.2) ⬝ᵥ
             (G ⊗ₖ (A : Matrix (Fin d) (Fin d) ℝ))⁻¹ *ᵥ fun k => Y k.1 k.2) / 2))) := by
   have hS : (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ)).PosDef := PosDef.one.smul (inv_pos.2 hn0)
-  have hSi : (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = n • 1 := by
-    refine inv_eq_right_inv ?_
-    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
-    rw [smul_smul, inv_mul_cancel₀ hn0.ne', one_smul]
-  have hs : MeasurableSet (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) :
-      Set (Matrix (Fin d) (Fin d) ℝ)) :=
-    (Submodule.isClosed_of_finiteDimensional _).measurableSet
+  have hSi : (n⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = n • 1 :=
+    inv_inv_smul_one hn0.ne'
   have he (A : selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ)) :
       -(n / 2 * (1 * (A : Matrix (Fin d) (Fin d) ℝ).trace +
         (n⁻¹ • (Yᵀ * G⁻¹ * Y) * (A : Matrix (Fin d) (Fin d) ℝ)⁻¹).trace -
@@ -212,9 +213,7 @@ private theorem integral_tilted_trace_sub_log_det_eq {n : ℝ} (hn0 : 0 < n) (hn
   have hm : Measurable fun M : Matrix (Fin d) (Fin d) ℝ => -(n / 2 * (1 * M.trace +
       (n⁻¹ • (Yᵀ * G⁻¹ * Y) * M⁻¹).trace - (n - p - d - 1) / n * log M.det)) :=
     ((measurable_trace_sub_log_det _ _ _).const_mul (n / 2)).neg
-  have hval : MeasurableEmbedding (Subtype.val :
-      selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) → Matrix (Fin d) (Fin d) ℝ) :=
-    MeasurableEmbedding.subtypeVal hs
+  have hval := measurableEmbedding_val_selfAdjoint (d := d)
   rw [tilted_nonsingularWishartMeasure_evidence hS (by linarith) hG Y,
     ← MeasureTheory.Measure.map_tilted _ measurable_subtypeVal hm]
   refine (hval.integral_map g).trans ?_
@@ -233,10 +232,8 @@ private theorem integrable_exp_neg_trace_sub_log_det {C : Matrix (Fin d) (Fin d)
       ((symmetricLebesgue d).restrict {L | (L : Matrix (Fin d) (Fin d) ℝ).PosDef}) := by
   have hS : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ)).PosDef :=
     PosDef.one.smul (by positivity)
-  have hSi : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = (2 * β₀) • 1 := by
-    refine inv_eq_right_inv ?_
-    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
-    rw [smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+  have hSi : ((2 * β₀)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹ = (2 * β₀) • 1 :=
+    inv_inv_smul_one (by positivity)
   have hn : (d : ℝ) - 1 < 2 * (β₀ * a) + d + 1 := by linarith only [hβa]
   have h := (nonsingularWishartMeasure_eq_tilted hS hn).2
   refine h.mono' ?_ ?_
@@ -298,12 +295,7 @@ theorem tendsto_integral_tilted_nonsingularWishartMeasure_evidence {ι : Type*} 
       l (𝓝 (g L)) := by
   set ν := (symmetricLebesgue d).restrict {A | (A : Matrix (Fin d) (Fin d) ℝ).PosDef} with hν
   set μ := ν.map Subtype.val with hμdef
-  have hs : MeasurableSet (selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) :
-      Set (Matrix (Fin d) (Fin d) ℝ)) :=
-    (Submodule.isClosed_of_finiteDimensional _).measurableSet
-  have hval : MeasurableEmbedding (Subtype.val :
-      selfAdjoint.submodule ℝ (Matrix (Fin d) (Fin d) ℝ) → Matrix (Fin d) (Fin d) ℝ) :=
-    MeasurableEmbedding.subtypeVal hs
+  have hval := measurableEmbedding_val_selfAdjoint (d := d)
   have hμ : ∀ᵐ M ∂μ, M.PosDef := by
     rw [hμdef, hval.ae_map_iff]
     exact ae_restrict_mem (measurableSet_setOf_posDef_selfAdjoint)

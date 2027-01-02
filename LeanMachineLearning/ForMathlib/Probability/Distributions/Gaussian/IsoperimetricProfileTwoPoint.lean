@@ -190,6 +190,12 @@ private lemma two_point_aux (ha : a ∈ Ioo 0 1) (hb : b ∈ Ioo 0 1) (hba : b �
   refine le_of_sq_le_sq ?_ (by positivity)
   linarith
 
+/-- The open unit square is dense in the closed one. -/
+private lemma mem_closure_Ioo_prod_Ioo (ha : a ∈ Icc 0 1) (hb : b ∈ Icc 0 1) :
+    (a, b) ∈ closure (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := by
+  rw [closure_prod_eq, closure_Ioo zero_ne_one]
+  exact ⟨ha, hb⟩
+
 /-- **Bobkov's inequality for one random sign** (Boucheron, Lugosi and Massart, Lemma 10.4): for
 values `a` and `b` in `[0, 1]` and `x = (a - b) / 2`,
 `I ((a + b) / 2) ≤ (√(I a ^ 2 + x ^ 2) + √(I b ^ 2 + x ^ 2)) / 2`. -/
@@ -197,12 +203,10 @@ theorem gaussianIsoperimetricProfile_add_div_two_le (ha : a ∈ Icc 0 1) (hb : b
     I ((a + b) / 2) ≤
       (√(I a ^ 2 + ((a - b) / 2) ^ 2) + √(I b ^ 2 + ((a - b) / 2) ^ 2)) / 2 := by
   have hI := continuous_gaussianIsoperimetricProfile
-  have hcl : closure (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) = Icc 0 1 ×ˢ Icc 0 1 := by
-    rw [closure_prod_eq, closure_Ioo zero_ne_one]
   refine le_on_closure (s := Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) (f := fun z => I ((z.1 + z.2) / 2))
     (g := fun z => (√(I z.1 ^ 2 + ((z.1 - z.2) / 2) ^ 2) +
       √(I z.2 ^ 2 + ((z.1 - z.2) / 2) ^ 2)) / 2) (x := (a, b)) ?_ (by fun_prop) (by fun_prop)
-    (hcl ▸ ⟨ha, hb⟩)
+    (mem_closure_Ioo_prod_Ioo ha hb)
   rintro ⟨a, b⟩ ⟨ha, hb⟩
   dsimp only at ha hb ⊢
   wlog hba : b ≤ a generalizing a b
@@ -294,12 +298,10 @@ theorem gaussianIsoperimetricProfile_mul_add_one_sub_mul_le (hp : 0 ≤ p) (hp1 
   rcases hp.eq_or_lt with rfl | hp
   · simp
   have hI := continuous_gaussianIsoperimetricProfile
-  have hcl : closure (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) = Icc 0 1 ×ˢ Icc 0 1 := by
-    rw [closure_prod_eq, closure_Ioo zero_ne_one]
   refine le_on_closure (s := Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1)
     (f := fun z => I (p * z.1 + (1 - p) * z.2))
     (g := fun z => p * √(I z.1 ^ 2 + 2 * log (1 / p) * (z.1 - z.2) ^ 2) + (1 - p) * I z.2)
-    (x := (a, b)) ?_ (by fun_prop) (by fun_prop) (hcl ▸ ⟨ha, hb⟩)
+    (x := (a, b)) ?_ (by fun_prop) (by fun_prop) (mem_closure_Ioo_prod_Ioo ha hb)
   rintro ⟨a, b⟩ ⟨ha, hb⟩
   have h := (le_abs_self _).trans (abs_le_sqrt (weighted_aux hp hp1 ha hb))
   rw [sqrt_mul (by positivity), sqrt_sq hp.le] at h

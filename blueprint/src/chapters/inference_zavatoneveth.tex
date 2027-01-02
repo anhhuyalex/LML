@@ -2612,17 +2612,23 @@ away from $0$ and $\infty$ with high probability.
 \label{thm:zv:gaussianPosterior}
 \lean{ProbabilityTheory.tilted_stdGaussian_sq_residual_eq_multivariateGaussian,
   ProbabilityTheory.integral_sq_mulVec_sub_multivariateGaussian,
-  ProbabilityTheory.integral_sq_sub_mulVec_multivariateGaussian}
+  ProbabilityTheory.integral_sq_sub_mulVec_multivariateGaussian,
+  MeasureTheory.integral_norm_const_sub_sq,
+  ProbabilityTheory.integral_sq_mulVec_sub_integral,
+  ProbabilityTheory.integral_sq_sub_mulVec}
 \leanok
 \litsource{Classical Gaussian conditioning.}
 For a standard Gaussian prior on $u$, the Gibbs measure with weight
 $\exp(-\tfrac\beta2|y-Au|^2)$ is Gaussian with covariance $\Sigma=(1+\beta A^\top A)^{-1}$ and mean
 $m=\beta\Sigma A^\top y$, and
 $\mathbb E|\theta-Mu|^2=|\theta-Mm|^2+\operatorname{tr}(M\Sigma M^\top)$.
+The last identity holds for every square-integrable random vector $u$ with mean $m$ and covariance
+matrix $\Sigma$.
 \end{theorem}
 \begin{proof}
 \leanok
-Complete the square.
+Complete the square. The last identity is the bias-variance decomposition
+$\mathbb E\|c-X\|^2=\|c-\mathbb EX\|^2+\mathbb E\|X-\mathbb EX\|^2$ in a Hilbert space, for $X=Mu$.
 \end{proof}
 
 \begin{theorem}[The Gibbs estimator at zero temperature]

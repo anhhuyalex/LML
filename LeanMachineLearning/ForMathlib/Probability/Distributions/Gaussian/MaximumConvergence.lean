@@ -57,25 +57,29 @@ theorem measureReal_exists_mul_sqrt_log_card_le {κ : Type*} [Fintype κ] [Nonem
   ring
 
 /-- **The maximum of independent Gaussian variables** (van Handel, Problem 5.1(g)): let the vector
-`Y n` have `|κ n|` independent standard Gaussian coordinates, with `|κ n| → ∞`. Then
-`max_i (Y n)_i / √(2 log |κ n|) → 1` in probability. The joint law of the vectors is arbitrary. -/
-theorem tendstoInMeasure_sup'_div_sqrt_two_mul_log {κ : ℕ → Type*} [∀ n, Fintype (κ n)]
-    [∀ n, Nonempty (κ n)] {Y : (n : ℕ) → Ω → κ n → ℝ}
+`Y n` have `|κ n|` independent standard Gaussian coordinates, with `|κ n| → ∞` along a
+filter. Then `max_i (Y n)_i / √(2 log |κ n|) → 1` in probability. The joint law of the vectors is
+arbitrary. -/
+theorem tendstoInMeasure_sup'_div_sqrt_two_mul_log {T : Type*} {l : Filter T} {κ : T → Type*}
+    [∀ n, Fintype (κ n)] [∀ n, Nonempty (κ n)] {Y : (n : T) → Ω → κ n → ℝ}
     (hY : ∀ n, HasLaw (Y n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hκ : Tendsto (fun n ↦ Fintype.card (κ n)) atTop atTop) :
+    (hκ : Tendsto (fun n ↦ Fintype.card (κ n)) l atTop) :
     TendstoInMeasure P (fun n ω ↦ Finset.univ.sup' Finset.univ_nonempty (Y n ω) /
-      √(2 * Real.log (Fintype.card (κ n)))) atTop fun _ ↦ 1 := by
-  have hP : IsProbabilityMeasure P := (hY 0).isProbabilityMeasure
+      √(2 * Real.log (Fintype.card (κ n)))) l fun _ ↦ 1 := by
+  rcases isEmpty_or_nonempty T with hT | ⟨⟨n₀⟩⟩
+  · rw [l.filter_eq_bot_of_isEmpty]
+    exact fun _ _ ↦ tendsto_bot
+  have hP : IsProbabilityMeasure P := (hY n₀).isProbabilityMeasure
   rw [tendstoInMeasure_iff_measureReal_dist]
   intro ε hε
-  have hκ' : Tendsto (fun n ↦ (Fintype.card (κ n) : ℝ)) atTop atTop :=
+  have hκ' : Tendsto (fun n ↦ (Fintype.card (κ n) : ℝ)) l atTop :=
     tendsto_natCast_atTop_atTop.comp hκ
   have h2 : 0 < √2 := Real.sqrt_pos.2 two_pos
   obtain ⟨b, hb, hlow⟩ := exists_measureReal_pi_gaussianReal_forall_lt_le
     (mul_lt_of_lt_one_left h2 (sub_lt_self 1 (half_pos hε)))
   -- the bounds for the two tails tend to zero
   have hlim : Tendsto (fun n ↦ Real.exp (-(Fintype.card (κ n) : ℝ) ^ b) +
-      (Fintype.card (κ n) : ℝ) ^ (1 - ((1 + ε) * √2) ^ 2 / 2)) atTop (𝓝 0) := by
+      (Fintype.card (κ n) : ℝ) ^ (1 - ((1 + ε) * √2) ^ 2 / 2)) l (𝓝 0) := by
     have hexp : 0 < -(1 - ((1 + ε) * √2) ^ 2 / 2) := by
       rw [mul_pow, Real.sq_sqrt two_pos.le]
       nlinarith

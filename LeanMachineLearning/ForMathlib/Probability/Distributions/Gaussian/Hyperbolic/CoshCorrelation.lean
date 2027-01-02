@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # The mean of a product of two hyperbolic cosines of correlated Gaussian variables
@@ -35,8 +36,6 @@ theorem integrable_and_integral_cosh_mul_add_mul_gaussianReal_prod (s t : ℝ) :
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) ∧
     ∫ z, Real.cosh (s * z.1 + t * z.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) =
       Real.exp ((s ^ 2 + t ^ 2) / 2) := by
-  have h (s : ℝ) : ∫ y, Real.exp (s * y) ∂gaussianReal 0 1 = Real.exp (s ^ 2 / 2) := by
-    simpa [mgf] using mgf_gaussianReal (p := gaussianReal 0 1) (X := id) HasLaw.id s
   have hi (s t : ℝ) : Integrable (fun z : ℝ × ℝ => Real.exp (s * z.1 + t * z.2))
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
     simpa only [Real.exp_add] using (integrable_exp_mul_gaussianReal (μ := 0) (v := 1) s).mul_prod
@@ -46,7 +45,7 @@ theorem integrable_and_integral_cosh_mul_add_mul_gaussianReal_prod (s t : ℝ) :
     simp only [Real.exp_add]
     rw [integral_prod_mul (fun y => Real.exp (s * y)) fun y => Real.exp (t * y), add_div,
       Real.exp_add]
-    simp only [h]
+    simp only [integral_exp_mul_gaussianReal_zero_one]
   have e (z : ℝ × ℝ) : Real.cosh (s * z.1 + t * z.2) =
       (Real.exp (s * z.1 + t * z.2) + Real.exp (-s * z.1 + -t * z.2)) / 2 := by
     rw [Real.cosh_eq]; congr 3; ring

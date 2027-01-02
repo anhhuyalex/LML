@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Price's theorem
@@ -192,7 +193,7 @@ private theorem hasDerivAt_integral_comp_prodMk_mulVec_fderiv [DecidableEq κ]
   have hexp : fderiv ℝ F (τ s, A s *ᵥ y) (0, A' s *ᵥ y) =
       ∑ l, (A' s *ᵥ y) l * fderiv ℝ F (τ s, A s *ᵥ y) (0, Pi.single l 1) := by
     simp only [← fderiv_section_apply hFd]
-    exact apply_eq_sum_smul_apply_pi_single _ _
+    exact ContinuousLinearMap.apply_eq_sum_smul_single _ _
   rw [hsplit, map_add, hexp]
   refine (abs_add_le _ _).trans ((add_le_add hτ ((Finset.abs_sum_le_sum_abs _ _).trans
     (Finset.sum_le_sum fun l _ => hterm l))).trans_eq ?_)
@@ -223,7 +224,7 @@ private theorem integral_fderiv_comp_mulVec_mulVec [DecidableEq κ] {F : (κ →
       hAK).const_mul _
   have hexp (ξ : ι → ℝ) : fderiv ℝ F (A *ᵥ ξ) (B *ᵥ ξ) =
       ∑ l, ∑ i, B l i * (ξ i * fderiv ℝ F (A *ᵥ ξ) (Pi.single l 1)) := by
-    rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ F (A *ᵥ ξ))]
+    rw [ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ F (A *ᵥ ξ))]
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [smul_eq_mul, mulVec, dotProduct, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ => mul_assoc _ _ _
@@ -308,7 +309,7 @@ theorem hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal [DecidableEq κ]
           (hG1 l) hAK).const_mul (A' t l i)
     refine hsum.congr (.of_forall fun ξ => ?_)
     change _ = fderiv ℝ (fun y => F (τ t, y)) (A t *ᵥ ξ) (A' t *ᵥ ξ)
-    rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ (fun y => F (τ t, y)) (A t *ᵥ ξ))]
+    rw [ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ (fun y => F (τ t, y)) (A t *ᵥ ξ))]
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [smul_eq_mul, mulVec, dotProduct, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ => (mul_assoc _ _ _).symm

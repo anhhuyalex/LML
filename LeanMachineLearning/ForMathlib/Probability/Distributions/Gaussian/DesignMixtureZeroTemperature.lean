@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgePosDef
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 
 /-!
 # The zero temperature limit of a Gaussian linear model with a random design
@@ -201,23 +203,39 @@ section Evidence
 variable {Θ ι κ : Type*} [MeasurableSpace Θ] [Fintype ι] [Fintype κ] [DecidableEq κ]
   {ν : Measure Θ} {A : Θ → Matrix κ ι ℝ} {y : κ → ℝ}
 
+omit [Fintype κ] in
+/-- `β⁻¹ + Q → Q` as `β → ∞`. -/
+private lemma tendsto_smul_one_add (Q : Matrix κ κ ℝ) :
+    Tendsto (fun β : ℝ => β⁻¹ • 1 + Q) atTop (𝓝 Q) := by
+  simpa using ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (1 : Matrix κ κ ℝ)).add_const Q
+
+/-- `1 + β Q = β (β⁻¹ + Q)` for `β ≠ 0`. -/
+private lemma one_add_smul_eq_smul {κ : Type*} [DecidableEq κ] (Q : Matrix κ κ ℝ) {β : ℝ}
+    (hβ : β ≠ 0) : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by
+  rw [smul_add, smul_inv_smul₀ hβ]
+
+/-- The matrix `c + Q θ` is measurable in `θ` for a random matrix `Q θ`. -/
+private lemma measurable_smul_one_add {Θ κ : Type*} [MeasurableSpace Θ] [DecidableEq κ]
+    {Q : Θ → Matrix κ κ ℝ} (hQ : Measurable Q) (c : ℝ) :
+    Measurable fun θ => c • (1 : Matrix κ κ ℝ) + Q θ :=
+  Measurable.of_eval_matrix _ fun i j => by
+    simp only [Matrix.add_apply]
+    exact measurable_const.add hQ.eval_matrix
+
 /-- `(β⁻¹ + Q)⁻¹ → Q⁻¹` as `β → ∞` for a positive definite `Q`. -/
 theorem tendsto_inv_smul_one_add {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) :
     Tendsto (fun β : ℝ => (β⁻¹ • 1 + Q)⁻¹) atTop (𝓝 Q⁻¹) := by
-  have h0 : Tendsto (fun β : ℝ => β⁻¹ • (1 : Matrix κ κ ℝ) + Q) atTop (𝓝 Q) := by
-    have := ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (1 : Matrix κ κ ℝ)).add_const Q
-    simpa using this
   exact (continuousAt_matrix_inv Q
-    (by simpa [Ring.inverse_eq_inv'] using continuousAt_inv₀ hQ.det_pos.ne')).tendsto.comp h0
+    (by simpa [Ring.inverse_eq_inv'] using continuousAt_inv₀ hQ.det_pos.ne')).tendsto.comp
+      (tendsto_smul_one_add Q)
 
 /-- `(1 + β Q)⁻¹ = β⁻¹ (β⁻¹ + Q)⁻¹` for `Q` positive semidefinite and `β > 0`. -/
 theorem inv_one_add_smul_eq {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : Matrix κ κ ℝ}
     (hQ : Q.PosSemidef) {β : ℝ} (hβ : 0 < β) :
     (1 + β • Q)⁻¹ = β⁻¹ • (β⁻¹ • 1 + Q)⁻¹ := by
-  have hK : (β⁻¹ • 1 + Q).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef hQ
+  have hK := hQ.posDef_smul_one_add (inv_pos.2 hβ)
   refine inv_eq_right_inv ?_
-  have h : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
-  rw [h, Matrix.smul_mul, Matrix.mul_smul]
+  rw [one_add_smul_eq_smul Q hβ.ne', Matrix.smul_mul, Matrix.mul_smul]
   rw [smul_smul, mul_inv_cancel₀ hβ.ne', one_smul]
   exact mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit)
 
@@ -228,8 +246,7 @@ theorem evidence_eq_rescaled {κ : Type*} [Fintype κ] [DecidableEq κ] {Q : Mat
     (√(1 + β • Q).det)⁻¹ * exp (-(β / 2) * (y ⬝ᵥ (1 + β • Q)⁻¹ *ᵥ y)) =
       (√(β ^ Fintype.card κ))⁻¹ *
         ((√(β⁻¹ • 1 + Q).det)⁻¹ * exp (-(y ⬝ᵥ (β⁻¹ • 1 + Q)⁻¹ *ᵥ y) / 2)) := by
-  have e : 1 + β • Q = β • (β⁻¹ • 1 + Q) := by rw [smul_add, smul_inv_smul₀ hβ.ne']
-  rw [inv_one_add_smul_eq hQ hβ, e, det_smul]
+  rw [inv_one_add_smul_eq hQ hβ, one_add_smul_eq_smul Q hβ.ne', det_smul]
   rw [sqrt_mul (pow_nonneg hβ.le _), _root_.mul_inv, mul_assoc]
   rw [smul_mulVec, dotProduct_smul, smul_eq_mul]
   congr 3
@@ -240,30 +257,21 @@ theorem measurable_rescaledEvidenceOf {Θ κ : Type*} [MeasurableSpace Θ] [Fint
     [DecidableEq κ] {Q : Θ → Matrix κ κ ℝ} (hQ : Measurable Q) (y : κ → ℝ) (b : ℝ) :
     Measurable fun θ => (√(b • 1 + Q θ).det)⁻¹ *
       exp (-(y ⬝ᵥ (b • 1 + Q θ)⁻¹ *ᵥ y) / 2) := by
-  have hK : Measurable fun θ => b • (1 : Matrix κ κ ℝ) + Q θ :=
-    Measurable.of_eval_matrix _ fun i j => by
-      simp only [Matrix.add_apply]
-      exact measurable_const.add hQ.eval_matrix
-  have hinv := hK.inv
+  have hK := measurable_smul_one_add hQ b
   exact hK.matrix_det.sqrt.inv.mul
-    ((measurable_const.dotProduct (hinv.matrix_mulVec measurable_const)).neg.div_const 2).exp
+    ((measurable_const.dotProduct (hK.inv.matrix_mulVec measurable_const)).neg.div_const 2).exp
 
 /-- The rescaled evidence is measurable in the parameter. -/
 private lemma measurable_rescaledEvidence (hA : Measurable A) (y : κ → ℝ) (b : ℝ) :
     Measurable fun θ => (√(b • 1 + A θ * (A θ)ᵀ).det)⁻¹ *
-      exp (-(y ⬝ᵥ (b • 1 + A θ * (A θ)ᵀ)⁻¹ *ᵥ y) / 2) := by
-  have hAT : Measurable fun θ => (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun i j => hA.eval_matrix
-  exact measurable_rescaledEvidenceOf (hA.matrix_mul hAT) y b
+      exp (-(y ⬝ᵥ (b • 1 + A θ * (A θ)ᵀ)⁻¹ *ᵥ y) / 2) :=
+  measurable_rescaledEvidenceOf (hA.matrix_mul hA.matrix_transpose) y b
 
 /-- The rescaled evidence converges as the noise vanishes. -/
 theorem tendsto_rescaledEvidence {Q : Matrix κ κ ℝ} (hQ : Q.PosDef) (y : κ → ℝ) :
     Tendsto (fun β : ℝ => (√(β⁻¹ • 1 + Q).det)⁻¹ * exp (-(y ⬝ᵥ (β⁻¹ • 1 + Q)⁻¹ *ᵥ y) / 2))
       atTop (𝓝 ((√Q.det)⁻¹ * exp (-(y ⬝ᵥ Q⁻¹ *ᵥ y) / 2))) := by
-  have h0 : Tendsto (fun β : ℝ => β⁻¹ • (1 : Matrix κ κ ℝ) + Q) atTop (𝓝 Q) := by
-    have := ((tendsto_inv_atTop_zero (𝕜 := ℝ)).smul_const (1 : Matrix κ κ ℝ)).add_const Q
-    simpa using this
-  have hdet := ((continuous_id.matrix_det).tendsto _).comp h0
+  have hdet := ((continuous_id.matrix_det).tendsto _).comp (tendsto_smul_one_add Q)
   have hform : Continuous fun M : Matrix κ κ ℝ => y ⬝ᵥ M *ᵥ y :=
     continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)
   have hquad := (hform.tendsto _).comp (tendsto_inv_smul_one_add hQ)
@@ -343,8 +351,7 @@ theorem tendsto_integral_tilted_evidence [IsFiniteMeasure ν] (hν : ν ≠ 0)
       (√(β ^ Fintype.card κ))⁻¹ * w β θ :=
     evidence_eq_rescaled (by simpa using posSemidef_self_mul_conjTranspose (A θ)) y hβ
   have hpos (θ : Θ) : 0 < (√(β ^ Fintype.card κ))⁻¹ * w β θ := by
-    have hK : (β⁻¹ • 1 + A θ * (A θ)ᵀ).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
-      (by simpa using posSemidef_self_mul_conjTranspose (A θ))
+    have hK := posDef_smul_one_add_mul_transpose (A θ) (inv_pos.2 hβ)
     exact mul_pos (inv_pos.2 (sqrt_pos.2 (pow_pos hβ _)))
       (mul_pos (inv_pos.2 (sqrt_pos.2 hK.det_pos)) (exp_pos _))
   have hsm (θ : Θ) (a c : ℝ) : ((√(β ^ Fintype.card κ))⁻¹ * w β θ / c) • a =
@@ -426,7 +433,7 @@ private lemma abs_dualCov_apply_le [Finite τ] (hQ : (A * Aᵀ).PosSemidef) {β 
   have := Fintype.ofFinite τ
   have hpsd := posSemidef_mul_transpose_sub_dual A B hβ
   have hsub : (B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)).PosSemidef := by
-    have hK : (β⁻¹ • 1 + A * Aᵀ).PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef hQ
+    have hK := hQ.posDef_smul_one_add (inv_pos.2 hβ)
     simpa [transpose_mul] using hK.inv.posSemidef.mul_mul_conjTranspose_same (B * Aᵀ)
   refine (hpsd.abs_apply_le_add_div_two a b).trans ?_
   have h1 := hsub.diag_nonneg (i := a)
@@ -494,14 +501,9 @@ variable {A : Θ → Matrix κ ι ℝ} {B : Θ → Matrix τ ι ℝ}
 private lemma measurable_dualMean (hA : Measurable A) (hB : Measurable B) (y : κ → ℝ) (c : ℝ)
     (i : τ) :
     Measurable fun θ => ((B θ * (A θ)ᵀ) *ᵥ ((c • 1 + A θ * (A θ)ᵀ)⁻¹ *ᵥ y)) i := by
-  have hAT : Measurable fun θ => (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun _ _ => hA.eval_matrix
-  have hK : Measurable fun θ => c • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun i j => by
-      simp only [Matrix.add_apply]
-      exact measurable_const.add (hA.matrix_mul hAT).eval_matrix
-  have hinv : Measurable fun θ => (c • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ)⁻¹ := hK.inv
-  exact ((hB.matrix_mul hAT).matrix_mulVec (hinv.matrix_mulVec measurable_const)).eval
+  have hinv := (measurable_smul_one_add (hA.matrix_mul hA.matrix_transpose) c).inv
+  exact ((hB.matrix_mul hA.matrix_transpose).matrix_mulVec
+    (hinv.matrix_mulVec measurable_const)).eval
 
 /-- The dual posterior covariance is measurable in the parameter. -/
 private lemma measurable_dualCov [Finite τ] (hA : Measurable A) (hB : Measurable B) (c : ℝ)
@@ -509,19 +511,13 @@ private lemma measurable_dualCov [Finite τ] (hA : Measurable A) (hB : Measurabl
     Measurable fun θ => (B θ * (B θ)ᵀ -
       B θ * (A θ)ᵀ * (c • 1 + A θ * (A θ)ᵀ)⁻¹ * (A θ * (B θ)ᵀ) : Matrix τ τ ℝ) a b := by
   have := Fintype.ofFinite τ
-  have hAT : Measurable fun θ => (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun _ _ => hA.eval_matrix
-  have hBT : Measurable fun θ => (B θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun _ _ => hB.eval_matrix
-  have hK : Measurable fun θ => c • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ :=
-    Measurable.of_eval_matrix _ fun i j => by
-      simp only [Matrix.add_apply]
-      exact measurable_const.add (hA.matrix_mul hAT).eval_matrix
-  have hinv : Measurable fun θ => (c • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ)⁻¹ := hK.inv
-  have h1 : Measurable fun θ => (B θ * (B θ)ᵀ) a b := (hB.matrix_mul hBT).eval_matrix
+  have hinv := (measurable_smul_one_add (hA.matrix_mul hA.matrix_transpose) c).inv
+  have h1 : Measurable fun θ => (B θ * (B θ)ᵀ) a b :=
+    (hB.matrix_mul hB.matrix_transpose).eval_matrix
   have h2 : Measurable fun θ => (B θ * (A θ)ᵀ *
       (c • (1 : Matrix κ κ ℝ) + A θ * (A θ)ᵀ)⁻¹ * (A θ * (B θ)ᵀ) : Matrix τ τ ℝ) a b :=
-    (((hB.matrix_mul hAT).matrix_mul hinv).matrix_mul (hA.matrix_mul hBT)).eval_matrix
+    (((hB.matrix_mul hA.matrix_transpose).matrix_mul hinv).matrix_mul
+      (hA.matrix_mul hB.matrix_transpose)).eval_matrix
   simp only [Matrix.sub_apply]
   exact h1.sub h2
 

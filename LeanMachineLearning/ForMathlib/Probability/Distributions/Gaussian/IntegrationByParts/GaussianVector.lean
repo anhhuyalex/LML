@@ -22,6 +22,7 @@ public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Mult
 public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Gaussian vectors: representation and Stein's identity
@@ -367,24 +368,14 @@ theorem integral_smul_pi_apply_eq_integral_mul {w : Ω → ℝ} {V : κ₂ → �
   rfl
 
 omit [Fintype κ₁] in
-/-- A linear map on `κ → ℝ` evaluated through the coordinate directions. -/
-theorem apply_eq_sum_smul_apply_pi_single {V : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] (L : (κ₂ → ℝ) →L[ℝ] V) (w : κ₂ → ℝ) :
-    L w = ∑ l, w l • L (Pi.single l 1) := by
-  have : w = ∑ l, w l • (Pi.single l (1 : ℝ) : κ₂ → ℝ) := by
-    ext m; simp [Pi.single_apply]
-  conv_lhs => rw [this]
-  simp only [map_sum, map_smul]
-
-omit [Fintype κ₁] in
 /-- Exponential bounds on the partial derivatives bound the derivative in operator norm. -/
 theorem norm_fderiv_le_of_abs_fderiv_pi_single_le {F : (κ₂ → ℝ) → ℝ} {D d : κ₂ → ℝ}
     (hF : ∀ l y, |fderiv ℝ F y (Pi.single l 1)| ≤ D l * Real.exp (d l * ∑ l, |y l|))
     (y : κ₂ → ℝ) : ‖fderiv ℝ F y‖ ≤
       (∑ l, |D l|) * Real.exp ((∑ l, |d l|) * Fintype.card κ₂ * ‖y‖) := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
-  rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ F y) w, Real.norm_eq_abs, Finset.sum_mul,
-    Finset.sum_mul]
+  rw [ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ F y) w, Real.norm_eq_abs,
+    Finset.sum_mul, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ => ?_)
   rw [smul_eq_mul, abs_mul, mul_comm]
   refine mul_le_mul ((hF l y).trans ((mul_exp_mul_sum_abs_le_mul_exp_norm (D l) (d l) y).trans ?_))
@@ -417,7 +408,7 @@ theorem integral_mul_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ₁ �
   have hXG : HasGaussianLaw (fun ω l => X l ω) P := hpair.snd
   have hsum : ∀ (w y : κ₂ → ℝ),
       fderiv ℝ F y w = ∑ l, w l * fderiv ℝ F y (Pi.single l 1) := fun w y =>
-    apply_eq_sum_smul_apply_pi_single (fderiv ℝ F y) w
+    ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ F y) w
   have h := integral_smul_comp_eq_integral_fderiv_apply hpair hW hF
     (C := |C|) (c := |c| * Fintype.card κ₂)
     (fun y => (hFg y).trans (mul_exp_mul_sum_abs_le_mul_exp_norm C c y))
