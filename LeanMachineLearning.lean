@@ -1939,6 +1939,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Partitio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.WeaklyCorrelatedCount
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts

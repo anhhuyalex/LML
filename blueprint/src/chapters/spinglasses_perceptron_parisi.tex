@@ -8025,7 +8025,7 @@ Talagrand, Volume~II, bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in 
 \begin{remark}[What each result needs]\label{rem:pp:quantitative-gardner-route}
 \begin{itemize}
 \item \emph{Section 9.2.} Lemma~9.2.2 and Proposition~9.2.6 are Theorems~\ref{thm:pp:mass-exp-moment} and~\ref{thm:pp:cube-bernstein}. Theorem~9.2.3 is Markov's inequality applied to the negative moment used for Theorem~\ref{thm:pp:cube-gardner}.
-\item \emph{(9.66)} needs the Gaussian processes of Section~9.3, the spread Gaussian families of Section~9.4 and Propositions 9.5.2--9.5.9. None of these is proved here yet.
+\item \emph{(9.66)} needs the Gaussian processes of Section~9.3, the spread Gaussian families of Section~9.4 and Propositions 9.5.2--9.5.9. Section~9.3 up to Proposition~9.3.5 is Theorem~\ref{thm:pp:weakly-correlated-count}. The rest is not proved here yet.
 \item \emph{(9.107)} needs (9.66), Theorem~\ref{thm:pp:cube-bernstein} and a mean error of order $\sqrt{\alpha/N}$. We expect to obtain it by bounding the derivative (2.91) of Volume~I at every point by $Le^{L\tau^2}\,\mathbb E\langle|R_{1,2}-q|\rangle$ and an exponentially small term, with the method of Proposition~9.5.2. Then Section~9.7 is not needed. A universal Lipschitz dependence of $(q,r)$ on $\alpha$ is also needed, which the book does not state. This plan is checked only on paper.
 \item \emph{(9.103)} with the rate $L/N$ also needs $|\mathbb E\langle R_{1,2}-q\rangle|\le L/N$ (Lemma~9.5.12, proved with Section~9.7) and inequality (9.105), which the book leaves as Exercise~9.5.13.
 \end{itemize}
@@ -8064,6 +8064,32 @@ Removing the $j$-th factor changes $X$ by at most $-\log\max(e^{-N/112},m_j)$, w
 
 \begin{remark}[The power of $1+\tau^2$ in (9.21)]\label{rem:pp:talagrand-921}
 The book states (9.21) with $M(1+\tau^2)$ in the quadratic term. Bernstein's inequality, applied to its estimate (9.23), gives $M(1+\tau^2)^2$, which is what (9.107) and (9.119) have. This is a misprint without consequences.
+\end{remark}
+
+\begin{theorem}[Large values of a weakly correlated Gaussian family]\label{thm:pp:weakly-correlated-count}
+  \lean{ProbabilityTheory.card_filter_le_inv_of_inner_le,
+        ProbabilityTheory.measureReal_card_filter_inner_le_mul_exp_le,
+        ProbabilityTheory.exists_forall_measureReal_card_filter_inner_le_mul_le_pow,
+        ProbabilityTheory.exists_forall_measureReal_measureReal_inner_le_le_pow}
+  \leanok
+\litsource{Talagrand, Volume~II, Lemma~9.3.2, Theorem~9.3.1, Corollary~9.3.4 and Proposition~9.3.5}
+Let $x_\ell$, $\ell\le n$, be unit vectors with $x_\ell\cdot x_{\ell'}\le c\le\frac12$ for $\ell\ne\ell'$ and $c>0$, and let $g$ be a standard Gaussian vector.
+\begin{enumerate}
+\item If $s\ge1$ and $65536s^2\le\log(nc/2)$, then
+\[
+ \mathbb P\big(\#\{\ell:x_\ell\cdot g\ge s\}\le ne^{-65536s^2}\big)\le\tfrac12e^{-s^2/(4c)}.
+\]
+\item For universal $c$ and $K$: if $K/n\le\varepsilon\le e^{-K\tau^2}/K$, then $\mathbb P(\#\{\ell:x_\ell\cdot g\ge\tau\}\le\varepsilon n)\le\varepsilon^{24}$.
+\item For universal $c$ and $K$: let $G$ be a probability measure, $\sigma(t)$ unit vectors with $(G\otimes G)\{\sigma(t)\cdot\sigma(t')>c\}\le\eta$ and $8K^2\eta\le\varepsilon^2$, and $0<\varepsilon\le e^{-K\tau^2}/K$. Then $\mathbb P(G\{t:\sigma(t)\cdot g\ge\tau\}\le\varepsilon/4)\le4\varepsilon^{24}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By inequality (8.13), with probability at least $\frac12$ there are more than $ne^{-12288s^2}$ values above $2s$. By Gaussian isoperimetry, $g$ is within $s/\sqrt{2c}$ of such a point $g'$, except with probability $\frac12e^{-s^2/(4c)}$. At most $1/c$ of the values $x_\ell\cdot(g'-g)$ exceed $s$. (2) Choose $s$ with $e^{-65536s^2}=\varepsilon$. (3) Sample $n\approx K/\varepsilon$ points of $G$ and apply (2) to the samples, which are weakly correlated with probability at least $\frac12$.
+\end{proof}
+
+\begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
+The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. The statement needs a positive level $t\ge|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 \end{remark}
 
 \section{Constant minimizers beyond low density}\label{sec:pp:constant-minimizers}
