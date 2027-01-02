@@ -13,8 +13,8 @@ import LeanMachineLearning.ForMathlib.Numerics.Interval.CdfMulLogCdf
 # Certified bounds for the mean entropy of a label: points between `352 / 256` and `394 / 256`
 
 The label is the sign of a Gaussian field, and `t` is the signal-to-noise ratio of the known part of
-the field. The mean entropy of the label is `-2 𝔼 Φ(t Z) log Φ(t Z)`. One kernel computation in
-dyadic interval arithmetic bounds `𝔼 Φ(t Z) log Φ(t Z)` from above at several points `t`.
+the field. The mean entropy of the label is `-2 𝔼 Φ(t Z) log Φ(t Z)`. Kernel computations in
+dyadic interval arithmetic bound `𝔼 Φ(t Z) log Φ(t Z)` from above at several points `t`.
 
 ## Main results
 
@@ -45,7 +45,9 @@ theorem integral_cdf_mul_log_cdf_le_table_middle : ∀ x ∈ (
       (gaussianQuadrature (cdfMulLogCdfCell invSqrtTwoPiExplicit x.1 256 x.2.2.1 44)
         invSqrtTwoPiExplicit x.2.2.1 44 x.2.2.2.1 x.2.2.2.2).2.ub ≤
           ((Dyadic.ofIntWithPrec x.2.1 20 : Dyadic) : WithTop Dyadic) := by
-    decide +kernel
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+    -- One kernel computation for each entry, so that the memory is released in between.
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
   exact fun x hx => by
     simpa using integral_cdf_mul_log_cdf_le invSqrtTwoPiExplicit_mem x.1 256 x.2.2.1 44 x.2.2.2.1
       x.2.2.2.2 (h x hx)
