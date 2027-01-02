@@ -159,8 +159,9 @@ private theorem integral_glmOverlapLaw_rademacherMeasure_eq [SigmaFinite ν] {D 
   have hpm := hp.measurable_density
   have hB : ∀ᵐ x ∂rademacherMeasure, |x| ≤ 1 :=
     TauCeti.Probability.ae_abs_le_one_rademacherMeasure
-  have := hp.isProbabilityMeasure_glmOverlapLaw (κ := Fin M) (ι := Fin N) hB (√(N : ℝ))⁻¹ 0 0 0
-  rw [hp.integral_glmOverlapLaw hG.stronglyMeasurable
+  have := isProbabilityMeasure_glmOverlapLaw (μ := rademacherMeasure) (κ := Fin M) (ι := Fin N)
+    hp.measurable_density (fun y s => (hp.density_pos y s).le) hp.integral_eq_one (√(N : ℝ))⁻¹ 0 0 0
+  rw [integral_glmOverlapLaw hp.measurable_density hp.density_pos hG.stronglyMeasurable
     (.of_bound hG.aestronglyMeasurable R (.of_forall hR))]
   have hFm : Measurable fun v : (Fin N → ℝ) × (Fin N → ℝ) =>
       G ((Fintype.card (Fin N) : ℝ)⁻¹ * ∑ i, v.1 i * v.2 i) := hG.comp (by fun_prop)
@@ -367,9 +368,12 @@ theorem teacherParisiValue_log_density_eq_glmRSFreeEntropy [IsProbabilityMeasure
     (fun t ht => (hball ht).2) (fun t ht => (hball ht).1.le) hb2).comp h6).add h11
   rw [add_zero] at h12
   refine (half_pos he0).not_ge (ge_of_tendsto' h12 fun N => ?_)
-  have := hp.isProbabilityMeasure_glmOverlapLaw (κ := Fin ⌊α * ((N + 1 : ℕ) : ℝ)⌋₊)
-    (ι := Fin (N + 1)) hB (√((N + 1 : ℕ) : ℝ))⁻¹ 0 0 0
-  refine half_le_measureReal_closedBall_add ((hp.ae_abs_le_glmOverlapLaw hB _ _ _ _).mono
+  have := isProbabilityMeasure_glmOverlapLaw (μ := rademacherMeasure)
+    (κ := Fin ⌊α * ((N + 1 : ℕ) : ℝ)⌋₊)
+    (ι := Fin (N + 1))
+    hp.measurable_density (fun y s => (hp.density_pos y s).le) hp.integral_eq_one
+    (√((N + 1 : ℕ) : ℝ))⁻¹ 0 0 0
+  refine half_le_measureReal_closedBall_add ((ae_abs_le_glmOverlapLaw hB _ _ _ _).mono
     fun x hx => by simpa using hx) ?_ he1 hqe
   simpa only [pow_one] using (hp.integral_pow_glmOverlapLaw_nonneg_and_mono hB
     (√((N + 1 : ℕ) : ℝ))⁻¹ 0 0 (d := 0) (e := 0) (by simp) 1).1

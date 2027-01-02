@@ -12,7 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -312,17 +312,14 @@ separable Hilbert space `H` of infinite dimension there is a random measure on t
 `√q` of `H` whose overlaps satisfy the Ghirlanda–Guerra identities and have the law `ζ`. -/
 theorem exists_kernel_ghirlandaGuerra_inner {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [MeasurableSpace H] [BorelSpace H] [SecondCountableTopology H]
-    [CompleteSpace H] {ε : ℕ → H} (hε : Orthonormal ℝ ε) {q : ℝ} {ζ : ProbabilityMeasure ℝ}
+    [CompleteSpace H] (hH : ¬ FiniteDimensional ℝ H) {q : ℝ} {ζ : ProbabilityMeasure ℝ}
     (hζ : ∀ᵐ x ∂(ζ : Measure ℝ), x ∈ Icc 0 q) :
     ∃ G : Kernel unitInterval H, IsMarkovKernel G ∧ (∀ᵐ w, ∀ᵐ x ∂G w, ‖x‖ ^ 2 ≤ q) ∧
       ∃ Λ : Measure (ℕ → ℕ → ℝ), Λ = ((volume : Measure unitInterval).bind fun w =>
         Measure.infinitePi fun _ : ℕ => G w).map (fun x l l' => ⟪x l, x l'⟫) ∧
         GhirlandaGuerra Λ ∧ Λ.map (fun R => R 0 1) = ζ := by
-  have : Fact ((2 : ℝ≥0∞) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
   obtain ⟨Γ, hΓ, h01⟩ := exists_isGhirlandaGuerraOverlapLaw hζ
-  obtain ⟨L⟩ := hε.exists_linearIsometry_of_separableSpace
-    (E := Lp ℝ 2 (volume : Measure unitInterval))
-  obtain ⟨G, hG, hGq, hoff⟩ := exists_kernel_map_inner_offDiag_eq L hΓ.map_perm hΓ.ae_posSemidef
+  obtain ⟨G, hG, hGq, hoff⟩ := exists_kernel_map_inner_offDiag_eq hH hΓ.map_perm hΓ.ae_posSemidef
     (hΓ.ae_diag_eq.mono fun _ hR => (hR 0).le)
   refine ⟨G, hG, hGq, _, rfl, hΓ.ghirlandaGuerra.congr_offDiag hoff.symm, ?_⟩
   have hm : Measurable fun x : {p : ℕ × ℕ // p.1 ≠ p.2} → ℝ => x ⟨(0, 1), zero_ne_one⟩ := by

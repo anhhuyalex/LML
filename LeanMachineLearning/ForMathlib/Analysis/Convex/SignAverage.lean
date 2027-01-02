@@ -15,9 +15,11 @@ import TauCeti.Analysis.Convex.Function.Basic
 
 For `F : (ι → ℝ) → ℝ` convex, the sum `∑ σ, F ((σ i a i)ᵢ)` over all sign vectors `σ` depends only
 on the absolute values `|a i|`, and it is nondecreasing in each of them. This is the contraction
-principle for random signs. Tau Ceti has the case `F u = Φ ‖∑ i, u i • x i‖` with `Φ` convex and
-nondecreasing (`ConvexOn.expect_map_norm_sum_smul_le`); here `F` is any convex function, for
-instance a supremum of linear functions.
+principle for random signs. Tau Ceti has it for averages over `ι → ℤˣ` and coefficients in
+`[-1, 1]`, for a convex function on a convex set and vectors in different spaces
+(`ConvexOn.expect_units_smul_smul_le`, `ConvexOn.expect_sum_units_smul_smul_le`). Here the signs are
+indexed by `ι → Bool`, as in the definition of the Rademacher complexity, and two vectors of
+coefficients with `|a i| ≤ |b i|` are compared.
 
 ## Main results
 

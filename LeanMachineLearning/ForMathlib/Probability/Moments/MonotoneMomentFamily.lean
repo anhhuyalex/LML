@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.Ring.Abs
@@ -37,6 +38,8 @@ side channel of strength `t`, and the parameter value of interest is `γ = 0`.
   moments give a bound in probability.
 * `MeasureTheory.tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral`: if also the
   means of a suitable function are large enough, then the absolute value converges to `q`.
+* `MeasureTheory.tendsto_measureReal_le_abs_sub_of_forall_eventually_lt_integral`: a condition under
+  which the variable itself converges to `q`.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_integral`: if also the means converge to `q`,
   then the laws concentrate at `q`.
 
@@ -269,5 +272,60 @@ theorem tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral {T :
   rcases le_abs.1 (show ε ≤ |(|x| - q)| from hx) with h | h
   · exact .inr (show q + ε ≤ |x| by linarith)
   · exact .inl (show |x| ≤ q - ε by linarith)
+
+/-- **From the absolute value to the variable.** Let `|x|` converge to `q ≥ 0` in probability under
+the laws `P i`, and let `G` be continuous and bounded with `G x ≤ G |x|`. Suppose that the means of
+`G` are asymptotically at least `G q`, and that `G (-q) < G q` if `q > 0`. Then `x` converges to `q`
+in probability. -/
+theorem tendsto_measureReal_le_abs_sub_of_forall_eventually_lt_integral {T : Type*} {l : Filter T}
+    {P : T → Measure ℝ} [∀ i, IsProbabilityMeasure (P i)] {G : ℝ → ℝ} (hG : Continuous G) {C : ℝ}
+    (hC : ∀ x, |G x| ≤ C) (habs : ∀ x, G x ≤ G |x|) {q : ℝ} (hq0 : 0 ≤ q)
+    (hq : 0 < q → G (-q) < G q)
+    (h : ∀ ε > 0, Tendsto (fun i => (P i).real {x | ε ≤ |(|x| - q)|}) l (𝓝 0))
+    (hlow : ∀ c < G q, ∀ᶠ i in l, c < ∫ x, G x ∂P i) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => (P i).real {x | ε ≤ |x - q|}) l (𝓝 0) := by
+  rcases hq0.eq_or_lt with rfl | hq1
+  · simpa using h ε hε
+  have hη := sub_pos.2 (hq hq1)
+  have hGa : Continuous fun x => G |x| := hG.comp continuous_abs
+  have hi {g : ℝ → ℝ} (hg : Continuous g) (hgC : ∀ x, |g x| ≤ C) (i : T) : Integrable g (P i) :=
+    .of_bound hg.aestronglyMeasurable C (.of_forall hgC)
+  -- the mean of the nonnegative function `G |x| - G x` tends to zero
+  have h1 : Tendsto (fun i => ∫ x, (G |x| - G x) ∂P i) l (𝓝 0) := by
+    have h2 := tendsto_integral_comp_of_tendsto_measureReal_le_dist (X := fun _ x => |x|) P
+      (hG.continuousAt (x := q)) (fun i => hGa.aestronglyMeasurable)
+      (.of_forall fun i => .of_forall fun x => hC |x|) h
+    refine tendsto_order.2 ⟨fun c hc => .of_forall fun i => hc.trans_le
+      (integral_nonneg fun x => sub_nonneg.2 (habs x)), fun c hc => ?_⟩
+    filter_upwards [h2.eventually_lt_const (lt_add_of_pos_right (G q) (half_pos hc)),
+      hlow _ (sub_lt_self (G q) (half_pos hc))] with i h3 h4
+    rw [integral_sub (hi hGa (fun x => hC |x|) i) (hi hG hC i)]
+    linarith
+  obtain ⟨δ, hδ, hδG⟩ := Metric.continuousAt_iff.1 ((hGa.sub hG).continuousAt (x := -q)) _
+    (half_pos hη)
+  have h5 : Tendsto (fun i => (P i).real {x | min δ ε ≤ |(|x| - q)|} +
+      (∫ x, (G |x| - G x) ∂P i) / ((G q - G (-q)) / 2)) l (𝓝 0) := by
+    simpa using (h _ (lt_min hδ hε)).add (h1.div_const _)
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun i => ?_) h5
+  have h6 := mul_meas_ge_le_integral_of_nonneg (μ := P i)
+    (.of_forall fun x => sub_nonneg.2 (habs x))
+    ((hi hGa (fun x => hC |x|) i).sub (hi hG hC i)) ((G q - G (-q)) / 2)
+  refine (measureReal_mono fun x hx => ?_).trans ((measureReal_union_le _ _).trans
+    (add_le_add le_rfl ((le_div_iff₀' (half_pos hη)).2 h6)))
+  refine or_iff_not_imp_left.2 fun h7 => ?_
+  have h8 : |(|x| - q)| < min δ ε := not_le.1 h7
+  have hx0 : x < 0 := by
+    by_contra! hx0
+    rw [abs_of_nonneg hx0] at h8
+    exact (h8.trans_le (min_le_right _ _)).not_ge hx
+  have h9 := hδG (x := x) (by
+    rw [Real.dist_eq, ← abs_neg]
+    refine lt_of_eq_of_lt ?_ (h8.trans_le (min_le_left _ _))
+    rw [abs_of_neg hx0]
+    ring_nf)
+  simp only [abs_neg, abs_of_nonneg hq0, Real.dist_eq, Pi.sub_apply] at h9
+  have := (abs_lt.1 h9).1
+  simp only [mem_ofPred_eq]
+  linarith
 
 end MeasureTheory

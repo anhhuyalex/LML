@@ -7,10 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyMixtureComparison
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyMixtureSideInformation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputFreeEntropyMixture
 
 /-!
@@ -98,15 +97,13 @@ theorem integrable_integral_glmLikelihood_mul_log
   exact (abs_mul_log_le_one_add_sq _).trans
     (add_le_add_right (pow_le_pow_left₀ (hb Φ y).1 (hb Φ y).2 2) _)
 
-/-- The mean distance in `L¹` of the densities of one observation is an integrable function of the
+/-- The mean distance in `L¹` of the densities of one observation is a measurable function of the
 row of the design. -/
-private theorem integrable_integral_abs_density_sub (hfm : Measurable (Function.uncurry f))
-    (hgm : Measurable (Function.uncurry g)) (hf : ∀ y s, f y s ∈ Icc 0 K)
-    (hg : ∀ y s, g y s ∈ Icc 0 K) (hX : Measurable X) (hX' : Measurable X') :
-    Integrable (fun u : ι → ℝ => ∫ ω : ι → Ω, ∫ y,
+private theorem measurable_integral_abs_density_sub (hfm : Measurable (Function.uncurry f))
+    (hgm : Measurable (Function.uncurry g)) (hX : Measurable X) (hX' : Measurable X') :
+    Measurable fun u : ι → ℝ => ∫ ω : ι → Ω, ∫ y,
       |f y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X (ω i)) -
-        g y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X' (ω i))| ∂ν ∂(Measure.pi fun _ => P))
-      (Measure.pi fun _ => gaussianReal 0 1) := by
+        g y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X' (ω i))| ∂ν ∂(Measure.pi fun _ => P) := by
   have h : Measurable fun p : ((ι → ℝ) × (ι → Ω)) × Y =>
       |f p.2 ((√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 i * X (p.1.2 i)) -
         g p.2 ((√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 i * X' (p.1.2 i))| :=
@@ -114,12 +111,7 @@ private theorem integrable_integral_abs_density_sub (hfm : Measurable (Function.
       (p.2, (√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 i * X (p.1.2 i))) (by fun_prop)).sub
         (hgm.comp (f := fun p : ((ι → ℝ) × (ι → Ω)) × Y =>
           (p.2, (√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 i * X' (p.1.2 i))) (by fun_prop)))
-  refine .of_bound h.integral_prod_right'.integral_prod_right'.aestronglyMeasurable
-    (K * ν.real univ) (.of_forall fun u => ?_)
-  refine (norm_integral_le_of_norm_le_const (.of_forall fun ω =>
-    norm_integral_le_of_norm_le_const (C := K) (.of_forall fun y => ?_))).trans_eq (by simp)
-  rw [norm_eq_abs, abs_abs]
-  exact abs_sub_le_of_nonneg_of_le (hf _ _).1 (hf _ _).2 (hg _ _).1 (hg _ _).2
+  exact h.integral_prod_right'.integral_prod_right'
 
 /-- **The free entropy of a generalized linear model is continuous in the prior and the channel.**
 The coordinates of the two signals are independent copies of the pair `(X, X')`, and `f, g ≤ K` are
@@ -137,54 +129,33 @@ theorem abs_glmFreeEntropy_map_sub_le (hK : 1 ≤ K) (hfm : Measurable (Function
           ∂Measure.pi fun _ => gaussianReal 0 1)) := by
   have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable (μ := P)).2 inferInstance
   have := (Measure.isProbabilityMeasure_map_iff hX'.aemeasurable (μ := P)).2 inferInstance
-  have hKc := mul_nonneg (add_nonneg zero_le_one (mul_nonneg (sqrt_nonneg K)
-    (add_nonneg zero_le_one (log_nonneg hK)))) (sqrt_nonneg (ν.real univ))
-  -- the distance of the densities of one observation as a function of its row of the design
-  obtain ⟨D, hD⟩ : ∃ D : (ι → ℝ) → ℝ, ∀ u, D u = ∫ ω : ι → Ω, ∫ y,
-      |f y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X (ω i)) -
-        g y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X' (ω i))| ∂ν ∂(Measure.pi fun _ => P) :=
-    ⟨_, fun _ => rfl⟩
-  have hinp {V : Ω → ℝ} (hV : Measurable V) {h : Y → ℝ → ℝ}
-      (hh : Measurable (Function.uncurry h)) (u : ι → ℝ) :
-      Measurable (Function.uncurry fun (y : Y) (ω : ι → Ω) =>
-        h y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * V (ω i))) :=
-    hh.comp (f := fun p : Y × (ι → Ω) => (p.1, (√(Fintype.card ι))⁻¹ * ∑ i, u i * V (p.2 i)))
-      (by fun_prop)
-  have h1 (Φ : κ → ι → ℝ) := abs_integral_pi_mixture_mul_log_sub_le
-    (ρ := fun _ : κ => ν) (μ := Measure.pi fun _ : ι => P) hK (fun k => hinp hX hfm (Φ k))
-    (fun k => hinp hX' hgm (Φ k)) (fun _ _ _ => hf _ _) (fun _ _ _ => hg _ _)
-    (fun _ _ => hf1 _) (fun _ _ => hg1 _)
-  simp only [← hD, ← Finset.mul_sum, ← mul_assoc] at h1
+  have hinp {V : Ω → ℝ} (hV : Measurable V) {h : Y → ℝ → ℝ} (hh : Measurable (Function.uncurry h))
+      (k : κ) : Measurable fun p : ((κ → ι → ℝ) × Y) × (ι → Ω) =>
+        h p.1.2 ((√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 k i * V (p.2 i)) :=
+    hh.comp (f := fun p : ((κ → ι → ℝ) × Y) × (ι → Ω) =>
+      (p.1.2, (√(Fintype.card ι))⁻¹ * ∑ i, p.1.1 k i * V (p.2 i))) (by fun_prop)
+  have h := abs_integral_integral_pi_mixture_mul_log_sub_le (ρ := fun _ : κ => ν)
+    (τ := Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1)
+    (μ := Measure.pi fun _ : ι => P) (R := fun _ _ => 1)
+    (a := fun k Φ y ω => f y ((√(Fintype.card ι))⁻¹ * ∑ i, Φ k i * X (ω i)))
+    (b := fun k Φ y ω => g y ((√(Fintype.card ι))⁻¹ * ∑ i, Φ k i * X' (ω i))) hK
+    (hinp hX hfm) (hinp hX' hgm) (fun _ _ _ _ => hf _ _) (fun _ _ _ _ => hg _ _)
+    (fun _ _ _ => hf1 _) (fun _ _ _ => hg1 _) measurable_const (fun _ _ => zero_le_one)
+    (integrable_const 1)
   have hL {V : Ω → ℝ} (hV : Measurable V) {h : Y → ℝ → ℝ} (hh : Measurable (Function.uncurry h))
       (Φ : κ → ι → ℝ) (y : κ → Y) := glmLikelihood_map (P := P) hh hV (.of Φ) y
   simp only [Matrix.of_apply] at hL
-  simp only [← hL hX hfm, ← hL hX' hgm] at h1
-  have hD0 (u : ι → ℝ) : 0 ≤ D u :=
-    (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _).trans_eq (hD u).symm
-  have hDi : Integrable D (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    by
-    simp only [funext hD]
-    exact integrable_integral_abs_density_sub hfm hgm hf hg hX hX'
-  have hsi : Integrable (fun u => √(D u)) (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    (memLp_two_sqrt_of_integrable hDi (.of_forall hD0)).integrable one_le_two
-  have hk := measurePreserving_eval (fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1)
-  have h2 (k : κ) : Integrable (fun Φ : κ → ι → ℝ => √(D (Φ k)))
-      (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) :=
-    (hk k).integrable_comp_of_integrable hsi
-  have h3 (k : κ) : ∫ Φ : κ → ι → ℝ, √(D (Φ k))
-      ∂(Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) =
-        ∫ u, √(D u) ∂Measure.pi fun _ : ι => gaussianReal 0 1 :=
-    (hk k).integral_comp_of_aestronglyMeasurable hsi.aestronglyMeasurable
-  rw [glmFreeEntropy_def, glmFreeEntropy_def,
-    ← integral_sub (integrable_integral_glmLikelihood_mul_log hfm hf)
-      (integrable_integral_glmLikelihood_mul_log hgm hg), ← norm_eq_abs]
-  refine (norm_integral_le_of_norm_le ((integrable_finsetSum Finset.univ fun k _ =>
-    h2 k).const_mul _) (.of_forall h1)).trans ?_
-  rw [integral_const_mul, integral_finsetSum _ fun k _ => h2 k]
-  simp only [h3, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hD]
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-    (integral_sqrt_le_sqrt_integral_of_integrable hDi (.of_forall hD0)) hKc) (Nat.cast_nonneg _)
+  simp only [mul_one, one_mul, ← hL hX hfm, ← hL hX' hgm] at h
+  rw [glmFreeEntropy_def, glmFreeEntropy_def]
+  refine h.trans_eq ?_
+  have h3 (k : κ) := integral_comp_eval
+    (μ := fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1) (i := k)
+    (f := fun u : ι → ℝ => ∫ ω : ι → Ω, ∫ y, |f y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X (ω i)) -
+        g y ((√(Fintype.card ι))⁻¹ * ∑ i, u i * X' (ω i))| ∂ν ∂(Measure.pi fun _ => P))
+    (measurable_integral_abs_density_sub hfm hgm hX hX').aestronglyMeasurable
+  simp only [h3, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, integral_const, probReal_univ,
+    smul_eq_mul, mul_one, sqrt_one, one_mul]
+  ring
 
 end Model
 

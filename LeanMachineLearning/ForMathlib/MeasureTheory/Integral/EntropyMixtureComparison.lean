@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogHolder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -23,6 +24,7 @@ two families of densities `a` and `b`. If all densities are at most `K`, the dif
 a constant times the sum over `k` of the square root of the mean distance of `a k` and `b k` in
 `L¹`. The constant depends only on `K` and on the mass of `ν`. So the integral of `G * log G` is
 continuous in the densities with an error that grows only linearly with the number of observations.
+The law `μ` of the hidden variable can be any finite measure in the last of the main results.
 
 The densities are replaced one at a time. The density of the other observations is not changed by
 this, and the conditional density of one observation is at most `K`. So the bound follows from the
@@ -313,13 +315,10 @@ private theorem abs_integral_pi_mixture_update_le [DecidableEq κ] {a : ∀ k, E
     simp [ha1]
   exact abs_integral_mixture_mul_log_sub_le hK (ham i) hbm hRm (ha i) hb hR (ha1 i) hb1 hR1
 
-/-- **The entropy of a mixture of product densities is continuous in the densities.** Given the
-hidden variable `ξ` with the law `μ`, the observations `y k` are independent with densities
-`a k · ξ ≤ K`. If these are replaced by densities `b k · ξ ≤ K`, then the integral of `G * log G`
-for the mixture `G` changes by at most a constant times the sum over `k` of the square roots of the
-mean distances of `a k` and `b k` in `L¹`. The observations can have values in different spaces
-`E k`, and `ρ k` is the reference measure on `E k`. -/
-theorem abs_integral_pi_mixture_mul_log_sub_le {a b : ∀ k, E k → Ξ → ℝ} {K : ℝ} (hK : 1 ≤ K)
+/-- The comparison of two mixtures of product densities if the hidden variable has a probability
+law. -/
+private theorem abs_integral_pi_mixture_mul_log_sub_le_of_prob {a b : ∀ k, E k → Ξ → ℝ} {K : ℝ}
+    (hK : 1 ≤ K)
     (ham : ∀ k, Measurable (Function.uncurry (a k)))
     (hbm : ∀ k, Measurable (Function.uncurry (b k))) (ha : ∀ k y ξ, a k y ξ ∈ Icc 0 K)
     (hb : ∀ k y ξ, b k y ξ ∈ Icc 0 K) (ha1 : ∀ k ξ, ∫ y, a k y ξ ∂ρ k = 1)
@@ -351,5 +350,84 @@ theorem abs_integral_pi_mixture_mul_log_sub_le {a b : ∀ k, E k → Ξ → ℝ}
       rw [Finset.sum_insert hi, mul_add, add_comm, ← mul_assoc]
       exact (abs_sub_le _ _ _).trans (add_le_add ih h)
   simpa only [hH, Finset.piecewise_univ] using key Finset.univ
+
+omit [IsProbabilityMeasure μ] in
+/-- The mixture of product densities is measurable and bounded, and its integral is the mass of the
+law of the hidden variable. -/
+private theorem pi_mixture_properties [IsFiniteMeasure μ]
+    {a : ∀ k, E k → Ξ → ℝ} {K : ℝ} (ham : ∀ k, Measurable (Function.uncurry (a k)))
+    (ha : ∀ k y ξ, a k y ξ ∈ Icc 0 K) (ha1 : ∀ k ξ, ∫ y, a k y ξ ∂ρ k = 1) :
+    (Measurable fun y : (∀ k, E k) => ∫ ξ, ∏ k, a k (y k) ξ ∂μ) ∧
+      (∀ y : (∀ k, E k), |∫ ξ, ∏ k, a k (y k) ξ ∂μ| ≤ K ^ Fintype.card κ * μ.real univ) ∧
+      ∫ y : (∀ k, E k), ∫ ξ, ∏ k, a k (y k) ξ ∂μ ∂Measure.pi ρ = μ.real univ := by
+  have hm : Measurable fun q : (∀ k, E k) × Ξ => ∏ k, a k (q.1 k) q.2 :=
+    Finset.measurable_fun_prod _ fun k _ =>
+      (ham k).comp (f := fun q : (∀ k, E k) × Ξ => (q.1 k, q.2)) (by fun_prop)
+  have hb (y : ∀ k, E k) (ξ : Ξ) : ‖∏ k, a k (y k) ξ‖ ≤ K ^ Fintype.card κ := by
+    rw [norm_of_nonneg (Finset.prod_nonneg fun k _ => (ha _ _ _).1)]
+    exact (Finset.prod_le_prod₀ (fun k _ => (ha _ _ _).1) fun k _ => (ha _ _ _).2).trans_eq
+      (by simp)
+  refine ⟨hm.integral_prod_right', fun y => norm_integral_le_of_norm_le_const
+    (.of_forall (hb y)), ?_⟩
+  rw [integral_integral_swap (.of_bound hm.aestronglyMeasurable _ (.of_forall fun q => hb _ _))]
+  have h (ξ : Ξ) : ∫ y : (∀ k, E k), ∏ k, a k (y k) ξ ∂Measure.pi ρ = 1 := by
+    rw [integral_fintype_prod_eq_prod fun k y => a k y ξ]
+    simp [ha1]
+  simp [h]
+
+omit [IsProbabilityMeasure μ] in
+/-- **The entropy of a mixture of product densities is continuous in the densities.** Given the
+hidden variable `ξ`, the observations `y k` are independent with densities `a k · ξ ≤ K`. If these
+are replaced by densities `b k · ξ ≤ K`, then the integral of `G * log G` for the mixture `G`
+changes by at most a constant times the sum over `k` of the square roots of the mean distances of
+`a k` and `b k` in `L¹`. The observations can have values in different spaces `E k`, and `ρ k` is
+the reference measure on `E k`. The law `μ` of the hidden variable is a finite measure, for example
+a probability measure with a weight; the bound contains the square root of its mass. -/
+theorem abs_integral_pi_mixture_mul_log_sub_le [IsFiniteMeasure μ] {a b : ∀ k, E k → Ξ → ℝ} {K : ℝ}
+    (hK : 1 ≤ K) (ham : ∀ k, Measurable (Function.uncurry (a k)))
+    (hbm : ∀ k, Measurable (Function.uncurry (b k))) (ha : ∀ k y ξ, a k y ξ ∈ Icc 0 K)
+    (hb : ∀ k y ξ, b k y ξ ∈ Icc 0 K) (ha1 : ∀ k ξ, ∫ y, a k y ξ ∂ρ k = 1)
+    (hb1 : ∀ k ξ, ∫ y, b k y ξ ∂ρ k = 1) :
+    |∫ y : (∀ k, E k), (∫ ξ, ∏ k, a k (y k) ξ ∂μ) * log (∫ ξ, ∏ k, a k (y k) ξ ∂μ)
+          ∂Measure.pi ρ -
+        ∫ y : (∀ k, E k), (∫ ξ, ∏ k, b k (y k) ξ ∂μ) * log (∫ ξ, ∏ k, b k (y k) ξ ∂μ)
+          ∂Measure.pi ρ| ≤
+      (1 + √K * (1 + log K)) * ∑ k, √((ρ k).real univ) *
+        (√(μ.real univ) * √(∫ ξ, ∫ y, |a k y ξ - b k y ξ| ∂ρ k ∂μ)) := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  have hs : 0 < μ.real univ := measureReal_univ_pos
+  obtain ⟨s, hs0, hsμ⟩ : ∃ s : ℝ, 0 < s ∧ μ.real univ = s := ⟨_, hs, rfl⟩
+  have hP : IsProbabilityMeasure ((μ univ)⁻¹ • μ) := isProbabilityMeasureSMul
+  obtain ⟨P, hPμ⟩ : ∃ P, P = (μ univ)⁻¹ • μ := ⟨_, rfl⟩
+  rw [← hPμ] at hP
+  have hint (F : Ξ → ℝ) : ∫ ξ, F ξ ∂μ = s * ∫ ξ, F ξ ∂P := by
+    rw [hPμ, ← hsμ]
+    exact (measure_smul_average μ F).symm
+  have key {c : ∀ k, E k → Ξ → ℝ} (hcm : ∀ k, Measurable (Function.uncurry (c k)))
+      (hc : ∀ k y ξ, c k y ξ ∈ Icc 0 K) (hc1 : ∀ k ξ, ∫ y, c k y ξ ∂ρ k = 1) :
+      ∫ y : (∀ k, E k), (∫ ξ, ∏ k, c k (y k) ξ ∂μ) * log (∫ ξ, ∏ k, c k (y k) ξ ∂μ)
+          ∂Measure.pi ρ = s * ∫ y : (∀ k, E k), (∫ ξ, ∏ k, c k (y k) ξ ∂P) *
+            log (∫ ξ, ∏ k, c k (y k) ξ ∂P) ∂Measure.pi ρ + s * log s := by
+    obtain ⟨hm, hle, h1⟩ := pi_mixture_properties (μ := P) hcm hc hc1
+    have i1 : Integrable (fun y : (∀ k, E k) => ∫ ξ, ∏ k, c k (y k) ξ ∂P) (Measure.pi ρ) :=
+      .of_bound hm.aestronglyMeasurable _ (.of_forall hle)
+    have i2 : Integrable (fun y : (∀ k, E k) => (∫ ξ, ∏ k, c k (y k) ξ ∂P) *
+        log (∫ ξ, ∏ k, c k (y k) ξ ∂P)) (Measure.pi ρ) :=
+      .of_bound (hm.mul hm.log).aestronglyMeasurable _ (.of_forall fun y =>
+        (abs_mul_log_le_one_add_sq _).trans (add_le_add_right (sq_le_sq' (abs_le.1 (hle y)).1
+          (abs_le.1 (hle y)).2) 1))
+    simp only [hint, mul_log_mul]
+    rw [integral_add (i2.const_mul s) (i1.const_mul _)]
+    simp only [integral_const_mul, h1, probReal_univ, mul_one]
+  have h := mul_le_mul_of_nonneg_left (abs_integral_pi_mixture_mul_log_sub_le_of_prob
+    (ρ := ρ) (μ := P) hK ham hbm ha hb ha1 hb1) hs0.le
+  rw [key ham ha ha1, key hbm hb hb1, add_sub_add_right_eq_sub]
+  rw [← mul_sub, abs_mul, abs_of_pos hs0]
+  refine h.trans_eq ?_
+  rw [mul_left_comm, Finset.mul_sum, hsμ]
+  refine congrArg _ (Finset.sum_congr rfl fun k _ => ?_)
+  rw [hint, sqrt_mul hs0.le, ← mul_assoc √s]
+  rw [mul_self_sqrt hs0.le, mul_left_comm]
 
 end MeasureTheory

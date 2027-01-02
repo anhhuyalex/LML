@@ -3158,7 +3158,7 @@ $\Lambda_N$ of the array $(R_{l,l'})_{l,l'\ge1}$, averaged over the disorder, is
 \emph{annealed law} of the overlap array. This section shows that $\Lambda_N$ is exchangeable and
 concentrated on positive semidefinite arrays, and that a subsequence of $(\Lambda_N)$ converges weakly to
 a law with the same two properties. These properties are the hypotheses of the Dovbysh--Sudakov theorem
-(Theorem~\ref{thm:sg:dovbysh-sudakov}), from which Section~\ref{sec:sg:gibbs-measure} obtains the
+(Theorem~\ref{thm:sg:dovbysh-sudakov-measure}), from which Section~\ref{sec:sg:gibbs-measure} obtains the
 asymptotic Gibbs measure.
 Formalized in \texttt{ForMathlib/Probability/ExchangeableMixture.lean},
 \texttt{ForMathlib/Probability/Exchangeable/GramArrayLaw.lean} and
@@ -3437,7 +3437,7 @@ general form.
 
 \emph{The diagonal.} The laws here include the diagonal entries $R_{l,l}=1$. The book leaves them out of
 (1.75), because the asymptotic Gibbs measure need not be concentrated on the unit sphere.
-Theorem~\ref{thm:sg:gibbs-representation} treats this point.
+Theorem~\ref{thm:sg:asymptotic-gibbs-general}(a) treats this point.
 
 \emph{How the proof differs.} The convergent subsequence comes from Prokhorov's theorem on the compact set
 $\mathcal K$ of Lemma~\ref{lem:sg:gram-compact}, and not from the selection theorem for the finite-dimensional distributions.
@@ -4547,16 +4547,84 @@ in the last steps of the proofs above.
 A random array $R=(R_{l,l'})$ which is almost surely positive semidefinite and whose law is invariant under
 simultaneous permutations of the rows and columns is, in law, the Gram array of an i.i.d.\ sample from a
 random measure on a Hilbert space, plus a nonnegative diagonal. This is the Dovbysh--Sudakov theorem,
-Theorem~1.7 of the book. This section proves it in terms of functions on $[0,1]^3$;
-Section~\ref{sec:sg:gibbs-measure} gives the form with a random measure. The proof attaches to $R$ a
-Gaussian array $(g_{l,i})$ whose columns are i.i.d.\ with covariance $R$ given $R$. This array is
-separately exchangeable, so Theorem~\ref{thm:sg:aldous-hoover-sep} represents it, and the strong law of
-large numbers recovers $R$ from it. Formalized in
-\texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/} and
-\texttt{ForMathlib/LinearAlgebra/Matrix/CholeskyInfinite.lean}.
+Theorem~1.7 of the book. The formal proof for arrays indexed by $\mathbb N$ is the one of Tau~Ceti
+(Theorem~\ref{thm:sg:dovbysh-sudakov-second-moments}). Section~\ref{sec:sg:gibbs-measure} extends it to every
+infinite index set.
+
+Both proofs in this section attach to $R$ a Gaussian array $(g_{l,i})$ whose columns are i.i.d.\ with
+covariance $R$ given $R$, and represent it by the Aldous--Hoover theorem. They differ in the way $R$ is
+recovered from the Gaussian array: by second moments in Tau~Ceti, and by the strong law of large numbers in
+the book. The argument of the book is in Section~\ref{sec:sg:dovbysh-sudakov-slln}.
 
 In this section an array $A=(A_{l,l'})_{l,l'\in\mathbb N}$ of real numbers is called positive semidefinite
 if the matrix $(A_{l,l'})_{l,l'<k}$ is (symmetric and) positive semidefinite for every $k$.
+
+\begin{theorem}[The Dovbysh--Sudakov theorem for arrays indexed by $\mathbb N$]
+  \label{thm:sg:dovbysh-sudakov-second-moments}
+  \lean{TauCeti.Probability.exists_measurable_map_gram_eq,
+        TauCeti.Probability.exists_isMarkovKernel_eq_bind_map_gram,
+        TauCeti.Probability.exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional}
+  \leanok
+\pansource{Theorem~1.7, (1.97) and (1.100)}
+Let $\rho$ be the law of a real random array $(R_{l,l'})_{l,l'\in\mathbb N}$ which is almost surely positive
+semidefinite and satisfies $(R_{e(l),e(l')})_{l,l'}\overset d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of
+$\mathbb N$. Let $H$ be a real Hilbert space of infinite dimension, separable or not.
+\begin{enumerate}
+\item[(a)] There are measurable functions $\Phi:[0,1]^2\to H$ and $a:[0,1]^2\to[0,\infty)$ such that
+\[
+  (R_{l,l'})_{l,l'}\overset d=\big(\langle\Phi(w,u_l),\Phi(w,u_{l'})\rangle+\mathbf
+  1_{l=l'}\,a(w,u_l)\big)_{l,l'},
+\]
+where $w,u_0,u_1,\dots$ are independent and uniform on $[0,1]$.
+\item[(b)] There is a Markov kernel $w\mapsto\eta_w$ from $[0,1]$ to $H\times[0,\infty)$ such that $R$ has the
+law of $(\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l)_{l,l'}$, where $w$ is uniform on $[0,1]$ and, given
+$w$, the pairs $(h_l,a_l)$ are i.i.d.\ with law $\eta_w$.
+\end{enumerate}
+The book has $H=L^2(0,1)$. The statement (1.100) of the book is (a) for this $H$, with the function
+$h(w,u,\cdot)=\Phi(w,u)$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+\uses{thm:sg:aldous-hoover-sep, lem:sg:jensen-partial}
+\emph{Step 1 (a random law of rows).} Given $R$, let $\gamma_R$ be the centered Gaussian law on $\mathbb
+R^{\mathbb N}$ with covariance $R$. It is a random probability measure, and $R$ is the matrix of its second
+moments. Draw an i.i.d.\ sequence of rows with the law $\gamma_R$. Since $R$ is exchangeable, the law of this
+array does not change when its rows, or its columns, are permuted.
+
+\emph{Step 2 (the coding).} By Theorem~\ref{thm:sg:aldous-hoover-sep} there is a measurable $F$ such that $\gamma_R$ has,
+as a random measure, the same law as the conditional law of $\big(F(w,s,v_j,x_j)\big)_{j\in\mathbb N}$ given
+$w$ and $(v_j)_j$, where all the variables are independent and uniform on $[0,1]$.
+
+\emph{Step 3 (second moments).} A random measure determines its second moments. So $R$ has the law of the
+matrix of the second moments of this conditional law. They are finite, because those of $\gamma_R$ are. Put
+$h(w,v,s)=\int_0^1F(w,s,v,x)\,dx$. By Fubini's theorem the entries are
+\[
+  \int_0^1h(w,v_i,s)\,h(w,v_j,s)\,ds\quad(i\ne j),\qquad\int_0^1\!\!\int_0^1F(w,s,v_i,x)^2\,dx\,ds\quad(i=j).
+\]
+
+\emph{Step 4 (the vectors).} Let $\Phi(w,v)$ be the class of $h(w,v,\cdot)$ in $L^2(0,1)$, mapped to $H$ by a
+linear isometry. Let $a(w,v)$ be the last integral minus $\|\Phi(w,v)\|^2$. It is nonnegative by
+Lemma~\ref{lem:sg:jensen-partial}(a). This is (a). For (b), let $\eta_w$ be the law of
+$(\Phi(w,u),a(w,u))$ for $u$ uniform on $[0,1]$.
+\end{proof}
+
+\begin{remark}[What Tau~Ceti proves and what this library adds]\label{rem:sg:dovbysh-sudakov-tauceti}
+\pansource{Section~1.5, Theorem~1.7}
+The theorem above is more general than (1.97) in the Hilbert space, which need not be separable. No limit is
+taken in its proof, so the strong law of large numbers and the integrability question of
+Remark~\ref{rem:sg:dovbysh-sudakov-integrability} do not appear. Theorem~\ref{thm:sg:dovbysh-sudakov-measure}
+generalizes it in two other directions, for separable $H$: the index set is any infinite set, and only the
+permutations of finitely many indices are used.
+\end{remark}
+
+\subsection{The proof by the strong law of large numbers}\label{sec:sg:dovbysh-sudakov-slln}
+
+This section contains the argument of the book. It was the formal proof of this library up to commit
+\texttt{9b4798191}, and was then replaced by Theorem~\ref{thm:sg:dovbysh-sudakov-second-moments}. The entries
+without a link to Lean are the steps whose formal proofs were removed. Their Lean statements are listed in
+\texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/StrongLawProof.lean}. The general lemmas remain in
+the library.
 
 \begin{lemma}[Cholesky factorization of an infinite positive semidefinite array]\label{lem:sg:cholesky}
   \lean{Matrix.cholInf,
@@ -4675,12 +4743,23 @@ $\min(\Phi,M)$. So, almost surely for all $M$,
 and the right side tends to $\int\Phi\,d\nu^{\otimes F}=\infty$ as $M\to\infty$ by monotone convergence.
 \end{proof}
 
+\begin{lemma}[Invariance in law of a mixture]\label{lem:sg:mixture-invariance}
+  \lean{ProbabilityTheory.identDistrib_prod_comp_of_ae_map_eq}
+  \leanok
+\pansource{Section~1.5, towards (1.98)}
+Let $R$ be a random variable with values in a measurable space $Y$, let $\xi$ be independent of $R$, and let
+$F$, $\rho$ and $\varphi:Y\to Y$ be measurable. Suppose that $\varphi(R)\overset d=R$ and that, for almost every
+value $r$ of $R$, $\rho(F(r,\xi))\overset d=F(\varphi(r),\xi)$. Then $\rho(F(R,\xi))\overset d=F(R,\xi)$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+By Fubini's theorem $\rho(F(R,\xi))\overset d=F(\varphi(R),\xi)$. Since $\varphi(R)\overset d=R$ and $\xi$ is
+independent of $R$, the right side has the law of $F(R,\xi)$.
+\end{proof}
+
 \begin{theorem}[The Gaussian array of an exchangeable positive semidefinite array]
   \label{thm:sg:gaussian-array}
-  \lean{ProbabilityTheory.identDistrib_prod_comp_of_ae_map_eq,
-        ProbabilityTheory.identDistrib_gaussianArray_separately,
-        ProbabilityTheory.ae_tendsto_gaussianArray_mean}
-  \leanok
 \pansource{Section~1.5, proof of Theorem~1.7 before (1.98)}
 Let $R=(R_{l,l'})_{l,l'\in\mathbb N}$ be a random array on an s-finite measure space $(\Omega,P)$ which is
 almost everywhere positive semidefinite. Let $\xi=(\xi_{i,k})$ be independent standard Gaussian variables,
@@ -4697,8 +4776,7 @@ the hypothesis in (a).
 \end{theorem}
 
 \begin{proof}
-  \leanok
-\uses{lem:sg:gaussian-gram, lem:sg:slln, lem:sg:mixture}
+\uses{lem:sg:gaussian-gram, lem:sg:slln, lem:sg:mixture, lem:sg:mixture-invariance}
 \emph{Step 1 (the permuted array given $R$).} Write $g=F(R,\xi)$ and $R^e=(R_{e(l),e(l')})_{l,l'}$. Given
 $R$, the columns $(g_{l,i})_l$, $i\in\mathbb N$, are i.i.d., so permuting them by $e_2$ does not change the
 law. By Lemma~\ref{lem:sg:gaussian-gram}(b), applied to each column, for almost every value of $R$
@@ -4707,6 +4785,7 @@ law. By Lemma~\ref{lem:sg:gaussian-gram}(b), applied to each column, for almost 
 \]
 
 \emph{Step 2 (averaging over $R$).} Since $R^{e_1}\overset d=R$ and $\xi$ is independent of $R$,
+Lemma~\ref{lem:sg:mixture-invariance} gives
 \[
   (g_{e_1(l),e_2(i)})_{l,i}\overset d=F(R^{e_1},\xi)\overset d=F(R,\xi)=g .
 \]
@@ -4785,16 +4864,10 @@ expression in the display. It is continuous in $c$ and $\mathbb Q^n$ is dense in
 of countably many measurable functions is measurable.
 \end{proof}
 
-Lemma~\ref{lem:sg:proj-distance} is a general fact and no other result uses it.
-Lemma~\ref{lem:sg:diag-residual} applies the same idea directly to the entries of $R$.
+Lemma~\ref{lem:sg:proj-distance} is a general fact and no other result uses it. Step~1 of the proof of
+Theorem~\ref{thm:sg:reconstruction} applies the same idea directly to the entries of $R$.
 
 \begin{theorem}[Empirical covariances of an Aldous--Hoover array]\label{thm:sg:ah-empirical}
-  \lean{ProbabilityTheory.measurePreserving_aldousHooverNoise,
-        ProbabilityTheory.ae_tendsto_mean_aldousHoover_offDiag,
-        ProbabilityTheory.ae_tendsto_mean_aldousHoover_diag,
-        ProbabilityTheory.ae_integrable_section_of_ae_exists_tendsto,
-        ProbabilityTheory.exists_ae_tendsto_mean_aldousHoover}
-  \leanok
 \pansource{Section~1.5, (1.99)}
 Let $\tau:[0,1]^4\to\mathbb R$ be measurable, let $w$, $(u_l)$, $(v_i)$, $(x_{l,i})$ be independent and
 uniform on $[0,1]$, and put $s_{l,i}=\tau(w,u_l,v_i,x_{l,i})$.
@@ -4813,7 +4886,6 @@ The same holds if $[0,1]$ with the uniform law is replaced by any probability sp
 \end{theorem}
 
 \begin{proof}
-  \leanok
 \uses{lem:sg:slln, lem:sg:jensen-partial, lem:sg:iid-split}
 \emph{Step 1 (one i.i.d.\ family).} By Lemma~\ref{lem:sg:iid-split} we may take $v_i$ and $x_{l,i}$ from
 one i.i.d.\ family indexed by the disjoint union of $\mathbb N$ and $\mathbb N\times\mathbb N$. Given
@@ -4840,8 +4912,6 @@ Lemma~\ref{lem:sg:jensen-partial}(a) it is nonnegative, and $h(w,u,\cdot)$ is sq
 
 \begin{theorem}[Exchangeable positive semidefinite arrays, represented by functions]
   \label{thm:sg:dovbysh-sudakov}
-  \lean{ProbabilityTheory.exists_dovbysh_sudakov_representation}
-  \leanok
 \pansource{Theorem~1.7 in the form (1.100)}
 Let $R=(R_{l,l'})_{l,l'\in\mathbb N}$ be a random array of real variables on a probability space such that
 \begin{enumerate}
@@ -4859,7 +4929,6 @@ where $w,u_0,u_1,\dots$ are independent and uniform on $[0,1]$.
 \end{theorem}
 
 \begin{proof}
-  \leanok
 \uses{thm:sg:gaussian-array, thm:sg:aldous-hoover-sep, thm:sg:ah-empirical, lem:sg:subseq}
 \emph{Step 1 (all bijections).} As in Lemma~\ref{lem:sg:subseq}, (ii) holds for every bijection of $\mathbb
 N$, because the law of $R$ is determined by its finite-dimensional marginals.
@@ -4896,15 +4965,12 @@ The book applies the strong law, conditionally on $w$ and $(u_l)$, to the produc
 without checking that they are integrable. The square-integrability of $\sigma(w,u,\cdot,\cdot)$ is deduced
 afterwards, from (1.99), which is a consequence of this strong law. The gap is closed by
 Theorem~\ref{thm:sg:ah-empirical}(a): the averages of $s_{0,i}^2$ converge almost surely to a finite limit,
-which is impossible if the conditional second moment is infinite. No hypothesis has to be added. Lean
-names: \texttt{ae\_integrable\_section\_of\_ae\_exists\_tendsto},
-\texttt{ae\_tendsto\_atTop\_mean\_infinitePi\_blocks}.
+which is impossible if the conditional second moment is infinite. No hypothesis has to be added. The step that
+excludes an infinite second moment is Lemma~\ref{lem:sg:slln}(c).
 \end{remark}
 
 \begin{theorem}[Exchangeable positive semidefinite arrays with unit diagonal]
   \label{thm:sg:dovbysh-sudakov-gram}
-  \lean{ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram}
-  \leanok
 \pansource{Theorem~1.7 for the laws in (1.74)}
 Let $\Lambda$ be a probability measure on $\mathbb R^{\mathbb N\times\mathbb N}$ such that $\Lambda$-almost
 every $A$ is positive semidefinite with $A_{l,l}=1$ for all $l$, and such that $\Lambda$ is invariant under
@@ -4920,7 +4986,6 @@ in Theorem~\ref{thm:sg:asymptotic-overlap}.
 \end{theorem}
 
 \begin{proof}
-  \leanok
 \uses{thm:sg:dovbysh-sudakov, lem:sg:gram-compact}
 Apply Theorem~\ref{thm:sg:dovbysh-sudakov} to the coordinate array on $(\mathbb R^{\mathbb N\times\mathbb
 N},\Lambda)$. The diagonal of the represented array is $1$ almost surely, so for almost every $(w,u)$
@@ -4936,11 +5001,12 @@ Set $h(w,u,\cdot)=0$ for the other $(w,u)$. This changes the array only on a nul
 such that $R$ has the law of $(h_l\cdot h_{l'}+a_l\delta_{l,l'})$, where $(h_l,a_l)$ are i.i.d.\ from
 $\eta$ given $\eta$.
 
-\emph{What Lean proves.} Theorem~\ref{thm:sg:dovbysh-sudakov} is the statement (1.100), in terms of the
-functions $h$ and $a$. The statement with a random measure is Theorem~\ref{thm:sg:dovbysh-sudakov-measure},
-and its converse is Proposition~\ref{prop:sg:dovbysh-sudakov-converse}.
+\emph{What Lean proves.} Theorem~\ref{thm:sg:dovbysh-sudakov-second-moments}(b) is this statement, and (a) is the
+statement (1.100) in terms of functions. The form for every infinite index set is
+Theorem~\ref{thm:sg:dovbysh-sudakov-measure}, and the converse is
+Proposition~\ref{prop:sg:dovbysh-sudakov-converse}.
 
-\emph{How the proof differs.} The book generates, given $R$, a Gaussian vector with covariance $R$, and
+\emph{How the proof of this section differs from the book.} The book generates, given $R$, a Gaussian vector with covariance $R$, and
 says that the exchangeability of $(g_{l,i})$ ``should be obvious''. Here $g_{l,i}$ is a finite sum with
 coefficients that are explicit measurable functions of $R$ (Lemma~\ref{lem:sg:cholesky}), so the joint
 measurability is clear. The exchangeability is proved in Theorem~\ref{thm:sg:gaussian-array}(a) from the
@@ -4952,16 +5018,16 @@ fact that the conditional law of $g$ depends on $R$ only through the covariance.
 \section{Measurable reconstruction of the random measure (Panchenko Section~1.5, Lemma~1.7)}
   \label{sec:sg:reconstruction}
 
-Let $(h_l,a_l)_{l\ge0}$ be i.i.d.\ from a law $\eta$ on $H\times\mathbb R$ with $a\ge0$, where $H$ is a
+Let $(h_l,a_l)_{l\ge0}$ be i.i.d.\ from a law $\eta$ on $H\times[0,\infty)$, where $H$ is a
 Hilbert space, and let $R_{l,l'}=\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. This section shows that
 $\eta$ is, up to a linear isometry of $H$, a measurable function of $R$. One function serves all laws
-$\eta$ (Theorem~\ref{thm:sg:reconstruction}), and $\eta$ may be random
-(Theorem~\ref{thm:sg:reconstruction-random}). The numbers $a_l$ and the Gram matrix of the $h_l$ are
-recovered from $R$ first. Then vectors with this Gram matrix are constructed, and $\eta$ is found as the
-weak limit of their empirical measures. Formalized in
-\texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/DovbyshSudakovReconstruction.lean},
-\texttt{ForMathlib/Probability/EmpiricalConvergence.lean} and
-\texttt{ForMathlib/Probability/EmpiricalConvergenceKernel.lean}.
+$\eta$, and $\eta$ may be random (Theorem~\ref{thm:sg:reconstruction}). The numbers $a_l$ and the Gram matrix
+of the $h_l$ are recovered from $R$ first. Then vectors with this Gram matrix are constructed, and $\eta$ is
+found as the weak limit of their empirical measures. The theorem is formalized in Tau~Ceti. The lemmas on
+empirical measures and on isometries are formalized in
+\texttt{ForMathlib/Probability/EmpiricalConvergence.lean},
+\texttt{ForMathlib/Probability/EmpiricalConvergenceKernel.lean} and
+\texttt{ForMathlib/Analysis/InnerProductSpace/SeparableIsometry.lean}.
 
 \begin{lemma}[Empirical measures converge, and a sample is dense in the support]\label{lem:sg:empirical}
   \lean{MeasureTheory.map_coe_empiricalFiniteMeasure,
@@ -5108,147 +5174,103 @@ $J(y)=S(0,y)$. For given families take $V$ from Lemma~\ref{lem:sg:gram-isometry}
 $U(h_i)=S(0,x_i)=J(x_i)$.
 \end{proof}
 
-\begin{lemma}[The diagonal part and the Gram matrix are measurable functions of the array]
-  \label{lem:sg:diag-residual}
-  \lean{ProbabilityTheory.exists_measurable_diag_residual,
-        ProbabilityTheory.exists_measurable_gram_recovery}
-  \leanok
-\pansource{Section~1.5, (1.101)}
-Let $H$ be a separable real Hilbert space. There are Borel functions $a'_l$ and $\Gamma_{l,l'}$ on
-$\mathbb R^{\mathbb N\times\mathbb N}$ such that the following holds for every probability measure $\eta$
-on $H\times\mathbb R$ with $a\ge0$ for $\eta$-almost every $(h,a)$. If $(h_l,a_l)_{l\in\mathbb N}$ are
-i.i.d.\ from $\eta$ and $R_{l,l'}=\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$, then almost surely
-\[
-  a'_l(R)=a_l,\qquad\Gamma_{l,l'}(R)=\langle h_l,h_{l'}\rangle\qquad\text{for all }l,l'.
-\]
-\end{lemma}
-
-\begin{proof}
-  \leanok
-\uses{lem:sg:empirical, lem:sg:mixture}
-\emph{Step 1 (a quadratic form in the entries of $R$).} For a finite set $s\subset\mathbb N$ and rational
-weights $c=(c_j)_{j\in s}$ put
-\[
-  Q_c(R)=R_{0,0}-2\sum_{j\in s}c_jR_{0,j+1}+\sum_{j,k\in s}c_jc_kR_{j+1,k+1}.
-\]
-Inserting the definition of $R$, and using $a_l\ge0$,
-\[
-  Q_c(R)=a_0+\Big\|h_0-\sum_{j\in s}c_jh_{j+1}\Big\|^2+\sum_{j\in s}c_j^2a_{j+1}\ge a_0 .
-\]
-
-\emph{Step 2 (the infimum is $a_0$).} Almost surely $(h_0,a_0)$ lies in the support of $\eta$, and by
-Lemma~\ref{lem:sg:empirical}(b) it is a cluster point of the sample. So for $\delta>0$ and $m\ge1$ there is
-a set $s$ of $m$ indices with $\|h_{j+1}-h_0\|\le\delta$ and $|a_{j+1}-a_0|\le\delta$ for $j\in s$. With
-$c_j=1/m$,
-\[
-  Q_c(R)\le a_0+\delta^2+\frac{a_0+\delta}m .
-\]
-Hence $A(R)=a_0$ almost surely, where $A(R)=\inf_cQ_c(R)$. This is an infimum of countably many measurable
-functions of $R$.
-
-\emph{Step 3 (the other indices).} Let $a'_l(R)$ be $A$ applied to the array $R$ with the indices $0$ and
-$l$ exchanged. The law of the sample is invariant under this exchange, so $a'_l(R)=a_l$ almost surely. Put
-$\Gamma_{l,l'}(R)=R_{l,l'}$ for $l\ne l'$ and $\Gamma_{l,l}(R)=R_{l,l}-a'_l(R)$.
-\end{proof}
-
-\begin{theorem}[The law of the sample is a measurable function of the array, up to an isometry]
+\begin{theorem}[A random measure is a measurable function of the array, up to an isometry]
   \label{thm:sg:reconstruction}
-  \lean{ProbabilityTheory.exists_measurable_dovbysh_reconstruction}
+  \lean{TauCeti.Probability.exists_measurable_forall_ae_eq_map_prodMap,
+        TauCeti.Probability.exists_measurable_forall_ae_eq_map,
+        TauCeti.exists_measurable_linearIsometry_apply_eq}
   \leanok
 \pansource{Lemma~1.7, with a linear isometry in place of an orthogonal operator}
-Let $H,H'$ be separable real Hilbert spaces and let $H'$ contain an infinite orthonormal sequence; for
-example $H'=H$, if $H$ has infinite dimension. There is \emph{one} measurable map $\eta'$ from $\mathbb
-R^{\mathbb N\times\mathbb N}$ to the probability measures on $H'\times\mathbb R$ such that the following
-holds for every probability measure $\eta$ on $H\times\mathbb R$ with $a\ge0$ for $\eta$-almost every
-$(h,a)$. Let $(h_l,a_l)_{l\in\mathbb N}$ be i.i.d.\ from $\eta$ and $R_{l,l'}=\langle
-h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. Then almost surely there is a linear isometry $U:H\to H'$ with
+Let $H'$ be a real Hilbert space of infinite dimension. There is \emph{one} measurable map $\eta'$ from
+$\mathbb R^{\mathbb N\times\mathbb N}$ to the probability measures on $H'\times[0,\infty)$ such that the
+following holds for every separable real inner product space $H$ and every random probability measure
+$\eta_\omega$ on $H\times[0,\infty)$. Let the sequence $(h_l,a_l)_{l\in\mathbb N}$ be conditionally i.i.d.\ with
+law $\eta_\omega$, and let $R_{l,l'}=\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. Then almost surely there
+is a linear isometry $U:H\to H'$ with
 \[
-  \eta'(R)=\eta\circ(U,\mathrm{id})^{-1},\qquad(U,\mathrm{id})(h,a)=(Uh,a).
+  \eta'(R)=\eta_\omega\circ(U,\mathrm{id})^{-1},\qquad(U,\mathrm{id})(h,a)=(Uh,a).
 \]
+The same holds without the numbers $a_l$, for random measures on $H$ and the arrays $\langle
+h_l,h_{l'}\rangle$.
 \end{theorem}
 
 \begin{proof}
   \leanok
-\uses{lem:sg:empirical, lem:sg:measurable-limit, lem:sg:gram-isometry, lem:sg:fixed-isometry,
-lem:sg:diag-residual,       lem:sg:cholesky}
-\emph{Step 1 (vectors with the right Gram matrix).} Let $a'_l$ and $\Gamma$ be the functions of
-Lemma~\ref{lem:sg:diag-residual}, let $L$ be the Cholesky factor of $\Gamma(R)$ from
-Lemma~\ref{lem:sg:cholesky}, let $(\varepsilon_k)$ be the orthonormal sequence in $H'$, and put
+\uses{lem:sg:empirical-random, lem:sg:measurable-limit, lem:sg:fixed-isometry}
+\emph{Step 1 (the numbers $a_l$).} For a finite nonempty set $s\subset\mathbb N$ with $l\notin s$ put
 \[
-  x_l=\sum_{k\le l}L_{l,k}\,\varepsilon_k .
+  Q_s(R)=R_{l,l}-\frac2{|s|}\sum_{j\in s}R_{l,j}+\frac1{|s|^2}\sum_{j,k\in s}R_{j,k}
+  =a_l+\Big\|h_l-\frac1{|s|}\sum_{j\in s}h_j\Big\|^2+\frac1{|s|^2}\sum_{j\in s}a_j\ge a_l .
 \]
-Almost surely $a'_l(R)=a_l$ and $\langle x_l,x_{l'}\rangle=\Gamma_{l,l'}(R)=\langle h_l,h_{l'}\rangle$ for
-all $l,l'$.
+Almost surely $(h_l,a_l)$ lies in the support of $\eta_\omega$, so it is a cluster point of the sample. Hence
+there are arbitrarily large sets $s$ for which $(h_j,a_j)$ is close to $(h_l,a_l)$ for all $j\in s$, and
+$Q_s(R)$ is then close to $a_l$. So $a_l=\inf_sQ_s(R)$. This is an infimum of countably many measurable
+functions of $R$. The Gram matrix $\langle h_l,h_{l'}\rangle=R_{l,l'}-\mathbf 1_{l=l'}a_l$ is then also a
+measurable function of $R$.
 
-\emph{Step 2 (the isometry).} Let $J$ be the isometry of Lemma~\ref{lem:sg:fixed-isometry}. Then there is a
-linear isometry $U:H\to H'$ with $U(h_l)=J(x_l)$ for all $l$.
+\emph{Step 2 (vectors with the right Gram matrix).} There are measurable functions $y_l$ of a matrix, with
+values in $H'$, such that every sequence $(h_l)$ in a separable inner product space $H$ is mapped to the
+sequence $(y_l)$ of its Gram matrix by some linear isometry $U:H\to H'$. They are computed with the
+Gram--Schmidt process in one half of an infinite orthonormal family of $H'$. The other half is used to extend
+the isometry from the span of the $h_l$ to $H$.
 
-\emph{Step 3 (the limit).} By Lemma~\ref{lem:sg:empirical}(a) the empirical measures of $(h_l,a_l)_l$
-converge weakly to $\eta$ almost surely. Since $(U,\mathrm{id})$ is continuous,
+\emph{Step 3 (the limit).} By Lemma~\ref{lem:sg:empirical-random} the empirical measures of $(h_l,a_l)_l$
+converge weakly to $\eta_\omega$ almost surely. Since $(U,\mathrm{id})$ is continuous,
 \[
-  \frac1{n+1}\sum_{l\le n}\delta_{(J(x_l),\,a'_l(R))}=\frac1{n+1}\sum_{l\le n}\delta_{(Uh_l,\,a_l)}
-  \longrightarrow\eta\circ(U,\mathrm{id})^{-1}\quad\text{weakly.}
+  \frac1{n+1}\sum_{l\le n}\delta_{(y_l,a_l)}=\frac1{n+1}\sum_{l\le n}\delta_{(Uh_l,\,a_l)}
+  \longrightarrow\eta_\omega\circ(U,\mathrm{id})^{-1}\quad\text{weakly.}
 \]
-The points $(J(x_l),a'_l(R))$ are measurable functions of $R$. Let $\eta'$ be the measurable map that
+The points $(y_l,a_l)$ are measurable functions of $R$. Let $\eta'$ be the measurable map that
 Lemma~\ref{lem:sg:measurable-limit} gives for these points. It depends neither on $\eta$ nor on the sample,
 and weak limits are unique.
 \end{proof}
 
-\begin{theorem}[A random measure is a measurable function of the array, up to an isometry]
-  \label{thm:sg:reconstruction-random}
-  \lean{ProbabilityTheory.exists_measurable_dovbysh_reconstruction_kernel}
+\begin{corollary}[The law of the array determines the random measure up to an isometry]
+  \label{cor:sg:reconstruction-law}
+  \lean{TauCeti.Probability.ConditionallyIIDWith.identDistrib_of_gram_add_diag,
+        TauCeti.Probability.ConditionallyIIDWith.identDistrib_of_gram}
   \leanok
-\pansource{Lemma~1.7, with a linear isometry in place of an orthogonal operator}
-Let $H,H'$ be as in Theorem~\ref{thm:sg:reconstruction}. There is one measurable map $\eta'$ from
-$\mathbb R^{\mathbb N\times\mathbb N}$ to the probability measures on $H'\times\mathbb R$ such that the
-following holds for every measure space $(\Omega,P)$ and every Markov kernel $\omega\mapsto\eta_\omega$
-from $\Omega$ to $H\times\mathbb R$ with $\eta_\omega(\{a\ge0\})=1$ for $P$-almost every $\omega$. Let
-$(\omega,(h_l,a_l)_l)$ have the law $P(d\omega)\,\eta_\omega^{\otimes\mathbb N}$ and let $R_{l,l'}=\langle
-h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. Then almost surely there is a linear isometry $U:H\to H'$ with
-\[
-  \eta'(R)=\eta_\omega\circ(U,\mathrm{id})^{-1}.
-\]
-\end{theorem}
+\pansource{Section~1.5, the consequence of Lemma~1.7}
+Let $H$ be a separable real Hilbert space of infinite dimension, and let $\eta$ and $\eta'$ be random
+probability measures on $H\times[0,\infty)$. Let the arrays $\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$ of
+their samples have the same law. Let $\Psi$ be a measurable function on the probability measures on
+$H\times[0,\infty)$ with $\Psi(\nu\circ(U,\mathrm{id})^{-1})=\Psi(\nu)$ for every $\nu$ and every linear isometry
+$U:H\to H$. Then $\Psi(\eta)\overset d=\Psi(\eta')$. The same holds for random measures on $H$ and the arrays
+$\langle h_l,h_{l'}\rangle$.
+\end{corollary}
 
 \begin{proof}
   \leanok
-\uses{thm:sg:reconstruction, lem:sg:empirical-random, lem:sg:diag-residual}
-Take the map $\eta'$ of Theorem~\ref{thm:sg:reconstruction}. Its proof uses two almost sure properties of
-the sample. The first is $a'_l(R)=a_l$ and $\Gamma_{l,l'}(R)=\langle h_l,h_{l'}\rangle$ for all $l,l'$.
-This is an equality of measurable functions of the sample which holds $\eta_\omega^{\otimes\mathbb
-N}$-almost surely for $P$-almost every $\omega$, so it holds almost surely by Fubini's theorem. The second
-is the weak convergence of the empirical measures, which is Lemma~\ref{lem:sg:empirical-random}.
+\uses{thm:sg:reconstruction}
+By Theorem~\ref{thm:sg:reconstruction}, $\Psi(\eta)$ and $\Psi(\eta')$ are almost surely the same measurable
+function of the two arrays. In Tau~Ceti the two random measures may live on different spaces.
 \end{proof}
 
 \begin{proposition}[The isometry cannot always be surjective]\label{prop:sg:reconstruction-not-onto}
-  \lean{ProbabilityTheory.not_exists_dovbysh_reconstruction_linearIsometryEquiv}
+  \lean{TauCeti.Probability.not_exists_forall_ae_eq_map_linearIsometryEquiv}
   \leanok
 \pansource{Lemma~1.7, counterexample for an orthogonal operator}
-Let $H$ be a separable real Hilbert space with a Hilbert basis $(b_n)_{n\in\mathbb N}$. There is no map
-$\eta'$ from $\mathbb R^{\mathbb N\times\mathbb N}$ to the measures on $H\times\mathbb R$, measurable or
-not, with the following property: for every probability measure $\eta$ on $H\times\mathbb R$ with $a\ge0$
-$\eta$-almost everywhere, and with $R$ as in Theorem~\ref{thm:sg:reconstruction}, almost surely
-$\eta'(R)=\eta\circ(U,\mathrm{id})^{-1}$ for some \emph{surjective} linear isometry $U:H\to H$.
+Let $H$ be a separable real Hilbert space of infinite dimension. There is no map $\eta'$ from $\mathbb
+R^{\mathbb N\times\mathbb N}$ to the probability measures on $H$, measurable or not, with the following
+property: for every probability measure $\eta$ on $H$ and almost every i.i.d.\ sample $(h_l)$ from $\eta$,
+$\eta'\big((\langle h_l,h_{l'}\rangle)_{l,l'}\big)=\eta\circ U^{-1}$ for some \emph{surjective} linear isometry
+$U:H\to H$.
 \end{proposition}
 
 \begin{proof}
   \leanok
-\emph{Step 1 (two laws with the same array).} Let $S:H\to H$ be the linear isometry with $Sb_n=b_{n+1}$.
-Let $\eta$ be a probability measure on the points $(b_n,0)$ which gives positive mass to each of them, and
-$\eta_S=\eta\circ(S,\mathrm{id})^{-1}$. If $(h_l,0)_l$ is a sample from $\eta$, then $(Sh_l,0)_l$ is a
-sample from $\eta_S$, and both have the same array, because
-\[
-  \langle Sh_l,Sh_{l'}\rangle=\langle h_l,h_{l'}\rangle .
-\]
+\emph{Step 1 (two laws with the same array).} Let $S:H\to H$ be a linear isometry and $e\ne0$ a vector
+orthogonal to $S(H)$. Let $\eta$ be a probability measure that gives positive mass to every nonempty open set,
+and $\eta_S=\eta\circ S^{-1}$. If $(h_l)$ is a sample from $\eta$, then $(Sh_l)$ is a sample from $\eta_S$,
+and both have the same array.
 
 \emph{Step 2 (contradiction).} If $\eta'$ had the property, then for almost every sample there would be
 surjective linear isometries $U,V$ of $H$ with
 \[
-  \eta\circ(U,\mathrm{id})^{-1}=\eta'(R)=\eta_S\circ(V,\mathrm{id})^{-1}.
+  \eta\circ U^{-1}=\eta'\big((\langle h_l,h_{l'}\rangle)_{l,l'}\big)=\eta_S\circ V^{-1}.
 \]
-The right side is carried by the points $(Vb_{n+1},0)$, whose first components are orthogonal to $Vb_0$.
-Since $\eta$ charges every $(b_n,0)$, we get $\langle Vb_0,Ub_n\rangle=0$ for all $n$. The vectors $Ub_n$
-form a Hilbert basis because $U$ is surjective. So $Vb_0=0$, which contradicts $\|Vb_0\|=1$.
+The left side gives positive mass to every nonempty open set, because $U$ is surjective. The right side is
+carried by the closed subspace $V(S(H))$, which is orthogonal to $Ve\ne0$.
 \end{proof}
 
 \begin{remark}[The operator in Lemma~1.7 is an isometry, not an orthogonal operator]
@@ -5263,8 +5285,9 @@ Two points of the proof of (1.102) have to be changed. Equal Gram matrices give 
 closed spans of $(h_l)$ and $(x_l)$, and it extends to an orthogonal operator only if the orthogonal
 complements of the two spans have the same dimension. Even an isometry $U$ of $H$ into itself with
 $x_l=Uh_l$ need not exist for the book's $x_l$: they may span $H$ while the $h_l$ are all orthogonal to a
-nonzero vector. The vectors $x_l$ have to be moved by one fixed isometry $J$ of $H$ into itself, as in
-Lemma~\ref{lem:sg:fixed-isometry}.
+nonzero vector. Two repairs are possible. One can move the vectors $x_l$ by one fixed isometry $J$ of $H$ into
+itself, as in Lemma~\ref{lem:sg:fixed-isometry}, or construct them from the beginning in a subspace of infinite
+codimension, as in Step~2 of the proof of Theorem~\ref{thm:sg:reconstruction}.
 
 The array of a sample has the same law for $\eta$ and for $\eta\circ(U,\mathrm{id})^{-1}$ for every linear
 isometry $U$. So an isometry suffices for the conclusion that the law of $R$ determines $\eta$ up to the
@@ -5274,15 +5297,20 @@ choice of coordinates. The book refers to Lemma~1.7 only in the discussions in S
 \begin{remark}[Comparison with the book, Lemma~1.7]\label{rem:sg:reconstruction-deviation}
 \pansource{Section~1.5, Lemma~1.7}
 \emph{What Lean proves.} One map $\eta'$ serves all laws and all random measures. The book states the lemma
-for the random measure of Theorem~1.7 on $H=L^2(0,1)$; here $H$ is any separable Hilbert space and the
-target $H'$ any separable Hilbert space of infinite dimension. The operator is discussed in
+for the random measure of Theorem~1.7 on $H=L^2(0,1)$; here $H$ is any separable inner product space, complete
+or not, and the target $H'$ any Hilbert space of infinite dimension. The operator is discussed in
 Remark~\ref{rem:sg:reconstruction-orthogonal}.
 
 \emph{How the proof differs.} The book finds $\|h_1\|$ as the length of the projection of
 $g_1=h_1+\sqrt{a_1}\,e_1$ onto the closed span of $(g_l)_{l\ge2}$, where the $e_l$ are orthonormal and
-orthogonal to all $h_l$. Here the squared distance from $g_1$ to this span, which is $a_1$, is written as
-the infimum of the quadratic form $Q_c(R)$ over rational weights (Lemma~\ref{lem:sg:diag-residual}). The
-measurability in $R$ is then clear, and the vectors $g_l$ are not needed.
+orthogonal to all $h_l$. Here $a_l$ is written as the infimum of the quantities $Q_s(R)$ over finite sets $s$.
+The measurability in $R$ is then clear, and the vectors $g_l$ are not needed.
+
+\emph{The earlier proof of this library.} Up to commit \texttt{9b4798191} this library had its own proof. It
+took the infimum over all rational weights and not only over averages. It computed the vectors $x_l$ with the
+Cholesky factor of Lemma~\ref{lem:sg:cholesky} and then applied the isometry $J$ of
+Lemma~\ref{lem:sg:fixed-isometry}. The Lean statements are listed in
+\texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/StrongLawProof.lean}.
 
 \emph{Measurability of the limit.} Lemma~\ref{lem:sg:measurable-limit} shows that the set of arrays for
 which the limit in (1.103) exists is measurable, so that $\eta'$ is defined and measurable on all arrays.
@@ -5291,8 +5319,7 @@ which the limit in (1.103) exists is measurable, so that $\eta'$ is defined and 
 \section{Random measures on a Hilbert space and the asymptotic Gibbs measure (Panchenko Sections~1.3
 and~1.5)}   \label{sec:sg:gibbs-measure}
 
-This section turns the functions $h$ and $a$ of Section~\ref{sec:sg:dovbysh-sudakov} into a random
-probability measure. The first part gives Theorem~1.7 in the form of the book and its converse. The second
+The first part of this section gives Theorem~1.7 for every infinite index set, and its converse. The second
 part combines it with Section~\ref{sec:sg:asymptotic-gibbs}: along a subsequence, the overlap array of a
 sequence of random measures, for example of the Gibbs measures of the SK model, converges in law to the
 overlap array of an i.i.d.\ sample from a random probability measure on the unit ball of $L^2(0,1)$, the
@@ -5333,47 +5360,42 @@ is measurable in $a$ by Fubini's theorem. The formulas for $p=2$ are the definit
 $L^2(\nu)$.
 \end{proof}
 
-\begin{lemma}[The sections of $h$ as a measurable map into a Hilbert space]
+\begin{lemma}[Sections as a measurable map into $L^2$]
   \label{lem:sg:l2-section-unit-interval}
-  \lean{MeasureTheory.exists_measurable_forall_inner_eq_integral,
-        ProbabilityTheory.exists_measurable_section_unitInterval}
+  \lean{MeasureTheory.exists_measurable_forall_inner_eq_integral}
   \leanok
 \pansource{Section~1.5, implicit in the last step of the proof of Theorem~1.7}
-Let $H$ be a real inner product space with its Borel $\sigma$-algebra and let $T:L^2(0,1)\to H$ be a linear
-isometry. Let $h:[0,1]^3\to\mathbb R$ be measurable with $\int_0^1h(w,u,v)^2\,dv<\infty$ for all $(w,u)$.
-Then there is a measurable $\Phi:[0,1]^2\to H$ with
+Let $A$ be a measurable space, $(B,\nu)$ an s-finite measure space and $E$ a real inner product space with a
+countable base, such that $L^2(\nu,E)$ is separable. Let $h:A\times B\to E$ be measurable with
+$\int\|h(a,v)\|^2\,\nu(dv)<\infty$ for all $a$. Then there is a measurable $\Phi:A\to L^2(\nu,E)$ with
 \[
-  \langle\Phi(w,u),\Phi(w',u')\rangle=\int_0^1h(w,u,v)\,h(w',u',v)\,dv\qquad\text{for all }(w,u),(w',u').
+  \langle\Phi(a),\Phi(a')\rangle=\int\langle h(a,v),h(a',v)\rangle\,\nu(dv)\qquad\text{for all }a,a'.
 \]
 \end{lemma}
 
 \begin{proof}
   \leanok
 \uses{lem:sg:lp-section}
-Put $\Phi(w,u)=T[h(w,u,\cdot)]$. The class $[h(w,u,\cdot)]\in L^2(0,1)$ is measurable in $(w,u)$ by
-Lemma~\ref{lem:sg:lp-section}, and $T$ is continuous and preserves inner products.
+Put $\Phi(a)=[h(a,\cdot)]$, which is measurable in $a$ by Lemma~\ref{lem:sg:lp-section}.
 \end{proof}
 
 \begin{theorem}[Exchangeable positive semidefinite arrays are Gram arrays of samples from a random measure]
   \label{thm:sg:dovbysh-sudakov-measure}
   \lean{ProbabilityTheory.exists_dovbysh_sudakov_measure,
-        ProbabilityTheory.exists_dovbysh_sudakov_measure_of_diag,
-        ProbabilityTheory.exists_dovbysh_sudakov_measure_of_orthonormal}
+        ProbabilityTheory.exists_dovbysh_sudakov_measure_of_diag}
   \leanok
 \pansource{Theorem~1.7, (1.97)}
 Let $T$ be an infinite set and let $R=(R_{l,l'})_{l,l'\in T}$ be a real random array on a probability space
 such that $(R_{l,l'})_{l,l'\in J}$ is almost surely positive semidefinite for every finite $J\subseteq T$, and
 such that $(R_{e(l),e(l')})_{l,l'}\overset d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of $T$ that moves
-only finitely many indices. Let $H$ be a separable real inner product space with its Borel $\sigma$-algebra
-and $L:L^2(0,1)\to H$ a linear isometry; the statement of the book is the case $T=\mathbb N$, $H=L^2(0,1)$,
-$L=\mathrm{id}$. Then there is a Markov kernel $w\mapsto\eta_w$ from $[0,1]$ to $H\times\mathbb R$, with
-$\eta_w(\{a\ge0\})=1$ for every $w$, such that
+only finitely many indices. Let $H$ be a separable real Hilbert space of infinite dimension; the statement of
+the book is the case $T=\mathbb N$, $H=L^2(0,1)$. Then there is a Markov kernel $w\mapsto\eta_w$ from $[0,1]$
+to $H\times\mathbb R$, with $\eta_w(\{a\ge0\})=1$ for every $w$, such that
 \[
   (R_{l,l'})_{l,l'}\overset d=\big(\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}\,a_l\big)_{l,l'},
 \]
 where $w$ is uniform on $[0,1]$ and, given $w$, the pairs $(h_l,a_l)_{l\in T}$ are i.i.d.\ with law
-$\eta_w$. The same holds for every separable real Hilbert space $H$ that contains an infinite orthonormal
-sequence.
+$\eta_w$.
 
 If moreover $R_{l_0,l_0}\in B$ almost surely for one index $l_0$ and a measurable $B\subseteq\mathbb R$, then
 $\eta_w(\{(h,a):\|h\|^2+a\in B\})=1$ for almost every $w$.
@@ -5381,30 +5403,17 @@ $\eta_w(\{(h,a):\|h\|^2+a\in B\})=1$ for almost every $w$.
 
 \begin{proof}
   \leanok
-\uses{thm:sg:dovbysh-sudakov, lem:sg:l2-section-unit-interval, lem:sg:cond-iid, lem:sg:fixed-isometry,
-      lem:sg:subseq, prop:sg:dovbysh-sudakov-converse}
-In Steps 1 and 2 let $T=\mathbb N$.
+\uses{thm:sg:dovbysh-sudakov-second-moments, lem:sg:subseq, prop:sg:dovbysh-sudakov-converse}
+\emph{Step 1 (a copy of $\mathbb N$).} Choose an injection $b:\mathbb N\to T$. By Lemma~\ref{lem:sg:subseq} the
+array $(R_{b(l),b(l')})_{l,l'\in\mathbb N}$ is invariant in law under every permutation of $\mathbb N$.
+Theorem~\ref{thm:sg:dovbysh-sudakov-second-moments}(b) gives $\eta_w$ for it.
 
-\emph{Step 1 (the random measure).} Take $h$ and $a$ from Theorem~\ref{thm:sg:dovbysh-sudakov} and $\Phi$
-from Lemma~\ref{lem:sg:l2-section-unit-interval} with the isometry $L$. Let $\eta_w$ be the law of $(\Phi(w,u),a(w,u))$ for $u$
-uniform on $[0,1]$. It is a Markov kernel because $(\Phi,a)$ is jointly measurable, and it is carried by
-$\{a\ge0\}$.
-
-\emph{Step 2 (the array).} By Lemma~\ref{lem:sg:cond-iid}(c), given $w$, the pairs
-$(h_l,a_l)=(\Phi(w,u_l),a(w,u_l))$ are i.i.d.\ with law $\eta_w$, and
-\[
-  \langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l=\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv+\mathbf
-  1_{l=l'}\,a(w,u_l).
-\]
-
-\emph{Step 3 (other Hilbert spaces).} If $H$ contains an infinite orthonormal sequence, mapping a countable
-Hilbert basis of $L^2(0,1)$ into it gives an isometry $L$.
-
-\emph{Step 4 (infinite $T$).} Represent the array on a copy of $\mathbb N$ inside $T$. The array of the sample
-on $T$ is invariant under injections of $T$ by Proposition~\ref{prop:sg:dovbysh-sudakov-converse}(a). Apply
+\emph{Step 2 (the whole set $T$).} The array of the sample on $T$ is invariant under injections of $T$ by
+Proposition~\ref{prop:sg:dovbysh-sudakov-converse}(a). Two arrays on $T$ that are invariant under permutations
+of finitely many indices and have the same law on $b(\mathbb N)$ have the same law. Apply
 Lemma~\ref{lem:sg:subseq}(d).
 
-\emph{Step 5 (the diagonal).} The entry $R_{l_0,l_0}$ has the law of $\|h_{l_0}\|^2+a_{l_0}$. So
+\emph{Step 3 (the diagonal).} The entry $R_{l_0,l_0}$ has the law of $\|h_{l_0}\|^2+a_{l_0}$. So
 $\int_0^1\eta_w(\{\|h\|^2+a\notin B\})\,dw=0$.
 \end{proof}
 
@@ -5440,35 +5449,26 @@ a diagonal matrix with nonnegative entries.
 
 \subsection{The asymptotic Gibbs measure}\label{sec:sg:sk-asymptotic-gibbs}
 
-\begin{theorem}[Arrays with unit diagonal are sampled from a random measure on the unit ball]
+\begin{theorem}[The entries off the diagonal are sampled from a random measure on a ball]
   \label{thm:sg:gibbs-representation}
-  \lean{ProbabilityTheory.exists_gibbs_measure_of_representation}
+  \lean{ProbabilityTheory.exists_kernel_map_inner_offDiag_eq}
   \leanok
 \pansource{Section~1.5, the marginal $G$ after Theorem~1.7}
-Let $h:[0,1]^3\to\mathbb R$ be measurable with $\int_0^1h(w,u,v)^2\,dv\le1$ for all $(w,u)$. Then there is
-a measurable map $w\mapsto G_w$ from $[0,1]$ to the probability measures on $L^2(0,1)$ with
-$G_w(\{x:\|x\|\le1\})=1$ for every $w$ such that, for every bounded continuous $g:\mathbb R^{\mathbb
-N\times\mathbb N}\to\mathbb R$,
+Let $R=(R_{l,l'})_{l,l'\in\mathbb N}$ be almost surely positive semidefinite, invariant in law under the
+permutations of finitely many indices, and $R_{0,0}\le C$ almost surely. Let $H$ be a separable real Hilbert
+space of infinite dimension. Then there is a Markov kernel $w\mapsto G_w$ from $[0,1]$ to $H$ with
+$G_w(\{x:\|x\|^2\le C\})=1$ for almost every $w$ such that
 \[
-  \mathbb E\,g(B)=\int_0^1\!\int g\big(\hat B(x)\big)\,G_w^{\otimes\mathbb N}(dx)\,dw .
+  (R_{l,l'})_{l\ne l'}\overset d=(\langle x_l,x_{l'}\rangle)_{l\ne l'},
 \]
-Here $B$ and $\hat B(x)$ have unit diagonal and, for $l\ne l'$, the entries
-\[
-  B_{l,l'}=\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv,\qquad\hat B(x)_{l,l'}=\langle x_l,x_{l'}\rangle,
-\]
-and $w,u_0,u_1,\dots$ are independent and uniform on $[0,1]$.
+where $w$ is uniform on $[0,1]$ and, given $w$, the $x_l$ are i.i.d.\ with law $G_w$.
 \end{theorem}
 
 \begin{proof}
   \leanok
-\uses{lem:sg:lp-section, lem:sg:l2-section-unit-interval, lem:sg:cond-iid}
-Let $\Phi:[0,1]^2\to L^2(0,1)$ be the map of Lemma~\ref{lem:sg:l2-section-unit-interval} with
-$T=\mathrm{id}$, and let $G_w$ be the law of $\Phi(w,u)$ for $u$ uniform. It is carried by the unit ball,
-because $\|\Phi(w,u)\|^2=\int_0^1h(w,u,v)^2\,dv\le1$. By Lemma~\ref{lem:sg:cond-iid}(c) the law of
-$(\Phi(w,u_l))_l$ is $\int_0^1G_w^{\otimes\mathbb N}\,dw$, and for $l\ne l'$
-\[
-  B_{l,l'}=\langle\Phi(w,u_l),\Phi(w,u_{l'})\rangle,\qquad\text{that is, }B=\hat B\big((\Phi(w,u_l))_l\big).
-\]
+\uses{thm:sg:dovbysh-sudakov-measure}
+Take $\eta_w$ from Theorem~\ref{thm:sg:dovbysh-sudakov-measure} with $B=(-\infty,C]$, and let $G_w$ be its
+marginal on $H$. Since $a\ge0$, we have $\|h\|^2\le\|h\|^2+a\le C$ for $\eta_w$-almost every $(h,a)$.
 \end{proof}
 
 \begin{theorem}[The asymptotic Gibbs measure of a sequence of random measures]
@@ -5492,7 +5492,7 @@ N\times\mathbb N}\to\mathbb R$,
 \]
 where $\hat B(x)_{l,l}=1$ and $\hat B(x)_{l,l'}=\langle x_l,x_{l'}\rangle$ for $l\ne l'$.
 \item[(b)] Let $B\subset\mathbb R$ be compact with $c_N(a,a)\in B$ for all $N$ and $a$, and let $H$ be a
-separable real inner product space with a linear isometry $L^2(0,1)\to H$. Then there are a strictly
+separable real Hilbert space of infinite dimension. Then there are a strictly
 increasing sequence $N_k$ and a Markov kernel $w\mapsto\eta_w$ from $[0,1]$ to $H\times\mathbb R$ such that
 $\eta_w(\{a\ge0\})=1$ for every $w$, $\eta_w(\{\|h\|^2+a\in B\})=1$ for almost every $w$, and
 $\int g\,d\Lambda_{N_k}\to\mathbb E\,g(A)$ for every bounded continuous $g$. Here
@@ -5503,16 +5503,16 @@ pairs $(h_l,a_l)$ are i.i.d.\ with law $\eta_w$.
 
 \begin{proof}
   \leanok
-\uses{thm:sg:annealed-gram, thm:sg:asymptotic-overlap, lem:sg:gram-compact, thm:sg:dovbysh-sudakov-gram,
-      thm:sg:gibbs-representation, thm:sg:dovbysh-sudakov-measure}
+\uses{thm:sg:annealed-gram, thm:sg:asymptotic-overlap, lem:sg:gram-compact, thm:sg:gibbs-representation,
+      thm:sg:dovbysh-sudakov-measure}
 By Theorem~\ref{thm:sg:annealed-gram} the laws $\Lambda_N$ are exchangeable and concentrated on the positive
 semidefinite arrays with diagonal in $B$, where $B=\{1\}$ in (a). This set is compact by
 Lemma~\ref{lem:sg:gram-compact}. By Theorem~\ref{thm:sg:asymptotic-overlap} a subsequence converges weakly to
 a law $\mu$ with the same two properties.
 
-(a) By Theorem~\ref{thm:sg:dovbysh-sudakov-gram}, $\mu$ is the law of an array with unit diagonal and the
-entries $\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv$, $l\ne l'$, for some $h$ with $\int_0^1h(w,u,v)^2\,dv\le1$.
-Theorem~\ref{thm:sg:gibbs-representation} gives $G_w$ for this $h$.
+(a) Theorem~\ref{thm:sg:gibbs-representation} with $C=1$ and $H=L^2(0,1)$ gives $G_w$ for the array with the law
+$\mu$. It is carried by the unit ball for almost every $w$; replace it by the point mass at $0$ for the other
+$w$. Under $\mu$ the diagonal entries are $1$, so $\mu$ is the law of $\hat B(x)$.
 
 (b) Apply Theorem~\ref{thm:sg:dovbysh-sudakov-measure} to the coordinate array under $\mu$.
 \end{proof}
@@ -5554,12 +5554,12 @@ model is a special case. The representing array has the diagonal $1$, as the ove
 $\|x_l\|^2\le1$. So the theorem contains (1.75). The random measure is $w\mapsto G_w$ on the probability
 space $[0,1]$.
 
-\emph{How the proof differs.} $G_w$ is constructed directly from $h$, and not as the marginal of the
-measure $\eta_w$ in Theorem~\ref{thm:sg:dovbysh-sudakov-measure}. For arrays with unit diagonal this loses
-nothing, since $a_l=1-\|h_l\|^2$.
+\emph{The diagonal numbers $a_l$.} As in the book, $G_w$ is the marginal of the measure $\eta_w$ in
+Theorem~\ref{thm:sg:dovbysh-sudakov-measure}. For arrays with unit diagonal this loses nothing, since
+$a_l=1-\|h_l\|^2$.
 
-\emph{Not formalized.} The consequence of Lemma~1.7 that the law of the limit array determines the random
-measure $G$ up to an isometry is not stated separately. The proof of the Parisi formula in
+\emph{Uniqueness.} The law of the limit array determines the random measure $G$ up to an isometry
+(Corollary~\ref{cor:sg:reconstruction-law}). The proof of the Parisi formula in
 Section~\ref{sec:sg:parisi-formula} uses the limits of the overlap arrays directly, without the measure $G$.
 \end{remark}
 
@@ -6287,43 +6287,47 @@ known to be finite, because Lean converts $\infty$ to the real number $0$.
 \subsection{The process and its total mass}\label{sec:sg:pd-process}
 
 \begin{definition}[The mean measure $\mu_\zeta$]\label{def:sg:pd-intensity}
-  \lean{ProbabilityTheory.zetaPoissonMeasure,
-        ProbabilityTheory.nullSingletonClass_zetaPoissonMeasure,
-        ProbabilityTheory.sigmaFinite_zetaPoissonMeasure}
+  \lean{TauCeti.Probability.zetaIntensity,
+        TauCeti.Probability.zetaIntensity_def,
+        TauCeti.Probability.zetaIntensity_of_nonpos,
+        TauCeti.Probability.ae_pos_zetaIntensity,
+        TauCeti.Probability.zetaIntensity_Iic_zero}
   \leanok
 \pansource{(2.12)}
 For $\zeta\in\mathbb R$, $\mu_\zeta$ is the measure on $\mathbb R$ with the density
-$x\mapsto\zeta x^{-1-\zeta}\mathbf 1\{x>0\}$ with respect to Lebesgue measure. It has no atoms and is
-$\sigma$-finite.
+$x\mapsto\zeta x^{-1-\zeta}\mathbf 1\{x>0\}$ with respect to Lebesgue measure. It has no atoms, is
+$\sigma$-finite and is carried by $(0,\infty)$. For $\zeta\le0$ it is the zero measure, because a negative
+density is replaced by $0$. The definition and its basic properties are those of Tau~Ceti.
 \end{definition}
 
 \begin{lemma}[Mass and moments of $\mu_\zeta$]\label{lem:sg:pd-moments}
-  \lean{ProbabilityTheory.lintegral_zetaPoissonMeasure,
-        ProbabilityTheory.lintegral_zetaPoissonMeasure_indicator_rpow,
-        ProbabilityTheory.integral_Ioi_zeta_rpow_add,
-        ProbabilityTheory.integral_Ioi_zeta_rpow,
-        ProbabilityTheory.integral_Ioo_zeta_rpow,
-        ProbabilityTheory.zetaPoissonMeasure_Ioi_one,
-        ProbabilityTheory.zetaPoissonMeasure_Ioi_zero,
-        ProbabilityTheory.lintegral_zetaPoissonMeasure_Ici_rpow}
+  \lean{TauCeti.Probability.lintegral_zetaIntensity,
+        TauCeti.Probability.setLIntegral_rpow_zetaIntensity,
+        TauCeti.Probability.setLIntegral_Ioi_rpow_zetaIntensity,
+        TauCeti.Probability.setLIntegral_Ioo_rpow_zetaIntensity,
+        TauCeti.Probability.zetaIntensity_Ioi,
+        TauCeti.Probability.zetaIntensity_Ici,
+        TauCeti.Probability.zetaIntensity_univ}
   \leanok
 \pansource{Section~2.2, the integrals in (2.13) and in the proof of Lemma~2.1}
 \begin{enumerate}
-\item If $\zeta>0$, then $\mu_\zeta((1,\infty))=1$ and $\mu_\zeta((0,\infty))=\infty$.
-\item If $\zeta<1$, then
-$\int_0^1x\cdot\zeta x^{-1-\zeta}\,dx=\int_0^1\zeta x^{-\zeta}\,dx=\zeta/(1-\zeta)$.
-\item If $0\le a<\zeta$, then $\int_{[1,\infty)}x^a\,\mu_\zeta(dx)=\zeta/(\zeta-a)$.
+\item If $\zeta>0$ and $t>0$, then $\mu_\zeta((t,\infty))=\mu_\zeta([t,\infty))=t^{-\zeta}$. In particular
+$\mu_\zeta((1,\infty))=1$. The total mass is infinite.
+\item If $\zeta<a$ and $t\ge0$, then $\int_{(0,t)}x^a\,\mu_\zeta(dx)=\max\big(\zeta\,t^{a-\zeta}/(a-\zeta),0\big)$.
+For $a=1$, $t=1$ and $0<\zeta<1$ this is $\zeta/(1-\zeta)$.
+\item If $a<\zeta$ and $t>0$, then $\int_{(t,\infty)}x^a\,\mu_\zeta(dx)=\max\big(\zeta\,t^{a-\zeta}/(\zeta-a),0\big)$.
+For $t=1$ and $\zeta>0$ this is $\zeta/(\zeta-a)$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
   \leanok
 Every integral against $\mu_\zeta$ is a Lebesgue integral over $(0,\infty)$ with the density
-$\zeta x^{-1-\zeta}$. For $0\le a<\zeta$
-\[\int_1^\infty\zeta x^{a-1-\zeta}\,dx=\frac{\zeta}{\zeta-a},\qquad \int_0^1\zeta x^{-\zeta}\,dx
-=\frac{\zeta}{1-\zeta}\quad(\zeta<1).\]
-The case $a=0$ gives $\mu_\zeta((1,\infty))=1$. The mass of $(0,\infty)$ is infinite because $x^{-1-\zeta}$
-is not integrable at $0$.
+$\zeta x^{-1-\zeta}$, and for $\zeta>0$
+\[\int_t^\infty\zeta x^{a-1-\zeta}\,dx=\frac{\zeta\,t^{a-\zeta}}{\zeta-a}\quad(a<\zeta),\qquad
+\int_0^t\zeta x^{a-1-\zeta}\,dx=\frac{\zeta\,t^{a-\zeta}}{a-\zeta}\quad(a>\zeta).\]
+The case $a=0$ of the first formula gives the mass of $(t,\infty)$. The mass of $(0,\infty)$ is infinite
+because $x^{-1-\zeta}$ is not integrable at $0$.
 \end{proof}
 
 \begin{lemma}[Counting measures are sums of point masses; existence of the process]\label{lem:sg:pd-atomic}
@@ -6492,9 +6496,7 @@ Lemma~\ref{lem:sg:pd-atoms}.
   \lean{ProbabilityTheory.tsum_nthLargestAtom_poissonCountingMeasure,
         ProbabilityTheory.exists_equiv_nthLargestAtom_poissonCountingMeasure,
         ProbabilityTheory.ae_zetaPoissonBlocks,
-        ProbabilityTheory.ae_exists_equiv_nthLargestAtom,
-        ProbabilityTheory.ae_pos_zetaPoissonMeasure,
-        ProbabilityTheory.zetaPoissonMeasure_Iic_zero}
+        ProbabilityTheory.ae_exists_equiv_nthLargestAtom}
   \leanok
   \uses{lem:sg:pd-rank-transport, lem:sg:poisson-as-points, thm:sg:pd-moment, lem:sg:pd-moments}
 \pansource{Section~2.2, the decreasing enumeration before (2.14)}
@@ -6667,26 +6669,26 @@ equality of laws holds for almost every $d$ and is integrated over $d$.
 \subsection{Multiplying the points by independent marks}\label{sec:sg:pd-marking}
 
 \begin{lemma}[Homogeneity of $\mu_\zeta$]\label{lem:sg:pd-homogeneity}
-  \lean{ProbabilityTheory.zetaPoissonMeasure_map_mul,
-        ProbabilityTheory.zetaPoissonMeasure_Ioi,
+  \lean{TauCeti.Probability.map_const_mul_zetaIntensity,
         MeasureTheory.Measure.ext_of_Ioi_of_lt,
-        ProbabilityTheory.eq_smul_zetaPoissonMeasure_of_Ioi}
+        ProbabilityTheory.eq_smul_zetaIntensity_of_Ioi}
   \leanok
 \pansource{(2.20)}
-For $\zeta>0$ and $c>0$ the image of $\mu_\zeta$ under $u\mapsto uc$ is $c^\zeta\mu_\zeta$. For $s>0$,
-$\mu_\zeta((s,\infty))=s^{-\zeta}$. Conversely, a measure $\mu$ on $(0,\infty)$ with
+For $\zeta\in\mathbb R$ and $c>0$ the image of $\mu_\zeta$ under $u\mapsto cu$ is $c^\zeta\mu_\zeta$. For
+$\zeta>0$ and $s>0$, $\mu_\zeta((s,\infty))=s^{-\zeta}$ (Lemma~\ref{lem:sg:pd-moments}). Conversely, for
+$\zeta>0$, a measure $\mu$ on $(0,\infty)$ with
 $\mu((s,\infty))=a\,s^{-\zeta}$ for all $s>0$ and a finite constant $a\ge0$ is $a\,\mu_\zeta$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-The second claim is $\int_s^\infty\zeta x^{-1-\zeta}\,dx=s^{-\zeta}$. For the third claim fix $s>0$. The
+\uses{lem:sg:pd-moments}
+For the first claim substitute $y=cu$ in the integral of a function:
+\[\int_0^\infty f(cu)\,\zeta u^{-1-\zeta}\,du=c^\zeta\int_0^\infty f(y)\,\zeta y^{-1-\zeta}\,dy.\]
+For the last claim fix $s>0$. The
 restrictions of $\mu$ and $a\,\mu_\zeta$ to $(s,\infty)$ are finite measures with the same mass on every
 $(t,\infty)$. These intervals generate the Borel sets and are stable under intersection, so the restrictions are
-equal. Let $s\downarrow0$. For the first claim, the image of $\mu_\zeta$ under $u\mapsto uc$ is carried by
-$(0,\infty)$, and its mass above $s$ is
-\[\mu_\zeta\{u:uc>s\}=\mu_\zeta((s/c,\infty))=(s/c)^{-\zeta}=c^\zeta s^{-\zeta}.\]
-Apply the third claim with $a=c^\zeta$.
+equal. Let $s\downarrow0$.
 \end{proof}
 
 \begin{definition}[The law of the mark under the density $X^\zeta/\mathbb EX^\zeta$]\label{def:sg:pd-tilt}
@@ -6702,8 +6704,8 @@ If $0<\mathbb EX_+^\zeta<\infty$, then $\nu_\zeta$ is a probability measure.
 \begin{theorem}[Multiplication of the points by independent marks]\label{thm:sg:pd-marking}
   \lean{ProbabilityTheory.poissonMarkTilt_isProbability,
         ProbabilityTheory.lintegral_ofReal_rpow_pos,
-        ProbabilityTheory.zetaPoissonMeasure_prod_map_mul,
-        ProbabilityTheory.zetaPoissonMeasure_prod_map_mul_normalized,
+        ProbabilityTheory.zetaIntensity_prod_map_mul,
+        ProbabilityTheory.zetaIntensity_prod_map_mul_normalized,
         ProbabilityTheory.identDistrib_poissonDirichlet_mark_map,
         ProbabilityTheory.identDistrib_poissonDirichlet_marked_transform}
   \leanok
@@ -6762,7 +6764,7 @@ determines the law of the ranked sequence. This is Theorem~\ref{thm:sg:ranked-se
 \end{remark}
 
 \begin{theorem}[Theorem 2.6 for the ranked points: new points and new marks]\label{thm:sg:pd-marks-permutation}
-  \lean{ProbabilityTheory.zetaPoissonMeasure_map_ofReal_map_mul,
+  \lean{ProbabilityTheory.zetaIntensity_map_ofReal_map_mul,
         ProbabilityTheory.exists_perm_hasLaw_ranked_marks,
         ProbabilityTheory.exists_perm_hasLaw_poissonDirichlet_marks}
   \leanok
@@ -6899,7 +6901,7 @@ $T^{-a}$ is integrable by Step~2.
 \end{proof}
 
 \begin{theorem}[The law of a sum over the ranked points with marks]\label{thm:sg:ranked-marking}
-  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_mul_zetaPoissonMeasure,
+  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_mul_zetaIntensity,
         ProbabilityTheory.lintegral_exp_neg_tsum_ranked_mul_marks,
         ProbabilityTheory.identDistrib_tsum_ranked_mul_marks,
         ProbabilityTheory.lintegral_tsum_ranked_mul_marks_rpow}
@@ -8456,8 +8458,8 @@ results are not used in other sections, and the book does not use them later eit
 \subsection{Powers of the weights}\label{sec:sg:coalescent-powers}
 
 \begin{theorem}[Powers of the points]\label{thm:sg:zeta-power}
-  \lean{ProbabilityTheory.zetaPoissonMeasure_map_rpow,
-        ProbabilityTheory.zetaPoissonMeasure_map_ofReal_map_rpow,
+  \lean{ProbabilityTheory.zetaIntensity_map_rpow,
+        ProbabilityTheory.zetaIntensity_map_ofReal_map_rpow,
         ProbabilityTheory.HasLaw.rankedZetaPoissonLaw_rpow}
   \leanok
   \uses{def:sg:pd-intensity, def:sg:pd-weights}
@@ -9233,12 +9235,11 @@ have $R_{l,l}=q$ for all $l$ almost surely. It carries the topology of weak conv
 
 \begin{lemma}[Weak limits]\label{lem:sg:gg-weak-limit}
   \lean{ProbabilityTheory.GhirlandaGuerra.of_tendsto,
-        ProbabilityTheory.exists_kernel_map_inner_offDiag_eq,
         ProbabilityTheory.GhirlandaGuerra.ae_min_le_of_exchangeable,
         ProbabilityTheory.GhirlandaGuerra.ae_mem_Icc_of_exchangeable,
         ProbabilityTheory.GhirlandaGuerra.eq_of_exchangeable}
   \leanok
-  \uses{thm:sg:gg-array-integral, thm:sg:dovbysh-sudakov-measure, thm:sg:gg-ultrametric, thm:sg:gg-positivity,
+  \uses{thm:sg:gg-array-integral, thm:sg:gibbs-representation, thm:sg:gg-ultrametric, thm:sg:gg-positivity,
         thm:sg:gg-uniqueness}
 \pansource{first part of the proof of Theorem~2.17}
 \begin{enumerate}
@@ -9252,7 +9253,7 @@ $\mathcal G_q$ for which $R_{1,2}$ has the same law are equal.
   \leanok
 (1) For bounded continuous $f$ and $\psi$ both sides of the integral form of the identities are continuous in the law.
 Products of bounded continuous functions determine a finite measure.
-(2) By the Dovbysh--Sudakov theorem (Theorem~\ref{thm:sg:dovbysh-sudakov-measure}) the entries of $R$ off the
+(2) By the Dovbysh--Sudakov theorem (Theorem~\ref{thm:sg:gibbs-representation}) the entries of $R$ off the
 diagonal are the scalar products of a sample from a random measure on the ball of radius $\sqrt q$ of a Hilbert space.
 The identities involve only these entries. So Theorems~\ref{thm:sg:gg-ultrametric}, \ref{thm:sg:gg-positivity}
 and~\ref{thm:sg:gg-uniqueness} apply, and $R_{1,2}\le q$ by the Cauchy--Schwarz inequality.
@@ -9309,7 +9310,7 @@ the uniform law on $\{e_0,\dots,e_n\}$ with weight $\frac1{n+1}$.
         SpinGlasses.exists_homeomorph_isGhirlandaGuerraOverlapLaw,
         SpinGlasses.exists_kernel_ghirlandaGuerra_inner}
   \leanok
-  \uses{thm:sg:gg-cascade, thm:sg:gg-law-space, lem:sg:finite-support-dense, thm:sg:dovbysh-sudakov-measure}
+  \uses{thm:sg:gg-cascade, thm:sg:gg-law-space, lem:sg:finite-support-dense, thm:sg:gibbs-representation}
 \pansource{Theorem~2.17}
 \begin{enumerate}
 \item For every law $\zeta$ on $[0,q]$ there is exactly one law $\Gamma_\zeta\in\mathcal G_q$ under which $R_{1,2}$ has the law
@@ -9431,21 +9432,6 @@ $\big(\bigotimes_i\mu_i\big)\otimes\tau$, then this holds for $(X_i)_i$, and $Y$
   \leanok
 The coordinates of a product measure are independent with the factors as their laws, and these properties depend only on
 the joint law.
-\end{proof}
-
-\begin{lemma}[First moment of $\mu_\zeta$ on $(0,1)$]\label{lem:sg:small-mass}
-  \lean{ProbabilityTheory.lintegral_zetaPoissonMeasure_Ioo_one}
-  \leanok
-  \uses{def:sg:pd-intensity}
-\pansource{(2.13)}
-For $0<\zeta<1$,
-\[
- \int_{(0,1)}x\,d\mu_\zeta(x)=\int_0^1\zeta x^{-\zeta}\,dx=\frac{\zeta}{1-\zeta}.
-\]
-\end{lemma}
-\begin{proof}
-  \leanok
-Direct integration.
 \end{proof}
 
 \subsection{Moments and measurability}\label{sec:sg:support-moments}
@@ -12812,7 +12798,8 @@ law is symmetric, not that $h$ is. The function $h$ has to be chosen symmetric. 
 Remark~\ref{rem:sg:symmetric-coding}.
 \item \emph{Proof of Theorem~1.7, before (1.99) (lines 1092--1114; skipped step).} The strong law is applied
 before the products are known to be integrable; the integrability is then deduced from (1.99). The gap can be
-closed without a new hypothesis. See Remark~\ref{rem:sg:dovbysh-sudakov-integrability}.
+closed without a new hypothesis. See Remark~\ref{rem:sg:dovbysh-sudakov-integrability}. The proof of
+Theorem~\ref{thm:sg:dovbysh-sudakov-second-moments} avoids the strong law.
 \item \emph{Lemma~1.7 and (1.102) (lines 1132, 1143; wrong if ``orthogonal operator'' means surjective).} The
 correct statement has a linear isometry of $H$ into itself.
 Proposition~\ref{prop:sg:reconstruction-not-onto} is a counterexample to the surjective version. See

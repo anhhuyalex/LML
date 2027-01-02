@@ -200,9 +200,10 @@ theorem sum_integral_sq_prod_sub_eq (φ c d σ : ℝ) (k : ℕ) :
     simp only [Fintype.sum_pow, Finset.prod_mul_distrib]
   have hD := integrable_finsetSum Finset.univ fun a _ => (key a).1
   simp only [← Finset.smul_sum, h2] at hD
-  have := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ) (ι := ι) hB φ c d σ
-  rw [hf.integral_glmOverlapLaw (by fun_prop) (TauCeti.integrable_pow_of_ae_abs_le
-    (hf.ae_abs_le_glmOverlapLaw hB φ c d σ) k)]
+  have := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ) (ι := ι)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one φ c d σ
+  rw [integral_glmOverlapLaw hf.measurable_density hf.density_pos (by fun_prop)
+    (TauCeti.integrable_pow_of_ae_abs_le (ae_abs_le_glmOverlapLaw hB φ c d σ) k)]
   simp only [fun a => (key a).2, mul_pow, integral_const_mul, inv_pow]
   rw [integral_integral_tilted_glmJointLaw_eq hf.measurable_density hf.density_pos φ c d σ
     (F := fun v => (∑ i, v.1.1 i * v.2.1 i) ^ k) (by fun_prop) hD]
@@ -233,7 +234,8 @@ theorem tendsto_sum_integral_sq_prod_sub {T : Type*} {l : Filter T} {κ ι : T �
         ∂glmJointLaw ν f μ (√(Fintype.card (ι i)))⁻¹ 0 0 0) l
       (𝓝 ((∫ x, x ^ 2 ∂μ) ^ k - q ^ k)) := by
   simp only [hf.sum_integral_sq_prod_sub_eq hB]
-  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have hP (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 0 0
   refine .sub ?_ ?_
   · refine tendsto_integral_comp_of_tendsto_measureReal_le_dist
@@ -261,7 +263,7 @@ theorem tendsto_sum_integral_sq_prod_sub {T : Type*} {l : Filter T} {κ ι : T �
       (fun i => by fun_prop) (.of_forall fun i => ?_) fun ε hε =>
         hf.tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw hB hα hlim hcard hq hs hε
     · simpa only [hk.pow_abs] using h
-    · filter_upwards [hf.ae_abs_le_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+    · filter_upwards [ae_abs_le_glmOverlapLaw (ν := ν) (f := f) (κ := κ i) (ι := ι i) hB
         (√(Fintype.card (ι i)))⁻¹ 0 0 0] with x hx
       rw [norm_pow, norm_eq_abs, abs_abs]
       exact pow_le_pow_left₀ (abs_nonneg x) hx k

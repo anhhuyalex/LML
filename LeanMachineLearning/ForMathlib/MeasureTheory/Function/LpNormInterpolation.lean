@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Interpolation of `Lᵖ` norms between `L¹` and `L²`

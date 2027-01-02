@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Central moments of a real Gaussian in factorial form

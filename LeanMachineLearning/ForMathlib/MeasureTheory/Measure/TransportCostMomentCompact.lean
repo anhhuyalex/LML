@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -168,8 +167,7 @@ theorem tendsto_transportCost_edist_sq_map_radialRetraction {P : ℕ → Probabi
   rw [mul_zero] at hW
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW (fun _ => zero_le)
     fun k => ?_
-  rw [← hval, ← hval, transportCost_map_embedding (c := fun z : K × K => edist z.1 z.2 ^ 2)
-    (cB := fun z : E × E => edist z.1 z.2 ^ 2) he (fun _ _ => rfl)]
+  rw [← hval, ← hval, ← transportCost_comp_prodMap he he]
   exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
 
 /-- If the images of `θ` and `ν` under a map `f` move both measures by at most `δ`, and

@@ -10,7 +10,7 @@ public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.QuantileTail
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.Moments.IntegrableExpMul
 

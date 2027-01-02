@@ -41,6 +41,7 @@ all the points `U a n * x a` together and arranges them in decreasing order.
 @[expose] public section
 
 open MeasureTheory Set
+open TauCeti.Probability (zetaIntensity)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -69,7 +70,7 @@ theorem hasLaw_sum_dirac_rankedZetaPoissonLaw_family (hζ0 : 0 < ζ) (hζ1 : ζ 
     (hΛ : ∀ a, Λ {a} = x a ^ ζ / ∑' b, x b ^ ζ) :
     HasLaw (fun ω => Measure.sum fun i : A × ℕ =>
         Measure.dirac (U ω i.1 i.2 * x i.1 / (∑' b, x b ^ ζ) ^ ζ⁻¹, i.1))
-      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod Λ)) P := by
+      (poissonProcessLaw (((zetaIntensity ζ).map ENNReal.ofReal).prod Λ)) P := by
   set c := (∑' b, x b ^ ζ) ^ ζ⁻¹ with hc
   have hy (a : A) : (x a / c) ^ ζ = Λ {a} := by
     rw [ENNReal.div_rpow_of_nonneg _ _ hζ0.le, hc, ENNReal.rpow_inv_rpow hζ0.ne', hΛ]
@@ -81,10 +82,10 @@ theorem hasLaw_sum_dirac_rankedZetaPoissonLaw_family (hζ0 : 0 < ζ) (hζ1 : ζ 
     tsum_rpow_rpow_inv_ne_zero_and_ne_top hζ0 hx hS
   -- the points below `a`
   have hm (a : A) : Measurable fun t : ℝ≥0∞ => (t * (x a / c), a) := by fun_prop
-  have hint (a : A) : ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map
+  have hint (a : A) : ((zetaIntensity ζ).map ENNReal.ofReal).map
       (fun t : ℝ≥0∞ => (t * (x a / c), a)) =
-        ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a) := by
-    have e := zetaPoissonMeasure_map_ofReal_map_mul hζ0
+        ((zetaIntensity ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a) := by
+    have e := zetaIntensity_map_ofReal_map_mul ζ
       (ENNReal.div_pos (hx a).ne' (hc0 a).2) (ENNReal.div_lt_top (hxt a).ne (hc0 a).1)
     rw [Measure.prod_smul_right, Measure.prod_dirac, ← Measure.map_smul _ (by fun_prop),
       ← hy, ← e]
@@ -92,7 +93,7 @@ theorem hasLaw_sum_dirac_rankedZetaPoissonLaw_family (hζ0 : 0 < ζ) (hζ1 : ζ 
       (by fun_prop)).symm
   have hlaw (a : A) : HasLaw (fun ω => Measure.sum fun n =>
       Measure.dirac (U ω a n * (x a / c), a)) (poissonProcessLaw
-        (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a))) P := by
+        (((zetaIntensity ζ).map ENNReal.ofReal).prod (Λ {a} • Measure.dirac a))) P := by
     have h1 : HasLaw (fun ω => U ω a) (rankedZetaPoissonLaw ζ) P :=
       (hasLaw_eval_infinitePi (fun _ : A => rankedZetaPoissonLaw ζ) a).comp hU
     have h2 := HasLaw.comp ⟨(Measure.measurable_map _ (hm a)).aemeasurable,

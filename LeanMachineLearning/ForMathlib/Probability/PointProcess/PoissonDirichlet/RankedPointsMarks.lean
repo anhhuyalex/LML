@@ -51,6 +51,8 @@ hypothesis `h` of this file says this for the pair `(u, Y)`.
 @[expose] public section
 
 open MeasureTheory Set
+open TauCeti.Probability (zetaIntensity ae_pos_zetaIntensity zetaIntensity_Ioi zetaIntensity_univ
+  map_const_mul_zetaIntensity)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -60,18 +62,19 @@ variable {Ω T S : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [MeasurableSp
   {Y : Ω → ℕ → T} {X : T → ℝ≥0∞}
 
 /-- Multiplication by `y ∈ (0, ∞)` multiplies the intensity `ζ x ^ (-1 - ζ) dx` by `y ^ ζ`. -/
-theorem zetaPoissonMeasure_map_ofReal_map_mul (hζ : 0 < ζ) {y : ℝ≥0∞} (hy0 : 0 < y) (hy : y < ∞) :
-    ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map (fun x => x * y) =
-      y ^ ζ • (zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+theorem zetaIntensity_map_ofReal_map_mul (ζ : ℝ) {y : ℝ≥0∞} (hy0 : 0 < y) (hy : y < ∞) :
+    ((zetaIntensity ζ).map ENNReal.ofReal).map (fun x => x * y) =
+      y ^ ζ • (zetaIntensity ζ).map ENNReal.ofReal := by
   have hy' : 0 < y.toReal := ENNReal.toReal_pos hy0.ne' hy.ne
   rw [Measure.map_map (by fun_prop) ENNReal.measurable_ofReal]
-  have : (fun x : ℝ≥0∞ => x * y) ∘ ENNReal.ofReal = ENNReal.ofReal ∘ fun x => x * y.toReal := by
+  have : (fun x : ℝ≥0∞ => x * y) ∘ ENNReal.ofReal = ENNReal.ofReal ∘ fun x => y.toReal * x := by
     funext x
-    simp [ENNReal.ofReal_mul' hy'.le, ENNReal.ofReal_toReal hy.ne]
+    simp only [Function.comp_apply]
+    rw [ENNReal.ofReal_mul hy'.le, ENNReal.ofReal_toReal hy.ne, mul_comm]
   have hc : ENNReal.ofReal (y.toReal ^ ζ) = y ^ ζ := by
     rw [← ENNReal.ofReal_rpow_of_pos hy', ENNReal.ofReal_toReal hy.ne]
   rw [this, ← Measure.map_map ENNReal.measurable_ofReal (by fun_prop),
-    zetaPoissonMeasure_map_mul hζ hy', hc]
+    map_const_mul_zetaIntensity ζ hy', hc]
   exact Measure.map_smul _ ENNReal.measurable_ofReal.aemeasurable
 
 /-- **Invariance of the ranked points under a change of the points and of the marks** (Panchenko,
@@ -102,9 +105,9 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
     exact (ae_lt_top (hX.pow_const ζ) (hm ▸ ENNReal.rpow_ne_top_of_nonneg hζ0.le hc)).mono
       fun t ht => lt_top_iff_ne_top.2 fun h => by simp [h, hζ0] at ht
   have hf : Measurable fun p : ℝ≥0∞ × T => (p.1 * (X p.2 / c), Φ p.2) := by fun_prop
-  have hmap : (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ).map
+  have hmap : (((zetaIntensity ζ).map ENNReal.ofReal).prod τ).map
       (fun p => (p.1 * (X p.2 / c), Φ p.2)) =
-      ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ' := by
+      ((zetaIntensity ζ).map ENNReal.ofReal).prod τ' := by
     rw [Measure.prod_map_eq_prod_map_withDensity _ τ (a := fun p => p.1 * (X p.2 / c))
       (w := fun t => (c ^ ζ)⁻¹ * X t ^ ζ) (by fun_prop) (by fun_prop) ?_ hΦ]
     · have hs : τ.withDensity (fun t => (c ^ ζ)⁻¹ * X t ^ ζ) =
@@ -114,12 +117,12 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
       rw [hs, Measure.map_smul _ hΦ.aemeasurable, hτ, smul_smul]
       simp only [h1, one_smul]
     · filter_upwards [hX0, hXt] with t h1 h2
-      rw [zetaPoissonMeasure_map_ofReal_map_mul hζ0 (ENNReal.div_pos h1.ne' hc)
+      rw [zetaIntensity_map_ofReal_map_mul ζ (ENNReal.div_pos h1.ne' hc)
         (ENNReal.div_lt_top h2.ne hc0), ENNReal.div_rpow_of_nonneg _ _ hζ0.le, mul_comm,
         div_eq_mul_inv]
   have hpts : HasLaw (fun ω => Measure.sum fun n =>
       Measure.dirac (u ω n * (X (Y ω n) / c), Φ (Y ω n)))
-      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ')) P := by
+      (poissonProcessLaw (((zetaIntensity ζ).map ENNReal.ofReal).prod τ')) P := by
     have h1 := hasLaw_sum_dirac_marks hum (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY huY
     have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩ h1
     simpa only [Function.comp_def, Measure.map_sum_dirac hf, hmap]
@@ -180,16 +183,15 @@ theorem exists_perm_identDistrib_ranked_marks_parameter {A R : Type*} [Measurabl
 /-- **Scaling of the integral of a function of `x y`.** For the intensity `ζ x ^ (-1 - ζ) dx`, the
 integral of `F (x y)` is `y ^ ζ` times the integral of `F x`, for every `y ∈ [0, ∞]`. The hypotheses
 on `F` are needed for `y = 0` and for `y = ∞`. -/
-theorem lintegral_comp_mul_zetaPoissonMeasure (hζ : 0 < ζ) {F : ℝ≥0∞ → ℝ≥0∞} (hF : Measurable F)
+theorem lintegral_comp_mul_zetaIntensity (hζ : 0 < ζ) {F : ℝ≥0∞ → ℝ≥0∞} (hF : Measurable F)
     (h0 : F 0 = 0) (htop : ∀ x, x ≠ 0 → (F x = 0 ↔ F ∞ = 0)) (y : ℝ≥0∞) :
-    ∫⁻ x, F (x * y) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal =
-      y ^ ζ * ∫⁻ x, F x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
-  have hpos : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, x ≠ 0 :=
+    ∫⁻ x, F (x * y) ∂(zetaIntensity ζ).map ENNReal.ofReal =
+      y ^ ζ * ∫⁻ x, F x ∂(zetaIntensity ζ).map ENNReal.ofReal := by
+  have hpos : ∀ᵐ x ∂(zetaIntensity ζ).map ENNReal.ofReal, x ≠ 0 :=
     (ae_map_iff (by fun_prop) (measurableSet_singleton 0).compl).2
-      ((ae_pos_zetaPoissonMeasure ζ).mono fun t ht => (ENNReal.ofReal_pos.2 ht).ne')
-  have huniv : (zetaPoissonMeasure ζ).map ENNReal.ofReal univ = ∞ := by
-    rw [Measure.map_apply ENNReal.measurable_ofReal .univ]
-    exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ ▸ measure_mono (subset_univ _))
+      ((ae_pos_zetaIntensity ζ).mono fun t ht => (ENNReal.ofReal_pos.2 ht).ne')
+  have huniv : (zetaIntensity ζ).map ENNReal.ofReal univ = ∞ := by
+    rw [Measure.map_apply ENNReal.measurable_ofReal .univ, preimage_univ, zetaIntensity_univ hζ]
   rcases eq_or_ne y 0 with rfl | hy0
   · simp [ENNReal.zero_rpow_of_pos hζ, h0]
   rcases eq_or_ne y ∞ with rfl | hy
@@ -199,13 +201,13 @@ theorem lintegral_comp_mul_zetaPoissonMeasure (hζ : 0 < ζ) {F : ℝ≥0∞ →
     · rw [lintegral_congr_ae (hpos.mono fun x hx => (htop x hx).2 hF0)]
       simp [hF0]
     · rw [ENNReal.mul_top hF0, ENNReal.top_mul fun h => ?_]
-      have hfalse : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, False := by
+      have hfalse : ∀ᵐ x ∂(zetaIntensity ζ).map ENNReal.ofReal, False := by
         filter_upwards [(lintegral_eq_zero_iff hF).1 h, hpos] with x hx hx0
         exact hF0 ((htop x hx0).1 hx)
       rw [ae_iff] at hfalse
       simp [huniv] at hfalse
   · rw [← lintegral_map (g := fun x : ℝ≥0∞ => x * y) hF (by fun_prop),
-      zetaPoissonMeasure_map_ofReal_map_mul hζ hy0.bot_lt hy.lt_top, lintegral_smul_measure,
+      zetaIntensity_map_ofReal_map_mul ζ hy0.bot_lt hy.lt_top, lintegral_smul_measure,
       smul_eq_mul]
 
 /-- `1 - exp(-x)` vanishes only for `x = 0`. -/
@@ -217,10 +219,10 @@ private theorem one_sub_exp_neg_coe_eq_zero_iff (x : ℝ≥0∞) :
 
 /-- The integral of `1 - exp(-x y)` for the intensity `ζ x ^ (-1 - ζ) dx` is proportional to `y ^
 ζ`, for every `y ∈ [0, ∞]`. -/
-theorem lintegral_one_sub_exp_neg_mul_zetaPoissonMeasure (hζ : 0 < ζ) (y : ℝ≥0∞) :
-    ∫⁻ x, (1 - EReal.exp (-((x * y : ℝ≥0∞) : EReal))) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal =
-      y ^ ζ * ∫⁻ x, (1 - EReal.exp (-(x : EReal))) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal :=
-  lintegral_comp_mul_zetaPoissonMeasure hζ (F := fun x => 1 - EReal.exp (-(x : EReal)))
+theorem lintegral_one_sub_exp_neg_mul_zetaIntensity (hζ : 0 < ζ) (y : ℝ≥0∞) :
+    ∫⁻ x, (1 - EReal.exp (-((x * y : ℝ≥0∞) : EReal))) ∂(zetaIntensity ζ).map ENNReal.ofReal =
+      y ^ ζ * ∫⁻ x, (1 - EReal.exp (-(x : EReal))) ∂(zetaIntensity ζ).map ENNReal.ofReal :=
+  lintegral_comp_mul_zetaIntensity hζ (F := fun x => 1 - EReal.exp (-(x : EReal)))
     (measurable_const.sub EReal.continuous_exp_neg_coe.measurable) (by simp)
     (fun x hx => by simp only [one_sub_exp_neg_coe_eq_zero_iff, hx, ENNReal.top_ne_zero]) y
 
@@ -232,7 +234,7 @@ theorem lintegral_exp_neg_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) 
       ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
     ∫⁻ ω, EReal.exp (-((∑' n, u ω n * X (Y ω n) : ℝ≥0∞) : EReal)) ∂P =
       EReal.exp (-(((∫⁻ t, X t ^ ζ ∂τ) * ∫⁻ x, (1 - EReal.exp (-(x : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal : ℝ≥0∞) : EReal)) := by
+        ∂(zetaIntensity ζ).map ENNReal.ofReal : ℝ≥0∞) : EReal)) := by
   obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
   have := h.isProbabilityMeasure
   have hpts := hasLaw_sum_dirac_marks hu.aemeasurable
@@ -242,7 +244,7 @@ theorem lintegral_exp_neg_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) 
   simp only [lintegral_sum_measure, lintegral_dirac' _ hf] at hL
   rw [hL, lintegral_prod_symm (fun p : ℝ≥0∞ × T => 1 - EReal.exp (-((p.1 * X p.2 : ℝ≥0∞) : EReal)))
     (measurable_const.sub (EReal.measurable_exp_neg_coe_comp hf)).aemeasurable]
-  simp only [lintegral_one_sub_exp_neg_mul_zetaPoissonMeasure hζ0]
+  simp only [lintegral_one_sub_exp_neg_mul_zetaIntensity hζ0]
   rw [lintegral_mul_const _ (hX.pow_const ζ)]
 
 /-- **The sum of the ranked points with marks.** For every measurable `X` with values in `[0, ∞]`,
@@ -275,16 +277,16 @@ theorem identDistrib_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX :
   refine h1.trans (h2.symm.trans ?_)
   simp only [mul_comm, mul_assoc]
 
-/-- **Scaling of the pair intensity integral** for `zetaPoissonMeasure ζ`: multiplying `(x₁, x₂)`
+/-- **Scaling of the pair intensity integral** for `zetaIntensity ζ`: multiplying `(x₁, x₂)`
 by `(c, c²)` multiplies the integral of `1 - exp(-(a x x₁ + b x² x₂))` by `c ^ ζ`. -/
-theorem lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure (hζ : 0 < ζ)
+theorem lintegral_one_sub_exp_neg_pair_mul_zetaIntensity (hζ : 0 < ζ)
     (a b c x₁ x₂ : ℝ≥0∞) :
     ∫⁻ x, (1 - EReal.exp (-((a * (x * (c * x₁)) + b * (x ^ 2 * (c ^ 2 * x₂)) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal =
+        ∂(zetaIntensity ζ).map ENNReal.ofReal =
       c ^ ζ * ∫⁻ x, (1 - EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+        ∂(zetaIntensity ζ).map ENNReal.ofReal := by
   simp only [← mul_assoc _ c x₁, ← mul_assoc _ (c ^ 2) x₂, ← mul_pow]
-  exact lintegral_comp_mul_zetaPoissonMeasure hζ
+  exact lintegral_comp_mul_zetaIntensity hζ
     (F := fun x => 1 - EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)))
     (measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))) (by simp)
     (fun x hx => by
@@ -301,7 +303,7 @@ theorem lintegral_exp_neg_tsum_ranked_pair (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
         b * ∑' n, u ω n ^ 2 * Z (Y ω n) : ℝ≥0∞) : EReal)) ∂P =
       EReal.exp (-((∫⁻ t, ∫⁻ x,
         (1 - EReal.exp (-((a * (x * X t) + b * (x ^ 2 * Z t) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ : ℝ≥0∞) : EReal)) := by
+        ∂(zetaIntensity ζ).map ENNReal.ofReal ∂τ : ℝ≥0∞) : EReal)) := by
   obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
   have := h.isProbabilityMeasure
   have hpts := hasLaw_sum_dirac_marks hu.aemeasurable
@@ -332,9 +334,9 @@ theorem identDistrib_tsum_ranked_pair {Ω' T' : Type*} [MeasurableSpace Ω'] [Me
     {X' Z' : T' → ℝ≥0∞} (hX' : Measurable X') (hZ' : Measurable Z')
     (heq : ∀ a b : ℝ≥0∞,
       ∫⁻ t, ∫⁻ x, (1 - EReal.exp (-((a * (x * X t) + b * (x ^ 2 * Z t) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ =
+        ∂(zetaIntensity ζ).map ENNReal.ofReal ∂τ =
       ∫⁻ t, ∫⁻ x, (1 - EReal.exp (-((a * (x * X' t) + b * (x ^ 2 * Z' t) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ') :
+        ∂(zetaIntensity ζ).map ENNReal.ofReal ∂τ') :
     IdentDistrib
       (fun ω => (∑' n, u ω n * X (Y ω n), ∑' n, u ω n ^ 2 * Z (Y ω n)))
       (fun ω => (∑' n, u' ω n * X' (Y' ω n), ∑' n, u' ω n ^ 2 * Z' (Y' ω n))) P P' := by
@@ -396,7 +398,7 @@ theorem identDistrib_tsum_ranked_pair_of_rescaled {κ : Measure S} [IsProbabilit
       P P := by
   have hψ (a b : ℝ≥0∞) : Measurable fun p : ℝ≥0∞ × ℝ≥0∞ =>
       ∫⁻ x, (1 - EReal.exp (-((a * (x * p.1) + b * (x ^ 2 * p.2) : ℝ≥0∞) : EReal)))
-        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+        ∂(zetaIntensity ζ).map ENNReal.ofReal := by
     have : Measurable fun q : (ℝ≥0∞ × ℝ≥0∞) × ℝ≥0∞ =>
         1 - EReal.exp (-((a * (q.2 * q.1.1) + b * (q.2 ^ 2 * q.1.2) : ℝ≥0∞) : EReal)) :=
       measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))
@@ -404,7 +406,7 @@ theorem identDistrib_tsum_ranked_pair_of_rescaled {κ : Measure S} [IsProbabilit
   have hpair := identDistrib_tsum_ranked_pair hζ0 hζ1 h h hX.fst hX.snd
     (X' := fun p => C * (V p.2).1) (Z' := fun p => C ^ 2 * (V p.2).2) (by fun_prop) (by fun_prop)
     fun a b => lintegral_comp_eq_of_homogeneous (hψ a b) (δ := fun c p => (c * p.1, c ^ 2 * p.2))
-      (fun c p => lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure hζ0 a b c p.1 p.2)
+      (fun c p => lintegral_one_sub_exp_neg_pair_mul_zetaIntensity hζ0 a b c p.1 p.2)
       hX hV hc hC hXV
   convert hpair using 3 <;>
     exact ENNReal.tsum_mul_left.symm.trans (tsum_congr fun n => mul_left_comm _ _ _)
@@ -496,12 +498,12 @@ theorem exists_perm_hasLaw_poissonDirichlet_gaussian (hζ0 : 0 < ζ) (hζ1 : ζ 
 private theorem exists_blocks_identDistrib_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) :
     ∃ (ν : ℕ → Measure ℝ) (r : ℕ → ℝ≥0) (Q : Measure (ℕ → ℕ × (ℕ → ℝ))),
       (∀ n, IsProbabilityMeasure (ν n)) ∧ IsProbabilityMeasure Q ∧
-      (zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) ∧
+      (zetaIntensity ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) ∧
       iIndepFun (fun n ω => ω n) Q ∧
       (∀ n, HasLaw (fun ω => ω n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) Q) ∧
       IdentDistrib (fun ω => ∑' n, u ω n) (fun ω => ∫⁻ x in Ioi 0, ENNReal.ofReal x
         ∂poissonCountingMeasure (fun n => (ω n).1) fun n l => (ω n).2 l) P Q := by
-  obtain ⟨ν, r, Q, hν, hQ, hμ, hB, hlaw, h⟩ := exists_poissonBlocks_hasLaw (zetaPoissonMeasure ζ)
+  obtain ⟨ν, r, Q, hν, hQ, hμ, hB, hlaw, h⟩ := exists_poissonBlocks_hasLaw (zetaIntensity ζ)
   refine ⟨ν, r, Q, hν, hQ, hμ, hB, hlaw, ?_⟩
   simp only [← tsum_nthLargestAtom_poissonCountingMeasure]
   have hm : Measurable fun (M : Measure ℝ) (n : ℕ) => nthLargestAtom n M :=
@@ -573,7 +575,7 @@ theorem HasLaw.integrable_log_zero (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (
       ext x
       exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg hs.le
     rw [Measure.map_apply ENNReal.measurable_ofReal measurableSet_Ioi, hpre,
-      zetaPoissonMeasure_Ioi hζ0 hs, EReal.exp_neg_coe_ofReal (Real.rpow_nonneg hs.le _)]
+      zetaIntensity_Ioi hζ0 hs, EReal.exp_neg_coe_ofReal (Real.rpow_nonneg hs.le _)]
     exact ENNReal.ofReal_le_ofReal (Real.exp_neg_rpow_neg_le hs ζ)
   · rw [Real.norm_of_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)]
     exact Real.rpow_le_rpow ENNReal.toReal_nonneg
@@ -647,12 +649,12 @@ theorem integral_log_tsum_ranked_mul_marks_mul (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (
 /-! ### Powers of the points -/
 
 /-- Powers of the points of the Poisson process with intensity `ζ x ^ (-1 - ζ) dx`. -/
-theorem zetaPoissonMeasure_map_ofReal_map_rpow {e : ℝ} (he : 0 < e) :
-    ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map (fun x => x ^ e) =
-      (zetaPoissonMeasure (ζ / e)).map ENNReal.ofReal := by
-  rw [← zetaPoissonMeasure_map_rpow he, Measure.map_map (by fun_prop) ENNReal.measurable_ofReal,
+theorem zetaIntensity_map_ofReal_map_rpow {e : ℝ} (he : 0 < e) :
+    ((zetaIntensity ζ).map ENNReal.ofReal).map (fun x => x ^ e) =
+      (zetaIntensity (ζ / e)).map ENNReal.ofReal := by
+  rw [← zetaIntensity_map_rpow he, Measure.map_map (by fun_prop) ENNReal.measurable_ofReal,
     Measure.map_map ENNReal.measurable_ofReal (by fun_prop)]
-  refine Measure.map_congr ((ae_pos_zetaPoissonMeasure ζ).mono fun x hx => ?_)
+  refine Measure.map_congr ((ae_pos_zetaIntensity ζ).mono fun x hx => ?_)
   simp [ENNReal.ofReal_rpow_of_pos hx]
 
 /-- **Powers of the ranked points** (Panchenko, Lemma 2.6). If `u₀ > u₁ > …` are the points of the
@@ -669,7 +671,7 @@ theorem HasLaw.rankedZetaPoissonLaw_rpow (hu : HasLaw u (rankedZetaPoissonLaw ζ
   have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩
     (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1)
   simp only [Function.comp_def, Measure.map_sum_dirac hf,
-    zetaPoissonMeasure_map_ofReal_map_rpow he0] at h2
+    zetaIntensity_map_ofReal_map_rpow he0] at h2
   -- the points of the process with parameter `ζ / e`
   have hv : HasLaw (fun x : ℕ → ℝ≥0∞ => x) (rankedZetaPoissonLaw (ζ / e))
     (rankedZetaPoissonLaw (ζ / e)) := HasLaw.id

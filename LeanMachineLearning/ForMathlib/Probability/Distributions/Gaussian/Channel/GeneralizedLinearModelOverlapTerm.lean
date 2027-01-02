@@ -132,8 +132,8 @@ theorem integrable_twoSampleDensity_glmParam (hB : ∀ᵐ x ∂μ, |x| ≤ B)
   have h3 := integrable_mul_glmPartition_glmParam (κ := κ) (ι := ι) (Ψ := fun _ => (1 : ℝ)) hB hhm
     hhc hm hh measurable_const (by simpa only [one_mul] using hM) φ c d σ
   have h4 := (integrable_and_integral_mul_twoSampleDensity (Ψ := fun _ => (1 : ℝ)) h1
-    (fun z ξ => (mul_pos (hm _) (exp_pos _)).le.trans (hh _ _).1) h2 aestronglyMeasurable_const
-    (by simpa only [← glmPartition_def] using h3)).1
+    (fun z ξ => (mul_pos (hm _) (exp_pos _)).le.trans (hh _ _).1) (.of_forall h2)
+    aestronglyMeasurable_const (by simpa only [← glmPartition_def] using h3)).1
   simpa only [one_mul] using h4
 
 /-- The sum over the observations of the products of the derivatives at two samples is jointly

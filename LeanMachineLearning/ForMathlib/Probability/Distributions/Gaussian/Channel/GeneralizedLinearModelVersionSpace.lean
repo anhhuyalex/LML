@@ -153,6 +153,18 @@ theorem measurable_natCard_sign_label [Finite κ] (σ : ι → ℤˣ) :
   exact .ite (measurableSet_setOfPred.2 (.forall fun k => (hm σ' k).iff (hm σ k))) measurable_const
     measurable_const
 
+/-- The logarithm of the number of weight vectors that agree with the teacher is an integrable
+function of the design. -/
+theorem integrable_log_natCard_sign_label (σ : ι → ℤˣ) :
+    Integrable (fun Φ : κ → ι → ℝ => log (Nat.card {σ' : ι → ℤˣ //
+      ∀ k, 0 ≤ ∑ i, Φ k i * ((σ' i : ℤ) : ℝ) ↔ 0 ≤ ∑ i, Φ k i * ((σ i : ℤ) : ℝ)}))
+      (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
+  refine .of_bound (measurable_natCard_sign_label σ).log.aestronglyMeasurable
+    (log (2 ^ Fintype.card ι)) (.of_forall fun Φ => ?_)
+  have hN := natCard_sign_label_mem_Icc Φ σ
+  rw [norm_of_nonneg (log_nonneg hN.1)]
+  exact log_le_log (by linarith [hN.1]) hN.2
+
 variable (κ ι) in
 /-- The mean over the teacher of the logarithm of the number of weight vectors that agree with the
 teacher is an integrable function of the design. -/
@@ -162,13 +174,8 @@ theorem integrable_integral_log_natCard_sign_label :
         ∂uniformOn (univ : Set (ι → ℤˣ)))
       (Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) := by
   classical
-  have hN (Φ : κ → ι → ℝ) (σ : ι → ℤˣ) := natCard_sign_label_mem_Icc Φ σ
   simp_rw [integral_fintype Integrable.of_finite]
-  refine integrable_finsetSum _ fun σ _ => Integrable.fun_smul _ (.of_bound
-    (measurable_natCard_sign_label σ).log.aestronglyMeasurable
-      (log (2 ^ Fintype.card ι)) (.of_forall fun Φ => ?_))
-  rw [norm_of_nonneg (log_nonneg (hN Φ σ).1)]
-  exact log_le_log (by linarith [(hN Φ σ).1]) (hN Φ σ).2
+  exact integrable_finsetSum _ fun σ _ => (integrable_log_natCard_sign_label σ).fun_smul _
 
 /-- **The free entropy for weights `±1` and labels without noise.** It is the mean logarithm of the
 number of weight vectors that agree with the teacher on all examples, minus `n log 2`. -/
@@ -227,7 +234,6 @@ end Sign
 
 section Limit
 variable {T : Type*} {l : Filter T} {κ ι : T → Type*} [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)]
-  [∀ i, Nonempty (ι i)]
 
 /-- **The number of weight vectors `±1` that agree with a teacher.** There are `n` weights and
 `m ∼ a n` examples with Gaussian inputs. The mean logarithm of the number of weight vectors that
@@ -242,15 +248,21 @@ theorem tendsto_integral_log_card_sign_label {a : ℝ}
           ∂Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1) l
       (𝓝 (log 2 + glmRSFreeEntropy rademacherMeasure .count
         (fun (y : ℤˣ) s => if (if 0 ≤ s then 1 else -1) = y then 1 else 0) a)) := by
-  have h := tendsto_glmFreeEntropy_label (μ := rademacherMeasure)
+  -- the index sets of the weights are nonempty eventually
+  have hne : range (Subtype.val : {i // Nonempty (ι i)} → T) ∈ l := by
+    filter_upwards [hcard.eventually_ge_atTop 1] with i hi
+      using ⟨⟨i, Fintype.card_pos_iff.1 hi⟩, rfl⟩
+  have (i : {i // Nonempty (ι i)}) : Nonempty (ι i.val) := i.property
+  rw [← tendsto_comap'_iff hne]
+  have h := tendsto_glmFreeEntropy_label (T := {i // Nonempty (ι i)}) (κ := fun i => κ i.val)
+    (ι := fun i => ι i.val) (μ := rademacherMeasure)
     (φ := fun s : ℝ => if 0 ≤ s then (1 : ℤˣ) else -1)
     (.ite measurableSet_Ici measurable_const measurable_const)
     (TauCeti.integrable_pow_of_ae_abs_le TauCeti.Probability.ae_abs_le_one_rademacherMeasure 2)
-    hlim hcard
-  refine (h.const_add (log 2)).congr' ?_
-  refine .of_forall fun i => ?_
-  beta_reduce
-  have hi' : (Fintype.card (ι i) : ℝ) ≠ 0 := by positivity
+    (hlim.comp tendsto_comap) (hcard.comp tendsto_comap)
+  refine (h.const_add (log 2)).congr fun i => ?_
+  have hi' : (Fintype.card (ι i.val) : ℝ) ≠ 0 := by positivity
+  simp only [Function.comp_apply]
   rw [glmFreeEntropy_sign_label_eq_integral_log_card, mul_sub, inv_mul_cancel_left₀ hi',
     add_sub_cancel]
 

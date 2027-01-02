@@ -29,6 +29,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Probability.SherringtonKirkpatrick.ReplicaSymmetric
 
 /-!
 # The SK model with i.i.d. random external fields
@@ -63,7 +64,7 @@ a finite first moment; a Dirac measure gives the constant field.
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Finset
+open MeasureTheory ProbabilityTheory Filter Finset TauCeti.SherringtonKirkpatrick
 open scoped Matrix Topology
 
 namespace SpinGlasses
@@ -341,41 +342,20 @@ theorem tendsto_sk_free_energy_random_field (hμ : Integrable (fun x => x) μ) (
     fun N hN => (inv_mul_le_iff₀ (Nat.cast_pos.2 hN)).1
       (integral_log_sk_partition_random_field_le μ hμ hN β le_rfl)
 
-/-- The map `q ↦ 𝔼 tanh²(β √q z + h)` with a random `h` as an iterated integral. -/
-private theorem integral_tanh_sq_prod_eq (w : ℝ) :
-    ∫ p : ℝ × ℝ, Real.tanh (w * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) =
-      ∫ y, ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1) ∂μ :=
-  integral_prod _ (integrable_tanh_sq (fun p : ℝ × ℝ => w * p.2 + p.1) (by fun_prop))
+omit [IsProbabilityMeasure μ] in
+/-- The map `q ↦ 𝔼 tanh²(β √q z + h)` with a random `h` of law `μ` is Tau Ceti's `rsMap β μ`. -/
+theorem rsMap_eq_integral_tanh_sq_prod (β q : ℝ) : rsMap β μ q =
+    ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) := by
+  rw [rsMap_eq_integral_prod]
+  exact integral_congr_ae (ae_of_all _ fun p => by simp only [mul_right_comm])
 
 /-- **Proposition 1.3.8 (Latała–Guerra) for a random external field.**  If `β ≠ 0` or `h` is not
 almost surely zero, then `x ↦ 𝔼 tanh²(β √x z + h) / x` is strictly decreasing on `(0, ∞)`. -/
 theorem strictAntiOn_fixedPointMap_random_field_div {β : ℝ} (hβμ : β ≠ 0 ∨ ¬ ∀ᵐ y ∂μ, y = 0) :
     StrictAntiOn (fun x : ℝ => (∫ p : ℝ × ℝ, Real.tanh (β * √x * p.2 + p.1) ^ 2
       ∂(μ.prod (gaussianReal 0 1))) / x) (Set.Ioi 0) := by
-  intro a ha b hb hab
-  have hi : ∀ w : ℝ, Integrable (fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1)) μ :=
-    fun w => (integrable_tanh_sq (fun p : ℝ × ℝ => w * p.2 + p.1) (by fun_prop)).integral_prod_left
-  have hlt (y : ℝ) (hy : β ≠ 0 ∨ y ≠ 0) :
-      (∫ z, Real.tanh (β * √b * z + y) ^ 2 ∂(gaussianReal 0 1)) / b <
-        (∫ z, Real.tanh (β * √a * z + y) ^ 2 ∂(gaussianReal 0 1)) / a :=
-    strictAntiOn_fixedPointMap_div hy ha hb hab
-  dsimp only
-  rw [integral_tanh_sq_prod_eq, integral_tanh_sq_prod_eq, ← integral_div, ← integral_div]
-  have hle : ∀ y : ℝ, (∫ z, Real.tanh (β * √b * z + y) ^ 2 ∂(gaussianReal 0 1)) / b ≤
-      (∫ z, Real.tanh (β * √a * z + y) ^ 2 ∂(gaussianReal 0 1)) / a := fun y => by
-    by_cases h : β ≠ 0 ∨ y ≠ 0
-    · exact (hlt y h).le
-    · obtain ⟨rfl, rfl⟩ : β = 0 ∧ y = 0 := by simpa [not_or] using h
-      simp
-  have hib := (hi (β * √b)).div_const b
-  have hia := (hi (β * √a)).div_const a
-  refine (integral_mono hib hia hle).lt_of_ne fun he => ?_
-  have h0 : ∀ᵐ y ∂μ, ¬ (β ≠ 0 ∨ y ≠ 0) :=
-    ((integral_eq_iff_of_ae_le hib hia (ae_of_all _ hle)).1 he).mono fun y hy h => (hlt y h).ne hy
-  obtain hβ | hμ0 := hβμ
-  · obtain ⟨y, hy⟩ := h0.exists
-    exact hy (.inl hβ)
-  · exact hμ0 (h0.mono fun y hy => not_not.1 fun h => hy (.inr h))
+  simpa only [rsMap_eq_integral_tanh_sq_prod] using strictAntiOn_rsMap_div (κ := μ)
+    (hβμ.imp_right (mt fun h => by simp [h]))
 
 /-- **Existence and uniqueness for Eq. (1.74) (Proposition 1.3.8) for a random external field.**  If
 `|β| ≤ 1` or `h` is not almost surely zero, there is exactly one `q ∈ [0, 1]` with
@@ -383,41 +363,8 @@ theorem strictAntiOn_fixedPointMap_random_field_div {β : ℝ} (hβμ : β ≠ 0
 theorem existsUnique_fixedPoint_random_field {β : ℝ} (hβμ : |β| ≤ 1 ∨ ¬ ∀ᵐ y ∂μ, y = 0) :
     ∃! q : ℝ, q ∈ Set.Icc (0 : ℝ) 1 ∧
       ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q := by
-  by_cases hμ0 : ∀ᵐ y ∂μ, y = 0
-  · have h0 (w : ℝ) : ∫ p : ℝ × ℝ, Real.tanh (w * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) =
-        ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) := by
-      have h : ∫ y, ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1) ∂μ =
-          ∫ _y, ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) ∂μ :=
-        integral_congr_ae (hμ0.mono fun y hy => by simp only [hy])
-      rw [integral_tanh_sq_prod_eq, h]
-      simp
-    simpa only [h0] using
-      existsUnique_fixedPoint (h := 0) (.inl (hβμ.resolve_right (not_not.2 hμ0)))
-  have hb : ∀ (w : ℝ) (p : ℝ × ℝ), ‖Real.tanh (w * p.2 + p.1) ^ 2‖ ≤ 1 := fun w p => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact (Real.tanh_sq_lt_one _).le
-  have hcont : Continuous fun q : ℝ => ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2
-      ∂(μ.prod (gaussianReal 0 1)) :=
-    continuous_of_dominated (fun q => by fun_prop) (fun q => ae_of_all _ fun p => hb _ p)
-      (integrable_const 1) (ae_of_all _ fun p => by fun_prop)
-  obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hcont.continuousOn zero_le_one
-    fun q _ => ⟨integral_nonneg fun p => sq_nonneg _, by
-      simpa using integral_mono_of_nonneg (ae_of_all _ fun p => sq_nonneg _)
-        (integrable_const (1 : ℝ)) (ae_of_all (μ.prod (gaussianReal 0 1)) fun p =>
-          (Real.tanh_sq_lt_one (β * √q * p.2 + p.1)).le)⟩
-  have hpos : ∀ r ∈ Set.Icc (0 : ℝ) 1, ∫ p : ℝ × ℝ, Real.tanh (β * √r * p.2 + p.1) ^ 2
-      ∂(μ.prod (gaussianReal 0 1)) = r → 0 < r := fun r hr h => by
-    refine hr.1.lt_of_ne fun h0 => hμ0 ?_
-    rw [← h0, integral_tanh_sq_prod_eq] at h
-    simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add, integral_const, probReal_univ,
-      one_smul] at h
-    exact ((integral_sq_nonpos_iff (integrable_tanh_sq (fun y => y) aemeasurable_id)).1 h.le).mono
-      fun y hy => Real.tanh_injective (hy.trans Real.tanh_zero.symm)
-  refine ⟨q, ⟨hq, hfix⟩, fun r hr => ?_⟩
-  refine (strictAntiOn_fixedPointMap_random_field_div μ (β := β) (.inr hμ0)).injOn
-    (hpos r hr.1 hr.2) (hpos q hq hfix) ?_
-  exact (congrArg (· / r) hr.2).trans ((div_self (hpos r hr.1 hr.2).ne').trans
-    ((div_self (hpos q hq hfix).ne').symm.trans (congrArg (· / q) hfix.eq.symm)))
+  simpa only [← rsMap_def, rsMap_eq_integral_tanh_sq_prod, eq_comm] using
+    existsUnique_rsOverlap β μ (hβμ.imp_right (mt fun h => by simp [h]))
 
 end RandomField
 
