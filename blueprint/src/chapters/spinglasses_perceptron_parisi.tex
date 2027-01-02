@@ -8250,6 +8250,20 @@ There is a universal $c>0$ such that for all $\delta,\varepsilon>0$ there is $L$
 Each new half-space multiplies $\mathbb E\max(b,m)^{-12}$ by at most $Ce^{C\tau^2}$, where $m$ is the mass of the intersection, by Corollary~9.3.6 applied under the previous ones. Markov's inequality with $b=e^{-\kappa n}$ gives the claim.
 \end{proof}
 
+\begin{theorem}[The good event on the cube]\label{thm:pp:cube-good-event}
+  \lean{SpinGlasses.exists_forall_measureReal_ncard_halfspace_le_exp,
+        SpinGlasses.measureReal_patternLaw_exists_sqrt_lt_abs_le}
+  \leanok
+  \uses{thm:pp:intersection-mass}
+\litsource{Talagrand, Volume~II, Lemma~9.3.8, with the level $\tau$ in place of $\tau+3$ in (9.39)}
+For every $\varepsilon>0$ there is $L$ such that if $L\alpha(1+\tau^2)\le1$ and $M\le\alpha N$, the fraction of the $\sigma\in\{-1,1\}^N$ with $\sigma\cdot x_a\ge\tau\sqrt N$ for all $a<M$ is at most $e^{-\varepsilon N}$ with probability at most $Le^{-N/L}$. For every coordinate $i$, some $\lvert x_{a,i}\rvert$ exceeds $\sqrt N$ with probability at most $2Me^{-N/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:intersection-mass}
+The overlaps of two uniform sign vectors exceed $c$ with probability at most $e^{-Nc^2/2}$, so Theorem~\ref{thm:pp:intersection-mass} applies. The second claim is a union bound.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
