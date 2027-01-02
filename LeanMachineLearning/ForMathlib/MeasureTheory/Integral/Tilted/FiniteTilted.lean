@@ -244,14 +244,15 @@ theorem abs_integral_count_tilted_le_of_forall [Finite α] [Nonempty α] (E g : 
     (μ := Measure.count.tilted E) (.of_forall fun x => (Real.norm_eq_abs _).trans_le (hg x))
 
 omit [Fintype α] in
-/-- **Adding one sign to a Gibbs weight.** If `s a = ±1` and the energy `H` is changed to
-`H + t s`, the Gibbs average of `s` goes from `m` to `(m + tanh t) / (1 + m tanh t)`, whatever the
-model: `exp (t s) = cosh t (1 + s tanh t)` and `s² = 1`. -/
-theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α → ℝ)
+/-- **Adding one sign to a Gibbs weight**, for an arbitrary observable. If `s a = ±1` and the
+energy `H` is changed to `H + t s`, the Gibbs average of `f` goes from `⟨f⟩` to
+`(⟨f⟩ + tanh t ⟨f s⟩) / (1 + tanh t ⟨s⟩)`, since `exp (t s) = cosh t (1 + s tanh t)`. -/
+theorem integral_count_tilted_add_mul_sign_mul [Finite α] [Nonempty α] (H f s : α → ℝ)
     (hs : ∀ a, s a = 1 ∨ s a = -1) (t : ℝ) :
-    ∫ a, s a ∂(Measure.count.tilted fun a => H a + t * s a) =
-      ((∫ a, s a ∂(Measure.count.tilted H)) + Real.tanh t) /
-        (1 + (∫ a, s a ∂(Measure.count.tilted H)) * Real.tanh t) := by
+    ∫ a, f a ∂(Measure.count.tilted fun a => H a + t * s a) =
+      ((∫ a, f a ∂(Measure.count.tilted H)) +
+          Real.tanh t * ∫ a, f a * s a ∂(Measure.count.tilted H)) /
+        (1 + Real.tanh t * ∫ a, s a ∂(Measure.count.tilted H)) := by
   have := Fintype.ofFinite α
   have hct : 0 < Real.cosh t := Real.cosh_pos t
   have hp : Real.exp t = Real.cosh t * (1 + Real.tanh t) := (Real.cosh_mul_one_add_tanh t).symm
@@ -264,13 +265,12 @@ theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α �
     · rw [h, mul_one, Real.exp_add, hp]; ring
     · rw [h, mul_neg_one, Real.exp_add, hm]; ring
   have hZ : 0 < ∑ b, Real.exp (H b) := sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-  have hss : ∀ a, s a * s a = 1 := fun a => by rcases hs a with h | h <;> rw [h] <;> norm_num
-  have hn : ∑ a, Real.exp (H a + t * s a) * s a =
-      Real.cosh t * ((∑ a, Real.exp (H a) * s a) + Real.tanh t * ∑ a, Real.exp (H a)) := by
+  have hn : ∑ a, Real.exp (H a + t * s a) * f a = Real.cosh t *
+      ((∑ a, Real.exp (H a) * f a) + Real.tanh t * ∑ a, Real.exp (H a) * (f a * s a)) := by
     simp only [mul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun a _ => ?_
     rw [hexp]
-    linear_combination (Real.cosh t * Real.exp (H a) * Real.tanh t) * hss a
+    ring
   have hd : ∑ a, Real.exp (H a + t * s a) =
       Real.cosh t * ((∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a) := by
     simp only [mul_sum, ← sum_add_distrib]
@@ -279,18 +279,28 @@ theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α �
     ring
   have hpos : 0 < ∑ a, Real.exp (H a + t * s a) :=
     sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-  rw [integral_count_tilted_smul, integral_count_tilted_smul]
-  simp only [smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
-  rw [hn]
-  rw [hd] at hpos ⊢
-  have hq : 0 < (∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a :=
-    (pos_iff_pos_of_mul_pos hpos).1 hct
-  have hq' : 0 < 1 + (∑ a, Real.exp (H a) * s a) / (∑ a, Real.exp (H a)) * Real.tanh t := by
-    have : 1 + (∑ a, Real.exp (H a) * s a) / (∑ a, Real.exp (H a)) * Real.tanh t =
-        ((∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a) /
-          ∑ a, Real.exp (H a) := by field_simp
-    rw [this]
-    exact div_pos hq hZ
+  rw [hd] at hpos
+  have hq : (∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a ≠ 0 :=
+    ((pos_iff_pos_of_mul_pos hpos).1 hct).ne'
+  simp only [integral_count_tilted_smul, smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
+  rw [hn, hd]
   field_simp
+
+omit [Fintype α] in
+/-- **Adding one sign to a Gibbs weight.** If `s a = ±1` and the energy `H` is changed to
+`H + t s`, the Gibbs average of `s` goes from `m` to `(m + tanh t) / (1 + m tanh t)`, whatever the
+model. -/
+theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α → ℝ)
+    (hs : ∀ a, s a = 1 ∨ s a = -1) (t : ℝ) :
+    ∫ a, s a ∂(Measure.count.tilted fun a => H a + t * s a) =
+      ((∫ a, s a ∂(Measure.count.tilted H)) + Real.tanh t) /
+        (1 + (∫ a, s a ∂(Measure.count.tilted H)) * Real.tanh t) := by
+  have := Fintype.ofFinite α
+  have : IsProbabilityMeasure (Measure.count.tilted H) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  have hss (a : α) : s a * s a = 1 := by rcases hs a with h | h <;> rw [h] <;> norm_num
+  rw [integral_count_tilted_add_mul_sign_mul H s s hs]
+  simp only [hss, integral_const, probReal_univ, one_smul, mul_one]
+  rw [mul_comm (Real.tanh t)]
 
 end MeasureTheory

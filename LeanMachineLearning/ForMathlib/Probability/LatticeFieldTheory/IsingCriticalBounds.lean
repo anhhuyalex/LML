@@ -6,8 +6,12 @@ Authors: Alex Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.BoxIntegral.RiemannSumCube
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LatticeGreenFunction
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFisher
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 public import Mathlib.Analysis.Fourier.ZMod
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
@@ -16,7 +20,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 For `d ≥ 3` the critical point is at most the lattice integral
 `∫_{(0,1]^d} dθ / λ(θ)`, where `λ(θ) = ∑_i (2 - 2 cos (2 π θ_i))`: in dimension three this is half
-of Watson's integral, about `0.2527`. In every dimension it is at least `1 / (2 d)`.
+of Watson's integral, about `0.2527`,
+and here at most `0.2528`. In every dimension `d` it is at least
+`artanh (1 / (2 d - 1))` (Fisher), which is `log (3 / 2) / 2 ≈ 0.2027` for `d = 3`.
 
 The upper bound is the infrared bound for one site on a large torus: below the critical point the
 zero momentum disappears by sharpness, and the other momenta add up to a Riemann sum.
@@ -24,11 +30,18 @@ zero momentum disappears by sharpness, and the other momenta add up to a Riemann
 ## Main results
 
 * `TauCeti.inv_two_mul_le_isingCriticalBeta`: `1 / (2 d) ≤ β_c(d)`.
+* `TauCeti.le_isingCriticalBeta_of_mul_tanh_le_one`: `β ≤ β_c(d)` if `(2 d - 1) tanh β ≤ 1`.
+* `TauCeti.artanh_inv_le_isingCriticalBeta`,
+  `TauCeti.log_three_halves_div_two_le_isingCriticalBeta`.
 * `TauCeti.isingCriticalBeta_le_lintegral`: `β_c(d) ≤ ∫ dθ / λ(θ)` for `d ≥ 3`.
+* `TauCeti.isingCriticalBeta_three_le`, `TauCeti.isingCriticalBeta_three_mem_Icc`:
+  `log (3 / 2) / 2 ≤ β_c(3) ≤ 0.2528`.
 * `TauCeti.one_le_add_sum_inv_eigenvalue`: the infrared bound for one site, on any finite group.
 
 ## References
 
+* M. E. Fisher, *Critical temperatures of anisotropic Ising lattices. II. General upper bounds*,
+  Phys. Rev. 162 (1967), 480-485.
 * J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
   breaking*, Comm. Math. Phys. 50 (1976), 79-95.
 * B. Simon, *Correlation inequalities and the decay of correlations in ferromagnets*, Comm. Math.
@@ -303,5 +316,174 @@ theorem isingCriticalBeta_le_lintegral (hd : 3 ≤ d) :
       exact h.mono_left nhdsWithin_le_nhds
     simpa using (tendsto_const_nhds (x := L)).add (ENNReal.tendsto_ofReal h0)
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall hδ)
+
+/-- A walk in `ℤ^d` changes each coordinate by at most its length. -/
+private lemma natAbs_sub_le_length {x y : Fin d → ℤ} (p : (latticeGraph d).Walk x y) (i : Fin d) :
+    (y i - x i).natAbs ≤ p.length := by
+  induction p with
+  | nil => simp
+  | @cons u v w h p ih =>
+    have h1 : |u i - v i| ≤ 1 := (latticeGraph_adj.1 h) ▸
+      single_le_sum (f := fun j ↦ |u j - v j|) (fun _ _ ↦ abs_nonneg _) (mem_univ i)
+    rw [abs_le] at h1
+    rw [Walk.length_cons]
+    omega
+
+/-- In a subgraph of `ℤ^d` two sites are at least as far apart as any of their coordinates. -/
+private lemma natAbs_sub_le_edist_induce (s : Set (Fin d → ℤ)) (x y : s) (i : Fin d) :
+    ((y.val i - x.val i).natAbs : ℕ∞) ≤ ((latticeGraph d).induce s).edist x y :=
+  le_iInf fun p ↦ by
+    have := natAbs_sub_le_length (p.map (SimpleGraph.Embedding.induce s).toHom) i
+    rw [Walk.length_map] at this
+    exact_mod_cast this
+
+/-- Passing to an induced subgraph does not increase degrees. -/
+private lemma degree_induce_le_degree {V : Type*} (G : SimpleGraph V) (s : Set V) (v : s)
+    [Fintype ((G.induce s).neighborSet v)] [Fintype (G.neighborSet v)] :
+    (G.induce s).degree v ≤ G.degree v := by
+  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+  refine card_le_card_of_injOn Subtype.val (fun u hu ↦ ?_) Subtype.val_injective.injOn
+  simpa using hu
+
+private lemma card_piFinset_Icc_neg (n : ℕ) :
+    #(Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(n + 1 : ℤ)) (n + 1)) = (2 * n + 3) ^ d := by
+  rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin, Int.card_Icc]
+  congr 1
+  omega
+
+/-- The flux of the box of radius `n + 1` decays like `(n + 1)^d ((2 d - 1) tanh β) ^ n`. -/
+private lemma exists_flux_box_le (hd : 0 < d) {β : ℝ} (hβ : 0 ≤ β) (n : ℕ) :
+    ∃ (S : Finset (Fin d → ℤ)) (ho : 0 ∈ S),
+      (∑ x : (SetLike.coe S : Set (Fin d → ℤ)),
+        (∑ _y ∈ (latticeGraph d).neighborFinset x \ S, β) *
+          ∫ z, σ[z, ⟨0, ho⟩] * σ[z, x] ∂Measure.count.tilted
+            (((latticeGraph d).induce (SetLike.coe S : Set (Fin d → ℤ))).isingEnergy 0
+              fun _ ↦ β)) ≤
+        (3 * (n + 1)) ^ d * ((2 * d * β) * (2 * d * tanh β *
+          (((2 * d - 1 : ℕ) : ℝ) * tanh β) ^ n)) := by
+  classical
+  set S : Finset (Fin d → ℤ) :=
+    Fintype.piFinset fun _ ↦ Finset.Icc (-(n + 1 : ℤ)) (n + 1) with hS
+  have hmem (x : Fin d → ℤ) : x ∈ S ↔ ∀ i, (x i).natAbs ≤ n + 1 := by
+    rw [hS, Fintype.mem_piFinset]
+    exact forall_congr' fun i ↦ by rw [mem_Icc]; omega
+  have ho : (0 : Fin d → ℤ) ∈ S := (hmem 0).2 fun _ ↦ by simp
+  refine ⟨S, ho, ?_⟩
+  set H := (latticeGraph d).induce (SetLike.coe S : Set (Fin d → ℤ)) with hH
+  set k : ℕ := 2 * d - 1 with hk
+  have hk1 : ((k : ℝ) + 1) = 2 * d := by exact_mod_cast (show k + 1 = 2 * d by omega)
+  have ht : 0 ≤ tanh β := Real.tanh_nonneg_iff.2 hβ
+  have hdeg (v) : H.degree v ≤ k + 1 :=
+    (degree_induce_le_degree _ _ v).trans (by rw [latticeGraph_degree]; omega)
+  set B : ℝ := 2 * d * tanh β * ((k : ℝ) * tanh β) ^ n with hB
+  have hterm (x : (SetLike.coe S : Set (Fin d → ℤ))) :
+      (∑ _y ∈ (latticeGraph d).neighborFinset x \ S, β) *
+        ∫ z, σ[z, ⟨0, ho⟩] * σ[z, x] ∂Measure.count.tilted (H.isingEnergy 0 fun _ ↦ β) ≤
+        (2 * d * β) * B := by
+    rcases ((latticeGraph d).neighborFinset x.val \ S).eq_empty_or_nonempty with he | ⟨y, hy⟩
+    · rw [he, sum_empty, zero_mul]
+      positivity
+    obtain ⟨hadj, hyS⟩ := mem_sdiff.1 hy
+    replace hadj := (mem_neighborFinset ..).1 hadj
+    obtain ⟨i, hi⟩ : ∃ i, n + 1 < (y i).natAbs := by
+      simpa [hmem, not_forall] using hyS
+    have hxi : n < (x.val i - (0 : Fin d → ℤ) i).natAbs := by
+      have h1 : |x.val i - y i| ≤ 1 := (latticeGraph_adj.1 hadj) ▸
+        single_le_sum (f := fun j ↦ |x.val j - y j|) (fun _ _ ↦ abs_nonneg _) (mem_univ i)
+      rw [abs_le] at h1
+      simp only [Pi.zero_apply, sub_zero]
+      omega
+    have hdist : (n : ℕ∞) < H.edist ⟨0, ho⟩ x := (ENat.natCast_lt_natCast.2 hxi).trans_le
+      (natAbs_sub_le_edist_induce _ ⟨0, ho⟩ x i)
+    have hcorr := H.integral_spin_mul_spin_le_pow_of_degree_le hdeg (J := fun _ ↦ β)
+      (fun _ _ ↦ hβ) ht (fun _ _ ↦ le_rfl) hdist
+    rw [hk1] at hcorr
+    have hcard : (∑ _y ∈ (latticeGraph d).neighborFinset x.val \ S, β) ≤ 2 * d * β := by
+      rw [sum_const, nsmul_eq_mul]
+      refine mul_le_mul_of_nonneg_right ?_ hβ
+      exact_mod_cast (card_le_card sdiff_subset).trans_eq
+        ((card_neighborFinset_eq_degree _ _).trans (latticeGraph_degree x.val))
+    refine (mul_le_mul_of_nonneg_left hcorr (sum_nonneg fun _ _ ↦ hβ)).trans ?_
+    exact mul_le_mul_of_nonneg_right hcard (by positivity)
+  refine (sum_le_card_nsmul univ _ _ fun x _ ↦ hterm x).trans ?_
+  rw [card_univ, Fintype.card_of_finset' S fun _ ↦ Iff.rfl, nsmul_eq_mul]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  rw [hS, card_piFinset_Icc_neg]
+  push_cast
+  exact pow_le_pow_left₀ (by positivity) (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) d
+
+/-- **Fisher's condition gives uniqueness**: if `(2 d - 1) tanh β < 1` then the zero-field Gibbs
+measure is unique. -/
+theorem existsUnique_isIsingGibbs_of_mul_tanh_lt_one (hd : 0 < d) {β : ℝ} (hβ : 0 ≤ β)
+    (h : ((2 * d - 1 : ℕ) : ℝ) * tanh β < 1) : ∃! ν, IsIsingGibbs d β 0 ν := by
+  have ht : 0 ≤ tanh β := Real.tanh_nonneg_iff.2 hβ
+  set q : ℝ := ((2 * d - 1 : ℕ) : ℝ) * tanh β with hq
+  have hq0 : 0 ≤ q := mul_nonneg (Nat.cast_nonneg _) ht
+  set r : ℝ := max q (1 / 2) with hr
+  have hr0 : 0 < r := lt_max_of_lt_right (by norm_num)
+  have hr1 : |r| < 1 := by
+    rw [abs_of_pos hr0]
+    exact max_lt h (by norm_num)
+  set C : ℝ := 3 ^ d * ((2 * d * β) * (2 * d * tanh β)) / r with hC
+  have hlim : Tendsto (fun n : ℕ ↦ C * (((n + 1 : ℕ) : ℝ) ^ d * r ^ (n + 1))) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_const_mul_const_pow_of_abs_lt_one d hr1).comp
+      (tendsto_add_atTop_nat 1)).const_mul C
+  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const one_pos).exists
+  obtain ⟨S, ho, hflux⟩ := exists_flux_box_le hd hβ n
+  refine existsUnique_isIsingGibbs_of_flux_lt_one hβ S ho (hflux.trans_lt (lt_of_le_of_lt ?_ hn))
+  have hpow : q ^ n ≤ r ^ n := pow_le_pow_left₀ hq0 (le_max_left _ _) n
+  refine le_trans (b := 3 ^ d * ((2 * d * β) * (2 * d * tanh β)) *
+    (((n + 1 : ℕ) : ℝ) ^ d * r ^ n)) ?_ (le_of_eq ?_)
+  · rw [mul_pow]
+    push_cast
+    calc (3 : ℝ) ^ d * (n + 1) ^ d * (2 * d * β * (2 * d * tanh β * q ^ n))
+        = 3 ^ d * (2 * d * β * (2 * d * tanh β)) * ((n + 1) ^ d * q ^ n) := by ring
+      _ ≤ _ := by gcongr
+  · rw [hC, pow_succ]
+    field_simp
+
+/-- **Fisher's lower bound for the critical point**: `β ≤ β_c(d)` if `(2 d - 1) tanh β ≤ 1`. -/
+theorem le_isingCriticalBeta_of_mul_tanh_le_one {β : ℝ}
+    (h : ((2 * d - 1 : ℕ) : ℝ) * tanh β ≤ 1) : ENNReal.ofReal β ≤ isingCriticalBeta d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [isingCriticalBeta_zero]
+    exact le_top
+  refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ?_
+  have haβ : a = ENNReal.ofReal a.toReal := (ENNReal.ofReal_toReal ha.ne_top).symm
+  have hlt : a.toReal < β := (ENNReal.ofReal_lt_ofReal_iff'.1 (haβ ▸ ha)).1
+  have hk : (0 : ℝ) < ((2 * d - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  rw [haβ]
+  exact ofReal_le_isingCriticalBeta (existsUnique_isIsingGibbs_of_mul_tanh_lt_one hd
+    ENNReal.toReal_nonneg ((mul_lt_mul_of_pos_left (tanh_strictMono hlt) hk).trans_le h))
+
+/-- `artanh (1 / (2 d - 1)) ≤ β_c(d)` for `d ≥ 2`. -/
+theorem artanh_inv_le_isingCriticalBeta (hd : 2 ≤ d) :
+    ENNReal.ofReal (artanh ((2 * d - 1 : ℕ) : ℝ)⁻¹) ≤ isingCriticalBeta d := by
+  have h1 : (1 : ℝ) < ((2 * d - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < 2 * d - 1)
+  refine le_isingCriticalBeta_of_mul_tanh_le_one (le_of_eq ?_)
+  rw [tanh_artanh ⟨by linarith [inv_pos.2 (one_pos.trans h1)], inv_lt_one_of_one_lt₀ h1⟩,
+    mul_inv_cancel₀ (one_pos.trans h1).ne']
+
+/-- **The critical point of the cubic lattice** is at least `log (3 / 2) / 2 = artanh (1 / 5)`,
+about `0.2027`. -/
+theorem log_three_halves_div_two_le_isingCriticalBeta :
+    ENNReal.ofReal (log (3 / 2) / 2) ≤ isingCriticalBeta 3 := by
+  have h := artanh_inv_le_isingCriticalBeta (d := 3) (by norm_num)
+  rwa [show artanh ((2 * 3 - 1 : ℕ) : ℝ)⁻¹ = log (3 / 2) / 2 by
+    rw [artanh_eq_half_log (by constructor <;> norm_num)]
+    norm_num
+    ring] at h
+
+/-- **The critical point of the cubic lattice** is at most `0.2528`. The value found numerically
+is about `0.2217`. -/
+theorem isingCriticalBeta_three_le : isingCriticalBeta 3 ≤ ENNReal.ofReal 0.2528 := by
+  refine (isingCriticalBeta_le_lintegral le_rfl).trans ?_
+  rw [volume_pi, Measure.restrict_pi_pi]
+  exact Real.lintegral_inv_eigenvalue_three_le
+
+/-- **Explicit bounds for the critical point of the cubic lattice**. -/
+theorem isingCriticalBeta_three_mem_Icc :
+    isingCriticalBeta 3 ∈ Set.Icc (ENNReal.ofReal (log (3 / 2) / 2)) (ENNReal.ofReal 0.2528) :=
+  ⟨log_three_halves_div_two_le_isingCriticalBeta, isingCriticalBeta_three_le⟩
 
 end TauCeti

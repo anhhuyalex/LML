@@ -254,6 +254,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Fourier.CubeL1L2Inequality
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.HomogeneousWalsh
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.TorusWalkMoments
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.BallSupremum
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
@@ -389,6 +390,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralS
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.InverseLogConcavity
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpinWeight
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.KearnsSaul
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LatticeGreenFunction
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
@@ -2230,6 +2232,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFirstResidue
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFisher
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreeEnergyMeromorphic
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFugacitySeries
@@ -3344,6 +3347,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldC
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldExponentialMomentLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldExternalField
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldFreeEnergyConcentration
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldGroundState
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldPatternComparison
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedFields
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedLowerBound
