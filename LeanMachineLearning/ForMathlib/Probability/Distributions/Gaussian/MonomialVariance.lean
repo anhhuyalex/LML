@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PowMemLp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Moments.ProductCovariance
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -34,10 +35,6 @@ public section
 open MeasureTheory Finset
 
 namespace ProbabilityTheory
-
-private lemma memLp_pow_gaussianReal (n : ℕ) : MemLp (fun x : ℝ => x ^ n) 2 (gaussianReal 0 1) := by
-  refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-  simpa only [← pow_mul] using TauCeti.integrable_pow_gaussianReal 0 1 (n * 2)
 
 /-- The moments `a n` of a standard Gaussian variable satisfy `a m ^ 2 + 1 ≤ a (2 m)` if `m ≠ 0`. -/
 private lemma integral_pow_sq_add_one_le (m : ℕ) :
@@ -74,7 +71,7 @@ theorem one_le_variance_pow_gaussianReal {m : ℕ} (hm : m ≠ 0) :
     1 ≤ Var[fun x => x ^ m; gaussianReal 0 1] := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   have h := integral_pow_sq_add_one_le m
-  rw [variance_eq_sub (memLp_pow_gaussianReal _)]
+  rw [variance_eq_sub (memLp_pow_gaussianReal 0 1 _ ENNReal.ofNat_ne_top)]
   simp only [Pi.pow_apply, ← pow_mul, Nat.succ_eq_add_one, mul_comm (m + 1) 2]
   linarith only [h]
 
@@ -86,13 +83,13 @@ theorem one_le_variance_prod_pow_pi_gaussianReal {m : ι → ℕ} (hm : m ≠ 0)
   classical
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hm
   refine le_trans ?_ (variance_mul_prod_integral_sq_le_variance_prod_eval_pi
-    (fun i => memLp_pow_gaussianReal (m i)) i)
+    (fun i => memLp_pow_gaussianReal 0 1 (m i) ENNReal.ofNat_ne_top) i)
   refine one_le_mul_of_one_le_of_one_le (one_le_variance_pow_gaussianReal hi)
     (one_le_prod₀ fun j _ => ?_)
   rcases eq_or_ne (m j) 0 with hj | hj
   · simp [hj]
   · have h := one_le_variance_pow_gaussianReal hj
-    rw [variance_eq_sub (memLp_pow_gaussianReal _)] at h
+    rw [variance_eq_sub (memLp_pow_gaussianReal 0 1 _ ENNReal.ofNat_ne_top)] at h
     exact h.trans (sub_le_self _ (sq_nonneg _))
 
 /-- **The variance of a Gaussian polynomial with nonnegative coefficients** is at least the sum of
@@ -104,8 +101,10 @@ theorem sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal {κ : Type*} {s : Fi
       Var[fun x : ι → ℝ => ∑ a ∈ s, c a * ∏ i, x i ^ m a i;
         Measure.pi fun _ => gaussianReal 0 1] := by
   refine le_trans ?_ (sum_sq_mul_variance_le_variance_sum
-    (fun a _ => memLp_two_prod_eval_pi fun i => memLp_pow_gaussianReal (m a i)) hc
-    fun a _ b _ => covariance_prod_pow_pi_nonneg (fun _ => memLp_pow_gaussianReal) (m a) (m b))
+    (fun a _ => memLp_two_prod_eval_pi fun i =>
+      memLp_pow_gaussianReal 0 1 (m a i) ENNReal.ofNat_ne_top) hc
+    fun a _ b _ => covariance_prod_pow_pi_nonneg
+      (fun _ n => memLp_pow_gaussianReal 0 1 n ENNReal.ofNat_ne_top) (m a) (m b))
   rw [sum_filter]
   refine sum_le_sum fun a _ => ?_
   split_ifs with h

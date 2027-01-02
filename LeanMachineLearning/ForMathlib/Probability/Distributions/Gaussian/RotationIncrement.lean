@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PowMemLp
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.RotationExpansion
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.DiagonalQuadraticForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
@@ -320,9 +321,8 @@ theorem integral_sq_sum_rotation_sub_le {ι : Type*} [Fintype ι] {f f₁ f₂ :
         4 * (2 * ∑ a, (θ ^ 2 / 2 * f₂ a (b a)) ^ 2) +
           (θ ^ 2 * ∑ a, (f₂ a (b a) - b a * f₁ a (b a)) - c) ^ 2 := by
   have hpow (n : ℕ) : MemLp (fun x : ℝ => |x| ^ n) 2 (gaussianReal 0 1) := by
-    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-    simpa [← pow_mul] using
-      (memLp_id_gaussianReal (μ := 0) (v := 1) (n * 2 : ℕ)).integrable_norm_pow'
+    simpa only [Real.norm_eq_abs, abs_pow] using
+      (memLp_pow_gaussianReal 0 1 n ENNReal.ofNat_ne_top).norm
   have heval (a : ι) := measurePreserving_eval (fun _ : ι => gaussianReal 0 1) a
   have hi1 (a : ι) : Integrable (fun t : ι → ℝ => C ^ 2 * θ ^ 6 * (1 + |t a| ^ 3) ^ 2)
       (Measure.pi fun _ => gaussianReal 0 1) :=

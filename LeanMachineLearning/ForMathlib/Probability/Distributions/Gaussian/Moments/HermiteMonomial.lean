@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PowMemLp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
 public import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -33,11 +34,6 @@ open scoped Nat
 
 namespace ProbabilityTheory
 
-private lemma memLp_pow_gaussianReal (k : ℕ) :
-    MemLp (fun z : ℝ => z ^ k) 2 (gaussianReal 0 1) := by
-  simpa only [eval_pow, eval_X] using
-    TauCeti.memLp_eval_gaussianReal 0 1 (X ^ k) (p := 2) ENNReal.ofNat_ne_top
-
 /-- **The Hermite coefficients of a monomial**:
 `E [Heₙ(Z) Zᵐ] = m.descFactorial n * E Z^{m-n}`. -/
 theorem integral_hermite_mul_pow_gaussianReal (n m : ℕ) :
@@ -51,7 +47,7 @@ theorem integral_hermite_mul_pow_gaussianReal (n m : ℕ) :
     have hl : LocallyLipschitz fun z : ℝ => z ^ m :=
       (contDiff_fun_id.pow m : ContDiff ℝ 1 fun z : ℝ => z ^ m).locallyLipschitz
     rw [integral_hermite_succ_mul_gaussianReal (f := fun z : ℝ => z ^ m) hl
-      (by rw [hd]; exact (memLp_pow_gaussianReal (m - 1)).const_mul _), hd]
+      (by rw [hd]; exact (memLp_pow_gaussianReal 0 1 (m - 1) ENNReal.ofNat_ne_top).const_mul _), hd]
     simp only [mul_left_comm _ (m : ℝ)]
     rw [integral_const_mul, ih, ← mul_assoc, ← Nat.cast_mul]
     rw [Nat.sub_sub, Nat.add_comm 1 n]
@@ -108,8 +104,9 @@ theorem integral_pow_two_mul_mul_pow_two_mul_correlated (a b : ℕ) {ρ σ : ℝ
     ∫ p, p.1 ^ (2 * a) * (ρ * p.1 + σ * p.2) ^ (2 * b)
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
       = (2 * a - 1)‼ * (2 * b - 1)‼ * ₂F₁ (-a : ℝ) (-b) (1 / 2) (ρ ^ 2) := by
-  have hs := hasSum_integral_mul_gaussianReal_correlated (memLp_pow_gaussianReal (2 * a))
-    (memLp_pow_gaussianReal (2 * b)) h
+  have hs := hasSum_integral_mul_gaussianReal_correlated
+    (memLp_pow_gaussianReal 0 1 (2 * a) ENNReal.ofNat_ne_top)
+    (memLp_pow_gaussianReal 0 1 (2 * b) ENNReal.ofNat_ne_top) h
   have h0 : ∀ n ∉ (Finset.range (a + 1)).image (2 * ·),
       (ρ ^ n * ∫ z, aeval z (hermite n) * z ^ (2 * a) ∂gaussianReal 0 1)
         * (∫ z, aeval z (hermite n) * z ^ (2 * b) ∂gaussianReal 0 1) / n ! = 0 := fun n hn => by

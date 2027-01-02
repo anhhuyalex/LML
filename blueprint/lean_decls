@@ -207,7 +207,7 @@ NTK.inner_matrixCLM_transpose
 NTK.matrixCLM_transpose_eq_adjoint
 NTK.exists_pos_sub_smul_one_posSemidef_of_posDef
 ProbabilityTheory.integral_sq_gaussianReal_zero_one
-NTK.memLp_sq_gaussianReal_two
+ProbabilityTheory.memLp_pow_gaussianReal
 ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le
 NTK.measureReal_inter_ge_of_ge
 NTK.measureReal_compl_inter_le

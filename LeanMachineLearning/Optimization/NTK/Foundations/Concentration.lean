@@ -17,7 +17,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHo
 
 Network-independent facts used by the NTK initialization development:
 
-* the square function is in `L²` for a real Gaussian measure `gaussianReal m v`;
 * complement/union-bound algebra for `μ.real` on a probability measure
   (`measureReal_inter_ge_of_ge`, `measureReal_compl_inter_le`,
   `one_sub_le_measureReal_of_measureReal_compl_le`).
@@ -30,13 +29,6 @@ They were extracted from `NTK.Initialization.Setup`, which re-exports this modul
 open Real MeasureTheory ProbabilityTheory
 
 namespace NTK
-
-/-- The square function is square-integrable (in `MemLp 2`) with respect to every real Gaussian
-measure. -/
-lemma memLp_sq_gaussianReal_two {m : ℝ} {v : NNReal} :
-    MemLp (fun x : ℝ => x ^ 2) 2 (gaussianReal m v) := by
-  rw [memLp_two_iff_integrable_sq (by fun_prop)]
-  simpa only [← pow_mul] using TauCeti.integrable_pow_gaussianReal m v 4
 
 /-- **Generic, reusable union-bound-for-complements.** Two events each of probability `≥ 1 - δ`
 on the same probability measure intersect in an event of probability `≥ 1 - δ₁ - δ₂`. Used by
