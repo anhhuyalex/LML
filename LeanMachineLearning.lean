@@ -123,6 +123,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedFDerivPiProd
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.KernelMetric
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LipschitzApproximation

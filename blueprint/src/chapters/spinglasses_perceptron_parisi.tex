@@ -8375,6 +8375,23 @@ Let $\lvert X\rvert\le CZ^k$ with $Z>0$ and $X$ square integrable on a finite me
 Bound $\lvert X/Z^k\rvert$ by $\lvert X\rvert\max(b,Z)^{-k}+C1_{Z\le b}$. Apply the Cauchy--Schwarz inequality to the first term and Markov's inequality to the event $Z\le b$.
 \end{proof}
 
+\begin{lemma}[Mixed derivatives of a product of separate variables]
+\label{lem:iterated_fderiv_prod_pi_single}
+\lean{iteratedFDeriv_prod_comp_apply_pi_single}
+\leanok
+Let $\varphi_i \colon \mathbb{R} \to \mathbb{R}$, $i$ in a finite set $I$, be $C^k$ and let
+$m_1, \dots, m_k \in I$. With $n_i = \mathrm{Card}\{j : m_j = i\}$,
+\[
+  \frac{\partial^k}{\partial y_{m_1} \cdots \partial y_{m_k}} \prod_{i \in I} \varphi_i(y_i)
+    = \prod_{i \in I} \varphi_i^{(n_i)}(y_i) .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Induction on $k$: differentiating in the direction $m_1$ changes only the factor $i = m_1$.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
