@@ -8090,6 +8090,22 @@ Let $x_\ell$, $\ell\le n$, be unit vectors with $x_\ell\cdot x_{\ell'}\le c\le\f
 (1) By inequality (8.13), with probability at least $\frac12$ there are more than $ne^{-12288s^2}$ values above $2s$. By Gaussian isoperimetry, $g$ is within $s/\sqrt{2c}$ of such a point $g'$, except with probability $\frac12e^{-s^2/(4c)}$. At most $1/c$ of the values $x_\ell\cdot(g'-g)$ exceed $s$. (2) Choose $s$ with $e^{-65536s^2}=\varepsilon$. (3) Sample $n\approx K/\varepsilon$ points of $G$ and apply (2) to the samples, which are weakly correlated with probability at least $\frac12$. (4) Integrate the tail bound of (3) by the layer cake formula.
 \end{proof}
 
+\begin{theorem}[A negative moment with independent noise]\label{thm:pp:noisy-halfspace-moment}
+  \lean{ProbabilityTheory.exists_forall_integral_max_noisy_halfspace_rpow_neg_le}
+  \leanok
+  \uses{thm:pp:weakly-correlated-count}
+\litsource{Talagrand, Volume~II, Proposition~9.3.11}
+There are universal $c$ and $C$ with the following property. Let $G$, $\sigma(t)$, $\eta$ and $b$ be as in Theorem~\ref{thm:pp:weakly-correlated-count}~(4), with $C\eta\le b^2$. Let $g$, $z$, $\xi_1$, $\xi_2$ be independent standard Gaussians, $f$ a measurable function with $1_{[\tau,\infty)}\le f\le1$, $\tau\ge0$, $0\le q\le1/97$, $0\le v\le1$, $a\ge1/2$, $a'\ge0$, and
+\[
+ w(t)=\sqrt v\,\big(a\,\sigma(t)\cdot g+a'\xi_1\big)+\sqrt{1-v}\,\big(\sqrt q\,z+\sqrt{1-q}\,\xi_2\big).
+\]
+Then $\mathbb E_{g,z}\max\big(b,\int\mathbb E_\xi f(w(t))\,dG(t)\big)^{-12}\le Ce^{C\tau^2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\sigma(t)\cdot g\ge2\tau$, $\xi_1\ge0$ and $\sqrt q z+\sqrt{1-q}\,\xi_2\ge2\tau$, then $w(t)\ge(\sqrt v+\sqrt{1-v})\tau\ge\tau$. So the mean is at least $d(z)\,G\{t:\sigma(t)\cdot g\ge2\tau\}$, where $d(z)$ is the probability of the noise event. The variables $g$ and $z$ now separate: apply Theorem~\ref{thm:pp:weakly-correlated-count}~(4) at the level $2\tau$, and the Gaussian tail bound $\mathbb P(\xi\ge x)\ge e^{-x^2}/(2\sqrt2)$ to $d(z)$. The book treats $v\ge\frac12$ and $v\le\frac12$ separately.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

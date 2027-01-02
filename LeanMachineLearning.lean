@@ -1934,6 +1934,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Interpol
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogConcaveHalfspaceMass
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogSumExpLowerBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.NoisyHalfspaceNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.PartitionMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.PartitionMomentComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
