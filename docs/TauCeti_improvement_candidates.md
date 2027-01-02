@@ -316,3 +316,7 @@ again before proposing.
 - `integral_sum_exp_pow` (`ForMathlib/Analysis/Fourier/TorusWalkMoments.lean`): the moments of the
   characteristic polynomial of any finite step set in `ℤ^ι` count closed walks. A local grep found no
   counterpart in Tau Ceti; search again before proposing it.
+- `ConvexOn.integral_sqrt_smul_pi_rademacherMeasure_le_integral_gaussian`
+  (`ForMathlib/Probability/Moments/RademacherGaussian.lean`): `𝔼 F(√(2/π) ε) ≤ 𝔼 F(g)` for every
+  convex `F`, random signs `ε` and standard Gaussians `g`. Tau Ceti has both product laws; search for
+  this comparison before proposing it.
