@@ -51,6 +51,12 @@ Order for what is left: step 16 first, because its hard part is done; then the f
   - *Open:* density 2 and above with negative thresholds. Kept special: the thresholds lie in ℝ and the vectors are Gaussian, since the soft formula is proved only there.
     Status on 2 January 2027. Done: Section 9.3 up to Corollary 9.3.6, Proposition 9.3.11, Lemma 9.4.1 and Propositions 9.4.3–9.4.4, each stated without the perceptron model. Left for the proof of Theorem 9.5.1, whose interpolating system they concern: Lemma 9.3.8, Lemma 9.3.9, Proposition 9.3.10, Proposition 9.4.5 and Proposition 9.4.6.
 
+State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.65) for any measurable weight between the indicator of `[τ, ∞)` and 1, the quotient bound (9.68), Propositions 9.4.5 (for the uniform measure) and 9.4.6, and the model-free core of (9.85)-(9.86). Left for Proposition 9.5.2:
+
+- Lemma 9.3.8: the events (9.39) and (9.40) fail with probability `L exp (-N/L)`, with universal `L`. (9.40) is a union bound. For (9.39) the existing concentration has constants that depend on `τ` and `α`.
+- Propositions 9.3.9-9.3.10 and (9.81) for the Gibbs measure (9.46), from `exists_forall_integral_max_noisy_halfspace_rpow_neg_le`.
+- The Cauchy-Schwarz step (9.83), and the terms of `hasDerivAt_cavity_v_ibp`.
+
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
 
 - Integrability of polynomially bounded functions under a Gaussian measure on a Banach space. Today there is a private finite-dimensional lemma in `IntegrationByParts/Wick.lean` and a public one-dimensional `integrable_gaussianReal_of_norm_le_pow`.
