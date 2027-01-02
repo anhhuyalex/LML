@@ -319,8 +319,27 @@ The image is Gaussian since it is a linear image of a Gaussian, with mean $0$ an
 $A\,I_d\,A^\top=AA^\top$.
 \end{proof}
 
+\begin{lemma}[Two half-spaces and a Gaussian vector]\label{lem:ntkr:halfspaces-agree}
+  \uses{thm:ntkr:choSaul}
+  \lean{ProbabilityTheory.integral_threshold_mul_threshold_pi_gaussianReal,
+        ProbabilityTheory.measureReal_pi_gaussianReal_sign_iff,
+        Real.two_mul_sqrt_le_arccos}
+  \leanok
+\litsource{No source found for this form; the first formula for unit vectors is Telgarsky, Section~4.3, the three items before Remark~4.13}
+Let $x,y$ be nonzero vectors in $\mathbb R^n$, let $\theta=\arccos\bigl(x\cdot y/\sqrt{(x\cdot x)(y\cdot y)}\bigr)$ be the angle between them, and let $u$ be a standard Gaussian vector. Then
+\[
+ \Pr[x\cdot u\ge0,\ y\cdot u\ge0]=\frac14+\frac1{2\pi}\arcsin(\cos\theta),\qquad
+ \Pr\bigl[x\cdot u\ge0\iff y\cdot u\ge0\bigr]=1-\frac\theta\pi.
+\]
+Moreover $\arccos(1-2u)\ge2\sqrt u$ for $0\le u\le1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The pair $(x\cdot u,y\cdot u)$ is a centred Gaussian whose covariance is the Gram matrix of $x$ and $y$. This gives the first formula. For $y=x$ it gives $\Pr[x\cdot u\ge0]=\frac12$. If $a,b\in\{0,1\}$ are the indicators of the two events, then the indicator of agreement is $1-a-b+2ab$. The last claim is $\cos t\ge1-t^2/2$ for $t=\arccos(1-2u)$.
+\end{proof}
+
 \begin{lemma}[Orthant probability for two half-spaces]\label{lem:ntkr:halfspaces}
-  \uses{lem:ntkr:matrixPush, prop:ntkr:standardized}
+  \uses{lem:ntkr:halfspaces-agree}
   \lean{NTK.dotProduct_mem_Icc_of_unit, NTK.prob_halfspace_intersect}
   \leanok
 \litsource{Telgarsky, Section~4.3, the three items before Remark~4.13; Li, (2.13)}
@@ -333,11 +352,8 @@ If $x\cdot x=x'\cdot x'=1$ then $x\cdot x'\in[-1,1]$ (Cauchy--Schwarz) and
 \end{lemma}
 
 \begin{proof}
-  \uses{def:ntkf:matrixCLM, lem:ntkr:matrixPush, prop:ntkr:standardized}
   \leanok
-Apply Lemma~\ref{lem:ntkr:matrixPush} to the $2\times d$ matrix $A$ with rows $x,x'$: the pair
-$(w\cdot x,w\cdot x')$ is a centred Gaussian with covariance $AA^\top=R_\rho$, $\rho=x\cdot x'$. The two-dimensional
-computation is Proposition~\ref{prop:ntkr:standardized}.
+This is Lemma~\ref{lem:ntkr:halfspaces-agree} for unit vectors, with $\arcsin t=\frac\pi2-\arccos t$.
 \end{proof}
 
 \begin{theorem}[ReLU NTK in closed form]\label{thm:ntkr:reluNTK}

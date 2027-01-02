@@ -3373,6 +3373,7 @@ For the lower bound, the limit in Theorem~\ref{thm:inference-zk:sign-label-count
         ProbabilityTheory.glmFreeEntropy_label_eq_integral_log,
         ProbabilityTheory.natCard_sign_label_mem_Icc,
         ProbabilityTheory.measurable_natCard_sign_label,
+        ProbabilityTheory.integrable_log_natCard_sign_label,
         ProbabilityTheory.integrable_integral_log_natCard_sign_label,
         ProbabilityTheory.glmFreeEntropy_sign_label_eq_integral_log_card,
         ProbabilityTheory.tendsto_integral_log_card_sign_label}
@@ -3400,6 +3401,56 @@ If $\alpha\ge5/4$, then $\frac1n\,\mathbb E\log N\to0$.
 \begin{proof}
   \leanok
 By the upper bound in Theorem~\ref{thm:inference-zk:sign-label-five-quarters} the limit is at most $0$, and $N\ge1$.
+\end{proof}
+
+\begin{lemma}[A union bound with two independent rounds]\label{lem:inference-zk:two-round-union}
+  \lean{MeasureTheory.measureReal_prod_exists_mem_and_mem_le}
+  \leanok
+\litsource{No source found; standard argument}
+Let $\omega_1,\omega_2$ be independent, and let $A_x$, $B_x$ be measurable sets for finitely many $x$, with $\Pr[\omega_2\in B_x]\le p$ for all $x$. Then, for $K\ge0$,
+\[
+ \Pr\bigl[\exists x:\ \omega_1\in A_x,\ \omega_2\in B_x\bigr]\le\Pr\bigl[\#\{x:\omega_1\in A_x\}>K\bigr]+Kp.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For fixed $\omega_1$ with at most $K$ sets $A_x\ni\omega_1$, the union bound over these $x$ gives $Kp$. Integrate over $\omega_1$.
+\end{proof}
+
+\begin{lemma}[A sum over small subsets]\label{lem:inference-zk:sparse-subset-sum}
+  \lean{Real.exists_forall_sqrt_mul_one_sub_log_le, sum_choose_mul_exp_neg_le}
+  \leanok
+\litsource{No source found; standard argument}
+For every $c>0$ there is $\varepsilon\in(0,1]$ with $\sqrt u\,(1-\log u)\le c/2$ for $0<u\le\varepsilon$. For such $\varepsilon$ and every $n$,
+\[
+ \sum_{1\le k\le\varepsilon n}\binom nk e^{-c\sqrt{kn}}\le n\,e^{-\frac c2\sqrt n}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The first claim is the limit $\sqrt u\log u\to0$. With $u=k/n$ we have $\binom nk\le(en/k)^k=\exp(\sqrt{kn}\,\sqrt u(1-\log u))\le\exp(\frac c2\sqrt{kn})$. So each term is at most $\exp(-\frac c2\sqrt{kn})\le\exp(-\frac c2\sqrt n)$.
+\end{proof}
+
+\begin{theorem}[Exact recovery of a teacher with weights $\pm1$]\label{thm:inference-zk:sign-label-unique}
+  \lean{ProbabilityTheory.measurableSet_forall_sign_label_iff,
+        ProbabilityTheory.measureReal_forall_sign_label_iff_le,
+        ProbabilityTheory.measureReal_exists_sign_label_hammingDist_le,
+        ProbabilityTheory.integral_log_natCard_sign_label_eq,
+        ProbabilityTheory.integral_integral_log_natCard_sign_label_eq,
+        ProbabilityTheory.measureReal_exists_sign_label_lt_hammingDist,
+        ProbabilityTheory.tendsto_measureReal_exists_ne_sign_label}
+  \leanok
+  \uses{cor:inference-zk:sign-label-count-zero,lem:inference-zk:two-round-union,lem:inference-zk:sparse-subset-sum,lem:ntkr:halfspaces-agree}
+\litsource{No source found for a proof; the threshold in J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, is $\alpha\approx1.249$}
+Let $n\to\infty$ and $m/n\to\alpha>5/4$. For each $n$ let $\sigma\in\{-1,1\}^n$ be any teacher, which labels $m$ examples with independent standard Gaussian inputs by the sign of the field. Then the probability that some $\tau\in\{-1,1\}^n$ with $\tau\ne\sigma$ gives the same label to all examples tends to $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\tau$ differs from $\sigma$ in $k$ places, the cosine of the angle is $1-2k/n$. By Lemma~\ref{lem:ntkr:halfspaces-agree} the two vectors give the same label to one example with probability at most $1-\frac2\pi\sqrt{k/n}$, and to $m$ examples with probability at most $\exp(-\frac2\pi\sqrt{k/n}\,m)$.
+
+\emph{Close vectors.} For large $n$ we have $m\ge n$. By Lemma~\ref{lem:inference-zk:sparse-subset-sum} with $c=2/\pi$ there is $\varepsilon>0$ such that the sum of these probabilities over all $\tau$ with $1\le k\le\varepsilon n$ is at most $n\,e^{-\sqrt n/\pi}$.
+
+\emph{Far vectors.} Take $m_0\sim\frac54n$ of the examples first, and let $N$ be the number of vectors that agree with $\sigma$ on them. A change of the signs of some coordinates does not change the law of the examples, so $\mathbb E\log N$ is the same for all $\sigma$. By Corollary~\ref{cor:inference-zk:sign-label-count-zero} it is $o(n)$. By Markov's inequality $\Pr[N>e^{\eta n}]\to0$ for every $\eta>0$. There are at least $\delta n$ other examples, for some $\delta>0$. By Lemma~\ref{lem:inference-zk:two-round-union} the probability that some $\tau$ with $k>\varepsilon n$ agrees on all examples is at most $\Pr[N>e^{\eta n}]+e^{\eta n-\frac2\pi\sqrt\varepsilon\,\delta n}$. Take $\eta=\frac1\pi\sqrt\varepsilon\,\delta$.
 \end{proof}
 
 \begin{corollary}[Finitely many outputs, and labels without noise]\label{cor:inference-zk:glm-finite-outputs}

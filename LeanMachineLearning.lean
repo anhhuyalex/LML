@@ -427,6 +427,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEnd
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Softplus
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SparseSubsetSum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLipschitz
@@ -1103,6 +1104,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostUniformContinuousOn
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostWeakLimit
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TwoRoundUnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitSphereIsoperimetry
@@ -2994,6 +2996,7 @@ public import LeanMachineLearning.Optimization.NTK.ReLU
 public import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
 public import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
 public import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
+public import LeanMachineLearning.Optimization.NTK.ReLU.HalfSpaceAgreement
 public import LeanMachineLearning.Optimization.NTK.Shallow
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
@@ -3105,6 +3108,7 @@ public import LeanMachineLearning.Optimization.Renormalization.Symmetry
 public import LeanMachineLearning.Optimization.SpikingNetwork
 public import LeanMachineLearning.Optimization.StorageCapacity.HebbianCommittee
 public import LeanMachineLearning.Optimization.StorageCapacity.HebbianCommitteeJointLimit
+public import LeanMachineLearning.Optimization.StorageCapacity.TeacherUniqueRecovery
 public import LeanMachineLearning.SequentialLearning.ActionIndicator
 public import LeanMachineLearning.SequentialLearning.Algorithm
 public import LeanMachineLearning.SequentialLearning.AlgorithmDensity
