@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Correla
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # Activation functions with an energy on a shell around the field of the teacher
@@ -49,6 +50,8 @@ open MeasureTheory ProbabilityTheory Filter Function Set Topology
 
 namespace SpinGlasses
 
+open scoped IsingPerturbation
+
 /-- The energy of a pattern of type `j` with the field `z` of the teacher and the field `y` of the
 student. With `d = ||y| - |z||` it is `- a j` if `r j ≤ d ≤ u j`, and `- L` if `d = 0`. (If both
 hold, it is the sum.) Otherwise it is zero. -/
@@ -61,15 +64,6 @@ variable {a r u : ℕ → ℝ} {L s t z b ρ v α : ℝ} {j : ℕ}
 theorem shellActivation_def (a r u : ℕ → ℝ) (L : ℝ) (j : ℕ) (z y : ℝ) :
     shellActivation a r u L j z y = (Icc (r j) (u j)).indicator (fun _ => -a j) |(|y| - |z|)| +
       ({0} : Set ℝ).indicator (fun _ => -L) |(|y| - |z|)| := (rfl)
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : ℕ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
-
-/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
-local notation "teacherLaw[" ν "]" =>
-  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
 /-! ### The values of the function -/
 

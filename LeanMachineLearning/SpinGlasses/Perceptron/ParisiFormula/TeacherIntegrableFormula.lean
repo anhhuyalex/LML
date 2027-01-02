@@ -22,6 +22,7 @@ import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 import TauCeti.Probability.Distributions.Gaussian.Moments
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The Parisi formula with a teacher for unbounded activation functions
@@ -90,15 +91,6 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f g φ : Θ → ℝ → ℝ → ℝ} {α δ s : ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
-
-/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
-local notation "teacherLaw[" ν "]" =>
-  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
 /-! ### Replacement of the activation function -/
 

@@ -21,6 +21,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # Gaussian vectors: representation and Stein's identity
@@ -699,6 +700,27 @@ theorem IsGaussian.measurePreserving_rotation {E : Type*} [NormedAddCommGroup E]
       ContinuousLinearMap.rotation (Complex.arg ⟨ρ, σ⟩) :=
     funext fun p => by rw [ContinuousLinearMap.rotation_apply, hc, hs]
   exact ⟨by fun_prop, hr ▸ IsGaussian.map_rotation_eq_self hμ _⟩
+
+/-- **A correlated pair of centered Gaussian variables is exchangeable.** For independent copies `X`
+and `X'` and `ρ² + σ² = 1` the pairs `(X, ρ X + σ X')` and `(ρ X + σ X', X)` have the same law. -/
+theorem IsGaussian.integral_comp_prodMk_smul_add_smul_comm {E G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] [NormedAddCommGroup G] [NormedSpace ℝ G] {μ : Measure E}
+    [IsGaussian μ] (hμ : μ[id] = 0) {ρ σ : ℝ} (h : ρ ^ 2 + σ ^ 2 = 1) {H : E × E → G}
+    (hH : StronglyMeasurable H) :
+    ∫ p : E × E, H (p.1, ρ • p.1 + σ • p.2) ∂μ.prod μ =
+      ∫ p : E × E, H (ρ • p.1 + σ • p.2, p.1) ∂μ.prod μ := by
+  have h1 := (IsGaussian.measurePreserving_rotation hμ (ρ := σ) (σ := ρ)
+    (by rw [add_comm, h])).comp (Measure.measurePreserving_swap (μ := μ) (ν := μ))
+  have h2 := h1.integral_comp_of_aestronglyMeasurable
+    (g := fun p : E × E => H (ρ • p.1 + σ • p.2, p.1))
+    (hH.comp_measurable (by fun_prop)).aestronglyMeasurable
+  rw [← h2]
+  refine integral_congr_ae (.of_forall fun p => congrArg H (Prod.ext ?_ ?_))
+  · simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, smul_add, smul_smul]
+    calc p.1 = (ρ ^ 2 + σ ^ 2) • p.1 := by rw [h, one_smul]
+      _ = _ := by module
+  · simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, add_comm]
 
 /-- **An orthogonal combination of two independent copies** of a centred Gaussian measure has
 the same law: `(x, y) ↦ ρ x + σ y` with `ρ² + σ² = 1` preserves the measure. -/

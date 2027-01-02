@@ -237,7 +237,7 @@ include hB
 /-- **The signal and a sample of the posterior law in the original model.** For a bounded function
 `F` of two signals, the mean over the joint law of the model and the posterior law is the mean over
 two samples of the posterior law. -/
-private theorem integrable_and_integral_tilted_glmJointLaw_design_eq {F : (ι → ℝ) × (ι → ℝ) → ℝ}
+theorem integrable_and_integral_tilted_glmJointLaw_design_eq {F : (ι → ℝ) × (ι → ℝ) → ℝ}
     (hFm : Measurable F) {R : ℝ} (hFb : ∀ v, ‖F v‖ ≤ R) :
     Integrable (twoSampleDensity (Measure.pi fun _ : ι => μ)
       fun (z : (κ → Y) × (κ → ι → ℝ)) (x : ι → ℝ) =>
