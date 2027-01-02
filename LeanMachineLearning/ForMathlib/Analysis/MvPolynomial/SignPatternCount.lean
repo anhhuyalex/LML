@@ -316,7 +316,7 @@ theorem encard_range_pi_le_of_forall_exists_nonneg_eval {m : ℕ} {κ : Fin m �
       ∀ v, (∀ j < i, z j v = z j v₀) → z i v = {k | 0 ≤ eval v (g k)}) :
     (range fun v i ↦ z i v).encard ≤
       ((∏ i, (Fintype.card (κ i) * d i + 2) ^ Fintype.card ι : ℕ) : ℕ∞) := by
-  refine encard_range_pi_le_prod fun i v₀ ↦ ?_
+  refine encard_range_pi_le_prod id fun i v₀ ↦ ?_
   obtain ⟨g, hg, hz⟩ := h i v₀
   refine (encard_le_encard ?_).trans (encard_range_setOf_nonneg_eval_le hg)
   rintro _ ⟨v, hv, rfl⟩

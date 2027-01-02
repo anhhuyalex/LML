@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimTraces
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.LinearAlgebra.Matrix.Rank
 
@@ -35,6 +36,7 @@ dimension is at most `6 * p * log p`.
 * `Set.encard_image_preimage_le_pow_of_vcDimSet_le`: the Sauer–Shelah lemma in the form
   `(n + 1) ^ d`.
 * `ThresholdNetwork.encard_range_activation_le`: activation patterns of threshold networks.
+* `ThresholdNetwork.encard_image_preimage_range_le`: the shatter coefficient of threshold networks.
 * `ThresholdNetwork.vcDimSet_le`: the VC dimension of threshold networks.
 
 ## References
@@ -50,11 +52,9 @@ open Finset Set
 
 namespace Set
 
-/-- **Counting in stages.** Let `z i ω` be the result of the stage `i` for the parameter `ω`. If for
-every `ω₀` the stage `i` has at most `N i` results for the parameters which have the same results as
-`ω₀` in the previous stages, then there are at most `∏ i, N i` results of all stages together. -/
-theorem encard_range_pi_le_prod {Ω : Type*} {m : ℕ} {B : Fin m → Type*} {z : ∀ i, Ω → B i}
-    {N : Fin m → ℕ}
+/-- Counting in stages, for stages which are numbered in their order. -/
+private theorem encard_range_pi_le_prod_fin {Ω : Type*} {m : ℕ} {B : Fin m → Type*}
+    {z : ∀ i, Ω → B i} {N : Fin m → ℕ}
     (h : ∀ i ω₀, (z i '' {ω | ∀ j < i, z j ω = z j ω₀}).encard ≤ N i) :
     (range fun ω i ↦ z i ω).encard ≤ ((∏ i, N i : ℕ) : ℕ∞) := by
   classical
@@ -96,6 +96,29 @@ theorem encard_range_pi_le_prod {Ω : Type*} {m : ℕ} {B : Fin m → Type*} {z 
     rw [encard_coe_eq_coe_finsetCard, Fin.prod_univ_castSucc]
     exact_mod_cast (card_biUnion_le_card_mul F _ _ fun a _ ↦ card_image_le.trans (hGcard a)).trans
       (Nat.mul_le_mul_right _ hFcard)
+
+/-- **Counting in stages.** Let `z i ω` be the result of the stage `i` for the parameter `ω`, and
+let `ℓ i` be the level of the stage. If for every `ω₀` the stage `i` has at most `N i` results for
+the parameters which have the same results as `ω₀` in the stages of lower levels, then there are at
+most `∏ i, N i` results of all stages together. Several stages can have the same level. -/
+theorem encard_range_pi_le_prod {Ω ι α : Type*} [Fintype ι] [LinearOrder α] (ℓ : ι → α)
+    {B : ι → Type*} {z : ∀ i, Ω → B i} {N : ι → ℕ}
+    (h : ∀ i ω₀, (z i '' {ω | ∀ j, ℓ j < ℓ i → z j ω = z j ω₀}).encard ≤ N i) :
+    (range fun ω i ↦ z i ω).encard ≤ ((∏ i, N i : ℕ) : ℕ∞) := by
+  let e₀ := (Fintype.equivFin ι).symm
+  let e : Fin (Fintype.card ι) ≃ ι := (Tuple.sort (ℓ ∘ e₀)).trans e₀
+  have hmono : Monotone (ℓ ∘ e) := Tuple.monotone_sort (ℓ ∘ e₀)
+  have hfin := encard_range_pi_le_prod_fin (z := fun i ↦ z (e i)) (N := fun i ↦ N (e i))
+    fun i ω₀ ↦ (encard_le_encard (image_mono ?_)).trans (h (e i) ω₀)
+  · rw [e.prod_comp] at hfin
+    have hrange : (range fun ω i ↦ z (e i) ω) =
+        (Equiv.piCongrLeft B e).symm '' range fun ω i ↦ z i ω := by
+      rw [← range_comp]
+      rfl
+    rwa [hrange, (Equiv.injective _).encard_image] at hfin
+  · intro ω hω j hj
+    obtain ⟨k, rfl⟩ := e.surjective j
+    exact hω k (hmono.reflect_lt hj)
 
 variable {X : Type*} {C : Set (Set X)}
 
@@ -204,47 +227,56 @@ theorem add_one_pow_lt_two_pow {p n : ℕ} (hp : 2 ≤ p) (hn : 6 * p * Real.log
     exact h3
   exact_mod_cast h4
 
-variable {K X T : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {m : ℕ}
-  {P : Fin m → Type*} [∀ j, Fintype (P j)]
-  {φ : ∀ j, X × (Fin m → Prop) → P j → K} {w : T → ∀ j, P j → K} {o : T → Fin m → Set X}
+variable {K X T ι α : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Fintype ι]
+  [LinearOrder α] {ℓ : ι → α} {P : ι → Type*} [∀ j, Fintype (P j)]
+  {φ : ∀ j, X × (ι → Prop) → P j → K} {w : T → ∀ j, P j → K} {o : T → ι → Set X}
 
 /-- **Activation patterns of threshold networks.** The node `j` of the network is active for the
 input `x` if the linear combination of the features `φ j`, with the weights `w t j`, is nonnegative.
-The features are any functions of the input and of the activations of the nodes before `j`. Then
-there are at most `(n + 1) ^ p` activation patterns of all nodes on a sample of size `n`, where `p`
-is the number of weights. -/
+The features are any functions of the input and of the activations of the nodes of lower levels `ℓ`.
+Then there are at most `(n + 1) ^ p` activation patterns of all nodes on a sample of size `n`, where
+`p` is the number of weights. -/
 theorem encard_range_activation_le
-    (ho : ∀ t j x, x ∈ o t j ↔ 0 ≤ ∑ a, w t j a * φ j (x, fun i ↦ i < j ∧ x ∈ o t i) a)
+    (ho : ∀ t j x, x ∈ o t j ↔ 0 ≤ ∑ a, w t j a * φ j (x, fun i ↦ ℓ i < ℓ j ∧ x ∈ o t i) a)
     {κ : Type*} [Fintype κ] (z : κ → X) :
     (range fun t j ↦ z ⁻¹' o t j).encard ≤
       (((Fintype.card κ + 1) ^ ∑ j, Fintype.card (P j) : ℕ) : ℕ∞) := by
   rw [← Finset.prod_pow_eq_pow_sum]
-  refine encard_range_pi_le_prod (z := fun j t ↦ z ⁻¹' o t j) fun j t₀ ↦ ?_
-  let y (k : κ) : X × (Fin m → Prop) := (z k, fun i ↦ i < j ∧ z k ∈ o t₀ i)
+  refine encard_range_pi_le_prod ℓ (z := fun j t ↦ z ⁻¹' o t j) fun j t₀ ↦ ?_
+  let y (k : κ) : X × (ι → Prop) := (z k, fun i ↦ ℓ i < ℓ j ∧ z k ∈ o t₀ i)
   refine (encard_le_encard ?_).trans (encard_image_preimage_le_pow_of_vcDimSet_le
     (vcDimSet_range_setOf_nonneg_sum_le (φ j)) y)
   rintro _ ⟨t, ht, rfl⟩
   refine ⟨_, mem_range_self (w t j), Set.ext fun k ↦ ?_⟩
-  have hprev : (fun i ↦ i < j ∧ z k ∈ o t i) = fun i ↦ i < j ∧ z k ∈ o t₀ i := by
+  have hprev : (fun i ↦ ℓ i < ℓ j ∧ z k ∈ o t i) = fun i ↦ ℓ i < ℓ j ∧ z k ∈ o t₀ i := by
     ext i
     exact and_congr_right fun hi ↦ Set.ext_iff.1 (ht i hi) k
   have h := ho t j (z k)
   rw [hprev] at h
   exact h.symm
 
-/-- **The VC dimension of threshold networks** with `p ≥ 2` weights is at most `6 * p * log p`. The
-class consists of the sets of the inputs for which the node `j` is active. -/
-theorem vcDimSet_le
-    (ho : ∀ t j x, x ∈ o t j ↔ 0 ≤ ∑ a, w t j a * φ j (x, fun i ↦ i < j ∧ x ∈ o t i) a)
-    {p : ℕ} (hp : 2 ≤ p) (hP : ∑ j, Fintype.card (P j) ≤ p) (j : Fin m) :
-    (range fun t ↦ o t j).vcDimSet ≤ ⌊6 * p * Real.log p⌋₊ := by
-  refine vcDimSet_le_of_encard_lt fun z _ ↦ ?_
+/-- **The shatter coefficient of threshold networks.** The sets of the inputs for which the node `j`
+is active have at most `(n + 1) ^ p` traces on a sample of size `n`, where `p` is the number of
+weights. -/
+theorem encard_image_preimage_range_le
+    (ho : ∀ t j x, x ∈ o t j ↔ 0 ≤ ∑ a, w t j a * φ j (x, fun i ↦ ℓ i < ℓ j ∧ x ∈ o t i) a)
+    {κ : Type*} [Fintype κ] (z : κ → X) (j : ι) :
+    ((fun A : Set X ↦ z ⁻¹' A) '' range fun t ↦ o t j).encard ≤
+      (((Fintype.card κ + 1) ^ ∑ j, Fintype.card (P j) : ℕ) : ℕ∞) := by
   have himage : (fun A : Set X ↦ z ⁻¹' A) '' (range fun t ↦ o t j) =
-      (fun a : Fin m → Set (Fin _) ↦ a j) '' range fun t j ↦ z ⁻¹' o t j := by
+      (fun a : ι → Set κ ↦ a j) '' range fun t j ↦ z ⁻¹' o t j := by
     rw [← range_comp, ← range_comp]
     rfl
   rw [himage]
-  refine (encard_image_le _ _).trans_lt ((encard_range_activation_le ho z).trans_lt ?_)
+  exact (encard_image_le _ _).trans (encard_range_activation_le ho z)
+
+/-- **The VC dimension of threshold networks** with `p ≥ 2` weights is at most `6 * p * log p`. The
+class consists of the sets of the inputs for which the node `j` is active. -/
+theorem vcDimSet_le
+    (ho : ∀ t j x, x ∈ o t j ↔ 0 ≤ ∑ a, w t j a * φ j (x, fun i ↦ ℓ i < ℓ j ∧ x ∈ o t i) a)
+    {p : ℕ} (hp : 2 ≤ p) (hP : ∑ j, Fintype.card (P j) ≤ p) (j : ι) :
+    (range fun t ↦ o t j).vcDimSet ≤ ⌊6 * p * Real.log p⌋₊ := by
+  refine vcDimSet_le_of_encard_lt fun z _ ↦ (encard_image_preimage_range_le ho z j).trans_lt ?_
   rw [Fintype.card_fin]
   exact_mod_cast (Nat.pow_le_pow_right (Nat.succ_pos _) hP).trans_lt
     (add_one_pow_lt_two_pow hp (by exact_mod_cast Nat.lt_floor_add_one _))

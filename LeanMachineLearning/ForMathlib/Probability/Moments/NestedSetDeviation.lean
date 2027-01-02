@@ -13,8 +13,10 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ChainMa
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import Mathlib.Logic.Equiv.Bool
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The uniform deviation over nested sets
@@ -54,21 +56,12 @@ private lemma identDistrib_neg_labelSign (i : ι) :
     IdentDistrib (fun σ : ι → Bool ↦ -labelSign (σ i)) (fun σ ↦ labelSign (σ i))
       (Measure.pi fun _ ↦ uniformOn (univ : Set Bool))
       (Measure.pi fun _ ↦ uniformOn (univ : Set Bool)) := by
-  have hnot : (uniformOn (univ : Set Bool)).map not = uniformOn (univ : Set Bool) := by
-    refine Measure.ext_of_singleton fun b ↦ ?_
-    have : not ⁻¹' {b} = {!b} := by
-      ext c
-      cases b <;> cases c <;> simp
-    rw [Measure.map_apply (measurable_of_finite _) (measurableSet_singleton b), this]
-    simp only [uniformOn_univ, Measure.count_singleton]
+  have hnot := Equiv.measurePreserving_uniformOn_univ Equiv.boolNot (measurable_of_finite _)
   have hpi := measurePreserving_eval (fun _ : ι ↦ uniformOn (univ : Set Bool)) i
   have h : IdentDistrib (fun σ : ι → Bool ↦ !σ i) (fun σ ↦ σ i)
       (Measure.pi fun _ ↦ uniformOn (univ : Set Bool))
-      (Measure.pi fun _ ↦ uniformOn (univ : Set Bool)) := by
-    refine ⟨Measurable.aemeasurable (by fun_prop), (measurable_pi_apply i).aemeasurable, ?_⟩
-    have h1 := Measure.map_map (μ := Measure.pi fun _ : ι ↦ uniformOn (univ : Set Bool))
-      (measurable_of_finite not) (measurable_pi_apply i)
-    exact h1.symm.trans ((congrArg _ hpi.map_eq).trans (hnot.trans hpi.map_eq.symm))
+      (Measure.pi fun _ ↦ uniformOn (univ : Set Bool)) :=
+    ⟨(hnot.comp hpi).aemeasurable, hpi.aemeasurable, (hnot.comp hpi).map_eq.trans hpi.map_eq.symm⟩
   simpa only [Function.comp_def, labelSign_not] using h.comp (measurable_of_finite labelSign)
 
 variable {B : T → Finset ι} {u : Finset ι}

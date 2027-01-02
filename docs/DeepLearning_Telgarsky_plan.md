@@ -34,7 +34,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 16 | Remark 16.2 | done | explicit constants: `n R ≤ 12 K (1 + log⁺ (√n / 3))`; margin bound in `NetworkMarginBound.lean` |
 | 17 | Theorem 17.1, Lemma 17.1 | done | `RademacherVCDimension.lean`; any fixed set of labels, samples with different laws |
 | 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon), Theorem 17.2 | done (links) | Tau Ceti `VCDimSet.lean`, `VCDimTraces.lean`; new: `n ^ d + 1` and `(n + 1) ^ d`; Mathlib `radon_partition`; `VCDimLevelSets.lean` |
-| 17 | Theorem 17.3, Remark 17.6 (threshold networks) | done | `VCDimComposition.lean`; `p ≥ 2` in place of `p ≥ 12`, any features, ordered fields |
+| 17 | Theorem 17.3, Remark 17.6 (threshold networks) | done | `VCDimComposition.lean`; `p ≥ 2` in place of `p ≥ 12`, any features, ordered fields, nodes with levels in any linear order; shatter coefficient stated separately. `Optimization/Depth/ThresholdNetworkVCDimension.lean`: layered networks (`MLPSpec`), a check that the abstract hypothesis can be satisfied. User decision 2027-01-01: Warren's theorem is not needed here, and the count for two-layer ReLU networks belongs to roadmap step 31 |
 | 17 | Theorem 17.4, Remark 17.9 (ReLU networks) | done | `SignPatternCount.lean`, `Depth/NetworkVCDimension.lean`; `p L ≥ 3`; piecewise polynomial activations of degree `r`. Not proved: the printed count `(12 n L)^{pL}` |
 | 17 | Theorem 17.5 (Warren) | not proved | quoted without proof in the source; replaced by the bound `(n r + 2)^p` |
 

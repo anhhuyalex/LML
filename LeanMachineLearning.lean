@@ -2867,6 +2867,7 @@ public import LeanMachineLearning.Optimization.Depth.Separation
 public import LeanMachineLearning.Optimization.Depth.Sobolev
 public import LeanMachineLearning.Optimization.Depth.SpectralCoveringNumber
 public import LeanMachineLearning.Optimization.Depth.SquareApprox
+public import LeanMachineLearning.Optimization.Depth.ThresholdNetworkVCDimension
 public import LeanMachineLearning.Optimization.ImplicitBias.EqualExamples
 public import LeanMachineLearning.Optimization.ImplicitBias.HomogeneousFlow
 public import LeanMachineLearning.Optimization.ImplicitBias.HomogeneousNetwork

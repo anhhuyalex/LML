@@ -687,26 +687,27 @@ earlier stages. If the results of the earlier stages are fixed, then a stage has
   \lean{Set.encard_range_pi_le_prod}
   \leanok
 \litsource{Telgarsky, the induction in the proofs of Theorems~17.3 and~17.4}
-Let $z_1,\dots,z_m$ be functions on a set $\Omega$. Suppose that for every $i$ and $\omega_0\in\Omega$ the function $z_i$ has at most $N_i$ values on the set
-$\{\omega:z_j(\omega)=z_j(\omega_0)\text{ for all }j<i\}$. Then $(z_1,\dots,z_m)$ has at most $\prod_iN_i$ values.
+Let $z_1,\dots,z_m$ be functions on a set $\Omega$, and let $\ell_1,\dots,\ell_m$ be elements of a linear order, the levels. Suppose that for every $i$ and
+$\omega_0\in\Omega$ the function $z_i$ has at most $N_i$ values on the set $\{\omega:z_j(\omega)=z_j(\omega_0)\text{ for all }j\text{ with }\ell_j<\ell_i\}$. Then $(z_1,\dots,z_m)$ has at most $\prod_iN_i$ values.
 \end{lemma}
 
 \begin{proof}
   \leanok
-Induction on $m$: each of the values of $(z_1,\dots,z_{m-1})$ has at most $N_m$ extensions.
+Number the functions so that the levels do not decrease. Then use induction on $m$: each of the values of $(z_1,\dots,z_{m-1})$ has at most $N_m$ extensions.
 \end{proof}
 
 \begin{theorem}[Networks of threshold units]\label{thm:gen:threshold-vc}
   \uses{lem:gen:stages, lem:gen:sauer, thm:vanhandel:vc-level-sets}
-  \lean{ThresholdNetwork.encard_range_activation_le, ThresholdNetwork.vcDimSet_le, ThresholdNetwork.add_one_pow_lt_two_pow,
+  \lean{ThresholdNetwork.encard_range_activation_le, ThresholdNetwork.encard_image_preimage_range_le, ThresholdNetwork.vcDimSet_le, ThresholdNetwork.add_one_pow_lt_two_pow,
     Set.vcDimSet_range_setOf_nonneg_sum_le}
   \leanok
 \litsource{Telgarsky, Theorem~17.3}
-Consider a network of $m$ nodes, which are numbered so that each node uses only the input $x$ and the outputs of earlier nodes. The output of the node $j$ is
+Consider a network of $m$ nodes, which have levels so that each node uses only the input $x$ and the outputs of nodes of lower levels, which are called the earlier nodes. The output of the node $j$ is
 $1$ if $\sum_aw_{j,a}\varphi_{j,a}\ge0$ and $0$ otherwise. Here the $w_{j,a}$ are the $p_j$ weights of the node, and the features $\varphi_{j,a}$ are fixed functions of $x$ and
 the outputs of earlier nodes. Let $p=\sum_jp_j$.
 \begin{enumerate}
   \item For a sample of size $n$ and all weights together, the outputs of all nodes on the sample have at most $(n+1)^p$ different values.
+  \item The sets on which a given node has the output $1$ have at most $(n+1)^p$ traces on a sample of size $n$.
   \item If $p\ge2$, then the sets on which a given node has the output $1$ have VC dimension at most $6p\log p$.
 \end{enumerate}
 \end{theorem}
@@ -715,7 +716,7 @@ the outputs of earlier nodes. Let $p=\sum_jp_j$.
   \leanok
 If the outputs of the nodes before $j$ are fixed on the sample, then the features of the node $j$ are fixed. The sets $\{y:\sum_aw_a\varphi_a(y)\ge0\}$ are level sets of
 a space of functions of dimension at most $p_j$. So they have VC dimension at most $p_j$, and there are at most $(n+1)^{p_j}$ traces by Lemma~\ref{lem:gen:sauer}.
-Lemma~\ref{lem:gen:stages} gives the first part. For the second part it is enough that $(n+1)^p<2^n$ for $n>6p\log p$, by the last part of Lemma~\ref{lem:gen:sauer}. This follows
+Lemma~\ref{lem:gen:stages} gives the first part. The outputs of one node are determined by the outputs of all nodes, which gives the second part. For the third part it is enough that $(n+1)^p<2^n$ for $n>6p\log p$, by the last part of Lemma~\ref{lem:gen:sauer}. This follows
 from $\log(n+1)\le\frac{n+1}{4p}+\log(4p)-1$.
 \end{proof}
 
@@ -725,6 +726,23 @@ The notes assume $p\ge12$. The bound holds for $p\ge2$, and not for $p=1$: then 
 point. In the theorem the features are arbitrary. A usual layer has the input coordinates, the outputs of other nodes and the constant $1$ (for the bias) as features. The
 weights and features can have values in any linearly ordered field.
 \end{remark}
+
+\begin{corollary}[Multilayer perceptrons with threshold activations]\label{cor:gen:threshold-mlp-vc}
+  \uses{thm:gen:threshold-vc}
+  \lean{NeuralNetwork.encard_range_activationPattern_threshold_le, NeuralNetwork.encard_image_preimage_realize_threshold_le,
+    NeuralNetwork.vcDimSet_setOf_nonneg_realize_threshold_le}
+  \leanok
+\litsource{Telgarsky, Theorem~17.3, for layered networks}
+Consider a multilayer perceptron with $p$ weights and biases, whose hidden units have the activation $\mathbf 1_{t\ge0}$. On a sample of size $n$ there are at most
+$(n+1)^p$ activation patterns of all neurons, and the sets on which a given output is nonnegative have at most $(n+1)^p$ traces. If $p\ge2$, then these sets have VC
+dimension at most $6p\log p$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+The level of a neuron is its layer. The features of a neuron are the outputs of the previous layer and the constant $1$. They are functions of the input and of the
+activation pattern of the previous layer. So Theorem~\ref{thm:gen:threshold-vc} applies.
+\end{proof}
 
 For networks with the activation $\max(t,0)$ the input of a node is not a linear function of the parameters, even if the signs in all earlier layers are fixed. It is
 a polynomial.
