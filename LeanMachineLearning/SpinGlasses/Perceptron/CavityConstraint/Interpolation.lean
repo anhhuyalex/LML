@@ -6,6 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.GoodEvent
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.OneSiteField
 
@@ -17,7 +21,9 @@ the last spin and of the average over the auxiliary Gaussian variables `ξ` of t
 of the constraints. On a configuration whose other spins satisfy all constraints with a margin of
 two, that average is close to one. Hence two independent configurations are not much more
 concentrated than two uniform ones (Talagrand, *Mean Field Models for Spin Glasses*, Volume II,
-Lemma 9.3.9 and Proposition 9.3.10).
+Lemma 9.3.9 and Proposition 9.3.10). Together with the good event of Lemma 9.3.8, at small density
+the overlap of two configurations is rarely larger than any given level, with an exponentially
+small probability of failure for the disorder (9.47).
 -/
 
 public section
@@ -25,6 +31,39 @@ public section
 open MeasureTheory ProbabilityTheory Real Finset
 
 namespace SpinGlasses
+
+open scoped IsingPerturbation
+
+/-- At most a fraction `2 exp (-N c² / 2)` of the pairs of sign vectors have an overlap of absolute
+value at least `c`. -/
+private theorem card_filter_le_abs_overlap_le {N : ℕ} (hN : N ≠ 0) {c : ℝ} (hc : 0 ≤ c) :
+    ((univ.filter fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) => c ≤ |overlap[N, p.1, p.2]|).card : ℝ) ≤
+      2 * (4 ^ N * exp (-(N * c ^ 2 / 2))) := by
+  set F := univ.filter fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) => c ≤ overlap[N, p.1, p.2] with hF
+  have hFc : (F.card : ℝ) ≤ 4 ^ N * exp (-(N * c ^ 2 / 2)) := by
+    set μ := uniformOn (Set.univ : Set (Fin N → ℤˣ))
+    have h1 (p : (Fin N → ℤˣ) × (Fin N → ℤˣ)) : (μ.prod μ).real {p} = (4 ^ N)⁻¹ := by
+      have h2 (σ : Fin N → ℤˣ) : μ.real {σ} = (2 ^ N)⁻¹ := by
+        simp [μ, measureReal_def, uniformOn_univ]
+      rw [show ({p} : Set _) = {p.1} ×ˢ {p.2} by simp, measureReal_prod_prod, h2, h2, ← mul_inv,
+        ← mul_pow]
+      norm_num
+    have h := measureReal_prod_uniformOn_le_overlap_le hN hc
+    rw [show {q : (Fin N → ℤˣ) × (Fin N → ℤˣ) | c ≤ overlap[N, q.1, q.2]} = (F : Set _) by
+      ext; simp [hF], ← sum_measureReal_singleton, sum_congr rfl fun p _ => h1 p, sum_const,
+      nsmul_eq_mul, ← div_eq_mul_inv, div_le_iff₀' (by positivity)] at h
+    exact h
+  have hG : (univ.filter fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) =>
+      c ≤ -overlap[N, p.1, p.2]).card = F.card :=
+    card_equiv (Equiv.prodCongr (Equiv.refl _) (Equiv.neg _)) fun p => by simp [hF, dotProduct]
+  have hsub := card_le_card (show (univ.filter fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) =>
+      c ≤ |overlap[N, p.1, p.2]|) ⊆ F ∪ univ.filter fun p => c ≤ -overlap[N, p.1, p.2] by
+    intro p hp
+    rw [mem_union]
+    exact (le_abs.1 (mem_filter.1 hp).2).imp (fun h => mem_filter.2 ⟨mem_univ _, h⟩)
+      fun h => mem_filter.2 ⟨mem_univ _, h⟩)
+  have := (hsub.trans (card_union_le _ _)).trans_eq (by rw [hG, ← two_mul])
+  exact (Nat.cast_le.2 this).trans (by push_cast; linarith)
 
 variable {N M : ℕ} {u : ℝ → ℝ} {t τ : ℝ} {ω : SmartPathDisorder N M}
 
@@ -132,5 +171,167 @@ theorem sum_smartPath_weight_mul_card_sq_le (hu : Measurable u) (hu0 : ∀ y, u 
   rw [hBc, card_product, card_univ, Fintype.card_units_int] at h
   rw [show (1 / 2 : ℝ) * ((A.card * 2 : ℕ) : ℝ) = A.card by push_cast; ring] at h
   exact_mod_cast h
+
+/-- **Overlaps are rarely large on a good disorder** (Talagrand, Volume II, Proposition 9.3.10,
+(9.47)). Let at least a fraction `exp (-N c² / 8)` of the configurations of the spins other than the
+last one satisfy all constraints with a margin of two. Then the Gibbs weight of the pairs whose
+overlap on these spins is at least `c` in absolute value, relative to the square of the partition
+function, is at most `8 exp (-N c² / 4)`. -/
+theorem sum_smartPath_weight_overlap_le (hN : N ≠ 0) {c : ℝ} (hc : 0 ≤ c) (hu : Measurable u)
+    (hu0 : ∀ y, u y ≤ 0) (huτ : ∀ y, τ ≤ y → u y = 0) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hg : ∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ)) (hM : M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2)
+    (A : Finset (Fin N → ℤˣ))
+    (hA : ∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))
+    (hAc : 2 ^ N * exp (-(N * c ^ 2 / 8)) ≤ A.card) :
+    let W : PerceptronSpin N → ℝ := fun σ =>
+      (∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
+        ∂Measure.pi fun _ : Fin M => gaussianReal 0 1) *
+      exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ))
+    ∑ p ∈ univ.filter (fun p : PerceptronSpin N × PerceptronSpin N =>
+        c ≤ |overlap[N, p.1.1, p.2.1]|), W p.1 * W p.2 ≤
+      8 * exp (-(N * c ^ 2 / 4)) * (∑ σ, W σ) ^ 2 := by
+  intro W
+  set Q := univ.filter fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) => c ≤ |overlap[N, p.1, p.2]|
+    with hQ
+  have h := sum_smartPath_weight_mul_card_sq_le hu hu0 huτ ht0 ht1 hg hM A hA Q
+  rw [show (univ.filter fun p : PerceptronSpin N × PerceptronSpin N => (p.1.1, p.2.1) ∈ Q) =
+    univ.filter fun p => c ≤ |overlap[N, p.1.1, p.2.1]| by ext; simp [hQ]] at h
+  have hA0 : (0 : ℝ) < A.card := lt_of_lt_of_le (by positivity) hAc
+  refine le_of_mul_le_mul_right (h.trans ?_) (pow_pos hA0 2)
+  have hQc : (Q.card : ℝ) ≤ 2 * (4 ^ N * exp (-(N * c ^ 2 / 2))) :=
+    card_filter_le_abs_overlap_le hN hc
+  have hexp : exp (-(N * c ^ 2 / 2)) =
+      exp (-(N * c ^ 2 / 4)) * (exp (-(N * c ^ 2 / 8)) * exp (-(N * c ^ 2 / 8))) := by
+    rw [← exp_add, ← exp_add]
+    ring_nf
+  have h4 : (4 : ℝ) ^ N = 2 ^ N * 2 ^ N := by
+    rw [← mul_pow]
+    norm_num
+  have hkey : 4 * (Q.card : ℝ) ≤ 8 * exp (-(N * c ^ 2 / 4)) * (A.card : ℝ) ^ 2 :=
+    calc 4 * (Q.card : ℝ) ≤ 4 * (2 * (4 ^ N * exp (-(N * c ^ 2 / 2)))) :=
+          mul_le_mul_of_nonneg_left hQc (by norm_num)
+      _ = 8 * exp (-(N * c ^ 2 / 4)) * (2 ^ N * exp (-(N * c ^ 2 / 8))) ^ 2 := by
+          rw [hexp, h4]
+          ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hAc 2)
+          (by positivity)
+  exact (mul_le_mul_of_nonneg_right hkey (sq_nonneg _)).trans_eq (by ring)
+
+/-- A union bound for the bad disorder, with the level of the good event on the cube rescaled from
+`N + 1` spins to `N`. -/
+private theorem measureReal_bad_disorder_le {N M : ℕ} (hN : N ≠ 0) (τ r : ℝ) :
+    (patternLaw[M, N].prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).real
+        {d | ¬ (2 ^ N * r ≤ ((univ.filter fun σ : Fin N → ℤˣ => ∀ k,
+            τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, d.1 k i * ((σ i : ℤ) : ℝ)).card : ℝ) ∧
+          ∀ k, |d.2 k| ≤ √(N + 1 : ℕ))} ≤
+      patternLaw[M, N].real {x | ({σ : Fin N → ℤˣ | ∀ a, (τ + 2) * √(N + 1 : ℕ) / √N ≤
+          patternField[N, σ, x a]}.ncard : ℝ) / 2 ^ N ≤ r} +
+        M * exp (-((N + 1 : ℕ) / 2)) := by
+  have hN' : (0 : ℝ) < √N := Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
+  have hN1 : (0 : ℝ) < √(N + 1 : ℕ) := Real.sqrt_pos.2 (by positivity)
+  set S := {x : Fin M → Fin N → ℝ | ({σ : Fin N → ℤˣ | ∀ a, (τ + 2) * √(N + 1 : ℕ) / √N ≤
+    patternField[N, σ, x a]}.ncard : ℝ) / 2 ^ N ≤ r}
+  set E : Set (Fin M → ℝ) := {a | ∃ k, √(N + 1 : ℕ) ≤ |a k|}
+  have hfield (σ : Fin N → ℤˣ) (x : Fin N → ℝ) :
+      (τ + 2) * √(N + 1 : ℕ) / √N ≤ patternField[N, σ, x] ↔
+        τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ) := by
+    have h : patternField[N, σ, x] = (∑ i, x i * ((σ i : ℤ) : ℝ)) / √N := by
+      rw [dotProduct, sum_div]
+      exact sum_congr rfl fun i _ => by ring
+    rw [h, div_le_div_iff_of_pos_right hN', inv_mul_eq_div, le_div_iff₀ hN1]
+  have htail := measureReal_pi_gaussianReal_exists_le_abs_sub_le (fun _ : Fin M => 0) (fun _ => 1)
+    (Real.sqrt_nonneg (N + 1 : ℕ))
+  simp only [sub_zero, Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (N + 1)), NNReal.coe_one,
+    mul_one, neg_div, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at htail
+  refine (measureReal_mono (s₂ := S ×ˢ Set.univ ∪ Set.univ ×ˢ E) fun d hd => ?_).trans
+    ((measureReal_union_le _ _).trans (add_le_add (le_of_eq ?_) (le_trans (le_of_eq ?_) htail)))
+  · by_contra hc
+    simp only [Set.mem_union, Set.mem_prod, Set.mem_univ, and_true, true_and, not_or] at hc
+    refine hd ⟨?_, fun k => le_of_lt (lt_of_not_ge fun h => hc.2 ⟨k, h⟩)⟩
+    have h := (lt_of_not_ge hc.1 : r < _)
+    rw [lt_div_iff₀ (by positivity), Set.ncard_eq_toFinset_card', mul_comm] at h
+    refine h.le.trans_eq (congrArg (Nat.cast ∘ Finset.card) ?_)
+    ext σ
+    simp only [Set.mem_toFinset, Set.mem_ofPred_eq, mem_filter, mem_univ, true_and, hfield]
+  · rw [measureReal_prod_prod, probReal_univ, mul_one]
+  · rw [measureReal_prod_prod, probReal_univ, one_mul]
+
+private theorem le_mul_exp_div (x : ℝ) {a : ℝ} (ha : 0 < a) : x ≤ a * exp (x / a) := by
+  have := mul_le_mul_of_nonneg_left (add_one_le_exp (x / a)) ha.le
+  rw [mul_add, mul_div_cancel₀ _ ha.ne'] at this
+  linarith
+
+private theorem mul_exp_neg_half_le_half {N M : ℕ} {L : ℝ} (hL : 4 ≤ L) (hML : (M : ℝ) * L ≤ N) :
+    M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2 := by
+  have h1 : (N : ℝ) * exp (-(N / 2)) ≤ 2 := by
+    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)]
+    exact le_mul_exp_div _ two_pos
+  have hhalf : exp (-((N + 1 : ℕ) / 2)) ≤ exp (-(N / 2)) :=
+    exp_le_exp.2 (by push_cast; linarith)
+  nlinarith [mul_le_mul_of_nonneg_left hhalf (Nat.cast_nonneg (α := ℝ) M),
+    mul_le_mul_of_nonneg_right hML (exp_pos (-((N : ℝ) / 2))).le,
+    mul_le_mul_of_nonneg_left hL
+      (mul_nonneg (Nat.cast_nonneg (α := ℝ) M) (exp_pos (-((N : ℝ) / 2))).le)]
+
+/-- **The disorder of the interpolating system is rarely bad** (Talagrand, Volume II, Lemma 9.3.8).
+At small density, except with an exponentially small probability, at least a fraction
+`exp (-ε N)` of the configurations satisfy all constraints with a margin of two and all auxiliary
+Gaussian variables are at most `√(N + 1)`. The constant does not depend on the level `τ`. -/
+theorem exists_forall_measureReal_bad_disorder_le {ε : ℝ} (hε : 0 < ε) :
+    ∃ L : ℝ, 0 < L ∧ ∀ (τ α : ℝ) (N M : ℕ), 0 ≤ α → L * α * (1 + τ ^ 2) ≤ 1 → (M : ℝ) ≤ α * N →
+      (M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2) ∧
+      (patternLaw[M, N].prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).real
+        {d | ¬ (2 ^ N * exp (-(ε * N)) ≤ ((univ.filter fun σ : Fin N → ℤˣ => ∀ k,
+            τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, d.1 k i * ((σ i : ℤ) : ℝ)).card : ℝ) ∧
+          ∀ k, |d.2 k| ≤ √(N + 1 : ℕ))} ≤ L * exp (-(N / L)) := by
+  obtain ⟨L₀, hL₀, h⟩ := exists_forall_measureReal_ncard_halfspace_le_exp hε
+  refine ⟨max (17 * L₀) (L₀ + 4), by positivity, fun τ α N M hα hsmall hM => ?_⟩
+  set L := max (17 * L₀) (L₀ + 4) with hL
+  have hL4 : 4 ≤ L := le_trans (by linarith) (le_max_right _ _)
+  have hLL₀ : L₀ ≤ L := le_trans (by linarith) (le_max_right _ _)
+  have hαL : α * L ≤ 1 := by
+    nlinarith [mul_nonneg (mul_nonneg (show 0 ≤ L by linarith) hα) (sq_nonneg τ)]
+  have hML : (M : ℝ) * L ≤ N := by
+    nlinarith [mul_le_mul_of_nonneg_right hM (show 0 ≤ L by linarith),
+      mul_le_mul_of_nonneg_right hαL (Nat.cast_nonneg (α := ℝ) N)]
+  have hMN : (M : ℝ) ≤ N := by
+    nlinarith [mul_le_mul_of_nonneg_left (show 1 ≤ L by linarith) (Nat.cast_nonneg (α := ℝ) M)]
+  refine ⟨mul_exp_neg_half_le_half hL4 hML, ?_⟩
+  rcases eq_or_ne N 0 with rfl | hN
+  · have hM0 : M = 0 := by exact_mod_cast le_antisymm (by simpa using hMN) (Nat.cast_nonneg M)
+    subst hM0
+    simp [show 0 ≤ L by linarith]
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN)
+  set τ' := (τ + 2) * √(N + 1 : ℕ) / √N with hτ'
+  have hτ2 : τ' ^ 2 ≤ 2 * (τ + 2) ^ 2 := by
+    rw [hτ', div_pow, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), Real.sq_sqrt (Nat.cast_nonneg _),
+      div_le_iff₀ hN']
+    push_cast
+    nlinarith [mul_le_mul_of_nonneg_left hN1 (sq_nonneg (τ + 2))]
+  have hsmall' : L₀ * α * (1 + τ' ^ 2) ≤ 1 := by
+    have h17 : 17 * L₀ ≤ L := le_max_left _ _
+    have hτ17 : 1 + τ' ^ 2 ≤ 17 * (1 + τ ^ 2) := by nlinarith [sq_nonneg (τ - 4), sq_nonneg τ]
+    refine le_trans ?_ hsmall
+    calc L₀ * α * (1 + τ' ^ 2) ≤ L₀ * α * (17 * (1 + τ ^ 2)) :=
+          mul_le_mul_of_nonneg_left hτ17 (by positivity)
+      _ = 17 * L₀ * α * (1 + τ ^ 2) := by ring
+      _ ≤ L * α * (1 + τ ^ 2) := by gcongr
+  have hbad := h τ' α N M hα hsmall' hM
+  have htail : (M : ℝ) * exp (-((N + 1 : ℕ) / 2)) ≤ 4 * exp (-(N / 4)) := by
+    have h4 : (N : ℝ) * exp (-(N / 2)) ≤ 4 * exp (-(N / 4)) := by
+      have := mul_le_mul_of_nonneg_right (le_mul_exp_div (N : ℝ) four_pos)
+        (exp_pos (-((N : ℝ) / 2))).le
+      rwa [mul_assoc, ← exp_add, show (N : ℝ) / 4 + -(N / 2) = -(N / 4) by ring] at this
+    refine (mul_le_mul hMN (exp_le_exp.2 ?_) (exp_pos _).le (Nat.cast_nonneg _)).trans h4
+    push_cast
+    linarith
+  have hmono {a : ℝ} (ha : 0 < a) (haL : a ≤ L) : exp (-(N / a)) ≤ exp (-(N / L)) :=
+    exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left (Nat.cast_nonneg _) ha haL))
+  refine (measureReal_bad_disorder_le hN τ _).trans ((add_le_add hbad htail).trans ?_)
+  refine (add_le_add (mul_le_mul_of_nonneg_left (hmono hL₀ hLL₀) hL₀.le)
+    (mul_le_mul_of_nonneg_left (hmono four_pos hL4) (by norm_num))).trans ?_
+  rw [← add_mul]
+  exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
 
 end SpinGlasses

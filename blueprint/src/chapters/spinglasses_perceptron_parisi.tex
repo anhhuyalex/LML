@@ -8299,6 +8299,20 @@ Let $u\le0$ vanish on $[\tau,\infty)$, $0\le t\le1$, and let the auxiliary disor
 On $A$ all constraints hold for the interpolating field as long as every $\lvert\xi_k\rvert\le\sqrt{N+1}$, which fails with probability at most $Me^{-(N+1)/2}$. So the average over $\xi$ is at least $\frac12$ on $A$. Apply Theorem~\ref{thm:pp:tilted-pairs} to the flip of the last spin.
 \end{proof}
 
+\begin{theorem}[Overlaps are rarely large in the interpolating system]\label{thm:pp:interpolating-overlap}
+  \lean{SpinGlasses.sum_smartPath_weight_overlap_le,
+        SpinGlasses.exists_forall_measureReal_bad_disorder_le}
+  \leanok
+  \uses{thm:pp:interpolating-pairs, thm:pp:cube-good-event}
+\litsource{Talagrand, Volume~II, Proposition~9.3.10, (9.47), and Lemma~9.3.8}
+In the setting of Theorem~\ref{thm:pp:interpolating-pairs}, if $\lvert A\rvert\ge2^Ne^{-Nc^2/8}$ then the pairs whose overlap on the first $N$ spins is at least $c$ in absolute value carry at most $8e^{-Nc^2/4}$ of the squared partition function. For every $\delta>0$ there is $L$ such that if $L\alpha(1+\tau^2)\le1$ and $M\le\alpha N$, then $Me^{-(N+1)/2}\le\frac12$, and with probability at least $1-Le^{-N/L}$ at least $2^Ne^{-\deltaN}$ configurations satisfy all constraints with margin $2$ and every $\lvert g_{N,k}\rvert\le\sqrt{N+1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:interpolating-pairs, thm:pp:cube-good-event}
+At most $2\cdot4^Ne^{-Nc^2/2}$ pairs of sign vectors have an overlap of absolute value at least $c$, so the first claim follows from Theorem~\ref{thm:pp:interpolating-pairs}. For the second, apply Theorem~\ref{thm:pp:cube-good-event} at the level $(\tau+2)\sqrt{(N+1)/N}$ and a union bound for the Gaussian variables.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

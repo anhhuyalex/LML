@@ -54,11 +54,13 @@ Order for what is left: step 16 first, because its hard part is done; then the f
 State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.65) for any measurable weight between the indicator of `[τ, ∞)` and 1, the quotient bound (9.68), Propositions 9.4.5 (for the uniform measure) and 9.4.6, and the model-free core of (9.85)-(9.86). Left for Proposition 9.5.2:
 
 - Lemma 9.3.8 is in Lean: `exists_forall_measureReal_ncard_halfspace_le_exp` (9.39) and `measureReal_patternLaw_exists_sqrt_lt_abs_le` (9.40).
-- Lemma 9.3.9 and Proposition 9.3.10 are in Lean without the model: `sum_mul_mul_card_sq_le`. They are applied to the interpolating system in `sum_smartPath_weight_mul_card_sq_le`. Left: combine with (9.39) into (9.47).
+- Lemma 9.3.9 and Proposition 9.3.10 are in Lean without the model: `sum_mul_mul_card_sq_le`. They are applied to the interpolating system in `sum_smartPath_weight_mul_card_sq_le`. (9.47) is in Lean: `sum_smartPath_weight_overlap_le`, with the probability of a bad disorder in `exists_forall_measureReal_bad_disorder_le`.
 - (9.81) for the Gibbs measure (9.46), from `exists_forall_integral_max_noisy_halfspace_rpow_neg_le`.
 - The Cauchy-Schwarz step (9.83), and the terms of `hasDerivAt_cavity_v_ibp`.
 
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
+
+- The overlap count behind (9.47) is proved for sign vectors from the one-sided bound. A two-sided form of `measureReal_prod_uniformOn_le_overlap_le`, for any symmetric reference measure, would replace the private count.
 
 - `sum_mul_mul_card_sq_le` has a field on one sign. Several commuting involutions would give a product of `cosh`, and a measure-preserving involution would give an integral version. No caller.
 - Integrability of polynomially bounded functions under a Gaussian measure on a Banach space. Today there is a private finite-dimensional lemma in `IntegrationByParts/Wick.lean` and a public one-dimensional `integrable_gaussianReal_of_norm_le_pow`.
