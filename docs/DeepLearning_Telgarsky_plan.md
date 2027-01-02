@@ -139,6 +139,10 @@ classes in the VC theorem, because of measurability; `p L ≥ 3`, because the bo
 `ForMathlib`. Q4: proofs have at most 50 lines. Q5: Theorem 17.4 uses the sign patterns and the counting in stages; the VC theorem uses
 `(n + 1) ^ d`. Later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p L`, and Warren's theorem.
 
+Sorted numberings of a finite type: use `Fintype.exists_equiv_fin_monotone_comp_symm` and `…_antitone_…` of Tau Ceti
+(done in `VCDimComposition.lean`, `LogSupermodularCopies.lean`). Kept: `PartitioningScheme.lean` numbers a `Finset` by `N.card`, and
+`OddTreeAmplitude.lean` sorts inside fixed `Fin 3`, where the lemma would need casts.
+
 Kept, or to do later:
 - `NTK…TransportNetwork.sum_iSup_labelSign_mul_relu_le` uses the contraction and the bound for the norm of signed
   sums directly. Kept: it needs the sum without normalization.

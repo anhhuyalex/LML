@@ -11,9 +11,9 @@ public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimTraces
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # The VC dimension of classes which are computed in several stages
@@ -105,9 +105,8 @@ theorem encard_range_pi_le_prod {Ω ι α : Type*} [Fintype ι] [LinearOrder α]
     {B : ι → Type*} {z : ∀ i, Ω → B i} {N : ι → ℕ}
     (h : ∀ i ω₀, (z i '' {ω | ∀ j, ℓ j < ℓ i → z j ω = z j ω₀}).encard ≤ N i) :
     (range fun ω i ↦ z i ω).encard ≤ ((∏ i, N i : ℕ) : ℕ∞) := by
-  let e₀ := (Fintype.equivFin ι).symm
-  let e : Fin (Fintype.card ι) ≃ ι := (Tuple.sort (ℓ ∘ e₀)).trans e₀
-  have hmono : Monotone (ℓ ∘ e) := Tuple.monotone_sort (ℓ ∘ e₀)
+  obtain ⟨σ, hmono⟩ := Fintype.exists_equiv_fin_monotone_comp_symm ℓ
+  let e : Fin (Fintype.card ι) ≃ ι := σ.symm
   have hfin := encard_range_pi_le_prod_fin (z := fun i ↦ z (e i)) (N := fun i ↦ N (e i))
     fun i ω₀ ↦ (encard_le_encard (image_mono ?_)).trans (h (e i) ω₀)
   · rw [e.prod_comp] at hfin
