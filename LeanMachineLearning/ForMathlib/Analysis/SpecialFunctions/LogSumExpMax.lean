@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 import Mathlib.Analysis.SpecialFunctions.Bernstein
@@ -25,6 +26,8 @@ part integrates this sandwich for a random function with integrable coordinates.
 ## Main declarations
 
 * `max_le_inv_mul_log_sum_exp`, `inv_mul_log_sum_exp_le`, `abs_inv_mul_log_sum_exp_sub_max_le`.
+* `MeasureTheory.integral_max_add_le_integral_max_prod`: an independent term with means at least
+  `c` increases the mean maximum by at least `c`.
 * `MeasureTheory.integrable_max`, `MeasureTheory.integrable_log_sum_exp`,
   `MeasureTheory.integrable_log_sum_exp_add_of_integrable`,
   `MeasureTheory.integral_max_le_inv_mul_integral_log_sum_exp`,
@@ -107,6 +110,29 @@ theorem integrable_max (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
   rw [Real.norm_eq_abs, abs_le]
   exact ⟨by linarith [neg_abs_le (H ω a₀), (H ω).le_max a₀, hle a₀],
     Finset.sup'_le _ _ fun a _ => (le_abs_self _).trans (hle a)⟩
+
+/-- **An independent term increases the mean maximum by at least its smallest mean** (Jensen's
+inequality for the maximum): if `c ≤ 𝔼 G a` for all `a`, and `H` and `G` are independent, then
+`𝔼 max H + c ≤ 𝔼 max (H + G)`. -/
+theorem integral_max_add_le_integral_max_prod [IsProbabilityMeasure μ] {Ω' : Type*}
+    [MeasurableSpace Ω'] {ν : Measure Ω'} [IsProbabilityMeasure ν] {G : Ω' → α → ℝ} {c : ℝ}
+    (hH : ∀ a, Integrable (fun ω => H ω a) μ) (hG : ∀ a, Integrable (fun ω => G ω a) ν)
+    (hc : ∀ a, c ≤ ∫ ω, G ω a ∂ν) :
+    ∫ ω, (H ω).max ∂μ + c ≤ ∫ p, Function.max (H p.1 + G p.2) ∂μ.prod ν := by
+  have hi : Integrable (fun p : Ω × Ω' => Function.max (H p.1 + G p.2)) (μ.prod ν) :=
+    integrable_max fun a => ((hH a).comp_fst ν).add ((hG a).comp_snd μ)
+  have h1 : ∫ ω, ((H ω).max + c) ∂μ = ∫ ω, (H ω).max ∂μ + c := by
+    rw [integral_add (integrable_max hH) (integrable_const c)]
+    simp
+  rw [integral_prod _ hi, ← h1]
+  refine integral_mono_ae ((integrable_max hH).add (integrable_const c)) hi.integral_prod_left
+    (hi.prod_right_ae.mono fun ω hω => ?_)
+  refine le_sub_iff_add_le.1 (Finset.sup'_le _ _ fun a _ => le_sub_iff_add_le.2 ?_)
+  calc H ω a + c ≤ ∫ ω', (H ω a + G ω' a) ∂ν := by
+        rw [integral_add (integrable_const _) (hG a)]
+        simpa using hc a
+    _ ≤ _ := integral_mono ((integrable_const _).add (hG a)) hω fun ω' =>
+        (H ω + G ω').le_max a
 
 omit [Nonempty α] in
 /-- The log-partition function of a random energy landscape with integrable coordinates is

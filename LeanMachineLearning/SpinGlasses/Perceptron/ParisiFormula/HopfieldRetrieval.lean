@@ -5,6 +5,7 @@ Authors: Alex Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
@@ -334,24 +335,25 @@ theorem exists_tendsto_measureReal_lt_gibbs_small_overlap {α : ℝ} {M : ℕ �
   rw [show P - 2 * g - g = P₀ + g by rw [hg]; ring]
   exact h _ (h0 N) (h1 N) (hR N)
 
-/-- **Retrieval for random signs at a small load and a low temperature.** Let
-`0 < α < (π - 2)² / (8π)`, `b > 2 log 2 / (1 + α - (√α + √(2/π))²)` and `M N / N → α`, and let the
-entries of the patterns be independent uniform signs. Then there are `η, c > 0` such that with
-probability tending to `1` the configurations with `|N⁻¹ σ · x a| ≤ η` for all `a` have a Gibbs mass
-of at most `exp (-c N)`. -/
+/-- **Retrieval for random signs at a small load and a low temperature.** Let `M N / N → α > 0`, and
+let `E_G` be the limit of the largest energy per spin for Gaussian patterns. Let `b > 0` and
+`b E_G + log 2 < b (1 + α) / 2`, and let the entries of the patterns be independent uniform signs.
+This is possible for `E_G < (1 + α) / 2`, and
+`exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt` gives explicit regions. Then there
+are `η, c > 0` such that with probability tending to `1` the configurations with
+`|N⁻¹ σ · x a| ≤ η` for all `a` have a Gibbs mass of at most `exp (-c N)`. -/
 theorem exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher {α : ℝ} {M : ℕ → ℕ}
-    (hα : 0 < α) (h : α < (Real.pi - 2) ^ 2 / (8 * Real.pi))
-    (hb : 2 * Real.log 2 / (1 + α - (√α + √(2 / Real.pi)) ^ 2) < b)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {E_G : ℝ}
+    (hE_G : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0))
+    (hb0 : 0 < b) (hb : b * E_G + Real.log 2 < b * ((1 + α) / 2)) :
     ∃ η > 0, ∃ c > 0, Tendsto (fun N : ℕ =>
       (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure).real {x |
         Real.exp (-(c * N)) < (Measure.count.tilted fun σ : Fin N → ℤˣ =>
           ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real
             {σ | ∀ a, |patternField[N, σ, x a]| ≤ η * √N}}) atTop (𝓝 0) := by
-  have hb0 : 0 < b := lt_trans (div_pos (by positivity)
-    (by linarith [sq_sqrt_add_sqrt_two_div_pi_lt hα.le h])) hb
   obtain ⟨P, P₀, hlt, hlim⟩ :=
-    exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt hα h hb
+    exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt hα hM hE_G hb0 hb
   obtain ⟨hP, hP₀⟩ := hlim M hM
   have hmean : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
       (fun y => b / 2 * y ^ 2) x ∂patternLaw[M N, N]) atTop (𝓝 P₀) := by

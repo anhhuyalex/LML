@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogKernelIntegral
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.LogMeanExpQuadratic
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
@@ -18,7 +20,8 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 For the function `f y = b y² / 2` with `b ≥ 0` the recursion of a monotone path `q` has an explicit
 value. Let `D t = 1 - b ∫ (1 - max (q u) t) du`. In terms of the distribution function `x` of the
 path this is `1 - b ∫ x(s) ds` over `[t, 1]`. If `D 0 > 0`, which means `b (1 - ∫ q) < 1`, then the
-value is `(b / 2) ∫ 1 / D(t) dt` over `[0, 1]`. For the constant path `c` it is
+value is `(b / 2) ∫ 1 / D(t) dt` over `[0, 1]`. This is explicit for a path with two values, and in
+particular for a constant path. For the constant path `c` it is
 `b c / (2 (1 - b (1 - c))) - log (1 - b (1 - c)) / 2`.
 
 For `b ≥ 1` the function `exp f` is not integrable for the standard Gaussian law, and the recursion
@@ -33,6 +36,7 @@ infinity otherwise.
 
 ## Main results
 
+* `SpinGlasses.quadraticPathValue_twoValues`: the value of a path with two values.
 * `SpinGlasses.IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq`: convergence for
   `D 0 > 0`.
 * `SpinGlasses.IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq_atTop`: divergence
@@ -70,7 +74,8 @@ noncomputable def quadraticPathDenom (b : ℝ) (q : ℝ → ℝ) (t : ℝ) : ℝ
 noncomputable def quadraticPathValue (b : ℝ) (q : ℝ → ℝ) : ℝ :=
   b / 2 * ∫ t in (0 : ℝ)..1, (quadraticPathDenom b q t)⁻¹
 
-variable {b : ℝ} {D : ℝ → ℝ} {q q' : ℝ → ℝ} {ι : Type*} {l : Filter ι} {g : ι → ℝ → ℝ} {C : ι → ℝ}
+variable {a b m v : ℝ} {D : ℝ → ℝ} {q q' : ℝ → ℝ} {ι : Type*} {l : Filter ι}
+  {g : ι → ℝ → ℝ} {C : ι → ℝ}
 
 theorem quadraticPathDenom_def (b : ℝ) (q : ℝ → ℝ) (t : ℝ) :
     quadraticPathDenom b q t = 1 - b * ∫ u in (0 : ℝ)..1, (1 - max (q u) t) := rfl
@@ -105,14 +110,7 @@ private theorem logMeanExp_quadratic_level {z u v A C x : ℝ} (huv : u ≤ v) (
       smul_eq_mul]
     ring
   rw [ite_eq_right hz]
-  have h4 : b * z * ∫ t in u..v, (A - b * z * (v - t))⁻¹ =
-      Real.log (A / (A - b * z * (v - u))) := by
-    have h5 := intervalIntegral.mul_integral_comp_add_mul (a := u) (b := v)
-      (f := fun x : ℝ => x⁻¹) (b * z) (A - b * z * v)
-    have e1 (t : ℝ) : A - b * z * v + b * z * t = A - b * z * (v - t) := by ring
-    have e2 : A - b * z * (v - v) = A := by ring
-    simpa only [e1, e2, integral_inv_of_pos hu hA] using h5
-  rw [← inv_div A, Real.log_inv, ← h4]
+  rw [← inv_div A, Real.log_inv, ← Real.mul_integral_inv_sub_mul hA hu]
   field_simp
 
 /-- If `D` is affine on `[u, v]` with the slope `c ≥ 0` and positive at `u`, then `1 / D` is
@@ -360,6 +358,81 @@ theorem quadraticPathDenom_const (b c t : ℝ) :
     quadraticPathDenom b (fun _ => c) t = 1 - b * (1 - max c t) := by
   simp [quadraticPathDenom_def]
 
+/-- The denominator of a path with the values `a` on `[0, m)` and `v` on `[m, 1)`. -/
+theorem quadraticPathDenom_twoValues (hm : m ∈ Icc (0 : ℝ) 1) (a b v t : ℝ) :
+    quadraticPathDenom b (stepPath 2 (twoValues m 1) (twoValues a v)) t =
+      1 - b * (1 - m * max a t - (1 - m) * max v t) := by
+  have h1 : EqOn (fun u => 1 - max (stepPath 2 (twoValues m 1) (twoValues a v) u) t)
+      (fun _ => 1 - max a t) (Ioo 0 m) := fun u hu => by
+    simp only [stepPath_twoValues_weight m a v hu.1.le, ite_eq_right (not_le.2 hu.2)]
+  have h2 : EqOn (fun u => 1 - max (stepPath 2 (twoValues m 1) (twoValues a v) u) t)
+      (fun _ => 1 - max v t) (Ioo m 1) := fun u hu => by
+    simp only [stepPath_twoValues_weight m a v (hm.1.trans hu.1.le), ite_eq_left hu.1.le]
+  rw [quadraticPathDenom_def, ← intervalIntegral.integral_add_adjacent_intervals
+      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.1 ▸ h1)).2 intervalIntegrable_const)
+      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.2 ▸ h2)).2 intervalIntegrable_const),
+    intervalIntegral.integral_congr_Ioo_of_le hm.1 h1,
+    intervalIntegral.integral_congr_Ioo_of_le hm.2 h2]
+  simp only [intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
+/-- **The value of a path with two values.** Let `D a = 1 - b (1 - m a - (1 - m) v)` and
+`D v = 1 - b (1 - v)` be positive. The value of the path with the values `a` on `[0, m)` and `v` on
+`[m, 1)` is `b a / (2 D a) + log (D v / D a) / (2 m) - log (D v) / 2`. -/
+theorem quadraticPathValue_twoValues (hm : m ∈ Ioo (0 : ℝ) 1) (ha : 0 ≤ a) (hav : a ≤ v)
+    (hv : v ≤ 1) (hDa : 0 < 1 - b * (1 - m * a - (1 - m) * v)) (hDv : 0 < 1 - b * (1 - v)) :
+    quadraticPathValue b (stepPath 2 (twoValues m 1) (twoValues a v)) =
+      b * a / (2 * (1 - b * (1 - m * a - (1 - m) * v))) +
+        Real.log ((1 - b * (1 - v)) / (1 - b * (1 - m * a - (1 - m) * v))) / (2 * m) -
+        Real.log (1 - b * (1 - v)) / 2 := by
+  set D := quadraticPathDenom b (stepPath 2 (twoValues m 1) (twoValues a v)) with hD
+  have hDt (t : ℝ) : D t = 1 - b * (1 - m * max a t - (1 - m) * max v t) :=
+    quadraticPathDenom_twoValues ⟨hm.1.le, hm.2.le⟩ a b v t
+  have e1 : 1 - b * (1 - v) - b * m * (v - a) = 1 - b * (1 - m * a - (1 - m) * v) := by ring
+  rw [← e1] at hDa ⊢
+  have hpos {A c u w t : ℝ} (hA : 0 < A) (hu : 0 < A - c * (w - u)) (ht : t ∈ Icc u w) :
+      A - c * (w - t) ≠ 0 := by
+    rcases le_total 0 c with h | h
+    · nlinarith [mul_le_mul_of_nonneg_left ht.1 h]
+    · nlinarith [mul_nonneg (neg_nonneg.2 h) (sub_nonneg.2 ht.2)]
+  have h1 : EqOn (fun t => (D t)⁻¹) (fun _ => (1 - b * (1 - v) - b * m * (v - a))⁻¹)
+      (uIcc 0 a) := fun t ht => by
+    rw [uIcc_of_le ha] at ht
+    simp only [hDt, max_eq_left ht.2, max_eq_left (ht.2.trans hav), e1]
+  have h2 : EqOn (fun t => (D t)⁻¹) (fun t => (1 - b * (1 - v) - b * m * (v - t))⁻¹)
+      (uIcc a v) := fun t ht => by
+    rw [uIcc_of_le hav] at ht
+    simp only [hDt, max_eq_right ht.1, max_eq_left ht.2]
+    ring_nf
+  have h3 : EqOn (fun t => (D t)⁻¹) (fun t => (1 - b * (1 - t))⁻¹) (uIcc v 1) := fun t ht => by
+    rw [uIcc_of_le hv] at ht
+    simp only [hDt, max_eq_right ht.1, max_eq_right (hav.trans ht.1)]
+    ring_nf
+  have i2 : IntervalIntegrable (fun t => (1 - b * (1 - v) - b * m * (v - t))⁻¹) volume a v :=
+    ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) fun t ht =>
+      hpos hDv hDa (uIcc_of_le hav ▸ ht))
+  have i3 : IntervalIntegrable (fun t => (1 - b * (1 - t))⁻¹) volume v 1 :=
+    ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) fun t ht =>
+      hpos one_pos hDv (uIcc_of_le hv ▸ ht))
+  have j1 := (intervalIntegrable_congr (h1.mono uIoc_subset_uIcc)).2
+    (intervalIntegrable_const (μ := volume))
+  have j2 := (intervalIntegrable_congr (h2.mono uIoc_subset_uIcc)).2 i2
+  have j3 := (intervalIntegrable_congr (h3.mono uIoc_subset_uIcc)).2 i3
+  have k2 := Real.mul_integral_inv_sub_mul hDv hDa
+  have k3 := Real.mul_integral_inv_sub_mul one_pos hDv
+  rw [one_div, Real.log_inv] at k3
+  rw [quadraticPathValue_def, ← intervalIntegral.integral_add_adjacent_intervals (j1.trans j2) j3,
+    ← intervalIntegral.integral_add_adjacent_intervals j1 j2, intervalIntegral.integral_congr h1,
+    intervalIntegral.integral_congr h2, intervalIntegral.integral_congr h3, ← k2]
+  have hm0 := hm.1.ne'
+  generalize (∫ t in v..1, (1 - b * (1 - t))⁻¹) = I at k3 ⊢
+  generalize (∫ t in a..v, (1 - b * (1 - v) - b * m * (v - t))⁻¹) = J
+  generalize 1 - b * (1 - v) - b * m * (v - a) = Da
+  simp only [intervalIntegral.integral_const, smul_eq_mul, sub_zero]
+  have e2 : b * m * J / (2 * m) = b * J / 2 := by field_simp
+  rw [e2]
+  linear_combination (1 / 2) * k3
+
 /-- **The value of a constant path** `c ∈ [0, 1]` with `b (1 - c) < 1`. This is the pattern term of
 the replica-symmetric formula of Amit, Gutfreund and Sompolinsky at the overlap `c`, without the
 terms of a retrieved pattern. -/
@@ -367,35 +440,13 @@ theorem quadraticPathValue_const {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) (hb : b 
     quadraticPathValue b (fun _ => c) =
       b * c / (2 * (1 - b * (1 - c))) - Real.log (1 - b * (1 - c)) / 2 := by
   have hpos : 0 < 1 - b * (1 - c) := sub_pos.2 hb
-  have hD := quadraticPathDenom_const b c
-  have hpos' (t : ℝ) (ht : t ∈ Icc c 1) : 0 < 1 - b * (1 - t) := by
-    rcases le_total 0 b with h | h
-    · nlinarith [mul_le_mul_of_nonneg_left ht.1 h]
-    · nlinarith [mul_nonneg (neg_nonneg.2 h) (sub_nonneg.2 ht.2)]
-  have h1 : EqOn (fun t => (quadraticPathDenom b (fun _ => c) t)⁻¹) (fun _ => (1 - b * (1 - c))⁻¹)
-      (uIcc 0 c) := fun t ht => by simp only [hD, max_eq_left (uIcc_of_le hc.1 ▸ ht).2]
-  have h2 : EqOn (fun t => (quadraticPathDenom b (fun _ => c) t)⁻¹) (fun t => (1 - b * (1 - t))⁻¹)
-      (uIcc c 1) := fun t ht => by simp only [hD, max_eq_right (uIcc_of_le hc.2 ▸ ht).1]
-  have hi2 : IntervalIntegrable (fun t => (1 - b * (1 - t))⁻¹) volume c 1 :=
-    ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) fun t ht =>
-      (hpos' t (uIcc_of_le hc.2 ▸ ht)).ne')
-  -- the integral over `[c, 1]` is a logarithm
-  have h3 : b * ∫ t in c..1, (1 - b * (1 - t))⁻¹ = -Real.log (1 - b * (1 - c)) := by
-    have h := intervalIntegral.mul_integral_comp_add_mul (a := c) (b := 1)
-      (f := fun x : ℝ => x⁻¹) b (1 - b)
-    have e (t : ℝ) : 1 - b + b * t = 1 - b * (1 - t) := by ring
-    simp only [e] at h
-    rw [h, integral_inv_of_pos hpos (by simp)]
-    simp
-  have h4 : ∫ t in (0 : ℝ)..1, (quadraticPathDenom b (fun _ => c) t)⁻¹ =
-      c * (1 - b * (1 - c))⁻¹ + ∫ t in c..1, (1 - b * (1 - t))⁻¹ := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals
-      ((intervalIntegrable_congr (h1.mono uIoc_subset_uIcc)).2 intervalIntegrable_const)
-      ((intervalIntegrable_congr (h2.mono uIoc_subset_uIcc)).2 hi2),
-      intervalIntegral.integral_congr h1, intervalIntegral.integral_congr h2]
-    simp
-  rw [quadraticPathValue_def, h4, mul_comm 2, ← div_div]
-  linear_combination (1 / 2) * h3
+  have e : 1 - 1 / 2 * c - (1 - 1 / 2) * c = 1 - c := by ring
+  have h := quadraticPathValue_twoValues (m := 1 / 2) ⟨one_half_pos, one_half_lt_one⟩ hc.1 le_rfl
+    hc.2 (by rwa [e]) hpos
+  rw [e, div_self hpos.ne', Real.log_one, zero_div, add_zero] at h
+  rw [← h]
+  refine quadraticPathValue_congr_ae b ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
+  rw [stepPath_twoValues_weight _ _ _ hu.1.le, ite_self]
 
 /-- **The derivative of the value at constant paths** `c ∈ [0, 1]` with `b (1 - c) < 1` is
 `-L² c / 2`, where `L = b / (1 - b (1 - c))`. -/

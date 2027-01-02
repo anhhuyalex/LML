@@ -9266,6 +9266,64 @@ The free energy per spin converges in $L^1$ to $P_b(\alpha)$ for every $b>0$. Ap
 Let $m=\sqrt{2/\pi}$. Lemma~\ref{lem:pp:gaussian-hopfield-constant-bound}(2), divided by $b$, gives for $b\to\infty$ that $E\le\frac\alpha{2(1-t)}+\frac{m^2}{2t}$ for every $t\in(0,1)$. The choice $t=m/(\sqrt\alpha+m)$ gives $E\le\frac12(\sqrt\alpha+m)^2$.
 \end{proof}
 
+\begin{lemma}[The quadratic function at a path with two values]\label{lem:pp:quadratic-path-two-values}
+  \lean{Real.mul_integral_inv_sub_mul,
+        SpinGlasses.quadraticPathDenom_twoValues,
+        SpinGlasses.quadraticPathValue_twoValues}
+  \leanok
+  \uses{lem:pp:quadratic-path-value}
+\litsource{No source found for this statement}
+Let $0<m<1$ and $0\le a\le v\le1$, and let $q=a$ on $[0,m)$ and $q=v$ on $[m,1)$. Let $D_a=1-b(1-ma-(1-m)v)$ and $D_v=1-b(1-v)$ be positive. Then
+\[
+ W_b(q)=\frac{ba}{2D_a}+\frac1{2m}\log\frac{D_v}{D_a}-\frac12\log D_v .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The denominator of $q$ is constant on $[0,a]$ with the value $D_a$. It is affine on $[a,v]$ with the slope $bm$ and the values $D_a$ and $D_v$ at the ends, and affine on $[v,1]$ with the slope $b$ and the value $1$ at $1$. Integrate the inverse over the three intervals. For $a=v$ this is the formula for a constant path.
+\end{proof}
+
+\begin{theorem}[A better bound for Gaussian patterns from paths with one jump]\label{thm:pp:gaussian-hopfield-one-step}
+  \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le_cdf,
+        SpinGlasses.le_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.log_two_mul_cdf_gaussianReal_le,
+        SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield-ground-state, lem:pp:quadratic-path-two-values, lem:pp:entropy-zero-top}
+\litsource{No source found for this statement}
+Let $\Phi$ be the distribution function of the standard Gaussian law, and let $E_G$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha>0$.
+\begin{enumerate}
+\item Let $\mu,c>0$ with $\mu+c<1$, and let $B$ be a number with $\log(2\Phi(x))\le\mu B+\frac{cx^2}{2\mu}$ for all $x\ge0$. Then
+\[
+ E_G\le\frac\alpha{2\mu}\log\frac{1-c}{1-c-\mu}+B .
+\]
+\item $E_G\le\frac{1+\alpha}2-(0.091635-1.66609\,\alpha)$. So $E_G<\frac{1+\alpha}2$ for $0<\alpha<0.055$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $b>1$ and $m=\mu/b$, and take the path $q$ with the value $0$ on $[0,m)$ and $v=1-\frac c{b-\mu}$ on $[m,1)$. Then $b(1-(1-m)v)=\mu+c$, so $D_0=1-c-\mu$, and $D_0\le D_v\le1-c$. By Lemma~\ref{lem:pp:quadratic-path-two-values},
+\[
+ W_b(q)\le\frac b{2\mu}\log\frac{1-c}{1-c-\mu}-\tfrac12\log(1-c-\mu).
+\]
+For the entropy use $\cosh y\le e^{|y|}$ and $\mathbb E\,e^{u|G|}=2e^{u^2/2}\Phi(u)$ for $u\ge0$. With $x=m\sqrt t$, every term of the supremum in Lemma~\ref{lem:pp:entropy-zero-top} is at most
+\[
+ \frac1m\log(2\Phi(x))+\frac{mt}2-\frac{t(\mu+c)}{2b}=\frac b\mu\Bigl(\log(2\Phi(x))-\frac{cx^2}{2\mu}\Bigr)\le bB .
+\]
+So $S(q)\le bB$. Divide $E_G\,b\le\log2+\alpha W_b(q)+S(q)$ by $b$ and let $b\to\infty$.
+
+(2) Take $c=0.68$, $\mu=0.16$ and $B=0.408365$. The logarithm in (1) is $\log2$. For $x^2\le6$ the hypothesis follows from
+\[
+ 2\Phi(x)\le1+\sqrt{2/\pi}\,\Bigl(x-\frac{x^3}6+\frac{x^5}{40}\Bigr)
+\]
+and the Taylor polynomial of $e^y$ of degree $3$. The two sides are closest near $x=0.164$. For $x^2>6$ it follows from $\Phi\le1$.
+\end{proof}
+
+\begin{remark}[How good is the bound]
+For $\mu\to0$ the best bound in Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(1) is $\frac\alpha{2(1-c)}+\frac1{\pi c}$, and the best $c$ gives the bound $\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from constant paths. That bound is below $\frac{1+\alpha}2$ only for $\alpha<(\pi-2)^2/(8\pi)\approx0.0519$. Numerically, paths with more jumps extend the region to $\alpha\approx0.0567$, and no path gives more.
+\end{remark}
+
 \begin{theorem}[The largest energy of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-ground-state}
   \lean{SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le}
   \leanok
@@ -9337,24 +9395,42 @@ So $E_G\to1/\pi$ and $E\to1/2$ for $\alpha\to0$: the bounds are sharp for a smal
 For the first part take for $\sigma$ the signs of the pattern $x_0$. Its own term is $(\sum_i|x_{0i}|)^2/(2N)$, with mean at least $Nm^2/2$, and every other term has mean $\frac12$. For random signs $m=1$ and for Gaussians $m=\sqrt{2/\pi}$. The upper bound for $E_G$ is Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound $E\le\frac\pi2E_G$ is the limit of $\mathbb E\max_\sigma H(\sigma,\varepsilon)\le\frac\pi2\mathbb E\max_\sigma H(\sigma,g)$, which follows from Lemma~\ref{lem:pp:sign-gaussian-convex}.
 \end{proof}
 
+\begin{theorem}[More patterns]\label{thm:pp:hopfield-energy-monotone}
+  \lean{MeasureTheory.integral_max_add_le_integral_max_prod,
+        ProbabilityTheory.integral_max_sum_add_le_integral_max_sum,
+        SpinGlasses.integral_max_sum_half_sq_patternField_add_le,
+        SpinGlasses.sub_half_le_sub_half_of_tendsto_integral_abs_max}
+  \leanok
+\litsource{No source found for this statement}
+Let the entries of the patterns be independent with mean $0$ and variance $1$. Each new pattern increases the mean of the largest energy by at least $\frac12$. So if $E(\alpha)$ is the limit of the largest energy per spin for $M_N/N\to\alpha$, then $E(\alpha)-\frac\alpha2$ is nondecreasing in $\alpha$. In particular, the loads with $E(\alpha)<\frac{1+\alpha}2$ form an interval that starts at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $X=(X_\sigma)$ and $Y=(Y_\sigma)$ are independent and $\mathbb EY_\sigma=c$ for all $\sigma$, then $\mathbb E\max_\sigma(X_\sigma+Y_\sigma)\ge\mathbb E\max_\sigma X_\sigma+c$, by Jensen's inequality for the mean over $Y$. Take for $Y_\sigma$ the energy of the new patterns. The term $(N^{-1/2}\sigma\cdot x)^2/2$ has the mean $\frac12$ for every $\sigma$.
+\end{proof}
+
 \begin{theorem}[Random signs beat Gaussian patterns at a small load]\label{thm:pp:hopfield-sign-gaussian}
   \lean{SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt,
         SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
-        SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt}
+        SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt,
+        SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt}
   \leanok
-  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:hopfield-sign-limit}
-\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy}
-Let $0<\alpha<(\pi-2)^2/(8\pi)$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
+  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:gaussian-hopfield-one-step, thm:pp:hopfield-sign-limit}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy in the region (3)(a); no source found for the larger region}
+Let $\alpha>0$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
 \begin{enumerate}
-\item $E_G<E$.
-\item If $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$, then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
+\item If $\alpha<0.055$, then $E_G<E$.
+\item Let $b>0$ and $bE_G+\log2<b\,\frac{1+\alpha}2$. Then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
+\item The hypothesis of (2) holds in each of these regions:
+\begin{enumerate}
+\item $\alpha<(\pi-2)^2/(8\pi)$ and $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$;
+\item $\alpha<0.055$ and $b>\log2\,/\,(0.091635-1.66609\,\alpha)$.
+\end{enumerate}
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. By Theorems~\ref{thm:pp:hopfield-sign-ground-state} and~\ref{thm:pp:gaussian-hopfield-ground-state},
-\[E_G\le\tfrac12\bigl(\sqrt\alpha+\sqrt{2/\pi}\bigr)^2<\tfrac12(1+\alpha)\le E.\]
-For the free energies, the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$.
+By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2) gives (1). For (2), the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$. For (3)(a) use $E_G\le\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. For (3)(b) use Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2).
 \end{proof}
 
 \begin{theorem}[A pattern is retrieved if the free energy exceeds the Gaussian one]\label{thm:pp:hopfield-retrieval}
@@ -9371,7 +9447,7 @@ For the free energies, the limit for signs is at least $bE-\log2$ and the limit 
 Let $b\ge0$ and $M_N/N\to\alpha>0$, and let the entries of the patterns $x_a$ be independent with mean $0$, variance $1$ and values in $[-R,R]$. Let the free energy per spin converge to $P$ in $L^1$, and let $P_0$ be the limit of its mean for Gaussian patterns.
 \begin{enumerate}
 \item If $P_0<P$, then there are $\eta,c>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|\le\eta\text{ for all }a\}$ has a Gibbs mass of at most $e^{-cN}$. The numbers $\eta$ and $c$ do not depend on the laws of the entries.
-\item This applies to random signs if $0<\alpha<(\pi-2)^2/(8\pi)$ and $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$.
+\item This applies to random signs if $bE_G+\log2<b\,\frac{1+\alpha}2$, where $E_G$ is the limit of the largest energy per spin for Gaussian patterns. In particular it applies for every $0<\alpha<0.055$ and $b>\log2\,/\,(0.091635-1.66609\,\alpha)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9983,14 +10059,29 @@ Take $K$ as the sum of the constant in the replica-symmetric formula for small $
 Theorem~\ref{thm:pp:constant-criterion} needs a convex $f$, the uniqueness of the minimizer for convex $f$ needs a positive lower bound of $f''$ in addition, and Theorem~\ref{thm:pp:limiting-overlaps} needs an $f$ with compact support. These classes have no common element except $f=0$. A convex function $f$ on $\mathbb R$ that is bounded above is constant: if $f(y)>f(x)$, then $f(x+t(y-x))\ge f(x)+t(f(y)-f(x))$ for $t\ge1$, which is unbounded. So a convex function with compact support is zero. In Lean this is \texttt{ConvexOn.eq\_zero\_of\_hasCompactSupport}. For convex activations a statement on the overlap would need Theorem~\ref{thm:pp:limiting-overlaps} for unbounded Lipschitz functions, which is not proved here. Between low density and the convex case, Theorem~\ref{thm:pp:overlap-constant-converse} shows that concentration of the overlap implies the criterion. The opposite direction is open, for two reasons: the criterion is not known to be sufficient for $c>0$ without convexity, and the minimizer is not known to be unique.
 \end{remark}
 
+\begin{lemma}[The entropy of a path that starts at $0$ and has one jump]\label{lem:pp:entropy-zero-top}
+  \lean{SpinGlasses.stepPathRecursion_zero_top,
+        SpinGlasses.isingFieldFunctional_zero_top,
+        SpinGlasses.isingEntropy_zero_top}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:weight-comparison}
+\litsource{No source found for this form}
+Let $0<m<1$ and $v\ge0$, and let $q=0$ on $[0,m)$ and $q=v$ on $[m,1)$. Then
+\[
+ S(q)=\sup_{b\ge0}\Bigl(\frac1m\log\mathbb E\cosh(\sqrt b\,G)^m-\frac b2\bigl(1-(1-m)v\bigr)\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$, and the integral against $q$ is $(1-m)bv$.
+\end{proof}
+
 \begin{lemma}[A path with the values $0$ and $1$]\label{lem:pp:frozen-path}
   \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le,
-        SpinGlasses.stepPathRecursion_zero_top,
-        SpinGlasses.isingFieldFunctional_zero_top_le,
         SpinGlasses.isingEntropy_zero_one_le,
         SpinGlasses.perceptronParisiValue_le_div_mul_log_integral_exp_mul}
   \leanok
-  \uses{def:pp:functionals, thm:pp:weight-comparison}
+  \uses{lem:pp:entropy-zero-top}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:almeida-thouless-counterexample}}
 Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 \[
@@ -9999,7 +10090,7 @@ Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 \end{lemma}
 \begin{proof}
   \leanok
-Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So $\ell(h)+\frac12\int hq\le-\frac b2+\frac{mb}2+\frac{1-m}m\log2+\frac{(1-m)b}2=\frac{1-m}m\log2$.
+Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So every term of the supremum in Lemma~\ref{lem:pp:entropy-zero-top} with $v=1$ is at most $\frac{1-m}m\log2+\frac{mb}2-\frac{mb}2$.
 \end{proof}
 
 \begin{lemma}[The first tie]\label{lem:pp:first-tie}
