@@ -51,6 +51,13 @@ Order for what is left: step 16 first, because its hard part is done; then the f
   - *Open:* density 2 and above with negative thresholds. Kept special: the thresholds lie in ℝ and the vectors are Gaussian, since the soft formula is proved only there.
     Status on 2 January 2027. Done: Section 9.3 up to Corollary 9.3.6, Proposition 9.3.11, Lemma 9.4.1 and Propositions 9.4.3–9.4.4, each stated without the perceptron model. Left for the proof of Theorem 9.5.1, whose interpolating system they concern: Lemma 9.3.8, Lemma 9.3.9, Proposition 9.3.10, Proposition 9.4.5 and Proposition 9.4.6.
 
+Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
+
+- Integrability of polynomially bounded functions under a Gaussian measure on a Banach space. Today there is a private finite-dimensional lemma in `IntegrationByParts/Wick.lean` and a public one-dimensional `integrable_gaussianReal_of_norm_le_pow`.
+- Wick integration by parts for a Gaussian measure with any covariance, for polynomial growth instead of bounded derivatives, and for vector-valued functions.
+- The widely-spread sampling bound (Proposition 9.4.4) in a normed space, with the distance to the span in the statement.
+- The tilted-mean bound for any mean and variance.
+
 - [x] **17. Gardner’s formula for negative thresholds (M).** Done 23 December for density below 1, and on 2 January 2027 for density below 2: `exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_two` in `SphereThresholdLaw.lean`, for every real threshold and every density below 2 and below the critical density. A form with a law of thresholds of any sign is proved too. The proof compares the sphere with the ball, so it needs no argument about overlaps. It answers Research Problem 8.4.3 of Volume II for density below 2. Below density 1 the result on paper is due to Chen and El Alaoui; for densities in [1, 2) we found no source. Open: τ < 0 and densities from 2 to the critical density.
 
 - [x] **18. Small points from the second reading (S).** Done 23 December. `exists_threshold_patternField_mem` now says that log 2 + 𝒫_C(α), the growth rate of the number of solutions, is positive below α_c and negative above α_c. The blueprint remark `rem:pp:cube-gardner-comparison` compares the cube theorem with Theorem 9.6.1: Lean allows a larger region for large thresholds, and the book has a better error bound.

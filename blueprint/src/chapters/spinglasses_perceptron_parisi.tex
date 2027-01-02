@@ -8157,6 +8157,17 @@ Let $G$ be a probability measure and $\sigma(t)$ vectors of norm at most $1$, su
 Such a $z$ exists if $\sigma(t_\ell)$ is at distance at least $\delta$ from the span of the other vectors. A $\delta$-net of the ball of radius $1+\delta$ of that span has at most $(3+2/\delta)^n$ points. Apply Fubini's theorem.
 \end{proof}
 
+\begin{theorem}[The mean of a Gaussian reweighted by a soft half-line]\label{thm:pp:tilted-mean}
+  \lean{ProbabilityTheory.abs_integral_id_mul_gaussianReal_le_mills}
+  \leanok
+\litsource{Talagrand, Volume~II, equation~(9.68), in a sharper form}
+Let $g$ be standard Gaussian and $w$ measurable with $1_{[v,\infty)}\le w\le1$. Then $\lvert\mathbb E\,g\,w(g)\rvert\le\frac{\varphi(v)}{\mathbb P(g\ge v)}\,\mathbb E\,w(g)$, with $\varphi$ the standard Gaussian density. The indicator of $[v,\infty)$ gives equality.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is a comparison of the weight $w$ with the indicator, and needs no upper bound on $w$. For the lower bound set $a=\max(-v,m)$, where $m$ is the quotient above. Since $(x+m)w(x)$ is at least $x+m$ on $[v,\infty)$ and on $(-\infty,-a)$, and is nonnegative where $x\ge-m$, the two half-line moments give the claim.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

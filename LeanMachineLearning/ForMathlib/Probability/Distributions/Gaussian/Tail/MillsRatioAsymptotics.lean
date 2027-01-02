@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CellMoments
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 
 /-!
@@ -53,6 +55,112 @@ theorem exists_gaussianPDFReal_div_measureReal_Ici_le_max_add :
     exact (monotone_gaussianPDFReal_div_measureReal_Ici hv).trans h0
   · rw [max_eq_left hv, add_comm]
     exact (hC v).trans_eq (by rw [abs_of_nonneg hv])
+
+/-- The standard Gaussian density at `a ≥ |v|` is at most the density at `v`. -/
+private theorem gaussianPDFReal_zero_one_le_of_abs_le {v a : ℝ} (h : |v| ≤ a) :
+    gaussianPDFReal 0 1 a ≤ gaussianPDFReal 0 1 v := by
+  refine (TauCeti.Probability.antitoneOn_gaussianPDFReal 0 1 (abs_nonneg v)
+    ((abs_nonneg v).trans h) h).trans_eq ?_
+  rcases abs_choice v with hv | hv <;> simp [hv, gaussianPDFReal]
+
+/-- The first moment of the standard Gaussian law on the reflected half-line `(-∞, -a)`, about the
+point `-c`. -/
+private theorem setIntegral_Iio_neg_add_gaussianReal (a c : ℝ) :
+    ∫ x in Iio (-a), (x + c) ∂gaussianReal 0 1 =
+      -gaussianPDFReal 0 1 a + c * (gaussianReal 0 1).real (Ici a) := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have hsym : (gaussianReal 0 1).real (Iic (-a)) = (gaussianReal 0 1).real (Ici a) := by
+    conv_rhs => rw [← neg_zero, ← gaussianReal_map_neg]
+    rw [map_measureReal_apply measurable_neg measurableSet_Ici, neg_preimage, neg_Ici]
+  have hpdfneg : gaussianPDFReal 0 1 (-a) = gaussianPDFReal 0 1 a := by simp [gaussianPDFReal]
+  rw [setIntegral_congr_set Iio_ae_eq_Iic]
+  simp_rw [show ∀ x : ℝ, x + c = (x - -a) + (c - a) from fun x => by ring]
+  rw [integral_add (show Integrable (fun x : ℝ => x - -a) (gaussianReal 0 1) from
+        hid.sub (integrable_const _)).integrableOn
+      (integrableOn_const (measure_ne_top _ _)), setIntegral_Iic_sub_gaussianReal,
+    setIntegral_const, cdf_eq_real, smul_eq_mul, hsym, hpdfneg]
+  ring
+
+/-- The reflected form of the upper bound: a weight equal to one on `[v, ∞)` and at most one has
+`-mills v * E w ≤ E g w`. -/
+private theorem neg_mills_mul_le_integral_id_mul_gaussianReal {w : ℝ → ℝ} (hw : Measurable w)
+    (hw0 : ∀ x, 0 ≤ w x) (hw1 : ∀ x, w x ≤ 1) {v : ℝ} (hwv : ∀ x, v ≤ x → w x = 1) :
+    -(mills v * ∫ x, w x ∂gaussianReal 0 1) ≤ ∫ x, x * w x ∂gaussianReal 0 1 := by
+  set γ := gaussianReal 0 1 with hγ
+  set m : ℝ := mills v with hm
+  have hmv : max v 0 ≤ m := max_zero_le_gaussianPDFReal_div_measureReal_Ici v
+  have hid : Integrable (fun x : ℝ => x) γ := (memLp_id_gaussianReal 1).integrable le_rfl
+  have hwi : Integrable w γ := .of_bound hw.aestronglyMeasurable 1
+    (.of_forall fun x => by rw [Real.norm_of_nonneg (hw0 x)]; exact hw1 x)
+  have hxw : Integrable (fun x => x * w x) γ :=
+    hid.mul_bdd (c := 1) hw.aestronglyMeasurable
+      (.of_forall fun x => by rw [Real.norm_of_nonneg (hw0 x)]; exact hw1 x)
+  have hP : m * γ.real (Ici v) = gaussianPDFReal 0 1 v :=
+    div_mul_cancel₀ _ (measureReal_gaussianReal_Ici_pos v).ne'
+  have hIci (c : ℝ) (a : ℝ) : ∫ x in Ici a, (x + c) ∂γ = gaussianPDFReal 0 1 a + c * γ.real (Ici
+      a) := by
+    rw [integral_add hid.integrableOn (integrableOn_const (measure_ne_top _ _)),
+      setIntegral_Ici_id_gaussianReal, setIntegral_const, smul_eq_mul, mul_comm]
+  have hint (c : ℝ) : Integrable (fun x => (x + c) * w x) γ := by
+    simpa only [add_mul] using hxw.fun_add (hwi.const_mul c)
+  have hsplit (c : ℝ) : ∫ x, (x + c) * w x ∂γ = (∫ x, x * w x ∂γ) + c * ∫ x, w x ∂γ := by
+    simp only [add_mul]
+    rw [integral_add hxw (hwi.const_mul c), integral_const_mul]
+  have hind (c : ℝ) (a : ℝ) : Integrable ((Ici a).indicator fun x => x + c) γ :=
+    (hid.fun_add (integrable_const c)).indicator measurableSet_Ici
+  set a : ℝ := max (-v) m with ha
+  have hind' : Integrable ((Iio (-a)).indicator fun x => x + m) γ :=
+    (hid.fun_add (integrable_const m)).indicator measurableSet_Iio
+  have hle : ∫ x, ((Ici v).indicator (fun x => x + m) x +
+      (Iio (-a)).indicator (fun x => x + m) x) ∂γ ≤ ∫ x, (x + m) * w x ∂γ := by
+    refine integral_mono ((hind m v).fun_add hind') (hint m) fun x => ?_
+    have hav : -a ≤ v := neg_le.1 (le_max_left _ _)
+    by_cases hx : v ≤ x
+    · simp [hx, hwv x hx, (hav.trans hx).not_gt]
+    by_cases hx' : x < -a
+    · have h0 : x + m ≤ 0 := by linarith [le_max_right (-v) m]
+      simpa [hx, hx'] using (show x + m ≤ (x + m) * w x by nlinarith [hw1 x])
+    · have h0 : 0 ≤ x + m ∨ w x = 0 := by
+        rcases le_or_gt 0 (x + m) with h | h
+        · exact .inl h
+        · exact absurd (lt_min (not_le.1 hx) (by linarith : x < -m))
+            (by rwa [show min v (-m) = -a by rw [ha, ← min_neg_neg, neg_neg]])
+      rcases h0 with h0 | h0
+      · simpa [hx, hx'] using mul_nonneg h0 (hw0 x)
+      · simp [hx, hx', h0]
+  rw [integral_add (hind m v) hind', integral_indicator measurableSet_Ici,
+    integral_indicator measurableSet_Iio, hIci, setIntegral_Iio_neg_add_gaussianReal, ← hγ,
+      hsplit] at hle
+  have hpdf : gaussianPDFReal 0 1 a ≤ gaussianPDFReal 0 1 v :=
+    gaussianPDFReal_zero_one_le_of_abs_le <| abs_le.2 ⟨by linarith [le_max_left (-v) m],
+      (le_max_left v 0).trans (hmv.trans (le_max_right _ _))⟩
+  have h1 : 0 ≤ m * γ.real (Ici a) := mul_nonneg ((le_max_right _ _).trans hmv) measureReal_nonneg
+  linarith [gaussianPDFReal_nonneg 0 1 v]
+
+/-- **The mean of a standard Gaussian reweighted by a soft half-line** is at most the inverse Mills
+ratio in absolute value: if `1_[v, ∞) ≤ w ≤ 1`, then `|E g w(g)| ≤ (φ(v) / P(g ≥ v)) E w(g)`. The
+indicator of `[v, ∞)` gives equality. The upper bound is
+`integral_id_mul_div_integral_le_gaussianPDFReal_div`; the lower bound needs `w ≤ 1`. Talagrand,
+*Mean Field Models for Spin Glasses*, Volume II, (9.68), has the weaker bound `L (v² + 1)` for the
+square of the quotient. -/
+theorem abs_integral_id_mul_gaussianReal_le_mills {w : ℝ → ℝ} (hw : Measurable w)
+    (hw0 : ∀ x, 0 ≤ w x) (hw1 : ∀ x, w x ≤ 1) {v : ℝ} (hwv : ∀ x, v ≤ x → w x = 1) :
+    |∫ x, x * w x ∂gaussianReal 0 1| ≤ mills v * ∫ x, w x ∂gaussianReal 0 1 := by
+  have hwi : Integrable w (gaussianReal 0 1) := .of_bound hw.aestronglyMeasurable 1
+    (.of_forall fun x => by rw [Real.norm_of_nonneg (hw0 x)]; exact hw1 x)
+  have hxw : Integrable (fun x => x * w x) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 1).integrable le_rfl).mul_bdd (c := 1) hw.aestronglyMeasurable
+      (.of_forall fun x => by rw [Real.norm_of_nonneg (hw0 x)]; exact hw1 x)
+  refine abs_le.2 ⟨neg_mills_mul_le_integral_id_mul_gaussianReal hw hw0 hw1 hwv, ?_⟩
+  have hpos : 0 < ∫ x, w x ∂gaussianReal 0 1 := by
+    refine (measureReal_gaussianReal_Ici_pos v).trans_le ?_
+    rw [← integral_indicator_one measurableSet_Ici]
+    exact integral_mono ((integrable_const 1).indicator measurableSet_Ici) hwi fun x =>
+      indicator_le' (fun y hy => (hwv y hy).ge) (fun y _ => hw0 y) x
+  exact (div_le_iff₀ hpos).1
+    (integral_id_mul_div_integral_le_gaussianPDFReal_div hw0 hwv hwi hxw)
 
 /-- Reflection: the positive parts of `T - z` and `z + T` have the same second moment. -/
 theorem integral_max_sub_zero_sq_eq (T : ℝ) :

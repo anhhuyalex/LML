@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Algebra.Order.Chebyshev
 
@@ -145,31 +146,6 @@ theorem exists_abs_gaussianWick_le (s : Finset ι) :
     refine mul_le_mul_of_nonneg_left ((hD i hi x).trans (mul_le_mul_of_nonneg_left
       (pow_le_pow_right₀ h1 ?_) (hD0 i hi))) (abs_nonneg _)
     exact (card_erase_le).trans (card_le_card hts.subset)
-
-/-- A bounded function times a function with second moment at most `c ^ 2`. -/
-private theorem abs_integral_mul_le_of_integral_sq_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] {U W : Ω → ℝ} (hW : Integrable W P)
-    (hW2 : Integrable (fun x => W x ^ 2) P) {B : ℝ} (hB : ∀ x, |U x| ≤ B) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∫ x, W x ^ 2 ∂P ≤ c ^ 2) : |∫ x, U x * W x ∂P| ≤ c * B := by
-  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure P
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB x₀)
-  have h1 : ∫ x, |W x| ∂P ≤ c := by
-    refine le_of_forall_pos_le_add fun ε hε => ?_
-    have hc' : 0 < c + ε := by linarith
-    have h2 := integral_mono (hW.abs.const_mul (2 * (c + ε)))
-      (hW2.fun_add (integrable_const ((c + ε) ^ 2))) fun x =>
-      show 2 * (c + ε) * |W x| ≤ W x ^ 2 + (c + ε) ^ 2 by
-        nlinarith [sq_nonneg (|W x| - (c + ε)), sq_abs (W x)]
-    rw [integral_const_mul, integral_add hW2 (integrable_const _), integral_const,
-      probReal_univ, one_smul] at h2
-    refine le_of_mul_le_mul_left (h2.trans ?_) (by positivity : 0 < 2 * (c + ε))
-    nlinarith
-  rw [← Real.norm_eq_abs, mul_comm c]
-  refine (norm_integral_le_of_norm_le (hW.abs.const_mul B) (.of_forall fun x => ?_)).trans ?_
-  · rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul_of_nonneg_right (hB x) (abs_nonneg _)
-  · rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left h1 hB0
 
 section Integration
 
@@ -516,10 +492,17 @@ theorem abs_integral_iteratedFDeriv_stdGaussian_le {k : ℕ} (v : Fin k → E) {
     obtain ⟨-, ⟨C, n, hC⟩, -⟩ := hW
     exact integrable_of_abs_le_pow
       (isTempered_gaussianWick (v := w) (E := E) (range k)).1.continuous.aestronglyMeasurable hC
-  have h := abs_integral_mul_le_of_integral_sq_le hWi hW2 hB
-    (c := √(k ! : ℝ) * ∏ i, ‖v i‖) (by positivity)
-    (by rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)])
-  exact h
+  have hWm : MemLp (gaussianWick w (range k)) 2 (stdGaussian E) :=
+    (memLp_two_iff_integrable_sq hWi.aestronglyMeasurable).2 hW2
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  have hUm : MemLp U 2 (stdGaussian E) := MemLp.of_bound hU.continuous.aestronglyMeasurable B
+    (.of_forall hB)
+  have hUsq : ∫ x, U x ^ 2 ∂stdGaussian E ≤ B ^ 2 := by
+    refine (integral_mono hUm.integrable_sq (integrable_const (B ^ 2)) fun x =>
+      sq_le_sq' (abs_le.1 (hB x)).1 (abs_le.1 (hB x)).2).trans_eq ?_
+    rw [integral_const, probReal_univ, one_smul]
+  exact abs_integral_mul_le_of_integral_sq_le hUm hWm hB0 (by positivity) hUsq
+    (by rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]) |>.trans_eq (mul_comm _ _)
 
 /-- The bound `abs_integral_iteratedFDeriv_stdGaussian_le` for a function `V` of a linear image
 `Φ g`, along directions `u i` which have preimages `e i`: only the norms of the preimages enter. -/
