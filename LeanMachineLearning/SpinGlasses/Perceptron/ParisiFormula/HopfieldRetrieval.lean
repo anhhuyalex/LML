@@ -45,8 +45,10 @@ restricted free energy per spin is at most `P₀ + ε`.
 
 ## Main results
 
-* `SpinGlasses.exists_tendsto_measureReal_gibbs_small_overlap`: a pattern is retrieved if the free
-  energy is larger than for Gaussian patterns.
+* `SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap`: a pattern is retrieved if the
+  free energy is larger than for Gaussian patterns.
+* `SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher`: retrieval for random
+  signs at explicit small loads and low temperatures.
 
 ## References
 
@@ -256,6 +258,47 @@ theorem exists_eventually_measureReal_lt_sum_small_overlap_le {α : ℝ} {M : �
   exact (measureReal_mono fun x hx => lt_of_le_of_lt (Real.exp_le_exp.2
     (mul_le_mul_of_nonneg_left (by linarith) hN.le)) hx).trans (h.trans hcN)
 
+/-- **From a partial partition function to the Gibbs mass.** Let `p x` be a property of the
+configurations. If its Gibbs mass is more than `exp (-c N)`, then its part of the partition function
+is more than `exp (N (P - g - c))`, unless the free energy per spin differs from `P` by at least
+`g`. Markov's inequality bounds the probability of the second event. -/
+theorem measureReal_exp_neg_lt_gibbs_le {N m : ℕ} (hN : N ≠ 0) {ρ : Fin m → Fin N → Measure ℝ}
+    [∀ a i, IsProbabilityMeasure (ρ a i)] {R : ℝ} (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) (b c P : ℝ)
+    {g : ℝ} (hg : 0 < g) (p : (Fin m → Fin N → ℝ) → (Fin N → ℤˣ) → Prop)
+    [∀ x, DecidablePred (p x)] :
+    (Measure.pi fun a => Measure.pi (ρ a)).real {x | Real.exp (-(c * N)) <
+        (Measure.count.tilted fun σ : Fin N → ℤˣ =>
+          ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real {σ | p x σ}} ≤
+      (Measure.pi fun a => Measure.pi (ρ a)).real {x | Real.exp (N * (P - g - c)) <
+        (2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ with p x σ,
+          Real.exp (∑ a, b / 2 * patternField[N, σ, x a] ^ 2)} +
+      g⁻¹ * ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
+        ∂(Measure.pi fun a => Measure.pi (ρ a)) := by
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hi := (((integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq (fun a i =>
+    (integrable_and_integral_norm_pow_le_of_ae_norm_le (f := fun y : ℝ => y) (by fun_prop)
+      (hR a i) 2).1.congr (.of_forall fun y => by simp)) b).const_mul (N : ℝ)⁻¹).sub
+        (integrable_const P)).abs
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _) hi g
+  rw [← le_inv_mul_iff₀ hg] at hmarkov
+  refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans
+    ((measureReal_union_le _ _).trans (add_le_add_right hmarkov _))
+  refine or_iff_not_imp_right.2 fun hF => ?_
+  have hF := not_le.1 (notMem_ofPred_iff.1 hF)
+  have hF' : N * (P - g) < perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x := by
+    rw [← lt_inv_mul_iff₀ hN0]
+    linarith [(abs_lt.1 hF).1, Pi.sub_apply (fun x : Fin m → Fin N → ℝ =>
+      (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x) (fun _ => P) x]
+  rw [perceptronFreeEnergy_def, Real.lt_log_iff_exp_lt (by positivity)] at hF'
+  rw [mem_ofPred_eq, real_count_tilted_setOf, lt_div_iff₀ (by positivity)] at hx
+  rw [mem_ofPred_eq, Finset.sum_subtype _ (p := p x) (by simp)]
+  refine lt_trans ?_ (mul_lt_mul_of_pos_left hx (by positivity : (0 : ℝ) < (2 ^ N)⁻¹))
+  rw [mul_left_comm]
+  refine lt_of_eq_of_lt ?_ (mul_lt_mul_of_pos_left hF' (Real.exp_pos _))
+  rw [← Real.exp_add]
+  congr 1
+  ring
+
 /-- **Retrieval of a pattern.** Let `b ≥ 0` and `M N / N → α > 0`, and let the entries of the
 patterns be independent with mean `0`, variance `1` and values in `[-R, R]`. Let the free energy per
 spin converge to `P` in `L¹`, and let `P₀` be the limit of its mean for Gaussian patterns. If
@@ -286,31 +329,10 @@ theorem exists_tendsto_measureReal_lt_gibbs_small_overlap {α : ℝ} {M : ℕ �
   refine squeeze_zero' (.of_forall fun N => measureReal_nonneg) ?_
     (by simpa only [mul_zero, add_zero] using hexp.add (hP.const_mul (2 * g)⁻¹))
   filter_upwards [h, eventually_ne_atTop 0] with N h hN0
-  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  have hi := (((integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq (fun a i =>
-    (integrable_and_integral_norm_pow_le_of_ae_norm_le (f := fun y : ℝ => y) (by fun_prop)
-      (hR N a i) 2).1.congr (.of_forall fun y => by simp)) b).const_mul (N : ℝ)⁻¹).sub
-        (integrable_const P)).abs
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _) hi (2 * g)
-  rw [← le_inv_mul_iff₀ (by positivity)] at hmarkov
-  refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans
-    ((measureReal_union_le _ _).trans (add_le_add (h _ (h0 N) (h1 N) (hR N)) hmarkov))
-  refine or_iff_not_imp_right.2 fun hF => ?_
-  have hF := not_le.1 (notMem_ofPred_iff.1 hF)
-  have hF' : N * (P - 2 * g) < perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x := by
-    rw [← lt_inv_mul_iff₀ hN]
-    linarith [(abs_lt.1 hF).1, Pi.sub_apply (fun x : Fin (M N) → Fin N → ℝ =>
-      (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x) (fun _ => P) x]
-  rw [perceptronFreeEnergy_def, Real.lt_log_iff_exp_lt (by positivity)] at hF'
-  rw [mem_ofPred_eq, real_count_tilted_setOf, lt_div_iff₀ (by positivity)] at hx
-  rw [mem_ofPred_eq, Finset.sum_subtype _ (p := fun σ => ∀ a, |patternField[N, σ, x a]| ≤ η * √N)
-    (by simp)]
-  refine lt_trans ?_ (mul_lt_mul_of_pos_left hx (by positivity : (0 : ℝ) < (2 ^ N)⁻¹))
-  rw [mul_left_comm]
-  refine lt_of_eq_of_lt ?_ (mul_lt_mul_of_pos_left hF' (Real.exp_pos _))
-  rw [← Real.exp_add, hg]
-  congr 1
-  ring
+  refine (measureReal_exp_neg_lt_gibbs_le hN0 (hR N) b g P (by positivity : 0 < 2 * g)
+    fun x σ => ∀ a, |patternField[N, σ, x a]| ≤ η * √N).trans (add_le_add_left ?_ _)
+  rw [show P - 2 * g - g = P₀ + g by rw [hg]; ring]
+  exact h _ (h0 N) (h1 N) (hR N)
 
 /-- **Retrieval for random signs at a small load and a low temperature.** Let
 `0 < α < (π - 2)² / (8π)`, `b > 2 log 2 / (1 + α - (√α + √(2/π))²)` and `M N / N → α`, and let the

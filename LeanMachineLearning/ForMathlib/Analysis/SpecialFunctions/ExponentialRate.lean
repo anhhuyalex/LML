@@ -30,6 +30,8 @@ linear prefactors.
   `(A + B N) exp (-(θ N)) ≤ K exp (-(N / K))` for `A, B ≥ 0` and `θ > 0`.
 * `Real.exists_sum_add_mul_mul_exp_neg_le`: the same for a finite sum of such terms.
 * `Real.exists_mul_exp_neg_div_ge_add`: the case of two terms without linear prefactor.
+* `Real.exists_eventually_exp_neg_add_exp_neg_le`: the sum of `exp (-(a n))` and `exp (-(c n))` is
+  at most `exp (-(d n))` for some `d > 0` and all large `n`.
 -/
 
 public section

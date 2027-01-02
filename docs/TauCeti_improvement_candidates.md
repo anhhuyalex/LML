@@ -320,3 +320,18 @@ again before proposing.
   (`ForMathlib/Probability/Moments/RademacherGaussian.lean`): `𝔼 F(√(2/π) ε) ≤ 𝔼 F(g)` for every
   convex `F`, random signs `ε` and standard Gaussians `g`. Tau Ceti has both product laws; search for
   this comparison before proposing it.
+- `MeasureTheory.exists_integral_log_sum_exp_add_le`
+  (`ForMathlib/Analysis/SpecialFunctions/LogSumExpMax.lean`): if the average over `t` of
+  `exp (g t a)` is at most `C` for every `a`, then some `g t` increases `𝔼 log ∑ₐ exp (H a)` by at
+  most `log C`. Octo finds no counterpart in Mathlib or LML (2 January 2027).
+- `ProbabilityTheory.exp_half_norm_sq_le_four_mul_integral_indicator`
+  (`ForMathlib/Probability/Distributions/Gaussian/StandardVector/SquareLinearizationBall.lean`): the
+  identity `exp (‖u‖² / 2) = 𝔼 exp ⟪u, z⟫` for a standard Gaussian vector `z`, as an inequality with
+  `z` restricted to a box and a ball.
+- `MeasureTheory.eq_of_tendsto_integral_norm_sub`
+  (`ForMathlib/MeasureTheory/Integral/MeanSquareConvergence.lean`): limits in mean are unique, also
+  for random variables on varying probability spaces.
+- `IsCompact.exists_mem_Ioo_forall_lt` is already in Tau Ceti. It gives a uniform gap below a value
+  that a continuous function does not reach on a compact set; `exists_pos_forall_le_sub_of_isCompact`
+  in LML now follows from it. The form with a unique maximizer and a neighbourhood could be added
+  next to it.

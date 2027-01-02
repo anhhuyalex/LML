@@ -163,8 +163,8 @@ private theorem integral_log_sum_exp_sq_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonemp
   have hcov (z : EuclideanSpace ℝ (Fin m)) (hz : ‖z‖ ^ 2 ≤ T) : ∃ j, z ∈ D j :=
     (exists_forall_notMem_image_abs_le (by positivity) (hz.trans hk)).imp fun j hj => ⟨hz, hj⟩
   refine integral_log_sum_exp_sq_le_of_cover hb hDm hR0 h0 hR hQ hT hD hcov ?_
-  have h := integral_log_sum_linear_le (J := Fin k → Fin m) hb hb hN hT0 h0 h1 hR (fun j => Finset.univ.image j)
-    (w := fun _ _ => 1) (fun _ _ => by simp) (fun _ _ _ => rfl) hδ hB
+  have h := integral_log_sum_linear_le (J := Fin k → Fin m) hb hb hN hT0 h0 h1 hR
+    (fun j => Finset.univ.image j) (w := fun _ _ => 1) (fun _ _ => by simp) (fun _ _ _ => rfl) hδ hB
     (fun j => hP _ (Finset.card_image_le.trans_eq (by simp))) ht0 ht1
   simpa only [one_mul, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow] using h
 

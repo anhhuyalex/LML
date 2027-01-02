@@ -28,9 +28,11 @@ part integrates this sandwich for a random function with integrable coordinates.
 * `MeasureTheory.integrable_max`, `MeasureTheory.integrable_log_sum_exp`,
   `MeasureTheory.integrable_log_sum_exp_add_of_integrable`,
   `MeasureTheory.integral_max_le_inv_mul_integral_log_sum_exp`,
+  `MeasureTheory.exists_integral_log_sum_exp_add_le`,
   `MeasureTheory.integral_log_sum_exp_le_inv_mul`,
   `MeasureTheory.inv_mul_integral_log_sum_exp_le`,
   `MeasureTheory.abs_inv_mul_integral_log_sum_exp_sub_integral_max_le`.
+* `MeasureTheory.exists_integral_log_sum_exp_add_le`: a family of additional energies.
 
 ## References
 
@@ -193,6 +195,49 @@ theorem integral_log_sum_exp_comp_le_of_injective [IsFiniteMeasure μ] {β : Typ
     fun ω => Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty) ?_
   exact (Finset.sum_map univ ⟨ι, hι⟩ fun a => Real.exp (H ω a)).symm.trans_le
     (Finset.sum_le_univ_sum_of_nonneg fun _ => (Real.exp_pos _).le)
+
+/-- **Some member of a family of additional energies increases the expected log-partition
+function by at most the annealed amount.** Let `g t`, `t ∈ T`, be finitely many
+functions on the configurations such that the average over `t` of `exp (g t a)` is at most `C` for
+every `a`. Then
+`𝔼 log ∑ₐ exp (g t a + H a) ≤ 𝔼 log ∑ₐ exp (H a) + log C` for some `t`. -/
+theorem exists_integral_log_sum_exp_add_le {T : Type*} [Fintype T] [Nonempty T] {g : T → α → ℝ}
+    {C : ℝ} (hg : ∀ a, ∑ t, Real.exp (g t a) ≤ Fintype.card T * C)
+    (hint : ∀ a, Integrable (fun ω => H ω a) μ) :
+    ∃ t, ∫ ω, Real.log (∑ a, Real.exp (g t a + H ω a)) ∂μ ≤
+      ∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂μ + Real.log C := by
+  have hT : (0 : ℝ) < Fintype.card T := Nat.cast_pos.2 Fintype.card_pos
+  have hC : 0 < C := pos_of_mul_pos_right ((Finset.sum_pos (fun _ _ => Real.exp_pos _)
+    univ_nonempty).trans_le (hg (Classical.arbitrary α))) hT.le
+  have hi (t : T) : Integrable (fun ω => Real.log (∑ a, Real.exp (g t a + H ω a))) μ :=
+    integrable_log_sum_exp fun a => (integrable_const _).add (hint a)
+  have hpt (ω : Ω) : ∑ t, Real.log (∑ a, Real.exp (g t a + H ω a)) ≤
+      Fintype.card T * (Real.log (∑ a, Real.exp (H ω a)) + Real.log C) := by
+    have hZ : 0 < ∑ a, Real.exp (H ω a) := Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+    have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := univ)
+      (w := fun _ : T => (Fintype.card T : ℝ)⁻¹) (p := fun t => ∑ a, Real.exp (g t a + H ω a))
+      (fun _ _ => by positivity) (by simp) fun t _ => Finset.sum_pos (fun _ _ => Real.exp_pos _)
+        univ_nonempty
+    simp only [smul_eq_mul, ← Finset.mul_sum] at hJ
+    rw [inv_mul_le_iff₀ hT] at hJ
+    refine hJ.trans (mul_le_mul_of_nonneg_left ?_ hT.le)
+    rw [← Real.log_mul hZ.ne' hC.ne', Finset.sum_comm]
+    refine Real.log_le_log (mul_pos (by positivity) (Finset.sum_pos (fun a _ => Finset.sum_pos
+      (fun _ _ => Real.exp_pos _) univ_nonempty) univ_nonempty)) ?_
+    rw [inv_mul_le_iff₀ hT, Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_le_sum fun a _ => ?_
+    simp only [Real.exp_add, ← Finset.sum_mul]
+    linarith [mul_le_mul_of_nonneg_right (hg a) (Real.exp_pos (H ω a)).le]
+  have h := integral_mono (integrable_finsetSum univ fun t _ => hi t)
+    (((integrable_log_sum_exp hint).add (integrable_const _)).const_mul _) hpt
+  simp only [Pi.add_apply] at h
+  rw [integral_finsetSum _ fun t _ => hi t, integral_const_mul,
+    integral_add (integrable_log_sum_exp hint) (integrable_const _), integral_const,
+    probReal_univ, one_smul] at h
+  obtain ⟨t, -, ht⟩ := Finset.exists_le_of_sum_le (s := univ) univ_nonempty
+    (h.trans_eq (by simp [mul_add] : _ = ∑ _t : T,
+      (∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂μ + Real.log C)))
+  exact ⟨t, ht⟩
 
 end Random
 

@@ -206,10 +206,11 @@ The fields of the Gaussian patterns have the energy `b y² / 2`, and those of th
 the energy `c y² / 2`. Let `P` be the limit as `K → ∞` of the suprema over `s ∈ (-1, 1)` of the
 variational value at the overlap `s` for the activation `min (b y² / 2) K`, plus `c s² / 2`. Let
 `M N / N → α > 0`, let `κ ≥ 0` and `ε > 0`, and let `ι` be a finite set. For all large `N` and all
-vectors `x a`, `a ∈ ι`, such that every combination of them with coefficients of norm at most `1` has the squared norm at
-most `(1 + κ) N`, the mean free energy per spin of the model with `M N` Gaussian patterns and the
-given patterns `x a` is at most `P + b κ / 2 + ε`. The condition says that the matrix of the
-overlaps of the given patterns is at most `1 + κ`; it holds for the zero vectors. -/
+vectors `x a`, `a ∈ ι`, such that every combination of them with coefficients of norm at most `1`
+has the squared norm at most `(1 + κ) N`, the mean free energy per spin of the model with `M N`
+Gaussian patterns and the given patterns `x a` is at most `P + c κ / 2 + ε`. The condition says
+that the matrix of the overlaps of the given patterns is at most `1 + κ`; it holds for the zero
+vectors. -/
 theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le (hb : 0 ≤ b) (hc : 0 ≤ c)
     {P : ℝ}
     (hP : Tendsto (fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())

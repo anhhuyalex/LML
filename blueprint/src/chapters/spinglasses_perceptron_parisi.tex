@@ -8714,21 +8714,21 @@ By Jensen's inequality for the Gibbs measure $\langle\cdot\rangle_x$ with the en
   \leanok
   \uses{thm:pp:vector-overlap-upper-bound, thm:pp:quadratic-uniform-field, thm:pp:hopfield-condensed-pattern}
 \litsource{No source found for this statement; the free energy of the model is the subject of Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306}
-Let $b\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the limit in Theorem~\ref{thm:pp:hopfield-condensed-pattern}: the limit of the free energy per spin of the Hopfield model with Gaussian patterns $g_1,\dots,g_{M_N}$ and the additional energy $NbR(\sigma)^2/2$. For vectors $x_a\in\mathbb R^N$, $a$ in a finite set $S$, let $F_N(x)$ be the mean free energy per spin with the energy
+Let $b,c\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the limit of the free energy per spin of the Hopfield model with Gaussian patterns $g_1,\dots,g_{M_N}$ and the additional energy $NcR(\sigma)^2/2$. For $c=b$ this is the limit in Theorem~\ref{thm:pp:hopfield-condensed-pattern}. For vectors $x_a\in\mathbb R^N$, $a$ in a finite set $S$, let $F_N(x)$ be the mean free energy per spin with the energy
 \[
- \frac b{2N}\sum_{a\in S}(x_a\cdot\sigma)^2+\frac b{2N}\sum_{a\le M_N}(g_a\cdot\sigma)^2 .
+ \frac c{2N}\sum_{a\in S}(x_a\cdot\sigma)^2+\frac b{2N}\sum_{a\le M_N}(g_a\cdot\sigma)^2 .
 \]
 Let $\varepsilon>0$.
 \begin{enumerate}
-\item Let $\kappa\ge0$ and let $S$ be fixed. For all large $N$ and all $x$ with $|\sum_{a}y_ax_a|^2\le(1+\kappa)N$ for every $y$ with $|y|\le1$, $F_N(x)\le P+b\kappa/2+\varepsilon$.
+\item Let $\kappa\ge0$ and let $S$ be fixed. For all large $N$ and all $x$ with $|\sum_{a}y_ax_a|^2\le(1+\kappa)N$ for every $y$ with $|y|\le1$, $F_N(x)\le P+c\kappa/2+\varepsilon$.
 \item Let $K\in\mathbb N$ and $R\in\mathbb R$. For all large $N$, for every set $S$ of at most $K$ indices, and for independent entries of the $x_a$ with mean $0$ and variance $1$ and almost surely in $[-R,R]$, $\mathbb EF_N(x)\le P+\varepsilon$. The threshold for $N$ does not depend on the laws of the entries.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nb|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=b(1+\kappa)s^2/2$, and gives the bound $P+b\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
+Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nc|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=c(1+\kappa)s^2/2$, and gives the bound $P+c\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
 
-For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $b|S|R^2/2$. So $F_N(x)\le P+b\kappa/2+\varepsilon+\frac{b|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
+For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $c|S|R^2/2$. So $F_N(x)\le P+c\kappa/2+\varepsilon+\frac{c|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
 \end{proof}
 
 \begin{theorem}[Linear energies with retained entries]\label{thm:pp:linear-energy-retained}
@@ -9355,6 +9355,67 @@ Let $0<\alpha<(\pi-2)^2/(8\pi)$, and let $E$ and $E_G$ be the limits of the larg
 The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. By Theorems~\ref{thm:pp:hopfield-sign-ground-state} and~\ref{thm:pp:gaussian-hopfield-ground-state},
 \[E_G\le\tfrac12\bigl(\sqrt\alpha+\sqrt{2/\pi}\bigr)^2<\tfrac12(1+\alpha)\le E.\]
 For the free energies, the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$.
+\end{proof}
+
+\begin{theorem}[A pattern is retrieved if the free energy exceeds the Gaussian one]\label{thm:pp:hopfield-retrieval}
+  \lean{SpinGlasses.exists_eventually_measureReal_lt_sum_small_overlap_le,
+        SpinGlasses.measureReal_exp_neg_lt_gibbs_le,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher,
+        ProbabilityTheory.exp_half_norm_sq_le_four_mul_integral_indicator,
+        ProbabilityTheory.hasSubgammaMGF_log_sum_integral_exp_add_sum_mul_sub_integral,
+        Real.exists_eventually_exp_neg_add_exp_neg_le}
+  \leanok
+  \uses{thm:pp:hopfield-sign-limit, thm:pp:hopfield-sign-gaussian}
+\litsource{No source found for this statement. Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306) expect that a limit above the Gaussian one marks the retrieval phase}
+Let $b\ge0$ and $M_N/N\to\alpha>0$, and let the entries of the patterns $x_a$ be independent with mean $0$, variance $1$ and values in $[-R,R]$. Let the free energy per spin converge to $P$ in $L^1$, and let $P_0$ be the limit of its mean for Gaussian patterns.
+\begin{enumerate}
+\item If $P_0<P$, then there are $\eta,c>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|\le\eta\text{ for all }a\}$ has a Gibbs mass of at most $e^{-cN}$. The numbers $\eta$ and $c$ do not depend on the laws of the entries.
+\item This applies to random signs if $0<\alpha<(\pi-2)^2/(8\pi)$ and $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z_\eta$ be the part of the partition function with all overlaps at most $\eta$. For such $\sigma$ the vector $u=\sqrt b\,(N^{-1/2}\sigma\cdot x_a)_a$ has coordinates of at most $\sqrt b\,\eta\sqrt N$. So $e^{|u|^2/2}\le4\,\mathbb E\,e^{u\cdot z}\mathbf 1_D(z)$ for a standard Gaussian vector $z$, where $D$ contains only vectors with $|z_a|\le\delta\sqrt N$ and $|z|^2\le LN$. The energy $u\cdot z$ is linear in the entries, and on $D$ all its coefficients are at most $\sqrt b\,\delta$. Therefore all entries can be replaced by Gaussian ones in the mean of the logarithm, with an error of at most $\varepsilon N$. The logarithm has an exponential upper tail. So $Z_\eta\le e^{N(P_0+\varepsilon)}$ outside an event of probability $e^{-cN}$. Divide by the full partition function, which is at least $e^{N(P-\varepsilon)}$ with probability tending to $1$. The second part follows from Theorem~\ref{thm:pp:hopfield-sign-gaussian}.
+\end{proof}
+
+\begin{lemma}[When $h=0$ is the only maximizer]\label{lem:pp:hopfield-unique-field}
+  \lean{SpinGlasses.lipschitzWith_of_tendsto_iSup_teacherParisiValue,
+        SpinGlasses.exists_gt_tendsto_iSup_teacherParisiValue_le,
+        SpinGlasses.exists_integral_log_sum_exp_add_overlap_le,
+        SpinGlasses.le_add_log_cosh_of_tendsto_iSup_teacherParisiValue,
+        SpinGlasses.sub_sq_div_lt_of_tendsto_iSup_teacherParisiValue,
+        MeasureTheory.exists_integral_log_sum_exp_add_le}
+  \leanok
+  \uses{thm:pp:hopfield-condensed-pattern, thm:pp:quadratic-uniform-field}
+\litsource{No source found for this statement; the formula with one uniform field is from Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306)}
+Let $b>0$ and $\alpha>0$. Let $Q(h)$ be the limit of the free energy per spin for Gaussian patterns in the uniform field $h$. For $c\ge b$ let $P_c$ be the limit for Gaussian patterns with the additional energy $NcR(\sigma)^2/2$, where $R$ is the overlap with a fixed configuration.
+\begin{enumerate}
+\item If $Q(h)-h^2/(2b)<P_b$ for all $h\in[-b,b]$ with $h\ne0$, then for every $\kappa>0$ there is $c>b$ with $P_c\le P_b+(c-b)\kappa$.
+\item $Q(h)\le Q(0)+\log\cosh h$ for every $h$.
+\item If $b\le1$, then $Q(h)-h^2/(2b)<Q(0)$ for every $h\ne0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first part let $V(s)$ be the variational value at the overlap $s$. Then $V(s)+bs^2/2\le P_b$ and $V(s)+bs^2\le Q(bs)$. For $s^2\le2\kappa$ the first bound gives $V(s)+cs^2/2\le P_b+(c-b)\kappa$. For $s^2\ge2\kappa$ the second one gives $V(s)+bs^2/2\le Q(bs)-(bs)^2/(2b)\le P_b-\gamma$ with $\gamma>0$, because $Q$ is continuous and $[-b,b]$ is compact. Take $c=b+\gamma$. For the second part, the limit in the field $h\tau_N$ is $Q(h)$ for every sequence of configurations $\tau_N$. The mean of $e^{h\tau\cdot\sigma}$ over all $\tau$ is $(\cosh h)^N$. So by Jensen's inequality some $\tau$ increases the mean free energy by at most $N\log\cosh h$. The third part follows from $\log\cosh h<h^2/2$ for $h\ne0$.
+\end{proof}
+
+\begin{theorem}[No macroscopic overlaps if $h=0$ is the only maximizer]\label{thm:pp:hopfield-no-retrieval}
+  \lean{SpinGlasses.exists_eventually_measureReal_lt_sum_sum_exp_le,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap_rademacher,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap_rademacher_of_le_one}
+  \leanok
+  \uses{lem:pp:hopfield-unique-field, thm:pp:hopfield-retained-patterns, thm:pp:hopfield-sign-limit, thm:pp:hopfield-retrieval}
+\litsource{No source found for this statement; the limit of the free energy is from Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Corollary 1.5}
+Let $b>0$ and $M_N/N\to\alpha>0$, let the patterns $x_a$ have independent random signs as entries, and let $Q$ be as in Lemma~\ref{lem:pp:hopfield-unique-field}. Let $Q(h)-h^2/(2b)<Q(0)$ for all $h\in[-b,b]$ with $h\ne0$. Then for every $\eta>0$ there is $d>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|>\eta\text{ for some }a\}$ has a Gibbs mass of at most $e^{-dN}$. This applies to every $b\le1$ and every $\alpha>0$.
+
+The same holds for independent entries with mean $0$, variance $1$ and a common bound, if their free energy per spin converges in $L^1$ to the same limit as for random signs.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $c>b$ from Lemma~\ref{lem:pp:hopfield-unique-field} with $\kappa=\eta^2/4$. Let $Z^{(a)}$ be the partition function with the coefficient $c$ in the place of $b$ for the pattern $x_a$. The proof of Theorem~\ref{thm:pp:hopfield-sign-limit} with this coefficient for one retained pattern gives $\sum_aZ^{(a)}\le e^{N(P_c+\varepsilon)}$ outside an event of exponentially small probability. A configuration with $|N^{-1}\sigma\cdot x_a|>\eta$ has in $Z^{(a)}$ a weight that is larger by a factor of at least $e^{(c-b)\eta^2N/2}$. So the part of the partition function with a large overlap is at most $e^{N(P_b+(c-b)\eta^2/4+\varepsilon-(c-b)\eta^2/2)}$. Divide by the full partition function.
 \end{proof}
 
 \begin{lemma}[Limits in mean from a small relative error]\label{lem:pp:relative-error-limit}
