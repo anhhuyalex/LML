@@ -1837,6 +1837,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.Conditiona
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.StrongLawProof
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.TauCetiResults
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.EmpiricalMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.ComonotonePair
