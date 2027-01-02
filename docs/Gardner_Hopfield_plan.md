@@ -58,7 +58,7 @@ State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.
 - (9.81) is in Lean: `exists_forall_integral_max_average_rpow_neg_le`, for 0 ≤ q ≤ 1/97. Next (9.83).
 - Propositions 9.4.4-9.4.5 for the interpolating system are in Lean: `exists_forall_measureReal_pi_smartPath_not_widelySpread_le`. `Interpolation.lean` is at 740 lines: put (9.83)-(9.86) in a new file.
 - (9.85)-(9.86) are in Lean: `exists_forall_abs_integral_replica_iteratedFDeriv_le` (`DerivativeBound.lean`).
-- The Cauchy-Schwarz step (9.83), and the terms of `hasDerivAt_cavity_v_ibp`.
+- (9.83)-(9.84) are in Lean: `exists_forall_integral_abs_replica_prod_div_pow_le` (`SquaredBound.lean`), the mean of one ratio of (9.77) for any total derivative order at most four. Next: write the terms of `hasDerivAt_cavity_v_ibp` in this form, which gives (9.75).
 
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:
 
@@ -68,6 +68,9 @@ Open generalizations of the Section 9.4 and (9.68) tools, each without a caller 
 
 - The overlap count behind (9.47) is proved for sign vectors from the one-sided bound. A two-sided form of `measureReal_prod_uniformOn_le_overlap_le`, for any symmetric reference measure, would replace the private count.
 
+- `MeasureTheory.integral_pi_sum_type` (`FreshReplicas.lean`) covers a jointly integrable integrand; on a product of two functions it is `TauCeti.integral_pi_sum_mul`, which needs no integrability and allows dependent factors. The private `integral_pi_mul_integral_pi` of `SquaredBound.lean` only reindexes the latter.
+- `iteratedFDeriv_prod_comp_apply_pi_single` is for real variables. It holds for factors on any normed spaces and values in a commutative normed algebra; `ProbabilityTheory.fderiv_prod_comp_apply_pi_single` is its first-order case. No caller for the general form.
+- `exists_forall_integral_abs_replica_prod_div_pow_le` is stated for six replicas and order four, as in (9.77). Fewer replicas follow by multiplying numerator and denominator by the same power. More would need (9.81) for a higher power than 12.
 - `sum_mul_mul_card_sq_le` has a field on one sign. Several commuting involutions would give a product of `cosh`, and a measure-preserving involution would give an integral version. No caller.
 - Integrability of polynomially bounded functions under a Gaussian measure on a Banach space. Today there is a private finite-dimensional lemma in `IntegrationByParts/Wick.lean` and a public one-dimensional `integrable_gaussianReal_of_norm_le_pow`.
 - Wick integration by parts for a Gaussian measure with any covariance, for polynomial growth instead of bounded derivatives, and for vector-valued functions.

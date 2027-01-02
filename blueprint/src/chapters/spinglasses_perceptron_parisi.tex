@@ -8222,7 +8222,7 @@ Expand the inner products.
   \leanok
   \uses{thm:pp:wick-ibp}
 \litsource{Talagrand, Volume~II, (9.85)--(9.86), without the perceptron model}
-Let $s$ have a finite law $\mu$, let $x_\ell(s)$ be vectors such that outside a set $A$ the family $x(s)$ is widely spread at level $\delta$, and let $g$ be standard Gaussian. Let $V$ have $k$ bounded derivatives, with $\lvert V\rvert\le B$ and $\lVert D^kV\rVert\le D$, and let $\lvert f\rvert\le F$. Then
+Let $s$ have a finite law $\mu$, let $x_\ell(s)$ be vectors such that outside a set $A$ the family $x(s)$ is widely spread at level $\delta$, and let $g$ be standard Gaussian. Let $V$ have $k$ bounded derivatives, with $\lvert V\rvert\le B$ and $\lvert\partial^kV\rvert\le D$, and let $\lvert f\rvert\le F$. Then
 \[
 \Bigl\lvert\mathbb E_g\int f(s)\,\partial^kV\bigl((x_\ell(s)\cdot g)_\ell\bigr)\,d\mu(s)\Bigr\rvert\le\sqrt{k!}\,\delta^{-k}B\int\lvert f\rvert\,d\mu+FD\,\mu(A).
 \]
@@ -8390,6 +8390,24 @@ $m_1, \dots, m_k \in I$. With $n_i = \mathrm{Card}\{j : m_j = i\}$,
 \begin{proof}
 \leanok
 Induction on $k$: differentiating in the direction $m_1$ changes only the factor $i = m_1$.
+\end{proof}
+
+\begin{theorem}[The mean of the ratio of the cavity in $M$]\label{thm:pp:cavity-ratio}
+\lean{SpinGlasses.exists_forall_integral_abs_replica_prod_div_pow_le,
+      exists_forall_iteratedFDeriv_prod_comp_apply_pi_single,
+      exists_forall_norm_iteratedFDeriv_prod_comp_apply_le}
+\leanok
+\uses{thm:pp:cavity-derivative-average, lem:pp:ratio-rarely-small, lem:iterated_fderiv_prod_pi_single}
+\litsource{Talagrand, Volume~II, (9.77)--(9.86)}
+On a good disorder with $q \le 1/97$, let $\varphi = \exp\circ u$ satisfy $\lvert\varphi^{(j)}\rvert\le D^j\varphi$ for $j\le 3$, with $D\ge 1$, and have bounded derivatives up to order $8$. Let $Z$ be the average of $\varphi(S_v)$ over one replica and $X$ the average over six replicas of $f\prod_{r\le 6}\varphi^{(c_r)}(S_v^r)$, with $c_r\le 3$, $\sum_r c_r\le 4$ and $\lvert f\rvert\le F$. Then, with a universal $L$, the mean over the variables shared by the replicas satisfies
+\[
+  \mathbb E\Bigl\lvert\frac{X}{Z^6}\Bigr\rvert\le L e^{L\tau^2}\Bigl(\langle\lvert f\rvert\rangle+F D^4 e^{-N/L}\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:pp:cavity-derivative-average, lem:pp:ratio-rarely-small, lem:iterated_fderiv_prod_pi_single}
+Here $\lvert X\rvert\le FD^4Z^6$, and $Z^{-12}$ truncated at an exponentially small level has mean at most $Le^{L\tau^2}$ by~(9.81). So Lemma~\ref{lem:pp:ratio-rarely-small} reduces the claim to $\mathbb EX^2$. The square $X^2$ is an average over twelve replicas with independent noises of $f\otimes f$ times a mixed derivative of $\prod_{m\le 12}\varphi(x_m)$, of order at most $8$. Theorem~\ref{thm:pp:cavity-derivative-average} bounds its mean by $C\langle\lvert f\rvert\rangle^2+F^2D^8Le^{-N/L}$.
 \end{proof}
 
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}

@@ -150,7 +150,7 @@ theorem exists_forall_abs_integral_replica_iteratedFDeriv_le (n : ℕ) :
       2 ^ N * exp (-(ε * N)) ≤ A.card →
       ∀ (k : ℕ) (m : Fin k → Fin (n + 1)) (V : (Fin (n + 1) → ℝ) → ℝ), ContDiff ℝ k V →
         (∀ j ≤ k, ∃ C, ∀ y, ‖iteratedFDeriv ℝ j V y‖ ≤ C) → ∀ B D : ℝ, (∀ y, |V y| ≤ B) →
-        (∀ y, ‖iteratedFDeriv ℝ k V y‖ ≤ D) →
+        (∀ y, |iteratedFDeriv ℝ k V y (fun i => Pi.single (m i) 1)| ≤ D) →
         ∀ f : (Fin (n + 1) → SmartPathState N M) → ℝ, Measurable f → ∀ F : ℝ, (∀ x, |f x| ≤ F) →
         let x : (Fin (n + 1) → SmartPathState N M) → Fin (n + 1) →
             EuclideanSpace ℝ ((Fin N ⊕ Unit) ⊕ (Unit ⊕ (Fin (n + 1) ⊕ Fin (n + 1)))) :=
@@ -186,6 +186,6 @@ theorem exists_forall_abs_integral_replica_iteratedFDeriv_le (n : ℕ) :
   refine (abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread hx hm hspread m hV hb hB hD
     hf hF).trans (add_le_add_right (mul_le_mul_of_nonneg_left hA' (mul_nonneg ?_ ?_)) _)
   · exact (abs_nonneg _).trans (hF fun _ => (1, 0))
-  · exact (norm_nonneg _).trans (hD 0)
+  · exact (abs_nonneg _).trans (hD 0)
 
 end SpinGlasses

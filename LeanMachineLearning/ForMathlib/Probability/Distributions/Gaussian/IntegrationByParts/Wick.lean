@@ -575,16 +575,15 @@ theorem abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread {κ S : Type
       ∀ l l', l ≠ l' → ⟪x s l', z l⟫ = 0)
     {k : ℕ} (m : Fin k → κ) {V : (κ → ℝ) → ℝ} (hV : ContDiff ℝ k V)
     (hb : ∀ j ≤ k, ∃ C, ∀ y, ‖iteratedFDeriv ℝ j V y‖ ≤ C) {B D : ℝ} (hB : ∀ y, |V y| ≤ B)
-    (hD : ∀ y, ‖iteratedFDeriv ℝ k V y‖ ≤ D) {f : S → ℝ} (hf : Measurable f) {F : ℝ}
+    (hD : ∀ y, |iteratedFDeriv ℝ k V y (fun i => Pi.single (m i) 1)| ≤ D) {f : S → ℝ}
+    (hf : Measurable f) {F : ℝ}
     (hF : ∀ s, |f s| ≤ F) :
     |∫ g, ∫ s, f s * iteratedFDeriv ℝ k V (fun l => ⟪x s l, g⟫) (fun i => Pi.single (m i) 1) ∂μ
         ∂stdGaussian E| ≤
       √(k ! : ℝ) * δ⁻¹ ^ k * B * ∫ s, |f s| ∂μ + F * D * μ.real A := by
   set H : S → E → ℝ := fun s g =>
     iteratedFDeriv ℝ k V (fun l => ⟪x s l, g⟫) (fun i => Pi.single (m i) 1) with hH
-  have hHD (s : S) (g : E) : |H s g| ≤ D := by
-    refine ((iteratedFDeriv ℝ k V _).le_opNorm _).trans ?_
-    simpa [Pi.norm_single] using hD _
+  have hHD (s : S) (g : E) : |H s g| ≤ D := hD _
   have hHm : Measurable (Function.uncurry H) := by
     have hc : Continuous fun y => iteratedFDeriv ℝ k V y (fun i => Pi.single (m i) 1) :=
       (ContinuousMultilinearMap.apply ℝ (fun _ : Fin k => κ → ℝ) ℝ _).continuous.comp
@@ -609,7 +608,7 @@ theorem abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread {κ S : Type
     have hB0 : 0 ≤ √(k ! : ℝ) * δ⁻¹ ^ k * B :=
       mul_nonneg (by positivity) ((abs_nonneg _).trans (hB 0))
     have hF0 : 0 ≤ F := (abs_nonneg _).trans (hF s)
-    have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+    have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
     by_cases hs : s ∈ toMeasurable μ A
     · rw [Set.indicator_of_mem hs]
       refine le_add_of_nonneg_of_le (mul_nonneg (abs_nonneg _) hB0)

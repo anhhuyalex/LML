@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
@@ -65,3 +66,55 @@ theorem iteratedFDeriv_prod_comp_apply_pi_single {φ : κ → ℝ → ℝ} {k : 
     rw [mul_comm]
     refine congrArg _ (prod_congr rfl fun i hi => ?_)
     rw [hcard, ite_eq_right (mem_erase.1 hi).1.symm, add_zero]
+
+/-- **Every choice of orders is a mixed derivative.** For orders `c i` there are `∑ i, c i`
+coordinate directions in which the mixed derivative of `y ↦ ∏ i, φ i (y i)` is
+`∏ i, φ i ^ (c i)`. -/
+theorem exists_forall_iteratedFDeriv_prod_comp_apply_pi_single (c : κ → ℕ) :
+    ∃ m : Fin (∑ i, c i) → κ, ∀ φ : κ → ℝ → ℝ, (∀ i, ContDiff ℝ (∑ i, c i : ℕ) (φ i)) → ∀ y,
+      iteratedFDeriv ℝ (∑ i, c i) (fun y => ∏ i, φ i (y i)) y (fun j => Pi.single (m j) 1) =
+        ∏ i, iteratedDeriv (c i) (φ i) (y i) := by
+  have e : Fin (∑ i, c i) ≃ Σ i, Fin (c i) := (Fintype.equivFinOfCardEq (by simp)).symm
+  refine ⟨fun j => (e j).1, fun φ hφ y => ?_⟩
+  rw [iteratedFDeriv_prod_comp_apply_pi_single hφ]
+  refine prod_congr rfl fun i _ => ?_
+  have hcard : (univ.filter fun j => (e j).1 = i).card = c i := by
+    rw [← Fintype.card_subtype, Fintype.card_congr
+      ((e.subtypeEquiv (q := fun s => s.1 = i) fun _ => Iff.rfl).trans (Equiv.sigmaSubtype i)),
+      Fintype.card_fin]
+  rw [hcard]
+
+omit [DecidableEq κ] in
+/-- A product of one-variable functions with bounded derivatives has bounded derivatives. -/
+theorem exists_forall_norm_iteratedFDeriv_prod_comp_apply_le {φ : κ → ℝ → ℝ} {n : ℕ}
+    (hφ : ∀ i, ContDiff ℝ n (φ i))
+    (hb : ∀ i, ∀ j ≤ n, ∃ C, ∀ x, |iteratedDeriv j (φ i) x| ≤ C) {j : ℕ} (hj : j ≤ n) :
+    ∃ C, ∀ y : κ → ℝ, ‖iteratedFDeriv ℝ j (fun y => ∏ i, φ i (y i)) y‖ ≤ C := by
+  classical
+  choose C hC using fun i (l : Fin (n + 1)) => hb i l (Nat.le_of_lt_succ l.isLt)
+  set B : ℝ := ∑ i, ∑ l, |C i l| with hB
+  have hstep (i : κ) (l : ℕ) (hl : l ≤ j) (y : κ → ℝ) :
+      ‖iteratedFDeriv ℝ l (fun y : κ → ℝ => φ i (y i)) y‖ ≤ B := by
+    have h := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i)
+      |>.iteratedFDeriv_comp_right (hφ i) y (i := l) (by exact_mod_cast hl.trans hj)
+    refine (le_of_eq (congrArg norm h)).trans ?_
+    refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+    have h1 : ∏ _ : Fin l, ‖ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i‖ ≤ 1 :=
+      Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) fun _ _ =>
+        ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+          simpa using norm_le_pi_norm z i
+    refine (mul_le_of_le_one_right (norm_nonneg _) h1).trans ?_
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, Real.norm_eq_abs]
+    refine ((hC i ⟨l, Nat.lt_succ_of_le (hl.trans hj)⟩ _).trans (le_abs_self _)).trans ?_
+    refine le_trans ?_ (single_le_sum (fun i _ => sum_nonneg fun l _ => abs_nonneg (C i l))
+      (mem_univ i))
+    exact single_le_sum (f := fun l => |C i l|) (fun _ _ => abs_nonneg _) (mem_univ _)
+  refine ⟨∑ p ∈ (univ : Finset κ).sym j, ((p : Multiset κ).countPerms : ℝ) * ∏ _i : κ, B,
+    fun y => ?_⟩
+  refine (norm_iteratedFDeriv_prod_le (u := univ) (f := fun i (y : κ → ℝ) => φ i (y i))
+    (N := (n : WithTop ℕ∞)) (fun i _ => (hφ i).comp (contDiff_pi.1 contDiff_id i))
+    (by exact_mod_cast hj)).trans (sum_le_sum fun p hp => ?_)
+  refine mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => ?_)
+    (Nat.cast_nonneg _)
+  refine hstep i _ ?_ y
+  exact (Multiset.count_le_card _ _).trans_eq p.property
