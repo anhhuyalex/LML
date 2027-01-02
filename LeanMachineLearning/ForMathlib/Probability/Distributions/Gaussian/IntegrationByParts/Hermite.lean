@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Wick
+public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Orthogonality
 
@@ -15,7 +17,8 @@ For a smooth function `f` with bounded derivatives and a standard Gaussian `g`,
 `E f⁽ᵏ⁾(g) = E f(g) He_k(g)`, where `He_k` is the Hermite polynomial. Hence the size of
 `E f⁽ᵏ⁾(g)` is governed by the size of `f` and not of its derivatives:
 `|E f⁽ᵏ⁾(g)| ≤ √(k!) sup |f|`. This is the one-variable case of Talagrand, *Mean Field Models for
-Spin Glasses*, Volume II, Lemma 9.4.1, with an explicit constant.
+Spin Glasses*, Volume II, Lemma 9.4.1, with an explicit constant; several directions and several
+variables are in `IntegrationByParts.Wick`.
 
 ## Main results
 
@@ -102,35 +105,9 @@ Lemma 9.4.1, in one variable, with the constant `√(k!)`). -/
 theorem abs_integral_iteratedDeriv_gaussianReal_le {f : ℝ → ℝ} {k : ℕ} (hf : ContDiff ℝ k f)
     (hb : ∀ j ≤ k, ∃ C, ∀ x, |iteratedDeriv j f x| ≤ C) {B : ℝ} (hB : ∀ x, |f x| ≤ B) :
     |∫ x, iteratedDeriv k f x ∂gaussianReal 0 1| ≤ √(k ! : ℝ) * B := by
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  set He : ℝ → ℝ := fun x => aeval x (hermite k) with hHe
-  set c : ℝ := √(k ! : ℝ) with hc
-  have hc0 : 0 < c := Real.sqrt_pos.2 (by exact_mod_cast k.factorial_pos)
-  have hc2 : c ^ 2 = (k ! : ℝ) := Real.sq_sqrt (Nat.cast_nonneg _)
-  have hev : He = fun x => ((hermite k).map (Int.castRingHom ℝ)).eval x := by
-    funext x
-    simp only [hHe, aeval_def, eval_map, algebraMap_int_eq]
-  have hi : Integrable He (gaussianReal 0 1) := hev ▸ integrable_eval_gaussianReal _
-  have hi2 : Integrable (fun x => He x ^ 2) (gaussianReal 0 1) := by
-    refine (integrable_eval_gaussianReal ((hermite k).map (Int.castRingHom ℝ) ^ 2)).congr
-      (.of_forall fun x => ?_)
-    simp only [eval_pow, hev]
-  have h2 : ∫ x, He x ^ 2 ∂gaussianReal 0 1 = (k ! : ℝ) := by
-    simp only [hHe, sq]
-    rw [TauCeti.integral_hermite_mul_hermite_gaussianReal, ite_eq_left rfl]
-  have h1 : ∫ x, |He x| ∂gaussianReal 0 1 ≤ c := by
-    have h := integral_mono (hi.abs.const_mul (2 * c)) (hi2.fun_add (integrable_const (c ^ 2)))
-      fun x => show 2 * c * |He x| ≤ He x ^ 2 + c ^ 2 by
-        nlinarith [sq_nonneg (|He x| - c), sq_abs (He x)]
-    rw [integral_const_mul, integral_add hi2 (integrable_const _), h2, integral_const,
-      probReal_univ, one_smul] at h
-    exact le_of_mul_le_mul_left (by nlinarith) (by positivity : 0 < 2 * c)
-  rw [integral_iteratedDeriv_gaussianReal_eq_integral_mul_hermite hf hb, ← Real.norm_eq_abs,
-    mul_comm]
-  refine (norm_integral_le_of_norm_le (hi.abs.const_mul B) (.of_forall fun x => ?_)).trans ?_
-  · rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul_of_nonneg_right (hB x) (abs_nonneg _)
-  · rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left h1 hB0
+  have hbF (j : ℕ) (hj : j ≤ k) : ∃ C, ∀ x, ‖iteratedFDeriv ℝ j f x‖ ≤ C := by
+    simpa only [norm_iteratedFDeriv_eq_norm_iteratedDeriv, Real.norm_eq_abs] using hb j hj
+  have h := abs_integral_iteratedFDeriv_stdGaussian_le (E := ℝ) (fun _ : Fin k => 1) hf hbF hB
+  simpa [TauCeti.Probability.stdGaussian_real, iteratedDeriv_eq_iteratedFDeriv] using h
 
 end ProbabilityTheory

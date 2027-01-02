@@ -8118,6 +8118,33 @@ Let $g$ be a standard Gaussian variable and $f$ a $C^k$ function whose derivativ
 Gaussian integration by parts and $He_{m+1}=xHe_m-He_m'$ move one derivative at a time. Then $\mathbb E|He_k(g)|\le(\mathbb EHe_k(g)^2)^{1/2}=\sqrt{k!}$.
 \end{proof}
 
+\begin{theorem}[Integration by parts of any order in any dimension]\label{thm:pp:wick-ibp}
+  \lean{ProbabilityTheory.gaussianWick,
+        ProbabilityTheory.integral_inner_mul_stdGaussian_eq_integral_fderiv,
+        ProbabilityTheory.hasFDerivAt_gaussianWick,
+        ProbabilityTheory.integral_gaussianWick_sq_le,
+        ProbabilityTheory.integral_iteratedFDeriv_stdGaussian_eq_integral_mul_gaussianWick,
+        ProbabilityTheory.abs_integral_iteratedFDeriv_stdGaussian_le,
+        ProbabilityTheory.abs_integral_iteratedFDeriv_comp_stdGaussian_le,
+        ProbabilityTheory.abs_integral_iteratedFDeriv_stdGaussian_le_of_widelySpread}
+  \leanok
+  \uses{thm:pp:hermite-ibp}
+\litsource{Talagrand, Volume~II, Lemma~9.4.1 and Proposition~9.4.3; the constant $\sqrt{k!}$, which does not depend on the dimension, and the proof are not in the book}
+Let $g$ be a standard Gaussian vector, $U$ a $C^k$ function with bounded derivatives up to order $k$, and $v_1,\dots,v_k$ vectors. There is a polynomial $W_k$, the Wick polynomial of $v_1,\dots,v_k$, with $\mathbb E\,D^kU(g)(v_1,\dots,v_k)=\mathbb E\,U(g)W_k(g)$ and $\mathbb E W_k(g)^2\le k!\prod|v_i|^2$. Hence
+\[
+ \big|\mathbb E\,D^kU(g)(v_1,\dots,v_k)\big|\le\sqrt{k!}\,\prod_i|v_i|\,\sup|U|.
+\]
+Consequently, let $h_\ell=x_\ell\cdot g$ and let $z_\ell$ be vectors with $|z_\ell|\le1$, $x_\ell\cdot z_\ell\ge\delta>0$ and $x_{\ell'}\cdot z_\ell=0$ for $\ell'\ne\ell$. Then every partial derivative of order $k$ of a function $V$ of $(h_\ell)$ satisfies $|\mathbb E\,\partial^kV(h)|\le\sqrt{k!}\,\delta^{-k}\sup|V|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Set $W(\emptyset)=1$ and $W(S)=(v_m\cdot g)\,W(S\setminus m)-\partial_{v_m}W(S\setminus m)$, where $m$ is the largest index of $S$. Gaussian integration by parts moves one derivative at a time. One has $\partial_aW(S)=\sum_{j\in S}(a\cdot v_j)W(S\setminus j)$. With $T=S\setminus m$ and $a=v_m$, integration by parts gives
+\[
+ \mathbb EW(S)^2=|a|^2\,\mathbb EW(T)^2+\mathbb E\big(\partial_aW(T)\big)^2,
+\]
+and induction with the Cauchy--Schwarz inequality bounds the right side by $\big(|T|!+|T|\cdot|T|!\big)\prod_{i\in S}|v_i|^2$. For the last statement, $z_\ell/(x_\ell\cdot z_\ell)$ moves $h_\ell$ alone.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
