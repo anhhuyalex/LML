@@ -386,3 +386,10 @@ again before proposing.
   softmax weight is at most one half if another score is at least as large.
 - Searched with Octo in LML only. The search of Tau Ceti was down on 2 January 2027; repeat it before
   proposing them.
+- `ConvexOn.isMinOn_of_hasFDerivWithinAt_zero_of_le` and `ConvexOn.of_tendsto`
+  (`ForMathlib/Analysis/Convex/SupportMinimum.lean`, 2 January 2027): a convex function has a minimum
+  at a point where a lower function that touches it is flat, and pointwise limits of convex functions
+  are convex.
+- `ProbabilityTheory.div_three_le_measureReal_gaussianReal_Icc`
+  (`ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/TanhSecondMomentLower.lean`): a standard
+  Gaussian lies in [-s, s] with probability at least s/3 for s in [0, 1].

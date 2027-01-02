@@ -7965,12 +7965,36 @@ is at most $\Phi(d)$, is equal to $\Phi(c)$ at $c$, and has at $c$ the derivativ
 A convex function has a minimum at such a point. So $c$ minimizes $\Phi$ on $[0,\frac14]$. By part~(1) of Theorem~\ref{thm:pp:cube-gardner} there is only one minimizer. The second equation then gives $r$.
 \end{proof}
 
+\begin{theorem}[Exponential concentration of the number of solutions]\label{thm:pp:cube-concentration}
+  \lean{SpinGlasses.exists_forall_measureReal_abs_log_max_ncard_sub_integral_le_exp,
+        SpinGlasses.exists_forall_eventually_measureReal_le_abs_log_max_ncard_sub_le_exp,
+        SpinGlasses.exists_forall_eventually_measureReal_abs_log_max_ncard_le_exp_of_subgaussian}
+  \leanok
+  \uses{thm:pp:hard-threshold, thm:pp:hard-threshold-general}
+\litsource{compare Talagrand, Volume~II, (9.107), for small densities; the statement at every density is in no source that we know of}
+Let $C\supseteq[\tau,\infty)$ be measurable, let $0\le\kappa<\log2$, and let $Z_N=2^{-N}|\Sigma_N|$, where $\Sigma_N$ is the set of $\sigma\in\{-1,1\}^N$ with $N^{-1/2}\sigma\cdot x_a\in C$ for all $a\le M$. Let $X=\log\max(e^{-\kappa N},Z_N)$.
+\begin{enumerate}
+\item Let the entries of the patterns be independent and sub-Gaussian with variance proxy $V$, with second moments at least $v>0$, and let $M\le\alpha N$. For every $\eta>0$ there is $c>0$, which depends only on $\kappa,\tau,\alpha,\eta,v,V$, with
+\[
+ \mathbb P(|X-\mathbb EX|\ge\eta N)\le2e^{-cN}.
+\]
+\item Let $M_N/N\to\alpha$ and let the patterns be standard Gaussian. Put $L=\max(-\kappa,\mathscr P_C(\alpha))$. For every $\eta>0$ there is $c>0$ with $\mathbb P(|N^{-1}X-L|\ge\eta)\le2e^{-cN}$ for all large $N$.
+\item The bound in (2) also holds for independent sub-Gaussian entries of variance $1$, for example random signs, if the boundary of $C$ has Gaussian measure zero.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $G$ be a probability measure on the cube with $G\le e^{\kappa N}\mathrm{Unif}$. Take $\kappa<\kappa'<\log2$. There is $b<1$ with $\mathrm{Unif}\{\sigma:\sigma\cdot t\ge bN\}\le e^{-\kappa'N}$ for every $t$ in the cube. So $(G\otimes G)\{\sigma\cdot t\ge bN\}\le e^{-(\kappa'-\kappa)N}$: two independent points of $G$ rarely agree in almost all coordinates, also after a small fraction of the coordinates is removed. This is the hypothesis under which a random half-space has mass at most $e^{-l}$ under $G$ with probability at most $Ke^{-l/K}$, for $K\le l\le N/K$. With this tail, the truncated logarithm of a partition function with independent factors concentrates exponentially.
+
+(2), (3) The mean of $X/N$ tends to $L$, because $X/N\to L$ in $L^1$ (Theorem~\ref{thm:pp:hard-threshold}, and for (3) Theorem~\ref{thm:pp:hard-threshold-general}, whose bound on third moments follows from the sub-Gaussian property). Apply (1) with $\eta/2$.
+\end{proof}
+
 \begin{remark}[Comparison with Talagrand's Chapter 9]\label{rem:pp:cube-gardner-comparison}
 Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The two results are different in the following points.
 \begin{enumerate}
 \item The proof in the book computes the free energy with the cavity method and with estimates for spread families of configurations (Sections 9.3--9.5). The proof here uses the variational formula. Only the argument of Section~9.2 of the book is the same: a negative moment of the mass of a half-space, for one pattern after the other.
 \item The condition on the density is $K\alpha(1+\tau^2)\le1$, where $K=2\cdot10^9$. The condition of the book is $L\alpha\exp(L\tau^2)\le1$, with a constant $L$ without a value. For large $|\tau|$ the condition here allows larger densities, because $K(1+\tau^2)$ grows more slowly than $L\exp(L\tau^2)$. For small $|\tau|$ a comparison needs a value of $L$. Neither theorem contains the other, because the book has better error bounds, see (3) and (4).
-\item The book has the rate $L/N$ in (9.103) and an exponential inequality in (9.107), which is useful for $t$ of the order $N^{-1/2}$. Here the convergence is in $L^1$ and in probability, without a rate.
+\item The book has the rate $L/N$ in (9.103) and an exponential inequality in (9.107), which is useful for $t$ of the order $N^{-1/2}$. Here the convergence is in $L^1$, without a rate, and the probability of a fixed deviation $t$ of $N^{-1}\log$ from the limit is at most $2e^{-c(t)N}$ (Theorem~\ref{thm:pp:cube-concentration}), at every density. The dependence of $c(t)$ on $t$ is not computed, so (9.107) is not recovered for small $t$.
 \item The book bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in (9.66). This is not proved here. The uniqueness of the minimizer in Theorem~\ref{thm:pp:low-density-minimizer} is the input for a convergence of the overlap without a rate.
 \item The book obtains a solution of (9.106) from a continuous map of $[0,\frac12]$ into itself, and its uniqueness from (9.66). Here the solution comes from the minimizer. That the equations (9.106) have only one solution is Theorem~\ref{thm:pp:cube-gardner-unique}, with a different proof, without the overlap estimate.
 \end{enumerate}
