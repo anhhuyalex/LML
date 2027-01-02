@@ -6564,6 +6564,39 @@ In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let the channel $
 (1) The mean Gibbs average does not depend on the teacher. Its mean over all teachers is the integral of the density of two samples of the posterior law. (2) Suppose that the value at $q$ is smaller than the limit of the free energy. By continuity the same holds near $q$, and the overlaps near $q$ have an exponentially small mass. By (1) and Theorem~\ref{thm:inference-zk:glm-overlap-convergence} the absolute value of the overlap tends to $q$. So the overlap is close to $-q$ with a probability that tends to $1$. If $q>0$, this is impossible, because the mean of the overlap is not negative. If $q=0$, it is impossible because $-q=q$.
 \end{proof}
 
+\begin{theorem}[The constant path at an overlap with the teacher]\label{thm:pp:teacher-constant-path}
+  \lean{SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_const,
+        SpinGlasses.monotonePathRecursion_const_of_abs_le,
+        ProbabilityTheory.IsGaussian.integral_comp_prodMk_smul_add_smul_comm,
+        ProbabilityTheory.integral_integral_mul_log_integral_eq_outputFreeEntropy,
+        MeasureTheory.measurePreserving_smul_of_ae_eq_one_or_eq_neg_one,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_eq_integral_tanh,
+        ProbabilityTheory.scalarChannelFreeEntropy_rademacher_eq,
+        ProbabilityTheory.exists_scalarChannelOverlap_rademacher_eq,
+        SpinGlasses.integral_monotonePathRecursion_const_log_density_eq,
+        SpinGlasses.mul_integral_add_stepPathConjugate_const_eq,
+        SpinGlasses.teacherParisiValue_log_density_le,
+        SpinGlasses.isOptimalGLMOverlap_of_glmRSFreeEntropy_le_teacherParisiValue,
+        SpinGlasses.coe_teacherParisiValue_eq_const_path}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-optimal-overlap}
+\litsource{No source found for these statements; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let $q\in[0,1)$ and let $r\ge0$ be the signal-to-noise ratio at which the scalar Gaussian channel with a random sign as input has the overlap $q$, that is, $q=\mathbb E\tanh(r+\sqrt r\,Z)=\mathbb E\tanh^2(r+\sqrt r\,Z)$. Such an $r$ exists for every $q\in[0,1)$.
+\begin{enumerate}
+\item At the overlap $s=q$ with the teacher, the value of the functional at the constant path $q$ is the replica-symmetric potential
+\[
+ \alpha\,\Psi_p(q)+\mathbb E\log\cosh(r+\sqrt r\,Z)-\frac r2-\frac{rq}2 ,
+\]
+where $\Psi_p$ is the free entropy of the output channel. So the variational value at the overlap $q$ is at most this potential.
+\item Let the channel be regular. If the variational value at $q$ is at least the replica-symmetric free entropy, then $q$ is an optimal overlap of the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the generalized linear model, let $\alpha>0$, and let the laws of the label for some two fields be different. Then the constant path $q$ is a minimizer of the functional at the overlap $q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) \emph{The entropy.} For the constant field path $r$ and the external field $r$, the mean of $\tanh$ and the mean of $\tanh^2$ are both $q$. These are the first-order conditions for the magnetization $q$ and the path $q$, so this field path is optimal. \emph{The energy.} At the overlap $q$ the field of a configuration is $\sqrt q\,(\sqrt q\,z+\sqrt{1-q}\,x)+\sqrt{1-q}\,w$, where $z$ is the field of the teacher, $x$ comes from the constant path, and $w$ is averaged inside the logarithm. The pair of $z$ and $\sqrt q\,z+\sqrt{1-q}\,x$ has the same law if its two entries are exchanged. After the exchange the label has the same averaged density as the one inside the logarithm, and the integral is $\Psi_p(q)$. (2) By (1) the potential at $q$ is at least the replica-symmetric free entropy. This number is the supremum over $q$ of the infimum over $r$ of the potential, and the infimum over $r$ is attained at the $r$ that belongs to $q$. (3) By Theorem~\ref{thm:pp:teacher-optimal-overlap} the variational value at $q$ is the replica-symmetric free entropy, which is the potential at $q$.
+\end{proof}
+
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
 Theorem~\ref{thm:pp:teacher-formula} is stated for bounded measurable activations, and Theorem~\ref{thm:pp:teacher-unbounded} extends it by approximation. The concavity of $G_s$ (Theorem~\ref{thm:pp:magnetization-concavity}) and the two increments (Theorems~\ref{thm:pp:teacher-spin-limit} and~\ref{thm:pp:teacher-pattern-increment}) are the main ingredients of the lower bound. The increments assume that the overlap $R$ with the teacher concentrates and that the limiting overlaps satisfy the Ghirlanda--Guerra identities. By Remarks~\ref{rem:pp:teacher-spin-conditions} and~\ref{rem:pp:teacher-pattern-conditions} these conditions cannot simply be left out.
 

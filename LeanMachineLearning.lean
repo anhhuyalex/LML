@@ -1440,6 +1440,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.PriorComparison
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RademacherScalarChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomFeatureOverlapConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomPriorOverlapConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannel
@@ -3428,6 +3429,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussi
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherAddedSpinLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherDyadicPenalty
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherEndpointExample
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherEndpointValues
