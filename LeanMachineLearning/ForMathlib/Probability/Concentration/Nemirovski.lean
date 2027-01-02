@@ -50,11 +50,8 @@ namespace ProbabilityTheory
 
 variable {Ω κ ι : Type*} [MeasurableSpace Ω] [Fintype κ] [Fintype ι]
 
-private theorem one_add_log_two_mul_card_nonneg : 0 ≤ 1 + log (2 * Fintype.card κ) := by
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · simp
-  have hd : (1 : ℝ) ≤ Fintype.card κ := by exact_mod_cast Fintype.card_pos
-  linarith [log_nonneg (by linarith : (1 : ℝ) ≤ 2 * Fintype.card κ)]
+private theorem log_two_mul_card_nonneg : 0 ≤ log (2 * Fintype.card κ) := by
+  exact_mod_cast log_natCast_nonneg (2 * Fintype.card κ)
 
 /-- The second moment of the largest coordinate of a sum of fixed vectors with random signs. -/
 private theorem lintegral_iSup_sq_sum_rademacher_le (a : ι → κ → ℝ) :
@@ -82,8 +79,8 @@ private theorem lintegral_iSup_sq_sum_rademacher_le (a : ι → κ → ℝ) :
     rw [NNReal.coe_sum]
     exact Finset.sum_congr rfl fun i _ ↦ (NNReal.coe_mul _ _).trans (mul_one _)
   refine (lintegral_iSup_sq_le_of_hasSubgaussianMGF hX).trans_eq ?_
-  rw [mul_right_comm, ENNReal.ofReal_mul (mul_nonneg zero_le_two one_add_log_two_mul_card_nonneg),
-    hc]
+  rw [mul_right_comm, ENNReal.ofReal_mul
+    (mul_nonneg zero_le_two (add_nonneg zero_le_one log_two_mul_card_nonneg)), hc]
   rw [ENNReal.iSup_ofReal_of_bddAbove (Set.finite_range _).bddAbove]
 
 /-- **Nemirovski's inequality for symmetric vectors.** Let `x i` be random vectors in `ℝ^d` whose
@@ -135,9 +132,7 @@ private theorem integral_iSup_abs_sum_pi_le [Nonempty κ] (hL : ∀ i j, MemLp (
     ∫ x, ⨆ j, |∑ i, x i j| ∂Measure.pi μ ≤
       2 * √(2 * log (2 * Fintype.card κ) * ∫ x, ⨆ j, ∑ i, x i j ^ 2 ∂Measure.pi μ) := by
   classical
-  have hlog : 0 ≤ log (2 * Fintype.card κ) := log_nonneg (by
-    have hd : (1 : ℝ) ≤ Fintype.card κ := by exact_mod_cast Fintype.card_pos
-    linarith)
+  have hlog := log_two_mul_card_nonneg (κ := κ)
   have hF (i : ι) : Integrable (fun y : κ → ℝ ↦ ∑ j, |y j|) (μ i) :=
     integrable_finsetSum _ fun j _ ↦ ((hL i j).integrable one_le_two).abs
   have hle (i : ι) : ∀ᵐ y ∂μ i, ∀ j, |y j| ≤ ∑ j, |y j| := ae_of_all _ fun y j ↦
@@ -226,9 +221,7 @@ theorem lintegral_iSup_sq_sum_pi_le (h0 : ∀ i j, ∫ y, y j ∂μ i = 0) :
         ∫⁻ x, ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ∂Measure.pi μ := by
   rcases isEmpty_or_nonempty κ with hκ | hκ
   · simp
-  have hlog : 0 ≤ log (2 * Fintype.card κ) := log_nonneg (by
-    have hd : (1 : ℝ) ≤ Fintype.card κ := by exact_mod_cast Fintype.card_pos
-    linarith)
+  have hlog := log_two_mul_card_nonneg (κ := κ)
   rcases eq_or_ne (∫⁻ x, ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ∂Measure.pi μ) ∞ with htop | htop
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top

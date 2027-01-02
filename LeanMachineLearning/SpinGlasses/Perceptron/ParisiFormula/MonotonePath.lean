@@ -37,6 +37,8 @@ of linear growth are a special case.
 * `SpinGlasses.monotonePathRecursion_stepPath`,
   `SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion_of_integrable`: it agrees with the
   recursion at step paths, and it is the only continuous extension.
+* `SpinGlasses.monotonePathRecursion_antitone_of_integrable`: the value is nonincreasing in the
+  path.
 * `SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath`,
   `SpinGlasses.monotonePathRecursion_congr_of_ae_eq`: a bound for two functions passes from step
   paths to monotone paths, and the value depends on the function only up to null sets.
@@ -372,6 +374,18 @@ theorem nonempty_stepPath_le (hq : ∀ u ∈ Ioo (0 : ℝ) 1, 0 ≤ q u) :
       ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ q u} :=
   ⟨⟨(1, fun p => p, fun p => if p = 0 then 0 else 0), isStepPath_const le_rfl, fun u hu => by
     simpa [stepPath_def] using hq u hu⟩⟩
+
+/-- The value at a monotone path is nonincreasing in the path, if `f(√T G)` and
+`exp f(√T G)` are integrable. -/
+theorem monotonePathRecursion_antitone_of_integrable (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (hq : ∀ u ∈ Ioo (0 : ℝ) 1, 0 ≤ q u) (hq' : ∀ u ∈ Ioo (0 : ℝ) 1, q' u ≤ T)
+    (hle : ∀ u ∈ Ioo (0 : ℝ) 1, q u ≤ q' u) :
+    monotonePathRecursion f T q' ≤ monotonePathRecursion f T q := by
+  have := nonempty_stepPath_le hq
+  exact le_ciInf fun r => monotonePathRecursion_le_stepPathRecursion hf hfi hfe hq' r.property.1
+    fun u hu => (r.property.2 u hu).trans (hle u hu)
 
 /-- A step path above `q` on `(0, 1)` has at most the value of `q`. -/
 theorem stepPathRecursion_le_monotonePathRecursion (hf : Measurable f)

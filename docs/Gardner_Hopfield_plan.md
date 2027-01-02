@@ -361,7 +361,7 @@ No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `varian
 A third search looked at the general lemmas of audit rounds 22 to 24.
 
 - **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). The proof of LML was replaced by it on 2026-12-24. The versions for random vectors have no counterpart in Tau Ceti; they are in `Optimization/Approximation/MaureySampling.lean`.
-- **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. Its conclusion should say that the point lies in `(0, 1)`.
+- **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. The point lies in `(0, 1]`; the docstring explains why `1` is needed for `r = 0`.
 - **Chain rule in one coordinate.** Done in audit round 27: `hasDerivAt_comp_mul_update_add` (`DerivUpdate.lean`) replaces the three special lemmas of the V-statistics files.
 - **Hölder's inequality for a pair of replicas.** The version for finite state spaces was a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). It is deleted in round 25.
 
@@ -377,8 +377,8 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 **Fifth search (rounds 28 to 32).** Nine queries with octo-search (Mathlib and this repository), and a text search in Mathlib and Tau Ceti.
 
-- To do: `map_comap_subtypeVal_of_measure_eq_one` in `TransportCostMomentLimitClosed.lean` is Tau Ceti's `Measure.map_comap_subtype_coe_eq_self`, which assumes that the complement has measure zero. Delete ours and use Tau Ceti's.
-- To do: `integrable_integral_nat_of_abs_le` and `abs_integral_integral_sub_nat_le` in `Poisson/MixtureConvergence.lean` need the index `ℕ` only for measurability. State them for a countable index type in which all sets are measurable, and choose names without `nat`.
+- Done: `map_comap_subtypeVal_of_measure_eq_one` in `TransportCostMomentLimitClosed.lean` is Tau Ceti's `Measure.map_comap_subtype_coe_eq_self`, which assumes that the complement has measure zero. Ours is deleted.
+- Done: `integrable_integral_nat_of_abs_le` and `abs_integral_integral_sub_nat_le` in `Poisson/MixtureConvergence.lean` need the index `ℕ` only for measurability. Both names are gone (audit round 41).
 - Optional: `norm_integral_poissonMeasure_le_of_norm_le_add_cube` treats one polynomial, `B n + C n ^ 3`. A bound by a finite sum of Poisson moments would contain it and `norm_integral_poissonMeasure_le_of_norm_le`. Only worth doing if a third case appears.
 - Checked, no duplicate: `abs_integral_withDensity_sub_le_of_le_of_nonneg` already follows from `abs_integral_mul_sub_integral_mul_le_of_integral_eq`; the search found no version in Mathlib of `Measurable.finSnoc`, `ProbabilityMeasure.tendsto_map_iff_of_isInducing` or `norm_sub_le_two_of_ae_nonneg_of_integral_eq_one`.
 
@@ -389,10 +389,10 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 **Seventh search (rounds 35 to 37).** Six queries with octo-search (Mathlib and this repository).
 
-- To do: `integral_sq_mul_integral_abs_le_integral_abs_pow_three` (`LindebergReplacement.lean`) is a case of Chebyshev's association inequality. State it for all natural exponents and a function with values in a normed group, `E ‖X‖^p · E ‖X‖^q ≤ E ‖X‖^(p+q)`, prove it from `integral_mul_integral_le_integral_mul`, and put it in `ChebyshevAssociation.lean`.
-- To do: `one_le_integral_abs_pow_three` has its own proof, but it is a case of Lyapunov's inequality `integral_rpow_le_integral_rpow_rpow`. State it for a general exponent, or derive it.
-- To do: `abs_log_integral_le_of_bounds` (no use in Lean, one in the blueprint) is `abs_log_integral_exp_le_of_ae_abs_le` for the logarithm of the function. Derive it or delete it, and correct the blueprint reference.
-- To do: `sum_ite_eq_dotProduct` is a general lemma in a Hanen file, and `abs_inv_factorial_mul_le` only says that dividing by a factorial does not increase the absolute value. Move or inline them.
+- Done for the exponents 1 and 2: Tau Ceti has `MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`, and ours is deleted. Optional, no caller: the general form below. The lemma is a case of Chebyshev's association inequality. State it for all natural exponents and a function with values in a normed group, `E ‖X‖^p · E ‖X‖^q ≤ E ‖X‖^(p+q)`, prove it from `integral_mul_integral_le_integral_mul`, and put it in `ChebyshevAssociation.lean`.
+- Done (deleted in round 41): `one_le_integral_abs_pow_three` had its own proof, but it is a case of Lyapunov's inequality `integral_rpow_le_integral_rpow_rpow`.
+- Done (deleted in round 41): `abs_log_integral_le_of_bounds` (no use in Lean, one in the blueprint) is `abs_log_integral_exp_le_of_ae_abs_le` for the logarithm of the function.
+- Done: `sum_ite_eq_dotProduct` is deleted. Kept: `abs_inv_factorial_mul_le` is a private lemma of one file, `SKHanenProductTaylor.lean`.
 - Checked, keep: `Integrable.ae_eq_of_withDensity_ofReal_eq` is the real-valued form of Mathlib's `withDensity_eq_iff` and is proved from it; `integral_centered_mul_centered_pi` is proved from `integral_mul_four_eval_pi`; `abs_log_sum_gibbsWeight_mul_exp_le` is a two-line consequence of the bound for log-sum-exp.
 
 **Eighth search (rounds 38 to 41).** Nine queries with octo-search (Mathlib and this repository).
@@ -411,10 +411,10 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 **Tenth search (rounds 44 to 46).** Twelve queries with octo-search on the general lemmas that are new in these rounds, and a text search in this repository.
 
-- To do: `NTK.tendsto_measure_of_eventually_good_events` (`Optimization/NTK/Training/TwoLayer/FiniteHorizon.lean`) and its corollary `tendsto_measure_exists_gt_of_good_events` do not mention a network. Move them to `ForMathlib`, for any index type and filter. The corollary can use any index set `S` in place of a set of times.
-- To do: `Lasso.IsPositiveSemidefinite` (`Optimization/Lasso/Basic.lean`) says the same as Mathlib's `Matrix.PosSemidef` for real matrices. Use Mathlib's definition. `Lasso.exists_psd_range_inverse` then follows directly from `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
-- To do: `abs_inv_mul_sum_le_of_div_le` (`Perceptron/ParisiFormula/PatternArrayCompactness.lean`) is a bound on a normalized finite sum. Move it to `ForMathlib/Data/Finset/SumBound.lean`, for a finite set and an ordered field, or derive it from the lemmas there. That folder is reserved at present, so this waits.
-- To do: the docstring of `Lasso.pseudoInverseSeminorm` describes how the file was written, not the mathematics. Rewrite it.
+- Done (round 50, `ForMathlib/MeasureTheory/Function/ConvergenceInMeasureCalculus.lean`): `NTK.tendsto_measure_of_eventually_good_events` and its corollary `tendsto_measure_exists_gt_of_good_events` do not mention a network. They are in `ForMathlib` now.
+- Done (round 49): `Lasso.IsPositiveSemidefinite` is replaced by Mathlib's `Matrix.PosSemidef`, and `Lasso.exists_psd_range_inverse` by `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`.
+- Done: `abs_inv_mul_sum_le_of_div_le`, a bound on a normalized finite sum, is in `ForMathlib/Data/Finset/SumBound.lean`.
+- Done: the docstring of `Lasso.pseudoInverseSeminorm` describes the mathematics.
 - Checked, keep: `LipschitzWith.dist_le_mul_sum_dist` (one Lipschitz constant, any metric spaces) is not a case of `dist_le_sum_of_dist_update_le` (one constant for each coordinate, a condition on a set, all coordinates in the same space). `variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a constant bound of `variance_log_sum_exp_add_sum_le_sum_sq`, is derived from it, and has two callers. `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le` starts from a bound around a point `m`, so the lemmas on `HasSubgaussianMGF` do not contain it.
 - Checked, no earlier version found in Mathlib or in this repository: `Matrix.PosSemidef.exists_posSemidef_mul_mul_eq_self`, `charFun_map_prod` (Mathlib has only sums of independent variables), `integral_pi_prod_prod_smul_comp_fst`.
 
@@ -423,7 +423,8 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 Thirteen queries with octo, on the general lemmas that are new in these rounds. The index of octo is
 older than these rounds, so every hit was compared with the newest tree.
 
-To do:
+Done (checked 2 January 2027; the radial truncation is used from Tau Ceti since round 50, and the two
+lemmas on signs are in `HypercubeProduct.lean`). The findings were:
 
 - The radial truncation `x ↦ (b / max b ‖x‖) • x` has its lemmas in two places.
   `TransportCostMomentCompact.lean` proves that it has values in the ball and is continuous.

@@ -144,6 +144,12 @@ private theorem ciSup_sum_sq_mulVec_le (hB : ∀ t x, ∑ i, (M t *ᵥ x) i ^ 2 
         Finset.sum_le_card_nsmul _ _ 1 fun i _ ↦ (sq_le_one_iff_abs_le_one _).2 (hx i)
     _ = Fintype.card ι := by simp
 
+omit [Fintype ι] in
+private theorem update_eq_add_smul_single (x : ι → ℝ) (i : ι) (y : ℝ) :
+    update x i y = x + (y - x i) • Pi.single i 1 := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
 /-- The sum of the mean squared drops of the supremum of the quadratic forms. -/
 private theorem sum_lintegral_sq_max_dotProduct_mulVec_le (h1 : ∀ i, ∀ᵐ y ∂P i, |y| ≤ 1)
     (h0 : ∀ i, ∫ y, y ∂P i = 0) (hM : ∀ t, (M t).IsSymm) (hd : ∀ t i, M t i i = 0)
@@ -154,10 +160,7 @@ private theorem sum_lintegral_sq_max_dotProduct_mulVec_le (h1 : ∀ i, ∀ᵐ y 
   refine (sum_lintegral_sq_max_ciSup_sub_le (h := fun t x ↦ x ⬝ᵥ M t *ᵥ x) h1 h0 hx
     (g := fun t i ↦ 2 * (M t *ᵥ x) i) (v := 4 * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2)
     (fun t i y ↦ ?_) fun t ↦ ?_).trans_eq (by ring_nf)
-  · have hu : update x i y = x + (y - x i) • Pi.single i 1 := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
-    rw [hu, (hM t).dotProduct_mulVec_add_smul]
+  · rw [update_eq_add_smul_single, (hM t).dotProduct_mulVec_add_smul]
     simp only [single_dotProduct, one_mul, mulVec_single_one, col_apply, hd]
     linarith
   · simp only [mul_pow, ← Finset.mul_sum]
@@ -174,13 +177,10 @@ private theorem sum_lintegral_sq_max_sum_sq_mulVec_le (h1 : ∀ i, ∀ᵐ y ∂P
   refine (sum_lintegral_sq_max_ciSup_sub_le (h := fun t x ↦ ∑ j, (M t *ᵥ x) j ^ 2) h1 h0 hx
     (g := fun t i ↦ 2 * (M t *ᵥ (M t *ᵥ x)) i) (v := 4 * (B * ⨆ t, ∑ i, (M t *ᵥ x) i ^ 2))
     (fun t i y ↦ ?_) fun t ↦ ?_).trans_eq (by ring_nf)
-  · have hu : update x i y = x + (y - x i) • Pi.single i 1 := by
-      ext j
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
-    have hs : (M t *ᵥ (M t *ᵥ x)) i = ∑ j, M t j i * (M t *ᵥ x) j := by
+  · have hs : (M t *ᵥ (M t *ᵥ x)) i = ∑ j, M t j i * (M t *ᵥ x) j := by
       rw [mulVec, dotProduct]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [(hM t).apply]
-    rw [hs, hu, ← Finset.sum_sub_distrib]
+    rw [hs, update_eq_add_smul_single, ← Finset.sum_sub_distrib]
     simp only [mulVec_add, mulVec_smul, mulVec_single_one, Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, col_apply]

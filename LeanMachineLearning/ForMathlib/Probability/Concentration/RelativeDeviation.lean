@@ -221,8 +221,7 @@ theorem measure_le_iSup_le_of_le_sqrt_sq_sub_div_add [Countable T] [Nonempty T] 
   set R : T → (ι → Z) → ℝ := fun t z ↦ (∑ i, f t i (z i) - ∑ i, ∫ x, f t i x ∂μ i) ^ 2 /
         (∑ i, f t i (z i) + ∑ i, ∫ x, f t i x ∂μ i) with hR
   have h2 : ((1 : ℝ) - 2 * (1 / 4)) ^ (-1 / 2 : ℝ) = √2 := by
-    rw [sqrt_eq_rpow, show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, inv_rpow zero_le_two,
-      ← rpow_neg zero_le_two]
+    rw [neg_div, rpow_neg (by norm_num), ← sqrt_eq_rpow, ← sqrt_inv]
     norm_num
   rw [h2] at hm
   refine (measure_le_mul_ofReal_exp_neg (a := 1 / 4 * (y ^ 2 / k)) (AEMeasurable.iSup fun t ↦

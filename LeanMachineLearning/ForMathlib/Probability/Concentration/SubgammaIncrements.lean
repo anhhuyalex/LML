@@ -93,7 +93,8 @@ theorem abs_sub_le_sum_add_sum_of_abs_sub_le (hgi : ∀ i x y, g i (update x i y
     have h3 := abs_sub_le (f p) (g i q) (f q)
     rw [abs_sub_comm (g i q)] at h3
     have h4 : V i (p i) + V i (q i) = V i (x i) + V i (y i) := by
-      cases hbi : b i <;> simp_all [p, q, add_comm]
+      have hi' : b' i = !b i := by simp [hi]
+      cases hbi : b i <;> simp [p, q, hbi, hi', add_comm]
     linarith
 
 variable [∀ i, MeasurableSpace (α i)] {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
@@ -318,7 +319,6 @@ theorem _root_.ConvexOn.hasSubgammaMGF_comp_sum_sub_integral {E : Type*} [Normed
       ENNReal.ofReal (q ! * v * c ^ (q - 2) / 2)) :
     HasSubgammaMGF (fun x ↦ Φ (∑ i, X i (x i)) - ∫ y, Φ (∑ i, X i (y i)) ∂Measure.pi P)
       v c (Measure.pi P) := by
-  classical
   have h := hasSubgammaMGF_comp_sum_of_stronglyMeasurable (v := v) (c := c) hΦ hL
     (fun i ↦ (hX i).stronglyMeasurable_mk)
     (fun i ↦ (integral_congr_ae (hX i).ae_eq_mk).symm.trans (hX0 i)) fun q h2 ↦ ?_

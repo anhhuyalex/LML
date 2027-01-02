@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Coordinat
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.MeasureTheory.Integral.Entropy.Pi
+import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 
 /-!
 # An improved Poincaré inequality from logarithmic Sobolev inequalities and martingale increments
@@ -33,6 +35,8 @@ coordinates; the variance is the case of all coordinates.
 ## Main results
 
 * `MeasureTheory.integral_sq_mul_log_le_entropy_sq`: the lower bound for the entropy.
+* `MeasureTheory.Measure.half_mul_entropy_sq_le_variance`: a fair bit satisfies the logarithmic
+  Sobolev inequality with `α = 1 / 2`.
 * `ProbabilityTheory.mul_entropy_sq_pi_le`: the logarithmic Sobolev inequality of a product.
 * `ProbabilityTheory.mul_integral_sq_mul_log_le_sum_integral_sq`: the inequality for the average
   over some of the coordinates.
@@ -49,6 +53,16 @@ public section
 
 open Finset Function MeasureTheory
 open Real (log)
+
+/-- **The logarithmic Sobolev inequality of a fair bit**: if `ν` gives `true` the probability
+`1 / 2`, then `1 / 2 * Ent (g²) ≤ Var g`. This is the case `p = 1 / 2` of
+`MeasureTheory.Measure.twoPointConstant_mul_entropy_sq_le_variance`. -/
+theorem MeasureTheory.Measure.half_mul_entropy_sq_le_variance {ν : Measure Bool}
+    [IsProbabilityMeasure ν] (hν : ν.real {true} = 1 / 2) (g : Bool → ℝ) :
+    1 / 2 * ν.entropy (fun x ↦ g x ^ 2) ≤ ProbabilityTheory.variance g ν := by
+  have h := ν.twoPointConstant_mul_entropy_sq_le_variance g
+  rw [measureReal_singleton_false, probReal_univ, hν, sub_half] at h
+  rwa [Real.twoPointConstant_half] at h
 
 /-- **The entropy of a square** is large if the `L¹` norm is much smaller than the `L²` norm
 (van Handel, Problem 8.12(a)). The measure is arbitrary. -/

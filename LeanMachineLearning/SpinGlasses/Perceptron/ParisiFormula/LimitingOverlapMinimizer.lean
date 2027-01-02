@@ -164,9 +164,10 @@ private theorem card_filter_fin_le_add {m M R : ℕ} (h : m ≤ M + R) (p : ℕ 
     [DecidablePred p] : (Finset.univ.filter fun b : Fin m => p b).card ≤
       (Finset.univ.filter fun b : Fin M => p b).card + R := by
   have e (n : ℕ) : (Finset.univ.filter fun b : Fin n => p b).card = Nat.count p n := by
-    rw [Nat.count_eq_card_filter_range, ← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ,
-      Finset.filter_map, Finset.card_map]
-    rfl
+    rw [Nat.count_eq_card_filter_range, ← Finset.card_map Fin.valEmbedding]
+    congr 1
+    ext k
+    simp [Fin.exists_iff, and_comm]
   rw [e, e]
   refine (Nat.count_monotone p h).trans ?_
   rw [Nat.count_add]

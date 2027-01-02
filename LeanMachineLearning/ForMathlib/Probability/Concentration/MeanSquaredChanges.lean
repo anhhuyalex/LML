@@ -12,7 +12,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverag
 import LeanMachineLearning.ForMathlib.Probability.Concentration.MeanSquaredDrops
 import LeanMachineLearning.ForMathlib.Probability.MartingaleLogSobolev
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
-import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 
 /-!
@@ -148,6 +147,7 @@ theorem hasSubgammaMGF_sub_integral_pi_of_sq_sub_le {α v : ℝ≥0} (hα : α �
   rw [integral_const_mul]
   push_cast
   field
+
 end FiniteProduct
 
 section Signs
@@ -161,13 +161,9 @@ lower tail has the same bound, by the theorem for `-f`. -/
 theorem measureReal_integral_add_le_le_exp_of_flip_sq_sub_le (hπ : ∀ i, (π i).real {true} = 1 / 2)
     {v : ℝ≥0} (hv : ∀ x, ∑ i, (f x - f (update x i (!x i))) ^ 2 ≤ v) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi π).real {x | ∫ y, f y ∂Measure.pi π + t ≤ f x} ≤ exp (-(2 * t ^ 2 / v)) := by
-  have hπ' (i) : (π i).real {false} = 1 / 2 := by
-    have := probReal_singleton_true_eq_one_sub (μ := π i)
-    linarith [hπ i]
   have hlog (i) (g : Bool → ℝ) :
       ((1 / 2 : ℝ≥0) : ℝ) * (π i).entropy (fun x ↦ g x ^ 2) ≤ Var[g; π i] := by
-    simpa [hπ', Real.twoPointConstant_half] using
-      (π i).twoPointConstant_mul_entropy_sq_le_variance g
+    simpa using Measure.half_mul_entropy_sq_le_variance (hπ i) g
   have hdrop (x) (i) : ∫ t, (f x - f (update x i t)) ^ 2 ∂π i =
       (f x - f (update x i (!x i))) ^ 2 / 2 := by
     simp [integral_update_bool_eq_half_add (hπ i) (fun y ↦ (f x - f y) ^ 2)]

@@ -100,7 +100,6 @@ theorem hasSubgaussianMGF_iSup_sum_ite_sub (u v : T → ι → ℝ) {w : ℝ≥0
     HasSubgaussianMGF (fun σ : ι → Bool ↦ (⨆ t, ∑ i, if σ i then u t i else v t i) -
       ⨆ t, ∑ i, if σ i then v t i else u t i) (4 * w)
       (Measure.pi fun _ : ι ↦ uniformOn (univ : Set Bool)) := by
-  classical
   set Q := Measure.pi fun _ : ι ↦ uniformOn (univ : Set Bool) with hQ
   set r : T → ℝ := fun t ↦ ∑ i, (u t i + v t i) / 2 with hr
   set b : T → ι → ℝ := fun t i ↦ (u t i - v t i) / 2 with hb
@@ -282,8 +281,7 @@ theorem measureReal_two_mul_sqrt_le_abs_iSup_sum_sub_integral_le
   have h := measureReal_mul_sqrt_le_abs_iSup_sum_sub_integral_le μ hfm hF hf (c := 1 / 16)
     (s := 2 * √x) (by norm_num) (by norm_num) (by positivity)
   have h2 : (1 - 8 * (1 / 16) : ℝ) ^ (-1 / 2 : ℝ) = √2 := by
-    rw [sqrt_eq_rpow, show (1 - 8 * (1 / 16) : ℝ) = 2⁻¹ by norm_num, inv_rpow zero_le_two,
-      ← rpow_neg zero_le_two]
+    rw [neg_div, rpow_neg (by norm_num), ← sqrt_eq_rpow, ← sqrt_inv]
     norm_num
   rw [h2, mul_pow, sq_sqrt hx, mul_comm (exp _)] at h
   simp only [sqrt_mul hx, ← mul_assoc]

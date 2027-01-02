@@ -57,6 +57,14 @@ open MeasureTheory Real Set TauCeti.Probability
 
 namespace ProbabilityTheory
 
+/-- The law of a sum of independent exponential variables with the rates `1, …, n`. -/
+local notation "ν[" n "]" => hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1
+
+private theorem isProbabilityMeasure_hypoexponentialMeasure_add_one (n : ℕ) :
+    IsProbabilityMeasure ν[n] := isProbabilityMeasure_hypoexponentialMeasure fun _ ↦ by positivity
+
+attribute [local instance] isProbabilityMeasure_hypoexponentialMeasure_add_one
+
 variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → ℝ}
 
 /-- **Comparison of a maximum with a maximum of exponential variables.** If `X i` are independent
@@ -65,13 +73,9 @@ lies above that of `h E`, where `E` is the largest of as many exponential variab
 theorem iIndepFun.cdf_map_hypoexponentialMeasure_le [Nonempty ι] (hX : iIndepFun X P)
     (hXm : ∀ i, AEMeasurable (X i) P) {h : ℝ → ℝ} (hh : Measurable h)
     (htail : ∀ i t, 0 ≤ t → P.real {ω | h t < X i ω} ≤ exp (-t)) (x : ℝ) :
-    cdf ((hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1).map h) x ≤
-      cdf (P.map fun ω ↦ ⨆ i, X i ω) x := by
+    cdf (ν[Fintype.card ι].map h) x ≤ cdf (P.map fun ω ↦ ⨆ i, X i ω) x := by
   have := hX.isProbabilityMeasure
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin (Fintype.card ι) ↦ (by positivity : 0 < (k : ℝ) + 1)
-  have : IsProbabilityMeasure
-      ((hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1).map h) :=
+  have : IsProbabilityMeasure (ν[Fintype.card ι].map h) :=
     (Measure.isProbabilityMeasure_map_iff hh.aemeasurable).2 inferInstance
   have hM : AEMeasurable (fun ω ↦ ⨆ i, X i ω) P := .iSup hXm
   have : IsProbabilityMeasure (P.map fun ω ↦ ⨆ i, X i ω) :=
@@ -113,8 +117,7 @@ theorem iIndepFun.cdf_map_hypoexponentialMeasure_le [Nonempty ι] (hX : iIndepFu
 
 /-- The moments of the sum of exponential variables with the rates `1, …, n` that are used below. -/
 private theorem hypoexponentialMeasure_moments {n : ℕ} :
-    (∫ x, x ∂hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) = harmonic n ∧
-      Var[id; hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1] ≤ π ^ 2 / 6 := by
+    (∫ x, x ∂ν[n]) = harmonic n ∧ Var[id; ν[n]] ≤ π ^ 2 / 6 := by
   have hp (k : Fin n) : 0 < (k : ℝ) + 1 := by positivity
   rw [integral_id_hypoexponentialMeasure hp, variance_id_hypoexponentialMeasure hp]
   refine ⟨by rw [harmonic]; push_cast; exact Fin.sum_univ_eq_sum_range (fun k ↦ ((k : ℝ) + 1)⁻¹) n,
@@ -125,8 +128,7 @@ private theorem hypoexponentialMeasure_moments {n : ℕ} :
 /-- The logarithmic moment generating function of the sum of exponential variables with the rates
 `1, …, n`. -/
 private theorem cgf_hypoexponentialMeasure_le {n : ℕ} {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) :
-    cgf id (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) t ≤
-      t * harmonic n + π ^ 2 / 6 * (t ^ 2 / (2 * (1 - t))) := by
+    cgf id ν[n] t ≤ t * harmonic n + π ^ 2 / 6 * (t ^ 2 / (2 * (1 - t))) := by
   have hp (k : Fin n) : 0 < (k : ℝ) + 1 := by positivity
   have hk (k : Fin n) : (1 : ℝ) ≤ k + 1 := by simp
   have hm := hypoexponentialMeasure_moments (n := n)
@@ -147,19 +149,15 @@ private theorem cgf_hypoexponentialMeasure_le {n : ℕ} {t : ℝ} (ht : 0 ≤ t)
 /-- The square root of the sum of exponential variables: its mean is at most the square root of the
 mean. -/
 private theorem memLp_sqrt_hypoexponentialMeasure {n : ℕ} (hn : 0 < n) :
-    MemLp (fun x ↦ √x) 2 (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) ∧
-      ∫ x, √x ∂hypoexponentialMeasure (fun k : Fin n ↦ (k : ℝ) + 1) ≤ √(harmonic n) := by
+    MemLp (fun x ↦ √x) 2 ν[n] ∧ ∫ x, √x ∂ν[n] ≤ √(harmonic n) := by
   have := Fin.pos_iff_nonempty.1 hn
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin n ↦ (by positivity : 0 < (k : ℝ) + 1)
   have hpos := ae_pos_hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1
-  have hsq : (fun x ↦ √x ^ 2) =ᵐ[hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1] fun x ↦ x :=
-    hpos.mono fun x hx ↦ sq_sqrt hx.le
-  have hL : MemLp (fun x ↦ √x) 2 (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) :=
+  have hsq : (fun x ↦ √x ^ 2) =ᵐ[ν[n]] fun x ↦ x := hpos.mono fun x hx ↦ sq_sqrt hx.le
+  have hL : MemLp (fun x ↦ √x) 2 ν[n] :=
     (memLp_two_iff_integrable_sq (by fun_prop)).2
       (by simpa using (integrable_pow_hypoexponentialMeasure _ 1).congr (by simpa using hsq.symm))
   refine ⟨hL, le_sqrt_of_sq_le ?_⟩
-  have h := variance_nonneg (fun x ↦ √x) (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1)
+  have h := variance_nonneg (fun x ↦ √x) ν[n]
   rw [variance_eq_sub hL, sub_nonneg] at h
   refine h.trans_eq ?_
   simp only [Pi.pow_apply]
@@ -171,7 +169,7 @@ private theorem memLp_sqrt_hypoexponentialMeasure {n : ℕ} (hn : 0 < n) :
 factor `π ^ 2 / 6` the bound of the moment generating function is false for it at `t = 1 / 10`. -/
 theorem exp_lt_mgf_id_hypoexponentialMeasure_two :
     exp (1 / 10 * harmonic 2 + (1 / 10) ^ 2 / (2 * (1 - 1 / 10))) <
-      mgf id (hypoexponentialMeasure fun k : Fin 2 ↦ (k : ℝ) + 1) (1 / 10) := by
+      mgf id ν[2] (1 / 10) := by
   have hk (k : Fin 2) : (1 : ℝ) ≤ k + 1 := by simp
   rw [mgf_id_hypoexponentialMeasure (fun k ↦ one_pos.trans_le (hk k))
     fun k ↦ lt_of_lt_of_le (by norm_num) (hk k)]
@@ -195,19 +193,14 @@ variable {m v c : ℝ}
 
 /-- The mean of `h E`, where `h t = m + √(2 v t) + c t`. -/
 private theorem memLp_sqrt_add_mul_hypoexponentialMeasure {n : ℕ} (hn : 0 < n) (hv : 0 ≤ v) :
-    MemLp (fun x ↦ m + √(2 * v * x) + c * x) 2
-        (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) ∧
-      ∫ x, (m + √(2 * v * x) + c * x) ∂hypoexponentialMeasure (fun k : Fin n ↦ (k : ℝ) + 1) ≤
+    MemLp (fun x ↦ m + √(2 * v * x) + c * x) 2 ν[n] ∧ ∫ x, (m + √(2 * v * x) + c * x) ∂ν[n] ≤
         m + √(2 * v * harmonic n) + c * harmonic n := by
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin n ↦ (by positivity : 0 < (k : ℝ) + 1)
   obtain ⟨hs, hs1⟩ := memLp_sqrt_hypoexponentialMeasure hn
-  have hi : MemLp (fun x ↦ x) 2 (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) :=
+  have hi : MemLp (fun x ↦ x) 2 ν[n] :=
     (memLp_two_iff_integrable_sq (by fun_prop)).2 (integrable_pow_hypoexponentialMeasure _ 2)
   have h2v : 0 ≤ 2 * v := by positivity
   simp only [sqrt_mul h2v]
-  have h1 := (memLp_const (p := 2) (μ := hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1)
-    m).add (hs.const_mul √(2 * v))
+  have h1 := (memLp_const (p := 2) (μ := ν[n]) m).add (hs.const_mul √(2 * v))
   refine ⟨h1.add (hi.const_mul c), ?_⟩
   have h2 := integral_add (h1.integrable one_le_two) ((hi.const_mul c).integrable one_le_two)
   simp only [Pi.add_apply] at h2
@@ -218,23 +211,20 @@ private theorem memLp_sqrt_add_mul_hypoexponentialMeasure {n : ℕ} (hn : 0 < n)
 
 /-- The variance of `h E`, where `h t = m + √(2 v t) + c t`. -/
 private theorem variance_sqrt_add_mul_hypoexponentialMeasure_le {n : ℕ} (hn : 0 < n) (hv : 0 ≤ v) :
-    Var[fun x ↦ m + √(2 * v * x) + c * x; hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1] ≤
+    Var[fun x ↦ m + √(2 * v * x) + c * x; ν[n]] ≤
       (4 * (v / harmonic n) + 2 * c ^ 2) * (π ^ 2 / 6) := by
   have := Fin.pos_iff_nonempty.1 hn
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin n ↦ (by positivity : 0 < (k : ℝ) + 1)
   obtain ⟨hmean, hvar⟩ := hypoexponentialMeasure_moments (n := n)
   have hL := (memLp_sqrt_add_mul_hypoexponentialMeasure (m := m) (c := c) hn hv).1
   have hH : (0 : ℝ) < harmonic n := by
     exact_mod_cast _root_.harmonic_pos hn.ne'
   set H : ℝ := (harmonic n : ℝ)
-  have hi : MemLp (fun x ↦ x - H) 2 (hypoexponentialMeasure fun k : Fin n ↦ (k : ℝ) + 1) :=
+  have hi : MemLp (fun x ↦ x - H) 2 ν[n] :=
     ((memLp_two_iff_integrable_sq (by fun_prop)).2
       (integrable_pow_hypoexponentialMeasure _ 2)).sub (memLp_const H)
   rw [← variance_sub_const hL.aestronglyMeasurable (m + √(2 * v * H) + c * H)]
   refine (variance_le_expectation_sq (by fun_prop)).trans ?_
-  have hv' : ∫ x, (x - H) ^ 2 ∂hypoexponentialMeasure (fun k : Fin n ↦ (k : ℝ) + 1) ≤
-      π ^ 2 / 6 := by
+  have hv' : ∫ x, (x - H) ^ 2 ∂ν[n] ≤ π ^ 2 / 6 := by
     rw [variance_eq_integral aemeasurable_id] at hvar
     simpa only [id_eq, hmean] using hvar
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hv' (by positivity))
@@ -257,18 +247,15 @@ private theorem variance_sqrt_add_mul_hypoexponentialMeasure_le {n : ℕ} (hn : 
 private theorem iIndepFun.integral_comp_iSup_le [Nonempty ι] (hX : iIndepFun X P)
     (hXm : ∀ i, AEMeasurable (X i) P) {h : ℝ → ℝ} (hh : Measurable h)
     (htail : ∀ i t, 0 ≤ t → P.real {ω | h t < X i ω} ≤ exp (-t)) {φ : ℝ → ℝ} (hφ : Monotone φ)
-    (hi : Integrable (fun x ↦ φ (h x))
-      (hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1)) :
+    (hi : Integrable (fun x ↦ φ (h x)) ν[Fintype.card ι]) :
     ((∀ x, 0 ≤ φ x) → Integrable (fun ω ↦ φ (⨆ i, X i ω)) P) ∧
       (Integrable (fun ω ↦ φ (⨆ i, X i ω)) P → ∫ ω, φ (⨆ i, X i ω) ∂P ≤
-        ∫ x, φ (h x) ∂hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1) := by
+        ∫ x, φ (h x) ∂ν[Fintype.card ι]) := by
   have := hX.isProbabilityMeasure
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin (Fintype.card ι) ↦ (by positivity : 0 < (k : ℝ) + 1)
   have hM : AEMeasurable (fun ω ↦ ⨆ i, X i ω) P := .iSup hXm
   have := (Measure.isProbabilityMeasure_map_iff hM).2 inferInstance
   have := (Measure.isProbabilityMeasure_map_iff (hh.aemeasurable
-    (μ := hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1))).2 inferInstance
+    (μ := ν[Fintype.card ι]))).2 inferInstance
   have hc := hX.cdf_map_hypoexponentialMeasure_le hXm hh htail
   have hφm {ρ : Measure ℝ} : AEStronglyMeasurable φ ρ := hφ.measurable.aestronglyMeasurable
   have hi' := (integrable_map_measure hφm hh.aemeasurable).2 hi
@@ -291,8 +278,6 @@ theorem iIndepFun.integral_iSup_le_of_measureReal_gt_le
       c * harmonic (Fintype.card ι) := by
   obtain ⟨hL, hle⟩ := memLp_sqrt_add_mul_hypoexponentialMeasure (m := m) (c := c)
     (Fintype.card_pos (α := ι)) hv
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin (Fintype.card ι) ↦ (by positivity : 0 < (k : ℝ) + 1)
   exact ((hX.integral_comp_iSup_le hXm (by fun_prop) htail monotone_id
     (hL.integrable one_le_two)).2 hi).trans hle
 
@@ -307,8 +292,6 @@ theorem iIndepFun.integral_sq_posPart_iSup_le_of_measureReal_gt_le (hm : 0 ≤ m
         2 * π ^ 2 / 3 * (v / harmonic (Fintype.card ι)) + c ^ 2 * π ^ 2 / 3 := by
   have hn := Fintype.card_pos (α := ι)
   have := Fin.pos_iff_nonempty.1 hn
-  have := isProbabilityMeasure_hypoexponentialMeasure
-    fun k : Fin (Fintype.card ι) ↦ (by positivity : 0 < (k : ℝ) + 1)
   obtain ⟨hL, hle⟩ := memLp_sqrt_add_mul_hypoexponentialMeasure (m := m) (c := c) hn hv
   have hpos := (ae_pos_hypoexponentialMeasure
     fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1).mono fun x hx ↦
@@ -350,14 +333,12 @@ theorem iIndepFun.integral_exp_mul_iSup_le_of_measureReal_gt_le (hc : 0 ≤ c) {
   have hcgf := cgf_hypoexponentialMeasure_le (n := Fintype.card ι) (by positivity) hts
   set H : ℝ := (harmonic (Fintype.card ι) : ℝ)
   set s := c + √(v / (2 * H)) with hs
-  have hi : Integrable (fun x ↦ exp (t * s * x))
-      (hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1) := by
-    have h : t * s ∈ integrableExpSet id
-        (hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1) := by
+  have hi : Integrable (fun x ↦ exp (t * s * x)) ν[Fintype.card ι] := by
+    have h : t * s ∈ integrableExpSet id ν[Fintype.card ι] := by
       rw [integrableExpSet_id_hypoexponentialMeasure hk0]
       exact fun k ↦ hts.trans_le (hk k)
     exact h
-  have hpt : ∀ᵐ x ∂hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1,
+  have hpt : ∀ᵐ x ∂ν[Fintype.card ι],
       exp (t * (m + √(2 * v * x) + c * x)) ≤
         exp (t * (m + √(2 * v * H) / 2)) * exp (t * s * x) := by
     refine (ae_pos_hypoexponentialMeasure _).mono fun x hx ↦ ?_
@@ -366,8 +347,7 @@ theorem iIndepFun.integral_exp_mul_iSup_le_of_measureReal_gt_le (hc : 0 ≤ c) {
     refine mul_le_mul_of_nonneg_left ?_ ht
     rw [hs]
     linarith
-  have hdom : Integrable (fun x ↦ exp (t * (m + √(2 * v * x) + c * x)))
-      (hypoexponentialMeasure fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1) :=
+  have hdom : Integrable (fun x ↦ exp (t * (m + √(2 * v * x) + c * x))) ν[Fintype.card ι] :=
     (hi.const_mul (exp (t * (m + √(2 * v * H) / 2)))).mono' (by fun_prop)
     (hpt.mono fun x hx ↦ by rwa [norm_of_nonneg (exp_pos _).le])
   have h := hX.integral_comp_iSup_le hXm (by fun_prop) htail
@@ -375,9 +355,7 @@ theorem iIndepFun.integral_exp_mul_iSup_le_of_measureReal_gt_le (hc : 0 ≤ c) {
   have h1 := h.1 fun x ↦ (exp_pos _).le
   refine ⟨h1, (h.2 h1).trans ((integral_mono_ae hdom (hi.const_mul _) hpt).trans ?_)⟩
   rw [integral_const_mul]
-  have h2 : ∫ x, exp (t * s * x)
-      ∂hypoexponentialMeasure (fun k : Fin (Fintype.card ι) ↦ (k : ℝ) + 1) =
-        exp (cgf id _ (t * s)) := (exp_cgf hi).symm
+  have h2 : ∫ x, exp (t * s * x) ∂ν[Fintype.card ι] = exp (cgf id _ (t * s)) := (exp_cgf hi).symm
   rw [h2, ← exp_add, exp_le_exp]
   have h3 : t * s * H = t * (c * H + √(2 * v * H) / 2) := by
     rw [hs, ← sqrt_div_two_mul_mul_self hH]
