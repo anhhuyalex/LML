@@ -9342,6 +9342,44 @@ The free energy per spin converges in $L^1$ to $P_b(\alpha)$ for every $b>0$. Ap
 Let $m=\sqrt{2/\pi}$. Lemma~\ref{lem:pp:gaussian-hopfield-constant-bound}(2), divided by $b$, gives for $b\to\infty$ that $E\le\frac\alpha{2(1-t)}+\frac{m^2}{2t}$ for every $t\in(0,1)$. The choice $t=m/(\sqrt\alpha+m)$ gives $E\le\frac12(\sqrt\alpha+m)^2$.
 \end{proof}
 
+\begin{theorem}[The largest energy of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-ground-state}
+  \lean{SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le}
+  \leanok
+  \uses{thm:pp:hopfield-unbounded, thm:pp:min-loss-general}
+\litsource{For random signs the limit of the free energy is Corollary 1.5 of Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306); no source found for the limit of the largest energy}
+Let the entries $x_{ai}$, $a<M_N$, $i<N$, be independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{K|x_{ai}|}<\infty$ for every $K$, let one pattern have the entries $\pm1$, and let $M_N/N\to\alpha>0$. Random signs are an example. There is a number $E$, which does not depend on the laws of the entries, such that in $L^1$
+\[
+ \frac1N\max_{\sigma\in\{\pm1\}^N}\sum_{a<M_N}\frac{(N^{-1/2}\sigma\cdot x_a)^2}2\to E.
+\]
+Moreover $E\ge(1+\alpha)/2$, and $0\le E-b^{-1}P_b\le b^{-1}\log2$ for every $b>0$, where $P_b$ is the limit of the free energy per spin at the inverse temperature $b$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The free energy per spin converges in $L^1$ to $P_b$ by Theorem~\ref{thm:pp:hopfield-unbounded}. Theorem~\ref{thm:pp:min-loss-general} gives the limit of the largest energy and the bounds for $E-b^{-1}P_b$, as for Gaussian patterns.
+
+For $E\ge(1+\alpha)/2$ take for $\sigma$ the pattern $x_0$. Its own term is $N/2$. The patterns $x_a$, $a\ne0$, are independent of $x_0$, so $\mathbb E(N^{-1/2}x_0\cdot x_a)^2=1$. Hence the mean of the largest energy per spin is at least $\frac12+\frac{M_N-1}{2N}$.
+\end{proof}
+
+\begin{theorem}[Random signs beat Gaussian patterns at a small load]\label{thm:pp:hopfield-sign-gaussian}
+  \lean{SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt,
+        SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
+        SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt}
+  \leanok
+  \uses{thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:hopfield-sign-limit}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy}
+Let $0<\alpha<(\pi-2)^2/(8\pi)$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
+\begin{enumerate}
+\item $E_G<E$.
+\item If $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$, then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. By Theorems~\ref{thm:pp:hopfield-sign-ground-state} and~\ref{thm:pp:gaussian-hopfield-ground-state},
+\[E_G\le\tfrac12\bigl(\sqrt\alpha+\sqrt{2/\pi}\bigr)^2<\tfrac12(1+\alpha)\le E.\]
+For the free energies, the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$.
+\end{proof}
+
 \begin{lemma}[Limits in mean from a small relative error]\label{lem:pp:relative-error-limit}
   \lean{MeasureTheory.exists_tendsto_integral_norm_sub_of_integral_norm_sub_le,
         MeasureTheory.eventually_integral_norm_sub_le_of_integral_norm_sub_le,
