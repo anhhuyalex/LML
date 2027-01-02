@@ -306,3 +306,13 @@ In `LeanMachineLearning/ForMathlib/LinearAlgebra/Matrix/RidgeResolvent.lean`:
 `norm_mul_inv_add_smul_one_sub_le` (Lipschitz in `(M, t)` for `t ≥ λ`). Both are model-independent.
 A local grep of Tau Ceti's `Analysis/Matrix` found no counterpart; LeanExplore was down, so search
 again before proposing.
+
+## Ising critical point and lattice walks (2027-01-01)
+
+- `TauCeti.le_isingCriticalBeta` (Tau Ceti `Probability/Gibbs/Ising/CriticalBeta.lean`) asks
+  `2 d tanh β < 1`. LML proves `β ≤ β_c(d)` from `(2 d - 1) tanh β ≤ 1`
+  (`TauCeti.le_isingCriticalBeta_of_mul_tanh_le_one`), through Fisher's non-backtracking bound on any
+  finite graph (`ForMathlib/Probability/LatticeFieldTheory/IsingFisher.lean`).
+- `integral_sum_exp_pow` (`ForMathlib/Analysis/Fourier/TorusWalkMoments.lean`): the moments of the
+  characteristic polynomial of any finite step set in `ℤ^ι` count closed walks. A local grep found no
+  counterpart in Tau Ceti; search again before proposing it.

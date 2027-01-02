@@ -1047,8 +1047,15 @@ in its own generality, in steps.
 ## Critical point of `ℤ^d` (1 January 2027)
 
 - [x] `1/(2d) ≤ β_c(d)` and, for `d ≥ 3`, `β_c(d) ≤ ∫ dθ/λ(θ)` (`IsingCriticalBounds.lean`, roadmap step 55).
-- [ ] Certify the value of the integral for `d = 3`: `∫ dθ/λ = ∫₀^∞ (e^{-2t} I₀(2t))³ dt ≈ 0.2527`.
-- [ ] Lower bound `artanh(1/(2d))`: needs the flux with `tanh β` (Duminil-Copin–Tassion); ours uses `β`.
+- [x] `β_c(3) ≤ 0.2528` (`LatticeGreenFunction.lean`): return probabilities, Domb recurrence in the kernel,
+  Gaussian tail.
+- [x] `β_c(d) ≥ artanh(1/(2d-1))` (`IsingFisher.lean`); Tau Ceti has `artanh(1/(2d))`.
+- [ ] Sharper lower bound: a flux criterion on a larger finite set, with a certified computation.
+- [ ] Fisher's bound as a sum over self-avoiding paths, and with fields of one sign.
+- [ ] The Green function bound for other `d ≥ 3`: `integral_sum_cos_div_pow_le` and
+  `lintegral_inv_eigenvalue_le_tsum` hold for every `d`; the head needs the walk counts in that `d`.
+- [ ] `integral_exp_neg_mul_one_sub_cos_le` asks `t ≥ 64`, which the constant `1/10` of the caller uses.
+  A Bessel function library would state it for `I₀`.
 - [ ] Integrability of `1/λ` for `d ≥ 3`. The bound is stated with a lower integral, so it is not needed.
 - [ ] `tendsto_sum_fin_div_pow_integral` takes the right endpoints of the cells; tagged points need
   uniform continuity. No caller.
