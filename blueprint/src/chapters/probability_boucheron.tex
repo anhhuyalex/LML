@@ -5689,7 +5689,9 @@ By the central limit theorem $\frac{S_n-n\mu}{\sqrt n}$ converges in law to $Y$,
         ProbabilityTheory.mul_exp_le_one_sub_cdf_gaussianReal_add,
         ProbabilityTheory.measureReal_gaussianReal_le_abs,
         ProbabilityTheory.measureReal_add_le_iSup_abs_le_of_hasLaw_gaussianReal,
+        ProbabilityTheory.integral_max_abs_sub_gaussianReal,
         ProbabilityTheory.integral_max_abs_sub_gaussianReal_le,
+        ProbabilityTheory.integral_iSup_abs_le_add_gaussianHazard_sub,
         ProbabilityTheory.integral_iSup_abs_le_of_hasLaw_gaussianReal,
         ProbabilityTheory.measureReal_le_iSup_abs_gaussian,
         ProbabilityTheory.one_sub_exp_le_measureReal_le_iSup_abs_gaussian}
@@ -5697,13 +5699,33 @@ By the central limit theorem $\frac{S_n-n\mu}{\sqrt n}$ converges in law to $Y$,
 \litsource{A correct replacement for Boucheron--Lugosi--Massart, Exercise~5.37; these bounds are not in the book}
 Let $Z$ be the largest absolute value of $n\ge1$ standard Gaussian variables, which may be dependent, and let $u>0$ satisfy $2n(1-\Phi(u))=1$; this is $u=U(2n)$ in the book. Then
 \[
-\mathbb EZ\le u+\frac1u,\qquad \mathbb P\{Z\ge u+t\}\le e^{-ut-t^2/2}\quad(t\ge0).
+\mathbb EZ\le\frac{\varphi(u)}{1-\Phi(u)}\le u+\frac1u,\qquad \mathbb P\{Z\ge u+t\}\le e^{-ut-t^2/2}\quad(t\ge0).
 \]
 If the variables are independent, then $\mathbb P\{Z\ge x\}=1-(2\Phi(x)-1)^n\ge1-e^{-2n(1-\Phi(x))}$ for $x\ge0$.
 \end{theorem}
 \begin{proof}
   \leanok
 The Mills ratio $R=(1-\Phi)/\varphi$ is decreasing and $\varphi(u+t)=\varphi(u)e^{-ut-t^2/2}$, so $1-\Phi(u+t)\le(1-\Phi(u))e^{-ut-t^2/2}$. The union bound gives the tail. For the mean use $Z\le u+\sum_i(|X_i|-u)_+$ and $\mathbb E(|X_i|-u)_+=2(\varphi(u)-u(1-\Phi(u)))\le\frac2u(1-\Phi(u))$.
+\end{proof}
+
+\begin{theorem}[The constant $\sqrt{2\log n}$ for the largest absolute value]\label{thm:boucheron:gaussian-absolute-maximum-log}
+  \lean{ProbabilityTheory.gaussianHazard_le_sqrt_two_mul_log,
+        ProbabilityTheory.IndepFun.integral_max_abs_gaussianReal,
+        ProbabilityTheory.integral_iSup_abs_le_sqrt_two_mul_log_of_four_le,
+        ProbabilityTheory.integral_iSup_abs_le_sqrt_two_mul_log,
+        ProbabilityTheory.integral_norm_pi_gaussianReal_le_sqrt_two_mul_log}
+  \leanok
+  \uses{thm:boucheron:gaussian-absolute-maximum}
+\litsource{Not in the book; used here for Exercise~11.15. The monotone function in the proof is from Lata\l a and Oleszkiewicz, Ann.\ Probab.\ 27 (1999), Lemma~4}
+Let $Z$ be the largest absolute value of $n\ge2$ standard Gaussian variables. If the variables are pairwise independent, or if $n\ge4$, then $\mathbb EZ\le\sqrt{2\log n}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\lambda=\varphi/(1-\Phi)$ and $2n(1-\Phi(u))=1$. By Theorem~\ref{thm:boucheron:gaussian-absolute-maximum}, $\mathbb EZ\le\lambda(u)$. The function $\lambda^2+2\log(1-\Phi)$ is decreasing, because $\lambda'=\lambda(\lambda-x)<1$. Let $n\ge4$, and let $s\le u$ be the level with $1-\Phi(s)=\frac18$. Then $\lambda(u)^2\le\lambda(s)^2+2\log\frac n4$. Since $1-\Phi(1.145)\ge\frac18$, we have $s\ge1.145$ and $\lambda(s)=8\varphi(s)\le8\varphi(1.145)\le1.66$, and $1.66^2<2\log4$.
+
+For $n=2$ use $\max(|a|,|b|)=\frac12(|a+b|+|a-b|)$. This gives $\mathbb EZ=2/\sqrt\pi$, and $\frac4\pi<2\log2$. For $n=3$ the largest of three numbers $a,b,c\ge0$ is at most
+\[\tfrac23\bigl(\max(a,b)+\max(a,c)+\max(b,c)\bigr)-\tfrac13(a+b+c).\]
+So $\mathbb EZ\le\frac4{\sqrt\pi}-\sqrt{\frac2\pi}\le1.46<\sqrt{2\log3}$.
 \end{proof}
 
 \begin{remark}[Erratum to Exercise~5.37]\label{rem:boucheron:gaussian-absolute-maximum-erratum}
@@ -6636,26 +6658,28 @@ The joint law of the $Y_i$ does not change if they are multiplied by fixed signs
   \lean{ProbabilityTheory.iIndepFun.eLpNorm_sum_le_mul_of_symmetricLaw,
         ProbabilityTheory.iIndepFun.mul_lawNorm_rademacherMeasure_le_eLpNorm_sum,
         ProbabilityTheory.iIndepFun.mul_eLpNorm_sum_smul_le_eLpNorm_sum_smul,
-        ProbabilityTheory.lawNorm_gaussianReal_le_mul_lawNorm_rademacherMeasure}
+        ProbabilityTheory.lawNorm_gaussianReal_le_mul_lawNorm_rademacherMeasure,
+        ProbabilityTheory.lawNorm_one_gaussianReal_le_sqrt_two_mul_log_mul}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Exercises~11.12 to~11.15; the last one with a corrected constant}
+  \uses{thm:boucheron:gaussian-absolute-maximum-log}
+\litsource{Boucheron--Lugosi--Massart, Exercises~11.12 to~11.15; the last one for $n\ge2$}
 Let $p\ge1$, and let $\|W\|_p=(\mathbb E\|W\|^p)^{1/p}$ for random vectors $W$ in a normed space.
 \begin{enumerate}
 \item Let $X_1,\dots,X_n$ be independent symmetric random vectors, and the same for $Y_1,\dots,Y_n$. If almost surely $X_i=a_iY_i$ with a random $a_i\in[-M,M]$ for every $i$, then $\|\sum_iX_i\|_p\le M\,\|\sum_iY_i\|_p$.
 \item Let $Y_1,\dots,Y_n$ be independent symmetric real variables with $\mathbb E|Y_i|\ge c$, and let $v_1,\dots,v_n$ be vectors. Then $c\,\|\sum_i\varepsilon_iv_i\|_p\le\|\sum_iY_iv_i\|_p$. The same holds with independent symmetric variables $X_i$ with $|X_i|\le1$ in place of the $\varepsilon_i$, for example $X_i=\operatorname{sign}(Y_i)$.
-\item Let $g_1,\dots,g_n$ be independent standard Gaussians and $p\le2$. Then $\|\sum_ig_iv_i\|_p\le\sqrt{2\log n+1}\;\|\sum_i\varepsilon_iv_i\|_p$.
+\item Let $g_1,\dots,g_n$ be independent standard Gaussians and $p\le2$. Then $\|\sum_ig_iv_i\|_p\le\sqrt{2\log n+1}\;\|\sum_i\varepsilon_iv_i\|_p$. If $n\ge2$, then $\mathbb E\|\sum_ig_iv_i\|\le\sqrt{2\log n}\;\mathbb E\|\sum_i\varepsilon_iv_i\|$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The sum $\sum_iX_i$ has the same norm in $L^p$ as $\sum_i\varepsilon_iX_i$ with signs that are independent of the $X_i$. (1) Apply the contraction principle for random signs, for fixed values of the vectors. (2) By Jensen's inequality the norm of $\sum_i\varepsilon_i|Y_i|v_i$ is at least that of $\sum_i\varepsilon_i\,\mathbb E|Y_i|\,v_i$. Then use the contraction principle again. (3) By the contraction principle the left-hand side is at most $\|\max_i|g_i|\|_p\,\|\sum_i\varepsilon_iv_i\|_p$, and $\mathbb E\max_ig_i^2\le2\log n+1$.
+The sum $\sum_iX_i$ has the same norm in $L^p$ as $\sum_i\varepsilon_iX_i$ with signs that are independent of the $X_i$. (1) Apply the contraction principle for random signs, for fixed values of the vectors. (2) By Jensen's inequality the norm of $\sum_i\varepsilon_i|Y_i|v_i$ is at least that of $\sum_i\varepsilon_i\,\mathbb E|Y_i|\,v_i$. Then use the contraction principle again. (3) By the contraction principle the left-hand side is at most $\|\max_i|g_i|\|_p\,\|\sum_i\varepsilon_iv_i\|_p$, and $\mathbb E\max_ig_i^2\le2\log n+1$. For $p=1$ use Theorem~\ref{thm:boucheron:gaussian-absolute-maximum-log}.
 \end{proof}
 
 \begin{remark}[One Gaussian summand]\label{rem:boucheron:gaussian-rademacher}
   \lean{ProbabilityTheory.exists_not_lawNorm_gaussianReal_le_sqrt_two_mul_log}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Exercise~11.15}
-The exercise has the constant $\sqrt{2\log n}$ in part~(3) of Theorem~\ref{thm:boucheron:symmetric-sums} with $p=1$. For $n=1$ this constant is $0$, but $\mathbb E|g_1|>0$. We have not proved or refuted the constant $\sqrt{2\log n}$ for $n\ge2$.
+The exercise has the constant $\sqrt{2\log n}$ in part~(3) of Theorem~\ref{thm:boucheron:symmetric-sums} with $p=1$. For $n=1$ this constant is $0$, but $\mathbb E|g_1|>0$. For $n\ge2$ the exercise is correct.
 \end{remark}
 
 \begin{theorem}[The symmetrized squares]\label{thm:boucheron:variance-symmetrized-squares}
@@ -6972,6 +6996,37 @@ For an orthonormal system $g_1,\dots,g_d$ of centered functions and $Y_{ji}=g_j(
   \leanok
 The Cauchy--Schwarz inequality gives $\sum_ja_jX_j\le\sqrt{R\sum_jw_jX_j^2}$, and Jensen's inequality gives~(1). The difference of two points of the ellipsoid satisfies $\sum_j(a_j-b_j)^2/w_j\le4$. Since $1/\min(w_j,c)\le1/w_j+1/c$, a vector with $\sum_ja_j^2/w_j\le R$ and $\sum_ja_j^2\le c$ satisfies $\sum_ja_j^2/\min(w_j,c)\le R+1$. This gives~(2) and the second part of~(3). The second moment of a sum of orthogonal variables is the sum of the second moments.
 \end{proof}
+
+\begin{theorem}[Suprema over balls, lower bound]\label{thm:boucheron:ball-lower-bound}
+  \lean{iSup_real_inner_eq_mul_norm,
+        ProbabilityTheory.integral_norm_sum_le_sqrt_of_pairwise_indepFun,
+        ProbabilityTheory.iIndepFun.le_integral_norm_sum_of_integral_iSup_le,
+        ProbabilityTheory.iIndepFun.integral_iSup_inner_sum_mem_Icc}
+  \leanok
+  \uses{cor:boucheron:two-moments}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.19, the lower bound in the hint, corrected; see Remark~\ref{rem:boucheron:ball-lower-bound}}
+Let $Y_1,\dots,Y_n$ be independent, centered and square integrable with values in a Hilbert space. Let $V=\sum_i\mathbb E\|Y_i\|^2$ and $R\ge0$. Then
+\[\mathbb E\sup_{\|a\|\le R}\Bigl\langle a,\sum_iY_i\Bigr\rangle=R\,\mathbb E\Bigl\|\sum_iY_i\Bigr\|\le R\sqrt V.\]
+If $\mathbb E\max_i\|Y_i\|^2\le V/\kappa^2$ with $\kappa>0$, then the left-hand side is at least $\bigl(1-\frac1\kappa\bigr)\frac{R\sqrt V}{2\sqrt2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum of $\langle a,s\rangle$ over the ball is $R\|s\|$. The upper bound is Jensen's inequality, because $\mathbb E\|\sum_iY_i\|^2=V$. By
+Corollary~\ref{cor:boucheron:two-moments}, $\sqrt V\le2\sqrt2\,\mathbb E\|\sum_iY_i\|+\sqrt V/\kappa$. This is the lower bound.
+\end{proof}
+
+\begin{remark}[The lower bound in Exercise~13.19]\label{rem:boucheron:ball-lower-bound}
+  \lean{ProbabilityTheory.exists_integral_sq_eq_one_and_integral_abs_eq_inv}
+  \leanok
+  \uses{thm:boucheron:ball-lower-bound}
+In the exercise $g_1,\dots,g_d$ is an orthonormal basis of a space $\mathcal T$ of centered functions, and $Y_i=(g_1(X_i),\dots,g_d(X_i))$. So $V=nd$, and $\|Y_i\|$ is the
+smallest envelope of the unit ball of $\mathcal T$ at the point $X_i$. The book claims that the condition $\mathbb E\max_iF(X_i)^2\le nd/\kappa^2$ gives the lower bound
+$R\sqrt{nd}/(2\kappa)$. For $\kappa\ge1+\sqrt2$ this follows from Theorem~\ref{thm:boucheron:ball-lower-bound}, whose bound is then larger.
+
+For $\kappa\le1$ the claim is false. Let $n=d=1$ and $M>2$, and let $X$ have the values $\pm M$ with probability $\frac1{2M^2}$ each, and $0$ otherwise. For the functions $f(x)=ax$ we have
+$\mathbb EX^2=1$, so the condition holds for every $\kappa\le1$. But the mean of the supremum is $R\,\mathbb E|X|=R/M$, and this is less than $R/2\le R/(2\kappa)$. The case
+$1<\kappa<1+\sqrt2$ is not treated here.
+\end{remark}
 
 \begin{theorem}[The law of the maximum of a sample]\label{thm:boucheron:maximum-law}
   \lean{ProbabilityTheory.cdf_map_iSup_pi,
@@ -8049,6 +8104,7 @@ See Tau~Ceti.
 \item Exercise~13.11: the factor $V$ in the denominator of the logarithm must be omitted; otherwise the bound can be negative; see Remark~\ref{rem:boucheron:vc-entropy-suboptimal}.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
 \item Exercises~13.15--13.17: the bounds need a condition of the form $\sqrt n\,\sigma\ge Kb\sqrt\psi$; otherwise a class of disjoint sets and $n=1$ give a counterexample. See Remark~\ref{rem:boucheron:localized-entropy-condition}.
+\item Exercise~13.19: the lower bound $R\sqrt{nd}/(2\kappa)$ in the hint is false for $\kappa\le1$; it holds for $\kappa\ge1+\sqrt2$; see Remark~\ref{rem:boucheron:ball-lower-bound}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.37: the factor $\sigma^2$ in the last summand must be omitted; the variance does not tend to zero with $\sigma$; see Remark~\ref{rem:boucheron:kac-vc-class}.
 \item Exercise~13.40: the bound $\mathbb EZ\le\sqrt{2\log\log n}$ is false for $n=5$; it holds up to an additive constant; see Remark~\ref{rem:boucheron:higher-criticism}.

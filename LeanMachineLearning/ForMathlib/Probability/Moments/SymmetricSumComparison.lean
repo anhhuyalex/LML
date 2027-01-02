@@ -11,7 +11,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SupNormMean
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.RandomSums.Gaussian.Maximum
 import TauCeti.Probability.RandomSums.Norm.Integral
 import TauCeti.Probability.RandomSums.UnitRandomization
@@ -33,6 +35,8 @@ coefficients.
   absolute value at least `c` against random signs and against bounded coefficients.
 * `ProbabilityTheory.lawNorm_gaussianReal_le_mul_lawNorm_rademacherMeasure`: Gaussian coefficients
   against random signs, with the factor `√(2 log n + 1)`.
+* `ProbabilityTheory.lawNorm_one_gaussianReal_le_sqrt_two_mul_log_mul`: the same for the mean
+  norm and `n ≥ 2`, with the factor `√(2 log n)`.
 
 ## References
 
@@ -204,6 +208,28 @@ theorem lawNorm_gaussianReal_le_mul_lawNorm_rademacherMeasure (hp : 1 ≤ p) (hp
   · exact (by fun_prop : Continuous fun z : ι → ℝ ↦
       WithLp.toLp ∞ (z * 1)).aestronglyMeasurable
   · simp [PiLp.norm_toLp]
+
+/-- **Mean norms of Gaussian sums against sums with random signs** (Boucheron, Lugosi and Massart,
+Exercise 11.15): for `n ≥ 2` vectors the mean norm of the sum with independent standard Gaussian
+coefficients is at most `√(2 log n)` times the mean norm of the sum with random signs. -/
+theorem lawNorm_one_gaussianReal_le_sqrt_two_mul_log_mul (hn : 2 ≤ Fintype.card ι) (v : ι → E) :
+    (gaussianReal 0 1).lawNorm 1 v ≤
+      ENNReal.ofReal √(2 * Real.log (Fintype.card ι)) * rademacherMeasure.lawNorm 1 v := by
+  have h := lawNorm_smul_le_eLpNorm_mul_lawNorm (p := 1)
+    isStandardGaussianLaw_gaussianReal.symmetricLaw isUnitLaw_rademacherMeasure.ae_norm_eq_one
+    isUnitLaw_rademacherMeasure.symmetricLaw le_rfl 1 v
+  rw [one_smul] at h
+  refine h.trans ?_
+  gcongr
+  calc eLpNorm (fun z : ι → ℝ ↦ WithLp.toLp ∞ (z * 1)) 1 (Measure.pi fun _ ↦ gaussianReal 0 1)
+      = eLpNorm (fun z : ι → ℝ ↦ ‖z‖) 1 (Measure.pi fun _ ↦ gaussianReal 0 1) :=
+        eLpNorm_congr_norm_ae (by fun_prop : Continuous fun z : ι → ℝ ↦
+          WithLp.toLp ∞ (z * 1)).aestronglyMeasurable continuous_norm.aestronglyMeasurable
+          (ae_of_all _ fun z ↦ by simp [PiLp.norm_toLp])
+    _ = ENNReal.ofReal (∫ z : ι → ℝ, ‖z‖ ∂Measure.pi fun _ ↦ gaussianReal 0 1) := by
+        rw [(integrable_norm_pi_gaussianReal ι).eLpNorm_one_eq_ofReal_integral_norm]
+        simp only [norm_norm]
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (integral_norm_pi_gaussianReal_le_sqrt_two_mul_log hn)
 
 /-- **One vector needs a positive constant**: the constant `√(2 log n)` of Boucheron, Lugosi and
 Massart, Exercise 11.15, is `0` for `n = 1`, but the mean of `|Y|` is positive for a Gaussian

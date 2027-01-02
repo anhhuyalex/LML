@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Combinatorics.SetFamily.FourFunctions
-public import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Sums of log-supermodular functions over several copies
@@ -179,10 +179,8 @@ private theorem exists_antitone_enumeration {κ : Type*} [Fintype κ] (w : κ �
       ∀ j ≤ Fintype.card κ, ∃ s : Finset κ, #s = j ∧ ∑ i ∈ s, w i = ∑ i ∈ range j, ω i := by
   classical
   set n := Fintype.card κ with hn
-  set e₀ : Fin n ≃ κ := (Fintype.equivFin κ).symm
-  set e : Fin n ≃ κ := (Tuple.sort fun i => -w (e₀ i)).trans e₀
-  have hmono : Antitone fun i : Fin n => w (e i) := fun i j hij =>
-    neg_le_neg_iff.1 (Tuple.monotone_sort (fun i => -w (e₀ i)) hij)
+  obtain ⟨σ, hmono⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
+  set e : Fin n ≃ κ := σ.symm
   refine ⟨fun j => if hj : j < n then w (e ⟨j, hj⟩) else 0, fun i j hij hj => ?_, fun f => ?_,
     fun j hj => ?_⟩
   · simp only [dite_eq_left (hij.trans_lt hj), dite_eq_left hj]

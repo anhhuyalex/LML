@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PowMemLp
 import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
@@ -262,7 +263,7 @@ lemma gaussianSqCenteredVariance_nonneg : 0 ≤ (ProbabilityTheory.variance (fun
 /-- For every real `y`, the function `x ↦ (x² - 1) * y` is in `L²` of the standard Gaussian. -/
 lemma memLp_sq_sub_one_mul_gaussianReal (y : ℝ) :
     MemLp (fun x : ℝ => (x ^ 2 - 1) * y) 2 (gaussianReal 0 1) :=
-  (memLp_sq_gaussianReal_two.sub (memLp_const 1)).mul_const y
+  ((memLp_pow_gaussianReal 0 1 2 ENNReal.ofNat_ne_top).sub (memLp_const 1)).mul_const y
 
 /-- **Chebyshev for a weighted centered-square sum.** For fixed weights `y` and `a ~ 𝒩(0, Iₙ)`,
 `P(|n⁻¹ ∑ⱼ (aⱼ² - 1) yⱼ| ≥ ε) ≤ Var(a₁² - 1) · (∑ⱼ yⱼ²) / (n² ε²)`. -/
@@ -275,8 +276,9 @@ theorem chebyshev_centeredSquare_weighted (n : ℕ) (y : Fin n → ℝ)
   have h := measure_pi_ge_abs_mul_sum_le (gaussianReal 0 1) (fun j x => (x ^ 2 - 1) * y j)
     (fun j => memLp_sq_sub_one_mul_gaussianReal (y j))
     (fun j => by
-      rw [integral_mul_const, integral_sub (memLp_sq_gaussianReal_two.integrable (by norm_num))
-        (integrable_const _), integral_sq_gaussianReal_zero_one]
+      rw [integral_mul_const, integral_sub
+        ((memLp_pow_gaussianReal 0 1 2 ENNReal.one_ne_top).integrable le_rfl) (integrable_const _),
+        integral_sq_gaussianReal_zero_one]
       simp) (n : ℝ)⁻¹ hε
   have hv : ∀ j, Var[fun x : ℝ => (x ^ 2 - 1) * y j; gaussianReal 0 1] =
       y j ^ 2 * ProbabilityTheory.variance (fun x : ℝ => x ^ 2 - 1) (gaussianReal 0 1) := by

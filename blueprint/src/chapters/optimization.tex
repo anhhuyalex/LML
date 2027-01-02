@@ -350,6 +350,23 @@ The condition number of $f$ (when also $\beta$-smooth) is $\kappa := \beta/\lamb
 \emph{Not formalized:} $\kappa$ has no Lean definition, and $\kappa\ge1$ is not a separate Lean statement.
 \end{remark}
 
+\begin{lemma}[Gradient norm and suboptimality]\label{lem:opt:strongly-convex-gradient}
+  \uses{def:stronglyConvex}
+  \lean{ConvexOpt.IsStronglyConvex.mul_sub_le_norm_gradient_sq}
+  \leanok
+\litsource{Telgarsky, Lemma~7.1; Remark~7.10 for the stopping rule}
+Let $f$ be $\lambda$-strongly convex with $\lambda>0$. Then for all $w,v$
+\[
+  f(w)-f(v)\le\frac1{2\lambda}\|\nabla f(w)\|^2 .
+\]
+So $f(w)-\inf f\le\epsilon$ if $\|\nabla f(w)\|\le\sqrt{2\lambda\epsilon}$, and gradient descent can stop at such a point.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The right side of the strong convexity inequality is a quadratic function of $v$. Its minimum is at $v=w-\nabla f(w)/\lambda$ and equals $f(w)-\frac1{2\lambda}\|\nabla f(w)\|^2$.
+\end{proof}
+
 \begin{theorem}[GD strongly convex+smooth: linear rate]\label{thm:gdStronglyConvex}
   \uses{def:betaSmooth, def:stronglyConvex, def:gdIterate, lem:smoothUpperBound}
   \lean{ConvexOpt.gd_strongly_convex_convergence}
@@ -412,7 +429,7 @@ $\frac d{ds}f(w(s))=-\|\nabla f(w(s))\|^2$; apply Gr\"onwall's lemma to $f(w(s))
 \end{proof}
 
 \begin{theorem}[GF strongly convex: exponential rate]\label{thm:gfStronglyConvex}
-  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer, thm:opt:gf-pl}
+  \uses{def:gfTrajectory, def:stronglyConvex, rem:opt:strongly-convex-minimizer, lem:opt:strongly-convex-gradient, thm:opt:gf-pl}
   \lean{ConvexOpt.gf_strongly_convex_exists_minimizer, ConvexOpt.gf_strongly_convex_convergence,
         ConvexOpt.gf_strongly_convex_obj_convergence}
   \leanok
@@ -447,11 +464,7 @@ Since $\nabla f(\bar{w}) = 0$, differentiating $\frac{1}{2}\|w(t) - \bar{w}\|^2$
     \le -\lambda\|w(t) - \bar{w}\|^2.
 \]
 By Gronwall's inequality, $\|w(t) - \bar{w}\|^2 \le \|w(0) - \bar{w}\|^2 e^{-2\lambda t}$.
-For the function values, let $z$ be any point. Minimizing the right side of the strong convexity inequality over $v$ gives
-\[
-  2\lambda\,(f(w)-f(v)) \le \|\nabla f(w)\|^2 \qquad \text{for all } w, v
-\]
-(\texttt{ConvexOpt.IsStronglyConvex.mul\_sub\_le\_norm\_gradient\_sq}). Hence
+For the function values, let $z$ be any point. By Lemma~\ref{lem:opt:strongly-convex-gradient},
 $\frac{\mathrm{d}}{\mathrm{d}t}(f(w(t)) - f(z)) = -\|\nabla f(w(t))\|^2 \le -2\lambda(f(w(t)) - f(z))$, and Gronwall's inequality applies again.
 \end{proof}
 
@@ -761,6 +774,8 @@ For the linearized model $u\mapsto f(w_0)+J_{w_0}(u-w_0)$ the derivative is cons
   \item The proof of Proposition~10.1 writes $\ell(-m_i)$ for $\ell(m_i)$, and Theorem~10.2 names the logistic loss where the exponential loss is used; see Remarks~\ref{rem:separableInfimum} and~\ref{rem:marginErrata}.
   \item Theorem~12.2 omits the centering. With the convention of Definition~12.1, where a sub-Gaussian variable has a mean $\mu$, it is false: the constants $X_i=1$ have variance proxy $0$, so for $\epsilon=\frac12$ the bound is $0$ and the probability is $1$. The statement holds for $\frac1n\sum_i(X_i-\mathbb EX_i)$, or if all means are $0$; this form is Theorem~\ref{thm:vanhandel:chernoff-hoeffding}.
   \item Example~12.2 subtracts the proportion of the correct predictions, $\mathbf 1[f(x_i)=y_i]$. It should be the proportion of the errors, $\mathbf 1[f(x_i)\ne y_i]$. For a classifier which is always wrong, the printed left side is $1$.
+  \item Example~13.2 uses the bound $\log(1+e^u)\le\log2+u$. It is false for $u<0$: for $u=-1$ the left side is positive and the right side is negative. The bound $\log2+|u|$ holds and is enough; see Theorem~\ref{thm:gen:linear-loss}.
   \item Theorem~14.1 is false for inputs of dimension one; see Remark~\ref{rem:gen:one-input}, where the counterexample is proved in Lean. Theorem~\ref{thm:gen:rows} is a stronger bound without this exception.
   \item Theorem~16.1 is false for $\rho=0$, and Lemma~16.1 has two misprints: the set is indexed by $W$, not by $X$, and the number of choices is $(2dm)^k$, not $(2nd)^k$. The proof of Theorem~16.2 gives covers whose centers need not be in the class. See Remarks~\ref{rem:gen:lipschitz-cover} and~\ref{rem:gen:spectral}.
+  \item Section~17: the logarithm is missing in the bound $\sqrt{2n\,\mathrm{Sh}}$ after Lemma~17.1 (Remark~\ref{rem:gen:vc}). In Lemma~17.3 the set $\operatorname{conv}(S)$ should be $\operatorname{conv}(N)$ (Remark~\ref{rem:gen:linear-vc}). The last step in the proof of Theorem~17.4 replaces $\log(pL^2)$ in a denominator by the smaller number $\log(pL)$; the bound for the VC dimension is correct (Remark~\ref{rem:gen:relu-vc}). Theorem~17.5 needs $r\ge1$.
 \end{itemize}

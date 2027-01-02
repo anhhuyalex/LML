@@ -10,9 +10,11 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Uniform.Basic
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.BallSupremum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NormSumConcentration
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.MarcinkiewiczFirstMoment
 import LeanMachineLearning.ForMathlib.Probability.SquareRootVariance
 import Mathlib.Probability.Independence.Integration
@@ -32,6 +34,9 @@ summand.
   `ProbabilityTheory.iIndepFun.memLp_and_variance_sqrt_sum_norm_sq_le`: the variance.
 * `ProbabilityTheory.iIndepFun.sqrt_sum_integral_sq_sub_le_integral_sqrt`: the mean.
 * `ProbabilityTheory.iIndepFun.sqrt_sum_integral_norm_sq_le`: the first two moments of a sum.
+* `ProbabilityTheory.iIndepFun.le_integral_norm_sum_of_integral_iSup_le`: a lower bound for the mean
+  norm of a sum. The upper bound is `integral_norm_sum_le_sqrt_of_pairwise_indepFun`.
+* `ProbabilityTheory.iIndepFun.integral_iSup_inner_sum_mem_Icc`: the mean supremum over a ball.
 * `ProbabilityTheory.measureReal_le_sqrt_sum_sq_sub_integral_le`: the upper tail of the norm, for
   bounded coordinates.
 * `ProbabilityTheory.integral_sqrt_sum_sq_pi_uniformMeasure_bounds`: uniform points of a cube.
@@ -39,7 +44,7 @@ summand.
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Exercise 11.20.
+  (2013), Exercises 11.20 and 13.19.
 -/
 
 open MeasureTheory
@@ -156,6 +161,41 @@ theorem iIndepFun.sqrt_sum_integral_norm_sq_le {H : Type*} [NormedAddCommGroup H
   have h2 := integral_norm_toLp_two_le_of_iIndepFun hind (fun i ↦ (hY i).integrable one_le_two) h0
   simp only [PiLp.norm_eq_of_L2] at h2
   linarith
+
+/-- **The mean norm of a sum, lower bound.** Let `Y i` be independent, centered and square
+integrable in a Hilbert space, and let `V = ∑ i, 𝔼 ‖Y i‖ ^ 2`. If `𝔼 max_i ‖Y i‖ ^ 2 ≤ V / K ^ 2`
+with `K > 0`, then `𝔼 ‖∑ i, Y i‖` is at least `(1 - 1 / K) * √V / (2 * √2)`. -/
+theorem iIndepFun.le_integral_norm_sum_of_integral_iSup_le {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H] [MeasurableAdd₂ H]
+    {Y : ι → Ω → H} (hind : iIndepFun Y μ) (hY : ∀ i, MemLp (Y i) 2 μ)
+    (h0 : ∀ i, ∫ ω, Y i ω ∂μ = 0) {K : ℝ} (hK : 0 < K)
+    (hmax : ∫ ω, ⨆ i, ‖Y i ω‖ ^ 2 ∂μ ≤ (∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ) / K ^ 2) :
+    (1 - 1 / K) * √(∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ) / (2 * √2) ≤ ∫ ω, ‖∑ i, Y i ω‖ ∂μ := by
+  have h1 := hind.sqrt_sum_integral_norm_sq_le hY h0
+  have h2 := Real.sqrt_le_sqrt hmax
+  rw [Real.sqrt_div' _ (sq_nonneg K), Real.sqrt_sq hK.le] at h2
+  rw [div_le_iff₀' (by positivity), sub_mul, one_mul, one_div_mul_eq_div]
+  linarith
+
+open scoped RealInnerProductSpace in
+/-- **The mean supremum over a ball of a Hilbert space, two-sided bounds** (Boucheron, Lugosi and
+Massart, Exercise 13.19, with a corrected lower bound). Let `Y i` be independent, centered and
+square integrable, and let `V = ∑ i, 𝔼 ‖Y i‖ ^ 2`. For `0 ≤ R`, the mean of the supremum of
+`⟪a, ∑ i, Y i⟫` over `‖a‖ ≤ R` is at most `R * √V`. If `𝔼 max_i ‖Y i‖ ^ 2 ≤ V / K ^ 2` with `K > 0`,
+then it is at least `R * ((1 - 1 / K) * √V / (2 * √2))`. -/
+theorem iIndepFun.integral_iSup_inner_sum_mem_Icc {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H] [MeasurableAdd₂ H]
+    {Y : ι → Ω → H} (hind : iIndepFun Y μ) (hY : ∀ i, MemLp (Y i) 2 μ)
+    (h0 : ∀ i, ∫ ω, Y i ω ∂μ = 0) {R K : ℝ} (hR : 0 ≤ R) (hK : 0 < K)
+    (hmax : ∫ ω, ⨆ i, ‖Y i ω‖ ^ 2 ∂μ ≤ (∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ) / K ^ 2) :
+    ∫ ω, ⨆ a : {a : H // ‖a‖ ≤ R}, ⟪a.val, ∑ i, Y i ω⟫ ∂μ ∈
+      Set.Icc (R * ((1 - 1 / K) * √(∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ) / (2 * √2)))
+        (R * √(∑ i, ∫ ω, ‖Y i ω‖ ^ 2 ∂μ)) := by
+  have := hind.isProbabilityMeasure
+  simp only [iSup_real_inner_eq_mul_norm hR, integral_const_mul]
+  exact ⟨mul_le_mul_of_nonneg_left (hind.le_integral_norm_sum_of_integral_iSup_le hY h0 hK hmax) hR,
+    mul_le_mul_of_nonneg_left (integral_norm_sum_le_sqrt_of_pairwise_indepFun
+      (fun _ _ _ _ hij ↦ hind.indepFun hij) (fun i _ ↦ hY i) fun i _ ↦ h0 i) hR⟩
 
 /-- **The upper tail of the Euclidean norm** of a vector with independent coordinates in `[-b, b]`
 (Boucheron, Lugosi and Massart, Exercise 11.20). -/

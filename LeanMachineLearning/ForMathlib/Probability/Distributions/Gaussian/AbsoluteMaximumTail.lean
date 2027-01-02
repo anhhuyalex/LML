@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Integral.StopLoss
-import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Probability.Distributions.Gaussian.PositivePart
 
 /-!
@@ -36,6 +36,7 @@ which is smaller than `exp (-u t)` for `u t > 12`, is false for large `n`.
   `ProbabilityTheory.one_sub_exp_le_measureReal_le_iSup_abs_gaussian`: the law of `Z` for
   independent variables and a lower bound for its tail.
 * `ProbabilityTheory.measureReal_add_le_iSup_abs_le_of_hasLaw_gaussianReal`,
+  `ProbabilityTheory.integral_iSup_abs_le_add_gaussianHazard_sub`,
   `ProbabilityTheory.integral_iSup_abs_le_of_hasLaw_gaussianReal`: the tail and the mean.
 * `ProbabilityTheory.exp_lt_measureReal_integral_add_le_iSup_abs_gaussian`,
   `ProbabilityTheory.eventually_exp_lt_measureReal_iSup_abs_gaussian`: the counterexample.
@@ -154,10 +155,20 @@ theorem measureReal_add_le_iSup_abs_le_of_hasLaw_gaussianReal {Ω : Type*} [Meas
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
 
-/-- The mean excess of the absolute value of a standard Gaussian variable over a level `u > 0` is at
-most `2 (1 - Φ u) / u`. -/
-theorem integral_max_abs_sub_gaussianReal_le {u : ℝ} (hu : 0 < u) :
-    ∫ y, max (|y| - u) 0 ∂gaussianReal 0 1 ≤ 2 * (1 - cdf (gaussianReal 0 1) u) / u := by
+/-- The hazard rate of the standard Gaussian law exceeds `u > 0` by at most `1 / u`. -/
+private theorem gaussianHazard_sub_le_one_div {u : ℝ} (hu : 0 < u) :
+    gaussianHazard u - u ≤ 1 / u := by
+  have h2 := lt_gaussianHazard u
+  rw [le_div_iff₀ hu]
+  refine (mul_le_mul_of_nonneg_left h2.le (sub_pos.2 h2).le).trans ?_
+  rw [mul_comm]
+  exact (gaussianHazard_mul_sub_lt_one u).le
+
+/-- **The mean excess of the absolute value of a standard Gaussian variable** over a level `u ≥ 0`,
+in terms of the hazard rate `φ u / (1 - Φ u)`. -/
+theorem integral_max_abs_sub_gaussianReal {u : ℝ} (hu : 0 ≤ u) :
+    ∫ y, max (|y| - u) 0 ∂gaussianReal 0 1 =
+      2 * (1 - cdf (gaussianReal 0 1) u) * (gaussianHazard u - u) := by
   have hi : Integrable (fun y : ℝ ↦ max (y - u) 0) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl |>.sub (integrable_const u)).pos_part
   have hmp : MeasurePreserving (fun y : ℝ ↦ -y) (gaussianReal 0 1) (gaussianReal 0 1) :=
@@ -173,19 +184,39 @@ theorem integral_max_abs_sub_gaussianReal_le {u : ℝ} (hu : 0 < u) :
     hmp.integral_comp (Homeomorph.neg ℝ).measurableEmbedding fun y ↦ max (y - u) 0
   have hQ : (gaussianReal 0 1).real (Ioi u) = 1 - cdf (gaussianReal 0 1) u := by
     rw [cdf_eq_real, ← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic]
+  rw [he, integral_add hi hi', hs, integral_max_sub_gaussianReal]
+  rw [hQ, ← gaussianHazard_mul_one_sub_cdf]
+  ring
+
+/-- The mean excess of the absolute value of a standard Gaussian variable over a level `u > 0` is at
+most `2 (1 - Φ u) / u`. -/
+theorem integral_max_abs_sub_gaussianReal_le {u : ℝ} (hu : 0 < u) :
+    ∫ y, max (|y| - u) 0 ∂gaussianReal 0 1 ≤ 2 * (1 - cdf (gaussianReal 0 1) u) / u := by
   have hQ0 : 0 ≤ 1 - cdf (gaussianReal 0 1) u := sub_nonneg.2 (cdf_le_one _ _)
-  rw [he, integral_add hi hi', hs]
-  rw [integral_max_sub_gaussianReal, hQ,
-    ← gaussianHazard_mul_one_sub_cdf]
-  have h1 : gaussianHazard u - u ≤ 1 / u := by
-    have h2 := lt_gaussianHazard u
-    rw [le_div_iff₀ hu]
-    refine (mul_le_mul_of_nonneg_left h2.le (sub_pos.2 h2).le).trans ?_
-    rw [mul_comm]
-    exact (gaussianHazard_mul_sub_lt_one u).le
-  calc _ = 2 * (1 - cdf (gaussianReal 0 1) u) * (gaussianHazard u - u) := by ring
-    _ ≤ 2 * (1 - cdf (gaussianReal 0 1) u) * (1 / u) := by gcongr
-    _ = _ := by ring
+  rw [integral_max_abs_sub_gaussianReal hu.le, div_eq_mul_one_div]
+  exact mul_le_mul_of_nonneg_left (gaussianHazard_sub_le_one_div hu) (by positivity)
+
+/-- **The mean of the largest absolute value of standard Gaussian variables**, which may be
+dependent, in terms of the hazard rate. If `2 n (1 - Φ u) = 1`, the bound is the hazard rate
+at `u`. -/
+theorem integral_iSup_abs_le_add_gaussianHazard_sub {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] [Nonempty ι] {X : ι → Ω → ℝ}
+    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 1) P) {u : ℝ} (hu : 0 ≤ u) :
+    ∫ ω, ⨆ i, |X i ω| ∂P ≤
+      u + 2 * Fintype.card ι * (1 - cdf (gaussianReal 0 1) u) * (gaussianHazard u - u) := by
+  have hi : Integrable (fun y : ℝ ↦ |y|) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl).abs
+  have h := TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero Finset.univ_nonempty
+    (fun i _ ↦ (hX i).integrable_comp hi) u
+  simp only [Finset.sup'_univ_eq_ciSup] at h
+  refine h.trans_eq (congrArg (u + ·) ?_)
+  have hint (i : ι) : ∫ ω, max (|X i ω| - u) 0 ∂P =
+      2 * (1 - cdf (gaussianReal 0 1) u) * (gaussianHazard u - u) :=
+    ((hX i).integral_comp (f := fun y ↦ max (|y| - u) 0) (by fun_prop)).trans
+      (integral_max_abs_sub_gaussianReal hu)
+  refine (Finset.sum_congr rfl fun i _ ↦ hint i).trans ?_
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  ring
 
 /-- **The mean of the largest absolute value of standard Gaussian variables**, which may be
 dependent. If `2 n (1 - Φ u) ≤ 1`, then it is at most `u + 1 / u`. -/
@@ -193,19 +224,10 @@ theorem integral_iSup_abs_le_of_hasLaw_gaussianReal {Ω : Type*} [MeasurableSpac
     {P : Measure Ω} [IsProbabilityMeasure P] [Nonempty ι] {X : ι → Ω → ℝ}
     (hX : ∀ i, HasLaw (X i) (gaussianReal 0 1) P) {u : ℝ} (hu : 0 < u) :
     ∫ ω, ⨆ i, |X i ω| ∂P ≤ u + 2 * Fintype.card ι * (1 - cdf (gaussianReal 0 1) u) / u := by
-  have hi : Integrable (fun y : ℝ ↦ |y|) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal' 1 (by simp)).integrable le_rfl).abs
-  have hXi (i : ι) : Integrable (fun ω ↦ |X i ω|) P := (hX i).integrable_comp hi
-  have h := TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero Finset.univ_nonempty
-    (fun i _ ↦ hXi i) u
-  simp only [Finset.sup'_univ_eq_ciSup] at h
-  refine h.trans (add_le_add_right ?_ u)
-  have hint (i : ι) : ∫ ω, max (|X i ω| - u) 0 ∂P ≤ 2 * (1 - cdf (gaussianReal 0 1) u) / u :=
-    ((hX i).integral_comp (f := fun y ↦ max (|y| - u) 0) (by fun_prop)).trans_le
-      (integral_max_abs_sub_gaussianReal_le hu)
-  refine (Finset.sum_le_sum fun i _ ↦ hint i).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  ring
+  have hQ0 : 0 ≤ 1 - cdf (gaussianReal 0 1) u := sub_nonneg.2 (cdf_le_one _ _)
+  refine (integral_iSup_abs_le_add_gaussianHazard_sub hX hu.le).trans (add_le_add_right ?_ u)
+  rw [div_eq_mul_one_div]
+  exact mul_le_mul_of_nonneg_left (gaussianHazard_sub_le_one_div hu) (by positivity)
 
 /-- **A lower bound for the upper tail of the largest absolute value** of independent standard
 Gaussian variables, by the sum of the tails. -/

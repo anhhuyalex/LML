@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PowMemLp
 import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSupremumMoments
@@ -310,10 +311,8 @@ theorem eLpNorm_pow_four_sub_three :
     eLpNorm (fun y : ℝ => y ^ 4 - 3) 2 (gaussianReal 0 1) = ENNReal.ofReal √96 := by
   have hi (n : ℕ) := TauCeti.integrable_pow_gaussianReal 0 1 n
   have hsq (y : ℝ) : (y ^ 4 - 3) ^ 2 = y ^ (2 * 4) - 6 * y ^ (2 * 2) + 9 := by ring
-  have hmem : MemLp (fun y : ℝ => y ^ 4 - 3) 2 (gaussianReal 0 1) := by
-    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-    simp_rw [hsq]
-    exact ((hi _).sub ((hi _).const_mul 6)).add (integrable_const _)
+  have hmem : MemLp (fun y : ℝ => y ^ 4 - 3) 2 (gaussianReal 0 1) :=
+    (memLp_pow_gaussianReal 0 1 4 ENNReal.ofNat_ne_top).sub (memLp_const 3)
   rw [hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [Real.norm_eq_abs, sq_abs, hsq]
   have hd : Integrable (fun y : ℝ => y ^ (2 * 4) - 6 * y ^ (2 * 2)) (gaussianReal 0 1) :=

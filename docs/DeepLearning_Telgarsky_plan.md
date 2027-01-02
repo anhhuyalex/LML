@@ -12,7 +12,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 3 | Barron, Maurey | done | `barron.tex` |
 | 4 | NTK, Theorem 4.1, §4.3 | done | `ntk*.tex`; Theorem 4.1 on 2027-01-01 |
 | 5 | Theorems 5.1–5.4, Lemmas 5.1–5.5 | done | `depth.tex` |
-| 7 | Theorems 7.1–7.8, Lemmas 7.2, 7.3 | done | `optimization.tex`; Lemma 7.1 (l. 2025) to be checked |
+| 7 | Theorems 7.1–7.8, Lemmas 7.1–7.3 | done | `optimization.tex` |
 | 8 | Lemmas 8.1–8.3, Theorem 8.1 (l. 2368–2560) | done | `ConvexOpt/{GradientDominance,NonlinearLeastSquares}.lean`; weaker condition on `α`, no largest singular value. Remark 8.3: the constants for shallow networks are in the NTK files |
 | 9 | Lemma 9.2 (l. 2774) | done | `Clarke/EulerIdentity.lean`; any normed space, any real degree, no Rademacher theorem. Lemma 9.1 is Jensen's inequality, Mathlib `ConvexOn.map_integral_le` |
 | 9 | Lemma 9.3 (l. 2803) | done | `Clarke/FlowConservation.lean`; only invariance under opposite scaling of two layers, no chain rule |
@@ -22,7 +22,7 @@ the blueprint gets a short description with the equation of the source and a lin
 | 10 | Lemma 10.1, Theorems 10.1, 10.2 | done | `ImplicitBias/LinearSeparable.lean`, better bounds for all positive times; `EqualExamples.lean`: sharpness and counterexamples to the printed bounds |
 | 10 | Lemma 10.2, Theorem 10.3 | done | `ImplicitBias/{HomogeneousFlow,HomogeneousNetwork}.lean`; no chain rule assumed, applied to deep ReLU networks |
 | 12 | Theorems 12.1–12.3, Corollary 12.1 | done (links) | `generalization_networks.tex`, `rem:gen:links` |
-| 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | done | links in `generalization_networks.tex`; new in `RademacherGeneralization.lean`: separable spaces of parameters, margin bound (13.4) |
+| 13 | Theorems 13.1–13.5, Lemmas 13.1–13.5 | done | links in `generalization_networks.tex`; new in `RademacherGeneralization.lean`: separable spaces of parameters, margin bound (13.4). Example 13.2: `LinearPredictorGeneralization.lean`, any Lipschitz loss, separable inner product spaces |
 | 14 | Lemma 14.1 | done | `RademacherComplexityOperations.lean`; also the closed convex hull |
 | 14 | Theorem 14.1 (l. 3706) | done | `Depth/RademacherLayerPeeling.lean`; stronger bound without `2^L`; the printed bound is false for `d = 1` |
 | 14 | Lemma 14.2, Theorem 14.2 (l. 3802), Remark 14.6 | done | same file; margin bound for networks in `Depth/NetworkMarginBound.lean` |
@@ -32,11 +32,11 @@ the blueprint gets a short description with the equation of the source and a lin
 | 16 | Lemma 16.1 | done | `MaureyCovering.lean` (general), `Depth/SpectralCoveringNumber.lean`; reference matrix, exponent rounded down |
 | 16 | Lemma 16.2, Theorem 16.2 | done | `CoveringNumberComposition.lean` (general step), `Depth/SpectralCoveringNumber.lean`; external covers |
 | 16 | Remark 16.2 | done | explicit constants: `n R ≤ 12 K (1 + log⁺ (√n / 3))`; margin bound in `NetworkMarginBound.lean` |
-| 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon) | link | Tau Ceti `VCDimSet.lean`; Mathlib `radon_partition` |
-| 17 | Theorem 17.1, Lemma 17.1, Theorem 17.2 | open / link | |
-| 17 | Theorem 17.3 (threshold networks) | open | partition of the weights, layer by layer |
-| 17 | Theorem 17.5 (Warren) | open | quoted without proof in the source; not in Mathlib or Tau Ceti |
-| 17 | Theorem 17.4 (ReLU networks) | open | depends on 17.5 |
+| 17 | Theorem 17.1, Lemma 17.1 | done | `RademacherVCDimension.lean`; any fixed set of labels, samples with different laws |
+| 17 | Lemma 17.2 (Sauer–Shelah), Lemma 17.3 (Radon), Theorem 17.2 | done (links) | Tau Ceti `VCDimSet.lean`, `VCDimTraces.lean`; new: `n ^ d + 1` and `(n + 1) ^ d`; Mathlib `radon_partition`; `VCDimLevelSets.lean` |
+| 17 | Theorem 17.3, Remark 17.6 (threshold networks) | done | `VCDimComposition.lean`; `p ≥ 2` in place of `p ≥ 12`, any features, ordered fields, nodes with levels in any linear order; shatter coefficient stated separately. `Optimization/Depth/ThresholdNetworkVCDimension.lean`: layered networks (`MLPSpec`), a check that the abstract hypothesis can be satisfied. User decision 2027-01-01: Warren's theorem is not needed here, and the count for two-layer ReLU networks belongs to roadmap step 31 |
+| 17 | Theorem 17.4, Remark 17.9 (ReLU networks) | done | `SignPatternCount.lean`, `Depth/NetworkVCDimension.lean`; `p L ≥ 3`; piecewise polynomial activations of degree `r`. Not proved: the printed count `(12 n L)^{pL}` |
+| 17 | Theorem 17.5 (Warren) | not proved | quoted without proof in the source; replaced by the bound `(n r + 2)^p` |
 
 Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
 
@@ -44,7 +44,7 @@ Order of work: 9.2, 9.3, 9.4; 8; 10; 15.1, 14, 16; 12 and 13 as links; 17.
 
 - Section 10: settled, see the errata section of `optimization.tex` and `rem:marginErrata`.
 - Theorem 14.1: settled, `rem:gen:one-input`. Theorem 12.2 (centering) and Example 12.2: in the errata section.
-- Theorem 17.1: `ln Sh ≤ VC · ln(n + 1)`.
+- Section 17: settled, `rem:gen:vc`, `rem:gen:linear-vc`, `rem:gen:relu-vc`. `ln Sh ≤ VC · ln(n + 1)` is correct.
 
 ## Review answers
 
@@ -112,6 +112,36 @@ class (an index type and the recursion). Kept: Euclidean spaces for the layers, 
 coordinates; one `1`-Lipschitz output functional per input, because a union over outputs would change the covering
 number. Q3: general parts in `ForMathlib`. Q4: proofs have at most 50 lines. Q5: the margin theorem for networks is now
 proved from any bound for the complexity, and both norms use it.
+
+**Generalization round after Sections 13 and 17 (2027-01-01).** The layer-by-layer count of activation patterns is now a lemma
+about polynomials, `MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval`. In `LinearPredictorGeneralization` feature maps
+need no extra statement (take `P` as the image law); the inner product is kept because the bound uses `∑ ‖z i‖²`. Kept apart:
+`ThresholdNetwork.add_one_pow_lt_two_pow` (`p ≥ 2`) and the private `mul_add_two_pow_lt_two_pow` (`a ≥ 3`), because the first is
+sharper. Possible later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p * L`.
+
+**Warren's theorem (Theorem 17.5), assessment of 2027-01-01.** The notes state it without proof. Our count `(N r + 2) ^ p` uses the
+critical points of one polynomial of degree `N r + 2`, so it cannot give the factor `1 / p` in the base. Two other routes were
+considered. (1) Sauer's lemma with the count for small subfamilies gives a larger exponent than `p`, so it is worse. (2) Minimize a
+generic function on each cell and count the minimizers by their set of active constraints, which has at most `p` elements. This gives
+the factor `1 / p`, but it needs a generic choice of the function (a form of Sard's theorem) and a Bézout bound for systems with
+Lagrange multipliers; `TauCeti.card_le_prod_of_eval_eq_pow` covers only systems with pure powers as leading terms. With the multipliers
+as extra variables the base contains `r ^ 2` in place of `r`. Decision: not needed for any statement about networks in the notes, and
+kept as an open item.
+
+**Section 17 (2027-01-01).** Q1: Octo and text searches (sign patterns of polynomials, traces, `(n + 1) ^ d`, Massart's
+lemma for a finite range, symmetric differences). The closest result is `Module.Dual.ncard_signPatterns` (exact count for
+linear functionals in general position). Reused: `TauCeti.card_le_prod_of_eval_eq_pow`, `MvPolynomial.totalDegree_*` and
+`vcDimSet` of Tau Ceti, `vcDimSet_image_setOf_nonneg_add`, `measureReal_not_forall_gap_le_le`. Q2: threshold networks have weights
+in any linearly ordered field, any features and any order of the nodes; the counting lemma holds for any functions. The VC
+theorem has a fixed measurable set `B` in place of labels. Kept: real numbers for sign patterns of polynomials, because the
+proof uses compactness; `MLPSpec` for networks with polynomial pieces, because the induction uses its layers; countable
+classes in the VC theorem, because of measurability; `p L ≥ 3`, because the bound for `(n a + 2) ^ q` needs it. Q3: general parts are in
+`ForMathlib`. Q4: proofs have at most 50 lines. Q5: Theorem 17.4 uses the sign patterns and the counting in stages; the VC theorem uses
+`(n + 1) ^ d`. Later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p L`, and Warren's theorem.
+
+Sorted numberings of a finite type: use `Fintype.exists_equiv_fin_monotone_comp_symm` and `…_antitone_…` of Tau Ceti
+(done in `VCDimComposition.lean`, `LogSupermodularCopies.lean`). Kept: `PartitioningScheme.lean` numbers a `Finset` by `N.card`, and
+`OddTreeAmplitude.lean` sorts inside fixed `Fin 3`, where the lemma would need casts.
 
 Kept, or to do later:
 - `NTK…TransportNetwork.sum_iSup_labelSign_mul_relu_le` uses the contraction and the bound for the norm of signed

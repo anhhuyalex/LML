@@ -1,11 +1,12 @@
 \chapter{Generalization bounds for deep networks}
 \label{chap:generalization-networks}
 
-This chapter follows Sections~12 to~16 of Telgarsky's lecture notes on deep learning theory. A network is
+This chapter follows Sections~12 to~17 of Telgarsky's lecture notes on deep learning theory. A network is
 chosen with the help of a sample. So its error on the sample says something about its probability of error
 only if the bound holds for all networks of a class at the same time. The size of the class is measured by
 its Rademacher complexity. We bound this complexity for deep networks by the norms of the weight matrices,
-and for general classes by covering numbers.
+and for general classes by covering numbers. The last sections bound the number of different predictions on a
+sample. These bounds depend on the number of parameters and not on their size.
 
 Let $\varepsilon_1,\dots,\varepsilon_n$ be independent signs, which are $\pm1$ with probability $\frac12$. For a
 class $\mathcal F$ of functions and a sample $z=(z_1,\dots,z_n)$ the empirical Rademacher complexity is
@@ -78,6 +79,29 @@ Remark~12.3 of the notes says that a supremum over an uncountable class may fail
 countable subclasses are enough for networks. Theorem~\ref{thm:gen:separable} is this argument. It does not need
 that the bad event is measurable: in Lean the event has a small outer measure.
 \end{remark}
+
+\begin{theorem}[Linear predictors with a Lipschitz loss]\label{thm:gen:linear-loss}
+  \uses{thm:gen:separable, thm:gen:linear-finite, thm:vanhandel:rademacher-contraction}
+  \lean{ProbabilityTheory.measureReal_not_forall_integral_comp_inner_le,
+    ProbabilityTheory.measureReal_not_forall_integral_log_one_add_exp_inner_le, Real.lipschitzWith_log_one_add_exp}
+  \leanok
+\litsource{Telgarsky, Example~13.2 and Corollary~13.1, with $\log(1/\delta)$ in place of $\log(2/\delta)$}
+Let $v,v_1,\dots,v_n$ be independent with the same law in a separable real inner product space, where $\|v\|\le r$ almost surely.
+Let $B\ge0$. Let $\ell$ be $L$-Lipschitz with values in $[a,b]$ on the interval $[-Br,Br]$, $a<b$. With probability at least $1-\delta$, for
+every $w$ with $\|w\|\le B$,
+\[
+  \mathbf E\,\ell(\langle w,v\rangle)\le\frac1n\sum_{i=1}^n\ell(\langle w,v_i\rangle)+\frac{2LB}n\Bigl(\sum_{i=1}^n\|v_i\|^2\Bigr)^{1/2}
+  +3(b-a)\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+The second term on the right is at most $2LBr/\sqrt n$. In logistic regression $v=-yx$ for an input $x$ with the label $y=\pm1$, and $\ell(u)=\log(1+e^u)$. Then $L=1$ and $[a,b]=[0,\log2+Br]$.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Replace $\ell$ by a function which is constant on both sides of $[-Br,Br]$. This changes nothing for $\|w\|\le B$ and $\|v\|\le r$. Then apply
+Theorem~\ref{thm:gen:separable}, the contraction inequality and the bound of Theorem~\ref{thm:gen:linear-finite} for linear functions. The function $\log(1+e^u)$ is
+$1$-Lipschitz, because $1+e^u\le e^{|u-v|}(1+e^v)$. For $|u|\le Br$ it is at most $\log2+Br$.
+\end{proof}
 
 \begin{theorem}[The margin bound]\label{thm:gen:margin}
   \uses{thm:gen:separable, thm:vanhandel:rademacher-contraction}
@@ -560,4 +584,235 @@ dimension, as max pooling does.
 
 In Lemma~16.1 of the notes the set is indexed by $X$. It should be indexed by $W$, for fixed $X$. At the end of its proof the number of
 choices is $(2md)^k$, not $(2nd)^k$.
+\end{remark}
+
+\section{Classes of sets and the VC theorem}
+
+A set $A$ in a space $\mathcal X$ gives a classifier: it predicts the label $1$ on $A$. For a real function $f$ the set is
+$\{f\ge0\}$. A class $C$ of sets \emph{shatters} a finite set $I$ if every subset of $I$ has the form $A\cap I$ with
+$A\in C$. The VC dimension of $C$ is the supremum of the sizes of the shattered sets. The \emph{traces} of $C$ on a sample
+$x=(x_1,\dots,x_n)$ are the sets $\{i:x_i\in A\}$ for $A\in C$. The notes write $\mathrm{Sh}$ for the number of traces.
+
+\begin{lemma}[Number of traces]\label{lem:gen:sauer}
+  \uses{thm:vanhandel:vc-distinct-traces}
+  \lean{Set.encard_image_preimage_le_pow_of_vcDimSet_le, Nat.sum_range_choose_le_pow_add_one,
+    Nat.sum_range_choose_le_add_one_pow, Set.encard_image_preimage_le_of_vcDimSet_le, Set.card_traceFinset_le,
+    Set.vcDimSet_le_of_encard_lt}
+  \leanok
+\litsource{Telgarsky, Lemma~17.2, stated there without proof; the last statement replaces Remark~17.6}
+Let $C$ have VC dimension at most $d$. The number of traces on a sample of size $n$ is at most $\sum_{k\le d}\binom nk$. This sum
+is at most $n^d+1$ and at most $(n+1)^d$. For $n\ge d$ the number of traces is at most $(en/d)^d$.
+
+Conversely, if $C$ has less than $2^{d+1}$ traces on every sample of $d+1$ different points, then its VC dimension is at most $d$.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The first bound is the lemma of Sauer and Shelah, which is in Mathlib for finite set systems. For $n\ge1$ and $k\ge2$ one has
+$\binom nk\le n\binom{n-1}{k-1}\le n(n-1)^{k-1}\le n^{k-1}(n-1)$. By induction this gives $\sum_{k\le d}\binom nk\le n^d+1$, and
+$n^d+1\le(n+1)^d$ for $d\ge1$. For the last statement, a class which shatters a larger set also shatters its subsets with $d+1$ elements.
+\end{proof}
+
+\begin{lemma}[Rademacher complexity of a class of sets]\label{lem:gen:vc-rademacher}
+  \uses{lem:gen:sauer, thm:gen:linear-finite, thm:vanhandel:rademacher-contraction}
+  \lean{TauCeti.empiricalRademacherComplexity_le_of_encard_range_le,
+    TauCeti.empiricalRademacherComplexity_indicator_le_of_encard_le,
+    TauCeti.empiricalRademacherComplexity_indicator_le_of_vcDimSet_le,
+    TauCeti.empiricalRademacherComplexity_indicator_symmDiff}
+  \leanok
+\litsource{Telgarsky, Lemma~17.1 and the second and third display of Theorem~17.1}
+\begin{enumerate}
+  \item If a class of functions has at most $N$ different vectors $(f(x_1),\dots,f(x_n))$, and each has Euclidean norm at most $r$,
+    then $n\,\mathfrak R_x\le r\sqrt{2\log N}$.
+  \item If $C$ has VC dimension at most $d$, then the indicators of its sets satisfy $n\,\mathfrak R_x\le\sqrt{2n\,d\log(n+1)}$.
+  \item Let $B$ be a fixed set. The indicators of the sets $A\mathbin{\triangle} B$, $A\in C$, have the same complexity as those of the
+    sets $A\in C$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \leanok
+The complexity depends only on the set of the vectors of values, so the first part is Massart's lemma for a finite class. For the second part
+take $r=\sqrt n$ and $N=(n+1)^d$, by Lemma~\ref{lem:gen:sauer}. For the third part, $1_{A\triangle B}(x)=|1_A(x)-1_B(x)|$ is a $1$-Lipschitz function of $1_A(x)$,
+for every fixed $x$. So the contraction inequality gives $\le$. The opposite inequality follows from
+$(A\mathbin{\triangle} B)\mathbin{\triangle} B=A$.
+\end{proof}
+
+\begin{theorem}[VC theorem]\label{thm:gen:vc}
+  \uses{lem:gen:vc-rademacher, thm:hdr:generalization}
+  \lean{ProbabilityTheory.measureReal_not_forall_symmDiff_le_of_vcDimSet_le}
+  \leanok
+\litsource{Telgarsky, Theorem~17.1}
+Let $C$ be a countable class of measurable sets in $\mathcal X$ of VC dimension at most $d$. Let $(X_i,Y_i)$, $i\le n$, be independent with
+the same law, where $n\ge1$ and $Y_i\in\{0,1\}$, and let $0<\delta\le1$. With probability at least $1-\delta$, for every $A\in C$,
+\[
+  \mathbf P(1_A(X)\ne Y)\le\frac1n\#\{i:1_A(X_i)\ne Y_i\}+2\sqrt{\frac{2d\log(n+1)}n}+3\sqrt{\frac{\log(1/\delta)}{2n}}.
+\]
+In Lean the laws of the samples can be different. Then the left side is the mean of the $n$ probabilities.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+On $\mathcal X\times\{0,1\}$ the set of the wrongly classified points is $A'\mathbin{\triangle} B$, where $A'=A\times\{0,1\}$ and $B=\mathcal X\times\{1\}$.
+By Lemma~\ref{lem:gen:vc-rademacher} the indicators of these sets have the complexity of the class $C$ on the sample $X_1,\dots,X_n$. Apply the uniform
+bound of Theorem~\ref{thm:hdr:generalization}.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:gen:vc}
+  \uses{thm:gen:vc, lem:gen:vc-rademacher}
+The notes have $\log(2/\delta)$ in place of $\log(1/\delta)$. They do not mention that the class is countable. For an uncountable class the event can
+fail to be measurable. Lemma~17.1 of the notes is an inequality; part~3 of Lemma~\ref{lem:gen:vc-rademacher} shows that it is an equality, for every
+fixed set of labels.
+
+In the proof of Theorem~17.1, the display after Lemma~17.1 has the bound $\sqrt{2n\,\mathrm{Sh}}$. The logarithm is missing: Massart's lemma gives
+$\sqrt{2n\log\mathrm{Sh}}$, as in the statement of the theorem. The printed bound is true, because $\log\mathrm{Sh}\le\mathrm{Sh}$, but the theorem does not follow
+from it.
+\end{remark}
+
+\begin{remark}[Linear classifiers]\label{rem:gen:linear-vc}
+  \uses{thm:vanhandel:vc-balls}
+\litsource{Telgarsky, Theorem~17.2, Lemma~17.3 and Remark~17.3}
+The half-spaces $\{x:\langle a,x\rangle\ge b\}$ in $\mathbb R^d$ have VC dimension $d+1$. This is Theorem~\ref{thm:vanhandel:vc-balls}, for every vector space of
+dimension $d$ over a linearly ordered field. Radon's lemma (Lemma~17.3) is \texttt{Convex.radon\_partition} in Mathlib. The conclusion of Lemma~17.3 is
+misprinted as $\operatorname{conv}(P)\cap\operatorname{conv}(S)\ne\emptyset$. This is trivial for $P\subseteq S$; it should be
+$\operatorname{conv}(P)\cap\operatorname{conv}(N)\ne\emptyset$, as in the proof of Theorem~17.2.
+\end{remark}
+
+\section{The VC dimension of networks}
+
+The predictions of a network on a sample are computed in stages. At each stage, the result depends on the parameters of this stage and on the results of the
+earlier stages. If the results of the earlier stages are fixed, then a stage has only few possible results. The next lemma multiplies these numbers.
+
+\begin{lemma}[Counting in stages]\label{lem:gen:stages}
+  \lean{Set.encard_range_pi_le_prod}
+  \leanok
+\litsource{Telgarsky, the induction in the proofs of Theorems~17.3 and~17.4}
+Let $z_1,\dots,z_m$ be functions on a set $\Omega$, and let $\ell_1,\dots,\ell_m$ be elements of a linear order, the levels. Suppose that for every $i$ and
+$\omega_0\in\Omega$ the function $z_i$ has at most $N_i$ values on the set $\{\omega:z_j(\omega)=z_j(\omega_0)\text{ for all }j\text{ with }\ell_j<\ell_i\}$. Then $(z_1,\dots,z_m)$ has at most $\prod_iN_i$ values.
+\end{lemma}
+
+\begin{proof}
+  \leanok
+Number the functions so that the levels do not decrease. Then use induction on $m$: each of the values of $(z_1,\dots,z_{m-1})$ has at most $N_m$ extensions.
+\end{proof}
+
+\begin{theorem}[Networks of threshold units]\label{thm:gen:threshold-vc}
+  \uses{lem:gen:stages, lem:gen:sauer, thm:vanhandel:vc-level-sets}
+  \lean{ThresholdNetwork.encard_range_activation_le, ThresholdNetwork.encard_image_preimage_range_le, ThresholdNetwork.vcDimSet_le, ThresholdNetwork.add_one_pow_lt_two_pow,
+    Set.vcDimSet_range_setOf_nonneg_sum_le}
+  \leanok
+\litsource{Telgarsky, Theorem~17.3}
+Consider a network of $m$ nodes, which have levels so that each node uses only the input $x$ and the outputs of nodes of lower levels, which are called the earlier nodes. The output of the node $j$ is
+$1$ if $\sum_aw_{j,a}\varphi_{j,a}\ge0$ and $0$ otherwise. Here the $w_{j,a}$ are the $p_j$ weights of the node, and the features $\varphi_{j,a}$ are fixed functions of $x$ and
+the outputs of earlier nodes. Let $p=\sum_jp_j$.
+\begin{enumerate}
+  \item For a sample of size $n$ and all weights together, the outputs of all nodes on the sample have at most $(n+1)^p$ different values.
+  \item The sets on which a given node has the output $1$ have at most $(n+1)^p$ traces on a sample of size $n$.
+  \item If $p\ge2$, then the sets on which a given node has the output $1$ have VC dimension at most $6p\log p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+If the outputs of the nodes before $j$ are fixed on the sample, then the features of the node $j$ are fixed. The sets $\{y:\sum_aw_a\varphi_a(y)\ge0\}$ are level sets of
+a space of functions of dimension at most $p_j$. So they have VC dimension at most $p_j$, and there are at most $(n+1)^{p_j}$ traces by Lemma~\ref{lem:gen:sauer}.
+Lemma~\ref{lem:gen:stages} gives the first part. The outputs of one node are determined by the outputs of all nodes, which gives the second part. For the third part it is enough that $(n+1)^p<2^n$ for $n>6p\log p$, by the last part of Lemma~\ref{lem:gen:sauer}. This follows
+from $\log(n+1)\le\frac{n+1}{4p}+\log(4p)-1$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:gen:threshold-vc}
+  \uses{thm:gen:threshold-vc}
+The notes assume $p\ge12$. The bound holds for $p\ge2$, and not for $p=1$: then $6p\log p=0$, but a node with one weight and the feature $1$ has both outputs on one
+point. In the theorem the features are arbitrary. A usual layer has the input coordinates, the outputs of other nodes and the constant $1$ (for the bias) as features. The
+weights and features can have values in any linearly ordered field.
+\end{remark}
+
+\begin{corollary}[Multilayer perceptrons with threshold activations]\label{cor:gen:threshold-mlp-vc}
+  \uses{thm:gen:threshold-vc}
+  \lean{NeuralNetwork.encard_range_activationPattern_threshold_le, NeuralNetwork.encard_image_preimage_realize_threshold_le,
+    NeuralNetwork.vcDimSet_setOf_nonneg_realize_threshold_le}
+  \leanok
+\litsource{Telgarsky, Theorem~17.3, for layered networks}
+Consider a multilayer perceptron with $p$ weights and biases, whose hidden units have the activation $\mathbf 1_{t\ge0}$. On a sample of size $n$ there are at most
+$(n+1)^p$ activation patterns of all neurons, and the sets on which a given output is nonnegative have at most $(n+1)^p$ traces. If $p\ge2$, then these sets have VC
+dimension at most $6p\log p$.
+\end{corollary}
+
+\begin{proof}
+  \leanok
+The level of a neuron is its layer. The features of a neuron are the outputs of the previous layer and the constant $1$. They are functions of the input and of the
+activation pattern of the previous layer. So Theorem~\ref{thm:gen:threshold-vc} applies.
+\end{proof}
+
+For networks with the activation $\max(t,0)$ the input of a node is not a linear function of the parameters, even if the signs in all earlier layers are fixed. It is
+a polynomial.
+
+\begin{theorem}[Sign patterns of polynomials]\label{thm:gen:sign-patterns}
+  \lean{MvPolynomial.encard_range_setOf_nonneg_eval_le, MvPolynomial.encard_range_sign_eval_le,
+    MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval}
+  \leanok
+  \uses{lem:gen:stages}
+\litsource{This form is not in the notes; it replaces Telgarsky, Theorem~17.5 (Warren), which the notes state without proof}
+Let $g_1,\dots,g_N$ be real polynomials in $p$ variables of degree at most $r$. As $w$ runs through $\mathbb R^p$, there are at most $(Nr+2)^p$ different sets
+$\{k:g_k(w)\ge0\}$, and at most $(2Nr+2)^p$ different vectors of signs $(\operatorname{sign}g_k(w))_k\in\{-1,0,1\}^N$.
+
+Consider now $m$ stages. In stage $i$ there are $N_i$ polynomials of degree at most $r_i$, which may depend on the signs $[g\ge0]$ found in the earlier stages.
+Then all stages together have at most $\prod_i(N_ir_i+2)^p$ different results.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Choose one point $w_s$ for each of the sets $s$. Add a small $\delta>0$ to all $g_k$. Then no $g_k$ vanishes at a point $w_s$, and the sets are unchanged.
+Choose $R$ with $|w_s|^2<R$ for all $s$, and let $G=(R-|w|^2)\prod_kg_k$. This polynomial has degree at most $D=Nr+2$. For each $s$ consider the compact set of the points $w$ with $|w|^2\le R$
+at which no $g_k$ has the sign opposite to $g_k(w_s)$. The function $G$ is zero on its boundary and not zero at $w_s$. So for small $\varepsilon>0$ the function
+$G+\varepsilon\sum_uw_u^{D+1}$, multiplied by the sign of $G(w_s)$, has its maximum over this set at an interior point. There all partial derivatives vanish:
+\[
+  \varepsilon(D+1)\,w_u^D=-\partial_uG(w),\qquad u=1,\dots,p,
+\]
+where $\partial_uG$ has degree less than $D$. Such a system has at most $D^p$ solutions (this is a result of Tau Ceti). Different sets $s$ give different solutions, because the signs of the $g_k$ at the
+solution are those at $w_s$.
+
+The second part follows from the first part for the $2N$ polynomials $\pm g_k$.
+The statement for several stages follows from Lemma~\ref{lem:gen:stages}.
+\end{proof}
+
+\begin{theorem}[Networks with piecewise polynomial activations]\label{thm:gen:relu-vc}
+  \uses{lem:gen:sauer, thm:gen:sign-patterns}
+  \lean{NeuralNetwork.encard_range_activationPattern_le, NeuralNetwork.vcDimSet_setOf_nonneg_realize_le,
+    NeuralNetwork.vcDimSet_setOf_nonneg_realize_relu_le}
+  \leanok
+\litsource{Telgarsky, Theorem~17.4 and Remark~17.9, there from Bartlett, Harvey, Liaw and Mehrabian, Theorem~6}
+Consider a multilayer perceptron with $L\ge1$ affine maps, biases and $p$ parameters. The layer after the $i$-th affine map has the width $m_i$. Each activation is given by two
+polynomials of degree at most $r$, one for $t\ge0$ and one for $t<0$.
+\begin{enumerate}
+  \item For a sample of size $n$ and all parameters together, the signs of the inputs of all nodes (\emph{activation patterns}) have at most
+  \[
+    \prod_{i=1}^L\bigl(n\,m_i\,(1+r+\dots+r^{i-1})+2\bigr)^p
+  \]
+  different values.
+  \item Let $r\ge1$ and $pL\ge3$. The sets on which an output of the network is nonnegative have VC dimension at most $6pL\log(pL\,r^{L-1})$.
+  \item For the activation $\max(t,0)$ and $pL\ge3$ the VC dimension is at most $6pL\log(pL)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+Fix the activation patterns of the layers before $i$. By induction, the outputs of the layer $i-1$ are polynomials in the parameters, of degree at most $r+r^2+\dots+r^{i-1}$: the input of a
+node is a sum of products of a weight and an earlier output, plus a bias, and a fixed polynomial of degree at most $r$ is applied to it. So the inputs of the layer $i$ are
+$n\,m_i$ polynomials of degree at most $1+r+\dots+r^{i-1}$. The last part of Theorem~\ref{thm:gen:sign-patterns} gives the first part.
+
+For the second part let $q=pL$ and $a=pL\,r^{L-1}$. Because of the biases $m_i\le p$. So there are at most $(na+2)^q$ patterns, and it is enough to show $(na+2)^q<2^n$ for
+$n>6q\log a$. Use $\log(na+2)\le\frac{na+2}{4qa}+\log(4qa)-1$. The third part is the case $r=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:gen:relu-vc}
+  \uses{thm:gen:relu-vc, thm:gen:sign-patterns}
+The theorem of Warren (Theorem~17.5) bounds the number of sign patterns by $2(2eNr/p)^p$ for $N\ge p$. Theorem~\ref{thm:gen:sign-patterns} has no factor $1/p$ in the base. It
+has an elementary proof, and it is enough for the bound $6pL\log(pL)$ for the VC dimension. The notes obtain the count $(12nL)^{pL}$ for the activation patterns from the
+theorem of Warren. This count, without the widths, and the theorem of Warren itself are not formalized here. The theorem of Warren needs $r\ge1$: for
+constant polynomials there is one pattern, and the printed bound is $0$.
+
+The last step in the proof of Theorem~17.4 of the notes has a gap. It bounds a quotient by $6pL\log(pL)\log2/(3\log(pL^2))$ and replaces this by $2pL\log2$. This needs
+$\log(pL)$ in place of $\log(pL^2)$ in the denominator, which is smaller for $L\ge2$. The statement about the VC dimension is correct; it is part~3 of the theorem. The condition $pL^2\ge72$ of
+the notes is not needed.
 \end{remark}
