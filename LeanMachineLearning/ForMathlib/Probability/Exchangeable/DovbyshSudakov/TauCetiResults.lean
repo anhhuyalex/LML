@@ -18,8 +18,9 @@ its consequence in Section 1.5:
   `TauCeti.Probability.exists_measurable_forall_ae_eq_map`: a measurable function of the Gram array
   gives the random measure from which the array was sampled, up to a linear isometry;
 * `TauCeti.Probability.ConditionallyIIDWith.identDistrib_of_gram_add_diag` and
-  `TauCeti.Probability.ConditionallyIIDWith.identDistrib_of_gram`: if two arrays have the same law,
-  then so do the random measures, up to isometries;
+  `TauCeti.Probability.ConditionallyIIDWith.identDistrib_of_gram`: if two Gram arrays have the
+  same law, then functionals of the random measures that are invariant under linear isometries have
+  the same law;
 * `TauCeti.Probability.not_exists_forall_ae_eq_map_linearIsometryEquiv`: the isometry cannot always
   be chosen surjective.
 

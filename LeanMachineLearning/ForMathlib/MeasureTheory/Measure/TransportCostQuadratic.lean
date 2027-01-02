@@ -137,9 +137,8 @@ variable [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
 
 omit [SecondCountableTopology α] in
 /-- A `K`-Lipschitz map increases the quadratic transport cost by at most the factor `K²`. -/
-theorem transportCost_edist_sq_map_le [PseudoEMetricSpace β] [BorelSpace β]
-    [SecondCountableTopology β] {K : NNReal} (hK : K ≠ 0) {φ : α → β}
-    (hφ : LipschitzWith K φ) (μ ν : Measure α) :
+theorem transportCost_edist_sq_map_le [PseudoEMetricSpace β] [BorelSpace β] {K : NNReal}
+    (hK : K ≠ 0) {φ : α → β} (hφ : LipschitzWith K φ) (μ ν : Measure α) :
     transportCost (fun z => edist z.1 z.2 ^ 2) (μ.map φ) (ν.map φ) ≤
       (K : ℝ≥0∞) ^ 2 * transportCost (fun z => edist z.1 z.2 ^ 2) μ ν := by
   have hm := hφ.continuous.measurable
