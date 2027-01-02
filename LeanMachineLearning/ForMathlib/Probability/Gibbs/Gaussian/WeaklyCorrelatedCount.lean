@@ -24,8 +24,9 @@ close to it, and by a geometric lemma a small displacement changes few of the va
 
 ## Main results
 
-* `ProbabilityTheory.card_filter_le_inv_of_inner_le`: Talagrand's Lemma 9.3.2. The book allows the
-  level `‖y‖ √(2 c)` also for `y = 0`, where the bound fails.
+* `ProbabilityTheory.card_filter_le_inv_of_inner_le`: Talagrand's Lemma 9.3.2, with the
+  bound `c⁻¹ - 1` in place of `c⁻¹`. The book allows the level `‖y‖ √(2 c)` also for `y = 0`, where
+  the bound fails.
 * `ProbabilityTheory.measureReal_card_filter_inner_le_mul_exp_le`: Talagrand's Theorem 9.3.1.
 * `ProbabilityTheory.exists_forall_measureReal_card_filter_inner_le_mul_le_pow`: Corollary 9.3.4.
 * `ProbabilityTheory.exists_forall_measureReal_measureReal_inner_le_le_pow`: Proposition 9.3.5.
@@ -41,52 +42,54 @@ universe u v
 namespace ProbabilityTheory
 
 /-- **Few vectors of a weakly correlated family have a large inner product with a given vector**
-(Talagrand, Volume II, Lemma 9.3.2). -/
+(Talagrand, Volume II, Lemma 9.3.2, which has the weaker bound `c⁻¹`). -/
 theorem card_filter_le_inv_of_inner_le {F α : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [Fintype α] {x : α → F} {c t : ℝ} {y : F} (hc : 0 < c)
+    [InnerProductSpace ℝ F] [Fintype α] {x : α → F} {c t : ℝ} {y : F} (hc : 0 < c) (hc1 : c ≤ 1)
     (hx : ∀ a, ‖x a‖ ≤ 1) (hcov : ∀ a a', a ≠ a' → ⟪x a, x a'⟫ ≤ c) (ht : 0 < t)
     (hy : ‖y‖ * √(2 * c) ≤ t) :
-    ((Finset.univ.filter fun a => t ≤ ⟪y, x a⟫).card : ℝ) ≤ c⁻¹ := by
+    ((Finset.univ.filter fun a => t ≤ ⟪y, x a⟫).card : ℝ) ≤ c⁻¹ - 1 := by
   classical
   set S := Finset.univ.filter fun a => t ≤ ⟪y, x a⟫ with hS
   set k : ℝ := ((S.card : ℕ) : ℝ) with hk
+  have hk0 : 0 ≤ k := Nat.cast_nonneg _
   have h1 : k * t ≤ ‖y‖ * ‖∑ a ∈ S, x a‖ := by
     refine le_trans ?_ (real_inner_le_norm y _)
     rw [inner_sum, hk, ← nsmul_eq_mul]
     exact Finset.card_nsmul_le_sum _ _ _ fun a ha => (Finset.mem_filter.1 ha).2
-  have h2 : ‖∑ a ∈ S, x a‖ ^ 2 ≤ k * (1 + c * k) := by
+  have h2 : ‖∑ a ∈ S, x a‖ ^ 2 ≤ k * (1 + c * (k - 1)) := by
     rw [← real_inner_self_eq_norm_sq, sum_inner]
-    have h (a : α) (ha : a ∈ S) : ⟪x a, ∑ a' ∈ S, x a'⟫ ≤ 1 + c * k := by
+    have h (a : α) (ha : a ∈ S) : ⟪x a, ∑ a' ∈ S, x a'⟫ ≤ 1 + c * (k - 1) := by
       rw [inner_sum, ← Finset.add_sum_erase _ _ ha, real_inner_self_eq_norm_sq]
       refine add_le_add (pow_le_one₀ (norm_nonneg _) (hx a)) ?_
       refine (Finset.sum_le_card_nsmul _ _ c fun a' ha' =>
         hcov _ _ (Finset.ne_of_mem_erase ha').symm).trans ?_
-      rw [nsmul_eq_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_left (Nat.cast_le.2 (Finset.card_erase_le)) hc.le
+      rw [nsmul_eq_mul, mul_comm, Finset.card_erase_of_mem ha,
+        Nat.cast_pred (Finset.card_pos.2 ⟨a, ha⟩)]
     refine (Finset.sum_le_card_nsmul _ _ _ h).trans_eq ?_
     rw [nsmul_eq_mul]
-  have hk0 : 0 ≤ k := Nat.cast_nonneg _
   have h3 : ‖y‖ ^ 2 * (2 * c) ≤ t ^ 2 := by
     have h := pow_le_pow_left₀ (by positivity) hy 2
     rwa [mul_pow, Real.sq_sqrt (by positivity)] at h
-  have h4 : (k * t) ^ 2 ≤ ‖y‖ ^ 2 * (k * (1 + c * k)) :=
+  have h4 : (k * t) ^ 2 ≤ ‖y‖ ^ 2 * (k * (1 + c * (k - 1))) :=
     (pow_le_pow_left₀ (by positivity) h1 2).trans (by
       rw [mul_pow]; exact mul_le_mul_of_nonneg_left h2 (sq_nonneg _))
-  have h5 : t ^ 2 * (2 * c * k ^ 2) ≤ t ^ 2 * (k * (1 + c * k)) := by
+  have h5 : t ^ 2 * (2 * c * k ^ 2) ≤ t ^ 2 * (k * (1 + c * (k - 1))) := by
     have h6 := mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ 2 * c)
-    have h7 := mul_le_mul_of_nonneg_right h3 (by positivity : 0 ≤ k * (1 + c * k))
+    have h7 := mul_le_mul_of_nonneg_right h3 (show 0 ≤ k * (1 + c * (k - 1)) from
+      mul_nonneg hk0 (by nlinarith))
     nlinarith
   have h8 := le_of_mul_le_mul_left h5 (pow_pos ht 2)
   rcases hk0.eq_or_lt with h | h
   · rw [← h]
-    positivity
-  rw [inv_eq_one_div, le_div_iff₀ hc]
-  nlinarith
+    exact sub_nonneg.2 ((one_le_inv₀ hc).2 hc1)
+  have h9 : c * (k + 1) ≤ 1 := by nlinarith
+  rw [le_sub_iff_add_le, inv_eq_one_div, le_div_iff₀ hc, mul_comm]
+  exact h9
 
 /-- A small displacement of `g` loses at most `1 / c` of the values above a level. -/
 private theorem card_filter_two_mul_le_add {F α : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [Fintype α] {x : α → F} {c s : ℝ} {g g' : F} (hc : 0 < c)
-    (hx : ∀ a, ‖x a‖ ≤ 1) (hcov : ∀ a a', a ≠ a' → ⟪x a, x a'⟫ ≤ c) (hs : 0 < s)
+    (hc1 : c ≤ 1) (hx : ∀ a, ‖x a‖ ≤ 1) (hcov : ∀ a a', a ≠ a' → ⟪x a, x a'⟫ ≤ c) (hs : 0 < s)
     (hg : ‖g' - g‖ * √(2 * c) ≤ s) :
     ((Finset.univ.filter fun a => 2 * s ≤ ⟪x a, g'⟫).card : ℝ) ≤
       (Finset.univ.filter fun a => s ≤ ⟪x a, g⟫).card + c⁻¹ := by
@@ -102,7 +105,8 @@ private theorem card_filter_two_mul_le_add {F α : Type*} [NormedAddCommGroup F]
     · exact .inr (by linarith)
   refine le_trans (Nat.cast_le.2 h) ?_
   rw [Nat.cast_add]
-  exact add_le_add le_rfl (card_filter_le_inv_of_inner_le hc hx hcov hs hg)
+  exact add_le_add le_rfl
+    ((card_filter_le_inv_of_inner_le hc hc1 hx hcov hs hg).trans (by linarith))
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {α : Type*} [Fintype α] {x : α → E} {c s : ℝ}
@@ -187,8 +191,8 @@ theorem measureReal_card_filter_inner_le_mul_exp_le (hx : ∀ a, ‖x a‖ = 1) 
   have hne := nonempty_of_measureReal_ne_zero (ne_of_gt (lt_of_lt_of_le (by norm_num) hA))
   obtain ⟨g', hg', hd⟩ := (infDist_lt_iff hne).1 hfar
   rw [Set.mem_ofPred_eq] at hg'
-  have hsplit := card_filter_two_mul_le_add (x := x) (g := g) (g' := g') hc0 (fun a => (hx a).le)
-    hcov hs0 (by
+  have hsplit := card_filter_two_mul_le_add (x := x) (g := g) (g' := g') hc0 (by linarith)
+    (fun a => (hx a).le) hcov hs0 (by
       rw [← dist_eq_norm, dist_comm]
       exact (le_div_iff₀ (by positivity)).1 hd.le)
   have h1 : c⁻¹ ≤ n * Real.exp (-(12288 * s ^ 2)) / 2 := by

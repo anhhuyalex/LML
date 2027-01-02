@@ -394,4 +394,4 @@ again before proposing.
   (`ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/TanhSecondMomentLower.lean`): a standard
   Gaussian lies in [-s, s] with probability at least s/3 for s in [0, 1].
 
-- **Few vectors of an almost obtuse family correlate with a given vector** (2 January 2027). In a real inner product space, if ‖x_a‖ ≤ 1, ⟨x_a, x_b⟩ ≤ c for a ≠ b and ‖y‖√(2c) ≤ t with t > 0, then at most 1/c indices have ⟨y, x_a⟩ ≥ t (`ProbabilityTheory.card_filter_le_inv_of_inner_le`). It is a Bessel-type inequality that needs only an upper bound on the inner products; Mathlib has only the orthonormal case.
+- **Few vectors of an almost obtuse family correlate with a given vector** (2 January 2027). In a real inner product space, if ‖x_a‖ ≤ 1, ⟨x_a, x_b⟩ ≤ c for a ≠ b and ‖y‖√(2c) ≤ t with t > 0 and c ≤ 1, then at most 1/c − 1 indices have ⟨y, x_a⟩ ≥ t (`ProbabilityTheory.card_filter_le_inv_of_inner_le`). It is a Bessel-type inequality that needs only an upper bound on the inner products; Mathlib has only the orthonormal case.

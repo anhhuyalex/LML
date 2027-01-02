@@ -8089,7 +8089,9 @@ Let $x_\ell$, $\ell\le n$, be unit vectors with $x_\ell\cdot x_{\ell'}\le c\le\f
 \end{proof}
 
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
-The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. The statement needs a positive level $t\ge|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
+The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
+
+For $c\le1$ and a positive level the bound improves to $1/c-1$: if $k\ge1$ indices satisfy the condition, then $2ck^2\le\lvert\sum x_\ell\rvert^2\le k+ck(k-1)$, where the book drops the term $-ck$.
 \end{remark}
 
 \section{Constant minimizers beyond low density}\label{sec:pp:constant-minimizers}
