@@ -12,7 +12,7 @@ import os
 import sys
 
 TARGET_SESSIONS = {
-    "cbd98167-2e58-40dc-b972-3013af0b866b",
+    "0ecd9197-5f5f-41a8-a6e3-14e08aaaaf26",
     "26b2fde1-21b4-4ab7-a003-3e04807d6690",
 }
 FIRE_AT = 320_000
