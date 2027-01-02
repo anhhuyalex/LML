@@ -11,6 +11,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Moments.PaleyZygmund
 import Mathlib.Tactic.Positivity.Finset
+import Mathlib.Topology.Order.Basic
 
 /-!
 # The Paley--Zygmund inequality and the truncated mean
@@ -68,6 +69,29 @@ theorem measureReal_eq_mul_sq_integral_sub_le_variance [IsFiniteMeasure P] {X : 
   have h2 := ENNReal.toReal_le_of_le_ofReal
     (div_nonneg (variance_nonneg X P) (sq_nonneg _)) h1
   rwa [le_div_iff₀ (by positivity), sq_abs] at h2
+
+omit [IsProbabilityMeasure P] in
+/-- **Chebyshev lower-tail bound at zero**: for `X` in `L²` of a finite measure with nonzero mean,
+`P(X = 0) ≤ Var[X; P] / (𝔼 X)²`. -/
+theorem measureReal_eq_zero_le_variance_div_sq [IsFiniteMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) (hmean : ∫ ω, X ω ∂P ≠ 0) :
+    P.real {ω | X ω = 0} ≤ Var[X; P] / (∫ ω, X ω ∂P) ^ 2 := by
+  have h := measureReal_eq_mul_sq_integral_sub_le_variance hX 0
+  rw [sub_zero] at h
+  exact (le_div_iff₀ (sq_pos_of_ne_zero hmean)).2 h
+
+/-- **Second-moment convergence lemma**: if `X n` is eventually in `L²` with nonzero mean and
+`Var[X n; P n] / (𝔼 X n)² → 0` along a filter `l`, then `P n (X n = 0) → 0`. -/
+theorem tendsto_measureReal_eq_zero_of_tendsto_variance_div_sq {α : Type*} {l : Filter α}
+    {Ω : α → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    [∀ n, IsFiniteMeasure (P n)] {X : ∀ n, Ω n → ℝ}
+    (hX : ∀ᶠ n in l, MemLp (X n) 2 (P n))
+    (hmean : ∀ᶠ n in l, ∫ ω, X n ω ∂(P n) ≠ 0)
+    (hvar : Filter.Tendsto (fun n => Var[X n; P n] / (∫ ω, X n ω ∂(P n)) ^ 2)
+      l (nhds 0)) :
+    Filter.Tendsto (fun n => (P n).real {ω | X n ω = 0}) l (nhds 0) :=
+  squeeze_zero' (.of_forall fun _ => measureReal_nonneg)
+    ((hX.and hmean).mono fun _ ⟨h1, h2⟩ => measureReal_eq_zero_le_variance_div_sq h1 h2) hvar
 
 /-- **Paley--Zygmund inequality (Talagrand (A.80)).** For an almost everywhere nonnegative `X`
 in `L²`, `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`. -/
