@@ -36,7 +36,7 @@ theorem ConvexOn.tendsto_comp {ι : Type*} {l : Filter ι} {F : ι → ℝ → �
     (hu : Tendsto u l (𝓝 x)) : Tendsto (fun i => F i (u i)) l (𝓝 (f x)) := by
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
-  have hf : ContinuousOn f D := (TauCeti.convexOn_of_tendsto hF h).continuousOn hD
+  have hf : ContinuousOn f D := (TauCeti.convexOn_of_tendsto hF.frequently h).continuousOn hD
   obtain ⟨δ, hδ, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds hx)
   rw [Real.closedBall_eq_Icc] at hsub
   have hxI : Icc (x - δ) (x + δ) ∈ 𝓝 x := Icc_mem_nhds (sub_lt_self x hδ) (lt_add_of_pos_right x hδ)

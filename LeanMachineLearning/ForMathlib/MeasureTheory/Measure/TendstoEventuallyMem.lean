@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 # Events which almost every sequence of samples eventually belongs to
 
 If almost every point belongs to `S i` for all large `i`, then the measure of `S i` tends to the
-total mass: this is `MeasureTheory.tendsto_measure_of_ae_eventually_mem` of Tau Ceti. Here is the
+total mass: this is `TauCeti.tendsto_measure_of_ae_eventually_mem`. Here is the
 version for events that depend on finitely many independent samples.
 
 ## Main results
@@ -41,7 +41,8 @@ theorem tendsto_pi_measure_of_ae_eventually_mem {X κ : Type*} [MeasurableSpace 
     Tendsto (fun k => Measure.pi (fun _ : Fin (N k) => ν) (A k)) l (𝓝 1) := by
   set P := Measure.infinitePi fun _ : ℕ => ν
   have hP : Tendsto (fun k => P ((fun (ω : ℕ → X) (i : Fin (N k)) => ω i) ⁻¹' A k)) l
-      (𝓝 (P univ)) := tendsto_measure_of_ae_eventually_mem h
+      (𝓝 (P univ)) :=
+    TauCeti.tendsto_measure_of_ae_eventually_mem h
   rw [measure_univ] at hP
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le hP tendsto_const_nhds (fun k => ?_)
     (fun k => prob_le_one)

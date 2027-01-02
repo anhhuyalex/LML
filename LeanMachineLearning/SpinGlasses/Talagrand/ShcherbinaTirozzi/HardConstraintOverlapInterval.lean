@@ -10,7 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
