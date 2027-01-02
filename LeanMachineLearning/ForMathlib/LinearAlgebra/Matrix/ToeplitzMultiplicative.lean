@@ -138,8 +138,8 @@ private lemma leftShift_pow_apply (n : ℕ) (f : lp (fun _ : ℕ ↦ 𝕜) 1) (i
 
 private lemma entry_lower (hψ : Summable fun n ↦ ‖coeff n ψ‖) (i j : ℕ) :
     M[Lo[ψ]] i j = if j ≤ i then coeff (i - j) ψ else 0 := by
-  have h := hasSum_entry (f := fun n ↦ coeff n ψ • lp.rightShift 𝕜 𝕜 1 ^ n)
-    (summable_norm_coeff_smul_pow norm_rightShift_le_one hψ).of_norm i j
+  have hs := summable_norm_coeff_smul_pow (x := lp.rightShift 𝕜 𝕜 1) norm_rightShift_le_one hψ
+  have h := hasSum_entry hs.of_norm i j
   have hn (n : ℕ) : M[coeff n ψ • lp.rightShift 𝕜 𝕜 1 ^ n] i j =
       if i = j + n then coeff n ψ else 0 := by
     rw [_root_.smul_apply, rightShift_pow_single, FunLike.coe_smul, Pi.smul_apply,
@@ -157,8 +157,8 @@ private lemma entry_lower (hψ : Summable fun n ↦ ‖coeff n ψ‖) (i j : ℕ
 
 private lemma entry_upper (hφ : Summable fun n ↦ ‖coeff n φ‖) (i j : ℕ) :
     M[Up[φ]] i j = if i ≤ j then coeff (j - i) φ else 0 := by
-  have h := hasSum_entry (f := fun n ↦ coeff n φ • lp.leftShift 𝕜 𝕜 1 ^ n)
-    (summable_norm_coeff_smul_pow norm_leftShift_le_one hφ).of_norm i j
+  have hs := summable_norm_coeff_smul_pow (x := lp.leftShift 𝕜 𝕜 1) norm_leftShift_le_one hφ
+  have h := hasSum_entry hs.of_norm i j
   have hn (n : ℕ) : M[coeff n φ • lp.leftShift 𝕜 𝕜 1 ^ n] i j =
       if i + n = j then coeff n φ else 0 := by
     rw [_root_.smul_apply, FunLike.coe_smul, Pi.smul_apply, leftShift_pow_apply,

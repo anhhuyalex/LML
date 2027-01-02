@@ -574,7 +574,8 @@ theorem tsum_pair_eq_mul_of_disjoint [DecidableEq (X →* ℤˣ)] {A B : Finset 
   rw [hobs, hw p.1 h1, hw p.2 h2]
   simp only [source_eq_mul_iff χ hAB hH hK hHK hα hβ h1,
     source_eq_mul_iff χ hAB hH hK hHK hα' hβ' h2]
-  split_ifs <;> first | (exfalso; tauto) | ring
+  rw [ite_zero_mul_ite_zero]
+  exact if_congr and_and_and_comm (by ring) rfl
 
 /-- A pair of currents whose first current uses the edge `e` is a pair with one unit of current
 removed from `e`, at the price of the factor `J e`. -/

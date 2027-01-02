@@ -154,9 +154,9 @@ private lemma toeplitz_conj_tail (hφ : ∀ n, ‖coeff n φ‖ ≤ C * ρ ^ n)
       rw [show n + 1 - (p + 1) - i = (n + 1) - (i + 1) - p by omega,
         show r + ((n + 1) - (n + 1 - (p + 1))) = r + 1 + p by omega]
   have hs (p q : Fin (n + 1)) := summable_coeff_mul hφ hψ hρ hρ1 (n + 1 - q) (n + 1 - p)
-  have hs' (p q : Fin (n + 1)) := ((hs q p).mul_left
-    (if i ≤ p then coeff ((p : ℕ) - i) ψ' else 0)).mul_right
-    (if j ≤ q then coeff ((q : ℕ) - j) φ' else 0)
+  have hs' (p : Fin (n + 1) × Fin (n + 1)) := ((hs p.2 p.1).mul_left
+    (if i ≤ p.1 then coeff ((p.1 : ℕ) - i) ψ' else 0)).mul_right
+    (if j ≤ p.2 then coeff ((p.2 : ℕ) - j) φ' else 0)
   rw [Matrix.mul_apply]
   simp_rw [Matrix.mul_apply]
   simp only [Matrix.transpose_apply, Matrix.of_apply, TauCeti.coeffToeplitzRingHom_apply,
@@ -164,7 +164,7 @@ private lemma toeplitz_conj_tail (hφ : ∀ n, ‖coeff n φ‖ ≤ C * ρ ^ n)
   rw [sum_comm, ← sum_product']
   simp_rw [← fun p q a ↦ (hs p q).tsum_mul_left a]
   simp_rw [← fun p q a b ↦ ((hs p q).mul_left a).tsum_mul_right b]
-  rw [← Summable.tsum_finsetSum fun x _ ↦ hs' x.1 x.2]
+  rw [← Summable.tsum_finsetSum fun x _ ↦ hs' x]
   refine tsum_congr fun r ↦ ?_
   rw [← sum_mul, ← key ψ ψ' i r, ← key φ φ' j r, sum_mul_sum, ← sum_product']
   exact sum_congr rfl fun x _ ↦ by ring

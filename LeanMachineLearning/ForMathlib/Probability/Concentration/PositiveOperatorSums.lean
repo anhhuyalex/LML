@@ -74,9 +74,10 @@ theorem variance_norm_sum_le_and_mgf_le (ha : 0 < a) {X : ∀ i, β i → E →L
           exp ((∫ y, ‖∑ i, X i (y i)‖ ∂Measure.pi P) / a * (exp (a * s) - a * s - 1)) := by
   have hX' (i : ι) : ∀ᵐ y ∂P i, X i y ∈ AddSubmonoid.nonneg (E →L[𝕜] E) :=
     (hX i).mono fun y hy ↦ ContinuousLinearMap.nonneg_iff_isPositive.2 hy
-  exact ⟨variance_le_mul_integral_of_isLUB isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha
-    hXm hX' hXa, fun s ↦ (integrable_exp_and_mgf_le_of_isLUB isLUB_rayleighHom rayleighHom_nonneg
-      continuous_norm ha hXm hX' hXa s).2⟩
+  exact ⟨variance_le_mul_integral_of_isLUB (K := AddSubmonoid.nonneg (E →L[𝕜] E))
+      isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha hXm hX' hXa,
+    fun s ↦ (integrable_exp_and_mgf_le_of_isLUB (K := AddSubmonoid.nonneg (E →L[𝕜] E))
+      isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha hXm hX' hXa s).2⟩
 
 /-- **Bennett's inequality for the norm of a sum of independent positive operators** (Boucheron,
 Lugosi and Massart, Exercise 13.32, there for matrices and `a = 1`), for both tails. Let the
@@ -89,7 +90,8 @@ theorem measureReal_norm_sum_le_exp_bennett (ha : 0 < a) {X : ∀ i, β i → E 
     (hm : ∫ y, ‖∑ i, X i (y i)‖ ∂Measure.pi P = m) {r : ℝ} (hr : 0 ≤ r) :
     (Measure.pi P).real {x | m + r ≤ ‖∑ i, X i (x i)‖} ≤ exp (-(m / a * bennettH (r / m))) ∧
       (Measure.pi P).real {x | ‖∑ i, X i (x i)‖ ≤ m - r} ≤ exp (-(m / a * bennettH (-(r / m)))) :=
-  measureReal_le_exp_bennett_of_isLUB isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha hXm
+  measureReal_le_exp_bennett_of_isLUB (K := AddSubmonoid.nonneg (E →L[𝕜] E))
+    isLUB_rayleighHom rayleighHom_nonneg continuous_norm ha hXm
     (fun i ↦ (hX i).mono fun _ hy ↦ ContinuousLinearMap.nonneg_iff_isPositive.2 hy) hXa hm hr
 
 /-- The sum `∑ i, ⟪v i, A (v i)⟫`, as an additive function of the operator `A`. -/

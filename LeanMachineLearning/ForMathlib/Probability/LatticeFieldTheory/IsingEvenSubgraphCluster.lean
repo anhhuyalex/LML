@@ -168,7 +168,7 @@ private lemma weight_image {U S : Finset (Γ × ι)} (τ : Γ → Γ')
   have hmem₁ {e : Γ × ι} (he : e ∈ S) : e.1 ∈ 𝕍[s, U] :=
     mem_union_left _ (mem_image_of_mem _ (hS he))
   have hmem₂ {e : Γ × ι} (he : e ∈ S) : e.1 + s e.2 ∈ 𝕍[s, U] :=
-    mem_union_right _ (mem_image_of_mem (fun e ↦ e.1 + s e.2) (hS he))
+    mem_union_right _ (mem_image.2 ⟨e, hS he, rfl⟩)
   have hinjE : Set.InjOn (Prod.map τ (id : ι → ι)) S := fun a ha b hb h ↦
     Prod.ext (hinj _ (hmem₁ ha) _ (hmem₁ hb) (congrArg Prod.fst h)) (congrArg (fun x ↦ x.2) h)
   have hsub : 𝕍[s, S] ⊆ 𝕍[s, U] :=
@@ -217,7 +217,7 @@ private lemma transport {U : Finset (Γ × ι)} (τ : Γ → Γ') (hinj : ∀ x 
   have hmem₁ {e : Γ × ι} (he : e ∈ U) : e.1 ∈ 𝕍[s, U] :=
     mem_union_left _ (mem_image_of_mem _ he)
   have hmem₂ {e : Γ × ι} (he : e ∈ U) : e.1 + s e.2 ∈ 𝕍[s, U] :=
-    mem_union_right _ (mem_image_of_mem (fun e ↦ e.1 + s e.2) he)
+    mem_union_right _ (mem_image.2 ⟨e, he, rfl⟩)
   have hinjE : Set.InjOn (Prod.map τ (id : ι → ι)) U := fun a ha b hb h ↦
     Prod.ext (hinj _ (hmem₁ ha) _ (hmem₁ hb) (congrArg Prod.fst h)) (congrArg (fun x ↦ x.2) h)
   have hw : ∀ S ⊆ U, 𝕨[s'] (S.image (Prod.map τ id)) = 𝕨[s] S :=
@@ -446,8 +446,8 @@ private lemma change_side {L M : ℕ} [NeZero L] [NeZero M] {m : ℕ} (hL : 2 * 
     dsimp only
     rw [valMinAbs_intCast (by have := (hw j).trans hm; lia)]
   obtain ⟨w, hw, h⟩ := hnear e.1 (mem_union_left _ (mem_image_of_mem _ he))
-  obtain ⟨w', hw', h'⟩ := hnear (e.1 + Pi.single e.2 1) (mem_union_right _
-    (mem_image_of_mem (fun e ↦ e.1 + Pi.single e.2 1) he))
+  obtain ⟨w', hw', h'⟩ := hnear (e.1 + Pi.single e.2 1)
+    (mem_union_right _ (mem_image.2 ⟨e, he, rfl⟩))
   have hww : w' = w + Pi.single e.2 1 := by
     funext j
     have h1 : ((w' j : ℤ) : ZMod L) =

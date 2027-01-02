@@ -66,7 +66,8 @@ theorem highTemperature_map_eq_single {I : Ideal R} (hw : ∀ e, w e ∈ I) (hD0
   classical
   have hw' (e : E) : Ideal.Quotient.mk I (w e) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hw e)
   have hκ := Finset.map_sum_filter_prod_eq_ite δ w (Ideal.Quotient.mk I) hw'
-  refine Matrix.map_convolution_eq_single _ (fun s ↦ ?_) hκ
+  refine Matrix.map_convolution_eq_single (D := D)
+    (κ := fun t ↦ ∑ A with ∑ e ∈ A, δ e = t, ∏ e ∈ A, w e) _ (fun s ↦ ?_) hκ
   rcases eq_or_ne s 0 with rfl | hs
   · simp [hD0]
   · rw [ite_eq_right hs, Ideal.Quotient.eq_zero_iff_mem.2 (hD s hs)]

@@ -241,7 +241,7 @@ theorem measure_le_abs_quadForm_div_sub_trace_of_orthogonalInvariant [Nonempty �
     fun_prop
   have hjoint : MeasurableSet {q : (ι → ι → ℝ) × (ι → ℝ) | q.1 ∈ S q.2} :=
     measurableSet_le measurable_const hf
-  have hSm (y : ι → ℝ) : MeasurableSet (S y) := hjoint.preimage measurable_prodMk_right
+  have hSm (y : ι → ℝ) : MeasurableSet (S y) := measurable_prodMk_right (y := y) hjoint
   have hrot : ∀ᵐ g ∂γ, μ (A ⁻¹' S x) = μ (A ⁻¹' S g) := by
     have h0 : ∀ᵐ g : ι → ℝ ∂γ, g ≠ 0 := by
       refine ae_iff.2 ?_

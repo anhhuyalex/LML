@@ -634,8 +634,9 @@ private lemma cast_sum_arcExp (hodd : ∀ x, G.degree x = 1 ∨ G.degree x = 3) 
         if arcHead b π a ∈ D then 1 else 0) := by
     rw [sum_filter]
     refine sum_congr rfl fun a _ ↦ ?_
-    have := hD a
-    by_cases h1 : arcTail b π a ∈ D <;> by_cases h2 : arcHead b π a ∈ D <;> simp_all
+    by_cases h2 : arcHead b π a ∈ D
+    · simp [h2, hD a h2]
+    · simp [h2]
   have h := congrArg (Nat.cast : ℕ → ZMod r) hhalf
   rw [Nat.cast_add] at h
   rw [hcut]

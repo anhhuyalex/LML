@@ -314,7 +314,7 @@ private lemma le_second_derivative_log {T T' T'' b b' b'' c c' c'' x y m K L l :
   have e7 : ((T' + b' * x + c' * y) / D) ^ 2 ≤
       3 * ((T' / D) ^ 2 + (b' * x / D) ^ 2 + (c' * y / D) ^ 2) := by
     rw [add_div, add_div]
-    nlinarith [sq_nonneg (T' / D - b' * x / D), sq_nonneg (T' / D - c' * y / D),
+    linarith [sq_nonneg (T' / D - b' * x / D), sq_nonneg (T' / D - c' * y / D),
       sq_nonneg (b' * x / D - c' * y / D)]
   have hsum : (T'' + b'' * x + c'' * y) / D = T'' / D + b'' * x / D + c'' * y / D := by
     rw [add_div, add_div]

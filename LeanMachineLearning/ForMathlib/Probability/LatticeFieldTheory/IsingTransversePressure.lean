@@ -415,7 +415,9 @@ private lemma box_logDeriv_eval {n k : ℕ} (hk : 2 * (n + 1) < k + 3) {F G : (�
       fun T _ ↦ (hφ _).symm, hF, powerset_univ, map_sum]
     refine sum_congr rfl fun T _ ↦ PowerSeries.ext fun j ↦ ?_
     rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
-    split_ifs <;> simp
+    split_ifs
+    · rfl
+    · exact map_zero φ
   have h := congrArg (coeff m)
     (PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative φ hF0 hGF)
   rw [PowerSeries.coeff_map, hFφ, image_box_finSucc,
@@ -460,7 +462,9 @@ private lemma coeff_log_box (hr : 2 ≤ r) {n k N : ℕ} (hk : 2 * (n + 1) < k +
   set w : Finset ((Λ n : Finset (Fin (r + 1) → ℤ))) → ℚ[X][X] := fun T ↦
     𝔴[k, T.image fun v ↦ ∑ i, v.val i • (e[k]) (finSuccEquiv r i)] with hw
   have hG (m : ℕ) := (box_logDeriv hr hcard hF hF0 hGF m)
-  have hw0 : w ∅ = 1 := by simp [hw]
+  have hw0 : w ∅ = 1 := by
+    simp only [hw, image_empty, notMem_empty, false_and, filter_false, card_empty, pow_zero,
+      sum_const_zero, map_one, mul_one]
   have hψ0 (T : Finset ((Λ n : Finset (Fin (r + 1) → ℤ)))) (hT : T.Nonempty) :
       MvPowerSeries.constantCoeff (ψ (w T)) = 0 := by
     have hpos := card_exit_box_pos (k := k) hr hcard hT

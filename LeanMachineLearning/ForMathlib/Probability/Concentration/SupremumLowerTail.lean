@@ -148,7 +148,9 @@ private theorem mul_integral_iSup_sum_add_log_le (hb : 0 < b) (hl : 0 ≤ l)
       le_ciSup (f := fun s ↦ incr[X, s, x]) (finite_range _).bddAbove (τ x)
     have h : Measurable fun z : T × (∀ i, β i) ↦ incr[X, z.1, z.2] :=
       measurable_from_prod_countable_right fun s ↦ measurable_incr hXm s
-    exact h.comp (hτm.prodMk measurable_id)
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h' := h.comp (hτm.prodMk measurable_id)
+    exact h'
 
 end Finite
 

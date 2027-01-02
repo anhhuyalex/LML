@@ -60,13 +60,13 @@ theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [Topological
 is absolutely summable. -/
 theorem summable_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     Summable fun σ : J → α => ∏ j, f j (σ j) :=
-  (TauCeti.summable_norm_prod_of_summable_norm fun j => (hf j).abs).of_norm
+  (TauCeti.summable_norm_prod_of_summable_norm (f := f) fun j => (hf j).abs).of_norm
 
 /-- A countable product of summable real series over a finite coordinate set (no sign condition).
 This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
 theorem tsum_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
-  (TauCeti.prod_tsum_of_summable_norm fun j => (hf j).abs).symm
+  (TauCeti.prod_tsum_of_summable_norm (f := f) fun j => (hf j).abs).symm
 
 /-- Every positive power of a summable real family is summable (no sign condition): the terms
 are bounded by `∑' |w|`, so `|w a| ^ (k + 1) ≤ |w a| * (∑' b, |w b|) ^ k`. -/

@@ -139,7 +139,7 @@ theorem variance_norm_sum_smul_le_of_rademacherMeasure (hind : iIndepFun ξ μ)
   rw [TauCeti.variance_def] at h
   have h1 : Var[fun ω => ‖∑ i, ξ i ω • v i‖; μ] = Var[fun x : ι → ℝ => ‖∑ i, x i • v i‖;
       Measure.pi fun _ : ι => TauCeti.Probability.rademacherMeasure] :=
-    hlaw.variance_fun_comp hF.aemeasurable
+    hlaw.variance_fun_comp (f := fun x : ι → ℝ => ‖∑ i, x i • v i‖) hF.aemeasurable
   rwa [h1, variance_eq_integral hF.aemeasurable, hcube, hcube]
 
 /-- **The variance of the norm of a Rademacher series in a C⋆-algebra** (Boucheron, Lugosi and

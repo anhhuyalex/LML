@@ -395,7 +395,7 @@ private lemma clusterWeight_eq_sum_box {m : ℕ} (hm : 0 < m) {G : SimpleGraph (
   set Q := {x ∈ Fintype.piFinset (fun _ : Fin m ↦ B (m - 1)) | x r = 0} with hQ
   set f : Sym2 (Multiplicative (ι → ℤ)) → ℝ := fun e ↦ φ[a] (e.map Multiplicative.toAdd) with hf
   have hinv (g : Multiplicative (ι → ℤ)) (e) : f (e.map (g * ·)) = f e := by
-    change φ[a] ((e.map (g * ·)).map Multiplicative.toAdd) = _
+    simp only [hf]
     rw [Sym2.map_map, show Multiplicative.toAdd ∘ (g * ·) =
       (g.toAdd + ·) ∘ Multiplicative.toAdd from rfl, ← Sym2.map_map]
     exact weight_add a _ _

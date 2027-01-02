@@ -186,7 +186,7 @@ theorem hasSubgammaMGF_sub_integral_pi {v : ℝ≥0} (hf : AEMeasurable f (Measu
   refine le_sqrt_of_sq_ofReal_le v.coe_nonneg hν (weakTransportCost_ne_sq_pi_le P ν) ?_
   have h := sq_ofReal_integral_sub_le_mul_weakTransportCost (V := fun _ ↦ ENNReal.ofReal v)
     (C := fun x ρ ↦ ∑ i, ρ {y | y i ≠ x i} ^ 2) hfν hint aemeasurable_const (by simp)
-    (Finset.measurable_sum _ fun i _ ↦
+    (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2)
     (by
       filter_upwards [hac.ae_le hfc, hac.ae_le hc] with x hx hcx ρ _ hρ
@@ -215,7 +215,7 @@ theorem hasSubgammaMGF_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasu
   rw [ofReal_integral_eq_lintegral_ofReal hV hV0]
   refine sq_ofReal_integral_sub_le_mul_weakTransportCost hint (integrable_neg_iff.1 hfν)
     hV.aemeasurable.ennreal_ofReal hV.lintegral_lt_top.ne
-    (Finset.measurable_sum _ fun i _ ↦
+    (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2) ?_
   filter_upwards [hfc, hc] with x hx hcx ρ _ hρ
   exact sq_ofReal_sub_integral_le hx hcx ρ hρ
@@ -301,7 +301,7 @@ theorem measureReal_le_integral_sub_pi_of_sub_le {g V : (∀ i, α i) → ℝ}
   rw [ofReal_integral_eq_lintegral_ofReal hV hV0]
   refine (pow_le_pow_left (ENNReal.ofReal_le_ofReal (le_sub_comm.1 hmean)) 2).trans ?_
   refine sq_ofReal_integral_sub_le_mul_weakTransportCost hf hgν hV.aemeasurable.ennreal_ofReal
-    hV.lintegral_lt_top.ne (Finset.measurable_sum _ fun i _ ↦
+    hV.lintegral_lt_top.ne (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2) ?_
   filter_upwards [hfg, hc] with x hx hcx ρ _ hρ
   exact sq_ofReal_sub_integral_le hx hcx ρ hρ

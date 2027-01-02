@@ -168,19 +168,17 @@ private lemma tilted_gaussian_eq (hβ : 0 ≤ β) :
     obtain rfl | rfl := Int.units_eq_one_or u <;> simp
   have hH : (fun x : G → ℤˣ ↦
       -(∑ k : G × ι, ‖√β * σ[x, k.1] - √β * σ[x, k.1 + s k.2]‖ ^ 2) / 2) =
-      fun x ↦ β * (∑ k : G × ι, σ[x, k.1] * σ[x, k.1 + s k.2]) +
-        -(β * Fintype.card (G × ι)) := by
+      (fun x ↦ β * ∑ k : G × ι, σ[x, k.1] * σ[x, k.1 + s k.2]) +
+        fun _ ↦ -(β * Fintype.card (G × ι)) := by
     funext x
+    rw [Pi.add_apply]
     have h2 (k : G × ι) : ‖√β * σ[x, k.1] - √β * σ[x, k.1 + s k.2]‖ ^ 2 =
         2 * β - 2 * β * (σ[x, k.1] * σ[x, k.1 + s k.2]) := by
       rw [Real.norm_eq_abs, sq_abs, ← mul_sub, mul_pow, sq_sqrt hβ, sub_sq, h1, h1]
       ring
     simp only [h2, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
     ring
-  rw [hpi, hH]
-  change Measure.count.tilted ((fun x : G → ℤˣ ↦
-    β * ∑ k : G × ι, σ[x, k.1] * σ[x, k.1 + s k.2]) + fun _ ↦ -(β * Fintype.card (G × ι))) = _
-  rw [← tilted_tilted .of_finite]
+  rw [hpi, hH, ← tilted_tilted .of_finite]
   have : IsProbabilityMeasure μ[s, β] := isProbabilityMeasure_tilted .of_finite
   exact tilted_const _ _
 

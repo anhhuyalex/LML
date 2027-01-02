@@ -95,7 +95,8 @@ private theorem integral_iSup_sum_sub_integral_le [Nonempty T]
   have h2 : ∫ z, ⨆ t, ∑ i, labelSign (σ i) * (K * f t i (z i)) ∂Measure.pi μ ≤
       ∫ z, ⨆ t, |∑ i, labelSign (σ i) * (K * f t i (z i))| ∂Measure.pi μ := by
     refine integral_mono_ae (integrable_iSup_sum_labelSign_mul μ hKm hKF hKf σ)
-      (integrable_iSup_abs_sum_eval μ (fun t i ↦ (hKm t i).const_mul _) hKF hσ) ?_
+      (integrable_iSup_abs_sum_eval (f := fun t i x ↦ labelSign (σ i) * (K * f t i x)) μ
+        (fun t i ↦ (hKm t i).const_mul _) hKF hσ) ?_
     filter_upwards [ae_abs_sum_eval_le μ hσ] with z hz
     exact ciSup_mono ⟨_, forall_mem_range.2 hz⟩ fun t ↦ le_abs_self _
   simp only [id_eq, integral_const_mul]

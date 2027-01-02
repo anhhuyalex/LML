@@ -135,7 +135,7 @@ theorem integrable_and_integral_sup'_sum_sq_patternField_le {Ω : Type*} {mΩ : 
   · refine le_trans ?_ (mem_ofPred.1 hω)
     rw [div_pow, div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div]
     gcongr
-    nlinarith [sq_nonneg (G - 1)]
+    nlinarith only [sq_nonneg (G - 1)]
   · have h4 : K * √(N : ℝ) * (2 * (G + 1) / K * √N) / 2 = (G + 1) * N := by
       rw [show K * √(N : ℝ) * (2 * (G + 1) / K * √N) / 2 = (G + 1) * (√N * √N) by field_simp,
         Real.mul_self_sqrt hN0.le]
