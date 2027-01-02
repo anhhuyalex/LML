@@ -6912,7 +6912,7 @@ Let the vector $Y^{(n)}$ have $N_n$ independent standard Gaussian coordinates, w
 \[
 \frac{\max_{i\le N_n}Y^{(n)}_i}{\sqrt{2\log N_n}}\longrightarrow1\qquad\text{in probability,}
 \]
-whatever the joint law of the vectors. For $c\ge0$ and $N$ variables with $\mathbf Ee^{\lambda Z_i}\le e^{\lambda^2/2}$, which may be dependent,
+whatever the joint law of the vectors. In Lean the index $n$ may run along any filter. For $c\ge0$ and $N$ variables with $\mathbf Ee^{\lambda Z_i}\le e^{\lambda^2/2}$, which may be dependent,
 $\mathbf P[\max_iZ_i\ge c\sqrt{\log N}]\le N^{1-c^2/2}$.
 \end{theorem}
 \begin{proof}

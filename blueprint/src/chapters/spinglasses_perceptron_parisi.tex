@@ -1867,6 +1867,7 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
         SpinGlasses.stepPathRecursion_le_monotonePathRecursion,
         SpinGlasses.monotonePathRecursion_stepPath,
         SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion,
+        SpinGlasses.monotonePathRecursion_antitone_of_integrable,
         SpinGlasses.monotonePathRecursion_le_of_forall_integral_le,
         SpinGlasses.monotonePathRecursion_congr_ae,
         SpinGlasses.monotonePathRecursion_congr_ae_of_integrable,
@@ -1887,7 +1888,7 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
 \item At a step path the two definitions of $\mathcal V_{f,T}$ agree.
 \item If step paths $p_n$ converge in $L^1(0,1)$ to a monotone path $q$, then $\mathcal V_{f,T}(p_n)\to\mathcal V_{f,T}(q)$. So $\mathcal V_{f,T}$ is the only extension with this property, and it depends only on the
 path almost everywhere.
-\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$.
+\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$. In particular this holds if $q\le q'$ on $(0,1)$.
 \item If $f$ has the Lipschitz constant $D$, then $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'-q|$. In general $\mathcal V_{f,T}$ is uniformly continuous for the $L^1$ distance.
 \item $\mathbb Ef(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
 \item If $|\mathcal V_{g,T}-\mathcal V_{f,T}|\le C$ at all step paths, then the same holds at all monotone paths.
