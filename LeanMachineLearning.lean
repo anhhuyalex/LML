@@ -105,6 +105,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DiagonalMatrixPath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EntropyMethodInequalities
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EulerComparison
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenKink
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenRectangleInequality
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -1568,6 +1569,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GordonProcess
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MatrixGIG
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaxNormSignedSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumSumSquares
@@ -3319,9 +3321,12 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCasca
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfield
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldEnergyPaths
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGreedyBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldOneStepBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldThreshold
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion

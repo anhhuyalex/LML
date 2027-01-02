@@ -21,6 +21,8 @@ the two sequences close up geometrically: `(1 - (1 - r) ^ n) • F^[n] e ≤ F^[
 * `ConcaveOn.smul_le_map_of_smul_le`: one step, for two points `t • y ≤ x`; it also allows
   comparing two different maps.
 * `ConcaveOn.smul_iterate_le_iterate`: the iterates from the two ends.
+* `ConcaveOn.strictMonoOn_of_forall_exists_lt`: a monotone concave function of one variable without
+  a largest value is strictly increasing.
 -/
 
 @[expose] public section
@@ -75,3 +77,13 @@ theorem ConcaveOn.smul_iterate_le_iterate {F : E → E} {e : E} {r : 𝕜}
       (sub_nonneg.2 hq1) (sub_le_self _ hq) hx hy hrat
     rwa [show (1 - (1 - r) ^ n) * 1 + (1 - (1 - (1 - r) ^ n)) * r = 1 - (1 - r) ^ (n + 1) by
       ring] at h
+
+/-- A monotone concave function of one variable without a largest value is strictly increasing. -/
+theorem ConcaveOn.strictMonoOn_of_forall_exists_lt {β : Type*} [AddCommMonoid β] [LinearOrder β]
+    [IsOrderedCancelAddMonoid β] [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set 𝕜} {f : 𝕜 → β}
+    (hc : ConcaveOn 𝕜 s f) (hm : MonotoneOn f s) (h : ∀ x ∈ s, ∃ z ∈ s, f x < f z) :
+    StrictMonoOn f s := by
+  refine fun x hx y hy hxy => lt_of_not_ge fun hyx => ?_
+  obtain ⟨z, hz, hyz⟩ := h y hy
+  exact hyz.not_ge (hc.right_le_of_le_left'' hx hz hxy
+    (le_of_not_ge fun hzy => hyz.not_ge (hm hz hy hzy)) hyx)

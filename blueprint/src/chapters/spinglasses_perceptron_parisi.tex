@@ -9176,7 +9176,6 @@ These numbers are nondecreasing in $n$. By Lemma~\ref{lem:pp:quadratic-path-valu
         SpinGlasses.quadraticPathDenom_congr_ae,
         SpinGlasses.quadraticPathValue_congr_ae,
         SpinGlasses.hasDerivWithinAt_quadraticPathValue_const,
-        SpinGlasses.quadraticPathDenom_two_values,
         SpinGlasses.quadraticPathValue_two_values_le}
   \leanok
   \uses{lem:pp:quadratic-path-value}
@@ -9242,6 +9241,7 @@ Let $m=\mathbb E|G|=\sqrt{2/\pi}$.
   \lean{SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq,
         SpinGlasses.integrable_max_half_mul_sq,
         SpinGlasses.sqrt_two_mul_sum_patternField_sq,
+        SpinGlasses.sqrt_two_mul_max_sum_patternField_sq,
         SpinGlasses.exists_tendsto_integral_abs_max_norm,
         MeasureTheory.tendsto_integral_abs_sqrt_sub_sqrt,
         Monotone.apply_max_eq}
@@ -9283,14 +9283,36 @@ Let $0<m<1$ and $0\le a\le v\le1$, and let $q=a$ on $[0,m)$ and $q=v$ on $[m,1)$
 The denominator of $q$ is constant on $[0,a]$ with the value $D_a$. It is affine on $[a,v]$ with the slope $bm$ and the values $D_a$ and $D_v$ at the ends, and affine on $[v,1]$ with the slope $b$ and the value $1$ at $1$. Integrate the inverse over the three intervals. For $a=v$ this is the formula for a constant path.
 \end{proof}
 
+\begin{theorem}[The largest energy as an infimum over step paths]\label{thm:pp:gaussian-hopfield-energy-paths}
+  \lean{SpinGlasses.mul_sub_log_two_le_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.lt_iff_exists_isStepPath_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.exists_concaveOn_tendsto_integral_abs_max_half_mul_sq}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield-ground-state, thm:pp:gaussian-hopfield-low-temperature, lem:pp:quadratic-path-value}
+\litsource{No source found for this statement}
+Let $E_G(\alpha)$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha>0$.
+\begin{enumerate}
+\item For every $b>0$ and every monotone path $p$ with a positive denominator, $bE_G(\alpha)-\log2\le\alpha W_b(p)+S(p)$.
+\item For every $y$, we have $E_G(\alpha)<y$ if and only if there are $b>0$ and a step path $p$ with finitely many steps, a positive denominator and a finite entropy, such that $b^{-1}(\alpha W_b(p)+S(p)+\log2)<y$.
+\item $E_G$ is a concave function on $(0,\infty)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $P_b$ be the minimum of the variational formula at $b$. Then $P_b\le bE_G\le P_b+\log2$ by Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. This gives (1), and one direction of (2).
+
+For the other direction choose $b$ with $b^{-1}\log2<y-E_G$, and let $q$ be a path that attains $P_b$. There are step paths $p_n\le q$ that converge to $q$ in $L^1$. Then $S(p_n)\le S(q)$, the denominators at $0$ converge, and $W_b(p_n)\to W_b(q)$. So $p_n$ has the property for large $n$.
+
+(3) For a fixed path the bound in (2) is an affine function of $\alpha$. By (1) and (2), $E_G$ is the infimum of these functions.
+\end{proof}
+
 \begin{theorem}[A better bound for Gaussian patterns from paths with one jump]\label{thm:pp:gaussian-hopfield-one-step}
   \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le_cdf,
         SpinGlasses.le_of_tendsto_integral_abs_max_half_mul_sq,
         SpinGlasses.log_two_mul_cdf_gaussianReal_le,
-        SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq,
-        SpinGlasses.lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq}
+        SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq}
   \leanok
-  \uses{thm:pp:gaussian-hopfield-ground-state, lem:pp:quadratic-path-two-values, lem:pp:entropy-zero-top}
+  \uses{thm:pp:gaussian-hopfield-energy-paths, lem:pp:quadratic-path-two-values, lem:pp:entropy-zero-top}
 \litsource{No source found for this statement}
 Let $\Phi$ be the distribution function of the standard Gaussian law, and let $E_G$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha>0$.
 \begin{enumerate}
@@ -9298,7 +9320,7 @@ Let $\Phi$ be the distribution function of the standard Gaussian law, and let $E
 \[
  E_G\le\frac\alpha{2\mu}\log\frac{1-c}{1-c-\mu}+B .
 \]
-\item $E_G\le\frac{1+\alpha}2-(0.091635-1.66609\,\alpha)$. So $E_G<\frac{1+\alpha}2$ for $0<\alpha<0.055$.
+\item $E_G\le\frac{1+\alpha}2-(0.091635-1.66609\,\alpha)$. So $E_G<\frac{1+\alpha}2$ for $0<\alpha\le0.055$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9409,17 +9431,96 @@ Let the entries of the patterns be independent with mean $0$ and variance $1$. E
 If $X=(X_\sigma)$ and $Y=(Y_\sigma)$ are independent and $\mathbb EY_\sigma=c$ for all $\sigma$, then $\mathbb E\max_\sigma(X_\sigma+Y_\sigma)\ge\mathbb E\max_\sigma X_\sigma+c$, by Jensen's inequality for the mean over $Y$. Take for $Y_\sigma$ the energy of the new patterns. The term $(N^{-1/2}\sigma\cdot x)^2/2$ has the mean $\frac12$ for every $\sigma$.
 \end{proof}
 
+\begin{lemma}[An Euler scheme above a strict subsolution]\label{lem:pp:euler-comparison}
+  \lean{eventually_forall_le_of_hasDerivAt_lt}
+  \leanok
+\litsource{No source found for this form; the comparison of a scheme with a subsolution is standard}
+Let $\varphi$ be nondecreasing. Let $r$ be continuous on $[0,1]$, with a derivative on $(0,1)$ that extends continuously to $[0,1]$, and let $r'<\varphi(r)$ and $\varphi\circ r$ be continuous on $[0,1]$. Let $\varepsilon_N\to0$, $y_{N,0}\ge r(0)$ and
+\[
+ y_{N,k+1}\ge y_{N,k}+\tfrac1N\bigl(\varphi(y_{N,k})-\varepsilon_N\bigr),\qquad k<N .
+\]
+Then for all large $N$, $y_{N,k}\ge r(k/N)$ for all $k\le N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By compactness $r'+2\delta\le\varphi(r)$ for some $\delta>0$. For large $N$ the derivative $r'$ changes by less than $\delta$ on intervals of length $1/N$, and $\varepsilon_N\le\delta$. Now use induction on $k$. By the mean value theorem $r(\frac{k+1}N)-r(\frac kN)\le\frac1N(r'(\frac kN)+\delta)\le\frac1N(\varphi(r(\frac kN))-\delta)$, and $\varphi$ is nondecreasing.
+\end{proof}
+
+\begin{lemma}[The largest norm of a signed sum of Gaussian vectors]\label{lem:pp:max-norm-signed-sum}
+  \lean{ProbabilityTheory.measurePreserving_ofLp_stdGaussian_pi,
+        ProbabilityTheory.memLp_max_norm_signed_sum,
+        ProbabilityTheory.integral_sq_max_norm_signed_sum_le,
+        ProbabilityTheory.integral_sq_max_norm_signed_sum_add_le,
+        ProbabilityTheory.integral_sq_max_norm_signed_sum_add_sqrt_le}
+  \leanok
+\litsource{No source found for this statement}
+Let $x_1,x_2,\dots$ be independent standard Gaussian vectors in a Euclidean space of dimension $d$, and let $T_k=\max_\sigma|\sum_{i\le k}\sigma_ix_i|$ over the signs $\sigma_i=\pm1$. Then
+\[
+ \mathbb E\,T_k^2\le(\mathbb E\,T_k)^2+k,\qquad
+ \mathbb E\,T_{k+1}^2\ge\mathbb E\,T_k^2+d+2\sqrt{2/\pi}\;\mathbb E\,T_k .
+\]
+So $\mathbb E\,T_{k+1}^2\ge\mathbb E\,T_k^2+d+2\sqrt{2/\pi}\bigl(\sqrt{\mathbb E\,T_k^2}-\sqrt k\bigr)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $T_k$ is $\sqrt k$-Lipschitz in $(x_1,\dots,x_k)$. So the first bound is the Gaussian Poincar\'e inequality. For the second, let $V$ be a signed sum with $|V|=T_k$. The better sign for $x_{k+1}$ gives $T_{k+1}^2\ge|V|^2+|x_{k+1}|^2+2|V\cdot x_{k+1}|$. The vector $x_{k+1}$ is independent of $V$, so the mean of the last term is $2\sqrt{2/\pi}\,|V|$.
+\end{proof}
+
+\begin{theorem}[A lower bound from a greedy choice of the spins]\label{thm:pp:gaussian-hopfield-greedy}
+  \lean{SpinGlasses.div_two_le_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.add_add_div_two_le_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.one_add_div_two_lt_of_tendsto_integral_abs_max_half_mul_sq}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield-ground-state, lem:pp:euler-comparison, lem:pp:max-norm-signed-sum}
+\litsource{No source found for this statement}
+Let $E_G$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha$.
+\begin{enumerate}
+\item Let $r$ be continuous on $[0,1]$, with a derivative on $(0,1)$ that extends continuously to $[0,1]$. If $r(0)\le0$ and $r'<\alpha+2\sqrt{2/\pi}\,\sqrt r$ on $[0,1]$, then $E_G\ge\frac12r(1)$.
+\item For $\alpha>0$, $E_G\ge\frac12\Bigl(\alpha+\frac43\sqrt{\frac{2\alpha}\pi}+\frac4{3\pi}\Bigr)$.
+\item At $\alpha=0.229$ we have $E_G>\frac{1+\alpha}2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $T_k$ be as in Lemma~\ref{lem:pp:max-norm-signed-sum} for the first $k$ columns of the matrix of the patterns, so $d=M_N$. The largest energy is $T_N^2/(2N)$. The numbers $y_{N,k}=\mathbb E\,T_k^2/N^2$ satisfy the hypothesis of Lemma~\ref{lem:pp:euler-comparison} with $\varphi(y)=\alpha+2\sqrt{2/\pi}\sqrt y$, because $\sqrt k\le\sqrt N$ is small compared with $N$. So $2E_G=\lim y_{N,N}\ge r(1)$.
+
+(2) Let $c=\sqrt{2/\pi}$ and $0<a<\alpha$, and take $r(t)=at+\frac43c\sqrt a\,t^{3/2}+\frac23c^2t^2$. Then $r'-a=2c\bigl(\sqrt{at}+\frac23ct\bigr)$, and the square of the bracket is at most $r$. Let $a\to\alpha$.
+
+(3) Take $r(t)=0.22899\,t+0.50596\,t^{3/2}+0.43748\,t^2+0.06957\,t^{5/2}-0.01298\,t^3$, with $r(1)=1.22902$. The hypothesis is an inequality for a polynomial of degree $6$ in $\sqrt t\in[0,1]$. All its coefficients in the Bernstein basis of degree $8$ are positive.
+\end{proof}
+
+\begin{theorem}[The threshold for a stored sign pattern]\label{thm:pp:hopfield-threshold}
+  \lean{ConcaveOn.strictMonoOn_of_forall_exists_lt,
+        SpinGlasses.exists_strictMonoOn_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.exists_threshold_tendsto_integral_abs_max_half_mul_sq}
+  \leanok
+  \uses{thm:pp:hopfield-energy-monotone, thm:pp:gaussian-hopfield-energy-paths, thm:pp:gaussian-hopfield-one-step, thm:pp:gaussian-hopfield-greedy}
+\litsource{No source found for this statement}
+Let $E_G(\alpha)$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha>0$. The function $E_G(\alpha)-\frac\alpha2$ is concave and strictly increasing. There is a number $\alpha^*$ with $0.055<\alpha^*<0.229$ such that
+\[
+ E_G(\alpha)<\tfrac{1+\alpha}2\iff\alpha<\alpha^*,\qquad E_G(\alpha)>\tfrac{1+\alpha}2\iff\alpha>\alpha^* .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The function is concave by Theorem~\ref{thm:pp:gaussian-hopfield-energy-paths}(3) and nondecreasing by Theorem~\ref{thm:pp:hopfield-energy-monotone}. By Theorem~\ref{thm:pp:gaussian-hopfield-greedy}(2) it is unbounded. A nondecreasing concave function without a largest value is strictly increasing. A concave function on an open interval is continuous. At $\alpha=0.055$ the function is below $\frac12$ by Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2), and at $\alpha=0.229$ it is above $\frac12$ by Theorem~\ref{thm:pp:gaussian-hopfield-greedy}(3).
+\end{proof}
+
+\begin{remark}
+By Theorem~\ref{thm:pp:gaussian-hopfield-energy-paths}(2), for every $\alpha<\alpha^*$ one step path with finitely many steps, at a finite inverse temperature, proves $E_G<\frac{1+\alpha}2$, and no path does for $\alpha\ge\alpha^*$. Numerically $\alpha^*\approx0.0567$; this value is not proved.
+\end{remark}
+
 \begin{theorem}[Random signs beat Gaussian patterns at a small load]\label{thm:pp:hopfield-sign-gaussian}
   \lean{SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt,
-        SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
+        SpinGlasses.exists_forall_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
         SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt,
         SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt}
   \leanok
-  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:gaussian-hopfield-one-step, thm:pp:hopfield-sign-limit}
+  \uses{thm:pp:hopfield-threshold, thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:gaussian-hopfield-one-step, thm:pp:hopfield-sign-limit}
 \litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy in the region (3)(a); no source found for the larger region}
 Let $\alpha>0$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
 \begin{enumerate}
-\item If $\alpha<0.055$, then $E_G<E$.
+\item If $\alpha<\alpha^*$, with the number $\alpha^*>0.055$ of Theorem~\ref{thm:pp:hopfield-threshold}, then $E_G<\frac{1+\alpha}2\le E$.
 \item Let $b>0$ and $bE_G+\log2<b\,\frac{1+\alpha}2$. Then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
 \item The hypothesis of (2) holds in each of these regions:
 \begin{enumerate}
@@ -9430,7 +9531,7 @@ Let $\alpha>0$, and let $E$ and $E_G$ be the limits of the largest energy for ra
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2) gives (1). For (2), the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$. For (3)(a) use $E_G\le\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. For (3)(b) use Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2).
+By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and Theorem~\ref{thm:pp:hopfield-threshold} gives (1). For (2), the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$. For (3)(a) use $E_G\le\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. For (3)(b) use Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2).
 \end{proof}
 
 \begin{theorem}[A pattern is retrieved if the free energy exceeds the Gaussian one]\label{thm:pp:hopfield-retrieval}

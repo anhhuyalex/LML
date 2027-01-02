@@ -45,7 +45,7 @@ the limit of `P b / b`. It is at least `(1 + α) / 2`, the energy of a stored pa
 Let `E_G` be the limit for Gaussian patterns. If `E_G < (1 + α) / 2`, then the largest energy for
 random signs is larger, and so is the limit of the free energy for large `b`. The loads `α` with
 this property form an interval that starts at `0`. It contains all `α < 0.055`, by the bound for
-`E_G` in `GaussianHopfieldOneStepBound.lean`.
+`E_G` in `GaussianHopfieldOneStepBound.lean`; see `GaussianHopfieldThreshold.lean` for its end.
 
 ## Main results
 
@@ -61,8 +61,6 @@ this property form an interval that starts at `0`. It contains all `α < 0.055`,
   limits for random signs and Gaussian patterns, which meet for `α → 0`.
 * `SpinGlasses.sub_half_le_sub_half_of_tendsto_integral_abs_max`: the limit of the largest energy
   minus `α / 2` increases with the load `α`.
-* `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt`: random signs
-  have a larger energy than Gaussian patterns.
 * `SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt`: random
   signs have a larger free energy than Gaussian patterns at low temperature, if
   `E_G < (1 + α) / 2`.
@@ -664,23 +662,6 @@ theorem sub_half_le_sub_half_of_tendsto_integral_abs_max {α' : ℝ} (hα : α <
   have h2 := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hN0.le)
   push_cast
   linear_combination h2
-
-/-- **Random signs have a larger energy than Gaussian patterns** at a small load. Let
-`0 < α < 0.055` and `M N / N → α`. The largest energy per spin converges in `L¹` to `E_G` for
-Gaussian patterns and to `E` for random signs, and `E_G < E`. -/
-theorem exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt (hα : 0 < α)
-    (h : α < 0.055) :
-    ∃ E E_G : ℝ, E_G < E ∧ ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
-        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
-        atTop (𝓝 0) ∧
-      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
-        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  obtain ⟨E, E_G, -, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc hα
-  have hM := tendsto_natFloor_mul_natCast_div hα.le
-  exact ⟨E, E_G, (lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq hα h hM
-    (hlim _ hM).2).trans_le hE.1, hlim⟩
 
 /-- **Random signs have a larger free energy than Gaussian patterns** at a low temperature, if the
 limit `E_G` of the largest energy for Gaussian patterns is less than `(1 + α) / 2`, the energy of a

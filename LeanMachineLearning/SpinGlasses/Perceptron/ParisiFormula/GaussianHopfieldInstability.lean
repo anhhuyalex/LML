@@ -57,14 +57,6 @@ variable {b c α P : ℝ} {q : ℝ → ℝ}
 /-- The partition of the unit interval into two halves. -/
 local notation "halves" => twoValues (1 / 2) 1
 
-/-- The denominator of a path with the values `x` and `y` on the two halves of `[0, 1]`. -/
-theorem quadraticPathDenom_two_values (b x y t : ℝ) :
-    quadraticPathDenom b (stepPath 2 halves (twoValues x y)) t =
-      1 - b * (1 - (max x t + max y t) / 2) := by
-  rw [quadraticPathDenom_def, integral_eq_of_two_values (a := 1 - max x t) (b := 1 - max y t)
-    fun u hu => by rw [stepPath_twoValues_weight _ _ _ hu.1]; split_ifs <;> rfl]
-  ring
-
 /-- The function `x ↦ 1 / x` decreases on `(0, K]` with a slope of at least `1 / K²`. -/
 private theorem inv_le_inv_sub_sub_mul_inv_sq {x y K : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hy : y ≤ K) :
     y⁻¹ ≤ x⁻¹ - (y - x) * (K ^ 2)⁻¹ := by
@@ -89,7 +81,8 @@ theorem quadraticPathValue_two_values_le {x y : ℝ} (hb : 0 ≤ b) (hx : 0 ≤ 
   have hq := IsMonotonePath.const hcm
   set D := quadraticPathDenom b (stepPath 2 halves (twoValues x y)) with hD
   set D₀ := quadraticPathDenom b (fun _ => c) with hD₀
-  have eD (t) : D t = 1 - b * (1 - (max x t + max y t) / 2) := quadraticPathDenom_two_values b x y t
+  have eD (t) : D t = 1 - b * (1 - (max x t + max y t) / 2) := by
+    rw [hD, quadraticPathDenom_twoValues ⟨one_half_pos.le, one_half_lt_one.le⟩]; ring
   have eD₀ (t) : D₀ t = 1 - b * (1 - max c t) := quadraticPathDenom_const b c t
   have hle (t : ℝ) : D₀ t ≤ D t := by
     rw [eD, eD₀]
@@ -158,6 +151,29 @@ private theorem quadratic_stepPath_const (b c : ℝ) :
     (ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const _ hu.1.le
   exact ⟨quadraticPathValue_congr_ae b h, quadraticPathDenom_congr_ae b h, isingEntropy_congr_ae h⟩
 
+/-- The zero path is not a minimizer if `b (1 + √α) > 1` and `b < 1`: the free energy is not
+annealed. -/
+private theorem lt_quadraticPathValue_zero_add_isingEntropy (hb : 0 ≤ b) (hα : 0 < α)
+    (hbα : 1 < b * (1 + √α)) (hb1 : b < 1)
+    (hP : ∀ p, IsMonotonePath 1 p → 0 < quadraticPathDenom b p 0 →
+      (P : EReal) ≤ ((α * quadraticPathValue b p : ℝ) : EReal) + isingEntropy p) :
+    (P : EReal) < ((α * quadraticPathValue b (fun _ => 0) : ℝ) : EReal) +
+      isingEntropy fun _ => 0 := by
+  obtain ⟨P', p, hp, hp0, hpP, hmin⟩ := exists_quadraticPathValue_add_isingEntropy_eq hb hα
+  have h1 := perceptronParisiValue_half_mul_sq_eq_of_isMinimizer hb hb1 hα hp hp0 hpP
+    fun p' hp' h => (hmin p' hp' h).1
+  have h2 := (perceptronParisiValue_half_mul_sq_eq_iff hα.le hb hb1).not.2 (not_le.2 hbα)
+  have h3 := (hmin _ (IsMonotonePath.const (c := 0) (by simp))
+    (by simpa [quadraticPathDenom_const] using hb1)).1
+  have h4 := quadraticPathValue_const (b := b) (c := 0) (by simp) (by simpa using hb1)
+  rw [isingEntropy_zero, add_zero, EReal.coe_le_coe_iff, h4] at h3
+  rw [h1] at h2
+  have h5 := hP p hp hp0
+  rw [hpP, EReal.coe_le_coe_iff] at h5
+  rw [isingEntropy_zero, add_zero, EReal.coe_lt_coe_iff, h4]
+  refine h5.trans_lt (h3.lt_of_ne fun h => h2 (h.trans ?_))
+  simp only [mul_zero, zero_div, sub_zero, mul_one]; ring
+
 /-- **No constant path is a minimizer below the critical temperature.** Let `α > 0`, `b ≥ 0` and
 `b (1 + √α) > 1`. Let `P` be a lower bound of `α W(q) + S(q)` over the monotone paths `q` with a
 positive denominator, where `W` is `quadraticPathValue b` and `S` is the Ising entropy. Then the
@@ -171,21 +187,7 @@ theorem lt_quadraticPathValue_const_add_isingEntropy (hb : 0 ≤ b) (hα : 0 < �
   have hκ := quadratic_stepPath_const b
   have h0' : 0 < 1 - b * (1 - c) := sub_pos.2 h0
   rcases hc.1.eq_or_lt with rfl | hc0
-  · -- the zero path: the free energy is not annealed
-    have hb1 : b < 1 := by simpa using h0
-    obtain ⟨P', p, hp, hp0, hpP, hmin⟩ := exists_quadraticPathValue_add_isingEntropy_eq hb hα
-    have h1 := perceptronParisiValue_half_mul_sq_eq_of_isMinimizer hb hb1 hα hp hp0 hpP
-      fun p' hp' h => (hmin p' hp' h).1
-    have h2 := (perceptronParisiValue_half_mul_sq_eq_iff hα.le hb hb1).not.2 (not_le.2 hbα)
-    have h3 := (hmin _ (IsMonotonePath.const hc) (by simpa [quadraticPathDenom_const] using h0)).1
-    have h4 := quadraticPathValue_const hc h0
-    rw [isingEntropy_zero, add_zero, EReal.coe_le_coe_iff, h4] at h3
-    rw [h1] at h2
-    have h5 := hP p hp hp0
-    rw [hpP, EReal.coe_le_coe_iff] at h5
-    rw [isingEntropy_zero, add_zero, EReal.coe_lt_coe_iff, h4]
-    refine h5.trans_lt (h3.lt_of_ne fun h => h2 (h.trans ?_))
-    simp only [mul_zero, zero_div, sub_zero, mul_one]; ring
+  · exact lt_quadraticPathValue_zero_add_isingEntropy hb hα hbα (by simpa using h0) hP
   rcases hc.2.eq_or_lt with rfl | hc1
   · rw [← (hκ 1).2.2, isingEntropy_const_one, EReal.coe_add_top]
     exact EReal.coe_lt_top _
@@ -217,7 +219,9 @@ theorem lt_quadraticPathValue_const_add_isingEntropy (hb : 0 ≤ b) (hα : 0 < �
     (fun ε hε => eventually_quadraticPathValue_two_values_le hb hc1 h0' hε) h3
   rw [(hκ c).2.2] at h4
   refine hmin ((hP _ ((isStepPath_twoValues_one_half hx hxy).isMonotonePath hy) ?_).trans_lt h4)
-  rwa [quadraticPathDenom_two_values, max_eq_left hx, max_eq_left (hx.trans hxy), hxyc]
+  rw [quadraticPathDenom_twoValues ⟨one_half_pos.le, one_half_lt_one.le⟩, max_eq_left hx,
+    max_eq_left (hx.trans hxy)]
+  linear_combination h0' - b * hxyc
 
 /-- **The minimizer is not constant below the critical temperature.** Let `α > 0`, `b ≥ 0` and
 `b (1 + √α) > 1`. A minimizer of `α W(q) + S(q)` over the monotone paths with a positive denominator

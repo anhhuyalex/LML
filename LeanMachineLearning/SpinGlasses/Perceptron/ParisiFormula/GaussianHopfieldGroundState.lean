@@ -262,6 +262,21 @@ theorem sqrt_two_mul_sum_patternField_sq {M N : ℕ} (σ : Fin N → ℤˣ) (x :
     ← Finset.mul_sum]
   ring
 
+/-- The root of twice the largest energy per spin is the largest length of `X σ` divided by `N`,
+where `X` is the matrix with the rows `x a`. -/
+theorem sqrt_two_mul_max_sum_patternField_sq {M N : ℕ} (x : Fin M → Fin N → ℝ) :
+    √(2 * ((N : ℝ)⁻¹ * Function.max
+      fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)) =
+      (N : ℝ)⁻¹ * Function.max fun σ : Fin N → ℤˣ =>
+        ‖WithLp.toLp 2 (Matrix.of x *ᵥ fun i => ((σ i : ℤ) : ℝ))‖ := by
+  have h1 : Monotone fun t : ℝ => √(2 * ((N : ℝ)⁻¹ * t)) := fun s t hst =>
+    Real.sqrt_le_sqrt (by gcongr)
+  have h2 : Monotone fun t : ℝ => (N : ℝ)⁻¹ * t := fun s t hst =>
+    mul_le_mul_of_nonneg_left hst (by positivity)
+  refine (h1.apply_max_eq _).trans (.trans (congrArg Function.max (funext fun σ => ?_))
+    (h2.apply_max_eq _).symm)
+  exact sqrt_two_mul_sum_patternField_sq σ x
+
 /-- **The norm of a Gaussian matrix from `ℓ^∞` to `ℓ²`.** Let `X` be an `M × N` matrix with
 independent standard Gaussian entries, and let `M / N → α > 0`. Then the largest length of `X σ`
 over the sign vectors `σ`, divided by `N`, converges in `L¹` to a constant `L`, and
@@ -275,18 +290,6 @@ theorem exists_tendsto_integral_abs_max_norm (hα : 0 < α) :
   obtain ⟨E, hE, -, h⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
   refine ⟨√(2 * E), ⟨Real.sqrt_nonneg _, Real.sqrt_le_iff.2 ⟨by positivity, by linarith⟩⟩,
     fun M hM => ?_⟩
-  have hmax (N : ℕ) (x : Fin (M N) → Fin N → ℝ) :
-      √(2 * ((N : ℝ)⁻¹ * Function.max
-        fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)) =
-        (N : ℝ)⁻¹ * Function.max fun σ : Fin N → ℤˣ =>
-          ‖WithLp.toLp 2 (Matrix.of x *ᵥ fun i => ((σ i : ℤ) : ℝ))‖ := by
-    have h1 : Monotone fun t : ℝ => √(2 * ((N : ℝ)⁻¹ * t)) := fun s t hst =>
-      Real.sqrt_le_sqrt (by gcongr)
-    have h2 : Monotone fun t : ℝ => (N : ℝ)⁻¹ * t := fun s t hst =>
-      mul_le_mul_of_nonneg_left hst (by positivity)
-    refine (h1.apply_max_eq _).trans (.trans (congrArg Function.max (funext fun σ => ?_))
-      (h2.apply_max_eq _).symm)
-    exact sqrt_two_mul_sum_patternField_sq σ x
   have hint : ∀ᶠ N : ℕ in atTop, Integrable (fun x : Fin (M N) → Fin N → ℝ => 2 * ((N : ℝ)⁻¹ *
       Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)))
         patternLaw[M N, N] :=
@@ -296,6 +299,6 @@ theorem exists_tendsto_integral_abs_max_norm (hα : 0 < α) :
         ∂patternLaw[M N, N]) atTop (𝓝 0) := by
     simpa only [← mul_sub, abs_mul, abs_two, integral_const_mul, mul_zero] using
       (h M hM).const_mul 2
-  simpa only [hmax] using tendsto_integral_abs_sqrt_sub_sqrt hint h2
+  simpa only [sqrt_two_mul_max_sum_patternField_sq] using tendsto_integral_abs_sqrt_sub_sqrt hint h2
 
 end SpinGlasses

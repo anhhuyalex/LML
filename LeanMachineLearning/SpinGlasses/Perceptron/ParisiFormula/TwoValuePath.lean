@@ -226,26 +226,20 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
     ← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) one_le_two]
   exact hz' h9
 
-/-- The integral of a function that is constant on the two halves of the unit interval. -/
-theorem integral_eq_of_two_values {g : ℝ → ℝ}
-    (hg : ∀ u ∈ Ico (0 : ℝ) 1, g u = if 1 / 2 ≤ u then b else a) :
-    ∫ u in (0 : ℝ)..1, g u = (a + b) / 2 := by
-  have h1 : ∀ᵐ u : ℝ, u ∈ uIoc (0 : ℝ) (1 / 2) → g u = a := by
-    filter_upwards [Measure.ae_ne volume (1 / 2 : ℝ)] with u hu hu'
-    rw [uIoc_of_le (by norm_num)] at hu'
-    rw [hg u ⟨hu'.1.le, by linarith [hu'.2]⟩, ite_eq_right (not_le.2 (lt_of_le_of_ne hu'.2 hu))]
-  have h2 : ∀ᵐ u : ℝ, u ∈ uIoc (1 / 2 : ℝ) 1 → g u = b := by
-    filter_upwards [Measure.ae_ne volume (1 : ℝ)] with u hu hu'
-    rw [uIoc_of_le (by norm_num)] at hu'
-    rw [hg u ⟨by linarith [hu'.1], lt_of_le_of_ne hu'.2 hu⟩, ite_eq_left hu'.1.le]
-  have i1 : IntervalIntegrable g volume 0 (1 / 2) :=
-    (intervalIntegrable_const (c := a)).congr_ae ((ae_restrict_iff' measurableSet_uIoc).2
-      (h1.mono fun u hu hu' => (hu hu').symm))
-  have i2 : IntervalIntegrable g volume (1 / 2) 1 :=
-    (intervalIntegrable_const (c := b)).congr_ae ((ae_restrict_iff' measurableSet_uIoc).2
-      (h2.mono fun u hu hu' => (hu hu').symm))
-  rw [← intervalIntegral.integral_add_adjacent_intervals i1 i2,
-    intervalIntegral.integral_congr_ae h1, intervalIntegral.integral_congr_ae h2]
+/-- The integral over the unit interval of a function that is constant on `[0, m)` and on
+`[m, 1)`. -/
+theorem integral_eq_of_two_values {g : ℝ → ℝ} {m : ℝ} (hm : m ∈ Icc (0 : ℝ) 1)
+    (hg : ∀ u ∈ Ico (0 : ℝ) 1, g u = if m ≤ u then b else a) :
+    ∫ u in (0 : ℝ)..1, g u = m * a + (1 - m) * b := by
+  have h1 : EqOn g (fun _ => a) (Ioo 0 m) := fun u hu => by
+    rw [hg u ⟨hu.1.le, hu.2.trans_le hm.2⟩, ite_eq_right (not_le.2 hu.2)]
+  have h2 : EqOn g (fun _ => b) (Ioo m 1) := fun u hu => by
+    rw [hg u ⟨hm.1.trans hu.1.le, hu.2⟩, ite_eq_left hu.1.le]
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.1 ▸ h1)).2 intervalIntegrable_const)
+      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.2 ▸ h2)).2 intervalIntegrable_const),
+    intervalIntegral.integral_congr_Ioo_of_le hm.1 h1,
+    intervalIntegral.integral_congr_Ioo_of_le hm.2 h2]
   simp only [intervalIntegral.integral_const, smul_eq_mul]
   ring
 
@@ -268,7 +262,8 @@ theorem isingEntropy_two_values (ha : 0 ≤ a) (hab : a ≤ b) :
           b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) / 4 : ℝ) : EReal) := by
   have h := isingEntropy_fieldOverlapPath (isStepPath_twoValues_one_half ha hab)
   rw [fieldOverlapPath_two_values _ a b] at h
-  rw [h, integral_eq_of_two_values (a := a * fieldDerivSecondMoment 2 halves (twoValues a b) 1)
+  rw [h, integral_eq_of_two_values ⟨one_half_pos.le, one_half_lt_one.le⟩
+    (a := a * fieldDerivSecondMoment 2 halves (twoValues a b) 1)
     (b := b * fieldDerivSecondMoment 2 halves (twoValues a b) 2) fun u hu => by
       rw [stepPath_twoValues_weight _ _ _ hu.1, stepPath_twoValues_weight _ _ _ hu.1]
       split_ifs <;> rfl]

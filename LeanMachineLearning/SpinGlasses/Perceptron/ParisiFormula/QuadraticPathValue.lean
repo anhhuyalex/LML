@@ -362,18 +362,8 @@ theorem quadraticPathDenom_const (b c t : ℝ) :
 theorem quadraticPathDenom_twoValues (hm : m ∈ Icc (0 : ℝ) 1) (a b v t : ℝ) :
     quadraticPathDenom b (stepPath 2 (twoValues m 1) (twoValues a v)) t =
       1 - b * (1 - m * max a t - (1 - m) * max v t) := by
-  have h1 : EqOn (fun u => 1 - max (stepPath 2 (twoValues m 1) (twoValues a v) u) t)
-      (fun _ => 1 - max a t) (Ioo 0 m) := fun u hu => by
-    simp only [stepPath_twoValues_weight m a v hu.1.le, ite_eq_right (not_le.2 hu.2)]
-  have h2 : EqOn (fun u => 1 - max (stepPath 2 (twoValues m 1) (twoValues a v) u) t)
-      (fun _ => 1 - max v t) (Ioo m 1) := fun u hu => by
-    simp only [stepPath_twoValues_weight m a v (hm.1.trans hu.1.le), ite_eq_left hu.1.le]
-  rw [quadraticPathDenom_def, ← intervalIntegral.integral_add_adjacent_intervals
-      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.1 ▸ h1)).2 intervalIntegrable_const)
-      ((intervalIntegrable_congr_uIoo (uIoo_of_le hm.2 ▸ h2)).2 intervalIntegrable_const),
-    intervalIntegral.integral_congr_Ioo_of_le hm.1 h1,
-    intervalIntegral.integral_congr_Ioo_of_le hm.2 h2]
-  simp only [intervalIntegral.integral_const, smul_eq_mul]
+  rw [quadraticPathDenom_def, integral_eq_of_two_values hm (a := 1 - max a t) (b := 1 - max v t)
+    fun u hu => by rw [stepPath_twoValues_weight _ _ _ hu.1]; split_ifs <;> rfl]
   ring
 
 /-- **The value of a path with two values.** Let `D a = 1 - b (1 - m a - (1 - m) v)` and

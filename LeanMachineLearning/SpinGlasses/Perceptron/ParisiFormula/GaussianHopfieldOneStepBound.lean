@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import Mathlib.Probability.CDF
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshRpow
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticFreeEnergyLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldEnergyPaths
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticPathValue
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -34,16 +34,15 @@ where `Φ` is the distribution function of the standard Gaussian law. For `b →
 `E ≤ α log ((1 - c) / (1 - c - μ)) / (2 μ) + B`.
 
 For `μ → 0` the best bound of this form is the one from constant paths. With `c = 0.68` and
-`μ = 0.16` it gives `E < (1 + α) / 2` for all `α < 0.055`.
+`μ = 0.16` it gives `E < (1 + α) / 2` for all `α ≤ 0.055`.
 
 ## Main results
 
 * `SpinGlasses.le_of_tendsto_integral_abs_max_half_mul_sq`: the bound.
 * `SpinGlasses.log_two_mul_cdf_gaussianReal_le`: the numerical inequality for `c = 0.68` and
   `μ = 0.16`.
-* `SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq`,
-  `SpinGlasses.lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq`: an explicit affine
-  bound, and `E < (1 + α) / 2` for `0 < α < 0.055`.
+* `SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq`: an explicit affine bound. It is less
+  than `(1 + α) / 2` for `0 < α ≤ 0.055`.
 
 ## References
 
@@ -155,9 +154,6 @@ theorem le_of_tendsto_integral_abs_max_half_mul_sq (hα : 0 < α) (hμ : 0 < μ)
     (hE : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
         ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E| ∂patternLaw[M N, N]) atTop (𝓝 0)) :
     E ≤ α * (log ((1 - c) / (1 - c - μ)) / (2 * μ)) + B := by
-  obtain ⟨E', -, hP, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
-  obtain rfl : E = E' := eq_of_tendsto_integral_norm_sub (E := ℝ)
-    (.of_forall fun N => (integrable_max_half_mul_sq (M N) N).const_mul (N : ℝ)⁻¹) hE (hlim M hM)
   set A := α * (log ((1 - c) / (1 - c - μ)) / (2 * μ)) + B with hA
   have hl : Tendsto (fun b : ℝ => A + b⁻¹ * (α * (-log (1 - c - μ) / 2) + log 2)) atTop (𝓝 A) := by
     simpa using (tendsto_inv_atTop_zero.mul_const
@@ -165,11 +161,10 @@ theorem le_of_tendsto_integral_abs_max_half_mul_sq (hα : 0 < α) (hμ : 0 < μ)
   refine ge_of_tendsto hl ?_
   filter_upwards [eventually_ge_atTop 1] with b hb
   have hb0 : 0 < b := one_pos.trans_le hb
-  obtain ⟨P, q, hq, h0, hqP, hmin⟩ := exists_quadraticPathValue_add_isingEntropy_eq hb0.le hα
-  have h1 := (hP b hb0 P q hq h0 hqP fun p hp hp0 => (hmin p hp hp0).1).2
   have h2 := mul_le_mul_of_nonneg_left (le_of_forall_one_step hα.le hμ hc hμc hB hb
-    fun p hp hp0 => (hmin p hp hp0).1) (inv_pos.2 hb0).le
-  rw [← hA, mul_add, inv_mul_cancel_left₀ hb0.ne'] at h2
+    fun p hp hp0 => mul_sub_log_two_le_of_tendsto_integral_abs_max_half_mul_sq hα hb0 hM hE hp hp0)
+    (inv_pos.2 hb0).le
+  rw [← hA, mul_add, mul_sub, inv_mul_cancel_left₀ hb0.ne', inv_mul_cancel_left₀ hb0.ne'] at h2
   linarith
 
 /-- The polynomial inequality behind `log_two_mul_cdf_gaussianReal_le`. -/
@@ -242,18 +237,6 @@ theorem le_sub_of_tendsto_integral_abs_max_half_mul_sq (hα : 0 < α)
   rw [e, show (2 : ℝ) * 0.16 = 8 / 25 by norm_num] at h1
   have h2 := mul_le_mul_of_nonneg_left Real.log_two_lt_d9.le hα.le
   norm_num at h1 h2 ⊢
-  linarith
-
-/-- **The largest energy of the Gaussian Hopfield model is below the one of a stored sign pattern**
-for `0 < α < 0.055`: let `M N / N → α`, and let the largest energy per spin converge in `L¹` to `E`.
-Then `E < (1 + α) / 2`. -/
-theorem lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq (hα : 0 < α) (h : α < 0.055)
-    {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (hE : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
-        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E| ∂patternLaw[M N, N]) atTop (𝓝 0)) :
-    E < (1 + α) / 2 := by
-  have h1 := le_sub_of_tendsto_integral_abs_max_half_mul_sq hα hM hE
-  norm_num at h h1 ⊢
   linarith
 
 end SpinGlasses

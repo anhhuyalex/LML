@@ -335,3 +335,22 @@ again before proposing.
   that a continuous function does not reach on a compact set; `exists_pos_forall_le_sub_of_isCompact`
   in LML now follows from it. The form with a unique maximizer and a neighbourhood could be added
   next to it.
+
+## Gaussian vectors, maxima and one-dimensional comparison (2027-01-02)
+
+- `ProbabilityTheory.measurePreserving_ofLp_stdGaussian_pi`
+  (`ForMathlib/Probability/Distributions/Gaussian/MaxNormSignedSum.lean`): the coordinates of a
+  standard Gaussian vector in an `ℓ²` sum of Euclidean spaces are independent standard Gaussian
+  vectors. Tau Ceti has `measurePreserving_ofLp_stdGaussian` for real coordinates; this contains it.
+- `MeasureTheory.integral_max_add_le_integral_max_prod`
+  (`ForMathlib/Analysis/SpecialFunctions/LogSumExpMax.lean`): adding an independent family with a
+  common mean `c` increases the mean of the maximum by at least `c`.
+- `Real.mul_integral_inv_sub_mul`
+  (`ForMathlib/Analysis/SpecialFunctions/LogKernelIntegral.lean`): the integral of the inverse of an
+  affine function.
+- `ConcaveOn.strictMonoOn_of_forall_exists_lt`
+  (`ForMathlib/Analysis/Convex/MonotoneConcave.lean`): a monotone concave function of one variable
+  without a largest value is strictly increasing.
+- `eventually_forall_le_of_hasDerivAt_lt` (`ForMathlib/Analysis/Calculus/EulerComparison.lean`): an
+  explicit Euler scheme stays above a strict subsolution, for a right side that is only monotone.
+- We searched only LML and Mathlib for these with Octo. Search Tau Ceti before proposing them.
