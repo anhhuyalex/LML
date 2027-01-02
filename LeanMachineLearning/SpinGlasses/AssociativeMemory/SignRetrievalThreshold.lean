@@ -40,9 +40,9 @@ and `H = Real.binEntropy`:
 * `SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher_of_lt_binEntropy`: the
   same for all large `λ`, including `ρ = 0`.
 
-For the first statement, let `k = ⌊ρ N⌋`. The pattern `ξ μ` differs from the cue of `ξ ν` in exactly
-`k` places with probability `p = C(N, k) / 2 ^ N`, and this remains true when one of the two patterns
-is fixed. Hence these events are pairwise uncorrelated when they share one index, and
+For the first statement, let `k = ⌊ρ N⌋`. The pattern `ξ μ` differs from the cue of `ξ ν` in
+exactly `k` places with probability `p = C(N, k) / 2 ^ N`, and this remains true when one of the
+two patterns is fixed. Hence these events are pairwise uncorrelated when they share one index, and
 `ProbabilityTheory.tendsto_measureReal_pi_exists_pair_mem` gives such a pair as soon as
 `M² p → ∞`. The score of `ξ μ` is then `N - 2 k`, at least the score of `ξ ν`.
 
@@ -75,8 +75,9 @@ private theorem measureReal_pi_ncard_mul_eq_neg_one {σ : ι → ℝ} (hσ : ∀
     (Measure.pi fun _ : ι => rademacherMeasure).real
         {y | {j | y j * σ j ∈ ({-1} : Set ℝ)}.ncard = k} =
       (Fintype.card ι).choose k / 2 ^ Fintype.card ι := by
-  have h := congrArg ENNReal.toReal ((measurePreserving_mul_pi_rademacherMeasure hσ).measure_preimage
-    (measurableSet_ncard_mem_eq (measurableSet_singleton (-1)) k).nullMeasurableSet)
+  have h := congrArg ENNReal.toReal
+    ((measurePreserving_mul_pi_rademacherMeasure hσ).measure_preimage
+      (measurableSet_ncard_mem_eq (measurableSet_singleton (-1)) k).nullMeasurableSet)
   have hhalf : rademacherMeasure.real {-1} = 1 / 2 := by
     rw [measureReal_def, rademacherMeasure_apply]
     norm_num

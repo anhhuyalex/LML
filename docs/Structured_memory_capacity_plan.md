@@ -4,7 +4,7 @@
 
 **The aim.** Prove the exact number of structured patterns that a memory can recover from a noisy cue, and the exact noise level at which an ideal diffusion model starts to copy its training data. Both follow from one short theorem and the replica formula for generalized linear models (GLM), which LML has since 1 January 2027.
 
-**Status.** Step 89 and the theorem of step 90 are in Lean (2 January 2027). The other proofs below are on paper. These are steps 89 to 95 of the [roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u).
+**Status.** Steps 89 and 90 are in Lean (2 January 2027). The other proofs below are on paper. These are steps 89 to 95 of the [roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u).
 
 **Notation.** N is the number of neurons or pixels, and M = e^(αN) the number of stored patterns. H(ρ) = −ρ log ρ − (1 − ρ) log(1 − ρ), with natural logarithms. A memory with coupling λ gives the pattern ξ the softmax weight exp(λ ξ·y) / Σ exp(λ ξ′·y) for the cue y. The pattern is retrieved if its weight tends to 1.
 
@@ -13,7 +13,7 @@
 The order is by value for effort, after dependencies. Sizes: S is days, M is weeks.
 
 - [x] **89. All patterns at once: two sharp thresholds (S for signs, S–M for Gaussian patterns).** LML has the positive halves. The missing halves are counts of pairs. For Gaussian patterns this settles a question that Lucibello and Mézard leave open. It needs nothing else from this plan, so it comes first. *Done 2 January 2027.*
-- [x] **90. One theorem for retrieval from a noisy cue (S–M).** The threshold is the information per neuron that the cue has about the pattern. One page of proof. Steps 91 and 92 are applications. *The theorem is done, 2 January 2027; the example with random flips is being rewritten.*
+- [x] **90. One theorem for retrieval from a noisy cue (S–M).** The threshold is the information per neuron that the cue has about the pattern. One page of proof. Steps 91 and 92 are applications. *Done 2 January 2027.*
 - [ ] **91. Sign patterns from a hidden manifold (S–M, after 90).** The threshold is h − H(ρ), with h from the GLM formula. Left after step 90: a variance bound and the translation of the formula.
 - [ ] **92. When a diffusion model starts to copy its data (M, after 90).** The collapse time for data φ(Fz/√D). The formula is known from physics arguments; a full proof is not, as far as we found. First bounded φ, then ReLU.
 - [ ] **93. Ceiling and numbers (S, after 91).** The counting bound h ≤ (1/N) log S(N, D), with S as in step 31, and certified values of h.
@@ -30,7 +30,7 @@ The order is by value for effort, after dependencies. Sizes: S is days, M is wee
 - Negative half: `SpinGlasses.tendsto_measureReal_pi_exists_softmax_le_half_rademacher` (for `ρ ∈ [0, 1]`, `M ≥ exp (a N)`, `2 a > log 2 - H(ρ)`, fixed signs `d` with `∑ d ≤ N - 2 ⌊ρ N⌋`, every `λ > 0`).
 - Positive half in entropy form: `SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher_of_artanh_le` (for `ρ ∈ (0, 1/2)`, `λ ≥ artanh (1 - 2 ρ)`) and `SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher_of_lt_binEntropy` (for `ρ ∈ [0, 1/2)`, large `λ`).
 - Gaussian negative half: `SpinGlasses.tendsto_measureReal_pi_exists_softmax_le_half_gaussian` in `GaussianRetrievalThreshold.lean` (uses `ForMathlib/Probability/Distributions/Gaussian/DominatingInnerProduct.lean` and `ForMathlib/Probability/Moments/PairSecondMoment.lean`: `p ≥ c (2 + s)^(-N/2)` and `q ≤ 3^(-N/2)`, noting `2^3 < 3^2`).
-- One attention step: `SpinGlasses.exists_tendsto_measureReal_exists_lt_norm_attentionUpdate_sub`, `..._rademacher`, `..._gaussian` in `AttentionOneStep.lean`.
+- One attention step: `SpinGlasses.exists_tendsto_measureReal_exists_lt_norm_attentionUpdate_sub`, `SpinGlasses.exists_tendsto_measureReal_attentionUpdate_rademacher_of_artanh_le` and `SpinGlasses.exists_tendsto_measureReal_attentionUpdate_gaussian` in `AttentionOneStep.lean`.
 
 ### Independent signs (original notes)
 
@@ -75,9 +75,9 @@ Replacing |ξᵛ|² by (1 + ε)|ξᵛ|² makes the weight exponentially small. T
 | 35 | 0.00 | 0.01 | 0.07 | 0.68 | 1.00 |
 | 50 | 0.00 | 0.00 | 0.07 | – | – |
 
-## Step 90: one theorem for retrieval from a noisy cue (theorem done, 2027-01-02)
+## Step 90: one theorem for retrieval from a noisy cue (done, 2027-01-02)
 
-**Status:** the theorem is in `ForMathlib/InformationTheory/NoisyCueRetrieval.lean`. For finite M: `InformationTheory.measureReal_lt_one_sub_weight_le` and `InformationTheory.measureReal_lt_weight_le`. In the limit: `InformationTheory.exists_tendsto_measureReal_lt_one_sub_weight` and `InformationTheory.exists_tendsto_measureReal_lt_weight`. The example, uniform signs with independent flips and I = log 2 − H(ρ), is being rewritten for this form of the theorem (`SpinGlasses/AssociativeMemory/NoisyCueRademacher.lean`).
+**Status:** the theorem is in `ForMathlib/InformationTheory/NoisyCueRetrieval.lean`. For finite M: `InformationTheory.measureReal_lt_one_sub_weight_le` and `InformationTheory.measureReal_lt_weight_le`. In the limit: `InformationTheory.exists_tendsto_measureReal_lt_one_sub_weight` and `InformationTheory.exists_tendsto_measureReal_lt_weight`. For patterns with independent entries, `ForMathlib/InformationTheory/MemorylessChannel.lean` gives the threshold as the mutual information of an entry and its output (`InformationTheory.exists_tendsto_measureReal_pi_lt_one_sub_weight`, `InformationTheory.exists_tendsto_measureReal_pi_lt_weight`), if the information density is integrable. `SpinGlasses/AssociativeMemory/NoisyCueRademacher.lean` has uniform signs with independent flips, where I = log 2 − H(ρ), for the softmax weight at a coupling λ. The theorem has no random environment F: to treat one, apply the bounds for finite M for each value of F and take the mean. Steps 91 and 92 need this.
 
 **Setting.** For each N there is a random environment F. Given F, the patterns ξ¹, …, ξᴹ are independent with one law, and M = e^(αN + o(N)). The cue y is drawn from a density p(y | ξ¹). Write P(y) for the mean of p(y | ξ) over a fresh pattern ξ, given F, and i = log(p(y | ξ¹)/P(y)) for the information density. For κ > 0 the weight of ξ¹ is w = p(y | ξ¹)^κ / Σ p(y | ξᵘ)^κ.
 

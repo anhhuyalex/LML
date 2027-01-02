@@ -5134,6 +5134,44 @@ $g+\frac12(1-\frac aC)-\frac12\log\frac Ca<0$. For $\lambda\ge1$ and $g=a$ take 
 $2a<\frac12\log2<e^{-1}$. If $a\le0$, replace it by a small positive number.
 \end{proof}
 
+\begin{theorem}[Sharp thresholds for retrieving all patterns]\label{thm:sg-tal:dam-simultaneous-sharp}
+  \lean{SpinGlasses.tendsto_measureReal_pi_exists_softmax_le_half_rademacher, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher_of_artanh_le, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher_of_lt_binEntropy, SpinGlasses.tendsto_measureReal_pi_exists_softmax_le_half_gaussian, ProbabilityTheory.measureReal_eq_zero_le_variance_div_sq, ProbabilityTheory.measureReal_forall_notMem_le_sum_div_sq, ProbabilityTheory.measureReal_forall_notMem_le, ProbabilityTheory.measureReal_pi_forall_ne_notMem_le, ProbabilityTheory.tendsto_measureReal_pi_exists_pair_mem, TauCeti.softmax_le_half_of_le}
+  \leanok
+  \uses{thm:sg-tal:dam-simultaneous, thm:sg-tal:dam-threshold-values}
+\litsource{No source found for the negative halves; the positive halves derive from Theorem~\ref{thm:sg-tal:dam-simultaneous} (Lucibello and M\'ezard 2024, arXiv:2304.14964, (8)--(10) and (D8)--(D13)), which leaves open whether $(\log 2)/4$ is sharp for Gaussian patterns}
+In the setting of Theorem~\ref{thm:sg-tal:dam-simultaneous}, let $N$ be the number of neurons and $M=|\mathcal K|$ the number of independent patterns, and let $N\to\infty$.
+\begin{enumerate}
+\item \emph{Signs, positive half.} Let the patterns have uniform signs, let $0\le\rho<\frac12$, and let $M\le e^{aN}$ eventually with $2a<\log2-H(\rho)$. Assume each query has overlap at least $(1-2\rho)N$ with its pattern. Then there is $\lambda_0>0$ such that for every $\lambda\ge\lambda_0$ there is $c>0$ with
+\[
+\mathbb P\bigl(\exists\nu:p_\nu\le1-e^{-cN}\bigr)\to0.
+\]
+If $0<\rho<\frac12$, then every $\lambda\ge\operatorname{artanh}(1-2\rho)$ suffices.
+\item \emph{Signs, negative half.} Let the patterns have uniform signs, let $\rho\in[0,1]$, and let $M\ge e^{aN}$ eventually with $2a>\log2-H(\rho)$. Assume the query of pattern $\nu$ is $(d^\nu_j\xi^\nu_j)_j$ with fixed signs $d^\nu_j\in\{\pm1\}$ satisfying $\sum_jd^\nu_j\le N-2\lfloor\rho N\rfloor$. Then for every $\lambda>0$,
+\[
+\mathbb P\Bigl(\exists\nu:p_\nu\le\frac12\Bigr)\to1.
+\]
+\item \emph{Gaussian patterns, negative half.} Let $\varrho=\mathcal N(0,1)$, let each query be the pattern itself, and let $M\ge e^{aN}$ eventually with $a>\frac14\log2$. Then for every $\lambda>0$,
+\[
+\mathbb P\Bigl(\exists\nu:p_\nu\le\frac12\Bigr)\to1.
+\]
+Together with Theorem~\ref{thm:sg-tal:dam-simultaneous}(3), the threshold for retrieving all Gaussian patterns at once when $\lambda\ge1$ is exactly $\frac14\log2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Apply Theorem~\ref{thm:sg-tal:dam-simultaneous}(2) with $g=a$ and $m=1-2\rho$ (replacing $a$ by $\max(a,0)$ if $a<0$). The identity $\sup_{\theta\ge0}(\theta m-\log\cosh\theta)=\log2-H(\rho)$ from Theorem~\ref{thm:sg-tal:dam-threshold-values}(2) yields $\lambda_0$ in general and $\theta=\operatorname{artanh}(1-2\rho)$ when $0<\rho<\frac12$.
+
+(2) For a pair $(\nu,\mu)$ with $\mu\ne\nu$, let $E_{\nu,\mu}$ be the event that the Hamming distance between $\xi^\mu$ and the query $y^\nu=(d^\nu_j\xi^\nu_j)_j$ is exactly $k=\lfloor\rho N\rfloor$. On $E_{\nu,\mu}$ we have $\langle\xi^\mu,y^\nu\rangle=N-2k\ge\sum_jd^\nu_j=\langle\xi^\nu,y^\nu\rangle$, so $p_\nu\le\frac12$.
+Each $E_{\nu,\mu}$ has probability $p=\binom{N}{k}2^{-N}$, independent of the fixed signs $d^\nu$. The pairs $(\nu,\mu)$ and $(\nu',\mu')$ are independent unless they share an index; when they share one index (including $(\nu,\mu)$ and $(\mu,\nu)$), the joint probability is still $p^2$ because flipping signs preserves the uniform measure. By the second moment method, $\mathbb P(\bigcup_{\nu\ne\mu}E_{\nu,\mu})\to1$ whenever $M^2p\to\infty$, which holds because $\frac1N\log\binom{N}{\lfloor\rho N\rfloor}\to H(\rho)$ and $2a>\log2-H(\rho)$.
+
+(3) Count the ordered pairs $(\nu,\mu)$ with $\mu\ne\nu$ such that $\langle\xi^\nu,\xi^\nu\rangle\le\langle\xi^\nu,\xi^\mu\rangle$; on this event $p_\nu\le\frac12$. For any $s>0$ there is $c>0$ such that the probability $p$ of one pair satisfies
+\[
+p\ge c\,(2+s)^{-N/2},
+\]
+and the joint probability $q$ of two pairs sharing an index satisfies $q\le3^{-N/2}$. (In the second moment bound, conditioning on the common pattern yields $\mathbb E[\mathbb P(\langle\xi,\xi\rangle\le\langle\xi,Z\rangle)^2]$ for independent standard Gaussians $\xi,Z\in\mathbb R^N$.)
+The mean number of bad pairs is $M(M-1)p$, which tends to infinity when $\log(2+s)<4a$. The contribution of overlapping pairs to the relative variance is bounded by a constant times $q/(Mp^2)$, which tends to zero when $\log(2+s)<a+\frac12\log3$. For $a>\frac14\log2$, both strict inequalities hold at $s=0$ (the second because $2^3<3^2$ implies $\log2<\frac14\log2+\frac12\log3$), and hence for some $s>0$. The second moment method then yields $\mathbb P(\exists\nu:p_\nu\le\frac12)\to1$.
+\end{proof}
+
 \begin{remark}[Comparison with the paper]\label{rem:sg-tal:dam-simultaneous-source}
 \litsource{Lucibello and M\'ezard 2024, arXiv:2304.14964, (8)--(10) and (D8)--(D13)}
 The paper writes $1-p_1=e^{-NA(\alpha,\lambda)}$ for the probability that one pattern is not retrieved. It finds $A$ from the large deviations of the radius
@@ -5149,12 +5187,13 @@ Lean, and also the conditions of part~(3) for every $\lambda$.
 
 \emph{What is not covered.} Retrieval means here that the softmax weight is close to one, so that one step of the attention map is close to the pattern
 (Theorem~\ref{thm:sg-tal:dam-attention}(4)). The criterion of the paper compares two terms of the energy. We prove an upper bound for the probability of an error, and
-not the exact rate $A(\alpha,\lambda)$. We do not prove that the threshold for all patterns is equal to $\alpha_c^{lb}$. The paper leaves this gap open for Gaussian patterns.
+not the exact rate $A(\alpha,\lambda)$. Theorem~\ref{thm:sg-tal:dam-simultaneous-sharp}(3) proves that the threshold for all Gaussian patterns at $\lambda\ge1$ is
+equal to $\frac14\log2$. The paper leaves this open, and we found no proof in the literature (two web searches, 2 January 2027).
 Patterns on the sphere, for which the paper finds $\alpha_c=\alpha_1$, are not formalized.
 
-\emph{Signs.} For $m=1$ part~(2) gives the retrieval of all patterns for $\alpha<\min(\frac12\log2,\lambda-\log\cosh\lambda)$. This cannot be improved: for
-$\alpha>\frac12\log2$ two of the patterns are equal with probability tending to one, and then both have a weight of at most $\frac12$. For
-$\alpha>\lambda-\log\cosh\lambda$ one given pattern is not retrieved, by Theorem~\ref{thm:sg-tal:dam-retrieval}(2). The argument with equal patterns is not formalized.
+\emph{Signs.} For $m=1$ part~(2) gives the retrieval of all patterns for $\alpha<\min(\frac12\log2,\lambda-\log\cosh\lambda)$. Theorem~\ref{thm:sg-tal:dam-simultaneous-sharp}(2)
+gives the matching negative half for all $0\le\rho\le1$ and all $\lambda>0$: for $2\alpha>\log2-H(\rho)$ some pattern has weight at most $\frac12$ with probability tending to one.
+For $\alpha>\lambda-\log\cosh\lambda$ one given pattern is not retrieved, by Theorem~\ref{thm:sg-tal:dam-retrieval}(2).
 \end{remark}
 
 \subsection{The energy and the attention map}\label{sec:sg-tal:dam-attention}
@@ -5189,6 +5228,83 @@ Sum (2) over the steps.
 (4) $T(x)-\xi^\nu=\sum_{\mu\ne\nu}p_\mu(x)(\xi^\mu-\xi^\nu)$, and $\sum_{\mu\ne\nu}p_\mu(x)=1-p_\nu(x)$. If the distance is larger than
 $2C\delta$, then $1-p_\nu(x)>\delta$.
 (5) The scores of the attention map are $\langle\lambda\sqrt d\,x,\xi^\mu\rangle/\sqrt d$.
+\end{proof}
+
+\begin{theorem}[One attention step retrieves all stored patterns]\label{thm:sg-tal:dam-attention-one-step}
+  \lean{SpinGlasses.exists_tendsto_measureReal_exists_lt_norm_attentionUpdate_sub, SpinGlasses.exists_tendsto_measureReal_attentionUpdate_rademacher, SpinGlasses.exists_tendsto_measureReal_attentionUpdate_rademacher_of_artanh_le, SpinGlasses.tendsto_measureReal_pi_exists_lt_norm_sq_gaussian, SpinGlasses.exists_tendsto_measureReal_attentionUpdate_gaussian}
+  \leanok
+  \uses{thm:sg-tal:dam-attention, thm:sg-tal:dam-simultaneous, thm:sg-tal:dam-simultaneous-sharp}
+\litsource{Combination of Ramsauer et al., arXiv:2008.02217, Lemma~A4 (Theorem~\ref{thm:sg-tal:dam-attention}(4)) and Lucibello and M\'ezard 2024, arXiv:2304.14964. The combined statement is not in a source}
+Let $N\to\infty$ along a filter.
+\begin{enumerate}
+\item Suppose the patterns $\xi^\mu$ lie in real inner product spaces, satisfy $\mathbb P(\exists\mu:\|\xi^\mu\|^2>KN)\to0$ for some $K\ge0$, and satisfy $\mathbb P(\exists\nu\in A:p_\nu(x^\nu)\le1-e^{-c_1N})\to0$ for some $c_1>0$. Then there is $c>0$ such that
+\[
+\mathbb P\bigl(\exists\nu\in A:\|T(x^\nu)-\xi^\nu\|>e^{-cN}\bigr)\to0.
+\]
+\item \emph{Signs.} Under the hypotheses of Theorem~\ref{thm:sg-tal:dam-simultaneous-sharp}(1), and for the same $\lambda$, there is $c>0$ with $\mathbb P(\exists\nu:\|T(x^\nu)-\xi^\nu\|>e^{-cN})\to0$.
+\item \emph{Gaussian patterns.} Under the hypotheses of Theorem~\ref{thm:sg-tal:dam-simultaneous}(3) with $\lambda\ge1$ and $a<\frac14\log2$, there is $c>0$ with $\mathbb P(\exists\nu:\|T(\xi^\nu)-\xi^\nu\|>e^{-cN})\to0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take $c=c_1/2$. On the event where $\|\xi^\mu\|\le\sqrt{KN}$ for all $\mu$ and $p_\nu(x^\nu)>1-e^{-c_1N}$ for all $\nu\in A$, Theorem~\ref{thm:sg-tal:dam-attention}(4) gives $\|T(x^\nu)-\xi^\nu\|\le2\sqrt{KN}\,e^{-c_1N}\le e^{-cN}$ for all large $N$. A union bound finishes the proof.
+(2) Apply (1) with $K=1$ (uniform signs satisfy $\|\xi^\mu\|^2=N$ almost surely) and Theorem~\ref{thm:sg-tal:dam-simultaneous-sharp}(1).
+(3) Apply (1) with $K=4(a+1)$, bounding $\mathbb P(\exists\mu:\|\xi^\mu\|^2>KN)\to0$ by the exponential moment of a sum of independent squared standard Gaussians and a union bound, together with Theorem~\ref{thm:sg-tal:dam-simultaneous}(3).
+\end{proof}
+
+\subsection{Retrieval from a noisy cue}\label{sec:sg-tal:dam-noisy-cue}
+
+\begin{theorem}[Retrieval from a noisy cue]\label{thm:sg-tal:noisy-cue}
+  \lean{InformationTheory.ae_div_integral_pos, InformationTheory.measureReal_lt_one_sub_weight_le, InformationTheory.measureReal_lt_weight_le, InformationTheory.exists_tendsto_measureReal_lt_one_sub_weight, InformationTheory.exists_tendsto_measureReal_lt_weight}
+  \leanok
+\litsource{The argument is that of C.~E.~Shannon, A mathematical theory of communication (1948), for random codes. The statements for the weights, for every power $r$, are not taken from a source}
+Let $x_0$ have law $Q$, and let the joint law $\nu$ of $x_0$ and the cue $y$ have a density $K$ with respect to $Q\otimes\rho$. Put $P(y)=\int K(x,y)\,dQ(x)$. Let
+$\xi^1,\dots,\xi^M$ be independent of law $Q$, and independent of $(x_0,y)$. The weight of $x_0$ at the power $r$ is
+\[
+w=\frac{K(x_0,y)^r}{K(x_0,y)^r+\sum_{\mu}K(\xi^\mu,y)^r}.
+\]
+\begin{enumerate}
+\item For $r\ge1$ and $t,\delta>0$, $\mathbb P(1-w>\delta)\le\nu(K/P<t)+\frac M{t\delta}$.
+\item For $r\ge0$, $t_1,t_2,\eta>0$ and $M\ge1$,
+\[
+\mathbb P\Bigl(w>\frac{2(t_2/t_1)^r}{M\eta}\Bigr)\le\nu\bigl(K/P\notin[t_1,t_2]\bigr)+t_2\eta+\frac4{M\eta}.
+\]
+\item Let $N\to\infty$, and let the information density $\log(K/P)$, divided by $N$, converge in probability to $I$. If $M\le e^{aN}$ with $a<I$ and $r\ge1$, then
+$w\ge1-e^{-cN}$ with probability tending to one, for some $c>0$. If $M\ge e^{aN}$ with $a>I$ and $r\ge0$, then $w\le e^{-cN}$ with probability tending to one, for some $c>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Write $S=\sum_\mu K(\xi^\mu,y)$. Since $r\ge1$, $1-w\le S/K(x_0,y)$ if the right side is at most one. Given $(x_0,y)$ with $K/P\ge t$, the mean of $S$ is
+$MP(y)\le MK(x_0,y)/t$. Apply Markov's inequality.
+
+(2) Let $A$ be the set of pairs with $K/P\in[t_1,t_2]$, and let $u(y)$ be the probability that $(x,y)\in A$ for $x$ of law $Q$. On $A$ the density $K$ is at most $t_2P$, so
+$(x_0,y)\in A$ and $u(y)<\eta$ has probability at most $t_2\eta$. If $(x_0,y)\in A$ and $u(y)\ge\eta$, then by Chebyshev's inequality at least $Mu(y)/2$ of the patterns satisfy
+$(\xi^\mu,y)\in A$, up to probability $4/(M\eta)$. Each of them has $K(\xi^\mu,y)\ge\frac{t_1}{t_2}K(x_0,y)$.
+
+(3) Take $t=e^{(I-\varepsilon)N}$ in (1), and $t_1=e^{(I-\varepsilon)N}$, $t_2=e^{(I+\varepsilon)N}$, $\eta=e^{-(I+2\varepsilon)N}$ in (2), with $\varepsilon$ small.
+\end{proof}
+
+\begin{theorem}[Memoryless channels, and signs with random errors]\label{thm:sg-tal:noisy-cue-memoryless}
+  \lean{ProbabilityTheory.tendsto_measureReal_pi_lt_abs_sum_sub, InformationTheory.exists_tendsto_measureReal_pi_lt_one_sub_weight, InformationTheory.exists_tendsto_measureReal_pi_lt_weight, SpinGlasses.exists_tendsto_measureReal_lt_one_sub_weight_rademacher, SpinGlasses.exists_tendsto_measureReal_lt_weight_rademacher}
+  \leanok
+  \uses{thm:sg-tal:noisy-cue}
+\litsource{The threshold is that of Shannon (1948) for random codes. The statements for the weights are not taken from a source}
+\begin{enumerate}
+\item Let the $N$ pairs of an entry of $x_0$ and its output be independent of law $\tau$, with a density $k$ with respect to $q\otimes\rho$. Put $p(y)=\int k(x,y)\,dq(x)$, and
+assume that $\log(k/p)$ is integrable. Then Theorem~\ref{thm:sg-tal:noisy-cue}(3) holds with the mutual information $I=\int\log\frac{k(x,y)}{p(y)}\,d\tau(x,y)$.
+\item Let $x_0$ and the $\xi^\mu$ be uniform sign patterns, and let the cue $y$ be $x_0$ with each sign reversed with probability $\rho\in(0,\frac12)$, independently. The softmax weight is
+$e^{\lambda\langle x_0,y\rangle}/(e^{\lambda\langle x_0,y\rangle}+\sum_\mu e^{\lambda\langle\xi^\mu,y\rangle})$. If $M\le e^{aN}$ with $a<\log2-H(\rho)$ and
+$\lambda\ge\operatorname{artanh}(1-2\rho)$, it is at least $1-e^{-cN}$ with probability tending to one. If $M\ge e^{aN}$ with $a>\log2-H(\rho)$ and $\lambda\ge0$, it is at most $e^{-cN}$
+with probability tending to one.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The information density of $x_0$ is the sum of the $N$ independent variables $\log(k/p)$. Use the weak law of large numbers.
+
+(2) Let $\theta=\operatorname{artanh}(1-2\rho)$. With respect to two independent uniform signs, a sign and its output have the density $k(x,y)=e^{\theta xy}/\cosh\theta$. So the softmax
+weight at $\lambda$ is the weight at the power $r=\lambda/\theta$, and $I=\theta\tanh\theta-\log\cosh\theta=\log2-H(\rho)$.
 \end{proof}
 
 \subsection{Errata of the papers used in this section, and open points}\label{sec:sg-tal:dam-errata}
@@ -5227,8 +5343,10 @@ point, and either the iterates converge or their limit points form a connected c
 of our theorem bounds the error by $1-p_\nu$. The bound of their Lemma~A4 follows from it, since $1-p_\nu\le(N-1)e^{-\beta c}$ in their notation. Their
 energy (2) has the additive constant $\beta^{-1}\log N+\frac12M^2$, and ours does not.
 
-(5) \emph{Several damaged queries.} The wrong signs in Theorem~\ref{thm:sg-tal:dam-simultaneous}(2) are fixed. The bound does not depend on them, so it also holds for
-random signs which are independent of the patterns. Wrong signs that depend on the patterns are not covered.
+(5) \emph{Several damaged queries.} The wrong signs in Theorem~\ref{thm:sg-tal:dam-simultaneous}(2) and Theorem~\ref{thm:sg-tal:dam-simultaneous-sharp}(1)--(2) are fixed. The bounds do not depend on them, so they also hold for
+random signs which are independent of the patterns. Wrong signs that depend on all patterns are not covered.
+
+(6) \emph{Structured patterns.} Theorem~\ref{thm:sg-tal:noisy-cue} allows patterns whose entries are not independent. The case of sign patterns from a hidden manifold is open here.
 \end{remark}
 
 \section{Errata and differences from the book: Volume~II, Chapter~10}\label{sec:sg-tal:hop-errata}

@@ -171,7 +171,8 @@ theorem exists_mul_le_measureReal_dotProduct_self_le_dotProduct {s : ℝ} (hs : 
         (Measure.pi fun _ : ι => gaussianReal 0 1)).real {z | z.1 ⬝ᵥ z.1 ≤ z.1 ⬝ᵥ z.2} := by
   refine ⟨exp (-((1 + s⁻¹) / 2 + log (2 * π) / 2)), exp_pos _, fun ι _ => ?_⟩
   have hval :=
-    TauCeti.LatticeFieldTheory.integral_exp_mul_sum_sq (V := ι) (ρ := gaussianReal 0 1) (-((1 + s) / 2))
+    TauCeti.LatticeFieldTheory.integral_exp_mul_sum_sq (V := ι) (ρ := gaussianReal 0 1)
+      (-((1 + s) / 2))
   rw [integral_exp_mul_sq_gaussianReal (by linarith),
     show 1 - 2 * -((1 + s) / 2) = 2 + s by ring] at hval
   have hint : Integrable (fun x : ι → ℝ => exp (-((1 + s) / 2) * ∑ i, x i ^ 2))

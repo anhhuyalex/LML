@@ -1,596 +1,390 @@
 /-
-Copyright (c) 2026 LML Contributors. All rights reserved.
+Copyright (c) 2027 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Probability.Independence.Integration
-import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Real
-public import Mathlib.Topology.Order.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.Probability.PiHitting
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
-# Retrieval from a noisy cue by information density
+# Retrieval of a pattern from a noisy cue
 
-Given a prior probability law `Q` on patterns `X`, a channel density `K : Y → X → ℝ` with
-marginal `P y = ∫ x, K y x ∂Q > 0`, and a cue `y` drawn from the channel applied to a distinguished
-pattern `x₀`, the **information density** is `i(x, y) = log (K y x / P y)`.
+A pattern `x₀` of law `Q` is sent through a channel, and `y` is the output. The joint law `ν` of
+`(x₀, y)` has a density `K` with respect to `Q ⊗ ρ`. Let `P y = ∫ K (x, y) dQ(x)` be the density of
+`y`. The logarithm of `K (x₀, y) / P y` is the *information density*. There are `M` further patterns
+`ξ μ`, independent of law `Q` and independent of `(x₀, y)`. The weight of `x₀` at the power `r` is
 
-Given `M - 1` independent fresh patterns `ξ μ ~ Q` (`μ ≠ ν₀`) alongside `(x₀, y)`, the posterior
-weight of `x₀` at inverse-temperature ratio `r > 0` is
+`w = K (x₀, y) ^ r / (K (x₀, y) ^ r + ∑ μ, K (ξ μ, y) ^ r)`.
 
-`w = K y x₀ ^ r / (K y x₀ ^ r + ∑ μ, K y (ξ μ) ^ r)`.
+For `r = 1` this is the posterior probability of `x₀` among the stored patterns.
 
-Suppose `M = exp (a N + o(N))` and `i(x₀, y) / N → I` in probability as `N → ∞`:
+* `InformationTheory.measureReal_lt_one_sub_weight_le`: for `r ≥ 1` and `t, δ > 0`,
+  `ℙ(1 - w > δ) ≤ ν(K / P < t) + M / (t δ)`;
+* `InformationTheory.measureReal_lt_weight_le`: for `r ≥ 0` and `t₁, t₂, η > 0`, `M ≥ 1`,
+  `ℙ(w > 2 (t₂ / t₁) ^ r / (M η)) ≤ ν(K / P ∉ [t₁, t₂]) + t₂ η + 4 / (M η)`;
+* `InformationTheory.exists_tendsto_measureReal_lt_one_sub_weight` and
+  `InformationTheory.exists_tendsto_measureReal_lt_weight`: if the information density divided by
+  `N` converges in probability to `I`, then `w ≥ 1 - exp (-c N)` with probability tending to `1`
+  when `M ≤ exp (a N)` with `a < I` and `r ≥ 1`, and `w ≤ exp (-c N)` with probability tending to
+  `1` when `M ≥ exp (a N)` with `a > I` and `r ≥ 0`.
 
-* **Positive half** (`InformationTheory.tendsto_measureReal_one_sub_posteriorWeight_le`): if
-  `a < I` and `r ≥ 1`, then `1 - w ≤ exp (-c N)` for some `c > 0`, with probability tending to `1`.
-  Only independence of the other patterns from `(x₀, y)` is needed.
-* **Negative half** (`InformationTheory.tendsto_measureReal_posteriorWeight_le`): if `a > I` and
-  `r > 0`, then `w ≤ exp (-c N)` for some `c > 0`, with probability tending to `1`. This uses
-  Bayes' rule for `(x₀, y)` and Chebyshev's inequality on the number of fresh patterns in the
-  typical set `{x | |i(x, y) - I N| ≤ ε N}`.
+The bounds for finite `M` have no asymptotic hypothesis. When `Q` and `K` depend on a further random
+variable, apply them for each value of this variable and take the mean.
 
-## Main results
-
-* `InformationTheory.sum_rpow_le_rpow_sum`: for `r ≥ 1` and nonnegative terms, `∑ t_i^r ≤ (∑ t_i)^r`.
-* `InformationTheory.tendsto_measureReal_one_sub_posteriorWeight_le`: positive half (`a < I`, `r ≥ 1`).
-* `InformationTheory.tendsto_measureReal_posteriorWeight_le`: negative half (`a > I`, `r > 0`).
+The argument is the one of C. E. Shannon, *A mathematical theory of communication* (1948), for
+random codes. The statements for the weights and for every power `r` are not taken from a source.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Real
 open scoped Topology
 
 namespace InformationTheory
 
-/-- For `r ≥ 1` and nonnegative real numbers `t i`, `∑ i ∈ s, t i ^ r ≤ (∑ i ∈ s, t i) ^ r`. -/
-theorem sum_rpow_le_rpow_sum {ι : Type*} (s : Finset ι) {t : ι → ℝ}
-    (ht : ∀ i ∈ s, 0 ≤ t i) {r : ℝ} (hr : 1 ≤ r) :
-    ∑ i ∈ s, t i ^ r ≤ (∑ i ∈ s, t i) ^ r := by
-  set S := ∑ i ∈ s, t i
-  have hS0 : 0 ≤ S := sum_nonneg ht
-  calc ∑ i ∈ s, t i ^ r
-      ≤ ∑ i ∈ s, t i * S ^ (r - 1) := by
-        refine sum_le_sum fun i hi => ?_
-        have hti : 0 ≤ t i := ht i hi
-        have hle : t i ≤ S := single_le_sum ht hi
-        rcases hti.eq_or_lt with h0 | hpos
-        · rw [← h0, zero_rpow (by linarith), zero_mul]
-        · calc t i ^ r = t i ^ (1 + (r - 1)) := by ring_nf
-            _ = t i * t i ^ (r - 1) := by rw [rpow_add hpos, rpow_one]
-            _ ≤ t i * S ^ (r - 1) := mul_le_mul_of_nonneg_left
-                (rpow_le_rpow hti hle (by linarith)) hti
-    _ = S * S ^ (r - 1) := by rw [← sum_mul]
-    _ = S ^ r := by
-        rcases hS0.eq_or_lt with h0 | hpos
-        · rw [← h0, zero_mul, zero_rpow (by linarith)]
-        · rw [← rpow_one_add' hS0 (by linarith)]; ring_nf
+section Weights
 
-/-- The posterior weight of the distinguished pattern `x₀` among `x₀` and the fresh patterns `ξ`
-at cue `y` and exponent `r`. -/
-noncomputable def posteriorWeight {κ X Y : Type*} [Fintype κ] (K : Y → X → ℝ) (r : ℝ)
-    (y : Y) (x₀ : X) (ξ : κ → X) : ℝ :=
-  K y x₀ ^ r / (K y x₀ ^ r + ∑ μ : κ, K y (ξ μ) ^ r)
+variable {ι : Type*} [Fintype ι] {a : ℝ} {b : ι → ℝ} {r : ℝ}
 
-theorem posteriorWeight_def {κ X Y : Type*} [Fintype κ] (K : Y → X → ℝ) (r : ℝ)
-    (y : Y) (x₀ : X) (ξ : κ → X) :
-    posteriorWeight K r y x₀ ξ = K y x₀ ^ r / (K y x₀ ^ r + ∑ μ : κ, K y (ξ μ) ^ r) := rfl
+/-- If the weight of `a` among `a` and the numbers `b i`, at a power `r ≥ 1`, is less than `1 - δ`,
+then the sum of the `b i` is at least `δ a`. -/
+private theorem mul_le_sum_of_lt_one_sub_weight (ha : 0 < a) (hb : ∀ i, 0 ≤ b i) (hr : 1 ≤ r)
+    {δ : ℝ} (h : δ < 1 - a ^ r / (a ^ r + ∑ i, b i ^ r)) : δ * a ≤ ∑ i, b i := by
+  by_contra! hlt
+  have har : 0 < a ^ r := rpow_pos_of_pos ha r
+  have hS : 0 ≤ ∑ i, b i ^ r := sum_nonneg fun i _ => rpow_nonneg (hb i) r
+  have hT : 0 ≤ ∑ i, b i := sum_nonneg fun i _ => hb i
+  have hδ : δ < 1 := h.trans_le (sub_le_self _ (by positivity))
+  have hTa : (∑ i, b i) / a ≤ δ := ((div_lt_iff₀ ha).2 hlt).le
+  have h1 : 1 - a ^ r / (a ^ r + ∑ i, b i ^ r) ≤ (∑ i, b i) / a :=
+    calc 1 - a ^ r / (a ^ r + ∑ i, b i ^ r)
+        = (∑ i, b i ^ r) / (a ^ r + ∑ i, b i ^ r) := by field_simp; ring
+      _ ≤ (∑ i, b i ^ r) / a ^ r := by gcongr; linarith
+      _ ≤ (∑ i, b i) ^ r / a ^ r := by
+          gcongr
+          exact Real.sum_rpow_le_rpow_sum univ (fun i _ => hb i) hr
+      _ = ((∑ i, b i) / a) ^ r := (div_rpow hT ha.le r).symm
+      _ ≤ (∑ i, b i) / a := rpow_le_self_of_le_one (by positivity) (hTa.trans hδ.le) hr
+  exact (h.trans_le (h1.trans hTa)).false
 
-section Thresholds
-
-/-- **Positive half of noisy-cue retrieval.** Let `ξ` consist of `|κ n|` independent draws from
-`Q n`, independent of `(x₀, y) ~ π n`, with `K n y x ≥ 0` and `P n y = ∫ x, K n y x ∂(Q n)`.
-If `|κ n| ≤ exp (a * N n)` eventually with `a < I`, `r ≥ 1`, and the normalized information density
-`log (K n y x₀ / P n y) / N n` converges to `I` in probability (specifically its lower tail
-vanishes), then there exists `c > 0` such that `1 - posteriorWeight ≤ exp (-c * N n)` with
-probability tending to `1`. -/
-theorem tendsto_measureReal_one_sub_posteriorWeight_le {β : Type*} {l : Filter β}
-    {κ X Y : β → Type*} [∀ n, Fintype (κ n)] [∀ n, MeasurableSpace (X n)]
-    [∀ n, MeasurableSpace (Y n)]
-    {Q : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (Q n)]
-    {ν : ∀ n, Measure (X n × Y n)} [∀ n, IsProbabilityMeasure (ν n)]
-    {K : ∀ n, Y n → X n → ℝ} {N : β → ℝ} (hN : Tendsto N l atTop)
-    (hKm : ∀ n, Measurable fun p : Y n × X n => K n p.1 p.2)
-    (hK0 : ∀ n y x, 0 ≤ K n y x)
-    (hKi : ∀ n y, Integrable (K n y) (Q n))
-    {a I r : ℝ} (haI : a < I) (hr : 1 ≤ r)
-    (hκ : ∀ᶠ n in l, (Fintype.card (κ n) : ℝ) ≤ exp (a * N n))
-    (hpos : ∀ n, ∀ᵐ p ∂(ν n), 0 < K n p.2 p.1 ∧ 0 < ∫ x, K n p.2 x ∂(Q n))
-    (hinfo : ∀ ε > 0, Tendsto (fun n => (ν n).real
-      {p | log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) < (I - ε) * N n}) l (𝓝 0)) :
-    ∃ c > 0, Tendsto (fun n =>
-      ((Measure.pi fun _ : κ n => Q n).prod (ν n)).real
-        {q | exp (-(c * N n)) < 1 - posteriorWeight (K n) r q.2.2 q.2.1 q.1}) l (𝓝 0) := by
-  set ε := (I - a) / 3
-  have hε : 0 < ε := by dsimp [ε]; linarith
-  refine ⟨ε, hε, ?_⟩
-  have htail_lim : Tendsto (fun n =>
-      (ν n).real {p | log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) < (I - ε) * N n} +
-        exp (-(ε * N n))) l (𝓝 0) := by
-    have h1 := tendsto_exp_atBot.comp (hN.const_mul_atTop_of_neg (neg_neg_of_pos hε))
-    have h2 : Tendsto (fun n => exp (-(ε * N n))) l (𝓝 0) :=
-      h1.congr fun n => by simp only [Function.comp_def]; congr 1; ring
-    simpa only [add_zero] using (hinfo ε hε).add h2
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ htail_lim
-  filter_upwards [hκ, hN.eventually (eventually_ge_atTop 0)] with n hκn hNn
-  set μ_rest := Measure.pi fun _ : κ n => Q n
-  set bad_p := {p : X n × Y n | log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) < (I - ε) * N n}
-  set bad_q := {q : (κ n → X n) × (X n × Y n) |
-    exp (-(ε * N n)) < 1 - posteriorWeight (K n) r q.2.2 q.2.1 q.1}
-  have hbad_pm : MeasurableSet bad_p := by
-    have hP_meas : Measurable fun y : Y n => ∫ x, K n y x ∂(Q n) :=
-      ((hKm n).stronglyMeasurable.integral_prod_right).measurable
-    have hratio : Measurable fun p : X n × Y n => K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n) :=
-      ((hKm n).comp (f := fun p : X n × Y n => (p.2, p.1)) (by fun_prop)).div
-        (hP_meas.comp measurable_snd)
-    exact measurableSet_lt (hratio.log) measurable_const
-  have hbad_qm : MeasurableSet bad_q := by
-    have hnum : Measurable fun q : (κ n → X n) × (X n × Y n) => K n q.2.2 q.2.1 ^ r :=
-      (((hKm n).comp (f := fun q : (κ n → X n) × (X n × Y n) => (q.2.2, q.2.1))
-        (by fun_prop)).pow_const r)
-    have hsum : Measurable fun q : (κ n → X n) × (X n × Y n) =>
-        ∑ μ : κ n, K n q.2.2 (q.1 μ) ^ r :=
-      Finset.measurable_sum univ fun μ _ =>
-        ((hKm n).comp (f := fun q : (κ n → X n) × (X n × Y n) => (q.2.2, q.1 μ))
-          (by fun_prop)).pow_const r
-    have hw : Measurable fun q : (κ n → X n) × (X n × Y n) =>
-        posteriorWeight (K n) r q.2.2 q.2.1 q.1 := by
-      simp only [posteriorWeight_def]; exact hnum.div (hnum.add hsum)
-    exact measurableSet_lt measurable_const (measurable_const.sub hw)
-  have hdisint : (μ_rest.prod (ν n)).real bad_q =
-      ∫ p : X n × Y n, μ_rest.real {ξ | (ξ, p) ∈ bad_q} ∂(ν n) := by
-    rw [measureReal_def, Measure.prod_apply_symm hbad_qm]
-    have hm : Measurable fun p : X n × Y n => μ_rest.real {ξ | (ξ, p) ∈ bad_q} :=
-      (measurable_measure_prodMk_right hbad_qm).ennreal_toReal
-    rw [← ENNReal.toReal_ofReal (integral_nonneg fun _ => measureReal_nonneg),
-      ofReal_integral_eq_lintegral_ofReal (Integrable.of_bound hm.aestronglyMeasurable 1
-        (.of_forall fun _ => by
-          rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one))
-        (.of_forall fun _ => measureReal_nonneg)]
-    congr 1
-    exact lintegral_congr fun p => (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
-  rw [hdisint]
-  have hpt : ∀ᵐ p ∂(ν n), μ_rest.real {ξ | (ξ, p) ∈ bad_q} ≤
-      bad_p.indicator (fun _ => (1 : ℝ)) p + exp (-(ε * N n)) := by
-    filter_upwards [hpos n] with p ⟨hKp, hPp⟩
-    by_cases hp : p ∈ bad_p
-    · rw [Set.indicator_of_mem hp]
-      linarith [measureReal_le_one (μ := μ_rest) (s := {ξ | (ξ, p) ∈ bad_q}),
-        exp_pos (-(ε * N n))]
-    · rw [Set.indicator_of_notMem hp, zero_add]
-      have hlog : (I - ε) * N n ≤ log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) := not_lt.1 hp
-      have hratio_le : (∫ x, K n p.2 x ∂(Q n)) / K n p.2 p.1 ≤ exp (-((I - ε) * N n)) := by
-        have := exp_le_exp.2 hlog
-        rw [exp_log (div_pos hKp hPp)] at this
-        have hinv := inv_anti₀ (exp_pos _) this
-        rwa [inv_div, ← exp_neg] at hinv
-      have hsub : {ξ : κ n → X n | (ξ, p) ∈ bad_q} ⊆
-          {ξ | exp (-(ε * N n)) ≤ ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1} := by
-        intro ξ hξ
-        simp only [bad_q, Set.mem_ofPred_eq, posteriorWeight_def] at hξ
-        set S := ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1
-        have hS0 : 0 ≤ S := sum_nonneg fun μ _ => div_nonneg (hK0 n p.2 _) hKp.le
-        have hrpow_sum : ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r ≤ S ^ r :=
-          sum_rpow_le_rpow_sum univ (fun μ _ => div_nonneg (hK0 n p.2 _) hKp.le) hr
-        by_contra hlt
-        have hlt' : S < exp (-(ε * N n)) := lt_of_not_ge hlt
-        have hSle1 : S ≤ 1 := hlt'.le.trans (exp_le_one_iff.2 (by nlinarith))
-        have hSr : S ^ r ≤ S := by
-          calc S ^ r ≤ S ^ (1 : ℝ) := by
-                rcases hS0.eq_or_lt with h0 | hposS
-                · rw [← h0, zero_rpow (by linarith), zero_rpow one_ne_zero]
-                · exact rpow_le_rpow_of_exponent_ge hposS hSle1 hr
-            _ = S := rpow_one S
-        have hnum_pos : 0 < K n p.2 p.1 ^ r := rpow_pos_of_pos hKp r
-        have hdiv_eq : K n p.2 p.1 ^ r / (K n p.2 p.1 ^ r + ∑ μ : κ n, K n p.2 (ξ μ) ^ r) =
-            1 / (1 + ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) := by
-          have hs : (∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) * K n p.2 p.1 ^ r =
-              ∑ μ : κ n, K n p.2 (ξ μ) ^ r := by
-            rw [sum_mul]
-            refine sum_congr rfl fun μ _ => ?_
-            rw [div_rpow (hK0 n p.2 _) hKp.le, div_mul_cancel₀ _ hnum_pos.ne']
-          rw [← hs]; field_simp [hnum_pos.ne']
-        rw [hdiv_eq] at hξ
-        have hT0 : 0 ≤ ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r :=
-          sum_nonneg fun μ _ => rpow_nonneg (div_nonneg (hK0 n p.2 _) hKp.le) r
-        have h1m : 1 - 1 / (1 + ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) ≤
-            ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r := by
-          have hTpos : 0 < 1 + ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r := by linarith
-          rw [show 1 - 1 / (1 + ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) =
-              (∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) /
-                (1 + ∑ μ : κ n, (K n p.2 (ξ μ) / K n p.2 p.1) ^ r) by
-            field_simp [hTpos.ne']; ring]
-          exact div_le_self hT0 (by linarith)
-        linarith [h1m.trans (hrpow_sum.trans hSr)]
-      have hsum_int : Integrable (fun ξ : κ n → X n =>
-          ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1) μ_rest :=
-        integrable_finsetSum univ fun μ _ =>
-          ((measurePreserving_eval (fun _ : κ n => Q n) μ).integrable_comp_of_integrable
-            (hKi n p.2)).div_const _
-      have hsum_mean : ∫ ξ, (∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1) ∂μ_rest =
-          (Fintype.card (κ n) : ℝ) * ((∫ x, K n p.2 x ∂(Q n)) / K n p.2 p.1) := by
-        rw [integral_finsetSum (f := fun μ ξ => K n p.2 (ξ μ) / K n p.2 p.1) univ fun μ _ =>
-          ((measurePreserving_eval (fun _ : κ n => Q n) μ).integrable_comp_of_integrable
-            (hKi n p.2)).div_const _]
-        have h1 (μ : κ n) : ∫ ξ, K n p.2 (ξ μ) / K n p.2 p.1 ∂μ_rest =
-            (∫ x, K n p.2 x ∂(Q n)) / K n p.2 p.1 := by
-          have hm_k : Measurable (K n p.2) :=
-            (hKm n).comp (f := fun x : X n => (p.2, x)) (by fun_prop)
-          have h := integral_map (measurePreserving_eval (fun _ : κ n => Q n) μ).measurable.aemeasurable
-            (f := K n p.2) hm_k.aestronglyMeasurable
-          rw [(measurePreserving_eval (fun _ : κ n => Q n) μ).map_eq] at h
-          rw [integral_div, ← h]
-        simp only [h1, sum_const, card_univ, nsmul_eq_mul]
-      have hmarkov : exp (-(ε * N n)) * μ_rest.real
-          {ξ | exp (-(ε * N n)) ≤ ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1} ≤
-          ∫ ξ, (∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1) ∂μ_rest := by
-        have hS_meas : MeasurableSet {ξ : κ n → X n |
-            exp (-(ε * N n)) ≤ ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1} :=
-          measurableSet_le measurable_const (Finset.measurable_sum univ fun μ _ =>
-            (((hKm n).comp (f := fun x : X n => (p.2, x)) (by fun_prop)).comp
-              (measurable_pi_apply μ)).div_const _)
-        calc exp (-(ε * N n)) * μ_rest.real _
-            = ∫ _ξ in _, exp (-(ε * N n)) ∂μ_rest := by
-              rw [setIntegral_const, smul_eq_mul, mul_comm]
-          _ ≤ ∫ ξ in _, (∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1) ∂μ_rest :=
-              setIntegral_mono_on (integrable_const _) hsum_int.integrableOn hS_meas fun ξ hξ => hξ
-          _ ≤ _ := setIntegral_le_integral hsum_int (.of_forall fun ξ =>
-              sum_nonneg fun μ _ => div_nonneg (hK0 n p.2 _) hKp.le)
-      calc μ_rest.real {ξ | (ξ, p) ∈ bad_q}
-          ≤ μ_rest.real {ξ | exp (-(ε * N n)) ≤ ∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1} :=
-            measureReal_mono hsub
-        _ ≤ (∫ ξ, (∑ μ : κ n, K n p.2 (ξ μ) / K n p.2 p.1) ∂μ_rest) / exp (-(ε * N n)) :=
-            (le_div_iff₀' (exp_pos _)).2 hmarkov
-        _ ≤ (exp (a * N n) * exp (-((I - ε) * N n))) / exp (-(ε * N n)) := by
-            rw [hsum_mean]; gcongr
-        _ = exp (-(ε * N n)) := by
-            rw [← exp_add, ← exp_sub]; congr 1; dsimp [ε]; ring
-  have hm_int : Measurable fun p : X n × Y n => μ_rest.real {ξ | (ξ, p) ∈ bad_q} :=
-    (measurable_measure_prodMk_right hbad_qm).ennreal_toReal
-  refine (integral_mono_ae
-    (Integrable.of_bound hm_int.aestronglyMeasurable 1 (.of_forall fun _ => by
-      rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one))
-    (((integrable_const (1 : ℝ)).indicator hbad_pm).add (integrable_const _)) hpt).trans_eq ?_
-  have hsum_int_rhs := integral_add ((integrable_const (1 : ℝ)).indicator hbad_pm)
-    (integrable_const (exp (-(ε * N n))))
-  rw [hsum_int_rhs, integral_indicator_one hbad_pm, integral_const, probReal_univ, one_smul]
-
-/-- **Negative half of noisy-cue retrieval.** Under Bayes' rule for `(x₀, y) ~ ν n` (for every
-nonnegative measurable test function `f`, `∫ (x, y), f (x, y) ∂ν = ∫ y, ∫ x, (K y x / P y) f (x, y)
-∂Q ∂ν.snd`), if `|κ n| ≥ exp (a * N n)` eventually with `a > I`, `r > 0`, and the normalized
-information density `log (K n y x₀ / P n y) / N n` converges to `I` in probability, then there
-exists `c > 0` such that `posteriorWeight ≤ exp (-c * N n)` with probability tending to `1`. -/
-theorem tendsto_measureReal_posteriorWeight_le {β : Type*} {l : Filter β}
-    {κ X Y : β → Type*} [∀ n, Fintype (κ n)] [∀ n, MeasurableSpace (X n)]
-    [∀ n, MeasurableSpace (Y n)]
-    {Q : ∀ n, Measure (X n)} [∀ n, IsProbabilityMeasure (Q n)]
-    {ν : ∀ n, Measure (X n × Y n)} [∀ n, IsProbabilityMeasure (ν n)]
-    {K : ∀ n, Y n → X n → ℝ} {N : β → ℝ} (hN : Tendsto N l atTop)
-    (hKm : ∀ n, Measurable fun p : Y n × X n => K n p.1 p.2)
-    (hK0 : ∀ n y x, 0 ≤ K n y x)
-    (hKi : ∀ n y, Integrable (K n y) (Q n))
-    {a I r : ℝ} (hIa : I < a) (hr : 0 < r)
-    (hκ : ∀ᶠ n in l, exp (a * N n) ≤ (Fintype.card (κ n) : ℝ))
-    (hpos : ∀ n, ∀ᵐ p ∂(ν n), 0 < K n p.2 p.1 ∧ 0 < ∫ x, K n p.2 x ∂(Q n))
-    (hbayes : ∀ n (s : Set (X n × Y n)), MeasurableSet s →
-      (ν n).real s = ∫ y, (∫ x in {x | (x, y) ∈ s},
-        K n y x / ∫ x', K n y x' ∂(Q n) ∂(Q n)) ∂((ν n).map Prod.snd))
-    (hinfo : ∀ ε > 0, Tendsto (fun n => (ν n).real
-      {p | ε * N n < |log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) - I * N n|}) l (𝓝 0)) :
-    ∃ c > 0, Tendsto (fun n =>
-      ((Measure.pi fun _ : κ n => Q n).prod (ν n)).real
-        {q | exp (-(c * N n)) < posteriorWeight (K n) r q.2.2 q.2.1 q.1}) l (𝓝 0) := by
-  set ε := (a - I) / (4 + 4 * r)
-  have hε : 0 < ε := div_pos (sub_pos.2 hIa) (by linarith)
-  have hgap : (a - I) / 2 ≤ a - I - ε - 2 * r * ε := by
-    have : ε + 2 * r * ε = (a - I) * ((1 + 2 * r) / (4 + 4 * r)) := by dsimp [ε]; ring
-    have hfrac : (1 + 2 * r) / (4 + 4 * r) ≤ 1 / 2 := by
-      rw [div_le_div_iff₀ (by linarith) two_pos]; linarith
-    have : ε + 2 * r * ε ≤ (a - I) / 2 := by nlinarith
-    linarith
-  set c := (a - I) / 4
-  have hc : 0 < c := by dsimp [c]; linarith
-  refine ⟨c, hc, ?_⟩
-  have hrate : Tendsto (fun n =>
-      3 * (ν n).real {p | ε * N n < |log (K n p.2 p.1 / ∫ x, K n p.2 x ∂(Q n)) - I * N n|} +
-        8 * exp (-((a - I - ε) * N n))) l (𝓝 0) := by
-    have hα : 0 < a - I - ε := by nlinarith
-    have h1 := tendsto_exp_atBot.comp (hN.const_mul_atTop_of_neg (neg_neg_of_pos hα))
-    have h2 : Tendsto (fun n => exp (-((a - I - ε) * N n))) l (𝓝 0) :=
-      h1.congr fun n => by simp only [Function.comp_def]; congr 1; ring
-    simpa only [mul_zero, add_zero] using ((hinfo ε hε).const_mul 3).add (h2.const_mul 8)
-  have hNbig : ∀ᶠ n in l, 8 ≤ exp (((a - I) / 4) * N n) :=
-    (tendsto_exp_atTop.comp (hN.const_mul_atTop (by linarith : 0 < (a - I) / 4))).eventually
-      (eventually_ge_atTop 8)
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hrate
-  filter_upwards [hκ, hNbig, hN.eventually (eventually_ge_atTop 0)] with n hκn h8n hNn
-  set μ_rest := Measure.pi fun _ : κ n => Q n
-  set νY := (ν n).map Prod.snd
-  set P_y : Y n → ℝ := fun y => ∫ x, K n y x ∂(Q n)
-  set A : Set (X n × Y n) := {p | 0 < K n p.2 p.1 ∧
-    |log (K n p.2 p.1 / P_y p.2) - I * N n| ≤ ε * N n}
-  have hP_meas : Measurable P_y := ((hKm n).stronglyMeasurable.integral_prod_right).measurable
-  have hratio_m : Measurable fun p : X n × Y n => K n p.2 p.1 / P_y p.2 :=
-    ((hKm n).comp (f := fun p : X n × Y n => (p.2, p.1)) (by fun_prop)).div
-      (hP_meas.comp measurable_snd)
-  have hAm : MeasurableSet A :=
-    (measurableSet_lt measurable_const
-      ((hKm n).comp (f := fun p : X n × Y n => (p.2, p.1)) (by fun_prop))).inter
-      (measurableSet_le (continuous_abs.measurable.comp (hratio_m.log.sub measurable_const))
-        measurable_const)
-  set q_y : Y n → ℝ := fun y => ∫ x in {x | (x, y) ∈ A}, K n y x / P_y y ∂(Q n)
-  have hq_nonneg (y : Y n) : 0 ≤ q_y y :=
-    setIntegral_nonneg (hAm.preimage measurable_prodMk_right) fun x _ =>
-      div_nonneg (hK0 n y x) (integral_nonneg fun x' => hK0 n y x')
-  have hq_le_one (y : Y n) : q_y y ≤ 1 := by
-    by_cases hPy : P_y y = 0
-    · simp only [q_y, hPy, div_zero, integral_zero, zero_le_one]
-    · have hPy_pos : 0 < P_y y := lt_of_le_of_ne (integral_nonneg fun x => hK0 n y x) (Ne.symm hPy)
-      calc q_y y ≤ ∫ x, K n y x / P_y y ∂(Q n) :=
-            setIntegral_le_integral ((hKi n y).div_const _)
-              (.of_forall fun x => div_nonneg (hK0 n y x) hPy_pos.le)
-        _ = P_y y / P_y y := integral_div _ _
-        _ = 1 := div_self hPy_pos.ne'
-  have hq_meas : Measurable q_y := by
-    have hfm : Measurable fun p : X n × Y n =>
-        A.indicator (fun p => K n p.2 p.1 / P_y p.2) p := hratio_m.indicator hAm
-    have hq_eq : q_y = fun y => ∫ x, A.indicator (fun p => K n p.2 p.1 / P_y p.2) (x, y) ∂(Q n) := by
-      ext y
-      dsimp only [q_y]
-      rw [← integral_indicator (hAm.preimage measurable_prodMk_right)]
-      exact integral_congr_ae (.of_forall fun x => by simp [Set.indicator])
-    rw [hq_eq]
-    exact (hfm.stronglyMeasurable.integral_prod_left).measurable
-  -- Markov on `1 - q_y`: `νY {q_y < 1 / 2} ≤ 2 * ν(Aᶜ)`.
-  have hqy_bad : νY.real {y | q_y y < 1 / 2} ≤ 2 * (ν n).real Aᶜ := by
-    have hmarkov : (1 / 2 : ℝ) * νY.real {y | q_y y < 1 / 2} ≤ ∫ y, (1 - q_y y) ∂νY := by
-      have hS : MeasurableSet {y : Y n | q_y y < 1 / 2} :=
-        measurableSet_lt hq_meas measurable_const
-      calc (1 / 2 : ℝ) * νY.real {y | q_y y < 1 / 2}
-          = ∫ _y in {y | q_y y < 1 / 2}, (1 / 2 : ℝ) ∂νY := by
-            rw [setIntegral_const, smul_eq_mul, mul_comm]
-        _ ≤ ∫ y in {y | q_y y < 1 / 2}, (1 - q_y y) ∂νY :=
-            setIntegral_mono_on (integrable_const _)
-              (Integrable.of_bound (measurable_const.sub hq_meas).aestronglyMeasurable 1
-                (.of_forall fun y => by
-                  rw [Real.norm_of_nonneg (sub_nonneg.2 (hq_le_one y))]
-                  linarith [hq_nonneg y])).integrableOn hS fun y hy => by
-              linarith [show q_y y < 1 / 2 from hy]
-        _ ≤ ∫ y, (1 - q_y y) ∂νY :=
-            setIntegral_le_integral
-              (Integrable.of_bound (measurable_const.sub hq_meas).aestronglyMeasurable 1
-                (.of_forall fun y => by
-                  rw [Real.norm_of_nonneg (sub_nonneg.2 (hq_le_one y))]
-                  linarith [hq_nonneg y]))
-              (.of_forall fun y => sub_nonneg.2 (hq_le_one y))
-    have hmean_q : ∫ y, (1 - q_y y) ∂νY = (ν n).real Aᶜ := by
-      rw [integral_sub (integrable_const _)
-        (Integrable.of_bound hq_meas.aestronglyMeasurable 1 (.of_forall fun y => by
-          rw [Real.norm_of_nonneg (hq_nonneg y)]; exact hq_le_one y)),
-        integral_const, probReal_univ, one_smul, ← hbayes n A hAm, probReal_compl_eq_one_sub hAm]
-    linarith [hmarkov, hmean_q]
-  set bad_q := {q : (κ n → X n) × (X n × Y n) |
-    exp (-(c * N n)) < posteriorWeight (K n) r q.2.2 q.2.1 q.1}
-  have hbad_qm : MeasurableSet bad_q := by
-    have hnum : Measurable fun q : (κ n → X n) × (X n × Y n) => K n q.2.2 q.2.1 ^ r :=
-      (((hKm n).comp (f := fun q : (κ n → X n) × (X n × Y n) => (q.2.2, q.2.1))
-        (by fun_prop)).pow_const r)
-    have hsum : Measurable fun q : (κ n → X n) × (X n × Y n) =>
-        ∑ μ : κ n, K n q.2.2 (q.1 μ) ^ r :=
-      Finset.measurable_sum univ fun μ _ =>
-        ((hKm n).comp (f := fun q : (κ n → X n) × (X n × Y n) => (q.2.2, q.1 μ))
-          (by fun_prop)).pow_const r
-    have hw : Measurable fun q : (κ n → X n) × (X n × Y n) =>
-        posteriorWeight (K n) r q.2.2 q.2.1 q.1 := by
-      simp only [posteriorWeight_def]; exact hnum.div (hnum.add hsum)
-    exact measurableSet_lt measurable_const hw
-  have hdisint : (μ_rest.prod (ν n)).real bad_q =
-      ∫ p : X n × Y n, μ_rest.real {ξ | (ξ, p) ∈ bad_q} ∂(ν n) := by
-    rw [measureReal_def, Measure.prod_apply_symm hbad_qm]
-    have hm : Measurable fun p : X n × Y n => μ_rest.real {ξ | (ξ, p) ∈ bad_q} :=
-      (measurable_measure_prodMk_right hbad_qm).ennreal_toReal
-    rw [← ENNReal.toReal_ofReal (integral_nonneg fun _ => measureReal_nonneg),
-      ofReal_integral_eq_lintegral_ofReal (Integrable.of_bound hm.aestronglyMeasurable 1
-        (.of_forall fun _ => by
-          rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one))
-        (.of_forall fun _ => measureReal_nonneg)]
-    congr 1
-    exact lintegral_congr fun p => (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
-  rw [hdisint]
-  set G_bad : Set (X n × Y n) := Aᶜ ∪ {p | q_y p.2 < 1 / 2}
-  have hGm : MeasurableSet G_bad := hAm.compl.union
-    ((measurableSet_lt hq_meas measurable_const).preimage measurable_snd)
-  have hpt : ∀ᵐ p ∂(ν n), μ_rest.real {ξ | (ξ, p) ∈ bad_q} ≤
-      G_bad.indicator (fun _ => (1 : ℝ)) p + 8 * exp (-((a - I - ε) * N n)) := by
-    filter_upwards [hpos n] with p ⟨hKp, hPp⟩
-    by_cases hp : p ∈ G_bad
-    · rw [Set.indicator_of_mem hp]
-      linarith [measureReal_le_one (μ := μ_rest) (s := {ξ | (ξ, p) ∈ bad_q}),
-        exp_pos (-((a - I - ε) * N n))]
-    · rw [Set.indicator_of_notMem hp, zero_add]
-      have hpA : p ∈ A := by
-        by_contra h; exact hp (Or.inl h)
-      have hqp : (1 / 2 : ℝ) ≤ q_y p.2 :=
-        not_lt.1 fun h => hp (Or.inr h)
-      -- Lower bound `Q(A_y) ≥ (1 / 2) * exp (-(I + ε) * N n)`.
-      set Ay : Set (X n) := {x | (x, p.2) ∈ A}
-      have hAym : MeasurableSet Ay := hAm.preimage measurable_prodMk_right
-      have hQAy : (1 / 2 : ℝ) * exp (-((I + ε) * N n)) ≤ (Q n).real Ay := by
-        have hup : q_y p.2 ≤ exp ((I + ε) * N n) * (Q n).real Ay :=
-          calc q_y p.2 = ∫ x in Ay, K n p.2 x / P_y p.2 ∂(Q n) := rfl
-            _ ≤ ∫ _x in Ay, exp ((I + ε) * N n) ∂(Q n) := by
-                refine setIntegral_mono_on ((hKi n p.2).div_const _).integrableOn
-                  (integrable_const _) hAym fun x hx => ?_
-                by_cases hK0x : K n p.2 x = 0
-                · rw [hK0x, zero_div]; exact (exp_pos _).le
-                · have hKpx : 0 < K n p.2 x := hx.1
-                  have hle : log (K n p.2 x / P_y p.2) ≤ (I + ε) * N n := by
-                    linarith [(abs_le.1 hx.2).2]
-                  have := exp_le_exp.2 hle
-                  rwa [exp_log (div_pos hKpx hPp)] at this
-            _ = exp ((I + ε) * N n) * (Q n).real Ay := by
-                rw [setIntegral_const, smul_eq_mul, mul_comm]
-        have := mul_le_mul_of_nonneg_left (hqp.trans hup) (exp_pos (-((I + ε) * N n))).le
-        rw [← mul_assoc, mul_comm (exp (-((I + ε) * N n))) (exp ((I + ε) * N n)),
-          ← exp_add, show (I + ε) * N n + -((I + ε) * N n) = 0 by ring, exp_zero, one_mul] at this
+/-- If at least `m > 0` of the numbers `b i` are at least `s a`, then the weight of `a` among `a`
+and the `b i`, at a power `r ≥ 0`, is at most `(s ^ r m)⁻¹`. -/
+private theorem weight_le_of_le_ncard (ha : 0 < a) (hb : ∀ i, 0 ≤ b i) (hr : 0 ≤ r) {s m : ℝ}
+    (hs : 0 < s) (hm : 0 < m) (h : m ≤ ({i | s * a ≤ b i}.ncard : ℝ)) :
+    a ^ r / (a ^ r + ∑ i, b i ^ r) ≤ (s ^ r * m)⁻¹ := by
+  classical
+  have har : 0 < a ^ r := rpow_pos_of_pos ha r
+  have h1 : m * (s ^ r * a ^ r) ≤ ∑ i, b i ^ r :=
+    calc m * (s ^ r * a ^ r) ≤ #{i | s * a ≤ b i} * (s ^ r * a ^ r) := by
+          gcongr
+          simpa [Set.ncard_eq_toFinset_card'] using h
+      _ = ∑ i with s * a ≤ b i, (s * a) ^ r := by
+          rw [sum_const, nsmul_eq_mul, mul_rpow hs.le ha.le]
+      _ ≤ ∑ i with s * a ≤ b i, b i ^ r := sum_le_sum fun i hi =>
+          rpow_le_rpow (by positivity) (mem_filter.1 hi).2 hr
+      _ ≤ ∑ i, b i ^ r := sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+          fun i _ _ => rpow_nonneg (hb i) r
+  calc a ^ r / (a ^ r + ∑ i, b i ^ r) ≤ a ^ r / (m * (s ^ r * a ^ r)) := by
+        gcongr
         linarith
-      -- Count fresh patterns in `Ay` and apply Chebyshev.
-      set ind : X n → ℝ := fun x => Ay.indicator (fun _ => (1 : ℝ)) x
-      set Z : (κ n → X n) → ℝ := fun ξ => ∑ μ : κ n, ind (ξ μ)
-      have hind_mem (μ : κ n) : MemLp (fun ξ : κ n → X n => ind (ξ μ)) 2 μ_rest :=
-        ((memLp_const (1 : ℝ)).indicator hAym.nullMeasurableSet).comp_measurePreserving
-          (measurePreserving_eval (fun _ : κ n => Q n) μ)
-      have hZ_mem : MemLp Z 2 μ_rest := memLp_finsetSum univ fun μ _ => hind_mem μ
-      have hZ_mean : ∫ ξ, Z ξ ∂μ_rest = (Fintype.card (κ n) : ℝ) * (Q n).real Ay := by
-        rw [integral_finsetSum univ fun μ _ => (hind_mem μ).integrable one_le_two]
-        have h1 (μ : κ n) : ∫ ξ, ind (ξ μ) ∂μ_rest = (Q n).real Ay := by
-          have h := integral_map (measurePreserving_eval (fun _ : κ n => Q n) μ).measurable.aemeasurable
-            (f := ind) (measurable_const.indicator hAym).aestronglyMeasurable
-          rw [(measurePreserving_eval (fun _ : κ n => Q n) μ).map_eq] at h
-          rw [← h, integral_indicator_one hAym]
-        simp only [h1, sum_const, card_univ, nsmul_eq_mul]
-      have hZ_var : Var[Z; μ_rest] ≤ (Fintype.card (κ n) : ℝ) * (Q n).real Ay := by
-        have hind : iIndepFun (fun μ (ξ : κ n → X n) => ind (ξ μ)) μ_rest :=
-          iIndepFun_pi (X := fun _ => ind) fun _ => (measurable_const.indicator hAym).aemeasurable
-        have hvs := IndepFun.variance_sum (s := univ) (μ := μ_rest)
-          (fun μ _ => hind_mem μ) (fun i _ j _ hij => hind.indepFun hij)
-        have hsum_eq : (∑ μ : κ n, fun ξ : κ n → X n => ind (ξ μ)) = Z := by
-          ext ξ; exact Finset.sum_apply ξ univ _
-        rw [hsum_eq] at hvs; rw [hvs]
-        have h1 (μ : κ n) : Var[fun ξ : κ n → X n => ind (ξ μ); μ_rest] ≤ (Q n).real Ay := by
-          rw [variance_eq_sub (hind_mem μ)]
-          have hsq : ∫ ξ, ((fun ξ : κ n → X n => ind (ξ μ)) ^ 2) ξ ∂μ_rest = (Q n).real Ay := by
-            have heq : (fun ξ : κ n → X n => ((fun ξ : κ n → X n => ind (ξ μ)) ^ 2) ξ) =
-                fun ξ => ind (ξ μ) := by
-              ext ξ; simp only [Pi.pow_apply, ind]; by_cases h : ξ μ ∈ Ay <;> simp [h]
-            rw [heq]
-            have h := integral_map
-              (measurePreserving_eval (fun _ : κ n => Q n) μ).measurable.aemeasurable
-              (f := ind) (measurable_const.indicator hAym).aestronglyMeasurable
-            rw [(measurePreserving_eval (fun _ : κ n => Q n) μ).map_eq] at h
-            rw [← h, integral_indicator_one hAym]
-          have hnn : 0 ≤ (∫ ξ, ind (ξ μ) ∂μ_rest) ^ 2 := sq_nonneg _
-          linarith [hsq, hnn]
-        exact (sum_le_sum fun μ _ => h1 μ).trans_eq (by simp [sum_const, nsmul_eq_mul])
-      set μZ := (Fintype.card (κ n) : ℝ) * (Q n).real Ay
-      have hμZ_low : (1 / 2 : ℝ) * exp ((a - I - ε) * N n) ≤ μZ := by
-        calc (1 / 2 : ℝ) * exp ((a - I - ε) * N n)
-            = exp (a * N n) * ((1 / 2 : ℝ) * exp (-((I + ε) * N n))) := by
-              rw [show (a - I - ε) * N n = a * N n + -((I + ε) * N n) by ring, exp_add]; ring
-          _ ≤ (Fintype.card (κ n) : ℝ) * (Q n).real Ay := by gcongr
-      have hμZ_pos : 0 < μZ := lt_of_lt_of_le (by positivity) hμZ_low
-      have hsub : {ξ : κ n → X n | (ξ, p) ∈ bad_q} ⊆ {ξ | μZ / 2 ≤ |Z ξ - μZ|} := by
-        intro ξ hξ
-        by_contra hlt
-        have hZ_ge : μZ / 2 ≤ Z ξ := by
-          have h1 := (abs_lt.1 (lt_of_not_ge hlt)).1; linarith
-        have hsum_low : Z ξ * (exp (-(2 * r * ε * N n)) * K n p.2 p.1 ^ r) ≤
-            ∑ μ : κ n, K n p.2 (ξ μ) ^ r := by
-          dsimp only [Z]
-          rw [sum_mul]
-          refine sum_le_sum fun μ _ => ?_
-          by_cases hμ : ξ μ ∈ Ay
-          · rw [show ind (ξ μ) = 1 from Set.indicator_of_mem hμ _, one_mul]
-            have hKμ_pos : 0 < K n p.2 (ξ μ) := hμ.1
-            have hlo_μ : (I - ε) * N n ≤ log (K n p.2 (ξ μ) / P_y p.2) := by
-              linarith [(abs_le.1 hμ.2).1]
-            have hhi_p : log (K n p.2 p.1 / P_y p.2) ≤ (I + ε) * N n := by
-              linarith [(abs_le.1 hpA.2).2]
-            have hratio : exp (-(2 * ε * N n)) * K n p.2 p.1 ≤ K n p.2 (ξ μ) := by
-              have h1 : -(2 * ε * N n) ≤ log (K n p.2 (ξ μ) / P_y p.2) -
-                  log (K n p.2 p.1 / P_y p.2) := by linarith
-              have := exp_le_exp.2 h1
-              rw [exp_sub, exp_log (div_pos hKμ_pos hPp), exp_log (div_pos hKp hPp)] at this
-              have h2 := mul_le_mul_of_nonneg_right this (div_pos hKp hPp).le
-              rw [div_mul_cancel₀ _ (div_pos hKp hPp).ne'] at h2
-              have h3 : exp (-(2 * ε * N n)) * (K n p.2 p.1 / P_y p.2) * P_y p.2 =
-                  exp (-(2 * ε * N n)) * K n p.2 p.1 := by field_simp [hPp.ne']
-              have h4 : K n p.2 (ξ μ) / P_y p.2 * P_y p.2 = K n p.2 (ξ μ) :=
-                div_mul_cancel₀ _ hPp.ne'
-              have h5 := mul_le_mul_of_nonneg_right h2 hPp.le
-              linarith
-            have hrpow := rpow_le_rpow (by positivity) hratio hr.le
-            rw [mul_rpow (exp_pos _).le hKp.le, ← exp_mul] at hrpow
-            simpa only [show -(2 * ε * N n) * r = -(2 * r * ε * N n) by ring] using hrpow
-          · rw [show ind (ξ μ) = 0 from Set.indicator_of_notMem hμ _, zero_mul]
-            exact rpow_nonneg (hK0 n p.2 _) r
-        have hw_le : posteriorWeight (K n) r p.2 p.1 ξ ≤ exp (-(c * N n)) := by
-          simp only [posteriorWeight_def]
-          have hnum_pos : 0 < K n p.2 p.1 ^ r := rpow_pos_of_pos hKp r
-          have hden_ge : Z ξ * exp (-(2 * r * ε * N n)) * K n p.2 p.1 ^ r ≤
-              K n p.2 p.1 ^ r + ∑ μ : κ n, K n p.2 (ξ μ) ^ r := by linarith [hsum_low, hnum_pos]
-          have hZ_pos : 0 < Z ξ := lt_of_lt_of_le (by positivity) hZ_ge
-          calc K n p.2 p.1 ^ r / (K n p.2 p.1 ^ r + ∑ μ : κ n, K n p.2 (ξ μ) ^ r)
-              ≤ K n p.2 p.1 ^ r / (Z ξ * exp (-(2 * r * ε * N n)) * K n p.2 p.1 ^ r) :=
-                div_le_div_of_nonneg_left hnum_pos.le (by positivity) hden_ge
-            _ = (Z ξ * exp (-(2 * r * ε * N n)))⁻¹ := by field_simp [hnum_pos.ne']
-            _ ≤ ((1 / 4 : ℝ) * exp ((a - I - ε - 2 * r * ε) * N n))⁻¹ := by
-                refine inv_anti₀ (by positivity) ?_
-                calc (1 / 4 : ℝ) * exp ((a - I - ε - 2 * r * ε) * N n)
-                    = ((1 / 2 : ℝ) * exp ((a - I - ε) * N n)) / 2 * exp (-(2 * r * ε * N n)) := by
-                      rw [show (a - I - ε - 2 * r * ε) * N n =
-                        (a - I - ε) * N n + -(2 * r * ε * N n) by ring, exp_add]; ring
-                  _ ≤ Z ξ * exp (-(2 * r * ε * N n)) := by gcongr; linarith [hμZ_low]
-            _ = 4 * exp (-((a - I - ε - 2 * r * ε) * N n)) := by
-                rw [mul_inv, inv_div, ← exp_neg]; norm_num
-            _ ≤ exp (-(c * N n)) := by
-                have hexp : exp (-((a - I - ε - 2 * r * ε) * N n)) ≤
-                    exp (-((a - I) / 2 * N n)) := exp_le_exp.2 (by nlinarith)
-                have h4 : (4 : ℝ) * exp (-((a - I) / 2 * N n)) ≤ exp (-(c * N n)) := by
-                  calc (4 : ℝ) * exp (-((a - I) / 2 * N n))
-                      ≤ 8 * exp (-((a - I) / 2 * N n)) := by linarith [exp_pos (-((a - I) / 2 * N n))]
-                    _ ≤ exp (((a - I) / 4) * N n) * exp (-((a - I) / 2 * N n)) := by gcongr
-                    _ = exp (-(c * N n)) := by rw [← exp_add]; congr 1; dsimp [c]; ring
-                linarith
-        exact (show exp (-(c * N n)) < posteriorWeight (K n) r p.2 p.1 ξ from hξ).not_ge hw_le
-      have hcheb := meas_ge_le_variance_div_sq hZ_mem (c := μZ / 2) (by positivity)
-      rw [hZ_mean] at hcheb
-      have hto := ENNReal.toReal_mono ENNReal.ofReal_ne_top hcheb
-      rw [ENNReal.toReal_ofReal (by positivity)] at hto
-      calc μ_rest.real {ξ | (ξ, p) ∈ bad_q}
-          ≤ μ_rest.real {ξ | μZ / 2 ≤ |Z ξ - μZ|} := measureReal_mono hsub
-        _ ≤ Var[Z; μ_rest] / (μZ / 2) ^ 2 := hto
-        _ ≤ μZ / (μZ / 2) ^ 2 := by gcongr
-        _ = 4 / μZ := by field_simp [hμZ_pos.ne']; ring
-        _ ≤ 4 / ((1 / 2 : ℝ) * exp ((a - I - ε) * N n)) := by gcongr
-        _ = 8 * exp (-((a - I - ε) * N n)) := by rw [exp_neg]; field_simp; ring
-  have hm_int : Measurable fun p : X n × Y n => μ_rest.real {ξ | (ξ, p) ∈ bad_q} :=
-    (measurable_measure_prodMk_right hbad_qm).ennreal_toReal
-  have hG_bound : (ν n).real G_bad ≤ 3 * (ν n).real Aᶜ := by
-    calc (ν n).real G_bad
-        ≤ (ν n).real Aᶜ + (ν n).real {p | q_y p.2 < 1 / 2} := measureReal_union_le _ _
-      _ = (ν n).real Aᶜ + νY.real {y | q_y y < 1 / 2} := by
-          congr 1
-          rw [measureReal_def, measureReal_def,
-            Measure.map_apply measurable_snd (measurableSet_lt hq_meas measurable_const)]
-          rfl
-      _ ≤ 3 * (ν n).real Aᶜ := by linarith [hqy_bad]
-  have hsum_int_rhs := integral_add ((integrable_const (1 : ℝ)).indicator hGm)
-    (integrable_const (8 * exp (-((a - I - ε) * N n))))
-  calc ∫ p : X n × Y n, μ_rest.real {ξ | (ξ, p) ∈ bad_q} ∂(ν n)
-      ≤ ∫ p, (G_bad.indicator (fun _ => (1 : ℝ)) p + 8 * exp (-((a - I - ε) * N n))) ∂(ν n) :=
-        integral_mono_ae
-          (Integrable.of_bound hm_int.aestronglyMeasurable 1 (.of_forall fun _ => by
-            rw [Real.norm_of_nonneg measureReal_nonneg]; exact measureReal_le_one))
-          (((integrable_const (1 : ℝ)).indicator hGm).add (integrable_const _)) hpt
-    _ = (ν n).real G_bad + 8 * exp (-((a - I - ε) * N n)) := by
-        rw [hsum_int_rhs, integral_indicator_one hGm, integral_const, probReal_univ, one_smul]
-    _ ≤ 3 * (ν n).real Aᶜ + 8 * exp (-((a - I - ε) * N n)) := by linarith [hG_bound]
-    _ = 3 * (ν n).real {p | ε * N n < |log (K n p.2 p.1 / P_y p.2) - I * N n|} +
-          8 * exp (-((a - I - ε) * N n)) := by
-        congr 2
-        refine measureReal_congr ?_
-        filter_upwards [hpos n] with p ⟨hKp, _⟩
-        simp [A, hKp]
+    _ = (s ^ r * m)⁻¹ := by field_simp
 
-end Thresholds
+end Weights
+
+section FiniteSize
+
+variable {X Y ι : Type*} [MeasurableSpace X] [MeasurableSpace Y] [Fintype ι] {Q : Measure X}
+  [IsProbabilityMeasure Q] {ρ : Measure Y} [SFinite ρ] {ν : Measure (X × Y)}
+  [IsProbabilityMeasure ν] {K : X × Y → ℝ}
+
+omit [IsProbabilityMeasure Q] [SFinite ρ] in
+/-- The joint density is integrable. -/
+private theorem integrable_density (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) : Integrable K (Q.prod ρ) := by
+  refine (lintegral_ofReal_ne_top_iff_integrable hK.aestronglyMeasurable (.of_forall hK0)).1 ?_
+  rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hν]
+  exact measure_ne_top _ _
+
+/-- For almost every output `y` the density `x ↦ K (x, y)` is integrable. -/
+private theorem ae_integrable_section (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) :
+    ∀ᵐ p ∂ν, Integrable (fun x => K (x, p.2)) Q := by
+  have h := (Measure.quasiMeasurePreserving_snd (μ := Q) (ν := ρ)).ae
+    (integrable_density hK hK0 hν).prod_left_ae
+  exact (hν ▸ withDensity_absolutelyContinuous _ _ : ν ≪ Q.prod ρ).ae_le h
+
+/-- The density of the output is positive almost surely, and so is the density of the pair. -/
+theorem ae_div_integral_pos (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) :
+    ∀ᵐ p ∂ν, 0 < K p / ∫ x, K (x, p.2) ∂Q := by
+  have h1 : ∀ᵐ p ∂ν, 0 < K p := by
+    rw [hν, ae_withDensity_iff hK.ennreal_ofReal]
+    exact .of_forall fun p hp => ENNReal.ofReal_ne_zero_iff.1 hp
+  have h2 : ∀ᵐ y ∂ν.snd, ∫⁻ x, ENNReal.ofReal (K (x, y)) ∂Q ≠ 0 := by
+    rw [hν, MeasureTheory.Measure.snd_withDensity_prod hK.ennreal_ofReal.aemeasurable,
+      ae_withDensity_iff hK.ennreal_ofReal.lintegral_prod_left']
+    exact .of_forall fun y hy => hy
+  filter_upwards [h1, ae_of_ae_map measurable_snd.aemeasurable h2,
+    ae_integrable_section hK hK0 hν] with p hp1 hp2 hp3
+  rw [← ofReal_integral_eq_lintegral_ofReal hp3 (.of_forall fun x => hK0 _)] at hp2
+  exact div_pos hp1 (ENNReal.ofReal_ne_zero_iff.1 hp2)
+
+/-- **A change of measure.** Let `A` be a set of pairs on which `K (x, y) / P y ≤ t`. The
+probability that `(x₀, y) ∈ A`, while an independent pattern `x` of law `Q` satisfies `(x, y) ∈ A`
+with conditional probability less than `η`, is at most `t η`. -/
+private theorem measureReal_mem_and_section_lt_le (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) {A : Set (X × Y)}
+    (hA : MeasurableSet A) {t η : ℝ} (ht : 0 ≤ t) (hη : 0 ≤ η)
+    (hAt : ∀ p ∈ A, K p ≤ t * ∫ x, K (x, p.2) ∂Q) :
+    ν.real {p | p ∈ A ∧ Q.real {x | (x, p.2) ∈ A} < η} ≤ t * η := by
+  have hsec : Measurable fun y => Q.real {x | (x, y) ∈ A} :=
+    (measurable_measure_prodMk_right hA).ennreal_toReal
+  have hB : MeasurableSet {p : X × Y | p ∈ A ∧ Q.real {x | (x, p.2) ∈ A} < η} :=
+    hA.inter (measurableSet_lt (hsec.comp measurable_snd) measurable_const)
+  have hone : ∫⁻ y, ∫⁻ x, ENNReal.ofReal (K (x, y)) ∂Q ∂ρ = 1 := by
+    rw [← lintegral_prod_symm' _ hK.ennreal_ofReal, ← setLIntegral_univ,
+      ← withDensity_apply _ .univ, ← hν, measure_univ]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  rw [hν, withDensity_apply _ hB, ← lintegral_indicator hB,
+    lintegral_prod_symm' _ (hK.ennreal_ofReal.indicator hB)]
+  calc _ ≤ ∫⁻ y, ENNReal.ofReal (t * η) * ∫⁻ x, ENNReal.ofReal (K (x, y)) ∂Q ∂ρ := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [(integrable_density hK hK0 hν).prod_left_ae] with y hy
+        rw [← ofReal_integral_eq_lintegral_ofReal hy (.of_forall fun x => hK0 _),
+          ← ENNReal.ofReal_mul (by positivity)]
+        have hP : 0 ≤ ∫ x, K (x, y) ∂Q := integral_nonneg fun x => hK0 _
+        rcases lt_or_ge (Q.real {x | (x, y) ∈ A}) η with h | h
+        · calc _ ≤ ∫⁻ x, {x | (x, y) ∈ A}.indicator
+                (fun _ => ENNReal.ofReal (t * ∫ x, K (x, y) ∂Q)) x ∂Q := by
+                refine lintegral_mono fun x => ?_
+                by_cases hx : (x, y) ∈ A
+                · simpa [Set.indicator, hx, h] using ENNReal.ofReal_le_ofReal (hAt _ hx)
+                · simp [Set.indicator, hx]
+            _ = ENNReal.ofReal (t * (∫ x, K (x, y) ∂Q) * Q.real {x | (x, y) ∈ A}) := by
+                have hAy : MeasurableSet {x | (x, y) ∈ A} := measurable_prodMk_right hA
+                rw [lintegral_indicator_const hAy,
+                  ENNReal.ofReal_mul (mul_nonneg ht hP), ofReal_measureReal]
+            _ ≤ _ := ENNReal.ofReal_le_ofReal (by
+                rw [mul_right_comm]
+                gcongr)
+        · simp [Set.indicator, h.not_gt]
+    _ = ENNReal.ofReal (t * η) := by
+        rw [lintegral_const_mul _ hK.ennreal_ofReal.lintegral_prod_left', hone, mul_one]
+
+/-- **Retrieval from a noisy cue, finite size.** With `P y = ∫ K (x, y) dQ(x)`, the weight of the
+pattern `x₀` at a power `r ≥ 1` is less than `1 - δ` with probability at most
+`ν(K / P < t) + M / (t δ)`, where `M` is the number of the other patterns. -/
+theorem measureReal_lt_one_sub_weight_le (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) {r t δ : ℝ} (hr : 1 ≤ r)
+    (ht : 0 < t) (hδ : 0 < δ) :
+    (ν.prod (Measure.pi fun _ : ι => Q)).real
+        {q | δ < 1 - K q.1 ^ r / (K q.1 ^ r + ∑ μ, K (q.2 μ, q.1.2) ^ r)} ≤
+      ν.real {p | K p / ∫ x, K (x, p.2) ∂Q < t} + Fintype.card ι / (t * δ) := by
+  have hS : MeasurableSet {q : (X × Y) × (ι → X) |
+      δ < 1 - K q.1 ^ r / (K q.1 ^ r + ∑ μ, K (q.2 μ, q.1.2) ^ r)} :=
+    measurableSet_lt measurable_const (by fun_prop)
+  have hnull : ν.real {p | ¬ Integrable (fun x => K (x, p.2)) Q} = 0 :=
+    (measureReal_eq_zero_iff).2 (ae_integrable_section hK hK0 hν)
+  refine (measureReal_prod_le_add hS.nullMeasurableSet
+    ({p | K p / ∫ x, K (x, p.2) ∂Q < t} ∪ {p | ¬ Integrable (fun x => K (x, p.2)) Q})
+    (by positivity) fun p hp => ?_).trans (add_le_add_left
+      ((measureReal_union_le _ _).trans_eq (by rw [hnull, add_zero])) _)
+  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_not] at hp
+  obtain ⟨hpt, hint⟩ := hp
+  have hP : 0 < ∫ x, K (x, p.2) ∂Q := (integral_nonneg fun x => hK0 _).lt_of_ne' fun h => by
+    rw [h, div_zero] at hpt
+    exact hpt.not_gt ht
+  have hKp : 0 < K p := (mul_pos ht hP).trans_le ((le_div_iff₀ hP).1 hpt)
+  have hmean : ∫ ξ : ι → X, ∑ μ, K (ξ μ, p.2) ∂(Measure.pi fun _ => Q) =
+      Fintype.card ι * ∫ x, K (x, p.2) ∂Q := by
+    rw [integral_finsetSum _ fun μ _ => integrable_comp_eval (μ := fun _ : ι => Q) hint]
+    simp_rw [integral_comp_eval (μ := fun _ : ι => Q) hint.aestronglyMeasurable]
+    simp
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg (f := fun ξ : ι → X => ∑ μ, K (ξ μ, p.2))
+    (.of_forall fun ξ : ι → X => sum_nonneg fun μ _ => hK0 (ξ μ, p.2))
+    (integrable_finsetSum _ fun μ _ => integrable_comp_eval (μ := fun _ : ι => Q) hint) (δ * K p)
+  rw [hmean] at hmarkov
+  refine (measureReal_mono fun ξ hξ => mul_le_sum_of_lt_one_sub_weight hKp
+    (fun μ => hK0 _) hr hξ).trans (((le_div_iff₀' (by positivity)).2 hmarkov).trans ?_)
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  calc _ = Fintype.card ι * δ * (t * ∫ x, K (x, p.2) ∂Q) := by ring
+    _ ≤ Fintype.card ι * δ * K p := by
+        gcongr
+        exact (le_div_iff₀ hP).1 hpt
+    _ = _ := by ring
+
+/-- **Failure of retrieval from a noisy cue, finite size.** With `P y = ∫ K (x, y) dQ(x)`, the
+weight of the pattern `x₀` at a power `r ≥ 0` is larger than `2 (t₂ / t₁) ^ r / (M η)` with
+probability at most `ν(K / P ∉ [t₁, t₂]) + t₂ η + 4 / (M η)`, where `M ≥ 1` is the number of the
+other patterns. -/
+theorem measureReal_lt_weight_le [Nonempty ι] (hK : Measurable K) (hK0 : ∀ p, 0 ≤ K p)
+    (hν : ν = (Q.prod ρ).withDensity fun p => ENNReal.ofReal (K p)) {r t₁ t₂ η : ℝ} (hr : 0 ≤ r)
+    (ht₁ : 0 < t₁) (ht₂ : 0 < t₂) (hη : 0 < η) :
+    (ν.prod (Measure.pi fun _ : ι => Q)).real
+        {q | 2 * (t₂ / t₁) ^ r / (Fintype.card ι * η) <
+          K q.1 ^ r / (K q.1 ^ r + ∑ μ, K (q.2 μ, q.1.2) ^ r)} ≤
+      ν.real {p | K p / ∫ x, K (x, p.2) ∂Q ∉ Set.Icc t₁ t₂} + t₂ * η +
+        4 / (Fintype.card ι * η) := by
+  set P : Y → ℝ := fun y => ∫ x, K (x, y) ∂Q
+  have hPm : Measurable P := hK.stronglyMeasurable.integral_prod_left'.measurable
+  set A : Set (X × Y) := {p | K p / P p.2 ∈ Set.Icc t₁ t₂}
+  have hA : MeasurableSet A := (hK.div (hPm.comp measurable_snd)) measurableSet_Icc
+  have hP {p : X × Y} (hp : p ∈ A) : 0 < P p.2 :=
+    (integral_nonneg fun x => hK0 _).lt_of_ne' fun h => by
+      have h1 : t₁ ≤ K p / P p.2 := hp.1
+      rw [show P p.2 = 0 from h, div_zero] at h1
+      exact h1.not_gt ht₁
+  have hM : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  have hS : MeasurableSet {q : (X × Y) × (ι → X) | 2 * (t₂ / t₁) ^ r / (Fintype.card ι * η) <
+      K q.1 ^ r / (K q.1 ^ r + ∑ μ, K (q.2 μ, q.1.2) ^ r)} :=
+    measurableSet_lt measurable_const (by fun_prop)
+  refine (measureReal_prod_le_add hS.nullMeasurableSet
+    (Aᶜ ∪ {p | p ∈ A ∧ Q.real {x | (x, p.2) ∈ A} < η}) (by positivity) fun p hp => ?_).trans
+    (add_le_add_left ((measureReal_union_le _ _).trans (add_le_add_right
+      (measureReal_mem_and_section_lt_le hK hK0 hν hA ht₂.le hη.le
+        fun p hp => (div_le_iff₀ (hP hp)).1 hp.2) _)) _)
+  simp only [Set.mem_union, Set.mem_compl_iff, not_or, not_not] at hp
+  obtain ⟨hpA, hpη⟩ := hp
+  have hQη : η ≤ Q.real {x | (x, p.2) ∈ A} := not_lt.1 fun h => hpη ⟨hpA, h⟩
+  have hP0 := hP hpA
+  have hKp : 0 < K p := (mul_pos ht₁ hP0).trans_le ((le_div_iff₀ hP0).1 hpA.1)
+  set m : ℝ := Fintype.card ι * Q.real {x | (x, p.2) ∈ A}
+  have hηm : Fintype.card ι * η ≤ m := mul_le_mul_of_nonneg_left hQη hM.le
+  have hm : 0 < m := (mul_pos hM hη).trans_le hηm
+  have hcheb := measureReal_pi_le_abs_ncard_sub_le (fun _ : ι => Q)
+    (fun _ => measurable_prodMk_right (y := p.2) hA) (half_pos hm)
+  simp only [sum_const, card_univ, nsmul_eq_mul] at hcheb
+  refine (measureReal_mono fun ξ hξ => ?_).trans (hcheb.trans ?_)
+  · by_contra hcon
+    have h1 : m / 2 ≤ ({μ | (ξ μ, p.2) ∈ A}.ncard : ℝ) := by
+      have h2 : |({μ | (ξ μ, p.2) ∈ A}.ncard : ℝ) - m| < m / 2 := lt_of_not_ge hcon
+      linarith [(abs_lt.1 h2).1]
+    have h3 : m / 2 ≤ ({μ | t₁ / t₂ * K p ≤ K (ξ μ, p.2)}.ncard : ℝ) :=
+      h1.trans (Nat.cast_le.2 (Set.ncard_le_ncard fun μ hμ => by
+        calc t₁ / t₂ * K p ≤ t₁ / t₂ * (t₂ * P p.2) := by
+              gcongr
+              exact (div_le_iff₀ hP0).1 hpA.2
+          _ = t₁ * P p.2 := by field_simp
+          _ ≤ K (ξ μ, p.2) := (le_div_iff₀ hP0).1 hμ.1))
+    refine (lt_of_lt_of_le hξ ((weight_le_of_le_ncard hKp (fun μ => hK0 _) hr (by positivity)
+      (half_pos hm) h3).trans ?_)).false
+    rw [← inv_div t₂ t₁, inv_rpow (by positivity), mul_inv, inv_inv, inv_div, mul_div_assoc',
+      mul_comm _ (2 : ℝ)]
+    gcongr
+  · change m / (m / 2) ^ 2 ≤ _
+    calc m / (m / 2) ^ 2 = 4 / m := by field_simp; ring
+      _ ≤ _ := by gcongr
+
+end FiniteSize
+
+section Limits
+
+variable {β : Type*} {l : Filter β} {X Y ι : β → Type*} [∀ n, MeasurableSpace (X n)]
+  [∀ n, MeasurableSpace (Y n)] [∀ n, Fintype (ι n)] {Q : ∀ n, Measure (X n)}
+  [∀ n, IsProbabilityMeasure (Q n)] {ρ : ∀ n, Measure (Y n)} [∀ n, SFinite (ρ n)]
+  {ν : ∀ n, Measure (X n × Y n)} [∀ n, IsProbabilityMeasure (ν n)] {K : ∀ n, X n × Y n → ℝ}
+  {N : β → ℝ} {a I r : ℝ}
+
+/-- **Retrieval from a noisy cue below the information density.** Let the joint law `ν n` of the
+pattern `x₀` and the cue `y` have the density `K n` with respect to `Q n ⊗ ρ n`, and let there be
+at most `exp (a N)` further independent patterns of law `Q n`, with `N → ∞`. If the information
+density `log (K / P)`, `P y = ∫ K (x, y) dQ(x)`, is at least `(I - ε) N` with probability tending to
+`1` for every `ε > 0`, and `a < I`, then for every power `r ≥ 1` the weight of `x₀` is at least
+`1 - exp (-c N)` with probability tending to `1`, for some `c > 0`. -/
+theorem exists_tendsto_measureReal_lt_one_sub_weight (hN : Tendsto N l atTop)
+    (hK : ∀ n, Measurable (K n)) (hK0 : ∀ n p, 0 ≤ K n p)
+    (hν : ∀ n, ν n = ((Q n).prod (ρ n)).withDensity fun p => ENNReal.ofReal (K n p))
+    (hι : ∀ᶠ n in l, (Fintype.card (ι n) : ℝ) ≤ exp (a * N n)) (haI : a < I) (hr : 1 ≤ r)
+    (hinfo : ∀ ε > 0, Tendsto (fun n => (ν n).real
+      {p | log (K n p / ∫ x, K n (x, p.2) ∂(Q n)) < (I - ε) * N n}) l (𝓝 0)) :
+    ∃ c > 0, Tendsto (fun n => ((ν n).prod (Measure.pi fun _ : ι n => Q n)).real
+      {q | exp (-(c * N n)) < 1 - K n q.1 ^ r / (K n q.1 ^ r + ∑ μ, K n (q.2 μ, q.1.2) ^ r)})
+      l (𝓝 0) := by
+  have hε : 0 < (I - a) / 3 := by linarith
+  refine ⟨(I - a) / 3, hε, ?_⟩
+  set ε := (I - a) / 3 with hε_def
+  have hlim := (hinfo ε hε).add (tendsto_exp_neg_atTop_nhds_zero.comp (hN.const_mul_atTop hε))
+  rw [add_zero] at hlim
+  refine squeeze_zero' (.of_forall fun n => measureReal_nonneg) (hι.mono fun n hn => ?_) hlim
+  refine (measureReal_lt_one_sub_weight_le (hK n) (hK0 n) (hν n) hr
+    (exp_pos ((I - ε) * N n)) (exp_pos _)).trans (add_le_add ?_ ?_)
+  · refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+    filter_upwards [ae_div_integral_pos (hK n) (hK0 n) (hν n)] with p hp hlt
+    exact (log_lt_iff_lt_exp hp).2 hlt
+  · rw [← exp_add, div_le_iff₀ (exp_pos _), Function.comp_apply, ← exp_add]
+    refine hn.trans (exp_le_exp.2 (le_of_eq ?_))
+    rw [hε_def]
+    ring
+
+/-- **Failure of retrieval from a noisy cue above the information density.** Let the joint law `ν n`
+of the pattern `x₀` and the cue `y` have the density `K n` with respect to `Q n ⊗ ρ n`, and let
+there be at least `exp (a N)` further independent patterns of law `Q n`, with `N → ∞`. If the
+information density `log (K / P)`, `P y = ∫ K (x, y) dQ(x)`, divided by `N`, converges to `I` in
+probability, and `a > I`, then for every power `r ≥ 0` the weight of `x₀` is at most `exp (-c N)`
+with probability tending to `1`, for some `c > 0`. -/
+theorem exists_tendsto_measureReal_lt_weight (hN : Tendsto N l atTop)
+    (hK : ∀ n, Measurable (K n)) (hK0 : ∀ n p, 0 ≤ K n p)
+    (hν : ∀ n, ν n = ((Q n).prod (ρ n)).withDensity fun p => ENNReal.ofReal (K n p))
+    (hι : ∀ᶠ n in l, exp (a * N n) ≤ Fintype.card (ι n)) (hIa : I < a) (hr : 0 ≤ r)
+    (hinfo : ∀ ε > 0, Tendsto (fun n => (ν n).real
+      {p | ε * N n < |log (K n p / ∫ x, K n (x, p.2) ∂(Q n)) - I * N n|}) l (𝓝 0)) :
+    ∃ c > 0, Tendsto (fun n => ((ν n).prod (Measure.pi fun _ : ι n => Q n)).real
+      {q | exp (-(c * N n)) < K n q.1 ^ r / (K n q.1 ^ r + ∑ μ, K n (q.2 μ, q.1.2) ^ r)})
+      l (𝓝 0) := by
+  obtain ⟨c, hc, hca⟩ : ∃ c > 0, a - I = 4 * c := ⟨(a - I) / 4, by linarith, by ring⟩
+  obtain ⟨ε, hε, hεc⟩ : ∃ ε > 0, ε * (1 + r) = c := ⟨c / (1 + r), by positivity, by field_simp⟩
+  have hεc' : ε ≤ c := by nlinarith
+  have hcN := tendsto_exp_neg_atTop_nhds_zero.comp (hN.const_mul_atTop hc)
+  refine ⟨c, hc, ?_⟩
+  have hlim := ((hinfo ε hε).add (tendsto_exp_neg_atTop_nhds_zero.comp
+    (hN.const_mul_atTop hε))).add (hcN.const_mul 4)
+  rw [mul_zero, add_zero, add_zero] at hlim
+  refine squeeze_zero' (.of_forall fun n => measureReal_nonneg) ?_ hlim
+  filter_upwards [hι, hN.eventually_ge_atTop 0, (tendsto_exp_atTop.comp
+    (hN.const_mul_atTop hc)).eventually_ge_atTop 2] with n hn hN0 hn2
+  have : Nonempty (ι n) := Fintype.card_pos_iff.1 (Nat.cast_pos.1 ((exp_pos _).trans_le hn))
+  have hMη : exp ((4 * c - 2 * ε) * N n) ≤ Fintype.card (ι n) * exp (-((I + 2 * ε) * N n)) :=
+    calc exp ((4 * c - 2 * ε) * N n) = exp (a * N n) * exp (-((I + 2 * ε) * N n)) := by
+          rw [← exp_add, ← hca]
+          ring_nf
+      _ ≤ _ := by gcongr
+  have hratio : (exp ((I + ε) * N n) / exp ((I - ε) * N n)) ^ r = exp (2 * (ε * r) * N n) := by
+    rw [← exp_sub, ← exp_mul]
+    ring_nf
+  have hδ : 2 * (exp ((I + ε) * N n) / exp ((I - ε) * N n)) ^ r /
+      (Fintype.card (ι n) * exp (-((I + 2 * ε) * N n))) ≤ exp (-(c * N n)) := by
+    rw [hratio, div_le_iff₀ (mul_pos (Nat.cast_pos.2 Fintype.card_pos) (exp_pos _))]
+    calc 2 * exp (2 * (ε * r) * N n) ≤ exp (c * N n) * exp (2 * (ε * r) * N n) := by
+          gcongr
+          exact hn2
+      _ = exp (-(c * N n)) * exp ((4 * c - 2 * ε) * N n) := by
+          rw [← exp_add, ← exp_add, ← hεc]
+          ring_nf
+      _ ≤ _ := by gcongr
+  refine (measureReal_mono fun q hq => hδ.trans_lt hq).trans ((measureReal_lt_weight_le (hK n)
+    (hK0 n) (hν n) hr (exp_pos _) (exp_pos _) (exp_pos _)).trans (add_le_add (add_le_add ?_ ?_) ?_))
+  · refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+    filter_upwards [ae_div_integral_pos (hK n) (hK0 n) (hν n)] with p hp hnot
+    by_contra hle
+    have h1 := abs_le.1 (not_lt.1 hle)
+    exact hnot ⟨(le_log_iff_exp_le hp).1 (by linarith), (log_le_iff_le_exp hp).1 (by linarith)⟩
+  · rw [← exp_add]
+    exact exp_le_exp.2 (le_of_eq (by ring))
+  · calc 4 / (Fintype.card (ι n) * exp (-((I + 2 * ε) * N n))) ≤ 4 / exp (c * N n) := by
+          gcongr
+          exact (exp_le_exp.2 (by nlinarith)).trans hMη
+      _ = 4 * exp (-(c * N n)) := by rw [exp_neg, div_eq_mul_inv]
+
+end Limits
 
 end InformationTheory
