@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.NoisyHalfspaceNegativeMoment
+import Mathlib.Analysis.Complex.ExponentialBounds
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.GoodEvent
@@ -34,7 +37,7 @@ open MeasureTheory ProbabilityTheory Real Finset
 
 namespace SpinGlasses
 
-open scoped IsingPerturbation
+open scoped IsingPerturbation RealInnerProductSpace Matrix
 
 /-- At most a fraction `2 exp (-N c² / 2)` of the pairs of sign vectors have an overlap of absolute
 value at least `c`. -/
@@ -324,6 +327,32 @@ theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (h
   rw [sum_congr rfl fun p _ => hpair p, ← sum_div, div_le_iff₀ (pow_pos hZs 2)]
   exact hW
 
+/-- The normalized field coefficients of two configurations have an inner product above `c` only
+if their spins other than the last one have an overlap of at least `c / 2`, once `c N ≥ 2`. -/
+private theorem half_le_abs_overlap_of_lt_inner {c : ℝ} (hc : 0 < c) (hcN : 2 ≤ c * N)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {σ σ' : PerceptronSpin N}
+    (h : c < ⟪(√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t σ),
+      (√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t σ')⟫) :
+    c / 2 ≤ |overlap[N, σ.1, σ'.1]| := by
+  have hN : (0 : ℝ) < N := pos_of_mul_pos_right (lt_of_lt_of_le two_pos hcN) hc.le
+  have ha : (0 : ℝ) < (N + t) / (N + 1) := div_pos (by linarith) (by positivity)
+  set D := ∑ i, ((σ.1 i : ℤ) : ℝ) * ((σ'.1 i : ℤ) : ℝ) with hD
+  have hinner : ⟪(√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t σ),
+      (√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t σ')⟫ =
+      (D + t * (((σ.2 : ℤ) : ℝ) * ((σ'.2 : ℤ) : ℝ))) / (N + t) := by
+    rw [real_inner_smul_left, real_inner_smul_right, EuclideanSpace.inner_toLp_toLp,
+      star_trivial, dotProduct_comm, cavityCoef_dotProduct ht0, ← mul_assoc, ← mul_inv,
+      Real.mul_self_sqrt ha.le, ← hD]
+    field_simp
+  have hlast : t * (((σ.2 : ℤ) : ℝ) * ((σ'.2 : ℤ) : ℝ)) ≤ 1 := by
+    rcases Int.units_eq_one_or σ.2 with h₁ | h₁ <;>
+      rcases Int.units_eq_one_or σ'.2 with h₂ | h₂ <;> simp [h₁, h₂] <;> linarith
+  rw [hinner, lt_div_iff₀ (by linarith)] at h
+  have hDN : c / 2 * N ≤ D := by nlinarith [mul_nonneg hc.le ht0]
+  refine le_trans ?_ (le_abs_self _)
+  rw [show overlap[N, σ.1, σ'.1] = D / N by rw [inv_mul_eq_div]; rfl, le_div_iff₀ hN]
+  exact hDN
+
 private theorem le_mul_exp_div (x : ℝ) {a : ℝ} (ha : 0 < a) : x ≤ a * exp (x / a) := by
   have := mul_le_mul_of_nonneg_left (add_one_le_exp (x / a)) ha.le
   rw [mul_add, mul_div_cancel₀ _ ha.ne'] at this
@@ -401,5 +430,146 @@ theorem exists_forall_measureReal_bad_disorder_le {ε : ℝ} (hε : 0 < ε) :
     (mul_le_mul_of_nonneg_left (hmono four_pos hL4) (by norm_num))).trans ?_
   rw [← add_mul]
   exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
+
+/-- The negative moment (9.81) with the constants of the noisy half-space bound as parameters. -/
+private theorem integral_max_average_rpow_neg_le_of_noisy {c C L : ℝ} (hc : 0 < c)
+    (hC : 0 < C) (h32 : 32 / c ^ 2 ≤ L) (h3 : 3 * (C + 1) ≤ L) (h2 : 2 / c ≤ L) :
+    (2 ≤ c * N ∧ 8 * exp (-(N * (c / 2) ^ 2 / 4)) * C ≤ (L * exp (-(N / L))) ^ 2) ∨
+      C ≤ (L * exp (-(N / L))) ^ 2 := by
+  have hL0 : 0 < L := lt_of_lt_of_le (by linarith) h3
+  rcases le_or_gt 2 (c * N) with hcN | hcN
+  · refine .inl ⟨hcN, ?_⟩
+    have hexp : exp (-(N * (c / 2) ^ 2 / 4)) ≤ exp (-(N / L)) ^ 2 := by
+      rw [sq (exp _), ← exp_add, exp_le_exp]
+      have h : (N : ℝ) * 2 / L ≤ N * c ^ 2 / 16 := by
+        rw [div_le_iff₀ hL0]
+        rw [div_le_iff₀ (by positivity)] at h32
+        nlinarith [mul_le_mul_of_nonneg_left h32 (Nat.cast_nonneg (α := ℝ) N)]
+      have h' : (N : ℝ) * 2 / L = N / L + N / L := by ring
+      nlinarith
+    have h8 : 8 * C ≤ L ^ 2 := by nlinarith [pow_le_pow_left₀ (by positivity) h3 2]
+    rw [mul_pow]
+    nlinarith [mul_le_mul h8 hexp (exp_pos _).le (sq_nonneg L)]
+  · refine .inr ?_
+    have hNL : (N : ℝ) / L ≤ 1 := by
+      rw [div_le_one hL0]
+      rw [div_le_iff₀ hc] at h2
+      nlinarith
+    have hb : C + 1 ≤ L * exp (-(N / L)) := by
+      have he : (3 : ℝ)⁻¹ ≤ exp (-(N / L)) := by
+        refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hNL))
+        rw [exp_neg]
+        exact inv_anti₀ (exp_pos _) (exp_one_lt_d9.le.trans (by norm_num))
+      nlinarith [mul_le_mul h3 he (by positivity) hL0.le]
+    nlinarith [pow_le_pow_left₀ (by positivity) hb 2]
+
+private theorem norm_toLp_cavityCoef (ht0 : 0 ≤ t) (σ : PerceptronSpin N) :
+    ‖WithLp.toLp 2 (cavityCoef N t σ)‖ = √((N + t) / (N + 1)) := by
+  rw [norm_eq_sqrt_real_inner, EuclideanSpace.inner_toLp_toLp, star_trivial,
+    cavityCoef_dotProduct ht0]
+  have h1 (e : ℤˣ) : ((e : ℤ) : ℝ) * ((e : ℤ) : ℝ) = 1 := by
+    rcases Int.units_eq_one_or e with rfl | rfl <;> simp
+  simp [h1]
+
+/-- The mass of the pairs of configurations with correlated normalized field coefficients is small
+enough for the negative moment of the noisy half-space. -/
+private theorem exists_le_and_mul_le_sq {c C L : ℝ} (hc : 0 < c) (hC : 0 < C)
+    (h32 : 32 / c ^ 2 ≤ L) (h3 : 3 * (C + 1) ≤ L) (h2 : 2 / c ≤ L) (hN : N ≠ 0)
+    (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0) (huτ : ∀ y, τ ≤ y → u y = 0) (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) (hg : ∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ))
+    (hM : M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2) (A : Finset (Fin N → ℤˣ))
+    (hA : ∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))
+    (hAc : 2 ^ N * exp (-(c ^ 2 / 32 * N)) ≤ A.card)
+    [IsProbabilityMeasure ((smartPathBase N M).tilted (smartPathEnergy u t ω))] :
+    ∃ η, (((smartPathBase N M).tilted (smartPathEnergy u t ω)).prod
+        ((smartPathBase N M).tilted (smartPathEnergy u t ω))).real
+        {p | c < ⟪(√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t p.1.1),
+          (√((N + t) / (N + 1)))⁻¹ • WithLp.toLp 2 (cavityCoef N t p.2.1)⟫} ≤ η ∧
+      C * η ≤ (L * exp (-(N / L))) ^ 2 := by
+  rcases integral_max_average_rpow_neg_le_of_noisy hc hC h32 h3 h2 (N := N) with ⟨hcN, h⟩ | h
+  swap
+  · exact ⟨1, measureReal_le_one, by rwa [mul_one]⟩
+  refine ⟨_, ?_, by rwa [mul_comm]⟩
+  refine (measureReal_mono fun p hp => ?_).trans
+    (measureReal_prod_smartPath_tilted_overlap_le hN (half_pos hc).le hu hu0 huτ ht0 ht1 hg hM
+      A hA (le_of_eq_of_le (by ring_nf) hAc))
+  exact half_le_abs_overlap_of_lt_inner hc hcN ht0 ht1 hp
+
+/-- The first factor of a product with a standard Gaussian vector, read in coordinates. -/
+private theorem integral_prod_stdGaussian {ι α : Type*} [Fintype ι] [MeasurableSpace α]
+    (ν : Measure α) [SFinite ν] (F : EuclideanSpace ℝ ι × α → ℝ) :
+    ∫ q, F q ∂(stdGaussian (EuclideanSpace ℝ ι)).prod ν =
+      ∫ p, F (WithLp.toLp 2 p.1, p.2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1).prod ν := by
+  have hmp : MeasurePreserving (Prod.map (WithLp.toLp 2) id)
+      ((Measure.pi fun _ : ι => gaussianReal 0 1).prod ν)
+      ((stdGaussian (EuclideanSpace ℝ ι)).prod ν) :=
+    (⟨by fun_prop, map_pi_eq_stdGaussian⟩ : MeasurePreserving (WithLp.toLp 2) _ _).prod (.id _)
+  exact (hmp.integral_comp ((MeasurableEquiv.prodCongr (MeasurableEquiv.toLp 2 _)
+    (MeasurableEquiv.refl α)).measurableEmbedding) F).symm
+
+/-- **The inverse twelfth moment of the denominator of the cavity in `M`** (Talagrand, Volume II,
+(9.81)). The denominator is the average, under the Gibbs measure of the system with `M`
+constraints, of the Boltzmann factor of one further constraint along the interpolation (9.73).
+On a good disorder, the twelfth negative moment of its truncation at an exponentially small level
+`L exp (-N / L)` is at most `L exp (L τ²)`, over the Gaussians of the further constraint and of the
+replica symmetric field. -/
+theorem exists_forall_integral_max_average_rpow_neg_le :
+    ∃ ε L : ℝ, 0 < ε ∧ 0 < L ∧ ∀ (N M : ℕ) (u : ℝ → ℝ) (t τ v q : ℝ)
+      (ω : SmartPathDisorder N M) (A : Finset (Fin N → ℤˣ)), N ≠ 0 → Measurable u →
+      (∀ y, u y ≤ 0) → (∀ y, τ ≤ y → u y = 0) → 0 ≤ τ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 →
+      0 ≤ q → q ≤ 1 / 97 → (∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ)) →
+      M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2 →
+      (∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ)) →
+      2 ^ N * exp (-(ε * N)) ≤ A.card →
+      let I : (Fin N ⊕ Unit → ℝ) × ℝ → ℝ := fun p => ∫ x, ∫ y,
+        exp (u (√v * (cavityCoef N t x.1 ⬝ᵥ p.1 + √((1 - t) / (N + 1)) * y.1) +
+          √(1 - v) * (√q * p.2 + √(1 - q) * y.2)))
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
+        ∂(smartPathBase N M).tilted (smartPathEnergy u t ω)
+      ∫ p, max (L * exp (-(N / L))) (I p) ^ (-12 : ℝ)
+        ∂(Measure.pi fun _ : Fin N ⊕ Unit => gaussianReal 0 1).prod (gaussianReal 0 1) ≤
+        L * exp (L * τ ^ 2) := by
+  obtain ⟨c, C, hc, hc2, hC, H⟩ := exists_forall_integral_max_noisy_halfspace_rpow_neg_le.{0, 0}
+  set L := max (32 / c ^ 2) (max (3 * (C + 1)) (2 / c)) with hL
+  have h32 : 32 / c ^ 2 ≤ L := le_max_left _ _
+  have h3 : 3 * (C + 1) ≤ L := le_trans (le_max_left _ _) (le_max_right _ _)
+  have h2 : 2 / c ≤ L := le_trans (le_max_right _ _) (le_max_right _ _)
+  have hL0 : 0 < L := lt_of_lt_of_le (by linarith) h3
+  refine ⟨c ^ 2 / 32, L, by positivity, hL0, ?_⟩
+  intro N M u t τ v q ω A hN hu hu0 huτ hτ ht0 ht1 hv0 hv1 hq0 hq hg hM hA hAc I
+  set G := (smartPathBase N M).tilted (smartPathEnergy u t ω) with hG
+  have : IsProbabilityMeasure G :=
+    isProbabilityMeasure_tilted (integrable_exp_perceptron_smart_path_energy hu hu0 ω t)
+  have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hN)
+  set a := √((N + t) / (N + 1)) with ha
+  have ha2 : 1 / 2 ≤ a := by
+    rw [ha, Real.le_sqrt (by norm_num) (by positivity), le_div_iff₀ (by positivity)]
+    nlinarith
+  have ha0 : 0 < a := lt_of_lt_of_le (by norm_num) ha2
+  set σ : SmartPathState N M → EuclideanSpace ℝ (Fin N ⊕ Unit) :=
+    fun x => a⁻¹ • WithLp.toLp 2 (cavityCoef N t x.1) with hσ
+  have hσm : Measurable σ :=
+    (measurable_of_finite fun s : PerceptronSpin N => a⁻¹ • WithLp.toLp 2 (cavityCoef N t s)).comp
+      measurable_fst
+  have hσ1 (x : SmartPathState N M) : ‖σ x‖ = 1 := by
+    simp only [hσ, norm_smul, norm_inv, Real.norm_of_nonneg ha0.le, norm_toLp_cavityCoef ht0,
+      ← ha, inv_mul_cancel₀ ha0.ne']
+  obtain ⟨η, hη, hCη⟩ := exists_le_and_mul_le_sq hc hC h32 h3 h2 hN hu hu0 huτ ht0 ht1 hg hM A hA
+    hAc
+  have hobs := (H (EuclideanSpace ℝ (Fin N ⊕ Unit)) (SmartPathState N M) G σ (fun y => exp (u y))
+    η (L * exp (-(N / L))) τ q v a (√((1 - t) / (N + 1))) hσm hσ1 hη hCη (by positivity)
+    hu.exp (fun _ => (exp_pos _).le) (fun y => exp_le_one_iff.2 (hu0 y))
+    (fun y hy => by rw [huτ y hy, exp_zero]) hτ hq0 hq hv0 hv1 ha2 (Real.sqrt_nonneg _)).2
+  rw [integral_prod_stdGaussian] at hobs
+  refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun p => ?_))) (hobs.trans ?_)
+  · have h (x : SmartPathState N M) : a * ⟪σ x, WithLp.toLp 2 p.1⟫ =
+        cavityCoef N t x.1 ⬝ᵥ p.1 := by
+      rw [hσ]
+      simp only [real_inner_smul_left, EuclideanSpace.inner_toLp_toLp, star_trivial,
+        mul_inv_cancel_left₀ ha0.ne', dotProduct_comm]
+    simp only [h]
+    rfl
+  · exact mul_le_mul (by linarith) (exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith)
+      (sq_nonneg τ))) (exp_pos _).le hL0.le
 
 end SpinGlasses

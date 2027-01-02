@@ -8314,6 +8314,23 @@ In the setting of Theorem~\ref{thm:pp:interpolating-pairs}, if $\lvert A\rvert\g
 At most $2\cdot4^Ne^{-Nc^2/2}$ pairs of sign vectors have an overlap of absolute value at least $c$, so the first claim follows from Theorem~\ref{thm:pp:interpolating-pairs}. For the second, apply Theorem~\ref{thm:pp:cube-good-event} at the level $(\tau+2)\sqrt{(N+1)/N}$ and a union bound for the Gaussian variables.
 \end{proof}
 
+\begin{theorem}[The denominator of the cavity in $M$]\label{thm:pp:cavity-denominator}
+  \lean{SpinGlasses.exists_forall_integral_max_average_rpow_neg_le}
+  \leanok
+  \uses{thm:pp:interpolating-overlap}
+\litsource{Talagrand, Volume~II, (9.81), from Proposition~9.3.11}
+In the setting of Theorem~\ref{thm:pp:interpolating-overlap} there are universal $\delta,L>0$ with the following property. Let the disorder be good, with $\lvert A\rvert\ge2^Ne^{-\delta N}$, and let $\tau\ge0$, $0\le t,v\le1$ and $0\le q\le1/97$. Let $D$ be the average under the Gibbs measure and over the auxiliary variables of $e^{u(S_v)}$, where $S_v$ is the interpolating field of one further constraint, Volume~II, (9.73). Then
+\[
+  \mathbb E'\max\bigl(Le^{-N/L},D\bigr)^{-12}\le Le^{L\tau^2},
+\]
+where $\mathbb E'$ is over the Gaussians of the further constraint and of the replica symmetric field.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:interpolating-overlap}
+The normalized field coefficients are unit vectors, and their inner product exceeds a level $c$ only if the overlap of the first $N$ spins exceeds $c/2$, once $cN\ge2$. Theorem~\ref{thm:pp:interpolating-overlap} then gives the correlation hypothesis of the bound for a noisy random half-space (Proposition~9.3.11). For $cN<2$ the level $Le^{-N/L}$ is large enough that no hypothesis on the correlations is needed.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
