@@ -7329,11 +7329,12 @@ Let $\varphi$ and $\Phi$ be the density and the distribution function of $G$.
 These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{-e},(j+1)2^{-e}]$. The library is independent of the perceptron, and the function $g$ enters only through enclosures of $g(c)$, $g'(c)$ and of $g''$ on each cell.
 
 \begin{lemma}[Two averages]\label{lem:pp:two-averages}
-  \lean{integral_eq_two_mul_setIntegral_Ioi_of_even,
+  \lean{MeasureTheory.integral_eq_setIntegral_Ioi_add_neg,
+        integral_eq_two_mul_setIntegral_Ioi_of_even,
         Real.log_one_add_exp_neg_two_mul,
-        ProbabilityTheory.integral_log_two_mul_cosh_mul_gaussianReal,
-        Real.hasDerivAt_log_one_add_exp_neg_mul,
-        Real.hasDerivAt_neg_mul_sigmoid_neg_mul,
+        ProbabilityTheory.integral_log_two_mul_cosh_mul_add_gaussianReal,
+        Real.hasDerivAt_log_one_add_exp_neg_mul_add,
+        Real.hasDerivAt_neg_mul_sigmoid_neg_mul_add,
         Inclusion.IntervalDyadicReal.logTwoMulCoshAverage,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem_Icc,
@@ -7349,11 +7350,11 @@ These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{
   \uses{lem:pp:quadrature}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 \begin{enumerate}
-\item For $b\ge0$ and $T\ge0$,
+\item For real $a,b$ put $J(c)=\int_0^\infty\log\big(1+e^{-(2az+c)}\big)\varphi(z)\,dz$. Then
 \[
- \mathbb E\log\big(2\cosh(bG)\big)=\frac{2b}{\sqrt{2\pi}}+2\int_0^\infty\log\big(1+e^{-2bz}\big)\varphi(z)\,dz ,
+ \mathbb E\log\big(2\cosh(aG+b)\big)=\frac{2a}{\sqrt{2\pi}}+J(2b)+J(-2b) .
 \]
-and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T))$.
+If $a\ge0$ and $T\ge0$, the part of $J(c)$ over $z>T$ lies between $0$ and $e^{-(2aT+c)}(1-\Phi(T))$.
 \item Let $R=\varphi/\Phi$. For real $a,b,u$ and $y=au+b$,
 \[
  \int_{-\infty}^u\log\Phi(az+b)\,\varphi(z)\,dz\le\Phi(u)\log\Phi(y)-aR(y)\big(\varphi(u)+u\Phi(u)\big).
@@ -7363,14 +7364,14 @@ and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T)
 \end{lemma}
 \begin{proof}
   \leanok
-(1) $\log(2\cosh x)=|x|+\log(1+e^{-2|x|})$, and $\mathbb E|G|=2/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
+(1) $\log(2\cosh x)=x+\log(1+e^{-2x})$. Apply this on $z>0$ to $x=az+b$ and, after the reflection $z\mapsto-z$ of the part over $z<0$, to $x=az-b$. The offsets cancel, and $\int_0^\infty z\varphi(z)\,dz=1/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
 
 (2) $\log\Phi$ is concave with the derivative $R$. So $\log\Phi(az+b)\le\log\Phi(y)+aR(y)(z-u)$. Integrate over $z\le u$ and use $\int_{-\infty}^u(z-u)\varphi(z)\,dz=-\varphi(u)-u\Phi(u)$.
 
 (3) $R'=-R(R+\mathrm{id})$, and $R(x)(R(x)+x)\in[0,1]$, because $1-R(x)(R(x)+x)$ is the variance of $G$ under the condition $G\le x$. So $R$ and $R+\mathrm{id}$ have the Lipschitz constant $1$.
 \end{proof}
 
-The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1+e^{-2bz})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2bz}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
+The second derivatives of the two functions are $4a^2w(1-w)$ with $w=e^{-(2az+c)}/(1+e^{-(2az+c)})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2az}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
 
 \begin{theorem}[Certified capacity bounds for half-spaces]\label{thm:pp:certified-capacity}
   \lean{SpinGlasses.measureReal_gaussianReal_sqrt_mem_Ici,

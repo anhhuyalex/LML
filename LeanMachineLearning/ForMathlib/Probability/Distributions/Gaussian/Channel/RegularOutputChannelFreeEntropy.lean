@@ -97,12 +97,12 @@ theorem continuousOn_outputFreeEntropy (c : ℝ) :
       exact hf.abs_outputFreeEntropy_sub_le hy hx).continuousOn
 
 theorem convexOn_outputFreeEntropy : ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
-  ProbabilityTheory.convexOn_outputFreeEntropy hf.measurable_apply hf.lower_pos hf.mem_Icc
-    fun _ => hf.integrable_splitIntegral
+  ProbabilityTheory.convexOn_outputFreeEntropy hf.measurable_apply
+    (fun y => (hf.lower_pos y).le) hf.mem_Icc fun _ => hf.integrable_splitIntegral
 
 theorem monotoneOn_outputFreeEntropy : MonotoneOn (outputFreeEntropy ν f c) (Icc 0 c) :=
-  ProbabilityTheory.monotoneOn_outputFreeEntropy hf.measurable_apply hf.lower_pos hf.mem_Icc
-    fun _ => hf.integrable_splitIntegral
+  ProbabilityTheory.monotoneOn_outputFreeEntropy hf.measurable_apply
+    (fun y => (hf.lower_pos y).le) hf.mem_Icc fun _ => hf.integrable_splitIntegral
 
 omit [SigmaFinite ν] in
 /-- Half the integral of `C ^ 2 * M`, the Lipschitz constant of the free entropy, is

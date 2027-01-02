@@ -115,22 +115,10 @@ theorem logGaussianCDFCell_mem {C : Interval Dyadic} (hC : (√(2 * π))⁻¹ �
   refine ⟨h2, mul_mem hA h1, fun z hz => neg_mem (mul_mem hA (mul_mem hA ?_))⟩
   -- the distance to the centre of the cell
   have hd : |-(a * z + w / q) - -y| ≤ (|p| : ℤ) / (q * 2 ^ (e + 1) : ℕ) := by
-    have e1 : -(a * z + w / q) - -y = -(a * (z - (2 * j + 1) / 2 ^ (e + 1))) := by rw [hy]; ring
-    have e2 : ((|p| : ℤ) : ℝ) / (q * 2 ^ (e + 1) : ℕ) = |a| * (1 / 2 ^ (e + 1)) := by
-      rw [ha, abs_div, Nat.abs_cast]
-      push_cast
-      rw [div_mul_div_comm, mul_one]
-    rw [e1, e2, abs_neg, abs_mul]
-    refine mul_le_mul_of_nonneg_left (abs_le.2 ?_) (abs_nonneg _)
-    have h2e : (0 : ℝ) < 2 ^ e := by positivity
-    have e3 : ((2 * j + 1) / 2 ^ (e + 1) : ℝ) = j / 2 ^ e + 1 / 2 ^ (e + 1) := by
-      rw [pow_succ]; field_simp
-    have e4 : ((j + 1) / 2 ^ e : ℝ) = j / 2 ^ e + 2 * (1 / 2 ^ (e + 1)) := by
-      rw [pow_succ]; field_simp
-    rw [e3]
-    have := hz.1
-    have := hz.2
-    constructor <;> linarith
+    have e1 : -(a * z + w / q) - -y = -(a * z - a * ((2 * j + 1) / 2 ^ (e + 1))) := by
+      rw [hy]; ring
+    rw [e1, abs_neg]
+    exact abs_mul_sub_cell_centre_le p q e j hz
   have hT := mkRat_mem |p| (q * 2 ^ (e + 1)) prec
   have k1 := mem_symmetricHull hT ((abs_gaussianHazard_sub_le _ _).trans hd)
   have k2 := mem_symmetricHull hT ((abs_gaussianHazard_sub_self_sub_le _ _).trans hd)
