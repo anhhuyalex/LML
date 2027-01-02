@@ -16,6 +16,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import LeanMachineLearning.ForMathlib.Order.FunctionMax
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
@@ -42,6 +43,8 @@ patterns).
 * `ProbabilityTheory.integral_log_sum_exp_succ_sub`,
   `ProbabilityTheory.abs_integral_log_sum_exp_succ_sub_le`: the case of one term, and the bound of
   the increment for a bounded term.
+* `ProbabilityTheory.integral_max_sum_add_le_integral_max_sum`: a block of independent terms
+  increases the mean of the largest energy by at least their means.
 -/
 
 @[expose] public section
@@ -190,5 +193,28 @@ theorem abs_integral_log_sum_exp_add_terms_sub_le (M m : ℕ) (ρ : Measure X) [
     refine (abs_sub_le _ _ _).trans ((add_le_add h1 ih).trans_eq ?_)
     push_cast
     ring
+
+omit [MeasurableSpace X] [MeasurableSpace S] [DiscreteMeasurableSpace S] in
+/-- **More independent terms increase the mean of the largest energy** by at least their smallest
+means: if the means of the terms of the block `κ₂` are at least `c`, then the block adds at least
+`|κ₂| c`. The samples may have different spaces and laws. -/
+theorem integral_max_sum_add_le_integral_max_sum {ι κ₁ κ₂ : Type*} [Fintype ι] [Fintype κ₁]
+    [Fintype κ₂] (φ : κ₁ ⊕ κ₂ ≃ ι) {Y : ι → Type*} [∀ i, MeasurableSpace (Y i)]
+    {μ : ∀ i, Measure (Y i)} [∀ i, IsProbabilityMeasure (μ i)] {u : ∀ i, S → Y i → ℝ}
+    (hu : ∀ i s, Integrable (u i s) (μ i)) {c : ℝ}
+    (hc : ∀ j s, c ≤ ∫ y, u (φ (Sum.inr j)) s y ∂μ (φ (Sum.inr j))) :
+    ∫ x, Function.max (fun s => ∑ i, u (φ (Sum.inl i)) s (x i))
+        ∂(Measure.pi fun i => μ (φ (Sum.inl i))) + Fintype.card κ₂ * c ≤
+      ∫ x, Function.max (fun s => ∑ i, u i s (x i)) ∂Measure.pi μ := by
+  have hΘ := measurePreserving_pi_sum_split φ μ
+  have h1 (s : S) := integrable_sum_comp_eval fun i => hu (φ (Sum.inl i)) s
+  have h2 (s : S) := integrable_sum_comp_eval fun j => hu (φ (Sum.inr j)) s
+  refine (integral_max_add_le_integral_max_prod h1 h2 fun s => ?_).trans_eq ?_
+  · rw [integral_sum_comp_eval fun j => hu (φ (Sum.inr j)) s, ← nsmul_eq_mul, ← Finset.card_univ]
+    exact Finset.card_nsmul_le_sum _ _ _ fun j _ => hc j s
+  · rw [← hΘ.map_eq, integral_map hΘ.measurable.aemeasurable (hΘ.map_eq ▸ (integrable_max fun s =>
+      ((h1 s).comp_fst _).add ((h2 s).comp_snd _)).aestronglyMeasurable)]
+    refine integral_congr_ae (ae_of_all _ fun x => congrArg Function.max (funext fun s => ?_))
+    simp only [Pi.add_apply, ← φ.sum_comp, Fintype.sum_sum_type]
 
 end ProbabilityTheory

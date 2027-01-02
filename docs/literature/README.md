@@ -116,6 +116,13 @@ Added 23 December 2026. Sources of the section on dense associative memories in
 | --- | --- |
 | Demircigil_et_al_2017_associative_memory_huge_storage_1702.01929.pdf | Polynomial and exponential interactions, Theorems 1.1 to 1.3 |
 | Lucibello_Mezard_2024_dense_associative_memories_2304.14964.pdf | Random energy model with a general large deviation function, retrieval thresholds |
+| George_Veiga_Macris_2025_diffusion_manifold_data_2502.04339.pdf | Collapse time of diffusion models on manifold data through the GLM formula (step 92); the concentration is expected, not proved |
+| Achilli_et_al_2025_modern_Hopfield_capacity_manifold_2503.09518.pdf | Capacity for hidden-manifold patterns with the replica method (steps 91 and 95) |
+| Achilli_et_al_2025_memorization_diffusion_manifold_2502.09578.pdf | Memorization and collapse under the manifold hypothesis (step 92) |
+| Hunt_Kamb_Ganguli_2026_information_theory_diffusion_2607.08041.pdf | Memorization when the information exceeds log of the number of data, Theorem D.1 (steps 50 and 90) |
+
+The last four files were added on 2 January 2027 for `Structured_memory_capacity_plan.md`. Their statements were read, and not the
+proofs.
 
 Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217 (energy, update rule, Theorems 1 and 2), was
 read but is not stored here because the file has 16 MB.
@@ -247,6 +254,9 @@ proofs.
 
 | File | Why it is here |
 | --- | --- |
+| Bubeck_et_al_2020_memorization_two_layers_2006.02855.pdf | Two-layer ReLU networks fit n points with about 4n/d units (step 96); added 2 January 2027 |
+| Vardi_Yehudai_Shamir_2021_optimal_memorization_ReLU_2110.03187.pdf | Deep ReLU networks fit N points with about √N weights (steps 31 and 97); added 2 January 2027 |
+| Yang_Yang_2026_memorization_width_depth_2603.09589.pdf | Trade-off between width and depth for memorization (step 97); added 2 January 2027 |
 | Abbe_BoixAdsera_Misiakiewicz_2023_leap_complexity_2302.11055.pdf | Leap complexity (Conjecture 1 and Theorem 1) |
 | Bach_Chizat_2021_infinitely_wide_networks_review_2110.08084.pdf | Review of global convergence at infinite width, with open problems |
 | Baldassi_Malatesta_Zecchina_2019_geometry_capacity_ReLU_committee_1907.07578.pdf | Replica capacity of wide networks with ReLU units |

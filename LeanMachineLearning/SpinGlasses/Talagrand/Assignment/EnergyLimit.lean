@@ -976,7 +976,7 @@ theorem integral_log_one_add_mul_eq (hβ0 : 0 < β) (hβ : β < α / 8)
       ∫ p, log (1 + p.1 * p.2) ∂(μ.prod ν) := by
     refine integral_congr_ae ?_
     filter_upwards [ae_prod_nonneg_of_isRowRatioLimitLaw hβ0 hβ hA hΔ] with p hp
-    simpa using integral_div_one_add_mul le_rfl zero_le_one hp
+    simpa using integral_div_one_add_mul le_rfl hp
   rw [heq] at h
   refine tendsto_nhds_unique h ((tendsto_cavity_size_ratios hα β r).2.2.congr' ?_)
   filter_upwards [eventually_cavity_sizes hβ0 hβ hr] with n ⟨h1, h2, _⟩
