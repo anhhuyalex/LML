@@ -1561,6 +1561,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Primitive
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.VarianceLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.Wick
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.WidelySpread
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.ActivationCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.DiagonalVariance

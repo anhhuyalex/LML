@@ -8145,6 +8145,18 @@ Set $W(\emptyset)=1$ and $W(S)=(v_m\cdot g)\,W(S\setminus m)-\partial_{v_m}W(S\s
 and induction with the Cauchy--Schwarz inequality bounds the right side by $\big(|T|!+|T|\cdot|T|!\big)\prod_{i\in S}|v_i|^2$. For the last statement, $z_\ell/(x_\ell\cdot z_\ell)$ moves $h_\ell$ alone.
 \end{proof}
 
+\begin{theorem}[Independent samples are widely spread]\label{thm:pp:widely-spread-samples}
+  \lean{MeasureTheory.exists_dual_of_le_norm_sub_sum,
+        MeasureTheory.measureReal_pi_not_widelySpread_le}
+  \leanok
+\litsource{Talagrand, Volume~II, Proposition~9.4.4, without the perceptron model}
+Let $G$ be a probability measure and $\sigma(t)$ vectors of norm at most $1$, such that every ball of radius $2\delta>0$ has $G\{t:\sigma(t)\in\text{ball}\}\le\eta$. Then, except with $G^{\otimes(n+1)}$-probability at most $(n+1)(3+2/\delta)^n\eta$, for each $\ell$ there is a vector $z$ with $|z|\le1$, $\sigma(t_\ell)\cdot z\ge\delta$ and $\sigma(t_{\ell'})\cdot z=0$ for $\ell'\ne\ell$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Such a $z$ exists if $\sigma(t_\ell)$ is at distance at least $\delta$ from the span of the other vectors. A $\delta$-net of the ball of radius $1+\delta$ of that span has at most $(3+2/\delta)^n$ points. Apply Fubini's theorem.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
