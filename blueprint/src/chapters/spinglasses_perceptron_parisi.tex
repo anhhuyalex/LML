@@ -8217,6 +8217,22 @@ Let $z_\ell$ with $|z_\ell|\le1$ be dual to $x_\ell$ at level $\delta$, let $(e_
 Expand the inner products.
 \end{proof}
 
+\begin{theorem}[Averages of high derivatives over random fields]\label{thm:pp:replica-mean-derivative}
+  \lean{ProbabilityTheory.abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread}
+  \leanok
+  \uses{thm:pp:wick-ibp}
+\litsource{Talagrand, Volume~II, (9.85)--(9.86), without the perceptron model}
+Let $s$ have a finite law $\mu$, let $x_\ell(s)$ be vectors such that outside a set $A$ the family $x(s)$ is widely spread at level $\delta$, and let $g$ be standard Gaussian. Let $V$ have $k$ bounded derivatives, with $\lvert V\rvert\le B$ and $\lVert D^kV\rVert\le D$, and let $\lvert f\rvert\le F$. Then
+\[
+\Bigl\lvert\mathbb E_g\int f(s)\,\partial^kV\bigl((x_\ell(s)\cdot g)_\ell\bigr)\,d\mu(s)\Bigr\rvert\le\sqrt{k!}\,\delta^{-k}B\int\lvert f\rvert\,d\mu+FD\,\mu(A).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:wick-ibp}
+Exchange the two integrals. Outside $A$ apply the Wick integration by parts, and on $A$ bound the derivative by $D$.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

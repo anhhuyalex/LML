@@ -561,4 +561,67 @@ theorem abs_integral_iteratedFDeriv_stdGaussian_le_of_widelySpread {κ : Type*} 
 
 end Integration
 
+/-- **The mean of an average of high derivatives over a random family of fields.** Let the fields be
+`⟪x s l, g⟫` for a standard Gaussian vector `g`, where `s` has a finite law `μ`. Suppose that
+outside a set `A` the family `x s` is widely spread. Then the mean over `g` of the `μ`-average of
+`f s` times a derivative of order `k` of `V` is controlled by the size of `V`, up to the mass of `A`
+times the size of the derivative. This is the estimate of (9.85)-(9.86) in Talagrand, *Mean Field
+Models for Spin Glasses*, Volume II, without the perceptron model. -/
+theorem abs_integral_integral_mul_iteratedFDeriv_le_of_widelySpread {κ S : Type*} [Fintype κ]
+    [DecidableEq κ] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace S]
+    {μ : Measure S} [IsFiniteMeasure μ] {x : S → κ → E}
+    (hx : Measurable x) {δ : ℝ} (hδ : 0 < δ) {A : Set S}
+    (hA : ∀ s ∉ A, ∃ z : κ → E, (∀ l, ‖z l‖ ≤ 1) ∧ (∀ l, δ ≤ ⟪x s l, z l⟫) ∧
+      ∀ l l', l ≠ l' → ⟪x s l', z l⟫ = 0)
+    {k : ℕ} (m : Fin k → κ) {V : (κ → ℝ) → ℝ} (hV : ContDiff ℝ k V)
+    (hb : ∀ j ≤ k, ∃ C, ∀ y, ‖iteratedFDeriv ℝ j V y‖ ≤ C) {B D : ℝ} (hB : ∀ y, |V y| ≤ B)
+    (hD : ∀ y, ‖iteratedFDeriv ℝ k V y‖ ≤ D) {f : S → ℝ} (hf : Measurable f) {F : ℝ}
+    (hF : ∀ s, |f s| ≤ F) :
+    |∫ g, ∫ s, f s * iteratedFDeriv ℝ k V (fun l => ⟪x s l, g⟫) (fun i => Pi.single (m i) 1) ∂μ
+        ∂stdGaussian E| ≤
+      √(k ! : ℝ) * δ⁻¹ ^ k * B * ∫ s, |f s| ∂μ + F * D * μ.real A := by
+  set H : S → E → ℝ := fun s g =>
+    iteratedFDeriv ℝ k V (fun l => ⟪x s l, g⟫) (fun i => Pi.single (m i) 1) with hH
+  have hHD (s : S) (g : E) : |H s g| ≤ D := by
+    refine ((iteratedFDeriv ℝ k V _).le_opNorm _).trans ?_
+    simpa [Pi.norm_single] using hD _
+  have hHm : Measurable (Function.uncurry H) := by
+    have hc : Continuous fun y => iteratedFDeriv ℝ k V y (fun i => Pi.single (m i) 1) :=
+      (ContinuousMultilinearMap.apply ℝ (fun _ : Fin k => κ → ℝ) ℝ _).continuous.comp
+        (hV.continuous_iteratedFDeriv le_rfl)
+    refine hc.measurable.comp (Measurable.of_eval fun l => ?_)
+    exact continuous_inner.measurable2 ((measurable_pi_apply l).comp (hx.comp measurable_fst))
+      measurable_snd
+  have hint : Integrable (fun p : S × E => f p.1 * H p.1 p.2) (μ.prod (stdGaussian E)) := by
+    refine .of_bound ((hf.comp measurable_fst).mul hHm).aestronglyMeasurable (F * D)
+      (.of_forall fun p => ?_)
+    rw [norm_mul]
+    exact mul_le_mul (hF _) (hHD _ _) (abs_nonneg _) ((abs_nonneg _).trans (hF p.1))
+  rw [← integral_integral_swap (f := fun s g => f s * H s g) hint]
+  have hfi : Integrable f μ := .of_bound hf.aestronglyMeasurable F (.of_forall hF)
+  have hA' : Integrable ((toMeasurable μ A).indicator fun _ => F * D) μ :=
+    (integrable_const _).indicator (measurableSet_toMeasurable _ _)
+  rw [← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le ((hfi.abs.const_mul (√(k ! : ℝ) * δ⁻¹ ^ k * B)).add hA')
+    (.of_forall fun s => ?_)).trans_eq ?_
+  · rw [integral_const_mul, norm_mul, Real.norm_eq_abs (f s), Pi.add_apply, mul_comm (√(k ! : ℝ)
+      * δ⁻¹ ^ k * B)]
+    have hB0 : 0 ≤ √(k ! : ℝ) * δ⁻¹ ^ k * B :=
+      mul_nonneg (by positivity) ((abs_nonneg _).trans (hB 0))
+    have hF0 : 0 ≤ F := (abs_nonneg _).trans (hF s)
+    have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+    by_cases hs : s ∈ toMeasurable μ A
+    · rw [Set.indicator_of_mem hs]
+      refine le_add_of_nonneg_of_le (mul_nonneg (abs_nonneg _) hB0)
+        (mul_le_mul (hF s) ?_ (abs_nonneg _) hF0)
+      refine (norm_integral_le_of_norm_le_const (.of_forall fun g => hHD s g)).trans_eq ?_
+      rw [probReal_univ, mul_one]
+    · obtain ⟨z, hz, hxz, horth⟩ := hA s fun h => hs (subset_toMeasurable _ _ h)
+      rw [Set.indicator_of_notMem hs, add_zero]
+      exact mul_le_mul_of_nonneg_left (abs_integral_iteratedFDeriv_stdGaussian_le_of_widelySpread
+        hδ hz hxz horth m hV hb hB) (abs_nonneg _)
+  · rw [integral_add' (hfi.abs.const_mul _) hA', integral_const_mul,
+      integral_indicator_const _ (measurableSet_toMeasurable _ _), measureReal_def,
+      measure_toMeasurable, ← measureReal_def, smul_eq_mul, mul_comm (μ.real A)]
+
 end ProbabilityTheory
