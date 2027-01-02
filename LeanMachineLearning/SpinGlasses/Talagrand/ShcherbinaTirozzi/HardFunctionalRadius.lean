@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCoordinateMoment
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
+import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 
@@ -52,7 +53,8 @@ open scoped ConstraintOverlaps
 
 /-- The mean logarithm of the Gaussian tail is concave in the threshold. -/
 theorem concaveOn_rowHard_threshold (q v : ℝ) : ConcaveOn ℝ univ fun t => rowHard[t, q, v] := by
-  have h := concaveOn_log_measureReal_Ici (hasPrekopaLeindler_gaussianReal 0 1)
+  have h := concaveOn_log_measureReal_Ici fun _ h0 h1 =>
+    TauCeti.Probability.hasPrekopaLeindler_gaussianReal 0 1 h0 h1
   simp only [measureReal_gaussianReal_Ici_pos, ofPred_true] at h
   refine integral_concaveOn_of_integrand_ae convex_univ (ae_of_all _ fun z => ?_)
     fun t _ => integrable_log_gaussianTail t q v

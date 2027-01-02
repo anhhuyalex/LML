@@ -212,6 +212,14 @@ These numbers are floating point, not certified.
 
 **Hypotheses to keep weak.** State step 90 for a family of finite index sets and a general filter, as in the files above. The only hypothesis on the channel is that i/N converges in probability. Do not assume independent coordinates, and do not assume concentration where steps 91 and 92 prove it.
 
+**Possible generalizations of steps 89 and 90 (to do, 2 January 2027).**
+
+- [ ] `InformationTheory.exists_tendsto_measureReal_pi_lt_one_sub_weight` and its converse have one law τ for all entries. With a law τ\_j for each entry, the threshold is the mean of the mutual informations. This needs a weak law for independent variables with different laws.
+- [ ] A Gaussian channel, y = x + σg, as a second example. With the prior of the patterns Gaussian too, the threshold is log(1 + 1/σ²)/2. The weight is then a softmax of λ⟨ξ, y⟩ − λ|ξ|²/2, which is not the softmax memory unless all patterns have the same norm.
+- [ ] `ProbabilityTheory.tendsto_measureReal_pi_lt_abs_sum_sub` is for real variables. The L¹ law behind it holds in any Banach space, so the weak law does too.
+
+*Kept:* the patterns of step 89 have independent entries, because the two exponents (binomial coefficients, and 2 against 3 for Gaussian patterns) are computed from them. The pair count behind them (`PairSecondMoment.lean`) has no such assumption: it is for any independent variables and any measurable sets of pairs.
+
 ## What is new, as far as we found
 
 This rests on a few searches on 2 January 2027, and on reading the papers mostly through automatic summaries. Repeat the search before any claim in print.

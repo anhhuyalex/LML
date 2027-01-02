@@ -367,3 +367,22 @@ again before proposing.
   a convex set in the plane. It gives supporting lines of concave functions with the value `-∞`.
 - `ConvexOn.sub_mul_le_of_sub_mul_log` (same file): a convex function plus a logarithm falls slowly.
 - A text search of Tau Ceti and Mathlib for similar names found no match.
+
+## Counting pairs, weak laws and the softmax (2027-01-02)
+
+- `ProbabilityTheory.measureReal_forall_notMem_le_sum_div_sq` and
+  `ProbabilityTheory.measureReal_pi_forall_ne_notMem_le`
+  (`ForMathlib/Probability/Moments/PairSecondMoment.lean`): the second moment method for a finite
+  family of events, and for the pairs of independent variables that lie in given sets.
+- `ProbabilityTheory.tendsto_measureReal_pi_lt_abs_sum_sub`
+  (`ForMathlib/Probability/SampleMeanL1.lean`): the weak law of large numbers for integrable
+  variables on finite products over any index types. Tau Ceti has the bound for square-integrable
+  variables (`TauCeti.meas_ge_le_variance_div_card_mul_sq_pi`).
+- `InformationTheory.measureReal_lt_one_sub_weight_le` and
+  `InformationTheory.measureReal_lt_weight_le`
+  (`ForMathlib/InformationTheory/NoisyCueRetrieval.lean`): Shannon's bounds for random codes, for a
+  general joint density.
+- `TauCeti.softmax_le_half_of_le` (`ForMathlib/Analysis/SpecialFunctions/SoftmaxBounds.lean`): a
+  softmax weight is at most one half if another score is at least as large.
+- Searched with Octo in LML only. The search of Tau Ceti was down on 2 January 2027; repeat it before
+  proposing them.
