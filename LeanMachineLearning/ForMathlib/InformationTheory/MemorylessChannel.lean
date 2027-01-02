@@ -97,12 +97,13 @@ private theorem tendsto_measureReal_lt_abs_log_sub {β : Type*} {l : Filter β} 
       {p | ε * Fintype.card (J n) < |log ((∏ j, k (p.1 j, p.2 j)) /
         ∫ x, ∏ j, k (x j, p.2 j) ∂(Measure.pi fun _ : J n => q)) -
           (∫ z, log (k z / ∫ x, k (x, z.2) ∂q) ∂τ) * Fintype.card (J n)|}) l (𝓝 0) := by
-  refine (tendsto_measureReal_pi_lt_abs_sum_sub hint hJ hε).congr fun n => ?_
+  refine (tendsto_measureReal_pi_lt_norm_sum_sub hint hJ hε).congr fun n => ?_
   rw [measureReal_def, measureReal_def, MeasurableEquiv.map_apply]
   refine congrArg _ (measure_congr ?_)
   filter_upwards [ae_log_prod_div_integral_eq hk hk0 hτ (J n)] with z hz
-  exact propext_iff.1 (congrArg (fun s => ε * Fintype.card (J n) <
-    |s - (∫ z, log (k z / ∫ x, k (x, z.2) ∂q) ∂τ) * Fintype.card (J n)|) hz.symm)
+  exact propext_iff.1 ((congrArg (fun s => ε * Fintype.card (J n) <
+    ‖s - (Fintype.card (J n) : ℝ) • ∫ z, log (k z / ∫ x, k (x, z.2) ∂q) ∂τ‖) hz.symm).trans
+      (by rw [Real.norm_eq_abs, smul_eq_mul, mul_comm (Fintype.card (J n) : ℝ)]; rfl))
 
 /-- **Retrieval after a memoryless channel, below the mutual information.** The pairs of an entry
 of `x₀` and its output are independent of law `τ`, with density `k` with respect to `q ⊗ ρ`. There

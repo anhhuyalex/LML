@@ -374,9 +374,9 @@ again before proposing.
   `ProbabilityTheory.measureReal_pi_forall_ne_notMem_le`
   (`ForMathlib/Probability/Moments/PairSecondMoment.lean`): the second moment method for a finite
   family of events, and for the pairs of independent variables that lie in given sets.
-- `ProbabilityTheory.tendsto_measureReal_pi_lt_abs_sum_sub`
+- `ProbabilityTheory.tendsto_measureReal_pi_lt_norm_sum_sub`
   (`ForMathlib/Probability/SampleMeanL1.lean`): the weak law of large numbers for integrable
-  variables on finite products over any index types. Tau Ceti has the bound for square-integrable
+  variables with values in a Banach space on finite products over any index types. Tau Ceti has the bound for square-integrable
   variables (`TauCeti.meas_ge_le_variance_div_card_mul_sq_pi`).
 - `InformationTheory.measureReal_lt_one_sub_weight_le` and
   `InformationTheory.measureReal_lt_weight_le`

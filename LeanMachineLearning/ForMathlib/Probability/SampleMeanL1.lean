@@ -24,8 +24,8 @@ product measure, the two statements are equivalent.
   `ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub` is the real case.
 * `ProbabilityTheory.tendsto_integral_norm_inv_card_smul_sum_sub`: the same for products over any
   finite index types, whose number of elements tends to infinity.
-* `ProbabilityTheory.tendsto_measureReal_pi_lt_abs_sum_sub`: the weak law of large numbers for these
-  products.
+* `ProbabilityTheory.tendsto_measureReal_pi_lt_norm_sum_sub`: the weak law of large numbers for
+  these products, in a Banach space.
 * `ProbabilityTheory.exists_forall_integral_abs_sum_sub_le`: the mean absolute deviation of the sum
   is at most `η N + C`, for every `η > 0` and all `N`.
 * `ProbabilityTheory.integral_inv_card_smul_sum_comp_eval`: the sample mean has mean `∫ f dμ`.
@@ -121,14 +121,15 @@ theorem tendsto_integral_norm_inv_card_smul_sum_sub [CompleteSpace E] {T : Type*
   rw [← (Fintype.equivFin (ι i)).symm.sum_comp]
   simp [MeasurableEquiv.coe_piCongrLeft]
 
-/-- **Weak law of large numbers on finite products with any index types**: for an integrable `f`,
-the sum of `f (x j)` over `ι i` deviates from `|ι i| ∫ f dμ` by more than `ε |ι i|` with
-probability tending to `0`, if the number of elements of `ι i` tends to infinity. -/
-theorem tendsto_measureReal_pi_lt_abs_sum_sub {T : Type*} {l : Filter T} {ι : T → Type*}
-    [∀ i, Fintype (ι i)] {f : α → ℝ} (hf : Integrable f μ)
+/-- **Weak law of large numbers on finite products with any index types**, for observables with
+values in a Banach space: the sum of `f (x j)` over `ι i` deviates from `|ι i| • ∫ f dμ` by more
+than `ε |ι i|` with probability tending to `0`, if the number of elements of `ι i` tends to
+infinity. -/
+theorem tendsto_measureReal_pi_lt_norm_sum_sub [CompleteSpace E] {T : Type*} {l : Filter T}
+    {ι : T → Type*} [∀ i, Fintype (ι i)] {f : α → E} (hf : Integrable f μ)
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun i => (Measure.pi fun _ : ι i => μ).real
-      {x | ε * Fintype.card (ι i) < |∑ j, f (x j) - (∫ a, f a ∂μ) * Fintype.card (ι i)|})
+      {x | ε * Fintype.card (ι i) < ‖∑ j, f (x j) - (Fintype.card (ι i) : ℝ) • ∫ a, f a ∂μ‖})
       l (𝓝 0) := by
   have hlim := (tendsto_integral_norm_inv_card_smul_sum_sub hf hcard).const_mul ε⁻¹
   rw [mul_zero] at hlim
@@ -142,12 +143,12 @@ theorem tendsto_measureReal_pi_lt_abs_sum_sub {T : Type*} {l : Filter T} {ι : T
   rw [inv_mul_eq_div, le_div_iff₀' hε]
   refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono fun x hx => ?_) hε.le)
     (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ => norm_nonneg _) hint ε)
-  have h1 : ∑ j, f (x j) - (∫ a, f a ∂μ) * Fintype.card (ι i) = Fintype.card (ι i) *
+  have h1 : ∑ j, f (x j) - (Fintype.card (ι i) : ℝ) • ∫ a, f a ∂μ = (Fintype.card (ι i) : ℝ) •
       ((Fintype.card (ι i) : ℝ)⁻¹ • ∑ j, f (x j) - ∫ a, f a ∂μ) := by
-    rw [smul_eq_mul]
-    field_simp
-  have h2 : ε * Fintype.card (ι i) < |∑ j, f (x j) - (∫ a, f a ∂μ) * Fintype.card (ι i)| := hx
-  rw [h1, abs_mul, abs_of_pos hi', mul_comm ε] at h2
+    rw [smul_sub, smul_inv_smul₀ hi'.ne']
+  have h2 : ε * Fintype.card (ι i) <
+      ‖∑ j, f (x j) - (Fintype.card (ι i) : ℝ) • ∫ a, f a ∂μ‖ := hx
+  rw [h1, norm_smul, Real.norm_of_nonneg hi'.le, mul_comm ε] at h2
   exact (lt_of_mul_lt_mul_left h2 hi'.le).le
 
 /-- **The mean absolute deviation of a sum of independent variables is `o(N)`**, as a bound for all
