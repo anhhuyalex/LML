@@ -144,7 +144,7 @@ theorem transportCost_edist_sq_map_le [PseudoEMetricSpace β] [BorelSpace β]
       (K : ℝ≥0∞) ^ 2 * transportCost (fun z => edist z.1 z.2 ^ 2) μ ν := by
   have hm := hφ.continuous.measurable
   rw [← transportCost_const_mul (by simpa using hK) (by simp)]
-  refine (transportCost_map_le hm hm (measurable_edist.pow_const 2) μ ν).trans
+  refine (transportCost_map_le hm.aemeasurable hm.aemeasurable _).trans
     (transportCost_mono fun z => ?_)
   dsimp only
   rw [← mul_pow]

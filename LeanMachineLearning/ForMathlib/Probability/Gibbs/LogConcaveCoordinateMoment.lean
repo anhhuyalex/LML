@@ -41,8 +41,6 @@ the mean of the coordinate.
 
 * `MeasureTheory.abs_integral_fst_tilted_prod_le_of_concaveOn`: the mean of one coordinate, the
   general form of Talagrand's Eq. (3.86).
-* `ProbabilityTheory.hasPrekopaLeindler_gaussianReal`: the Prékopa-Leindler inequality for a
-  Gaussian measure on `ℝ`.
 * `MeasureTheory.concaveOn_log_integral_exp_prod_right`: the logarithm of a marginal of a
   log-concave density is concave, for every measure with the Prékopa-Leindler property.
 * `ProbabilityTheory.exists_integral_abs_pow_three_tilted_gaussianReal_le`: the third moment in
@@ -149,32 +147,6 @@ theorem abs_integral_fst_tilted_prod_le_of_concaveOn {ι A : Type*} [Fintype ι]
 end MeasureTheory
 
 namespace ProbabilityTheory
-
-/-- **The Prékopa-Leindler inequality for a Gaussian measure on `ℝ`.** -/
-theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) ⦃θ : ℝ⦄ (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
-    (gaussianReal m v).HasPrekopaLeindler θ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · rw [gaussianReal_zero_var]
-    exact Measure.hasPrekopaLeindler_dirac _ _
-  rw [gaussianReal_of_var_ne_zero _ hv]
-  refine (TauCeti.Real.hasPrekopaLeindler_volume h0 h1).withDensity h0 h1
-    (measurable_gaussianPDF m v) ?_
-  have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  have e : gaussianPDF m v = fun x => ENNReal.ofReal
-      (Real.exp (-(x - m) ^ 2 / (2 * v) + Real.log (√(2 * Real.pi * v))⁻¹)) := by
-    funext x
-    rw [Real.exp_add, Real.exp_log (by positivity), mul_comm]
-    exact congrFun (gaussianPDF_def m v) x
-  rw [e, TauCeti.logConcave_ofReal_exp_iff]
-  refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
-  obtain rfl : a = 1 - b := by linarith
-  have h : 0 ≤ (1 - b) * b * (x - y) ^ 2 / (2 * v) := by positivity
-  have e2 : -((1 - b) * x + b * y - m) ^ 2 / (2 * v) = (1 - b) * (-(x - m) ^ 2 / (2 * v)) +
-      b * (-(y - m) ^ 2 / (2 * v)) + (1 - b) * b * (x - y) ^ 2 / (2 * v) := by
-    field_simp; ring
-  simp only [smul_eq_mul]
-  rw [e2]
-  linarith
 
 /-- A tilt of the Gaussian measure `𝒩(m, v)` as a tilt of Lebesgue measure. -/
 theorem tilted_gaussianReal_eq_tilted_volume {v : ℝ≥0} (hv : v ≠ 0) (m : ℝ) (f : ℝ → ℝ) :

@@ -22,6 +22,7 @@ Lemma 2.1 (`x ↦ log x ≤ x ^ a / a`); the negative part by a polynomial lower
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
+open TauCeti.Probability (zetaIntensity zetaIntensity_Ioi)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -164,20 +165,20 @@ variable {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω} {�
 probability `exp (-s ^ (-ζ)) ≤ s ^ ζ`. -/
 theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    (hμ : zetaIntensity ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
     {s : ℝ} (hs : 0 < s) :
     P {ω | ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ENNReal.ofReal s} ≤
       ENNReal.ofReal (s ^ ζ) := by
-  have hfin : zetaPoissonMeasure ζ (Ioi s) ≠ ∞ := by
-    rw [zetaPoissonMeasure_Ioi hζ0 hs]; exact ENNReal.ofReal_ne_top
+  have hfin : zetaIntensity ζ (Ioi s) ≠ ∞ := by
+    rw [zetaIntensity_Ioi hζ0 hs]; exact ENNReal.ofReal_ne_top
   have hL := (iIndepFun_hasLaw_poissonCountingMeasure_apply (κ := Unit) ν r hB hlaw hμ hM
     (A := fun _ => Ioi s) (fun _ => measurableSet_Ioi)
     (fun i j hij => absurd (Subsingleton.elim i j) hij)).1 ()
   simp only [hfin, ↓reduceIte] at hL
-  set lam : ℝ≥0 := (zetaPoissonMeasure ζ (Ioi s)).toNNReal with hlam
+  set lam : ℝ≥0 := (zetaIntensity ζ (Ioi s)).toNNReal with hlam
   have hlamval : (lam : ℝ) = s ^ (-ζ) := by
-    rw [hlam, zetaPoissonMeasure_Ioi hζ0 hs]
+    rw [hlam, zetaIntensity_Ioi hζ0 hs]
     exact ENNReal.toReal_ofReal (Real.rpow_nonneg hs.le _)
   have hsub : {ω | ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ENNReal.ofReal s} ⊆
       {ω | M ω (Ioi s) < 1} := fun ω hω => measure_Ioi_lt_one_of_lintegral_lt hω
@@ -198,7 +199,7 @@ built from blocks. -/
 theorem memLp_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    (hμ : zetaIntensity ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
     {p : ℝ≥0} (hp : 1 ≤ p) :
     MemLp (fun ω => Real.log (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal) p P := by
@@ -219,7 +220,7 @@ theorem memLp_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
 theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    (hμ : zetaIntensity ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
     Integrable (fun ω => Real.log (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal) P :=
   memLp_one_iff_integrable.1 (memLp_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ hM (p := 1)
@@ -229,7 +230,7 @@ theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
 theorem memLp_two_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    (hμ : zetaIntensity ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
     MemLp (fun ω => Real.log (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal) 2 P :=
   memLp_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ hM (p := 2) one_le_two

@@ -60,7 +60,6 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Algebra.Order.MonotoneFixedPointProduct
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
@@ -1081,7 +1080,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalAverage
@@ -1821,11 +1819,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoov
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AsymptoticGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ConditionalChaos
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakov
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovReconstruction
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.StrongLawProof
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.EmpiricalMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.ComonotonePair

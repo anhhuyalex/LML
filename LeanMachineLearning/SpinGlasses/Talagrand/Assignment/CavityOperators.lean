@@ -15,7 +15,6 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentrati
 import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition

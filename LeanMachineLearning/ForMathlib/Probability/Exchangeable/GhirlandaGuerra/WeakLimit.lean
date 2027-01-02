@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawUniqueness
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
@@ -27,8 +29,6 @@ import Mathlib.MeasureTheory.Measure.RegularityCompacts
 * `ProbabilityTheory.GhirlandaGuerra.of_tendsto`: the identities hold for weak limits.
 * `ProbabilityTheory.GhirlandaGuerra.congr_offDiag`: they only depend on the entries off the
   diagonal.
-* `ProbabilityTheory.exists_kernel_map_inner_offDiag_eq`: off the diagonal, an exchangeable positive
-  semidefinite array is the array of scalar products of a sample from a random measure.
 * `ProbabilityTheory.GhirlandaGuerra.ae_min_le_of_exchangeable`,
   `ProbabilityTheory.GhirlandaGuerra.ae_mem_Icc_of_exchangeable`,
   `ProbabilityTheory.GhirlandaGuerra.eq_of_exchangeable`: Theorems 2.14, 2.16 and 2.13 for
@@ -145,59 +145,6 @@ theorem GhirlandaGuerra.congr_offDiag (h : GhirlandaGuerra μ)
 
 end OffDiagonal
 
-section Representation
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [MeasurableSpace H]
-  [BorelSpace H] [SecondCountableTopology H]
-
-/-- **The Dovbysh–Sudakov theorem off the diagonal.**  Let `μ` be the law of an exchangeable
-positive semidefinite array whose diagonal is at most `C`. Then the entries off the diagonal have
-the law of the scalar products of an i.i.d. sample from a random measure `G` on the ball of radius
-`√C` of a separable Hilbert space `H` that contains a copy of `L²(0, 1)`. -/
-theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ]
-    (L : Lp ℝ 2 (volume : Measure I) →ₗᵢ[ℝ] H)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
-    (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C) :
-    ∃ G : Kernel I H, IsMarkovKernel G ∧ (∀ᵐ w, ∀ᵐ s ∂G w, ‖s‖ ^ 2 ≤ C) ∧
-      (((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => G w).map
-        fun s l l' => ⟪s l, s l'⟫).map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2) =
-      μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.val.1 p.val.2 := by
-  obtain ⟨η, hη, ha, hηC, hid⟩ := exists_dovbysh_sudakov_measure_of_diag (P := μ)
-    L (R := id) (fun l l' => by fun_prop)
-    (fun J => hpsd.mono fun R hR => hR.submatrix Subtype.val)
-    (fun e he => MeasurePreserving.identDistrib ⟨by fun_prop, hexch e he⟩)
-    measurableSet_Iic hC
-  have hmap := hid.map_eq
-  rw [show id = fun R : ℕ → ℕ → ℝ => R from rfl, Measure.map_id'] at hmap
-  have hfst : Measurable (Prod.fst : H × ℝ → H) := measurable_fst
-  have hoff : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
-      R p.val.1 p.val.2 := by
-    fun_prop
-  have hfsts : Measurable fun (x : ℕ → H × ℝ) l => (x l).1 := by fun_prop
-  have harr : Measurable fun (s : ℕ → H) l l' => ⟪s l, s l'⟫ := by fun_prop
-  refine ⟨η.map Prod.fst, Kernel.IsMarkovKernel.map η hfst, ?_, ?_⟩
-  · filter_upwards [hηC] with w hw
-    rw [Kernel.map_apply _ hfst]
-    refine (ae_map_iff hfst.aemeasurable (measurableSet_le (by fun_prop) measurable_const)).2 ?_
-    filter_upwards [hw, ha w] with q hq hq'
-    have : ‖q.1‖ ^ 2 + q.2 ≤ C := hq
-    linarith
-  · have hG : (volume : Measure I).bind (fun w => Measure.infinitePi fun _ : ℕ =>
-        η.map Prod.fst w) = ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ =>
-          η w).map fun x l => (x l).1 := by
-      rw [Measure.map_bind (Measure.measurable_infinitePi_const η.measurable).aemeasurable
-        hfsts.aemeasurable]
-      refine congrArg _ (funext fun w => ?_)
-      rw [Kernel.map_apply _ hfst]
-      exact (Measure.infinitePi_map_pi (fun _ => η w) fun _ => hfst).symm
-    rw [hG, Measure.map_map harr hfsts, hmap, Measure.map_map hoff measurable_gramArray]
-    refine (Measure.map_map hoff (harr.comp hfsts)).trans ?_
-    congr 1
-    funext x p
-    simp [p.property]
-
-end Representation
-
 section Exchangeable
 
 variable {μ ν : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -220,7 +167,7 @@ private theorem GhirlandaGuerra.ae_offDiag_of_forall_kernel (h : GhirlandaGuerra
   borelize ↥(Lp ℝ 2 (volume : Measure I))
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
   obtain ⟨G, hG, hGC, hoff⟩ := exists_kernel_map_inner_offDiag_eq
-    (LinearIsometry.id : Lp ℝ 2 (volume : Measure I) →ₗᵢ[ℝ] _) hexch hpsd hC
+    (TauCeti.not_finiteDimensional_Lp_of_infinite ℝ _ 2) hexch hpsd hC
   have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
       R p.val.1 p.val.2 := by
     fun_prop

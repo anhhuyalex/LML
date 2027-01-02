@@ -19,8 +19,9 @@ public import TauCeti.MeasureTheory.OptimalTransport.Cost.Mixture
 For a cost `c : α × β → ℝ≥0∞`, Tau Ceti's `TauCeti.transportCost c μ ν` is the infimum of `∫⁻ c dπ`
 over the couplings `π` of `μ` and `ν` (`TauCeti.IsCoupling`). Tau Ceti proves its basic properties:
 the bound by any coupling (`TauCeti.transportCost_le_lintegral`), monotonicity, symmetry
-(`TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm`) and subadditivity
-(`TauCeti.transportCost_finset_sum_le`). This file adds the properties used in Talagrand's
+(`TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm`), subadditivity
+(`TauCeti.transportCost_finset_sum_le`) and the behaviour under maps
+(`TauCeti.transportCost_map_le`, `TauCeti.transportCost_comp_prodMap`). This file adds the properties used in Talagrand's
 Chapter 6 (the order parameter of the diluted SK model).
 
 ## Main declarations
@@ -29,7 +30,6 @@ Chapter 6 (the order parameter of the diluted SK model).
   for a cost vanishing on the diagonal.
 * `MeasureTheory.transportCost_le_lintegral_of_hasLaw_of_hasLaw`: any pair of random variables
   with laws `μ` and `ν` bounds the cost.
-* `MeasureTheory.transportCost_map_le`: pushing couplings forward along measurable maps.
 * `MeasureTheory.integral_sub_integral_eq_of_coupling`: a difference of integrals as one integral
   against a coupling.
 * `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
@@ -85,18 +85,6 @@ theorem transportCost_le_lintegral_of_hasLaw_of_hasLaw {Ω : Type*} [MeasurableS
   (transportCost_le_lintegral (isCoupling_map_prodMk_of_aemeasurable hX.aemeasurable
     hY.aemeasurable hX.map_eq hY.map_eq) c).trans_eq
     (lintegral_map' hc.aemeasurable (hX.aemeasurable.prodMk hY.aemeasurable))
-
-/-- **Pushing couplings forward.** The transport cost between the images of `μ` and `ν` under
-measurable maps `f` and `g` is at most the transport cost between `μ` and `ν` for the pulled-back
-cost `c (f x, g y)`. -/
-theorem transportCost_map_le {α' β' : Type*} [MeasurableSpace α'] [MeasurableSpace β']
-    {f : α → α'} {g : β → β'} (hf : Measurable f) (hg : Measurable g) {c : α' × β' → ℝ≥0∞}
-    (hc : Measurable c) (μ : Measure α) (ν : Measure β) :
-    transportCost c (μ.map f) (ν.map g) ≤ transportCost (fun z : α × β => c (f z.1, g z.2)) μ ν :=
-  le_transportCost fun π hπ => transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := π)
-    (X := fun p => f p.1) (Y := fun p => g p.2)
-    ⟨by fun_prop, by rw [← hπ.fst_eq, Measure.fst, Measure.map_map hf measurable_fst]; rfl⟩
-    ⟨by fun_prop, by rw [← hπ.snd_eq, Measure.snd, Measure.map_map hg measurable_snd]; rfl⟩ hc
 
 /-- The difference of the integrals of `f` and `g` against the marginals of a coupling is the
 integral of `f x - g y` against the coupling. -/

@@ -909,6 +909,9 @@ Formalized in \texttt{SpinGlasses/Talagrand/SKModel/FixedPoint.lean}.
   \lean{SpinGlasses.fixedPoint_zero_field_iff,
         SpinGlasses.exists_forall_fixedPoint_zero_field_iff,
         SpinGlasses.fixedPoint_unique_of_pos,
+        SpinGlasses.rsMap_dirac_eq,
+        TauCeti.SherringtonKirkpatrick.rsMap_eq_self_iff,
+        TauCeti.SherringtonKirkpatrick.rsOverlap_pos_iff,
         Real.sq_sub_two_thirds_mul_pow_four_le_tanh_sq}
   \leanok
 \talsource{The remark after Proposition~1.3.8: if $h=0$ almost everywhere and $\beta>1$, then (1.74) has two solutions, one of which is $0$. The book gives no proof}
@@ -931,7 +934,7 @@ Put $\Phi(x)=\mathbb E[\tanh^2(\beta\sqrt x\,z)]$, so that $\Phi(0)=0$ and $0\le
 Since $\mathbb Ez^2=1$ and $\mathbb Ez^4=3$, this gives $\Phi(x)\ge\beta^2x-2\beta^4x^2$, and the right side equals $x$ at $x_0=(\beta^2-1)/(2\beta^4)\in(0,1]$. So $\Phi(x_0)\ge x_0$ and $\Phi(1)\le1$, and $\Phi$ is continuous (Theorem~\ref{thm:sg-tal:fixed-point}). By the intermediate value theorem there is a solution $q\in[x_0,1]$. It is smaller than $1$ because $\tanh^2<1$.
 
 \emph{Uniqueness.} The function $x\mapsto\Phi(x)/x$ is strictly decreasing on $(0,\infty)$, because $\beta\ne0$ (Theorem~\ref{thm:sg-tal:residual}), and it equals $1$ at every positive solution. So there is only one positive solution.
-Formalized in \texttt{SpinGlasses/Talagrand/SKModel/FixedPointResidual.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/SKModel/FixedPointResidual.lean}, as the case without a field of the results of Tau~Ceti on the map $\Phi$ for a random field (Theorem~\ref{thm:sg-tal:fixed-point-unique-random-field}). Tau~Ceti calls the largest solution \texttt{rsOverlap}.
 \end{proof}
 
 \begin{theorem}[Uniqueness of the solution of the self-consistency equation]\label{thm:sg-tal:fixed-point-unique}
@@ -1016,7 +1019,10 @@ Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField
 \begin{theorem}[The self-consistency equation for i.i.d.\ random fields]\label{thm:sg-tal:fixed-point-unique-random-field}
   \uses{thm:sg-tal:residual, thm:sg-tal:fixed-point-unique}
   \lean{SpinGlasses.strictAntiOn_fixedPointMap_random_field_div,
-        SpinGlasses.existsUnique_fixedPoint_random_field}
+        SpinGlasses.existsUnique_fixedPoint_random_field,
+        SpinGlasses.rsMap_eq_integral_tanh_sq_prod,
+        TauCeti.SherringtonKirkpatrick.strictAntiOn_rsMap_div,
+        TauCeti.SherringtonKirkpatrick.existsUnique_rsOverlap}
   \leanok
 \talsource{Eq.~(1.74) and Proposition~1.3.8, with the random fields of Section~1.3}
 Let $\beta\in\mathbb R$ and let $h$ have any law; no moment is needed.
@@ -1034,7 +1040,7 @@ The book's hypothesis $\mathbb Eh^2>0$ says that $h$ is not almost surely zero. 
 (1) For $y\in\mathbb R$ put $\Phi_y(x)=\mathbb E\tanh^2(\beta\sqrt x\,z+y)$. Let $0<a<b$. If $\beta\ne0$ or $y\ne0$, then $\Phi_y(b)/b<\Phi_y(a)/a$ by the case of a constant field (Theorem~\ref{thm:sg-tal:residual}); if $\beta=y=0$ both sides are $0$. Hence $\Phi_y(b)/b\le\Phi_y(a)/a$ for every $y$, with strict inequality for all $y$ if $\beta\ne0$, and otherwise for $y\ne0$, a set of positive $\mu$-measure. Integrating over $\mu$, and using Fubini's theorem for the bounded function $\tanh^2$, gives the strict decrease.
 
 (2) If $h=0$ almost surely, this is Theorem~\ref{thm:sg-tal:fixed-point-unique} for the field $0$. Suppose that $h$ is not almost surely zero. \emph{Existence.} The function $x\mapsto\mathbb E\tanh^2(\beta\sqrt x\,z+h)$ is continuous by dominated convergence and maps $[0,1]$ to itself, so it has a fixed point in $[0,1]$. \emph{Uniqueness.} The number $0$ is not a fixed point, since $\mathbb E\tanh^2(h)=0$ would give $h=0$ almost surely. At a positive fixed point the quotient above equals $1$, and a strictly decreasing function takes this value at most once.
-Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField.lean}.
+Both parts are theorems of Tau~Ceti on the map \texttt{TauCeti.SherringtonKirkpatrick.rsMap}, which is $x\mapsto\mathbb E\tanh^2(\beta\sqrt x\,z+h)$ for a law of $h$. The form with the product of the two laws is in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField.lean}.
 \end{proof}
 
 \begin{theorem}[The Guerra--Toninelli theorem for the SK model with i.i.d.\ random fields]\label{thm:sg-tal:gt-random-field}
@@ -7053,7 +7059,7 @@ because $|R_{1,2}-q|\le2$.  Here $a>0$ follows from $\beta^2a>1$.
         LatalaGuerra.deriv_mem_Icc,
         LatalaGuerra.integral_mul_deriv_mul_id_lt,
         LatalaGuerra.hasDerivAt_integral_sq_comp_affine,
-        LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div,
+        TauCeti.Probability.strictAntiOn_integral_gaussianReal_comp_sqrt_mul_add_div,
         LatalaGuerra.tendsto_integral_sq_comp_sqrt_div_atTop}
   \leanok
 \talsource{Appendix A.14, Proposition~A.14.1 (used for Proposition~1.3.8 and Lemma~1.9.3)}
@@ -7089,8 +7095,20 @@ x^2\Psi'(x)=s\sqrt x\;\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2=w\,\m
 \]
 by (a), i.e.\ $\Psi$ is strictly decreasing. For $s=0$, $\Psi(x)=\varphi(h)^2/x$ with $\varphi(h)\ne0$.
 \emph{Step 5 (part (c)).} $0\le\mathbb E\varphi^2\le B^2$, so $0\le\Psi(x)\le B^2/x\to0$.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean}, except for (b), whose Lean statement is the one of Tau~Ceti (Remark~\ref{rem:sg-tal:latala-guerra-tauceti}). The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
 \end{proof}
+
+\begin{remark}[The more general form of part (b) in Tau~Ceti]\label{rem:sg-tal:latala-guerra-tauceti}
+  \uses{thm:sg-tal:latala-guerra}
+\litsource{Tau~Ceti, \texttt{TauCeti.Probability.strictAntiOn\_integral\_gaussianReal\_comp\_sqrt\_mul\_add\_div}; generalizes Talagrand, Proposition~A.14.1}
+Tau~Ceti proves that $x\mapsto\mathbb E f(\sqrt x\,z+h)/x$ is strictly decreasing on $(0,\infty)$ for every $h\in\mathbb R$ and every even function $f$ that is nondecreasing on $[0,\infty)$ and satisfies
+\[
+f(cy)<c^2f(y)\qquad(c>1,\ y\ne0).
+\]
+No derivative and no continuity is assumed, and $f$ need not be bounded. Part (b) is the case $f(y)=\varphi(sy)^2$ with $s\ne0$ and $h/s$ in place of $h$: since $\varphi$ is odd, strictly concave on $[0,\infty)$ and $\varphi(0)=0$, we have $0<\varphi(cy)<c\,\varphi(y)$ for $c>1$ and $y>0$. For $s=0$ see Step~4.
+
+The proof of Tau~Ceti does not differentiate. Let $c>1$. Scaling gives $\mathbb E f(c\sqrt x\,z+h)<c^2\,\mathbb E f(\sqrt x\,z+h/c)$, and $\mathbb E f(\sqrt x\,z+u)$ is nondecreasing in $|u|$, so the right side is at most $c^2\,\mathbb E f(\sqrt x\,z+h)$. This proof does not give the inequality (a) between derivatives, which Lemma~1.9.3 needs. So (a) stays in this library, with the proof of Steps~1--3.
+\end{remark}
 
 \begin{theorem}[Proposition~A.14.1 for $\tanh$]
 \label{thm:sg-tal:residual}
@@ -7121,7 +7139,7 @@ $(0,\infty)$ with $\Phi'(x)=\beta^2\mathbb E[(1-\tanh^2)(1-3\tanh^2)]$.
 \[
 \Big(\frac\Phi x\Big)'=\frac{x\Phi'(x)-\Phi(x)}{x^2}<0 .
 \]
-In Lean this is the case $\varphi=\tanh$, $s=\beta$ of Theorem~\ref{thm:sg-tal:latala-guerra}(b), with the hypotheses checked for $\tanh$: $\tanh'=1-\tanh^2$ and $\tanh''=-2\tanh(1-\tanh^2)<0$ on $(0,\infty)$.
+This is the case $\varphi=\tanh$, $s=\beta$ of Theorem~\ref{thm:sg-tal:latala-guerra}, since $\tanh'=1-\tanh^2$ and $\tanh''=-2\tanh(1-\tanh^2)<0$ on $(0,\infty)$. In Lean the strict decrease is the case of a constant field of Theorem~\ref{thm:sg-tal:fixed-point-unique-random-field}(1), which is a theorem of Tau~Ceti.
 \emph{Step 3 (derivative at the fixed point).} By (1.272) in Lemma~1.9.3, $\Phi'(q)=\beta^2(1-4q+3\hat q)<1$, where $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$.
 \end{proof}
 

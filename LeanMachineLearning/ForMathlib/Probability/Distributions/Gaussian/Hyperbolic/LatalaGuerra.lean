@@ -22,6 +22,12 @@ Let `φ` be a bounded increasing odd function with `φ'' < 0` on `(0, ∞)`.  Th
 function `Ψ(x) = 𝔼 φ(s √x z + h)² / x` is strictly decreasing on `(0, ∞)` and tends to `0` at
 infinity (`s = 1` in the book; `s = 0` needs `h ≠ 0`).
 
+The strict decrease of `Ψ` is in Tau Ceti, with weaker hypotheses and another proof:
+`TauCeti.Probability.strictAntiOn_integral_gaussianReal_comp_sqrt_mul_add_div` allows any even `f`,
+nondecreasing on `[0, ∞)`, with `f (c y) < c² f(y)` for `c > 1` and `y ≠ 0`, in place of `φ²`; it
+needs no derivative.  This file proves the strict inequality `x² Ψ'(x) < 0` behind the book's proof,
+which Lemma 1.9.3 uses and which does not follow from the strict decrease.
+
 Regularity at zero is not automatic from the book's hypotheses (the odd extension of
 `√y / (1 + √y)` is bounded, increasing and concave on `(0, ∞)` but has no derivative at `0`), so
 we assume `φ` is globally `C¹`.  Two of the book's hypotheses are weakened or dropped:
@@ -45,7 +51,6 @@ at infinity for any finite measure.
 * `LatalaGuerra.mul_mul_deriv_sub_self_neg`: `φ(y) (y φ'(y) - φ(y)) < 0` for `y ≠ 0`.
 * `LatalaGuerra.integral_mul_deriv_mul_id_lt`: the key inequality
   `w 𝔼[φ(Y) φ'(Y) z] < 𝔼 φ(Y)²` for `Y = w z + h`, `w ≠ 0`.
-* `LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`: strict decrease of `Ψ`.
 * `LatalaGuerra.tendsto_integral_sq_comp_sqrt_div_atTop`: `Ψ(x) → 0`.
 
 ## References
@@ -380,79 +385,6 @@ theorem hasDerivAt_integral_sq_comp_affine {μ : Measure ℝ} [IsFiniteMeasure �
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
   have := mul_le_mul (hB y) (hD y) (abs_nonneg _) hB0
   nlinarith only [this]
-
-/-- For `F(x) = 𝔼 φ(s √x z + h)²` one has `x F'(x) < F(x)` at every `x > 0`: this is the sign of the
-derivative of `F(x) / x`.  The integral on the left is `F'(x)` as computed by the chain rule. -/
-private theorem mul_deriv_integral_sq_comp_sqrt_lt (hc1 : ContDiff ℝ 1 φ)
-    (hodd : ∀ y, φ (-y) = -φ y) (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0))
-    {s h x : ℝ} (hsh : s ≠ 0 ∨ h ≠ 0) (hx : 0 < x) :
-    x * ((∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
-        ∂(gaussianReal 0 1)) * (s * (1 / (2 * Real.sqrt x)))) <
-      ∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-  have hm := monotone_of_abs_le hc1 hodd hconc hB
-  have hsx : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
-  have hxx : Real.sqrt x * Real.sqrt x = x := Real.mul_self_sqrt hx.le
-  have e : ∫ z, 2 * (φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h)) * z
-      ∂(gaussianReal 0 1) =
-      2 * ∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
-        ∂(gaussianReal 0 1) := by
-    rw [← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun z => by ring)
-  rw [e]
-  by_cases hs : s = 0
-  · subst hs
-    have hh : h ≠ 0 := hsh.resolve_left (by simp)
-    have hpos : 0 < ∫ z, φ (0 * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-      simp only [zero_mul, zero_add, integral_const, smul_eq_mul]
-      simpa using pow_pos (abs_pos.2 (apply_ne_zero hc1 hodd hm hconc hh)) 2
-    simpa using hpos
-  · have hw : s * Real.sqrt x ≠ 0 := mul_ne_zero hs hsx.ne'
-    have hlt := integral_mul_deriv_mul_id_lt hc1 hodd hB hconc hw h
-    generalize (∫ z, φ (s * Real.sqrt x * z + h) * deriv φ (s * Real.sqrt x * z + h) * z
-      ∂(gaussianReal 0 1)) = J at hlt ⊢
-    have e2 : x * (2 * J * (s * (1 / (2 * Real.sqrt x)))) = s * Real.sqrt x * J := by
-      have hne : Real.sqrt x ≠ 0 := hsx.ne'
-      calc x * (2 * J * (s * (1 / (2 * Real.sqrt x))))
-          = (Real.sqrt x * Real.sqrt x) * (2 * J * (s * (1 / (2 * Real.sqrt x)))) := by
-            rw [hxx]
-        _ = s * Real.sqrt x * J := by field_simp
-    rw [e2]
-    exact hlt
-
-/-- **Proposition A.14.1 (Latała–Guerra lemma).** Let `φ` be globally `C¹`, bounded and odd, with
-`φ'` strictly decreasing on `[0, ∞)` (implied by the book's `φ'' < 0` on `(0, ∞)`, see
-`strictAntiOn_deriv_Ici`).  If `s ≠ 0` or `h ≠ 0`, then `x ↦ 𝔼 φ(s √x z + h)² / x` is strictly
-decreasing on `(0, ∞)`.  The book's hypothesis "increasing" is not needed: it follows from the
-others (`monotone_of_abs_le`). -/
-theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
-    (hodd : ∀ y, φ (-y) = -φ y) (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0))
-    (s h : ℝ) (hsh : s ≠ 0 ∨ h ≠ 0) :
-    StrictAntiOn (fun x : ℝ => (∫ z, φ (s * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)) / x)
-      (Ioi 0) := by
-  have hm := monotone_of_abs_le hc1 hodd hconc hB
-  have hD : ∀ y, |deriv φ y| ≤ deriv φ 0 := fun y => by
-    have h1 := deriv_mem_Icc hc1 hodd hm hconc y
-    rw [abs_of_nonneg h1.1]
-    exact h1.2
-  have hkey := fun x hx => mul_deriv_integral_sq_comp_sqrt_lt hc1 hodd hB hconc hsh (x := x) hx
-  have hd : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt (fun y : ℝ =>
-      (∫ z, φ (s * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y)
-      ((((∫ z, 2 * (φ (s * Real.sqrt y * z + h) * deriv φ (s * Real.sqrt y * z + h)) * z
-        ∂(gaussianReal 0 1)) * (s * (1 / (2 * Real.sqrt y)))) * y -
-        (∫ z, φ (s * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) * 1) / y ^ 2) y := by
-    intro y hy
-    have h2 : HasDerivAt (fun y : ℝ => s * Real.sqrt y) (s * (1 / (2 * Real.sqrt y))) y :=
-      (Real.hasDerivAt_sqrt (ne_of_gt hy)).const_mul s
-    have h3 := (hasDerivAt_integral_sq_comp_affine (μ := gaussianReal 0 1) hc1 hB hD
-      (TauCeti.Probability.integrable_abs_gaussianReal _ _) h (s * Real.sqrt y)).comp y h2
-    exact h3.div (hasDerivAt_id y) (ne_of_gt hy)
-  refine strictAntiOn_of_deriv_neg (convex_Ioi 0)
-    (fun y hy => (hd y hy).continuousAt.continuousWithinAt) fun y hy => ?_
-  rw [interior_Ioi] at hy
-  rw [(hd y hy).deriv]
-  have hy2 : 0 < y ^ 2 := by have : (0 : ℝ) < y := hy; positivity
-  apply div_neg_of_neg_of_pos _ hy2
-  nlinarith only [hkey y hy]
 
 /-- **Proposition A.14.1, vanishing at infinity**, for any finite measure and any random variable:
 if `|φ| ≤ B`, then `∫ φ(s √x Z + h)² dμ / x → 0` as `x → ∞`.  Only boundedness is used; the book's

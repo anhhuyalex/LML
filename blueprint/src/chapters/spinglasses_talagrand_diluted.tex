@@ -6158,12 +6158,12 @@ Let $B\ge0$ and $\eta$ a probability measure on $\mathbb R$ with $\int e^{c|x|}d
 \end{proof}
 
 \begin{lemma}[Transport cost on a closed subset: Theorem 6.7.13 for measures concentrated on $\mathcal D$]\label{lem:sg-tal:tail-closed}
-  \lean{MeasureTheory.transportCost_map_embedding,
+  \lean{TauCeti.transportCost_comp_prodMap,
     MeasureTheory.tendsto_transportCost_of_moments_of_isClosed}
   \leanok
   \uses{thm:sg-tal:tail-moment-limit}
 \talsource{Section~6.7, proof of Theorem~6.7.13: ``probability measures on $\mathcal D$'' (source line 15830)}
-(a) Let $e:A\to B$ be a measurable embedding with $c_B(e(x),e(y))=c(x,y)$ and $c_B$ jointly measurable. Then the transport cost of $c_B$ between $e_*\mu$ and $e_*\nu$ equals the transport cost of $c$ between $\mu$ and $\nu$. (b) Let $Y$ be a complete separable metric space, $C\subset Y$ a nonempty closed set with $\mathrm{edist}\le D<\infty$ on $C$, $T$ an operator on measures that maps probability measures concentrated on $C$ to such measures and is sequentially continuous for $W$ on them, $g_f$ functions that are $1$-Lipschitz and bounded by $1$ on $C$ and separate its points, and $\mu_N$ probability measures concentrated on $C$, tight in $Y$, with asymptotically equal moments $\int\prod_sg_{f_s}\,d\mu_N$ and $\int\prod_sg_{f_s}\,dT(\mu_N)$. Then $W(\mu_N,T(\mu_N))\to0$.
+(a) Let $e:A\to B$ be a measurable embedding with $c_B(e(x),e(y))=c(x,y)$ and $c_B$ jointly measurable. Then the transport cost of $c_B$ between $e_*\mu$ and $e_*\nu$ equals the transport cost of $c$ between $\mu$ and $\nu$. The Lean statement is the one of Tau~Ceti, which allows two different embeddings $e$ and $f$ and the cost $c_B(e(x),f(y))$. (b) Let $Y$ be a complete separable metric space, $C\subset Y$ a nonempty closed set with $\mathrm{edist}\le D<\infty$ on $C$, $T$ an operator on measures that maps probability measures concentrated on $C$ to such measures and is sequentially continuous for $W$ on them, $g_f$ functions that are $1$-Lipschitz and bounded by $1$ on $C$ and separate its points, and $\mu_N$ probability measures concentrated on $C$, tight in $Y$, with asymptotically equal moments $\int\prod_sg_{f_s}\,d\mu_N$ and $\int\prod_sg_{f_s}\,dT(\mu_N)$. Then $W(\mu_N,T(\mu_N))\to0$.
 \end{lemma}
 
 \begin{proof}

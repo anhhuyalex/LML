@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Subtype
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimit
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
@@ -19,7 +18,7 @@ on a closed subset `C` of a Polish space `Y`, and the operator `T` is only contr
 concentrated on `C`. This file transfers the theorem to the subtype `↥C`: measures on `Y`
 concentrated on `C` correspond to measures on `↥C` by `Measure.comap Subtype.val`, and the
 transport cost of the distance is the same on both sides
-(`MeasureTheory.transportCost_map_embedding`).
+(`TauCeti.transportCost_comp_prodMap`).
 
 ## Main declarations
 
@@ -87,7 +86,7 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
     rw [Measure.map_apply measurable_subtypeVal hCm]; simp
   have hW : ∀ ρ ρ' : Measure C, transportCost (fun z : Y × Y => edist z.1 z.2) (ρ.map ((↑) : C → Y))
       (ρ'.map ((↑) : C → Y)) = transportCost (fun z : C × C => edist z.1 z.2) ρ ρ' := fun ρ ρ' =>
-    transportCost_map_embedding (c := fun z : C × C => edist z.1 z.2) he (fun _ _ => rfl) ρ ρ'
+    (transportCost_comp_prodMap (c := fun z : Y × Y => edist z.1 z.2) he he ρ ρ').symm
   let T' : Measure C → Measure C := fun ρ => (T (ρ.map ((↑) : C → Y))).comap ((↑) : C → Y)
   have hmapT' : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (T' ρ).map ((↑) : C → Y) = T (ρ.map ((↑) : C → Y)) := fun ρ hρ => by

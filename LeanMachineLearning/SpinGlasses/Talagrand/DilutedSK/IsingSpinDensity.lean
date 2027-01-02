@@ -142,7 +142,7 @@ theorem transportCost_map_integral_units_mul_le {κ : Type*} (A : Finset κ)
     transportCost (fun z : (κ → Lp ℝ 1 η₀) × (κ → Lp ℝ 1 η₀) => ∑ i ∈ A, edist (z.1 i) (z.2 i))
       L L' := by
   have hM := measurable_integral_units_mul_apply (κ := κ)
-  refine (transportCost_map_le hM hM (by fun_prop) L L').trans (transportCost_mono fun z =>
+  refine (transportCost_map_le hM.aemeasurable hM.aemeasurable _).trans (transportCost_mono fun z =>
     sum_le_sum fun i _ => ?_)
   simpa using lipschitzWith_integral_units_mul (z.1 i) (z.2 i)
 

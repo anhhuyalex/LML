@@ -20,6 +20,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenL
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.SherringtonKirkpatrick.ReplicaSymmetric
 
 /-!
 # The replica-symmetric fixed-point equation of the SK model
@@ -27,7 +28,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 For `β, h ∈ ℝ`, the replica-symmetric overlap `q` solves (Talagrand, Eq. (1.74))
 $$q = \mathbb{E}\tanh^2(\beta z\sqrt{q} + h), \qquad z \sim \mathcal{N}(0, 1).$$
 This module shows that the map `ψ(x) = 𝔼 tanh²(β z √x + h)` is continuous and takes values in
-`[0, 1]`, so that the equation has a solution `q ∈ [0, 1]` (intermediate value theorem).
+`[0, 1]`, so that the equation has a solution `q ∈ [0, 1]`. Both facts come from Tau Ceti's
+`TauCeti.SherringtonKirkpatrick.rsMap` and `rsOverlap`, which allow a random field.
 
 It also establishes the stability of the fixed point under perturbation of inverse temperature
 (Talagrand, Lemma 1.7.5): when changing $\beta$ to $\beta_- = \beta \sqrt{1 - 1/N}$, the fixed point
@@ -35,6 +37,7 @@ satisfies $|q - q_-| \le 1/N$ for all $2\beta^2 \le 1$.
 
 ## Main declarations
 
+* `SpinGlasses.rsMap_dirac_eq`: `ψ` is Tau Ceti's `rsMap` for a constant field.
 * `SpinGlasses.continuous_fixedPointMap`: continuity of `ψ`.
 * `SpinGlasses.exists_fixedPoint`: the existence of a fixed point `q ∈ [0, 1]`.
 * `SpinGlasses.hasDerivAt_fixedPointMap_param`: the derivative of `H(w) = 𝔼 tanh²(w z + h)`
@@ -54,23 +57,22 @@ satisfies $|q - q_-| \le 1/N$ for all $2\beta^2 \le 1$.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set TauCeti.SherringtonKirkpatrick
 
 namespace SpinGlasses
+
+/-- `ψ(x) = 𝔼 tanh²(β z √x + h)` is the map `TauCeti.SherringtonKirkpatrick.rsMap β κ` of Tau Ceti
+for the law `κ = δ_h` of a constant field. -/
+theorem rsMap_dirac_eq (β h x : ℝ) : rsMap β (.dirac h) x =
+    ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
+  rw [rsMap_def, integral_dirac]
+  exact integral_congr_ae (ae_of_all _ fun z => by simp only [mul_right_comm])
 
 /-- `ψ(x) = 𝔼 tanh²(β z √x + h)` is continuous in `x`. -/
 theorem continuous_fixedPointMap (β h : ℝ) :
     Continuous fun x : ℝ =>
-      ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-  refine continuous_of_dominated (bound := fun _ => 1) (fun x => ?_) (fun x => ?_)
-    (integrable_const _) (ae_of_all _ fun z => ?_)
-  · exact ((Real.continuous_tanh.comp (by fun_prop : Continuous fun z : ℝ =>
-      β * Real.sqrt x * z + h)).pow 2).aestronglyMeasurable
-  · refine ae_of_all _ fun z => ?_
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact (Real.tanh_sq_lt_one _).le
-  · exact (Real.continuous_tanh.comp (by fun_prop : Continuous fun x : ℝ =>
-      β * Real.sqrt x * z + h)).pow 2
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1) :=
+  (continuous_rsMap β (.dirac h)).congr (rsMap_dirac_eq β h)
 
 /-- `0 ≤ ψ(x) ≤ 1`. -/
 theorem fixedPointMap_mem_Icc (β h x : ℝ) :
@@ -93,14 +95,9 @@ theorem abs_fixedPoint_le_one {β h q : ℝ}
 `q = 𝔼 tanh²(β z √q + h)`. -/
 theorem exists_fixedPoint (β h : ℝ) :
     ∃ q ∈ Icc (0 : ℝ) 1,
-      q = ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) := by
-  set ψ : ℝ → ℝ := fun x => ∫ z : ℝ, Real.tanh (β * Real.sqrt x * z + h) ^ 2 ∂(gaussianReal 0 1)
-  have hcont : ContinuousOn (fun x => ψ x - x) (Icc 0 1) :=
-    ((continuous_fixedPointMap β h).sub continuous_id).continuousOn
-  have h0 : 0 ≤ ψ 0 - 0 := by rw [sub_zero]; exact (fixedPointMap_mem_Icc β h 0).1
-  have h1 : ψ 1 - 1 ≤ 0 := by linarith [(fixedPointMap_mem_Icc β h 1).2]
-  obtain ⟨q, hq, hq0⟩ := intermediate_value_Icc' (zero_le_one' ℝ) hcont ⟨h1, h0⟩
-  exact ⟨q, hq, by simp only [ψ] at hq0; linarith⟩
+      q = ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) :=
+  ⟨rsOverlap β (.dirac h), Ico_subset_Icc_self (rsOverlap_mem_Ico β _),
+    (rsMap_rsOverlap β _).symm.trans (rsMap_dirac_eq β h _)⟩
 
 section Stability
 
