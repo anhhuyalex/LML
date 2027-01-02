@@ -5013,6 +5013,8 @@ For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jense
   \lean{SpinGlasses.patternField_mul,
         SpinGlasses.isingPatternFreeEnergy_teacher_mul,
         SpinGlasses.measurable_teacherEnergy,
+        SpinGlasses.overlap_mul_mul,
+        SpinGlasses.measurePreserving_signs_mul_patterns,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher,
         SpinGlasses.patternField_smul_add_sub_smul,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
@@ -6429,7 +6431,8 @@ Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:c
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul,
         SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails,
-        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul}
+        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul,
+        SpinGlasses.continuousAt_teacherParisiValue_of_abs_le}
   \leanok
   \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
 \litsource{No source found for this statement}
@@ -6519,6 +6522,79 @@ Let $L^*$ be the maximum in the statement.
 \emph{Convergence in $L^1$.} Let $X_N$ be the free energy per spin for $f$. By the upper bound $\mathbb E(X_N-L^*)^+$ tends to $0$. By the lower bound $\liminf_N\mathbb EX_N\ge L^*$. Hence $\mathbb E|X_N-L^*|=2\,\mathbb E(X_N-L^*)^+-\mathbb E(X_N-L^*)\to0$.
 
 \emph{The last claim.} If $h\le0$, then $e^{h_s}\le1$, and $e^{h_s}-e^{\min(h_s,0)}=0$.
+\end{proof}
+
+\begin{theorem}[Replica symmetry when the student knows the channel]\label{thm:pp:teacher-log-likelihood}
+  \lean{SpinGlasses.measurable_prod_density_patternField,
+        SpinGlasses.integrable_and_integral_comp_teacher_labels_eq,
+        SpinGlasses.integrable_and_eq_integral_of_forall_teacher,
+        SpinGlasses.integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy,
+        SpinGlasses.max_iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy,
+        SpinGlasses.iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-formula,thm:inference-zk:glm-measurable-channel}
+\litsource{No source found for this statement; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+Let the label $Y$ of a pattern with the field $z$ of the teacher have the density $p(\cdot,z)$ with respect to a finite measure $\nu$, where $|\log p|$ is bounded. Let the energy of a configuration with the field $y$ be $f=\log p(Y,y)$.
+\begin{enumerate}
+\item For all numbers of spins and patterns, the mean free energy is the free entropy of the generalized linear model with the output density $p$, whose signal has independent random signs as coordinates.
+\item For every $\alpha>0$ the limit in Theorem~\ref{thm:pp:teacher-formula}, which contains an infimum over all monotone paths, is equal to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-measurable-channel}.
+\item If $p(y,\cdot)$ is continuous for every $y$, then the supremum over the overlaps $s\in(-1,1)$ with the teacher of the variational value is equal to the replica-symmetric formula.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The partition function with the weight $2^{-N}$ is the density $L$ of the labels, if the teacher is a uniform random configuration. The law of the free energy does not depend on the teacher. So the mean free energy is the mean over the teachers of $\int\prod_ap(y_a,z_a)\log L$, which is $\int L\log L$. (2) Both sides of (1), divided by the number of spins, converge. (3) The two configurations $\pm\tau$ need no separate term for continuous $f$.
+\end{proof}
+
+\begin{theorem}[The best overlap with the teacher is the optimal overlap]\label{thm:pp:teacher-optimal-overlap}
+  \lean{SpinGlasses.integral_integral_gibbs_overlap_teacher_eq,
+        SpinGlasses.integral_integral_gibbs_overlap_eq_integral_glmOverlapLaw,
+        SpinGlasses.teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-overlap-limit,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-prediction-overlap,thm:pp:teacher-integrable-upper-bound}
+\litsource{No source found for the statement about the Parisi formula}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let the channel $p$ be regular in the sense of the theorems on generalized linear models.
+\begin{enumerate}
+\item For all numbers of spins and patterns, and for every teacher, the mean Gibbs average of a bounded function of the overlap with the teacher is its mean for the overlap of the signal and a sample of the posterior law in the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the replica-symmetric formula, and let the laws of the label for some two fields be different. Then the variational value at the overlap $s=q$ with the teacher is equal to the replica-symmetric formula. So the supremum over $s$ is attained at $s=q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The mean Gibbs average does not depend on the teacher. Its mean over all teachers is the integral of the density of two samples of the posterior law. (2) Suppose that the value at $q$ is smaller than the limit of the free energy. By continuity the same holds near $q$, and the overlaps near $q$ have an exponentially small mass. By (1) and Theorem~\ref{thm:inference-zk:glm-overlap-convergence} the absolute value of the overlap tends to $q$. So the overlap is close to $-q$ with a probability that tends to $1$. If $q>0$, this is impossible, because the mean of the overlap is not negative. If $q=0$, it is impossible because $-q=q$.
+\end{proof}
+
+\begin{theorem}[The constant path at an overlap with the teacher]\label{thm:pp:teacher-constant-path}
+  \lean{SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_const,
+        SpinGlasses.monotonePathRecursion_const_of_abs_le,
+        ProbabilityTheory.IsGaussian.integral_comp_prodMk_smul_add_smul_comm,
+        ProbabilityTheory.integral_integral_mul_log_integral_eq_outputFreeEntropy,
+        MeasureTheory.measurePreserving_smul_of_ae_eq_one_or_eq_neg_one,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_eq_integral_tanh,
+        ProbabilityTheory.scalarChannelFreeEntropy_rademacher_eq,
+        ProbabilityTheory.exists_scalarChannelOverlap_rademacher_eq,
+        SpinGlasses.integral_monotonePathRecursion_const_log_density_eq,
+        SpinGlasses.mul_integral_add_stepPathConjugate_const_eq,
+        SpinGlasses.teacherParisiValue_log_density_le,
+        SpinGlasses.isOptimalGLMOverlap_of_glmRSFreeEntropy_le_teacherParisiValue,
+        SpinGlasses.coe_teacherParisiValue_eq_const_path}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-optimal-overlap}
+\litsource{No source found for these statements; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let $q\in[0,1)$ and let $r\ge0$ be the signal-to-noise ratio at which the scalar Gaussian channel with a random sign as input has the overlap $q$, that is, $q=\mathbb E\tanh(r+\sqrt r\,Z)=\mathbb E\tanh^2(r+\sqrt r\,Z)$. Such an $r$ exists for every $q\in[0,1)$.
+\begin{enumerate}
+\item At the overlap $s=q$ with the teacher, the value of the functional at the constant path $q$ is the replica-symmetric potential
+\[
+ \alpha\,\Psi_p(q)+\mathbb E\log\cosh(r+\sqrt r\,Z)-\frac r2-\frac{rq}2 ,
+\]
+where $\Psi_p$ is the free entropy of the output channel. So the variational value at the overlap $q$ is at most this potential.
+\item Let the channel be regular. If the variational value at $q$ is at least the replica-symmetric free entropy, then $q$ is an optimal overlap of the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the generalized linear model, let $\alpha>0$, and let the laws of the label for some two fields be different. Then the constant path $q$ is a minimizer of the functional at the overlap $q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) \emph{The entropy.} For the constant field path $r$ and the external field $r$, the mean of $\tanh$ and the mean of $\tanh^2$ are both $q$. These are the first-order conditions for the magnetization $q$ and the path $q$, so this field path is optimal. \emph{The energy.} At the overlap $q$ the field of a configuration is $\sqrt q\,(\sqrt q\,z+\sqrt{1-q}\,x)+\sqrt{1-q}\,w$, where $z$ is the field of the teacher, $x$ comes from the constant path, and $w$ is averaged inside the logarithm. The pair of $z$ and $\sqrt q\,z+\sqrt{1-q}\,x$ has the same law if its two entries are exchanged. After the exchange the label has the same averaged density as the one inside the logarithm, and the integral is $\Psi_p(q)$. (2) By (1) the potential at $q$ is at least the replica-symmetric free entropy. This number is the supremum over $q$ of the infimum over $r$ of the potential, and the infimum over $r$ is attained at the $r$ that belongs to $q$. (3) By Theorem~\ref{thm:pp:teacher-optimal-overlap} the variational value at $q$ is the replica-symmetric free entropy, which is the potential at $q$.
 \end{proof}
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
@@ -7253,11 +7329,12 @@ Let $\varphi$ and $\Phi$ be the density and the distribution function of $G$.
 These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{-e},(j+1)2^{-e}]$. The library is independent of the perceptron, and the function $g$ enters only through enclosures of $g(c)$, $g'(c)$ and of $g''$ on each cell.
 
 \begin{lemma}[Two averages]\label{lem:pp:two-averages}
-  \lean{integral_eq_two_mul_setIntegral_Ioi_of_even,
+  \lean{MeasureTheory.integral_eq_setIntegral_Ioi_add_neg,
+        integral_eq_two_mul_setIntegral_Ioi_of_even,
         Real.log_one_add_exp_neg_two_mul,
-        ProbabilityTheory.integral_log_two_mul_cosh_mul_gaussianReal,
-        Real.hasDerivAt_log_one_add_exp_neg_mul,
-        Real.hasDerivAt_neg_mul_sigmoid_neg_mul,
+        ProbabilityTheory.integral_log_two_mul_cosh_mul_add_gaussianReal,
+        Real.hasDerivAt_log_one_add_exp_neg_mul_add,
+        Real.hasDerivAt_neg_mul_sigmoid_neg_mul_add,
         Inclusion.IntervalDyadicReal.logTwoMulCoshAverage,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem_Icc,
@@ -7273,11 +7350,11 @@ These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{
   \uses{lem:pp:quadrature}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 \begin{enumerate}
-\item For $b\ge0$ and $T\ge0$,
+\item For real $a,b$ put $J(c)=\int_0^\infty\log\big(1+e^{-(2az+c)}\big)\varphi(z)\,dz$. Then
 \[
- \mathbb E\log\big(2\cosh(bG)\big)=\frac{2b}{\sqrt{2\pi}}+2\int_0^\infty\log\big(1+e^{-2bz}\big)\varphi(z)\,dz ,
+ \mathbb E\log\big(2\cosh(aG+b)\big)=\frac{2a}{\sqrt{2\pi}}+J(2b)+J(-2b) .
 \]
-and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T))$.
+If $a\ge0$ and $T\ge0$, the part of $J(c)$ over $z>T$ lies between $0$ and $e^{-(2aT+c)}(1-\Phi(T))$.
 \item Let $R=\varphi/\Phi$. For real $a,b,u$ and $y=au+b$,
 \[
  \int_{-\infty}^u\log\Phi(az+b)\,\varphi(z)\,dz\le\Phi(u)\log\Phi(y)-aR(y)\big(\varphi(u)+u\Phi(u)\big).
@@ -7287,14 +7364,14 @@ and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T)
 \end{lemma}
 \begin{proof}
   \leanok
-(1) $\log(2\cosh x)=|x|+\log(1+e^{-2|x|})$, and $\mathbb E|G|=2/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
+(1) $\log(2\cosh x)=x+\log(1+e^{-2x})$. Apply this on $z>0$ to $x=az+b$ and, after the reflection $z\mapsto-z$ of the part over $z<0$, to $x=az-b$. The offsets cancel, and $\int_0^\infty z\varphi(z)\,dz=1/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
 
 (2) $\log\Phi$ is concave with the derivative $R$. So $\log\Phi(az+b)\le\log\Phi(y)+aR(y)(z-u)$. Integrate over $z\le u$ and use $\int_{-\infty}^u(z-u)\varphi(z)\,dz=-\varphi(u)-u\Phi(u)$.
 
 (3) $R'=-R(R+\mathrm{id})$, and $R(x)(R(x)+x)\in[0,1]$, because $1-R(x)(R(x)+x)$ is the variance of $G$ under the condition $G\le x$. So $R$ and $R+\mathrm{id}$ have the Lipschitz constant $1$.
 \end{proof}
 
-The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1+e^{-2bz})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2bz}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
+The second derivatives of the two functions are $4a^2w(1-w)$ with $w=e^{-(2az+c)}/(1+e^{-(2az+c)})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2az}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
 
 \begin{theorem}[Certified capacity bounds for half-spaces]\label{thm:pp:certified-capacity}
   \lean{SpinGlasses.measureReal_gaussianReal_sqrt_mem_Ici,

@@ -237,6 +237,26 @@ theorem gaussianQuadrature_fst (G : ℤ → Interval Dyadic × Interval Dyadic �
   | zero => simp [gaussianQuadrature_zero]
   | succ n => rw [gaussianQuadrature_succ, Nat.cast_succ, add_assoc]
 
+/-- The distance of a point of a cell to the centre, after multiplication by `p / q`. -/
+theorem abs_mul_sub_cell_centre_le (p : ℤ) (q e : ℕ) (j : ℤ) {z : ℝ}
+    (hz : z ∈ Icc (j / 2 ^ e : ℝ) ((j + 1) / 2 ^ e)) :
+    |p / q * z - p / q * ((2 * j + 1) / 2 ^ (e + 1))| ≤ (|p| : ℤ) / (q * 2 ^ (e + 1) : ℕ) := by
+  have e2 : ((|p| : ℤ) : ℝ) / (q * 2 ^ (e + 1) : ℕ) = |(p / q : ℝ)| * (1 / 2 ^ (e + 1)) := by
+    rw [abs_div, Nat.abs_cast]
+    push_cast
+    rw [div_mul_div_comm, mul_one]
+  rw [e2, ← mul_sub, abs_mul]
+  refine mul_le_mul_of_nonneg_left (abs_le.2 ?_) (abs_nonneg _)
+  have h2e : (0 : ℝ) < 2 ^ e := by positivity
+  have e3 : ((2 * j + 1) / 2 ^ (e + 1) : ℝ) = j / 2 ^ e + 1 / 2 ^ (e + 1) := by
+    rw [pow_succ]; field_simp
+  have e4 : ((j + 1) / 2 ^ e : ℝ) = j / 2 ^ e + 2 * (1 / 2 ^ (e + 1)) := by
+    rw [pow_succ]; field_simp
+  rw [e3]
+  have := hz.1
+  have := hz.2
+  constructor <;> linarith
+
 /-- **Certified quadrature for the standard Gaussian law.** The integral of `g` over
 `(m / 2ᵉ, (m + n) / 2ᵉ]` lies in the interval computed by `gaussianQuadrature`, if on each cell the
 enclosures of `g`, `g'` and `g''` are correct. -/

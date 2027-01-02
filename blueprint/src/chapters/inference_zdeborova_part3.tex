@@ -2975,7 +2975,8 @@ Replace every observation with probability $\varepsilon$ by a sign with the bias
 \end{proof}
 
 \begin{theorem}[The optimal prediction and the overlap]\label{thm:inference-zk:glm-prediction-overlap}
-  \lean{ProbabilityTheory.IsRegularOutputChannel.glmPredictionSecondMoment_eq_integral_glmJointLaw,
+  \lean{ProbabilityTheory.IsRegularOutputChannel.integrable_and_integral_tilted_glmJointLaw_design_eq,
+        ProbabilityTheory.IsRegularOutputChannel.glmPredictionSecondMoment_eq_integral_glmJointLaw,
         ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq,
         ProbabilityTheory.integral_twoSampleDensity_mul_mul}
   \leanok
@@ -3198,6 +3199,148 @@ Let $\int x^2\,d\mu<\infty$. Let $f(\cdot,s)\in[0,K]$ be probability densities w
 \begin{proof}
   \leanok
 First let the channel be regular, with bounds that do not depend on the output. Replace the prior by its truncation to $[-L,L]$. By Theorem~\ref{thm:inference-zk:glm-comparison}, $\frac1nF_{m,n}$ changes by a quantity that is uniform in $n$ and tends to zero as $L\to\infty$. The formula also changes little: write the overlap as a fraction of the second moment, and use the same theorem for the output channel and the Lipschitz bound of the scalar channel. Now let $f$ be measurable, and take the regular channel $g$ of Theorem~\ref{thm:inference-zk:regular-channel-approximation} with $c=\sqrt\rho$. By Lemma~\ref{lem:inference-zk:glm-input-limit} the mean distance of $f$ and $g$ for the input of the model converges to the one for the input $\sqrt\rho\,z$, which is at most $\eta$. So both sides change by at most a constant times $\sqrt\eta$ for large $n$.
+\end{proof}
+
+\begin{theorem}[A perceptron with a teacher: reduction to one variable]\label{thm:inference-zk:glm-sign-label-reduction}
+  \lean{MeasureTheory.mul_measureReal_univ_le_integral,
+        ProbabilityTheory.neg_measureReal_univ_le_outputFreeEntropy,
+        ProbabilityTheory.glmRSFreeEntropy_le_of_forall,
+        ProbabilityTheory.measureReal_le_add_mul_gaussianReal,
+        ProbabilityTheory.outputFreeEntropy_sign_label,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_lt_one,
+        ProbabilityTheory.glmRSFreeEntropy_sign_label_le}
+  \leanok
+  \uses{thm:inference-zk:glm-measurable-channel}
+\litsource{No source found for the reduction; the formula is in J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}}
+Let the coordinates of the signal be independent random signs, and let the labels be the signs of the fields, without noise. Let $\Phi$ be the distribution function of a standard Gaussian variable, and let $V$ and $Z$ be standard Gaussian variables. Put
+\[
+ H(q)=-2\,\mathbb E\,\Phi(tV)\log\Phi(tV),\quad t^2=\frac q{1-q},\qquad S(r)=\log2+\mathbb E\log\cosh(r+\sqrt r\,Z)-r .
+\]
+These are the mean entropy of a label at the overlap $q$ and the mean entropy of a random sign that is observed through the scalar Gaussian channel. Let $\alpha\ge0$, and suppose that for every $q\in[0,1)$ there is an $r\ge0$ with
+\[
+ S(r)+\frac{r(1-q)}2\le\alpha H(q).
+\]
+Then the replica-symmetric free entropy is at most $-\log2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The formula is a supremum over $r$ of an infimum over $q$. For given $r$ let $q<1$ be the overlap of the scalar channel. By the supporting line of the convex function $r\mapsto\psi(r)$, the free entropy of the scalar channel, the number $r$ minimizes $\psi(r')-r'q/2$ over $r'\ge0$. So the potential at $(q,r)$ is at most the potential at $(q,r')$ for every $r'$. The free entropy of the output channel at $q$ is $-H(q)$.
+\end{proof}
+
+\begin{lemma}[Two monotone functions of the variance]\label{lem:inference-zk:label-entropy-monotone}
+  \lean{ProbabilityTheory.gaussianPDFReal_le_sqrt_mul,
+        ProbabilityTheory.gaussianReal_le_smul_gaussianReal,
+        ProbabilityTheory.mul_integral_comp_mul_gaussianReal_le,
+        ProbabilityTheory.monotoneOn_integral_cdf_mul_log_cdf,
+        ProbabilityTheory.antitoneOn_mul_integral_cdf_mul_log_cdf,
+        ProbabilityTheory.log_two_add_integral_log_cosh_sub_le_exp}
+  \leanok
+\litsource{No source found; auxiliary for Theorem~\ref{thm:inference-zk:sign-label-five-quarters}}
+\begin{enumerate}
+\item For $0<v\le w$ the density of $N(m,v)$ is at most $\sqrt{w/v}$ times the density of $N(m,w)$. So $a\mapsto a\,\mathbb E f(aZ)$ is nondecreasing on $[0,\infty)$ for a standard Gaussian $Z$ and $f\ge0$.
+\item Let $h(t)=-2\,\mathbb E\,\Phi(tZ)\log\Phi(tZ)$ for $t\ge0$. Then $h$ is nonincreasing and $t\mapsto t\,h(t)$ is nondecreasing.
+\item $S(r)=\log2+\mathbb E\log\cosh(r+\sqrt r\,Z)-r\le e^{-r/2}$ for $r\ge0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The quotient of the densities at $x$ is $\sqrt{w/v}\,e^{-(x-m)^2(1/v-1/w)/2}$.
+
+(2) The first part is the monotonicity of the free entropy of an output channel in the variance of the known part. The second part is (1) for $f=-\Phi\log\Phi\ge0$.
+
+(3) $S(r)=\mathbb E\log(1+y^2)$ with $y=e^{-r-\sqrt r\,Z}$. Use $\log(1+y^2)\le y$ and $\mathbb E\,y=e^{-r/2}$.
+\end{proof}
+
+\begin{lemma}[Certified bounds for the two entropies]\label{lem:inference-zk:label-entropy-certificates}
+  \lean{ProbabilityTheory.hasDerivAt_cdf_mul_log_cdf,
+        ProbabilityTheory.hasDerivAt_gaussianPDFReal_mul_log_cdf_add_one,
+        ProbabilityTheory.exists_log_cdf_sub_eq_gaussianHazard_mul,
+        ProbabilityTheory.integrable_cdf_mul_log_cdf,
+        Inclusion.IntervalDyadicReal.cdfMulLogCdfCell,
+        Inclusion.IntervalDyadicReal.cdfMulLogCdfCell_mem,
+        Inclusion.IntervalDyadicReal.setIntegral_cdf_mul_log_cdf_mem,
+        Inclusion.IntervalDyadicReal.integral_cdf_mul_log_cdf_le,
+        ProbabilityTheory.log_two_add_integral_log_cosh_sub_le_of_ub_le,
+        ProbabilityTheory.log_two_add_integral_log_cosh_sub_le_table_left,
+        ProbabilityTheory.log_two_add_integral_log_cosh_sub_le_table_right,
+        ProbabilityTheory.integral_cdf_mul_log_cdf_le_table_left,
+        ProbabilityTheory.integral_cdf_mul_log_cdf_le_table_middle,
+        ProbabilityTheory.integral_cdf_mul_log_cdf_le_table_right}
+  \leanok
+  \uses{lem:pp:quadrature,lem:pp:two-averages}
+\litsource{No source found; the bounds are computed here}
+The function $h$ of Lemma~\ref{lem:inference-zk:label-entropy-monotone} is bounded from below at $23$ points $t=p/256$ between $199/256$ and $497/256$. The function $S$ is bounded from above at $13$ points $r=(m/16)^2$ with $12\le m\le30$. Each bound is checked in the kernel by dyadic interval arithmetic.
+\end{lemma}
+\begin{proof}
+  \leanok
+Lemma~\ref{lem:pp:quadrature} needs enclosures of $g=\Phi(tz)\log\Phi(tz)$ and its first two derivatives on small cells. With $u=tz$ and $R=\varphi/\Phi$ they are
+\[
+ g'=t\,\varphi(u)(\log\Phi(u)+1),\qquad g''=t^2\varphi(u)\big(R(u)-u(\log\Phi(u)+1)\big).
+\]
+On a cell $\varphi$ and $R$ differ from their values at the centre by at most the distance to the centre, and $\log\Phi$ by at most this distance times a value of $R$. Since $g\le0$, the integral over the cells is an upper bound for the whole integral. For $S$ use Lemma~\ref{lem:pp:two-averages}.
+\end{proof}
+
+\begin{theorem}[At least $5/4$ examples per weight]\label{thm:inference-zk:sign-label-five-quarters}
+  \lean{ProbabilityTheory.glmRSFreeEntropy_sign_label_le_of_forall,
+        ProbabilityTheory.exists_sign_label_le_of_mem_Icc_left,
+        ProbabilityTheory.sign_label_le_of_mul_le,
+        ProbabilityTheory.exists_sign_label_le_of_mem_Icc_right,
+        ProbabilityTheory.exists_sign_label_le_of_six_le,
+        ProbabilityTheory.glmRSFreeEntropy_sign_label_le_neg_log_two,
+        ProbabilityTheory.glmRSFreeEntropy_sign_label_eq_neg_log_two}
+  \leanok
+  \uses{thm:inference-zk:glm-sign-label-reduction,lem:inference-zk:label-entropy-monotone,lem:inference-zk:label-entropy-certificates,thm:inference-zk:sign-label-count}
+\litsource{The threshold is given as the numerical value $\alpha\approx1.249$ in J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}; no source found for a proof of a bound}
+In the setting of Theorem~\ref{thm:inference-zk:glm-sign-label-reduction} the replica-symmetric free entropy is equal to $-\log2$ for every $\alpha\ge5/4$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the upper bound take $\alpha=5/4$, since $h\ge0$. With $t^2=q/(1-q)$ the inequality to prove is
+\[
+ S(r)+\frac r{2(1+t^2)}\le\tfrac54\,h(t)\quad\text{for some }r\ge0 .
+\]
+Let $h$ be known at a point $d$. For $t\in[a,d]$ use $h(t)\ge h(d)$. The left side is largest at $t=a$, so one comparison is enough. For $t\in[a,b]$ with $a\ge d$ use $t\,h(t)\ge d\,h(d)=:c$. Multiplied by $t(1+t^2)$, the inequality becomes $G(t)\le0$ for the cubic polynomial $G(t)=St(1+t^2)+\frac r2t-\frac54c(1+t^2)$. Moreover
+\[
+ (b-a)G(t)=(b-t)G(a)+(t-a)G(b)-(t-a)(b-t)(b-a)\big(S\,(t+a+b)-\tfrac54c\big).
+\]
+So it is enough to check $G(a)\le0$, $G(b)\le0$ and $\frac54c\le S\,(2a+b)$. The bounds of Lemma~\ref{lem:inference-zk:label-entropy-certificates} cover $[0,6]$ in this way. For $t\ge6$ take $r=2\log(1+t^2)$. Then $S(r)\le1/(1+t^2)$, and $t\,(1+\log(1+t^2))\le0.78\,(1+t^2)$, where $\frac54c\ge0.78$ for the last point $d=497/256$.
+
+For the lower bound, the limit in Theorem~\ref{thm:inference-zk:sign-label-count} is not negative, because the teacher itself is counted.
+\end{proof}
+
+\begin{theorem}[The number of weight vectors that agree with a teacher]\label{thm:inference-zk:sign-label-count}
+  \lean{ProbabilityTheory.measureReal_uniformOn_univ_eq_natCard_div,
+        ProbabilityTheory.glmLikelihood_label,
+        ProbabilityTheory.glmFreeEntropy_label_eq_integral_log,
+        ProbabilityTheory.natCard_sign_label_mem_Icc,
+        ProbabilityTheory.measurable_natCard_sign_label,
+        ProbabilityTheory.integrable_integral_log_natCard_sign_label,
+        ProbabilityTheory.glmFreeEntropy_sign_label_eq_integral_log_card,
+        ProbabilityTheory.tendsto_integral_log_card_sign_label}
+  \leanok
+  \uses{thm:inference-zk:glm-measurable-channel}
+\litsource{No source found for this form; the formula is in J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}}
+Let the teacher $\sigma$ be uniform on $\{-1,1\}^n$, and let $m$ examples have independent standard Gaussian inputs. Let $N$ be the number of $\sigma'\in\{-1,1\}^n$ that give every example the label of the teacher, where the label is the sign of the field. If $n\to\infty$ and $m/n\to\alpha$, then
+\[
+ \frac1n\,\mathbb E\log N\longrightarrow\log2+f(\alpha),
+\]
+where $f(\alpha)$ is the replica-symmetric free entropy.
+\end{theorem}
+\begin{proof}
+  \leanok
+For labels without noise the likelihood of the labels is the prior mass of the weights with these labels. So the free entropy is the mean logarithm of the prior mass of the weights that agree with the teacher, here of $2^{-n}N$. Use Theorem~\ref{thm:inference-zk:glm-measurable-channel}.
+\end{proof}
+
+\begin{corollary}[The teacher is determined up to $e^{o(n)}$ weight vectors]\label{cor:inference-zk:sign-label-count-zero}
+  \lean{ProbabilityTheory.tendsto_integral_log_card_sign_label_zero}
+  \leanok
+  \uses{thm:inference-zk:sign-label-count,thm:inference-zk:sign-label-five-quarters}
+\litsource{No source found for a proof; the threshold in J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, is $\alpha\approx1.249$}
+If $\alpha\ge5/4$, then $\frac1n\,\mathbb E\log N\to0$.
+\end{corollary}
+\begin{proof}
+  \leanok
+By the upper bound in Theorem~\ref{thm:inference-zk:sign-label-five-quarters} the limit is at most $0$, and $N\ge1$.
 \end{proof}
 
 \begin{corollary}[Finitely many outputs, and labels without noise]\label{cor:inference-zk:glm-finite-outputs}

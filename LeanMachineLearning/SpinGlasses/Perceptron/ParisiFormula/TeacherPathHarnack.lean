@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Analysis.Real.Sqrt
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The value of a path at two overlaps with the teacher
@@ -43,6 +44,8 @@ public section
 open MeasureTheory ProbabilityTheory Filter Function Set Topology
 
 namespace SpinGlasses
+
+open scoped IsingPerturbation
 
 variable {f : ℝ → ℝ} {k : ℕ} {ζ p : ℕ → ℝ} {s t : ℝ}
 
@@ -238,11 +241,6 @@ section Teacher
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f : Θ → ℝ → ℝ → ℝ} {ε : ℝ} {q : ℝ → ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
 
 /-- The mean value of the recursion at the overlap `s` with the teacher, for the path `q`. -/
 local notation "teacherEnergyValue[" ν ", " f ", " s ", " q "]" =>

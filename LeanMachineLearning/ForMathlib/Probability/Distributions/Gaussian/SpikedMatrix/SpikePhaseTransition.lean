@@ -291,6 +291,18 @@ section RademacherTransition
 /-- The Rademacher law on `ℝ` (`±1` with probability `1 / 2`). -/
 local notation "ℛ" => rademacherMeasure
 
+/-- The density of the observation of a random sign. -/
+theorem scalarChannelZ_rademacher (s y : ℝ) :
+    ∫ x, exp (√s * x * y - s * x ^ 2 / 2) ∂rademacherMeasure =
+      exp (-(s / 2)) * cosh (√s * y) := by
+  have e1 : exp (√s * 1 * y - s * 1 ^ 2 / 2) = exp (-(s / 2)) * exp (√s * y) := by
+    rw [← exp_add]; congr 1; ring
+  have e2 : exp (√s * (-1) * y - s * (-1) ^ 2 / 2) = exp (-(s / 2)) * exp (-(√s * y)) := by
+    rw [← exp_add]; congr 1; ring
+  rw [integral_rademacherMeasure]
+  simp only [e1, e2, cosh_eq]
+  ring
+
 /-- Explicit posterior mean for `ℛ`: `⟨x⟩ = tanh (√s * y)`. -/
 theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
     postMean[ℛ, s, y] = tanh (√s * y) := by
@@ -298,9 +310,7 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
     rw [← exp_add]; congr 1; ring
   have e2 : exp (√s * (-1) * y - s * (-1) ^ 2 / 2) = exp (-(s / 2)) * exp (-(√s * y)) := by
     rw [← exp_add]; congr 1; ring
-  have hZ : Z[ℛ, s, y] = exp (-(s / 2)) * cosh (√s * y) := by
-    rw [integral_rademacherMeasure]
-    simp only [e1, e2, cosh_eq]; ring
+  have hZ : Z[ℛ, s, y] = exp (-(s / 2)) * cosh (√s * y) := scalarChannelZ_rademacher s y
   have hM : Mom[1, ℛ, s, y] = exp (-(s / 2)) * sinh (√s * y) := by
     rw [integral_rademacherMeasure]
     simp only [e1, e2, sinh_eq]; norm_num; ring
