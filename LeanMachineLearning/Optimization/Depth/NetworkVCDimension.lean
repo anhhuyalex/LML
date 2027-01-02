@@ -139,20 +139,16 @@ theorem encard_range_activationPattern_le [Fintype κ]
       ((∏ i : Fin L, (Fintype.card κ * A.width i.succ * ∑ j ∈ Finset.range (i + 1), r ^ j + 2) ^
         Fintype.card A.ParameterIndex : ℕ) : ℕ∞) := by
   rw [← A.parameterEquiv.surjective.range_comp]
-  refine encard_range_pi_le_prod (z := signSet A x) fun i v₀ ↦ ?_
+  have h := encard_range_pi_le_of_forall_exists_nonneg_eval (z := signSet A x)
+    (d := fun i ↦ ∑ j ∈ Finset.range (i + 1), r ^ j) fun i v₀ ↦ ?_
+  · simp only [Fintype.card_prod, Fintype.card_fin] at h
+    exact h
   obtain ⟨Q, hQdeg, hQ⟩ := exists_polynomial_evalPrefix x hA v₀ i.castSucc i.isLt
-  have hdeg (k : κ × Fin (A.width i.succ)) :
-      (inputPolynomial A i (Q k.1) k.2).totalDegree ≤ ∑ j ∈ Finset.range (i + 1), r ^ j := by
-    refine (totalDegree_inputPolynomial_le A (hQdeg k.1) k.2).trans_eq ?_
+  refine ⟨fun k ↦ inputPolynomial A i (Q k.1) k.2, fun k ↦ ?_, fun v hv ↦ Set.ext fun k ↦ ?_⟩
+  · refine (totalDegree_inputPolynomial_le A (hQdeg k.1) k.2).trans_eq ?_
     rw [Finset.sum_range_succ', Fin.val_castSucc, pow_zero]
-  have hcount := encard_range_setOf_nonneg_eval_le hdeg
-  rw [Fintype.card_prod, Fintype.card_fin] at hcount
-  refine (encard_le_encard ?_).trans hcount
-  rintro _ ⟨v, hv, rfl⟩
-  refine ⟨v, Set.ext fun k ↦ ?_⟩
-  have hprefix := hQ v (fun j hj ↦ hv j (Fin.castSucc_lt_castSucc_iff.1 hj)) k.1
-  have h := eval_inputPolynomial A hprefix k.2
-  simp only [mem_ofPred_eq, signSet, h]
+  · have hprefix := hQ v (fun j hj ↦ hv j (Fin.castSucc_lt_castSucc_iff.1 hj)) k.1
+    simp only [mem_ofPred_eq, signSet, eval_inputPolynomial A hprefix k.2]
 
 /-- An exponential function with the base two grows faster than the number of activation patterns.
 -/

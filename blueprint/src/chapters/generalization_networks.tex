@@ -730,11 +730,16 @@ For networks with the activation $\max(t,0)$ the input of a node is not a linear
 a polynomial.
 
 \begin{theorem}[Sign patterns of polynomials]\label{thm:gen:sign-patterns}
-  \lean{MvPolynomial.encard_range_setOf_nonneg_eval_le, MvPolynomial.encard_range_sign_eval_le}
+  \lean{MvPolynomial.encard_range_setOf_nonneg_eval_le, MvPolynomial.encard_range_sign_eval_le,
+    MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval}
   \leanok
+  \uses{lem:gen:stages}
 \litsource{This form is not in the notes; it replaces Telgarsky, Theorem~17.5 (Warren), which the notes state without proof}
 Let $g_1,\dots,g_N$ be real polynomials in $p$ variables of degree at most $r$. As $w$ runs through $\mathbb R^p$, there are at most $(Nr+2)^p$ different sets
 $\{k:g_k(w)\ge0\}$, and at most $(2Nr+2)^p$ different vectors of signs $(\operatorname{sign}g_k(w))_k\in\{-1,0,1\}^N$.
+
+Consider now $m$ stages. In stage $i$ there are $N_i$ polynomials of degree at most $r_i$, which may depend on the signs $[g\ge0]$ found in the earlier stages.
+Then all stages together have at most $\prod_i(N_ir_i+2)^p$ different results.
 \end{theorem}
 
 \begin{proof}
@@ -750,10 +755,11 @@ where $\partial_uG$ has degree less than $D$. Such a system has at most $D^p$ so
 solution are those at $w_s$.
 
 The second part follows from the first part for the $2N$ polynomials $\pm g_k$.
+The statement for several stages follows from Lemma~\ref{lem:gen:stages}.
 \end{proof}
 
 \begin{theorem}[Networks with piecewise polynomial activations]\label{thm:gen:relu-vc}
-  \uses{lem:gen:stages, lem:gen:sauer, thm:gen:sign-patterns}
+  \uses{lem:gen:sauer, thm:gen:sign-patterns}
   \lean{NeuralNetwork.encard_range_activationPattern_le, NeuralNetwork.vcDimSet_setOf_nonneg_realize_le,
     NeuralNetwork.vcDimSet_setOf_nonneg_realize_relu_le}
   \leanok
@@ -775,8 +781,7 @@ polynomials of degree at most $r$, one for $t\ge0$ and one for $t<0$.
   \leanok
 Fix the activation patterns of the layers before $i$. By induction, the outputs of the layer $i-1$ are polynomials in the parameters, of degree at most $r+r^2+\dots+r^{i-1}$: the input of a
 node is a sum of products of a weight and an earlier output, plus a bias, and a fixed polynomial of degree at most $r$ is applied to it. So the inputs of the layer $i$ are
-$n\,m_i$ polynomials of degree at most $1+r+\dots+r^{i-1}$. By Theorem~\ref{thm:gen:sign-patterns} they have at most $(n\,m_i(1+\dots+r^{i-1})+2)^p$ patterns of signs.
-Lemma~\ref{lem:gen:stages} gives the first part.
+$n\,m_i$ polynomials of degree at most $1+r+\dots+r^{i-1}$. The last part of Theorem~\ref{thm:gen:sign-patterns} gives the first part.
 
 For the second part let $q=pL$ and $a=pL\,r^{L-1}$. Because of the biases $m_i\le p$. So there are at most $(na+2)^q$ patterns, and it is enough to show $(na+2)^q<2^n$ for
 $n>6q\log a$. Use $\log(na+2)\le\frac{na+2}{4qa}+\log(4qa)-1$. The third part is the case $r=1$.

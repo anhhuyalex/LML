@@ -6973,6 +6973,37 @@ For an orthonormal system $g_1,\dots,g_d$ of centered functions and $Y_{ji}=g_j(
 The Cauchy--Schwarz inequality gives $\sum_ja_jX_j\le\sqrt{R\sum_jw_jX_j^2}$, and Jensen's inequality gives~(1). The difference of two points of the ellipsoid satisfies $\sum_j(a_j-b_j)^2/w_j\le4$. Since $1/\min(w_j,c)\le1/w_j+1/c$, a vector with $\sum_ja_j^2/w_j\le R$ and $\sum_ja_j^2\le c$ satisfies $\sum_ja_j^2/\min(w_j,c)\le R+1$. This gives~(2) and the second part of~(3). The second moment of a sum of orthogonal variables is the sum of the second moments.
 \end{proof}
 
+\begin{theorem}[Suprema over balls, lower bound]\label{thm:boucheron:ball-lower-bound}
+  \lean{iSup_real_inner_eq_mul_norm,
+        ProbabilityTheory.integral_norm_sum_le_sqrt_of_pairwise_indepFun,
+        ProbabilityTheory.iIndepFun.le_integral_norm_sum_of_integral_iSup_le,
+        ProbabilityTheory.iIndepFun.integral_iSup_inner_sum_mem_Icc}
+  \leanok
+  \uses{cor:boucheron:two-moments}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.19, the lower bound in the hint, corrected; see Remark~\ref{rem:boucheron:ball-lower-bound}}
+Let $Y_1,\dots,Y_n$ be independent, centered and square integrable with values in a Hilbert space. Let $V=\sum_i\mathbb E\|Y_i\|^2$ and $R\ge0$. Then
+\[\mathbb E\sup_{\|a\|\le R}\Bigl\langle a,\sum_iY_i\Bigr\rangle=R\,\mathbb E\Bigl\|\sum_iY_i\Bigr\|\le R\sqrt V.\]
+If $\mathbb E\max_i\|Y_i\|^2\le V/\kappa^2$ with $\kappa>0$, then the left-hand side is at least $\bigl(1-\frac1\kappa\bigr)\frac{R\sqrt V}{2\sqrt2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum of $\langle a,s\rangle$ over the ball is $R\|s\|$. The upper bound is Jensen's inequality, because $\mathbb E\|\sum_iY_i\|^2=V$. By
+Corollary~\ref{cor:boucheron:two-moments}, $\sqrt V\le2\sqrt2\,\mathbb E\|\sum_iY_i\|+\sqrt V/\kappa$. This is the lower bound.
+\end{proof}
+
+\begin{remark}[The lower bound in Exercise~13.19]\label{rem:boucheron:ball-lower-bound}
+  \lean{ProbabilityTheory.exists_integral_sq_eq_one_and_integral_abs_eq_inv}
+  \leanok
+  \uses{thm:boucheron:ball-lower-bound}
+In the exercise $g_1,\dots,g_d$ is an orthonormal basis of a space $\mathcal T$ of centered functions, and $Y_i=(g_1(X_i),\dots,g_d(X_i))$. So $V=nd$, and $\|Y_i\|$ is the
+smallest envelope of the unit ball of $\mathcal T$ at the point $X_i$. The book claims that the condition $\mathbb E\max_iF(X_i)^2\le nd/\kappa^2$ gives the lower bound
+$R\sqrt{nd}/(2\kappa)$. For $\kappa\ge1+\sqrt2$ this follows from Theorem~\ref{thm:boucheron:ball-lower-bound}, whose bound is then larger.
+
+For $\kappa\le1$ the claim is false. Let $n=d=1$ and $M>2$, and let $X$ have the values $\pm M$ with probability $\frac1{2M^2}$ each, and $0$ otherwise. For the functions $f(x)=ax$ we have
+$\mathbb EX^2=1$, so the condition holds for every $\kappa\le1$. But the mean of the supremum is $R\,\mathbb E|X|=R/M$, and this is less than $R/2\le R/(2\kappa)$. The case
+$1<\kappa<1+\sqrt2$ is not treated here.
+\end{remark}
+
 \begin{theorem}[The law of the maximum of a sample]\label{thm:boucheron:maximum-law}
   \lean{ProbabilityTheory.cdf_map_iSup_pi,
         ProbabilityTheory.map_iSup_pi_eq_withDensity,
@@ -8049,6 +8080,7 @@ See Tau~Ceti.
 \item Exercise~13.11: the factor $V$ in the denominator of the logarithm must be omitted; otherwise the bound can be negative; see Remark~\ref{rem:boucheron:vc-entropy-suboptimal}.
 \item Exercise~13.12: the density of a one-inclusion graph is at most $V$, not $V/2$, and it is not self-bounding; see Remark~\ref{rem:boucheron:one-inclusion-counterexample}.
 \item Exercises~13.15--13.17: the bounds need a condition of the form $\sqrt n\,\sigma\ge Kb\sqrt\psi$; otherwise a class of disjoint sets and $n=1$ give a counterexample. See Remark~\ref{rem:boucheron:localized-entropy-condition}.
+\item Exercise~13.19: the lower bound $R\sqrt{nd}/(2\kappa)$ in the hint is false for $\kappa\le1$; it holds for $\kappa\ge1+\sqrt2$; see Remark~\ref{rem:boucheron:ball-lower-bound}.
 \item Exercise~13.27: the function need not be continuous at~$0$ for an infinite index set, so it is not sub-linear in the sense of the book; see Remark~\ref{rem:boucheron:star-shaping-continuity}.
 \item Exercise~13.37: the factor $\sigma^2$ in the last summand must be omitted; the variance does not tend to zero with $\sigma$; see Remark~\ref{rem:boucheron:kac-vc-class}.
 \item Exercise~13.40: the bound $\mathbb EZ\le\sqrt{2\log\log n}$ is false for $n=5$; it holds up to an additive constant; see Remark~\ref{rem:boucheron:higher-criticism}.

@@ -255,6 +255,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Fourier.HomogeneousWalsh
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.BallSupremum
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
@@ -1278,6 +1279,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovsk
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NemirovskiOptimality
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormIndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormSumBousquet
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormSumLowerBoundCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.NormalizedNestedDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedIncrements
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz

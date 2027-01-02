@@ -113,6 +113,12 @@ coordinates; one `1`-Lipschitz output functional per input, because a union over
 number. Q3: general parts in `ForMathlib`. Q4: proofs have at most 50 lines. Q5: the margin theorem for networks is now
 proved from any bound for the complexity, and both norms use it.
 
+**Generalization round after Sections 13 and 17 (2027-01-01).** The layer-by-layer count of activation patterns is now a lemma
+about polynomials, `MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval`. In `LinearPredictorGeneralization` feature maps
+need no extra statement (take `P` as the image law); the inner product is kept because the bound uses `∑ ‖z i‖²`. Kept apart:
+`ThresholdNetwork.add_one_pow_lt_two_pow` (`p ≥ 2`) and the private `mul_add_two_pow_lt_two_pow` (`a ≥ 3`), because the first is
+sharper. Possible later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p * L`, and Warren's theorem.
+
 **Section 17 (2027-01-01).** Q1: Octo and text searches (sign patterns of polynomials, traces, `(n + 1) ^ d`, Massart's
 lemma for a finite range, symmetric differences). The closest result is `Module.Dual.ncard_signPatterns` (exact count for
 linear functionals in general position). Reused: `TauCeti.card_le_prod_of_eval_eq_pow`, `MvPolynomial.totalDegree_*` and

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Data.Set.Card
+import LeanMachineLearning.ForMathlib.Combinatorics.VCDimComposition
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -39,6 +40,8 @@ set of the zeros of the polynomials has to be studied.
 
 * `MvPolynomial.encard_range_setOf_nonneg_eval_le`: the number of sign patterns `0 ≤ g k x`.
 * `MvPolynomial.encard_range_sign_eval_le`: the number of sign vectors with the values `-1, 0, 1`.
+* `MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval`: several stages, where the
+  polynomials of a stage depend on the signs in the earlier stages.
 
 ## References
 
@@ -300,5 +303,23 @@ theorem encard_range_sign_eval_le {g : κ → MvPolynomial ι ℝ} {r : ℕ}
   refine (encard_image_le _ _).trans ((encard_range_setOf_nonneg_eval_le (r := r)
     (Sum.forall.2 ⟨hr, fun k ↦ (totalDegree_neg (g k)).trans_le (hr k)⟩)).trans_eq ?_)
   rw [Fintype.card_sum, two_mul]
+
+/-- **Sign patterns in several stages.** Let `z i v` be finite sets for the parameters `v` and the
+stages `i`. Suppose that for fixed results of the stages before `i`, the set `z i v` consists of the
+indices at which some real polynomials in `v` are nonnegative, where the degrees are at most `d i`.
+The polynomials can depend on the results of the earlier stages. Then all stages together have at
+most `∏ i, (n i * d i + 2) ^ p` results, where `n i` is the number of indices of the stage `i` and
+`p` is the number of parameters. -/
+theorem encard_range_pi_le_of_forall_exists_nonneg_eval {m : ℕ} {κ : Fin m → Type*}
+    [∀ i, Fintype (κ i)] {z : ∀ i, (ι → ℝ) → Set (κ i)} {d : Fin m → ℕ}
+    (h : ∀ i v₀, ∃ g : κ i → MvPolynomial ι ℝ, (∀ k, (g k).totalDegree ≤ d i) ∧
+      ∀ v, (∀ j < i, z j v = z j v₀) → z i v = {k | 0 ≤ eval v (g k)}) :
+    (range fun v i ↦ z i v).encard ≤
+      ((∏ i, (Fintype.card (κ i) * d i + 2) ^ Fintype.card ι : ℕ) : ℕ∞) := by
+  refine encard_range_pi_le_prod fun i v₀ ↦ ?_
+  obtain ⟨g, hg, hz⟩ := h i v₀
+  refine (encard_le_encard ?_).trans (encard_range_setOf_nonneg_eval_le hg)
+  rintro _ ⟨v, hv, rfl⟩
+  exact ⟨v, (hz v hv).symm⟩
 
 end MvPolynomial
