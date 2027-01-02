@@ -9,7 +9,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
@@ -80,10 +79,10 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
       (empiricalFiniteMeasure fun i => (x i : ℝ)) μ =
         transportCost (fun z : K × K => edist z.1 z.2 ^ 2)
             (empiricalFiniteMeasure x) μK := fun n x => by
-    have h := transportCost_map_embedding (c := fun z : K × K => edist z.1 z.2 ^ 2)
-      (cB := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) he (fun _ _ => rfl)
+    have h := transportCost_comp_prodMap (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) he he
       (empiricalFiniteMeasure x) μK
-    rwa [hμK, map_coe_empiricalFiniteMeasure x he.measurable] at h
+    rw [hμK, map_coe_empiricalFiniteMeasure x he.measurable] at h
+    exact h.symm
   have hD : ∀ x y : K, edist x y ≤ 1 := fun x y => by
     rw [edist_dist, Subtype.dist_eq, Real.dist_eq, ← ENNReal.ofReal_one]
     refine ENNReal.ofReal_le_ofReal ?_
@@ -136,9 +135,8 @@ theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
 private lemma transportCost_edist_sq_map_mul_left_le {b : ℝ} (hb : 0 < b) (μ ν : Measure ℝ) :
     transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (μ.map (b * ·)) (ν.map (b * ·)) ≤
       ENNReal.ofReal (b ^ 2) * transportCost (fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) μ ν := by
-  refine (transportCost_map_le (f := fun x : ℝ => b * x) (g := fun x : ℝ => b * x)
-    (c := fun z : ℝ × ℝ => edist z.1 z.2 ^ 2) (by fun_prop) (by fun_prop)
-    (measurable_edist.pow_const 2) μ ν).trans (le_of_eq ?_)
+  refine (transportCost_map_le (e := fun x : ℝ => b * x) (f := fun x : ℝ => b * x) (by fun_prop)
+    (by fun_prop) fun z : ℝ × ℝ => edist z.1 z.2 ^ 2).trans (le_of_eq ?_)
   rw [← transportCost_const_mul (ENNReal.ofReal_pos.2 (sq_pos_of_pos hb)).ne'
     ENNReal.ofReal_ne_top]
   congr 1; funext ⟨x, y⟩

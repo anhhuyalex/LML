@@ -19,8 +19,9 @@ parameters: apply it to the map from parameters to functions with the uniform di
 ## Main results
 
 * `Metric.externalCoveringNumber_image_le`, `Metric.coveringNumber_image_le`: the general bounds.
-* `LipschitzWith.externalCoveringNumber_image_le`: Lipschitz maps. Tau Ceti has the bound for the
-  covering number, `LipschitzOnWith.coveringNumber_image_le`.
+
+Tau Ceti has the bounds for Lipschitz maps: `LipschitzOnWith.coveringNumber_image_le` and
+`LipschitzWith.externalCoveringNumber_image_le`.
 
 ## References
 
@@ -33,7 +34,7 @@ open Metric Set
 open scoped NNReal
 
 variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {f : X → Y} {A : Set X}
-  {ε η K : ℝ≥0}
+  {ε η : ℝ≥0}
 
 /-- If `f` maps the points at distance at most `ε` from a point of `A` to points at distance at most
 `η` from its image, then `f '' A` has external covering number at scale `η` at most that of `A` at
@@ -57,10 +58,3 @@ theorem Metric.coveringNumber_image_le
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨c, hc, hxc⟩ := hC hx
   exact ⟨f c, mem_image_of_mem f hc, hf x hx c (hCA hc) hxc⟩
-
-/-- The external covering number of the image under a `K`-Lipschitz map, at scale `K ε`. -/
-theorem LipschitzWith.externalCoveringNumber_image_le (hf : LipschitzWith K f) (ε : ℝ≥0)
-    (A : Set X) : externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A :=
-  Metric.externalCoveringNumber_image_le fun x _ y hxy ↦ (hf x y).trans <| by
-    rw [ENNReal.coe_mul]
-    gcongr

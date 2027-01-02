@@ -16,18 +16,20 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LatalaGuerra
+import TauCeti.Probability.SherringtonKirkpatrick.ReplicaSymmetric
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)
 
 Let `Φ(x) = 𝔼 tanh²(β √x z + h)`.  For `β ≠ 0` or `h ≠ 0` we show that `x ↦ Φ(x)/x` is strictly
-decreasing on `(0, ∞)` (Proposition A.14.1 for `tanh`, the case `φ = tanh` of
-`LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`), and deduce the number of fixed points: there
+decreasing on `(0, ∞)` (Proposition A.14.1 for `tanh`), and give the number of fixed points: there
 is exactly one if `|β| ≤ 1` or `h ≠ 0`, and there are exactly two if `h = 0` and `|β| > 1`.  For
 `|β| < 1` or `h ≠ 0` we also show that `|x - Φ(x)| ≥ |x - q|/K` on `[0, 1]` for the fixed point `q`,
 and that no such bound holds in the other cases.
+
+The strict decrease and the number of fixed points are the results of Tau Ceti on
+`TauCeti.SherringtonKirkpatrick.rsMap` for a constant field.
 
 ## Main declarations
 
@@ -49,7 +51,7 @@ and that no such bound holds in the other cases.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set LatalaGuerra
+open MeasureTheory ProbabilityTheory Set TauCeti.SherringtonKirkpatrick
 
 namespace SpinGlasses
 
@@ -120,27 +122,22 @@ theorem x_mul_deriv_fixedPointMap_lt {β h : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) 
     linarith only [key, e2]
 
 /-- **`Φ(x)/x` is strictly decreasing on `(0, ∞)`** (`β ≠ 0` or `h ≠ 0`; Proposition A.14.1 for
-`tanh`, the case `φ = tanh`, `s = β` of `strictAntiOn_integral_sq_comp_sqrt_div`). -/
+`tanh`). This is `TauCeti.SherringtonKirkpatrick.strictAntiOn_rsMap_div` for a constant field. -/
 theorem strictAntiOn_fixedPointMap_div {h β : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) :
     StrictAntiOn (fun y : ℝ =>
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y) (Ioi 0) :=
-  strictAntiOn_integral_sq_comp_sqrt_div Real.contDiff_tanh Real.tanh_neg
-    (fun y => (Real.abs_tanh_lt_one y).le) (strictAntiOn_deriv_Ici Real.contDiff_tanh
-      (fun y _ => Real.hasDerivAt_deriv_tanh y) fun _ hy => Real.neg_two_mul_tanh_mul_lt_zero hy)
-    β h hβh
+      (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y) (Ioi 0) := by
+  simpa only [rsMap_dirac_eq] using
+    strictAntiOn_rsMap_div (κ := .dirac h) (hβh.imp_right dirac_ne_dirac)
 
 /-- **Uniqueness of the positive replica-symmetric overlap** (Talagrand, around Eq. 1.74 and
-Proposition 1.3.8): if `β ≠ 0` or `h ≠ 0`, two *positive* solutions of
-`q = 𝔼 tanh²(β √q z + h)` coincide, since `Φ(x)/x` is strictly decreasing with value `1` at each of
-them.  (For `h = 0` and `|β| > 1` there are two solutions, `0` and a positive one; the hypothesis
-`0 < q` excludes the trivial one.) -/
-theorem fixedPoint_unique_of_pos {β h q r : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) (hq0 : 0 < q) (hr0 : 0 < r)
+Proposition 1.3.8): two *positive* solutions of `q = 𝔼 tanh²(β √q z + h)` coincide. (For `h = 0` and
+`|β| > 1` there are two solutions, `0` and a positive one; the hypothesis `0 < q` excludes the
+trivial one.) -/
+theorem fixedPoint_unique_of_pos {β h q r : ℝ} (hq0 : 0 < q) (hr0 : 0 < r)
     (hq : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hr : ∫ z : ℝ, Real.tanh (β * Real.sqrt r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
-    q = r := by
-  apply (strictAntiOn_fixedPointMap_div hβh).injOn hq0 hr0
-  dsimp only
-  rw [hq, hr, div_self hq0.ne', div_self hr0.ne']
+    q = r :=
+  eq_of_rsMap_eq_self hq0 ((rsMap_dirac_eq β h q).trans hq) hr0 ((rsMap_dirac_eq β h r).trans hr)
 
 /-- **No field, upper bound:** `𝔼 tanh²(β √x z) ≤ β² x`, since `tanh² y ≤ y²`. -/
 theorem fixedPointMap_zero_field_le (β : ℝ) {x : ℝ} (hx : 0 ≤ x) :
@@ -174,88 +171,47 @@ theorem le_fixedPointMap_zero_field (β : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     integral_pow_four_gaussianReal_zero_one, hsq, hpow]
   ring
 
-/-- **No field and `|β| ≤ 1`:** the only solution of `q = 𝔼 tanh²(β √q z)` is `q = 0`, because
-`𝔼 tanh²(w z) < w²` for `w ≠ 0`. -/
+/-- **No field:** the solutions of `q = 𝔼 tanh²(β √q z)` are `0` and the number `rsOverlap β δ₀` of
+Tau Ceti. -/
+private theorem fixedPoint_zero_field_iff_eq_zero_or_eq_rsOverlap (β q : ℝ) :
+    ∫ z : ℝ, Real.tanh (β * √q * z) ^ 2 ∂(gaussianReal 0 1) = q ↔
+      q = 0 ∨ q = rsOverlap β (.dirac 0) := by
+  have h := rsMap_dirac_eq β 0 q
+  simp only [add_zero] at h
+  rw [← h, rsMap_eq_self_iff, or_comm]
+  simp
+
+/-- **No field and `|β| ≤ 1`:** the only solution of `q = 𝔼 tanh²(β √q z)` is `q = 0`. -/
 theorem fixedPoint_zero_field_iff {β q : ℝ} (hβ : |β| ≤ 1) :
     ∫ z : ℝ, Real.tanh (β * √q * z) ^ 2 ∂(gaussianReal 0 1) = q ↔ q = 0 := by
-  refine ⟨fun hq => ?_, fun h => by simp [h]⟩
-  by_contra hq0
-  have hq1 : q ∈ Icc (0 : ℝ) 1 := hq ▸ integral_tanh_sq_mem_Icc _
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    simp [Ne.symm hq0] at hq
-  have h1 := integral_tanh_sq_lt_sq_mul_integral
-    (mul_ne_zero hβ0 (Real.sqrt_ne_zero'.2 (hq1.1.lt_of_ne' hq0)))
-  have h2 : ∫ z : ℝ, (1 - Real.tanh (β * √q * z) ^ 2) ^ 2 ∂(gaussianReal 0 1) ≤ 1 := by
-    simpa using integral_mono_of_nonneg (ae_of_all _ fun z => sq_nonneg _)
-      (integrable_const (μ := gaussianReal 0 1) (1 : ℝ)) (ae_of_all _ fun z =>
-        pow_le_one₀ (sub_nonneg.2 (Real.tanh_sq_lt_one (β * √q * z)).le)
-          (sub_le_self _ (sq_nonneg _)))
-  rw [hq, mul_pow, Real.sq_sqrt hq1.1] at h1
-  have h3 : β ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one β).2 hβ
-  exact h1.not_ge ((mul_le_of_le_one_right (mul_nonneg (sq_nonneg β) hq1.1) h2).trans
-    (mul_le_of_le_one_left hq1.1 h3))
-
-/-- **No field, `|β| > 1`:** `𝔼 tanh²(β √x z) ≥ x` for a small `x > 0`. -/
-private theorem exists_le_fixedPointMap_zero_field {β : ℝ} (hβ : 1 < |β|) :
-    ∃ x ∈ Ioc (0 : ℝ) 1, x ≤ ∫ z : ℝ, Real.tanh (β * √x * z) ^ 2 ∂(gaussianReal 0 1) := by
-  have hβ2 : 1 < β ^ 2 := (one_lt_sq_iff_one_lt_abs β).2 hβ
-  have hβ4 : 0 < 2 * (β ^ 2) ^ 2 := by positivity
-  have hx0 : 0 < (β ^ 2 - 1) / (2 * (β ^ 2) ^ 2) := div_pos (sub_pos.2 hβ2) hβ4
-  refine ⟨_, ⟨hx0, (div_le_one hβ4).2 (by nlinarith only [hβ2])⟩,
-    le_trans (le_of_eq ?_) (le_fixedPointMap_zero_field β hx0.le)⟩
-  field_simp
-  ring
+  rw [fixedPoint_zero_field_iff_eq_zero_or_eq_rsOverlap, rsOverlap_dirac_zero_of_abs_le_one hβ,
+    or_self]
 
 /-- **No field and `|β| > 1`:** the equation `q = 𝔼 tanh²(β √q z)` has exactly two solutions, `0`
 and a number in `(0, 1)`. -/
 theorem exists_forall_fixedPoint_zero_field_iff {β : ℝ} (hβ : 1 < |β|) :
     ∃ q ∈ Ioo (0 : ℝ) 1, ∀ r : ℝ,
-      ∫ z : ℝ, Real.tanh (β * √r * z) ^ 2 ∂(gaussianReal 0 1) = r ↔ r = 0 ∨ r = q := by
-  obtain ⟨x, hx, hxle⟩ := exists_le_fixedPointMap_zero_field hβ
-  have hcont : Continuous fun y => ∫ z : ℝ, Real.tanh (β * √y * z) ^ 2 ∂(gaussianReal 0 1) := by
-    simpa only [add_zero] using continuous_fixedPointMap β 0
-  obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt hcont.continuousOn hx.2 hxle
-    (integral_tanh_sq_mem_Icc _).2
-  have hq0 : 0 < q := hx.1.trans_le hq.1
-  have hfix' : ∫ z : ℝ, Real.tanh (β * √q * z) ^ 2 ∂(gaussianReal 0 1) = q := hfix
-  have hi := integrable_tanh_sq (μ := gaussianReal 0 1) (fun z : ℝ => β * √q * z) (by fun_prop)
-  have hlt : 0 < ∫ z : ℝ, (1 - Real.tanh (β * √q * z) ^ 2) ∂(gaussianReal 0 1) :=
-    integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop) ((integrable_const 1).sub hi)
-      (fun z => sub_nonneg.2 (Real.tanh_sq_lt_one _).le) (by simp)
-  rw [integral_sub (integrable_const 1) hi, hfix'] at hlt
-  simp only [integral_const, probReal_univ, one_smul] at hlt
-  refine ⟨q, ⟨hq0, sub_pos.1 hlt⟩, fun r => ⟨fun hr => ?_, ?_⟩⟩
-  · have hr0 : 0 ≤ r := hr ▸ (integral_tanh_sq_mem_Icc _).1
-    refine hr0.eq_or_lt.imp Eq.symm fun hr0 => ?_
-    exact fixedPoint_unique_of_pos (β := β) (h := 0) (.inl fun h => by norm_num [h] at hβ) hr0 hq0
-      (by simpa only [add_zero] using hr) (by simpa only [add_zero] using hfix')
-  · rintro (rfl | rfl)
-    · simp
-    · exact hfix'
-
-/-- **Uniqueness of the replica-symmetric overlap** (Talagrand, around Eq. (1.74) and
-Proposition 1.3.8): if `|β| ≤ 1` or `h ≠ 0`, two solutions of `q = 𝔼 tanh²(β √q z + h)` coincide.
-For `h ≠ 0` both are positive (`fixedPointMap_pos`); for `h = 0` both are `0`. The hypothesis cannot
-be dropped, see `exists_forall_fixedPoint_zero_field_iff`. -/
-theorem fixedPoint_unique {β h q r : ℝ} (hβh : |β| ≤ 1 ∨ h ≠ 0)
-    (hq : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hr : ∫ z : ℝ, Real.tanh (β * √r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
-    q = r := by
-  by_cases hh : h = 0
-  · have hβ : |β| ≤ 1 := hβh.resolve_right (not_not.2 hh)
-    simp only [hh, add_zero, fixedPoint_zero_field_iff hβ] at hq hr
-    exact hq.trans hr.symm
-  · exact fixedPoint_unique_of_pos (.inr hh) (hq ▸ fixedPointMap_pos hh (β * √q))
-      (hr ▸ fixedPointMap_pos hh (β * √r)) hq hr
+      ∫ z : ℝ, Real.tanh (β * √r * z) ^ 2 ∂(gaussianReal 0 1) = r ↔ r = 0 ∨ r = q :=
+  ⟨rsOverlap β (.dirac 0), ⟨rsOverlap_pos_iff.2 (.inr hβ), (rsOverlap_mem_Ico β _).2⟩,
+    fixedPoint_zero_field_iff_eq_zero_or_eq_rsOverlap β⟩
 
 /-- **Existence and uniqueness of the fixed point (Eq. (1.74)):** if `|β| ≤ 1` or `h ≠ 0`, there is
-exactly one `q ∈ [0, 1]` with `q = 𝔼 tanh²(β √q z + h)`. -/
+exactly one `q ∈ [0, 1]` with `q = 𝔼 tanh²(β √q z + h)`. The hypothesis cannot be dropped, see
+`exists_forall_fixedPoint_zero_field_iff`. This is
+`TauCeti.SherringtonKirkpatrick.existsUnique_rsOverlap` for a constant field. -/
 theorem existsUnique_fixedPoint {β h : ℝ} (hβh : |β| ≤ 1 ∨ h ≠ 0) :
     ∃! q : ℝ, q ∈ Icc (0 : ℝ) 1 ∧
       ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q := by
-  obtain ⟨q, hq, hqe⟩ := exists_fixedPoint β h
-  exact ⟨q, ⟨hq, hqe.symm⟩, fun r hr => fixedPoint_unique hβh hr.2 hqe.symm⟩
+  simpa only [← rsMap_def, rsMap_dirac_eq, eq_comm] using
+    existsUnique_rsOverlap β (.dirac h) (hβh.imp_right dirac_ne_dirac)
+
+/-- **Uniqueness of the replica-symmetric overlap** (Talagrand, around Eq. (1.74) and
+Proposition 1.3.8): if `|β| ≤ 1` or `h ≠ 0`, two solutions of `q = 𝔼 tanh²(β √q z + h)` coincide. -/
+theorem fixedPoint_unique {β h q r : ℝ} (hβh : |β| ≤ 1 ∨ h ≠ 0)
+    (hq : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hr : ∫ z : ℝ, Real.tanh (β * √r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
+    q = r :=
+  (existsUnique_fixedPoint hβh).unique ⟨fixedPoint_mem_Icc hq, hq⟩ ⟨fixedPoint_mem_Icc hr, hr⟩
 
 /-- **Linear lower bound for the fixed-point residual** (Talagrand, proof of Proposition 1.9.5): if
 `|β| < 1` or `h ≠ 0`, and `q` is the fixed point of `Φ(x) = 𝔼 tanh²(β √x z + h)`, there is `K > 0`

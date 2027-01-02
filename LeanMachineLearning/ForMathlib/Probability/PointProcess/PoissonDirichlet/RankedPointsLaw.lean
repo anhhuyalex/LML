@@ -37,6 +37,7 @@ of law `τ`.
 @[expose] public section
 
 open MeasureTheory Set
+open TauCeti.Probability (zetaIntensity)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -47,7 +48,7 @@ variable {Ω T α : Type*} [MeasurableSpace Ω] [MeasurableSpace T] {P : Measure
 in decreasing order, as random elements of `[0, ∞]`. For `0 < ζ < 1` the points are almost surely
 positive, finite, distinct and summable. -/
 noncomputable def rankedZetaPoissonLaw (ζ : ℝ) : Measure (ℕ → ℝ≥0∞) :=
-  (poissonProcessLaw (zetaPoissonMeasure ζ)).map fun M n => nthLargestAtom n M
+  (poissonProcessLaw (zetaIntensity ζ)).map fun M n => nthLargestAtom n M
 
 /-- The sequence of the ranked atoms is a measurable function of the measure. -/
 theorem measurable_nthLargestAtom_pi :
@@ -76,11 +77,11 @@ private theorem measurableSet_strictAnti_summable :
 positive and summable, and their counting measure is the process. -/
 private theorem ae_poissonProcessLaw_zeta (hζ0 : 0 < ζ) (hζ1 : ζ < 1) :
     ∃ (Ω' : Type) (_ : MeasurableSpace Ω') (Q : Measure Ω') (M : Ω' → Measure ℝ),
-      HasLaw M (poissonProcessLaw (zetaPoissonMeasure ζ)) Q ∧
+      HasLaw M (poissonProcessLaw (zetaIntensity ζ)) Q ∧
       ∀ᵐ ω ∂Q, (StrictAnti fun n => nthLargestAtom n (M ω)) ∧
         (∀ n, 0 < nthLargestAtom n (M ω)) ∧ ∑' n, nthLargestAtom n (M ω) < ∞ ∧
         (M ω).map ENNReal.ofReal = Measure.sum fun n => Measure.dirac (nthLargestAtom n (M ω)) := by
-  obtain ⟨ν, r, _, hμ⟩ := exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure ζ)
+  obtain ⟨ν, r, _, hμ⟩ := exists_probabilityMeasure_sum_smul_eq (zetaIntensity ζ)
   obtain ⟨Q, hQ, hm, hB, hlaw⟩ := exists_poissonBlocks ν r
   refine ⟨_, _, Q, _, hasLaw_poissonCountingMeasure hB hlaw hμ, ?_⟩
   filter_upwards [ae_exists_equiv_nthLargestAtom hζ0 hζ1 hB hlaw hμ] with ω ⟨e, he, hpos, hs, hinj⟩
@@ -111,12 +112,12 @@ theorem HasLaw.ae_rankedZetaPoissonLaw (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {u : Ω �
 theorem HasLaw.sum_dirac_rankedZetaPoissonLaw (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {u : Ω → ℕ → ℝ≥0∞}
     (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) :
     HasLaw (fun ω => Measure.sum fun n => Measure.dirac (u ω n))
-      (poissonProcessLaw ((zetaPoissonMeasure ζ).map ENNReal.ofReal)) P := by
+      (poissonProcessLaw ((zetaIntensity ζ).map ENNReal.ofReal)) P := by
   obtain ⟨Ω', _, Q, M, hM, h⟩ := ae_poissonProcessLaw_zeta hζ0 hζ1
   have h1 : HasLaw (fun ω n => nthLargestAtom n (M ω)) (rankedZetaPoissonLaw ζ) Q :=
     HasLaw.comp ⟨measurable_nthLargestAtom_pi.aemeasurable, rfl⟩ hM
   have h2 : HasLaw (fun ω => (M ω).map ENNReal.ofReal)
-      (poissonProcessLaw ((zetaPoissonMeasure ζ).map ENNReal.ofReal)) Q :=
+      (poissonProcessLaw ((zetaIntensity ζ).map ENNReal.ofReal)) Q :=
     HasLaw.comp ⟨(Measure.measurable_map _ ENNReal.measurable_ofReal).aemeasurable,
       poissonProcessLaw_map ENNReal.measurable_ofReal⟩ hM
   have h3 := h2.congr (h.mono fun ω hω => hω.2.2.2.symm)

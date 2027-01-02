@@ -64,7 +64,8 @@ theorem transportCost_comp_eq [MeasurableEq α'] [MeasurableEq β'] [StandardBor
     {c : α' × β' → ℝ≥0∞} (hc : Measurable c) (μ : Measure α)
     (ν : Measure β) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
     transportCost (fun z : α × β => c (f z.1, g z.2)) μ ν = transportCost c (μ.map f) (ν.map g) :=
-  (transportCost_comp_le hf hg hc μ ν).antisymm (transportCost_map_le hf hg hc μ ν)
+  (transportCost_comp_le hf hg hc μ ν).antisymm 
+    (transportCost_map_le hf.aemeasurable hg.aemeasurable c)
 
 end Pushforward
 

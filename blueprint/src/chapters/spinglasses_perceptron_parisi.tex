@@ -2730,7 +2730,7 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
 \end{proof}
 
 \begin{theorem}[Overlap invariance for tilted Ruelle cascades]\label{thm:pp:tilted-cascade-overlap}
-  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure,
+  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaIntensity,
         ProbabilityTheory.lintegral_exp_neg_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair_of_rescaled,
@@ -12209,7 +12209,7 @@ Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measur
 
 \begin{lemma}[The third moment of one Gaussian coordinate under a concave energy]\label{lem:pp:concave-coordinate-moment}
   \lean{MeasureTheory.concaveOn_log_integral_exp_prod_right,
-        ProbabilityTheory.hasPrekopaLeindler_gaussianReal,
+        TauCeti.Probability.hasPrekopaLeindler_gaussianReal,
         ProbabilityTheory.tilted_gaussianReal_eq_tilted_volume,
         ProbabilityTheory.abs_integral_tilted_gaussianReal_le_of_concaveOn,
         ProbabilityTheory.exists_integral_abs_pow_three_tilted_gaussianReal_le,
