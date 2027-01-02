@@ -182,7 +182,8 @@ theorem exists_finset_brackets_of_monotone [IsFiniteMeasure μ] (hA : Monotone A
     have h := measurableSet_and_measureReal_sdiff_le (μ := μ) hA hAm (hS j) (a := j * ε)
       (b := (j + 1) * ε) (by positivity) (by gcongr; linarith) fun t ht => by
         have h0 : 0 ≤ μ.real (A t) / ε := by positivity
-        rw [← le_div_iff₀ hε, ← div_le_iff₀ hε, ← (show ⌊μ.real (A t) / ε⌋₊ = j from ht)]
+        have hj : ⌊μ.real (A t) / ε⌋₊ = j := ht
+        rw [← le_div_iff₀ hε, ← div_le_iff₀ hε, ← hj]
         exact ⟨Nat.floor_le h0, (Nat.lt_floor_add_one _).le⟩
     exact ⟨h.1, h.2.1, h.2.2.trans_eq (by ring)⟩
   · refine ⟨_, mem_image_of_mem _ (mem_range.2 (Nat.lt_succ_of_le (Nat.floor_mono

@@ -318,8 +318,7 @@ theorem integral_update_bool_eq_half_add {ν : Measure Bool} [IsProbabilityMeasu
     (hν : ν.real {true} = 1 / 2) (F : (ι → Bool) → ℝ) (x : ι → Bool) (i : ι) :
     ∫ t, F (update x i t) ∂ν = (F x + F (update x i (!x i))) / 2 := by
   have hν' : ν.real {false} = 1 / 2 := by
-    have := probReal_singleton_true_eq_one_sub (μ := ν)
-    linarith
+    rw [measureReal_singleton_false, probReal_univ, hν, sub_half]
   have hx := update_eq_self i x
   rw [integral_fintype Integrable.of_finite, Fintype.sum_bool, hν, hν']
   cases hxi : x i <;> rw [hxi] at hx <;> simp [hx] <;> ring

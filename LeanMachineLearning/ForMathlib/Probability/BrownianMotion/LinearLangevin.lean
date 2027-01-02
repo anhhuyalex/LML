@@ -313,7 +313,7 @@ theorem tendsto_exp_smul_neg_completeRecipe {Sig D S : Matrix n n ℝ} (hSig : S
   have h1 : A * Sig = D + S := by rw [hA, mul_assoc, nonsing_inv_mul _ hdet, mul_one]
   have h2 : Sig * Aᵀ = D - S := by
     have := congrArg transpose h1
-    rwa [transpose_mul, hSigT, transpose_add, hDT, hS, ← sub_eq_add_neg] at this
+    simpa only [transpose_mul, transpose_add, hSigT, hDT, hS, ← sub_eq_add_neg] using this
   have hH : (-Aᵀ).IsHurwitz := by
     refine (isHurwitz_iff_exists_posDef_and_neg_lyapunov_posDef _).2 ⟨Sig, hSig, ?_⟩
     have h0 : -((-Aᵀ)ᵀ * Sig + Sig * -Aᵀ) = D + D := by

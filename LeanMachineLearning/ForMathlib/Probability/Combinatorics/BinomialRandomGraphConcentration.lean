@@ -162,14 +162,14 @@ private theorem binomialRandom_real_le_of_bounded_differences [Fintype V] (p : I
   have hcard : (Nat.card {e : Sym2 V // ¬e.IsDiag} : ℝ) ≤ (Fintype.card V : ℝ) ^ 2 / 2 := by
     classical
     rw [Nat.card_eq_fintype_card, Sym2.card_subtype_not_diag, Nat.cast_choose_two]
-    linarith only [hN0, show (Fintype.card V : ℝ) * (Fintype.card V - 1) =
-      (Fintype.card V : ℝ) ^ 2 - Fintype.card V by ring]
+    linarith only [hN0]
   have hvar : Var[F; G(V, p)] ≤ c * L ^ 2 / 2 / Fintype.card V := by
     refine (variance_binomialRandom_le hF).trans ((mul_le_mul_of_nonneg_right (mul_le_mul hcard
       (mul_le_of_le_one_right hp0 (sub_le_self _ hp0))
       (mul_nonneg hp0 (sub_nonneg.2 p.property.2)) (by positivity)) (sq_nonneg _)).trans ?_)
-    rw [show (Fintype.card V : ℝ) ^ 2 / 2 * p * (L / Fintype.card V) ^ 2 =
-      Fintype.card V * p * L ^ 2 / 2 / Fintype.card V by field_simp]
+    have h : (Fintype.card V : ℝ) ^ 2 / 2 * p * (L / Fintype.card V) ^ 2 =
+        Fintype.card V * p * L ^ 2 / 2 / Fintype.card V := by field_simp
+    rw [h]
     gcongr
   refine (ENNReal.toReal_le_of_le_ofReal (div_nonneg (variance_nonneg _ _) (sq_nonneg _))
     (meas_ge_le_variance_div_sq (.of_discrete) hε)).trans ?_

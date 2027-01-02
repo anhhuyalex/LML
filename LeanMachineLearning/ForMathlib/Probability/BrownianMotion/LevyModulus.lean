@@ -141,10 +141,9 @@ theorem IsBrownianReal.ae_exists_forall_abs_sub_le (hB : IsBrownianReal B P) (τ
     have : (1 / 2 : ℝ) ≤ √L := Real.le_sqrt_of_sq_le (by linarith [Real.log_two_gt_d9])
     linarith
   have h2 : √2 ≤ 2 * √L := by
-    rw [show (2 : ℝ) * √L = √(4 * L) by
-      rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
-        Real.sqrt_sq zero_le_two]]
-    exact Real.sqrt_le_sqrt (by linarith [Real.log_two_gt_d9])
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    rw [mul_pow, Real.sq_sqrt ((Real.log_pos one_lt_two).le.trans hL)]
+    linarith [Real.log_two_gt_d9]
   have h3 := mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (α := ℝ) (n + 1))
   rw [Real.sqrt_mul dist_nonneg, NNReal.coe_natCast]
   calc _ ≤ √(dist t u) * ((1080 + 12 * (n + 1 : ℕ)) * √L) := by

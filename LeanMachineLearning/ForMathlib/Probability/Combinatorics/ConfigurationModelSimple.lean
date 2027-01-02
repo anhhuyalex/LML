@@ -403,7 +403,7 @@ private theorem card_filter_card_badParts_le_le [Finite V] {d : ℕ} (hd : ∀ v
       exact (Nat.le_mul_of_pos_right _ K.succ_pos).trans (Nat.le_of_mul_le_mul_right h hpos)
     rw [hsplit, pow_succ', mul_assoc]
     refine (Nat.add_le_add_left hBA A).trans ?_
-    rw [show A + d * (d + 1) * A = (1 + d * (d + 1)) * A by ring]
+    rw [← one_add_mul]
     exact Nat.mul_le_mul_left _ (ih (by omega))
 
 /-- There are at most as many bad blocks as loops and ordered pairs of parallel blocks. -/
@@ -539,7 +539,7 @@ private theorem card_filter_dartEquiv (hd : ∀ v, #{h | vert h = v} = d) {G : S
     refine Fintype.card_congr ((Equiv.equivCongr (Equiv.refl H) E₀).subtypeEquiv fun g => ?_)
     simp only [hF, mem_filter, mem_univ, true_and, funext_iff, Function.comp_apply]
     exact forall_congr' fun h => by
-      rw [show ((Equiv.refl H).equivCongr E₀ g) h = E₀ (g h) from rfl, hE₀v]
+      rw [Equiv.equivCongr_apply_apply, hE₀v, Equiv.refl_symm, Equiv.refl_apply]
   rw [← h, DomMulAct.stabilizer_card]
   exact prod_eq_pow_card fun v _ => by rw [Fintype.card_subtype, hd]
 

@@ -71,7 +71,7 @@ theorem isProbabilityMeasure_tilted_denoiser (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (
       refine (le_abs_self _).trans ?_
       calc |B * x - A * x ^ 2 / 2| ≤ |B * x| + |A * x ^ 2 / 2| := abs_sub _ _
         _ ≤ |B| * R + |A| * R ^ 2 / 2 := by
-          rw [abs_mul, abs_div, abs_mul, abs_pow, abs_two]
+          simp only [abs_mul, abs_div, abs_pow, abs_two]
           gcongr)
 
 theorem abs_denoiser_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B : ℝ) : |η[μ, A, B]| ≤ R := by

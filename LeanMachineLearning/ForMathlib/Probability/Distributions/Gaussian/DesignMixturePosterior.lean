@@ -100,7 +100,6 @@ private lemma integral_mulVec_sq_stdGaussian [Finite α] (M : Matrix α ι ℝ) 
     MemLp (fun u : EuclideanSpace ℝ ι => (M *ᵥ u.ofLp) a) 2
         (stdGaussian (EuclideanSpace ℝ ι)) ∧
       ∫ u, (M *ᵥ u.ofLp) a ^ 2 ∂stdGaussian (EuclideanSpace ℝ ι) = (M * Mᵀ) a a := by
-  classical
   have := Fintype.ofFinite α
   set L : EuclideanSpace ℝ ι →L[ℝ] ℝ := innerSL ℝ (toLp 2 (M a)) with hL
   have hLa : (fun u : EuclideanSpace ℝ ι => (M *ᵥ u.ofLp) a) = fun u => L u := by

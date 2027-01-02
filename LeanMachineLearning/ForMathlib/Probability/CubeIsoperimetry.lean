@@ -63,7 +63,7 @@ theorem apply_integral_pi_bool_le_of_convexOn {α : ℝ → ℝ} (hαm : Measura
     {f : (ι → Bool) → ℝ} (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1) :
     α (∫ x, f x ∂Measure.pi π) ≤ ∫ x, √(α (f x) ^ 2 +
       ∑ i, φ i (x i) (f x - f (update x i !(x i))) ^ 2) ∂Measure.pi π := by
-  have hφc (i : ι) (y : Bool) : Continuous (φ i y) := 
+  have hφc (i : ι) (y : Bool) : Continuous (φ i y) :=
     continuousOn_univ.1 ((hφ i y).continuousOn isOpen_univ)
   have key := apply_lintegral_pi_le (μ := π) (p := 2) (P := fun _ g => ∀ y, g y ≤ 1)
     (α := fun z => ENNReal.ofReal (α z.toReal))
@@ -171,7 +171,7 @@ theorem gaussianIsoperimetricProfile_integral_pi_bool_le_of_uniform (π : ι →
     hf).trans_eq (by simp only [one_div_mul_eq_div])
   have h := gaussianIsoperimetricProfile_add_div_two_le (hg true) (hg false)
   have hfalse : (π i).real {false} = 1 / 2 := by
-    linarith [probReal_singleton_true_eq_one_sub (μ := π i), hπ i]
+    rw [measureReal_singleton_false, probReal_univ, hπ, sub_half]
   simp only [integral_fintype Integrable.of_finite, Fintype.sum_bool, hπ i, hfalse, smul_eq_mul,
     Bool.not_true, Bool.not_false]
   have e : (g false - g true) = -(g true - g false) := (neg_sub _ _).symm

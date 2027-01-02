@@ -130,9 +130,9 @@ private lemma integral_norm_pow_four_rpow_le {G V : Type*} [NormedAddCommGroup G
     exact eLpNorm_eval_norm_stdGaussian_le A hr hd (by norm_num) hM
   have h2 := integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le four_pos ENNReal.ofReal_ne_top h1
   rw [ENNReal.toReal_ofReal (by positivity)] at h2
-  have h3 : ∫ x, ‖g x‖ ^ 4 ∂stdGaussian E ≤ (c * B) ^ 4 := by exact_mod_cast h2
-  refine (Real.rpow_le_rpow (integral_nonneg fun _ => by positivity) h3 (by norm_num)).trans_eq ?_
-  simpa using Real.pow_rpow_inv_natCast (by positivity : 0 ≤ c * B) four_ne_zero
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (integral_nonneg fun _ => by positivity)
+    (by positivity) four_pos]
+  exact_mod_cast h2
 
 /-- **Normal approximation of the trace of a polynomial of a Gaussian element.** Let `Z` be a
 standard Gaussian vector, `A` a linear map to a normed algebra, `τ` a trace, and `F` a seminorm with

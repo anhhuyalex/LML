@@ -132,8 +132,9 @@ theorem le_sqrt_add_sqrt_of_forall_le_sum_ne (c : ι → ℝ≥0) {A B : Set (�
   · rw [← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     simp only [Set.indicator, mem_ofPred_eq]
-    split_ifs <;>
-      first | exact le_self_add | exact le_add_self | exact zero_le | simp_all
+    split_ifs with hxz hxy hyz hyz
+    exacts [le_self_add, le_self_add, le_add_self,
+      (hxz ((not_not.1 hxy).trans (not_not.1 hyz))).elim, zero_le, zero_le, zero_le, zero_le]
   · have hdual (ρ : Measure ((∀ i, X i) × (∀ i, X i))) (hρ : IsCoupling ρ (Measure.pi P) ν) :
         transportCost d ν (Measure.pi P) ^ 2 ≤
           (∑ i, (c i : ℝ≥0∞) ^ 2) * ∑ i, ρ {z | z.1 i ≠ z.2 i} ^ 2 := by

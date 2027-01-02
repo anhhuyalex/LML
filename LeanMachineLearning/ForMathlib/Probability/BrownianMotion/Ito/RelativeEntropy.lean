@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.Girsanov
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Energy
 
@@ -54,8 +55,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtrat
 /-- The integral of the square of a real function in `L²`, with values in `[0, ∞]`. -/
 private theorem ofReal_integral_sq {α : Type*} {_ : MeasurableSpace α} {μ : Measure α} {f : α → ℝ}
     (hf : MemLp f 2 μ) : ENNReal.ofReal (∫ a, f a ^ 2 ∂μ) = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
-  rw [integral_sq_eq_toReal_lintegral_enorm hf.aestronglyMeasurable, ENNReal.ofReal_toReal
-    (hf.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hf).ne]
+  simpa using (Integrable.lintegral_enorm_pow_eq_ofReal_integral
+    (hf.integrable_norm_pow two_ne_zero)).symm
 
 private theorem ofReal_integral_sq_div_two {α : Type*} {_ : MeasurableSpace α} {μ : Measure α}
     {f : α → ℝ} (hf : MemLp f 2 μ) :
@@ -139,8 +140,9 @@ private theorem lintegral_enorm_sq_div_two_le_klDiv (hI : IsItoIntegral ℱ P W 
       (.of_forall (hGn n))
     have h5 := ((hJ n).memLp_two_stochasticExponential hW (T := T)
       (.of_forall (hGn n))).integrable one_le_two
-    rw [show stochasticExponential (J n) _ T = _ from funext fun ω ↦
-      stochasticExponential_def (J n) (G n) T ω] at h4 h5
+    have h6 := funext fun ω ↦ stochasticExponential_def (J n) (G n) T ω
+    change stochasticExponential (J n) (G n) T = _ at h6
+    rw [h6] at h4 h5
     have h := ofReal_integral_sub_log_integral_exp_le_klDiv h2 h5
     rw [h3, h4, Real.log_one, sub_zero] at h
     rwa [ofReal_integral_sq_div_two (hG2 n)] at h
@@ -150,8 +152,8 @@ private theorem lintegral_enorm_sq_div_two_le_klDiv (hI : IsItoIntegral ℱ P W 
   · refine pow_le_pow_left ?_ 2
     have hc : (m : ℝ) ≤ n := Nat.cast_le.2 hmn
     by_cases hp : H p.1 p.2 ∈ Icc (-m : ℝ) m
-    · simp [G, hp, show H p.1 p.2 ∈ Icc (-n : ℝ) n from
-        Icc_subset_Icc (neg_le_neg hc) hc hp]
+    · have hp' := Icc_subset_Icc (neg_le_neg hc) hc hp
+      simp [G, hp, hp']
     · simp [G, hp]
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop ⌈|H p.1 p.2|⌉₊] with n hn

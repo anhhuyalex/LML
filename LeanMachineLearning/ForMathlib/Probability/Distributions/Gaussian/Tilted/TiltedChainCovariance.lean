@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LinearEnergy
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # Responses and conditional covariances along a tilted chain
@@ -62,8 +63,7 @@ private theorem measurable_gibbsMean_and_abs_le {f : Ω → ℝ} (hf : Measurabl
     (hC : ∀ σ, ‖f σ‖ ≤ C) : (Measurable fun x => ∫ σ, f σ ∂ρ.tilted fun σ => v σ x) ∧
       ∀ x, |∫ σ, f σ ∂ρ.tilted fun σ => v σ x| ≤ C :=
   ⟨(stronglyMeasurable_integral_tilted_dep (e := fun x σ => v σ x) (Y := fun _ σ => f σ)
-    (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable ((hvm.comp_measurable
-      measurable_snd).prodMk measurable_fst.stronglyMeasurable)).measurable
+    ((hvm.comp_measurable measurable_snd).clm_apply measurable_fst.stronglyMeasurable).measurable
         (hf.comp measurable_snd).stronglyMeasurable).measurable, fun x =>
     norm_integral_tilted_le_of_ae_norm_le (Y := f)
       (integrable_exp_clm_apply hvm.aestronglyMeasurable hvD x) (ae_of_all _ hC)⟩
@@ -72,18 +72,6 @@ omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 include hvm in
 private theorem measurable_energy_apply (u : E) : Measurable fun σ => v σ u :=
   ((ContinuousLinearMap.apply ℝ ℝ u).continuous.comp_stronglyMeasurable hvm).measurable
-
-include hV hVn hvm hvD in
-/-- The regularity of all levels for a partition function with linear energies. -/
-private theorem recursion_facts : (∃ D₂ K, HasLipschitzHessian D D₂ K (V n)) ∧
-    (∀ j ≤ n, Measurable (V j)) ∧ ∀ (i : Fin n) x,
-      Integrable (fun z => Real.exp (ζ i * V (i + 1) (x + L i z))) (stdGaussian F) := by
-  have hn : ∃ D₂ K, HasLipschitzHessian D D₂ K (V n) := by
-    rw [funext hVn]
-    exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
-  have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
-  have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  exact ⟨hn, measurable_recursion hA hexp hV hn, integrable_exp_mul_recursion hA hexp hV hn⟩
 
 include hV hVn hvm hvD
 
@@ -96,7 +84,10 @@ theorem fderiv_fderiv_recursion_mem_Icc (hζ : ∀ i < n, ζ i ≤ ζ (i + 1)) (
       fderiv ℝ (fderiv ℝ (V j)) x u u ∈ Set.Icc
         (ζ j * (⟪(fun σ => v σ u ^ 2)⟫[j] x - fderiv ℝ (V j) x u ^ 2))
         (⟪(fun σ => v σ u ^ 2)⟫[j] x - fderiv ℝ (V j) x u ^ 2) := by
-  obtain ⟨hn, hVm, hi⟩ := recursion_facts hV hVn hvm hvD
+  have hn := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD le_rfl
+  have hVm := measurable_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
+  have hi := integrable_exp_mul_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
   obtain ⟨hm, hb⟩ := measurable_gibbsMean_and_abs_le (ρ := ρ) hvm hvD
@@ -127,7 +118,8 @@ theorem fderiv_fderiv_recursion_mem_Icc (hζ : ∀ i < n, ζ i ≤ ζ (i + 1)) (
 private theorem levelMean_sq_sum_smul_eq {κ : Type*} [Fintype κ] {j : ℕ} (hj : j ≤ n)
     (w : κ → ℝ) (e : κ → E) (x : E) : ⟪(fun σ => v σ (∑ k, w k • e k) ^ 2)⟫[j] x =
       ∑ p : κ × κ, w p.1 * w p.2 * ⟪(fun σ => v σ (e p.1) * v σ (e p.2))⟫[j] x := by
-  obtain ⟨-, hVm, hi⟩ := recursion_facts hV hVn hvm hvD
+  have hVm := measurable_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
+  have hi := integrable_exp_mul_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have h1 (u : E) (σ : Ω) : ‖v σ u‖ ≤ D * ‖u‖ := ContinuousLinearMap.le_of_opNorm_le _ (hvD σ) u
   have h2 (p : κ × κ) := measurable_gibbsMean_and_abs_le (ρ := ρ) hvm hvD
@@ -159,8 +151,6 @@ theorem posSemidef_covariance_and_response {κ : Type*} [Finite κ]
       fderiv ℝ (V j) x (e k) * fderiv ℝ (V j) x (e l)) :
     C.PosSemidef ∧ (B - ζ j • C).PosSemidef ∧ (C - B).PosSemidef := by
   have := Fintype.ofFinite κ
-  obtain ⟨hn, -, -⟩ := recursion_facts hV hVn hvm hvD
-  have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hBw (w : κ → ℝ) : w ⬝ᵥ B.mulVec w =
       fderiv ℝ (fderiv ℝ (V j)) x (∑ k, w k • e k) (∑ k, w k • e k) := by
     rw [show B = Matrix.of fun k l => _ from Matrix.ext hB]
@@ -174,8 +164,8 @@ theorem posSemidef_covariance_and_response {κ : Type*} [Finite κ]
     simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
   have hBs : B.IsHermitian := by
-    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA
-      (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV hn hj
+    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+      hvm.aestronglyMeasurable hvD hj
     ext k l
     simp only [Matrix.conjTranspose_apply, hB, star_trivial, h.fderiv_fderiv_comm x (e l)]
   have hCs : C.IsHermitian := by

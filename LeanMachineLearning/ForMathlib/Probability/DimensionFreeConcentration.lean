@@ -86,14 +86,16 @@ theorem memLp_of_measureReal_add_le_le_exp {α : Type*} [MeasurableSpace α] {μ
       rw [add_sub_cancel] at h1
       refine h1.trans (mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
         (measureReal_nonneg.trans (le_max_right _ _)))
-      rw [← sub_nonneg, show m ^ 2 / (2 * σ ^ 2) + -(1 / (4 * σ ^ 2)) * t ^ 2 -
-        -(t - m) ^ 2 / (2 * σ ^ 2) = (t - 2 * m) ^ 2 / (4 * σ ^ 2) by ring]
+      have h2 : m ^ 2 / (2 * σ ^ 2) + -(1 / (4 * σ ^ 2)) * t ^ 2 - -(t - m) ^ 2 / (2 * σ ^ 2) =
+        (t - 2 * m) ^ 2 / (4 * σ ^ 2) := by ring
+      rw [← sub_nonneg, h2]
       positivity
     · refine (measureReal_mono (Set.subset_univ _)).trans ((le_max_right C _).trans
         (le_mul_of_one_le_right (measureReal_nonneg.trans (le_max_right _ _))
           (Real.one_le_exp ?_)))
-      rw [show m ^ 2 / (2 * σ ^ 2) + -(1 / (4 * σ ^ 2)) * t ^ 2 =
-        (2 * m ^ 2 - t ^ 2) / (4 * σ ^ 2) by ring]
+      have h2 : m ^ 2 / (2 * σ ^ 2) + -(1 / (4 * σ ^ 2)) * t ^ 2 =
+        (2 * m ^ 2 - t ^ 2) / (4 * σ ^ 2) := by ring
+      rw [h2]
       exact div_nonneg (by nlinarith only [ht, htm]) (by positivity)
   have hint : IntegrableOn (fun t : ℝ => K * (t ^ (p.toReal - 1) * exp (-(1 / (4 * σ ^ 2)) *
       t ^ 2))) (Set.Ioi 0) :=

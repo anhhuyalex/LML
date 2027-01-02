@@ -9,8 +9,8 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.Probability.LogSobolevMoments
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
+import LeanMachineLearning.ForMathlib.Probability.MartingaleLogSobolev
 import TauCeti.MeasureTheory.Measure.Bool
-import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 import TauCeti.Probability.MarkovChain.Product.LogSobolev
 
 /-!
@@ -250,12 +250,10 @@ theorem lpNorm_sub_integral_pi_bool_sq_le (π : ι → Measure Bool) [∀ i, IsP
     lpNorm (fun x => f x - ∫ y, f y ∂Measure.pi π) (ENNReal.ofReal q) (Measure.pi π) ^ 2 ≤
       (q - 1) / 2 * lpNorm (fun x => √(∑ i, (f (update x i true) - f (update x i false)) ^ 2))
         (ENNReal.ofReal q) (Measure.pi π) ^ 2 := by
-  have h := lpNorm_sub_integral_pi_sq_le π one_half_pos (fun i g => by
-    have := (π i).twoPointConstant_mul_entropy_sq_le_variance g
-    rwa [hπ, Real.twoPointConstant_half] at this) hq f
   have hπ' (i : ι) : (π i).real {true} = 1 / 2 := by
-    rw [probReal_singleton_true_eq_one_sub, hπ]
-    norm_num
+    rw [probReal_singleton_true_eq_one_sub, hπ, sub_half]
+  have h := lpNorm_sub_integral_pi_sq_le π one_half_pos
+    (fun i => Measure.half_mul_entropy_sq_le_variance (hπ' i)) hq f
   have h1 (x : ι → Bool) : √(∑ i, ∫ y, (f x - f (update x i y)) ^ 2 ∂π i) =
       √(1 / 2) * √(∑ i, (f (update x i true) - f (update x i false)) ^ 2) := by
     rw [← Real.sqrt_mul (by norm_num), mul_sum]
@@ -263,17 +261,16 @@ theorem lpNorm_sub_integral_pi_bool_sq_le (π : ι → Measure Bool) [∀ i, IsP
     refine sum_congr rfl fun i _ => ?_
     rw [integral_fintype Integrable.of_finite]
     simp only [Fintype.sum_bool, hπ, hπ', smul_eq_mul]
-    rcases hx : x i with _ | _
-    · rw [show f x = f (update x i false) by rw [← hx, update_eq_self]]
-      ring
-    · rw [show f x = f (update x i true) by rw [← hx, update_eq_self]]
-      ring
+    have hu := update_eq_self i x
+    rcases hx : x i with _ | _ <;> rw [hx] at hu <;> simp only [hu] <;> ring
   simp only [h1] at h
   refine h.trans_eq ?_
-  rw [show (fun x => √(1 / 2) * √(∑ i, (f (update x i true) - f (update x i false)) ^ 2)) =
-      √(1 / 2) • fun x => √(∑ i, (f (update x i true) - f (update x i false)) ^ 2) from rfl,
-    lpNorm_const_smul]
-  simp only [mul_pow, coe_nnNorm, norm_eq_abs, sq_abs, sq_sqrt (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+  have h2 := lpNorm_const_smul √(1 / 2)
+    (fun x => √(∑ i, (f (update x i true) - f (update x i false)) ^ 2))
+    (p := ENNReal.ofReal q) (μ := Measure.pi π)
+  simp only [Pi.smul_def, smul_eq_mul] at h2
+  rw [h2, mul_pow, coe_nnNorm, norm_eq_abs]
+  rw [sq_abs, sq_sqrt one_half_pos.le]
   ring
 
 end Pi

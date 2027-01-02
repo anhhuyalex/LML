@@ -155,11 +155,9 @@ theorem exists_overlap_interpolation (hχ : ∀ j, Measurable fun σ => ((χ j �
   obtain ⟨U, hUn, hU⟩ := exists_logMeanExp_recursion (fun _ : Fin n => diagonalScaling c)
     (fun _ => stdGaussian (EuclideanSpace ℝ (J ⊕ κ))) ζ
     fun x => Real.log (∫ σ, Real.exp (characterEnergy (Sum.elim χ s) σ x) ∂ρ)
-  obtain ⟨D₂, K', hU1⟩ := exists_hasLipschitzHessian_of_recursion (j := 1)
-    (A := fun _ z => diagonalScaling c z) (fun _ => (diagonalScaling c).continuous.measurable)
-    (fun _ => integrable_exp_mul_norm_clm_stdGaussian (diagonalScaling c)) hU
-    (D := Fintype.card (J ⊕ κ))
-    (by rw [hUn]; exact exists_hasLipschitzHessian_log_integral_exp_characterEnergy hψ) hn0
+  obtain ⟨D₂, K', hU1⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy (j := 1) hU
+    (fun x => congrFun hUn x) (stronglyMeasurable_characterEnergy hψ).aestronglyMeasurable
+    (norm_characterEnergy_le _) hn0
   have hcost {w : J → ℝ} (hw : ∀ j, 0 ≤ w j) := integral_recursion_sumElim_sub_mem_Icc hχ hs hn0
     (fun i hi => ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hi.le) (by positivity)⟩)
     (fun x => congrFun hUn x) hU hw
