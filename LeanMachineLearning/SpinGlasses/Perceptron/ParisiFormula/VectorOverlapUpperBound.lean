@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
+import TauCeti.Algebra.Order.Group.EvenFunction
 import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units

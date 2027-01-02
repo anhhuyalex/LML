@@ -20,6 +20,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUppe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The upper bound at a closed set of overlaps without uniform lower tails
@@ -72,15 +73,6 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f g h : Θ → ℝ → ℝ → ℝ} {a : Θ × ℝ → ℝ} {α s B η : ℝ} {K : Set ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
-
-/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
-local notation "teacherLaw[" ν "]" =>
-  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
 /-- **The variational value is nondecreasing in the activation function.** -/
 theorem teacherParisiValue_le_teacherParisiValue
@@ -484,6 +476,19 @@ theorem continuousAt_teacherParisiValue_of_integrable_exp_mul
   rw [nhdsSet_singleton] at he
   simp only [nhdsSet_singleton] at hu
   exact continuousAt_teacherParisiValue_of_uniform_upper_tails hf hm ha hh hs hi he hu hα
+
+/-- **The variational value of a bounded activation is continuous** on `(-1, 1)`, for `α > 0`. -/
+theorem continuousAt_teacherParisiValue_of_abs_le {C : ℝ}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hs : s ∈ Ioo (-1) 1) (hα : 0 < α) : ContinuousAt (teacherParisiValue ν f α) s := by
+  have hm (t : ℝ) : Measurable (uncurry atOverlap[f, t]) := measurable_uncurry_overlap hf t
+  refine continuousAt_teacherParisiValue_of_integrable_exp_mul (q := 2) (a := fun _ => 0) hf
+    measurable_const (integrable_zero _ _ _) (fun _ _ _ => (sub_zero _).symm) hs
+    (.of_forall fun t => .of_bound (hm t).aestronglyMeasurable C (.of_forall fun x => hC _ _ _))
+    one_lt_two (.of_bound ((hm s).const_mul 2).exp.aestronglyMeasurable (Real.exp (2 * C))
+      (.of_forall fun x => ?_)) hα
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+  exact mul_le_mul_of_nonneg_left (le_of_abs_le (hC _ _ _)) zero_le_two
 
 /-! ### Activation functions with an integrable upper bound -/
 

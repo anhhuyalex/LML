@@ -223,6 +223,6 @@ theorem concaveOn_secant (h : HasJointlyConvexBregman Φ (Ici 0)) :
       · filter_upwards [self_mem_nhdsWithin] with r hr using mul_nonneg (le_of_lt hr) hx.le
     exact (((h.continuousOn 0 self_mem_Ici).tendsto.comp hrx).const_sub _).div_const _
   exact neg_convexOn_iff.1 (convexOn_of_tendsto (Eventually.mono (Ioo_mem_nhdsGT zero_lt_one)
-    fun r hr => (hconc hr).neg) fun x hx => (hlim hx).neg)
+    fun r hr => (hconc hr).neg).frequently fun x hx => (hlim hx).neg)
 
 end HasJointlyConvexBregman

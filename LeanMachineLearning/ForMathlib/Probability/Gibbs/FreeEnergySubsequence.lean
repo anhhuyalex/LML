@@ -79,6 +79,7 @@ theorem exists_convexOn_tendsto_integral_log_sum_exp_div [∀ i, Nonempty (α i)
       (∫ ω, Real.log (∑ a, Real.exp (X i ω a)) ∂P i)]
   choose p hp using hlim
   refine ⟨p, TauCeti.convexOn_of_tendsto (l := (U : Filter ι)) ?_ fun x _ => hp x, hp⟩
+  refine Eventually.frequently ?_
   filter_upwards [hX, hbi, hZ, hn] with i hX hb hZ hn
   simp only [div_eq_inv_mul]
   exact (convexOn_integral_log_sum_exp_add_mul hX hb hZ).smul (inv_nonneg.2 hn.le)

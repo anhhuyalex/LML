@@ -74,6 +74,11 @@ theorem patternField_mul (σ s : Fin N → ℤˣ) (y : Fin N → ℝ) :
   simp only [dotProduct, Pi.mul_apply, Units.val_mul, Int.cast_mul]
   exact Finset.sum_congr rfl fun i _ => by ring
 
+/-- The overlap does not change if both configurations are multiplied by the same signs. -/
+theorem overlap_mul_mul (s τ σ : Fin N → ℤˣ) : overlap[N, s * τ, s * σ] = overlap[N, τ, σ] := by
+  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
+  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h]
+
 /-- **Change of the teacher, for every sample.** The free energy for the teacher `s τ` is the free
 energy for the teacher `τ` and the patterns with the signs `s`. -/
 theorem isingPatternFreeEnergy_teacher_mul (f : Θ → ℝ → ℝ → ℝ) (s τ : Fin N → ℤˣ)
@@ -92,6 +97,17 @@ theorem measurable_teacherEnergy (hf : Measurable fun p : Θ × ℝ × ℝ => f 
   hf.comp (by fun_prop : Measurable fun y : Θ × (Fin N → ℝ) =>
     (y.1, patternField[N, τ, y.2], patternField[N, σ, y.2]))
 
+/-- The joint law of the types and the patterns does not change if the entries of all patterns are
+multiplied by the same signs, for independent entries with a symmetric law. -/
+theorem measurePreserving_signs_mul_patterns {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    [μ.IsNegInvariant] (s : Fin N → ℤˣ) :
+    MeasurePreserving
+      (fun (x : Fin M → Θ × (Fin N → ℝ)) a => ((x a).1, fun i => ((s i : ℤ) : ℝ) * (x a).2 i))
+      (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ))
+      (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ)) :=
+  measurePreserving_pi _ _ fun _ => (MeasurePreserving.id ν).prod (by
+    simpa only [zsmul_eq_mul] using measurePreserving_units_zsmul_pi (fun _ => μ) s)
+
 /-- **The law of the free energy does not depend on the teacher,** if the entries of the patterns
 are independent with a symmetric law. -/
 theorem identDistrib_isingPatternFreeEnergy_teacher {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -101,14 +117,8 @@ theorem identDistrib_isingPatternFreeEnergy_teacher {μ : Measure ℝ} [IsProbab
       (fun x => isingPatternFreeEnergy teacherEnergy[N, f, τ'] x)
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ))
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ)) := by
-  have h : MeasurePreserving
-      (fun (x : Fin M → Θ × (Fin N → ℝ)) a =>
-        ((x a).1, fun i => (((τ * τ'⁻¹) i : ℤ) : ℝ) * (x a).2 i))
-      (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ))
-      (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ)) :=
-    measurePreserving_pi _ _ fun _ => (MeasurePreserving.id ν).prod (by
-      simpa only [zsmul_eq_mul] using measurePreserving_units_zsmul_pi (fun _ => μ) (τ * τ'⁻¹))
-  have h1 := h.identDistrib_comp
+  have h1 := (measurePreserving_signs_mul_patterns (M := M) (ν := ν) (μ := μ)
+    (τ * τ'⁻¹)).identDistrib_comp
     (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ'))
   simp only [Function.comp_def, ← isingPatternFreeEnergy_teacher_mul, inv_mul_cancel_right] at h1
   exact h1

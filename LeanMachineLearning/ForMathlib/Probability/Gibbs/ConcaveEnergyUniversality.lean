@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 
 /-!
 # Universality of the free energy for unbounded spins and concave energies
@@ -541,7 +542,8 @@ theorem exists_abs_integral_log_integral_exp_concave_sub_le {v : ℝ≥0} (hv : 
     (zero_le_one.trans hK) hD₁ l (m k.2) k
   have hf (k : P × I) (x : P × I → ℝ) := exists_clm_norm_log_integral_exp_update_sub_le hK (γ := γ)
     (hγ k.2 3) hu hu₁ hu₂ hD hA hD₁ hD₂ hD₃ (fun a => (hKmom a
-      (fun j => hasPrekopaLeindler_gaussianReal (m j) v) rfl huc hu hA hD₁).2) l x
+      (fun j _ h0 h1 => TauCeti.Probability.hasPrekopaLeindler_gaussianReal (m j) v h0 h1)
+        rfl huc hu hA hD₁).2) l x
   have hmain := norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul
     (fun k => (hμ k).integrable_norm_pow three_ne_zero)
     (fun k => (hν k).integrable_norm_pow three_ne_zero)

@@ -10,6 +10,9 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # The free entropy of the output channel of a generalized linear model
@@ -93,24 +96,24 @@ private theorem gaussianReal_zero_conv (s t : ℝ≥0) :
   rw [gaussianReal_conv_gaussianReal, add_zero]
 
 /-- **The free entropy of the output channel is convex in the variance of the known part.** -/
-theorem convexOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 < m y)
+theorem convexOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 ≤ m y)
     (hb : ∀ y s, f y s ∈ Icc (m y) (M y))
     (hi : ∀ q ∈ Icc 0 c, Integrable (fun y => splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)) ν) :
     ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
   integral_convexOn_of_integrand_ae (convex_Icc 0 c) (.of_forall fun y =>
     convexOn_splitIntegral gaussianReal_zero_conv hasJointlyConvexBregman_mul_log (hf y)
-      isCompact_Icc (convex_Icc _ _) (fun _ hx => (hm y).le.trans hx.1) (hb y)) fun q hq => hi q hq
+      isCompact_Icc (convex_Icc _ _) (fun _ hx => (hm y).trans hx.1) (hb y)) fun q hq => hi q hq
 
 /-- The free entropy of the output channel is nondecreasing in the variance of the known part. -/
-theorem monotoneOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 < m y)
+theorem monotoneOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 ≤ m y)
     (hb : ∀ y s, f y s ∈ Icc (m y) (M y))
     (hi : ∀ q ∈ Icc 0 c, Integrable (fun y => splitIntegral (fun x => x * log x) (f y)
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)) ν) :
     MonotoneOn (outputFreeEntropy ν f c) (Icc 0 c) := fun x hx y hy hxy =>
   integral_mono (hi x hx) (hi y hy) fun z =>
     monotoneOn_splitIntegral gaussianReal_zero_conv (hf z) isCompact_Icc (hb z)
-      (convexOn_mul_log.subset (fun _ h => (hm z).le.trans h.1) (convex_Icc _ _))
+      (convexOn_mul_log.subset (fun _ h => (hm z).trans h.1) (convex_Icc _ _))
       continuous_mul_log.continuousOn hx hy hxy
 
 /-- **The free entropy of the output channel is Lipschitz** if the densities are Lipschitz in the
@@ -286,10 +289,70 @@ theorem exists_outputFreeEntropy_nonlinearKernel_bounds {L : ℝ≥0}
     integral_nonneg fun y => div_nonneg (sq_nonneg _) (exp_pos _).le, fun c => ?_⟩
   have hi (q : ℝ) (_ : q ∈ Icc 0 c) := integrable_splitIntegral_nonlinearKernel (P := P) hφ hB
     (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)
-  exact ⟨convexOn_outputFreeEntropy hf hm hb hi, monotoneOn_outputFreeEntropy hf hm hb hi,
+  exact ⟨convexOn_outputFreeEntropy hf (fun y => (hm y).le) hb hi,
+    monotoneOn_outputFreeEntropy hf (fun y => (hm y).le) hb hi,
     fun x hx y hy hxy =>
       outputFreeEntropy_sub_le (lipschitzWith_nonlinearKernel hφ hB hL) hm hb hi hLi hx hy hxy⟩
 
 end Nonlinear
+
+/-- **The free entropy of an output channel as a mean log-likelihood.** The observation `y` belongs
+to the field `Z`. A second field `√q (√q Z + √(1 - q) X) + √(1 - q) W` has the covariance `q` with
+`Z`. The mean over `Z`, `y` and `X` of the logarithm of the density averaged over `W` is the free
+entropy of the channel at `q`. -/
+theorem integral_integral_mul_log_integral_eq_outputFreeEntropy {C q : ℝ}
+    [IsFiniteMeasure ν] {p : Y → ℝ → ℝ} (hpm : Measurable (Function.uncurry p))
+    (hp0 : ∀ y s, 0 < p y s) (hC : ∀ y s, |log (p y s)| ≤ C) (hq : q ∈ Icc (0 : ℝ) 1) :
+    ∫ z, ∫ y, p y z * ∫ x, log (∫ w, p y (√q * (√q * z + √(1 - q) * x) + √(1 - q) * w)
+      ∂gaussianReal 0 1) ∂gaussianReal 0 1 ∂ν ∂gaussianReal 0 1 = outputFreeEntropy ν p 1 q := by
+  set γ := gaussianReal 0 1
+  have hsq : √q ^ 2 + √(1 - q) ^ 2 = 1 := by
+    rw [sq_sqrt hq.1, sq_sqrt (sub_nonneg.2 hq.2)]; ring
+  obtain ⟨L, hL⟩ : ∃ L : Y → ℝ → ℝ, ∀ y v, log (∫ w, p y (√q * v + √(1 - q) * w) ∂γ) = L y v :=
+    ⟨_, fun _ _ => rfl⟩
+  have hpe (y : Y) (s : ℝ) : |p y s| ≤ exp C := by
+    rw [abs_of_pos (hp0 y s), ← log_le_iff_le_exp (hp0 y s)]
+    exact (le_abs_self _).trans (hC y s)
+  have hLm : Measurable (Function.uncurry L) := by
+    have h : Measurable fun x : (Y × ℝ) × ℝ => p x.1.1 (√q * x.1.2 + √(1 - q) * x.2) :=
+      hpm.comp (f := fun x : (Y × ℝ) × ℝ => (x.1.1, √q * x.1.2 + √(1 - q) * x.2)) (by fun_prop)
+    exact (funext fun x => (hL x.1 x.2).symm : Function.uncurry L = _) ▸
+      (h.integral_prod_right' (ν := γ)).log
+  have hLb (y : Y) (v : ℝ) : |L y v| ≤ C := by
+    rw [← hL]
+    have h := abs_log_integral_exp_le_of_ae_abs_le (μ := γ)
+      (f := fun w => log (p y (√q * v + √(1 - q) * w)))
+      (((hpm.of_uncurry_left (x := y)).comp (by fun_prop)).log).aemeasurable
+      (.of_forall fun w => hC _ _)
+    simpa only [exp_log (hp0 _ _)] using h
+  have h1 := outputFreeEntropy_add_sq (ν := ν) (fun y => hpm.of_uncurry_left (x := y)) √q √(1 - q)
+  rw [hsq, sq_sqrt hq.1] at h1
+  rw [h1]
+  have hKm : Measurable fun u : (ℝ × Y) × ℝ =>
+      p u.1.2 u.1.1 * L u.1.2 (√q * u.1.1 + √(1 - q) * u.2) :=
+    (hpm.comp (f := fun u : (ℝ × Y) × ℝ => (u.1.2, u.1.1)) (by fun_prop)).mul
+      (hLm.comp (f := fun u : (ℝ × Y) × ℝ => (u.1.2, √q * u.1.1 + √(1 - q) * u.2)) (by fun_prop))
+  have hKb (y : Y) (z v : ℝ) : ‖p y z * L y v‖ ≤ exp C * C := by
+    rw [norm_mul]
+    exact mul_le_mul (hpe _ _) (hLb _ _) (abs_nonneg _) (exp_pos _).le
+  simp only [hL, ← integral_const_mul]
+  rw [integral_integral_swap (.of_bound (hKm.integral_prod_right' (ν := γ)).aestronglyMeasurable
+    (exp C * C) (.of_forall fun u => by
+      exact (norm_integral_le_of_norm_le_const (μ := γ)
+        (.of_forall fun x => hKb u.2 u.1 _)).trans_eq (by rw [probReal_univ, mul_one])))]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  have hym : Measurable fun u : ℝ × ℝ => p y u.1 * L y u.2 :=
+    ((hpm.of_uncurry_left (x := y)).comp measurable_fst).mul
+      ((hLm.of_uncurry_left (x := y)).comp measurable_snd)
+  have h2 := IsGaussian.integral_comp_prodMk_smul_add_smul_comm (μ := γ)
+    (by simp [γ]) hsq hym.stronglyMeasurable
+  simp only [smul_eq_mul] at h2
+  have hi (c d : ℝ × ℝ → ℝ) (hc : Measurable c) (hd : Measurable d) :
+      Integrable (fun u => p y (c u) * L y (d u)) (γ.prod γ) :=
+    .of_bound (hym.comp (hc.prodMk hd)).aestronglyMeasurable _ (.of_forall fun u => hKb y _ _)
+  rw [integral_prod _ (hi _ _ (by fun_prop) (by fun_prop)),
+    integral_prod _ (hi _ _ (by fun_prop) (by fun_prop))] at h2
+  refine h2.trans (integral_congr_ae (.of_forall fun v => ?_))
+  simp only [integral_mul_const, ← hL, γ]
 
 end ProbabilityTheory

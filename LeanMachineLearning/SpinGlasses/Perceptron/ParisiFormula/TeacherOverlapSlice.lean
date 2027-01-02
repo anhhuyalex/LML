@@ -12,12 +12,12 @@ import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The free energy at one overlap with the teacher
@@ -354,21 +354,14 @@ theorem integral_log_sum_exp_add_mem_teacher_eq
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
   set r := τ * τ'⁻¹ with hr
   have hτ : τ = r * τ' := by rw [hr, inv_mul_cancel_right]
-  have hT : MeasurePreserving
-      (fun (x : Fin M → Θ × (Fin N → ℝ)) a => ((x a).1, fun i => ((r i : ℤ) : ℝ) * (x a).2 i))
-      (Measure.pi fun _ => typedPatternLaw[ν, N]) (Measure.pi fun _ => typedPatternLaw[ν, N]) :=
-    measurePreserving_pi _ _ fun _ => (MeasurePreserving.id ν).prod (by
-      simpa only [zsmul_eq_mul] using
-        measurePreserving_units_zsmul_pi (fun _ => gaussianReal 0 1) r)
+  have hT := measurePreserving_signs_mul_patterns (M := M) (ν := ν) (μ := gaussianReal 0 1) r
   rw [← hT.integral_comp_of_aestronglyMeasurable
     (measurable_log_sum_exp_add_mem hf τ' I fun σ => h overlap[N, τ', σ]).aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun x => congrArg Real.log ?_)
-  have ho (σ : Fin N → ℤˣ) : overlap[N, r * τ', r * σ] = overlap[N, τ', σ] := by
-    refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
-    rcases Int.units_eq_one_or (r i) with h | h <;> simp [h]
   refine (Fintype.sum_equiv ((Equiv.mulLeft r).subtypeEquiv fun σ => ?_) _ _ fun σ => ?_).symm
-  · rw [hτ, Equiv.coe_mulLeft, ho]
-  · simp only [hτ, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft, patternField_mul, ho]
+  · rw [hτ, Equiv.coe_mulLeft, overlap_mul_mul]
+  · simp only [hτ, Equiv.subtypeEquiv_apply, Equiv.coe_mulLeft, patternField_mul,
+      overlap_mul_mul]
 
 /-- The free energy of the configurations with an overlap in a set does not depend on the teacher:
 the case without an energy of the overlap. -/

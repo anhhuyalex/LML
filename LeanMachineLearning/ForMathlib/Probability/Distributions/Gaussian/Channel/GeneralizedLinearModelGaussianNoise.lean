@@ -16,7 +16,6 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -385,14 +384,17 @@ theorem tendsto_glmFreeEntropy_nonlinearKernel_of_le (hφ : Measurable (Function
     filter_upwards [((hElim n).const_mul (α + 1)).eventually_le_const hn,
       (tendsto_sub_nhds_zero_iff.2 hlim).eventually_le_const one_pos] with i hi hκ
     rw [dist_comm, dist_eq_norm, norm_eq_abs]
-    refine (abs_inv_card_mul_sub_le (hE0 n (η i)) le_rfl ?_ hκ).trans hi
+    refine ((abs_inv_card_mul_sub_le (V := 0) (hE0 n (η i)) le_rfl ?_ hκ).trans_eq
+      (add_zero _)).trans hi
+    rw [mul_zero, add_zero]
     exact (abs_glmFreeEntropy_nonlinearKernel_sub_le (hη i) hφ (hθm n) (hφ2 _ (hw i))
       (he n _ (hw i)).1).trans (mul_le_mul_of_nonneg_left (he n _ (hw i)).2 (Nat.cast_nonneg _))
   · have h3 := hE₀.const_mul α
     rw [mul_zero] at h3
     refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) h3)
     rw [dist_comm, dist_eq_norm, norm_eq_abs]
-    refine abs_glmRSFreeEntropy_sub_le μ hα fun t ht' => ?_
+    simp only [← glmSideRSFreeEntropy_zero]
+    refine abs_glmSideRSFreeEntropy_sub_le μ hα 0 fun t ht' => ?_
     have h4 := abs_outputFreeEntropy_nonlinearKernel_sub_le ht' hη₀ hφ (hθm n) (hφ2 _ hw₀)
       (he n _ hw₀).1
     rw [sq_sqrt hρ] at h4

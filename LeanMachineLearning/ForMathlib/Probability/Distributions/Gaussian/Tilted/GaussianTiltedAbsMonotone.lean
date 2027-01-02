@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
+import TauCeti.Algebra.Order.Group.EvenFunction
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted

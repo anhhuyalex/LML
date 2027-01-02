@@ -248,7 +248,8 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
   · rw [Measure.map_apply hm hS]
     exact (congrArg μ' (Set.eq_univ_of_forall spinDensity_clamp_mem)).trans measure_univ
   · rw [← map_pi_spinDensity_clamp]
-    refine ((transportCost_map_le hc hc (by fun_prop) _ _).trans (transportCost_mono fun z =>
+    refine ((transportCost_map_le hc.aemeasurable hc.aemeasurable _).trans
+      (transportCost_mono fun z =>
       sum_le_sum fun i _ => ?_)).trans (hD s)
     simpa using lipschitzWith_spinDensity_clamp (z.1 i) (z.2 i)
 

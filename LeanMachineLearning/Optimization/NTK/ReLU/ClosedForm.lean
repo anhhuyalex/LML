@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
+import LeanMachineLearning.Optimization.NTK.ReLU.HalfSpaceAgreement
 import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
@@ -18,11 +18,8 @@ import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
 For unit vectors `x, x'` the limiting NTK of the ReLU network is
 `k(x, x') = xᵀx' · (π − arccos(xᵀx')) / (2π)` (Proposition 4.2 of Telgarsky 2021).
 
-The Gaussian input is reduced to two dimensions through the pushforward of the standard Gaussian
-on `ℝᵈ` along the linear map `w ↦ (xᵀw, x'ᵀw)`, which is a centred Gaussian whose covariance is the
-Gram matrix of the two rows (`ProbabilityTheory.map_mulVec_multivariateGaussian`).
-The two-dimensional orthant computation is
-`expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector`.
+The mass of the intersection of two half-spaces is
+`ProbabilityTheory.integral_threshold_mul_threshold_pi_gaussianReal`.
 -/
 @[expose] public section
 
@@ -45,9 +42,8 @@ lemma dotProduct_mem_Icc_of_unit {x x' : Fin d → ℝ} (hx : x ⬝ᵥ x = 1) (h
 the intersection of the half-spaces `{w | wᵀx ≥ 0}` and `{w | wᵀx' ≥ 0}` the mass
 `(π − arccos(xᵀx')) / (2π)`.
 
-The pair `(wᵀx, wᵀx')` is a centred Gaussian with covariance `!![1, ρ; ρ, 1]`, `ρ = xᵀx'`
-(`ProbabilityTheory.map_mulVec_multivariateGaussian`); the two-dimensional computation is
-`expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector`. See Section 4.3 (Proposition 4.2)
+This is `ProbabilityTheory.integral_threshold_mul_threshold_pi_gaussianReal` for unit vectors. See
+Section 4.3 (Proposition 4.2)
 of Telgarsky's Deep Learning Theory lecture notes or Cho & Saul (2009), "Kernel Methods for Deep
 Learning".
 -/
@@ -58,36 +54,13 @@ lemma prob_halfspace_intersect
     ∫ w : Fin d → ℝ, threshold (w ⬝ᵥ x) * threshold (w ⬝ᵥ x') ∂(Measure.pi fun _ : Fin d =>
         gaussianReal 0 1) =
       (Real.pi - Real.arccos (x ⬝ᵥ x')) / (2 * Real.pi) := by
-  have hρ := dotProduct_mem_Icc_of_unit hx hx'
-  let A : Matrix (Fin 2) (Fin d) ℝ := Matrix.of ![x, x']
-  have hAA : A * Aᵀ = !![1, x ⬝ᵥ x'; x ⬝ᵥ x', 1] := by
-    have hxx : ∑ k, x k * x k = 1 := hx
-    have hxx' : ∑ k, x' k * x' k = 1 := hx'
-    have hcomm : ∑ k, x' k * x k = x ⬝ᵥ x' := by rw [dotProduct_comm]; rfl
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [A, Matrix.mul_apply, hxx, hxx', hcomm, dotProduct]
-  have hmap : (stdGaussian (EuclideanSpace ℝ (Fin d))).map (matrixCLM A) =
-      multivariateGaussian 0 !![1, x ⬝ᵥ x'; x ⬝ᵥ x', 1] := by
-    rw [← multivariateGaussian_zero_one, ← hAA, funext (matrixCLM_apply A)]
-    simpa using map_mulVec_multivariateGaussian 0 1 Matrix.PosSemidef.one A
-  rw [integral_gaussianRowMeasure_eq_integral_stdGaussian
-    (f := fun w => threshold (w ⬝ᵥ x) * threshold (w ⬝ᵥ x'))]
-  have hint : ∫ y : EuclideanSpace ℝ (Fin d),
-        threshold (y.ofLp ⬝ᵥ x) * threshold (y.ofLp ⬝ᵥ x')
-        ∂(stdGaussian (EuclideanSpace ℝ (Fin d))) =
-      ∫ z : EuclideanSpace ℝ (Fin 2), threshold (z.ofLp 0) * threshold (z.ofLp 1)
-        ∂(multivariateGaussian 0 !![1, x ⬝ᵥ x'; x ⬝ᵥ x', 1]) := by
-    have hmeas : AEStronglyMeasurable
-        (fun z : EuclideanSpace ℝ (Fin 2) => threshold (z.ofLp 0) * threshold (z.ofLp 1))
-        (Measure.map (matrixCLM A) (stdGaussian (EuclideanSpace ℝ (Fin d)))) :=
-      (((NeuralNetwork.measurable_threshold.comp (EuclideanSpace.proj (0 : Fin 2)).measurable).mul
-        (NeuralNetwork.measurable_threshold.comp (EuclideanSpace.proj (1 : Fin 2)).measurable)
-        ).stronglyMeasurable).aestronglyMeasurable
-    rw [← hmap, integral_map (matrixCLM A).continuous.measurable.aemeasurable hmeas]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-    simp [matrixCLM_apply, A, dotProduct_comm y.ofLp]
-  rw [hint]
-  exact expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector (x ⬝ᵥ x') hρ
+  have h := integral_threshold_mul_threshold_pi_gaussianReal (x := x) (y := x') (by simp [hx])
+    (by simp [hx'])
+  simp only [hx, hx', mul_one, sqrt_one, div_one] at h
+  rw [integral_congr_ae (g := fun w => threshold (x ⬝ᵥ w) * threshold (x' ⬝ᵥ w))
+    (.of_forall fun w => by simp only [dotProduct_comm w]), h, arccos_eq_pi_div_two_sub_arcsin]
+  field_simp
+  ring
 
 /-- **Proposition 4.2** (ReLU NTK closed form, Telgarsky 2021).
 For `σ' = 1[· ≥ 0]` (the ReLU derivative) and `x, x' ∈ ℝᵈ` with

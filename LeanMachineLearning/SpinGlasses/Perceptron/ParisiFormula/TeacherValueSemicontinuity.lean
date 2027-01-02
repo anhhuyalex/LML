@@ -12,6 +12,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEnt
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import TauCeti.MeasureTheory.Function.Monotone
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # Lower semicontinuity of the variational value in the overlap with the teacher
@@ -35,6 +36,8 @@ public section
 open MeasureTheory ProbabilityTheory Filter Function Set Topology
 
 namespace SpinGlasses
+
+open scoped IsingPerturbation
 
 /-! ### Two lemmas on monotone paths -/
 
@@ -80,11 +83,6 @@ section Teacher
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f : Θ → ℝ → ℝ → ℝ} {α s t ε : ℝ} {q : ℝ → ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
 
 /-- The mean value of the recursion at the overlap `s` with the teacher, for the path `q`. -/
 local notation "teacherEnergyValue[" ν ", " f ", " s ", " q "]" =>

@@ -298,7 +298,7 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianM
     (by simpa using (le_mul_of_one_le_left hb0 hv).trans hb) hf hM
   rw [tendsto_nhds_unique hp hp'] at h
   rwa [eq_of_tendsto_integral_norm_sub (E := ℝ)
-    (fun N => (integrable_perceptronFreeEnergy_half_mul_sq b).const_mul _) h'
+    (.of_forall fun N => (integrable_perceptronFreeEnergy_half_mul_sq b).const_mul _) h'
     (tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_isMinimizer hb0 hα hq h0 hqP hP
       hM)] at h
 

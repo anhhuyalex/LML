@@ -2730,7 +2730,7 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
 \end{proof}
 
 \begin{theorem}[Overlap invariance for tilted Ruelle cascades]\label{thm:pp:tilted-cascade-overlap}
-  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure,
+  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaIntensity,
         ProbabilityTheory.lintegral_exp_neg_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair,
         ProbabilityTheory.identDistrib_tsum_ranked_pair_of_rescaled,
@@ -5013,6 +5013,8 @@ For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jense
   \lean{SpinGlasses.patternField_mul,
         SpinGlasses.isingPatternFreeEnergy_teacher_mul,
         SpinGlasses.measurable_teacherEnergy,
+        SpinGlasses.overlap_mul_mul,
+        SpinGlasses.measurePreserving_signs_mul_patterns,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher,
         SpinGlasses.patternField_smul_add_sub_smul,
         SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
@@ -6429,7 +6431,8 @@ Let $\theta$, $z$, $G$ and $w_s=sz+\sqrt{1-s^2}\,G$ be as in Lemma~\ref{lem:pp:c
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_uniform_upper_tails,
         SpinGlasses.tendsto_integral_log_sum_exp_mem_of_integrable_exp_mul,
         SpinGlasses.continuousAt_teacherParisiValue_of_uniform_upper_tails,
-        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul}
+        SpinGlasses.continuousAt_teacherParisiValue_of_integrable_exp_mul,
+        SpinGlasses.continuousAt_teacherParisiValue_of_abs_le}
   \leanok
   \uses{lem:pp:correlation-holder, thm:pp:teacher-integrable-lower-bound, thm:pp:teacher-value-continuous, thm:pp:teacher-most-overlaps, thm:pp:teacher-overlap-limit, thm:pp:random-replacement}
 \litsource{No source found for this statement}
@@ -6519,6 +6522,79 @@ Let $L^*$ be the maximum in the statement.
 \emph{Convergence in $L^1$.} Let $X_N$ be the free energy per spin for $f$. By the upper bound $\mathbb E(X_N-L^*)^+$ tends to $0$. By the lower bound $\liminf_N\mathbb EX_N\ge L^*$. Hence $\mathbb E|X_N-L^*|=2\,\mathbb E(X_N-L^*)^+-\mathbb E(X_N-L^*)\to0$.
 
 \emph{The last claim.} If $h\le0$, then $e^{h_s}\le1$, and $e^{h_s}-e^{\min(h_s,0)}=0$.
+\end{proof}
+
+\begin{theorem}[Replica symmetry when the student knows the channel]\label{thm:pp:teacher-log-likelihood}
+  \lean{SpinGlasses.measurable_prod_density_patternField,
+        SpinGlasses.integrable_and_integral_comp_teacher_labels_eq,
+        SpinGlasses.integrable_and_eq_integral_of_forall_teacher,
+        SpinGlasses.integral_isingPatternFreeEnergy_log_density_eq_glmFreeEntropy,
+        SpinGlasses.max_iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy,
+        SpinGlasses.iSup_teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-formula,thm:inference-zk:glm-measurable-channel}
+\litsource{No source found for this statement; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+Let the label $Y$ of a pattern with the field $z$ of the teacher have the density $p(\cdot,z)$ with respect to a finite measure $\nu$, where $|\log p|$ is bounded. Let the energy of a configuration with the field $y$ be $f=\log p(Y,y)$.
+\begin{enumerate}
+\item For all numbers of spins and patterns, the mean free energy is the free entropy of the generalized linear model with the output density $p$, whose signal has independent random signs as coordinates.
+\item For every $\alpha>0$ the limit in Theorem~\ref{thm:pp:teacher-formula}, which contains an infimum over all monotone paths, is equal to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-measurable-channel}.
+\item If $p(y,\cdot)$ is continuous for every $y$, then the supremum over the overlaps $s\in(-1,1)$ with the teacher of the variational value is equal to the replica-symmetric formula.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The partition function with the weight $2^{-N}$ is the density $L$ of the labels, if the teacher is a uniform random configuration. The law of the free energy does not depend on the teacher. So the mean free energy is the mean over the teachers of $\int\prod_ap(y_a,z_a)\log L$, which is $\int L\log L$. (2) Both sides of (1), divided by the number of spins, converge. (3) The two configurations $\pm\tau$ need no separate term for continuous $f$.
+\end{proof}
+
+\begin{theorem}[The best overlap with the teacher is the optimal overlap]\label{thm:pp:teacher-optimal-overlap}
+  \lean{SpinGlasses.integral_integral_gibbs_overlap_teacher_eq,
+        SpinGlasses.integral_integral_gibbs_overlap_eq_integral_glmOverlapLaw,
+        SpinGlasses.teacherParisiValue_log_density_eq_glmRSFreeEntropy}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-overlap-limit,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-prediction-overlap,thm:pp:teacher-integrable-upper-bound}
+\litsource{No source found for the statement about the Parisi formula}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let the channel $p$ be regular in the sense of the theorems on generalized linear models.
+\begin{enumerate}
+\item For all numbers of spins and patterns, and for every teacher, the mean Gibbs average of a bounded function of the overlap with the teacher is its mean for the overlap of the signal and a sample of the posterior law in the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the replica-symmetric formula, and let the laws of the label for some two fields be different. Then the variational value at the overlap $s=q$ with the teacher is equal to the replica-symmetric formula. So the supremum over $s$ is attained at $s=q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The mean Gibbs average does not depend on the teacher. Its mean over all teachers is the integral of the density of two samples of the posterior law. (2) Suppose that the value at $q$ is smaller than the limit of the free energy. By continuity the same holds near $q$, and the overlaps near $q$ have an exponentially small mass. By (1) and Theorem~\ref{thm:inference-zk:glm-overlap-convergence} the absolute value of the overlap tends to $q$. So the overlap is close to $-q$ with a probability that tends to $1$. If $q>0$, this is impossible, because the mean of the overlap is not negative. If $q=0$, it is impossible because $-q=q$.
+\end{proof}
+
+\begin{theorem}[The constant path at an overlap with the teacher]\label{thm:pp:teacher-constant-path}
+  \lean{SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_const,
+        SpinGlasses.monotonePathRecursion_const_of_abs_le,
+        ProbabilityTheory.IsGaussian.integral_comp_prodMk_smul_add_smul_comm,
+        ProbabilityTheory.integral_integral_mul_log_integral_eq_outputFreeEntropy,
+        MeasureTheory.measurePreserving_smul_of_ae_eq_one_or_eq_neg_one,
+        ProbabilityTheory.scalarChannelOverlap_rademacher_eq_integral_tanh,
+        ProbabilityTheory.scalarChannelFreeEntropy_rademacher_eq,
+        ProbabilityTheory.exists_scalarChannelOverlap_rademacher_eq,
+        SpinGlasses.integral_monotonePathRecursion_const_log_density_eq,
+        SpinGlasses.mul_integral_add_stepPathConjugate_const_eq,
+        SpinGlasses.teacherParisiValue_log_density_le,
+        SpinGlasses.isOptimalGLMOverlap_of_glmRSFreeEntropy_le_teacherParisiValue,
+        SpinGlasses.coe_teacherParisiValue_eq_const_path}
+  \leanok
+  \uses{thm:pp:teacher-log-likelihood,thm:pp:teacher-optimal-overlap}
+\litsource{No source found for these statements; for the physical prediction see L.~Zdeborov\'a and F.~Krzakala, \href{https://arxiv.org/abs/1511.02476}{arXiv:1511.02476}}
+In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let $q\in[0,1)$ and let $r\ge0$ be the signal-to-noise ratio at which the scalar Gaussian channel with a random sign as input has the overlap $q$, that is, $q=\mathbb E\tanh(r+\sqrt r\,Z)=\mathbb E\tanh^2(r+\sqrt r\,Z)$. Such an $r$ exists for every $q\in[0,1)$.
+\begin{enumerate}
+\item At the overlap $s=q$ with the teacher, the value of the functional at the constant path $q$ is the replica-symmetric potential
+\[
+ \alpha\,\Psi_p(q)+\mathbb E\log\cosh(r+\sqrt r\,Z)-\frac r2-\frac{rq}2 ,
+\]
+where $\Psi_p$ is the free entropy of the output channel. So the variational value at the overlap $q$ is at most this potential.
+\item Let the channel be regular. If the variational value at $q$ is at least the replica-symmetric free entropy, then $q$ is an optimal overlap of the generalized linear model.
+\item Let $q<1$ be the only optimal overlap of the generalized linear model, let $\alpha>0$, and let the laws of the label for some two fields be different. Then the constant path $q$ is a minimizer of the functional at the overlap $q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) \emph{The entropy.} For the constant field path $r$ and the external field $r$, the mean of $\tanh$ and the mean of $\tanh^2$ are both $q$. These are the first-order conditions for the magnetization $q$ and the path $q$, so this field path is optimal. \emph{The energy.} At the overlap $q$ the field of a configuration is $\sqrt q\,(\sqrt q\,z+\sqrt{1-q}\,x)+\sqrt{1-q}\,w$, where $z$ is the field of the teacher, $x$ comes from the constant path, and $w$ is averaged inside the logarithm. The pair of $z$ and $\sqrt q\,z+\sqrt{1-q}\,x$ has the same law if its two entries are exchanged. After the exchange the label has the same averaged density as the one inside the logarithm, and the integral is $\Psi_p(q)$. (2) By (1) the potential at $q$ is at least the replica-symmetric free entropy. This number is the supremum over $q$ of the infimum over $r$ of the potential, and the infimum over $r$ is attained at the $r$ that belongs to $q$. (3) By Theorem~\ref{thm:pp:teacher-optimal-overlap} the variational value at $q$ is the replica-symmetric free entropy, which is the potential at $q$.
 \end{proof}
 
 \begin{remark}[Comments on the formula with a teacher]\label{rem:pp:teacher-labels}
@@ -7253,11 +7329,12 @@ Let $\varphi$ and $\Phi$ be the density and the distribution function of $G$.
 These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{-e},(j+1)2^{-e}]$. The library is independent of the perceptron, and the function $g$ enters only through enclosures of $g(c)$, $g'(c)$ and of $g''$ on each cell.
 
 \begin{lemma}[Two averages]\label{lem:pp:two-averages}
-  \lean{integral_eq_two_mul_setIntegral_Ioi_of_even,
+  \lean{MeasureTheory.integral_eq_setIntegral_Ioi_add_neg,
+        integral_eq_two_mul_setIntegral_Ioi_of_even,
         Real.log_one_add_exp_neg_two_mul,
-        ProbabilityTheory.integral_log_two_mul_cosh_mul_gaussianReal,
-        Real.hasDerivAt_log_one_add_exp_neg_mul,
-        Real.hasDerivAt_neg_mul_sigmoid_neg_mul,
+        ProbabilityTheory.integral_log_two_mul_cosh_mul_add_gaussianReal,
+        Real.hasDerivAt_log_one_add_exp_neg_mul_add,
+        Real.hasDerivAt_neg_mul_sigmoid_neg_mul_add,
         Inclusion.IntervalDyadicReal.logTwoMulCoshAverage,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem,
         Inclusion.IntervalDyadicReal.integral_log_two_mul_cosh_mem_Icc,
@@ -7273,11 +7350,11 @@ These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{
   \uses{lem:pp:quadrature}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 \begin{enumerate}
-\item For $b\ge0$ and $T\ge0$,
+\item For real $a,b$ put $J(c)=\int_0^\infty\log\big(1+e^{-(2az+c)}\big)\varphi(z)\,dz$. Then
 \[
- \mathbb E\log\big(2\cosh(bG)\big)=\frac{2b}{\sqrt{2\pi}}+2\int_0^\infty\log\big(1+e^{-2bz}\big)\varphi(z)\,dz ,
+ \mathbb E\log\big(2\cosh(aG+b)\big)=\frac{2a}{\sqrt{2\pi}}+J(2b)+J(-2b) .
 \]
-and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T))$.
+If $a\ge0$ and $T\ge0$, the part of $J(c)$ over $z>T$ lies between $0$ and $e^{-(2aT+c)}(1-\Phi(T))$.
 \item Let $R=\varphi/\Phi$. For real $a,b,u$ and $y=au+b$,
 \[
  \int_{-\infty}^u\log\Phi(az+b)\,\varphi(z)\,dz\le\Phi(u)\log\Phi(y)-aR(y)\big(\varphi(u)+u\Phi(u)\big).
@@ -7287,14 +7364,14 @@ and the part of the integral over $z>T$ lies between $0$ and $e^{-2bT}(1-\Phi(T)
 \end{lemma}
 \begin{proof}
   \leanok
-(1) $\log(2\cosh x)=|x|+\log(1+e^{-2|x|})$, and $\mathbb E|G|=2/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
+(1) $\log(2\cosh x)=x+\log(1+e^{-2x})$. Apply this on $z>0$ to $x=az+b$ and, after the reflection $z\mapsto-z$ of the part over $z<0$, to $x=az-b$. The offsets cancel, and $\int_0^\infty z\varphi(z)\,dz=1/\sqrt{2\pi}$. For the tail use $\log(1+x)\le x$.
 
 (2) $\log\Phi$ is concave with the derivative $R$. So $\log\Phi(az+b)\le\log\Phi(y)+aR(y)(z-u)$. Integrate over $z\le u$ and use $\int_{-\infty}^u(z-u)\varphi(z)\,dz=-\varphi(u)-u\Phi(u)$.
 
 (3) $R'=-R(R+\mathrm{id})$, and $R(x)(R(x)+x)\in[0,1]$, because $1-R(x)(R(x)+x)$ is the variance of $G$ under the condition $G\le x$. So $R$ and $R+\mathrm{id}$ have the Lipschitz constant $1$.
 \end{proof}
 
-The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1+e^{-2bz})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2bz}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
+The second derivatives of the two functions are $4a^2w(1-w)$ with $w=e^{-(2az+c)}/(1+e^{-(2az+c)})$, and $-a^2R(R+\mathrm{id})$ at the point $az+b$. They are enclosed by the monotonicity of $e^{-2az}$ and by (3). For $\log\Phi$ only an upper bound is needed, and the part above the last cell is bounded by $0$.
 
 \begin{theorem}[Certified capacity bounds for half-spaces]\label{thm:pp:certified-capacity}
   \lean{SpinGlasses.measureReal_gaussianReal_sqrt_mem_Ici,
@@ -8714,21 +8791,21 @@ By Jensen's inequality for the Gibbs measure $\langle\cdot\rangle_x$ with the en
   \leanok
   \uses{thm:pp:vector-overlap-upper-bound, thm:pp:quadratic-uniform-field, thm:pp:hopfield-condensed-pattern}
 \litsource{No source found for this statement; the free energy of the model is the subject of Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306}
-Let $b\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the limit in Theorem~\ref{thm:pp:hopfield-condensed-pattern}: the limit of the free energy per spin of the Hopfield model with Gaussian patterns $g_1,\dots,g_{M_N}$ and the additional energy $NbR(\sigma)^2/2$. For vectors $x_a\in\mathbb R^N$, $a$ in a finite set $S$, let $F_N(x)$ be the mean free energy per spin with the energy
+Let $b,c\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the limit of the free energy per spin of the Hopfield model with Gaussian patterns $g_1,\dots,g_{M_N}$ and the additional energy $NcR(\sigma)^2/2$. For $c=b$ this is the limit in Theorem~\ref{thm:pp:hopfield-condensed-pattern}. For vectors $x_a\in\mathbb R^N$, $a$ in a finite set $S$, let $F_N(x)$ be the mean free energy per spin with the energy
 \[
- \frac b{2N}\sum_{a\in S}(x_a\cdot\sigma)^2+\frac b{2N}\sum_{a\le M_N}(g_a\cdot\sigma)^2 .
+ \frac c{2N}\sum_{a\in S}(x_a\cdot\sigma)^2+\frac b{2N}\sum_{a\le M_N}(g_a\cdot\sigma)^2 .
 \]
 Let $\varepsilon>0$.
 \begin{enumerate}
-\item Let $\kappa\ge0$ and let $S$ be fixed. For all large $N$ and all $x$ with $|\sum_{a}y_ax_a|^2\le(1+\kappa)N$ for every $y$ with $|y|\le1$, $F_N(x)\le P+b\kappa/2+\varepsilon$.
+\item Let $\kappa\ge0$ and let $S$ be fixed. For all large $N$ and all $x$ with $|\sum_{a}y_ax_a|^2\le(1+\kappa)N$ for every $y$ with $|y|\le1$, $F_N(x)\le P+c\kappa/2+\varepsilon$.
 \item Let $K\in\mathbb N$ and $R\in\mathbb R$. For all large $N$, for every set $S$ of at most $K$ indices, and for independent entries of the $x_a$ with mean $0$ and variance $1$ and almost surely in $[-R,R]$, $\mathbb EF_N(x)\le P+\varepsilon$. The threshold for $N$ does not depend on the laws of the entries.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nb|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=b(1+\kappa)s^2/2$, and gives the bound $P+b\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
+Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nc|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=c(1+\kappa)s^2/2$, and gives the bound $P+c\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
 
-For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $b|S|R^2/2$. So $F_N(x)\le P+b\kappa/2+\varepsilon+\frac{b|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
+For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $c|S|R^2/2$. So $F_N(x)\le P+c\kappa/2+\varepsilon+\frac{c|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
 \end{proof}
 
 \begin{theorem}[Linear energies with retained entries]\label{thm:pp:linear-energy-retained}
@@ -9266,6 +9343,64 @@ The free energy per spin converges in $L^1$ to $P_b(\alpha)$ for every $b>0$. Ap
 Let $m=\sqrt{2/\pi}$. Lemma~\ref{lem:pp:gaussian-hopfield-constant-bound}(2), divided by $b$, gives for $b\to\infty$ that $E\le\frac\alpha{2(1-t)}+\frac{m^2}{2t}$ for every $t\in(0,1)$. The choice $t=m/(\sqrt\alpha+m)$ gives $E\le\frac12(\sqrt\alpha+m)^2$.
 \end{proof}
 
+\begin{lemma}[The quadratic function at a path with two values]\label{lem:pp:quadratic-path-two-values}
+  \lean{Real.mul_integral_inv_sub_mul,
+        SpinGlasses.quadraticPathDenom_twoValues,
+        SpinGlasses.quadraticPathValue_twoValues}
+  \leanok
+  \uses{lem:pp:quadratic-path-value}
+\litsource{No source found for this statement}
+Let $0<m<1$ and $0\le a\le v\le1$, and let $q=a$ on $[0,m)$ and $q=v$ on $[m,1)$. Let $D_a=1-b(1-ma-(1-m)v)$ and $D_v=1-b(1-v)$ be positive. Then
+\[
+ W_b(q)=\frac{ba}{2D_a}+\frac1{2m}\log\frac{D_v}{D_a}-\frac12\log D_v .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The denominator of $q$ is constant on $[0,a]$ with the value $D_a$. It is affine on $[a,v]$ with the slope $bm$ and the values $D_a$ and $D_v$ at the ends, and affine on $[v,1]$ with the slope $b$ and the value $1$ at $1$. Integrate the inverse over the three intervals. For $a=v$ this is the formula for a constant path.
+\end{proof}
+
+\begin{theorem}[A better bound for Gaussian patterns from paths with one jump]\label{thm:pp:gaussian-hopfield-one-step}
+  \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le_cdf,
+        SpinGlasses.le_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.log_two_mul_cdf_gaussianReal_le,
+        SpinGlasses.le_sub_of_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield-ground-state, lem:pp:quadratic-path-two-values, lem:pp:entropy-zero-top}
+\litsource{No source found for this statement}
+Let $\Phi$ be the distribution function of the standard Gaussian law, and let $E_G$ be the limit of the largest energy per spin for Gaussian patterns with $M_N/N\to\alpha>0$.
+\begin{enumerate}
+\item Let $\mu,c>0$ with $\mu+c<1$, and let $B$ be a number with $\log(2\Phi(x))\le\mu B+\frac{cx^2}{2\mu}$ for all $x\ge0$. Then
+\[
+ E_G\le\frac\alpha{2\mu}\log\frac{1-c}{1-c-\mu}+B .
+\]
+\item $E_G\le\frac{1+\alpha}2-(0.091635-1.66609\,\alpha)$. So $E_G<\frac{1+\alpha}2$ for $0<\alpha<0.055$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $b>1$ and $m=\mu/b$, and take the path $q$ with the value $0$ on $[0,m)$ and $v=1-\frac c{b-\mu}$ on $[m,1)$. Then $b(1-(1-m)v)=\mu+c$, so $D_0=1-c-\mu$, and $D_0\le D_v\le1-c$. By Lemma~\ref{lem:pp:quadratic-path-two-values},
+\[
+ W_b(q)\le\frac b{2\mu}\log\frac{1-c}{1-c-\mu}-\tfrac12\log(1-c-\mu).
+\]
+For the entropy use $\cosh y\le e^{|y|}$ and $\mathbb E\,e^{u|G|}=2e^{u^2/2}\Phi(u)$ for $u\ge0$. With $x=m\sqrt t$, every term of the supremum in Lemma~\ref{lem:pp:entropy-zero-top} is at most
+\[
+ \frac1m\log(2\Phi(x))+\frac{mt}2-\frac{t(\mu+c)}{2b}=\frac b\mu\Bigl(\log(2\Phi(x))-\frac{cx^2}{2\mu}\Bigr)\le bB .
+\]
+So $S(q)\le bB$. Divide $E_G\,b\le\log2+\alpha W_b(q)+S(q)$ by $b$ and let $b\to\infty$.
+
+(2) Take $c=0.68$, $\mu=0.16$ and $B=0.408365$. The logarithm in (1) is $\log2$. For $x^2\le6$ the hypothesis follows from
+\[
+ 2\Phi(x)\le1+\sqrt{2/\pi}\,\Bigl(x-\frac{x^3}6+\frac{x^5}{40}\Bigr)
+\]
+and the Taylor polynomial of $e^y$ of degree $3$. The two sides are closest near $x=0.164$. For $x^2>6$ it follows from $\Phi\le1$.
+\end{proof}
+
+\begin{remark}[How good is the bound]
+For $\mu\to0$ the best bound in Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(1) is $\frac\alpha{2(1-c)}+\frac1{\pi c}$, and the best $c$ gives the bound $\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from constant paths. That bound is below $\frac{1+\alpha}2$ only for $\alpha<(\pi-2)^2/(8\pi)\approx0.0519$. Numerically, paths with more jumps extend the region to $\alpha\approx0.0567$, and no path gives more.
+\end{remark}
+
 \begin{theorem}[The largest energy of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-ground-state}
   \lean{SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le}
   \leanok
@@ -9337,24 +9472,103 @@ So $E_G\to1/\pi$ and $E\to1/2$ for $\alpha\to0$: the bounds are sharp for a smal
 For the first part take for $\sigma$ the signs of the pattern $x_0$. Its own term is $(\sum_i|x_{0i}|)^2/(2N)$, with mean at least $Nm^2/2$, and every other term has mean $\frac12$. For random signs $m=1$ and for Gaussians $m=\sqrt{2/\pi}$. The upper bound for $E_G$ is Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound $E\le\frac\pi2E_G$ is the limit of $\mathbb E\max_\sigma H(\sigma,\varepsilon)\le\frac\pi2\mathbb E\max_\sigma H(\sigma,g)$, which follows from Lemma~\ref{lem:pp:sign-gaussian-convex}.
 \end{proof}
 
+\begin{theorem}[More patterns]\label{thm:pp:hopfield-energy-monotone}
+  \lean{MeasureTheory.integral_max_add_le_integral_max_prod,
+        ProbabilityTheory.integral_max_sum_add_le_integral_max_sum,
+        SpinGlasses.integral_max_sum_half_sq_patternField_add_le,
+        SpinGlasses.sub_half_le_sub_half_of_tendsto_integral_abs_max}
+  \leanok
+\litsource{No source found for this statement}
+Let the entries of the patterns be independent with mean $0$ and variance $1$. Each new pattern increases the mean of the largest energy by at least $\frac12$. So if $E(\alpha)$ is the limit of the largest energy per spin for $M_N/N\to\alpha$, then $E(\alpha)-\frac\alpha2$ is nondecreasing in $\alpha$. In particular, the loads with $E(\alpha)<\frac{1+\alpha}2$ form an interval that starts at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $X=(X_\sigma)$ and $Y=(Y_\sigma)$ are independent and $\mathbb EY_\sigma=c$ for all $\sigma$, then $\mathbb E\max_\sigma(X_\sigma+Y_\sigma)\ge\mathbb E\max_\sigma X_\sigma+c$, by Jensen's inequality for the mean over $Y$. Take for $Y_\sigma$ the energy of the new patterns. The term $(N^{-1/2}\sigma\cdot x)^2/2$ has the mean $\frac12$ for every $\sigma$.
+\end{proof}
+
 \begin{theorem}[Random signs beat Gaussian patterns at a small load]\label{thm:pp:hopfield-sign-gaussian}
   \lean{SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt,
         SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt,
-        SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt}
+        SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt,
+        SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt}
   \leanok
-  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:hopfield-sign-limit}
-\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy}
-Let $0<\alpha<(\pi-2)^2/(8\pi)$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
+  \uses{thm:pp:hopfield-energy-bounds, thm:pp:hopfield-sign-ground-state, thm:pp:gaussian-hopfield-ground-state, thm:pp:gaussian-hopfield-one-step, thm:pp:hopfield-sign-limit}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Proposition 1.6, for the free energy in the region (3)(a); no source found for the larger region}
+Let $\alpha>0$, and let $E$ and $E_G$ be the limits of the largest energy for random signs and for Gaussian patterns.
 \begin{enumerate}
-\item $E_G<E$.
-\item If $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$, then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
+\item If $\alpha<0.055$, then $E_G<E$.
+\item Let $b>0$ and $bE_G+\log2<b\,\frac{1+\alpha}2$. Then the limit of the free energy per spin at the inverse temperature $b$ is larger for random signs than for Gaussian patterns.
+\item The hypothesis of (2) holds in each of these regions:
+\begin{enumerate}
+\item $\alpha<(\pi-2)^2/(8\pi)$ and $b>2\log2\,/\,\bigl(1+\alpha-(\sqrt\alpha+\sqrt{2/\pi})^2\bigr)$;
+\item $\alpha<0.055$ and $b>\log2\,/\,(0.091635-1.66609\,\alpha)$.
+\end{enumerate}
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. By Theorems~\ref{thm:pp:hopfield-sign-ground-state} and~\ref{thm:pp:gaussian-hopfield-ground-state},
-\[E_G\le\tfrac12\bigl(\sqrt\alpha+\sqrt{2/\pi}\bigr)^2<\tfrac12(1+\alpha)\le E.\]
-For the free energies, the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$.
+By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2) gives (1). For (2), the limit for signs is at least $bE-\log2$ and the limit for Gaussian patterns is at most $bE_G$. For (3)(a) use $E_G\le\frac12(\sqrt\alpha+\sqrt{2/\pi})^2$ from Theorem~\ref{thm:pp:gaussian-hopfield-ground-state}. The bound on $\alpha$ is equivalent to $(\sqrt\alpha+\sqrt{2/\pi})^2<1+\alpha$. For (3)(b) use Theorem~\ref{thm:pp:gaussian-hopfield-one-step}(2).
+\end{proof}
+
+\begin{theorem}[A pattern is retrieved if the free energy exceeds the Gaussian one]\label{thm:pp:hopfield-retrieval}
+  \lean{SpinGlasses.exists_eventually_measureReal_lt_sum_small_overlap_le,
+        SpinGlasses.measureReal_exp_neg_lt_gibbs_le,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher,
+        ProbabilityTheory.exp_half_norm_sq_le_four_mul_integral_indicator,
+        ProbabilityTheory.hasSubgammaMGF_log_sum_integral_exp_add_sum_mul_sub_integral,
+        Real.exists_eventually_exp_neg_add_exp_neg_le}
+  \leanok
+  \uses{thm:pp:hopfield-sign-limit, thm:pp:hopfield-sign-gaussian}
+\litsource{No source found for this statement. Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306) expect that a limit above the Gaussian one marks the retrieval phase}
+Let $b\ge0$ and $M_N/N\to\alpha>0$, and let the entries of the patterns $x_a$ be independent with mean $0$, variance $1$ and values in $[-R,R]$. Let the free energy per spin converge to $P$ in $L^1$, and let $P_0$ be the limit of its mean for Gaussian patterns.
+\begin{enumerate}
+\item If $P_0<P$, then there are $\eta,c>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|\le\eta\text{ for all }a\}$ has a Gibbs mass of at most $e^{-cN}$. The numbers $\eta$ and $c$ do not depend on the laws of the entries.
+\item This applies to random signs if $bE_G+\log2<b\,\frac{1+\alpha}2$, where $E_G$ is the limit of the largest energy per spin for Gaussian patterns. In particular it applies for every $0<\alpha<0.055$ and $b>\log2\,/\,(0.091635-1.66609\,\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z_\eta$ be the part of the partition function with all overlaps at most $\eta$. For such $\sigma$ the vector $u=\sqrt b\,(N^{-1/2}\sigma\cdot x_a)_a$ has coordinates of at most $\sqrt b\,\eta\sqrt N$. So $e^{|u|^2/2}\le4\,\mathbb E\,e^{u\cdot z}\mathbf 1_D(z)$ for a standard Gaussian vector $z$, where $D$ contains only vectors with $|z_a|\le\delta\sqrt N$ and $|z|^2\le LN$. The energy $u\cdot z$ is linear in the entries, and on $D$ all its coefficients are at most $\sqrt b\,\delta$. Therefore all entries can be replaced by Gaussian ones in the mean of the logarithm, with an error of at most $\varepsilon N$. The logarithm has an exponential upper tail. So $Z_\eta\le e^{N(P_0+\varepsilon)}$ outside an event of probability $e^{-cN}$. Divide by the full partition function, which is at least $e^{N(P-\varepsilon)}$ with probability tending to $1$. The second part follows from Theorem~\ref{thm:pp:hopfield-sign-gaussian}.
+\end{proof}
+
+\begin{lemma}[When $h=0$ is the only maximizer]\label{lem:pp:hopfield-unique-field}
+  \lean{SpinGlasses.lipschitzWith_of_tendsto_iSup_teacherParisiValue,
+        SpinGlasses.exists_gt_tendsto_iSup_teacherParisiValue_le,
+        SpinGlasses.exists_integral_log_sum_exp_add_overlap_le,
+        SpinGlasses.le_add_log_cosh_of_tendsto_iSup_teacherParisiValue,
+        SpinGlasses.sub_sq_div_lt_of_tendsto_iSup_teacherParisiValue,
+        MeasureTheory.exists_integral_log_sum_exp_add_le}
+  \leanok
+  \uses{thm:pp:hopfield-condensed-pattern, thm:pp:quadratic-uniform-field}
+\litsource{No source found for this statement; the formula with one uniform field is from Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306)}
+Let $b>0$ and $\alpha>0$. Let $Q(h)$ be the limit of the free energy per spin for Gaussian patterns in the uniform field $h$. For $c\ge b$ let $P_c$ be the limit for Gaussian patterns with the additional energy $NcR(\sigma)^2/2$, where $R$ is the overlap with a fixed configuration.
+\begin{enumerate}
+\item If $Q(h)-h^2/(2b)<P_b$ for all $h\in[-b,b]$ with $h\ne0$, then for every $\kappa>0$ there is $c>b$ with $P_c\le P_b+(c-b)\kappa$.
+\item $Q(h)\le Q(0)+\log\cosh h$ for every $h$.
+\item If $b\le1$, then $Q(h)-h^2/(2b)<Q(0)$ for every $h\ne0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first part let $V(s)$ be the variational value at the overlap $s$. Then $V(s)+bs^2/2\le P_b$ and $V(s)+bs^2\le Q(bs)$. For $s^2\le2\kappa$ the first bound gives $V(s)+cs^2/2\le P_b+(c-b)\kappa$. For $s^2\ge2\kappa$ the second one gives $V(s)+bs^2/2\le Q(bs)-(bs)^2/(2b)\le P_b-\gamma$ with $\gamma>0$, because $Q$ is continuous and $[-b,b]$ is compact. Take $c=b+\gamma$. For the second part, the limit in the field $h\tau_N$ is $Q(h)$ for every sequence of configurations $\tau_N$. The mean of $e^{h\tau\cdot\sigma}$ over all $\tau$ is $(\cosh h)^N$. So by Jensen's inequality some $\tau$ increases the mean free energy by at most $N\log\cosh h$. The third part follows from $\log\cosh h<h^2/2$ for $h\ne0$.
+\end{proof}
+
+\begin{theorem}[No macroscopic overlaps if $h=0$ is the only maximizer]\label{thm:pp:hopfield-no-retrieval}
+  \lean{SpinGlasses.exists_eventually_measureReal_lt_sum_sum_exp_le,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap_rademacher,
+        SpinGlasses.exists_tendsto_measureReal_lt_gibbs_large_overlap_rademacher_of_le_one}
+  \leanok
+  \uses{lem:pp:hopfield-unique-field, thm:pp:hopfield-retained-patterns, thm:pp:hopfield-sign-limit, thm:pp:hopfield-retrieval}
+\litsource{No source found for this statement; the limit of the free energy is from Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Corollary 1.5}
+Let $b>0$ and $M_N/N\to\alpha>0$, let the patterns $x_a$ have independent random signs as entries, and let $Q$ be as in Lemma~\ref{lem:pp:hopfield-unique-field}. Let $Q(h)-h^2/(2b)<Q(0)$ for all $h\in[-b,b]$ with $h\ne0$. Then for every $\eta>0$ there is $d>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|>\eta\text{ for some }a\}$ has a Gibbs mass of at most $e^{-dN}$. This applies to every $b\le1$ and every $\alpha>0$.
+
+The same holds for independent entries with mean $0$, variance $1$ and a common bound, if their free energy per spin converges in $L^1$ to the same limit as for random signs.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $c>b$ from Lemma~\ref{lem:pp:hopfield-unique-field} with $\kappa=\eta^2/4$. Let $Z^{(a)}$ be the partition function with the coefficient $c$ in the place of $b$ for the pattern $x_a$. The proof of Theorem~\ref{thm:pp:hopfield-sign-limit} with this coefficient for one retained pattern gives $\sum_aZ^{(a)}\le e^{N(P_c+\varepsilon)}$ outside an event of exponentially small probability. A configuration with $|N^{-1}\sigma\cdot x_a|>\eta$ has in $Z^{(a)}$ a weight that is larger by a factor of at least $e^{(c-b)\eta^2N/2}$. So the part of the partition function with a large overlap is at most $e^{N(P_b+(c-b)\eta^2/4+\varepsilon-(c-b)\eta^2/2)}$. Divide by the full partition function.
 \end{proof}
 
 \begin{lemma}[Limits in mean from a small relative error]\label{lem:pp:relative-error-limit}
@@ -9922,14 +10136,29 @@ Take $K$ as the sum of the constant in the replica-symmetric formula for small $
 Theorem~\ref{thm:pp:constant-criterion} needs a convex $f$, the uniqueness of the minimizer for convex $f$ needs a positive lower bound of $f''$ in addition, and Theorem~\ref{thm:pp:limiting-overlaps} needs an $f$ with compact support. These classes have no common element except $f=0$. A convex function $f$ on $\mathbb R$ that is bounded above is constant: if $f(y)>f(x)$, then $f(x+t(y-x))\ge f(x)+t(f(y)-f(x))$ for $t\ge1$, which is unbounded. So a convex function with compact support is zero. In Lean this is \texttt{ConvexOn.eq\_zero\_of\_hasCompactSupport}. For convex activations a statement on the overlap would need Theorem~\ref{thm:pp:limiting-overlaps} for unbounded Lipschitz functions, which is not proved here. Between low density and the convex case, Theorem~\ref{thm:pp:overlap-constant-converse} shows that concentration of the overlap implies the criterion. The opposite direction is open, for two reasons: the criterion is not known to be sufficient for $c>0$ without convexity, and the minimizer is not known to be unique.
 \end{remark}
 
+\begin{lemma}[The entropy of a path that starts at $0$ and has one jump]\label{lem:pp:entropy-zero-top}
+  \lean{SpinGlasses.stepPathRecursion_zero_top,
+        SpinGlasses.isingFieldFunctional_zero_top,
+        SpinGlasses.isingEntropy_zero_top}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:weight-comparison}
+\litsource{No source found for this form}
+Let $0<m<1$ and $v\ge0$, and let $q=0$ on $[0,m)$ and $q=v$ on $[m,1)$. Then
+\[
+ S(q)=\sup_{b\ge0}\Bigl(\frac1m\log\mathbb E\cosh(\sqrt b\,G)^m-\frac b2\bigl(1-(1-m)v\bigr)\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$, and the integral against $q$ is $(1-m)bv$.
+\end{proof}
+
 \begin{lemma}[A path with the values $0$ and $1$]\label{lem:pp:frozen-path}
   \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_le,
-        SpinGlasses.stepPathRecursion_zero_top,
-        SpinGlasses.isingFieldFunctional_zero_top_le,
         SpinGlasses.isingEntropy_zero_one_le,
         SpinGlasses.perceptronParisiValue_le_div_mul_log_integral_exp_mul}
   \leanok
-  \uses{def:pp:functionals, thm:pp:weight-comparison}
+  \uses{lem:pp:entropy-zero-top}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:almeida-thouless-counterexample}}
 Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 \[
@@ -9938,7 +10167,7 @@ Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 \end{lemma}
 \begin{proof}
   \leanok
-Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So $\ell(h)+\frac12\int hq\le-\frac b2+\frac{mb}2+\frac{1-m}m\log2+\frac{(1-m)b}2=\frac{1-m}m\log2$.
+Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So every term of the supremum in Lemma~\ref{lem:pp:entropy-zero-top} with $v=1$ is at most $\frac{1-m}m\log2+\frac{mb}2-\frac{mb}2$.
 \end{proof}
 
 \begin{lemma}[The first tie]\label{lem:pp:first-tie}
@@ -11980,7 +12209,7 @@ Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measur
 
 \begin{lemma}[The third moment of one Gaussian coordinate under a concave energy]\label{lem:pp:concave-coordinate-moment}
   \lean{MeasureTheory.concaveOn_log_integral_exp_prod_right,
-        ProbabilityTheory.hasPrekopaLeindler_gaussianReal,
+        TauCeti.Probability.hasPrekopaLeindler_gaussianReal,
         ProbabilityTheory.tilted_gaussianReal_eq_tilted_volume,
         ProbabilityTheory.abs_integral_tilted_gaussianReal_le_of_concaveOn,
         ProbabilityTheory.exists_integral_abs_pow_three_tilted_gaussianReal_le,

@@ -13,6 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPa
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The conditions at the overlaps `1` and `-1` in the Parisi formula with a teacher
@@ -65,15 +66,6 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {δ : ℕ → ℝ} {C L s t α : ℝ} {j : ℕ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : ℕ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
-
-/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
-local notation "teacherLaw[" ν "]" =>
-  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
 /-- The shell activation of the examples: the energy `-C / δ j ^ 10` on the shell with the radii
 `exp (-C) δ (j + 1) ^ 4 / 2` and `(1 + √(2 C)) δ j`. -/

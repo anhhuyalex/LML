@@ -22,7 +22,9 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldOneStepBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldExponentialMomentLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldFreeEnergyConcentration
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
@@ -40,9 +42,10 @@ and bounded exponential moments of every order, and one pattern has the entries 
 (`HopfieldExponentialMomentLimit.lean`). So the largest energy per spin has a limit `E`, which is
 the limit of `P b / b`. It is at least `(1 + α) / 2`, the energy of a stored pattern.
 
-For Gaussian patterns the limit is at most `(√α + √(2/π))² / 2`. So for
-`α < (π - 2)² / (8π)` the largest energy for random signs is larger, and so is the limit of the
-free energy if `b > 2 log 2 / (1 + α - (√α + √(2/π))²)`.
+Let `E_G` be the limit for Gaussian patterns. If `E_G < (1 + α) / 2`, then the largest energy for
+random signs is larger, and so is the limit of the free energy for large `b`. The loads `α` with
+this property form an interval that starts at `0`. It contains all `α < 0.055`, by the bound for
+`E_G` in `GaussianHopfieldOneStepBound.lean`.
 
 ## Main results
 
@@ -56,16 +59,21 @@ free energy if `b > 2 log 2 / (1 + α - (√α + √(2/π))²)`.
 * `SpinGlasses.half_pi_le_of_forall_integral_max_rademacher_le`: the factor `π / 2` is optimal.
 * `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc`: lower and upper bounds for the
   limits for random signs and Gaussian patterns, which meet for `α → 0`.
-* `SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt`: the region of the load.
+* `SpinGlasses.sub_half_le_sub_half_of_tendsto_integral_abs_max`: the limit of the largest energy
+  minus `α / 2` increases with the load `α`.
 * `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt`: random signs
   have a larger energy than Gaussian patterns.
 * `SpinGlasses.exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt`: random
-  signs have a larger free energy than Gaussian patterns at low temperature.
+  signs have a larger free energy than Gaussian patterns at low temperature, if
+  `E_G < (1 + α) / 2`.
+* `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt`: explicit loads and
+  temperatures.
 
 ## References
 
 * A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
-  model*, 2026, arXiv:2611.03306, Proposition 1.6: the region and the threshold of `b`.
+  model*, 2026, arXiv:2611.03306, Proposition 1.6: the region `α < (π - 2)² / (8π)` and its
+  threshold of `b`. No source was found for the larger region.
 -/
 
 public section
@@ -596,11 +604,72 @@ theorem half_pi_le_of_forall_integral_max_rademacher_le {c : ℝ}
     le_div_iff₀ pi_pos] at h0
   linarith
 
+/-- **More patterns increase the mean of the largest energy** by at least `1 / 2` for each pattern,
+if the entries are independent with mean `0` and variance `1`. -/
+theorem integral_max_sum_half_sq_patternField_add_le {K : ℕ} (hN : N ≠ 0)
+    {μ : Fin (M + K) → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (μ a i)]
+    (h0 : ∀ a i, ∫ y, y ∂μ a i = 0) (h1 : ∀ a i, ∫ y, y ^ 2 ∂μ a i = 1) :
+    ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂(Measure.pi fun a : Fin M => Measure.pi (μ (Fin.castAdd K a))) + (K : ℝ) / 2 ≤
+      ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂(Measure.pi fun a => Measure.pi (μ a)) := by
+  have hint (a) (σ : Fin N → ℤˣ) :
+      Integrable (fun y : Fin N → ℝ => patternField[N, σ, y] ^ 2 / 2) (Measure.pi (μ a)) :=
+    (memLp_dotProduct_pi (fun i => (memLp_two_iff_integrable_sq
+      measurable_id.aestronglyMeasurable).2 (.of_integral_ne_zero (by simp [h1 a i])))
+      _).integrable_sq.div_const 2
+  have h := integral_max_sum_add_le_integral_max_sum finSumFinEquiv
+    (μ := fun a => Measure.pi (μ a)) (c := 1 / 2)
+    (u := fun _ (σ : Fin N → ℤˣ) y => patternField[N, σ, y] ^ 2 / 2) hint fun j σ => by
+      rw [integral_div]
+      refine (congrArg (· / 2) ((integral_sq_sum_mul_pi (h0 _) (h1 _) _).trans ?_)).ge
+      have h (i) : ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ^ 2 = (N : ℝ)⁻¹ := by
+        rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
+      simp [h, hN]
+  simpa only [finSumFinEquiv_apply_left, Fintype.card_fin, mul_one_div] using h
+
+/-- **The limit of the largest energy minus `α / 2` increases with the load `α`.** Let
+`M N / N → α` and `M' N / N → α'` with `α < α'`, for the same independent entries with mean `0` and
+variance `1`. If the largest energies per spin converge in `L¹` to `E` and `E'`, then
+`E - α / 2 ≤ E' - α' / 2`. So the loads with `E < (1 + α) / 2` form an interval that starts at
+`0`. -/
+theorem sub_half_le_sub_half_of_tendsto_integral_abs_max {α' : ℝ} (hα : α < α') {M M' : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (hM' : Tendsto (fun N : ℕ => (M' N : ℝ) / N) atTop (𝓝 α')) {μ : ∀ N, ℕ → Fin N → Measure ℝ}
+    [∀ N a i, IsProbabilityMeasure (μ N a i)] (h0 : ∀ N a i, ∫ y, y ∂μ N a i = 0)
+    (h1 : ∀ N a i, ∫ y, y ^ 2 ∂μ N a i = 1) {E E' : ℝ}
+    (hE : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi fun i : Fin N => μ N a i)) atTop (𝓝 0))
+    (hE' : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E'|
+        ∂(Measure.pi fun a : Fin (M' N) => Measure.pi fun i : Fin N => μ N a i)) atTop (𝓝 0)) :
+    E - α / 2 ≤ E' - α' / 2 := by
+  have hmean {L : ℕ → ℕ} {F : ℝ} (h : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ *
+      Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2) - F|
+      ∂(Measure.pi fun a : Fin (L N) => Measure.pi fun i : Fin N => μ N a i)) atTop (𝓝 0)) :=
+    tendsto_integral_of_tendsto_integral_norm_sub (.of_forall fun N =>
+      (integrable_max_sum_half_sq_patternField fun a i => h1 N a i).const_mul (N : ℝ)⁻¹) h
+  refine le_of_tendsto_of_tendsto ((hmean hE).sub (hM.div_const 2))
+    ((hmean hE').sub (hM'.div_const 2)) ?_
+  filter_upwards [eventually_ne_atTop 0, hM.eventually_lt hM' hα] with N hN hlt
+  have hN0 : (0 : ℝ) < N := by positivity
+  rw [div_lt_div_iff_of_pos_right hN0, Nat.cast_lt] at hlt
+  obtain ⟨K, hK⟩ := Nat.exists_eq_add_of_le hlt.le
+  simp only [integral_const_mul]
+  rw [hK]
+  have h := integral_max_sum_half_sq_patternField_add_le (M := M N) (K := K) hN
+    (μ := fun a i => μ N a i) (fun a i => h0 N a i) fun a i => h1 N a i
+  simp only [Fin.val_castAdd] at h
+  have h2 := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hN0.le)
+  push_cast
+  linear_combination h2
+
 /-- **Random signs have a larger energy than Gaussian patterns** at a small load. Let
-`0 < α < (π - 2)² / (8π)` and `M N / N → α`. The largest energy per spin converges in `L¹` to
-`E_G` for Gaussian patterns and to `E` for random signs, and `E_G < E`. -/
+`0 < α < 0.055` and `M N / N → α`. The largest energy per spin converges in `L¹` to `E_G` for
+Gaussian patterns and to `E` for random signs, and `E_G < E`. -/
 theorem exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt (hα : 0 < α)
-    (h : α < (π - 2) ^ 2 / (8 * π)) :
+    (h : α < 0.055) :
     ∃ E E_G : ℝ, E_G < E ∧ ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
         ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
@@ -608,29 +677,31 @@ theorem exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt (hα 
         atTop (𝓝 0) ∧
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
         ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  obtain ⟨E, E_G, hG, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc hα
-  exact ⟨E, E_G, by linarith [hG.2, hE.1, sq_sqrt_add_sqrt_two_div_pi_lt hα.le h], hlim⟩
+  obtain ⟨E, E_G, -, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc hα
+  have hM := tendsto_natFloor_mul_natCast_div hα.le
+  exact ⟨E, E_G, (lt_one_add_div_two_of_tendsto_integral_abs_max_half_mul_sq hα h hM
+    (hlim _ hM).2).trans_le hE.1, hlim⟩
 
-/-- **Random signs have a larger free energy than Gaussian patterns** at a small load and a low
-temperature (Ali, Boursier, Chen, Ho, Issa and Mourrat, Proposition 1.6). Let
-`0 < α < (π - 2)² / (8π)`, `b > 2 log 2 / (1 + α - (√α + √(2/π))²)` and `M N / N → α`. The free
-energy per spin converges in `L¹` to `P_G` for Gaussian patterns and to `P` for random signs, and
-`P_G < P`. -/
+/-- **Random signs have a larger free energy than Gaussian patterns** at a low temperature, if the
+limit `E_G` of the largest energy for Gaussian patterns is less than `(1 + α) / 2`, the energy of a
+stored pattern of signs. Precisely, let `b > 0` and `b E_G + log 2 < b (1 + α) / 2`. The free energy
+per spin at the inverse temperature `b` converges in `L¹` to `P_G` for Gaussian patterns and to `P`
+for random signs, and `P_G < P`. -/
 theorem exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt (hα : 0 < α)
-    (h : α < (π - 2) ^ 2 / (8 * π)) {b : ℝ}
-    (hb : 2 * Real.log 2 / (1 + α - (√α + √(2 / π)) ^ 2) < b) :
+    {E_G : ℝ} {M₀ : ℕ → ℕ} (hM₀ : Tendsto (fun N : ℕ => (M₀ N : ℝ) / N) atTop (𝓝 α))
+    (hE_G : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M₀ N, N]) atTop (𝓝 0))
+    {b : ℝ} (hb0 : 0 < b) (hb : b * E_G + Real.log 2 < b * ((1 + α) / 2)) :
     ∃ P P_G : ℝ, P_G < P ∧ ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
         ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
         atTop (𝓝 0) ∧
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P_G|
         ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  have hlt := sq_sqrt_add_sqrt_two_div_pi_lt hα.le h
-  have hgap : 0 < 1 + α - (√α + √(2 / π)) ^ 2 := by linarith
-  have hb0 : 0 < b := lt_trans (div_pos (by positivity) hgap) hb
-  rw [div_lt_iff₀ hgap] at hb
   obtain ⟨E, hE, hEP, -⟩ := exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le hα
-  obtain ⟨E_G, hG, hGP, -⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
+  obtain ⟨E', -, hGP, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
+  obtain rfl : E_G = E' := eq_of_tendsto_integral_norm_sub (E := ℝ) (.of_forall fun N =>
+    (integrable_max_half_mul_sq (M₀ N) N).const_mul (N : ℝ)⁻¹) hE_G (hlim M₀ hM₀)
   obtain ⟨P, hP, -⟩ := exists_tendsto_integral_abs_log_sum_exp_add_overlap_half_mul_sq_sub
     (e := fun s => b / 2 * s ^ 2) b hα (by fun_prop)
   obtain ⟨P_G, q, hq, h0q, hqP, hmin⟩ := exists_quadraticPathValue_add_isingEntropy_eq hb0.le hα
@@ -641,11 +712,40 @@ theorem exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt 
     have h4 := (hGP b hb0 P_G q hq h0q hqP fun p hp hp0 => (hmin p hp hp0).1).1
     rw [sub_le_iff_le_add, ← mul_add, le_inv_mul_iff₀ hb0] at h1
     rw [sub_nonneg, inv_mul_le_iff₀ hb0] at h4
-    nlinarith [mul_le_mul_of_nonneg_left hE hb0.le, mul_le_mul_of_nonneg_left hG hb0.le]
+    linarith [mul_le_mul_of_nonneg_left hE hb0.le]
   · exact tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le hb0.le hP hα hM
       (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
       (fun _ _ _ => hr.mono fun _ hy => hy.le) fun _ _ => hr
   · exact tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_isMinimizer hb0.le hα hq h0q hqP
       (fun p hp hp0 => (hmin p hp hp0).1) hM
+
+/-- **Explicit loads and temperatures** for the hypothesis of
+`exists_tendsto_integral_abs_perceptronFreeEnergy_rademacher_gaussian_lt`: it holds in each of two
+regions.
+
+* `α < (π - 2)² / (8π)` and `b > 2 log 2 / (1 + α - (√α + √(2/π))²)`, the region of Ali, Boursier,
+  Chen, Ho, Issa and Mourrat, Proposition 1.6.
+* `α < 0.055` and `b > log 2 / (0.091635 - 1.66609 α)`. -/
+theorem exists_tendsto_integral_abs_max_half_mul_sq_mul_add_log_two_lt (hα : 0 < α) {b : ℝ}
+    (h : (α < (π - 2) ^ 2 / (8 * π) ∧ 2 * Real.log 2 / (1 + α - (√α + √(2 / π)) ^ 2) < b) ∨
+      (α < 0.055 ∧ Real.log 2 / (0.091635 - 1.66609 * α) < b)) :
+    0 < b ∧ ∃ E_G : ℝ, b * E_G + Real.log 2 < b * ((1 + α) / 2) ∧
+      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
+        Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+          ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
+  obtain ⟨E_G, hG, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
+  have h2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  rcases h with ⟨h, hb⟩ | ⟨h, hb⟩
+  · have hgap : 0 < 1 + α - (√α + √(2 / π)) ^ 2 := by
+      linarith [sq_sqrt_add_sqrt_two_div_pi_lt hα.le h]
+    have hb0 : 0 < b := lt_trans (div_pos (by positivity) hgap) hb
+    rw [div_lt_iff₀ hgap] at hb
+    exact ⟨hb0, E_G, by linarith [mul_le_mul_of_nonneg_left hG hb0.le], hlim⟩
+  · have hgap : 0 < 0.091635 - 1.66609 * α := by norm_num at h ⊢; linarith
+    have hb0 : 0 < b := lt_trans (div_pos h2 hgap) hb
+    rw [div_lt_iff₀ hgap] at hb
+    have hM := tendsto_natFloor_mul_natCast_div hα.le
+    have hE := le_sub_of_tendsto_integral_abs_max_half_mul_sq hα hM (hlim _ hM)
+    exact ⟨hb0, E_G, by linarith [mul_le_mul_of_nonneg_left hE hb0.le], hlim⟩
 
 end SpinGlasses

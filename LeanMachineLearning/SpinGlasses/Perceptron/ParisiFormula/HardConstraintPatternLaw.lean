@@ -268,9 +268,9 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
     have he : (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal =
         (max 0 ((Real.log 2 : ℝ) +
           perceptronWeightParisiValue ((Ici τ).indicator 1) α)).toReal := by
-      refine eq_of_tendsto_integral_norm_sub (fun N => (integrable_log_ncard_patternField_mem
-        measurableSet_Ici (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-          rademacherMeasure)).const_mul (N : ℝ)⁻¹)
+      refine eq_of_tendsto_integral_norm_sub (.of_forall fun N =>
+        (integrable_log_ncard_patternField_mem measurableSet_Ici (Measure.pi fun _ : Fin (M N) =>
+          Measure.pi fun _ : Fin N => rademacherMeasure)).const_mul (N : ℝ)⁻¹)
         (hlim.congr fun N => integral_congr_ae ((hiff (M N) N).mono fun x hx => ?_)) hH
       simp only [hx, Real.norm_eq_abs]
     rw [hP, add_zero] at he

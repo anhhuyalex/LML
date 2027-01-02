@@ -33,6 +33,7 @@ order is claimed or needed.
 @[expose] public section
 
 open MeasureTheory Set
+open TauCeti.Probability (zetaIntensity)
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -69,7 +70,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Countable ι] {ζ :
 the points are positive, summable and pairwise distinct. -/
 theorem ae_exists_equiv_nthLargestAtom (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIndepFun B P)
     (hlaw : ∀ k, HasLaw (B k) (Po(r k).prod (Measure.infinitePi fun _ : ℕ => ν k)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k) :
+    (hμ : zetaIntensity ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k) :
     ∀ᵐ ω ∂P, ∃ e : {q : ι × ℕ // q.2 < (B q.1 ω).1} ≃ ℕ,
       (∀ n, nthLargestAtom n (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l) =
         ENNReal.ofReal ((B (e.symm n).val.1 ω).2 (e.symm n).val.2)) ∧

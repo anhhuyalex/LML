@@ -49,21 +49,21 @@ private theorem integral_log_two_mul_cosh_neg_nine_div_twenty_left :
     ∫ z, Real.log (2 * Real.cosh (2587 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Icc (5301761599 / 2 ^ 32 : ℝ) (5301829728 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 2587) (by norm_num)
-    2048 4 50 48 (k := 32) (l := 5301761599) (u := 5301829728) (by decide +kernel)
+    0 2048 4 50 48 (k := 32) (l := 5301761599) (u := 5301829728) (by decide +kernel)
 
 /-- The certified average of `log (2 cosh (b z))` for `b = 2617 / 2048`. -/
 private theorem integral_log_two_mul_cosh_neg_nine_div_twenty_middle :
     ∫ z, Real.log (2 * Real.cosh (2617 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Icc (5343198798 / 2 ^ 32 : ℝ) (5343268184 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 2617) (by norm_num)
-    2048 4 50 48 (k := 32) (l := 5343198798) (u := 5343268184) (by decide +kernel)
+    0 2048 4 50 48 (k := 32) (l := 5343198798) (u := 5343268184) (by decide +kernel)
 
 /-- The certified average of `log (2 cosh (b z))` for `b = 2647 / 2048`. -/
 private theorem integral_log_two_mul_cosh_neg_nine_div_twenty_right :
     ∫ z, Real.log (2 * Real.cosh (2647 / 2048 * z)) ∂gaussianReal 0 1 ∈
       Icc (5384778674 / 2 ^ 32 : ℝ) (5384849383 / 2 ^ 32) := by
   simpa using integral_log_two_mul_cosh_mem_Icc invSqrtTwoPiExplicit_mem (p := 2647) (by norm_num)
-    2048 4 50 48 (k := 32) (l := 5384778674) (u := 5384849383) (by decide +kernel)
+    0 2048 4 50 48 (k := 32) (l := 5384778674) (u := 5384849383) (by decide +kernel)
 
 /-- **The replica-symmetric value of the half-space with margin `-9 / 20` is negative at the
 density `1.5578`,** for some field parameter `r` and `s = 𝔼 tanh² (z √r)`. -/

@@ -31,6 +31,8 @@ infinite.
 * `ProbabilityTheory.twoSampleDensity`: the density.
 * `ProbabilityTheory.integrable_and_integral_mul_twoSampleDensity`: the law of the observation is a
   marginal.
+* `ProbabilityTheory.isProbabilityMeasure_withDensity_twoSampleDensity`: it is a probability
+  density.
 * `ProbabilityTheory.integral_integral_tilted_log_eq`: the Nishimori identity.
 * `ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq`: the mean square of
   the optimal prediction as a mean over two samples.
@@ -85,24 +87,45 @@ theorem integral_twoSampleDensity (ω : Ω) :
 /-- A function `Ψ` of the observation times the density of two samples is integrable if `Ψ * Z` is.
 The integral over the samples gives the partition function. -/
 theorem integrable_and_integral_mul_twoSampleDensity (hLm : Measurable (Function.uncurry L))
-    (hL : ∀ ω ξ, 0 ≤ L ω ξ) (hLi : ∀ ω, Integrable (L ω) μ) {Ψ : Ω → ℝ}
+    (hL : ∀ ω ξ, 0 ≤ L ω ξ) (hLi : ∀ᵐ ω ∂ρ, Integrable (L ω) μ) {Ψ : Ω → ℝ}
     (hΨ : AEStronglyMeasurable Ψ ρ) (hi : Integrable (fun ω => Ψ ω * ∫ ξ, L ω ξ ∂μ) ρ) :
     Integrable (fun p => Ψ p.1 * twoSampleDensity μ L p) (ρ.prod (μ.prod μ)) ∧
       ∫ p, Ψ p.1 * twoSampleDensity μ L p ∂ρ.prod (μ.prod μ) =
         ∫ ω, Ψ ω * ∫ ξ, L ω ξ ∂μ ∂ρ := by
-  have h0 (ω : Ω) : Integrable (fun v => Ψ ω * twoSampleDensity μ L (ω, v)) (μ.prod μ) :=
-    (((hLi ω).mul_prod (hLi ω)).div_const (∫ ξ, L ω ξ ∂μ)).const_mul (Ψ ω)
+  have h0 : ∀ᵐ ω ∂ρ, Integrable (fun v => Ψ ω * twoSampleDensity μ L (ω, v)) (μ.prod μ) :=
+    hLi.mono fun ω h => ((h.mul_prod h).div_const (∫ ξ, L ω ξ ∂μ)).const_mul (Ψ ω)
   have h1 : Integrable (fun p => Ψ p.1 * twoSampleDensity μ L p) (ρ.prod (μ.prod μ)) := by
     refine (integrable_prod_iff (hΨ.comp_fst.mul
       (measurable_twoSampleDensity hLm).aestronglyMeasurable)).2
-        ⟨.of_forall h0,
-          hi.norm.congr (.of_forall fun ω => ?_)⟩
+        ⟨h0, hi.norm.congr (.of_forall fun ω => ?_)⟩
     simp only [Pi.mul_apply, norm_mul, norm_of_nonneg (twoSampleDensity_nonneg hL _),
       integral_const_mul, integral_twoSampleDensity,
       norm_of_nonneg (integral_nonneg fun _ => hL _ _)]
   refine ⟨h1, ?_⟩
   rw [integral_prod _ h1]
   simp only [integral_const_mul, integral_twoSampleDensity]
+
+/-- If the likelihood is a probability density, then so is the density of two samples. The
+likelihood can be zero. -/
+theorem isProbabilityMeasure_withDensity_twoSampleDensity (hLm : Measurable (Function.uncurry L))
+    (hL : ∀ ω ξ, 0 ≤ L ω ξ)
+    (h : IsProbabilityMeasure ((ρ.prod μ).withDensity fun p => ENNReal.ofReal (L p.1 p.2))) :
+    IsProbabilityMeasure ((ρ.prod (μ.prod μ)).withDensity fun p =>
+      ENNReal.ofReal (twoSampleDensity μ L p)) := by
+  have h1 : ∫⁻ p : Ω × Ξ, ENNReal.ofReal (L p.1 p.2) ∂ρ.prod μ = 1 := by
+    rw [← h.measure_univ, withDensity_apply _ .univ, Measure.restrict_univ]
+  have hi : Integrable (Function.uncurry L) (ρ.prod μ) :=
+    (lintegral_ofReal_ne_top_iff_integrable hLm.aestronglyMeasurable
+      (.of_forall fun p => hL _ _)).1 (by simp [Function.uncurry_def, h1])
+  have h2 := integrable_and_integral_mul_twoSampleDensity (Ψ := fun _ => (1 : ℝ)) hLm hL
+    hi.prod_right_ae aestronglyMeasurable_const (by simpa using hi.integral_prod_left)
+  simp only [one_mul] at h2
+  have h3 := integral_prod _ hi
+  simp only [Function.uncurry_apply_pair] at h3
+  refine ⟨(withDensity_apply _ .univ).trans ?_⟩
+  rw [Measure.restrict_univ, ← ofReal_integral_eq_lintegral_ofReal h2.1
+    (.of_forall fun p => twoSampleDensity_nonneg hL p), h2.2, ← h3]
+  exact (ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun p => hL _ _)).trans h1
 
 /-- **The hidden variable is a sample of the posterior law.** Let `(ω, ξ)` have the density `L` and
 let `ξ'` be a sample of the posterior law `μ.tilted (log (L ω))`. Then `(ω, (ξ, ξ'))` has the
@@ -401,7 +424,8 @@ theorem sq_integral_integral_mul_div_le (hLm : Measurable (Function.uncurry L))
   have hZm : Measurable fun p : Ω × (Ξ × Ξ) => ∫ ξ, L p.1 ξ ∂μ :=
     hLm.stronglyMeasurable.integral_prod_right'.measurable.comp measurable_fst
   have h0 := twoSampleDensity_nonneg (μ := μ) hL
-  obtain ⟨h1, h2⟩ := integrable_and_integral_mul_twoSampleDensity hLm hL hLi (hW.pow 2) hWi
+  obtain ⟨h1, h2⟩ := integrable_and_integral_mul_twoSampleDensity hLm hL (.of_forall hLi)
+    (hW.pow 2) hWi
   obtain ⟨h3, h4⟩ := integrable_and_norm_integral_sq_le_of_ae_norm_sq_le_mul
     (D := fun p => X p * D p / ∫ ξ, L p.1 ξ ∂μ)
     ((hX.mul hDm).aemeasurable.div hZm.aemeasurable).aestronglyMeasurable hXi h1

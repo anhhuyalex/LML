@@ -84,8 +84,9 @@ theorem exists_norm_add_nsmul_sub_sum_sq_le (hw₀ : ∀ i, 0 ≤ w i) (hw : ∑
   | zero => exact ⟨Fin.elim0, by simp⟩
   | succ k ih =>
     obtain ⟨j, hj⟩ := ih
-    obtain ⟨i, -, hi⟩ := univ.exists_le_sum_mul_of_sum_eq_one (fun i _ ↦ hw₀ i) hw
+    obtain ⟨i, -, hi⟩ := univ.exists_le_sum_smul_of_sum_eq_one (fun i _ ↦ hw₀ i) hw
       fun i ↦ ‖(u + (k • f - ∑ l, z (j l))) + (f - z i)‖ ^ 2
+    simp only [smul_eq_mul] at hi
     rw [sum_mul_norm_add_sub_sq hw hf] at hi
     refine ⟨Fin.cons i j, ?_⟩
     have hsum : u + ((k + 1) • f - ∑ l, z (Fin.cons (α := fun _ ↦ ι) i j l)) =
