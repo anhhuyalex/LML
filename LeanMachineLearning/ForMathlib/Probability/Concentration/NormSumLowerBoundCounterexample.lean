@@ -56,11 +56,14 @@ theorem exists_integral_sq_eq_one_and_integral_abs_eq_inv {M : ℝ} (hM : 1 ≤ 
     simp only [integral_dirac, ENNReal.toReal_ofReal hp, ENNReal.toReal_ofReal hq, smul_eq_mul]
   refine ⟨P, ⟨?_⟩, hint _, ?_, ?_, ?_⟩
   · simp only [P, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
-    rw [one_add_one_eq_two, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul hp,
-      ← ENNReal.ofReal_add (by positivity) hq, ← ENNReal.ofReal_one]
-    congr 1
-    field_simp
-    ring
+    calc ENNReal.ofReal (1 / (2 * M ^ 2)) * (1 + 1) + ENNReal.ofReal (1 - 1 / M ^ 2)
+        = ENNReal.ofReal (1 / (2 * M ^ 2) * 2 + (1 - 1 / M ^ 2)) := by
+          rw [one_add_one_eq_two, ENNReal.ofReal_add (by positivity) hq, ENNReal.ofReal_mul hp,
+            ENNReal.ofReal_ofNat]
+      _ = 1 := by
+          rw [ENNReal.ofReal_eq_one]
+          field_simp
+          ring
   · rw [hI]
     ring
   · rw [hI]
