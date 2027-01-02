@@ -49,6 +49,8 @@ the centres bounds all remainder terms from below by the value of `F` on any sma
 * `Metric.chainingFunctional_le_of_hasSeparatedGrowthOn`: the bound of the chaining functional, from
   the growth condition at the scale `ε` for the sets of diameter at most `2 ε / α`.
 * `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt`: the same from the condition for all sets.
+* `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt_zpow`: the condition only at the scales
+  `α ^ n`, as in van Handel's definition of a growth functional.
 
 ## References
 
@@ -353,21 +355,11 @@ theorem exists_labels_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c) {r 
     _ ≤ 1 * (r * α ^ (n + 2)) := by gcongr; linarith
     _ = α * (r * α ^ (n + 1)) := by ring
 
-/-- A monotone functional with the growth condition controls the diameter. -/
-private lemma dist_le_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c)
-    (h : ∀ ε, 0 < ε → ∀ A : Set T, (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 4 / 3 * ε) →
-      HasSeparatedGrowthOn F c α ε A) (hfin : F univ ≠ ∞) (s t : T) :
-    dist s t ≤ 2 * ((F univ).toReal / c) := by
-  by_contra! hcon
-  set M := (F univ).toReal with hM
-  have hd : 0 < dist s t := lt_of_le_of_lt (by positivity) hcon
-  have hε : 0 < 3 / 4 * dist s t := by positivity
-  have hA : HasSeparatedGrowthOn F c α (3 / 4 * dist s t) {s, t} := by
-    refine h _ hε _ fun x hx y hy => ?_
-    have h43 : 4 / 3 * (3 / 4 * dist s t) = dist s t := by ring
-    rw [h43]
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp [dist_comm]
-  have h1 := hA.le_of_seq hε (x := fun i => if i = 0 then s else t) (n := 1) (b := 0)
+/-- The growth condition for two points bounds the scale by the value of the functional. -/
+private lemma mul_le_toReal_of_hasSeparatedGrowthOn_pair (hF : Monotone F) (hfin : F univ ≠ ∞)
+    (hε : 0 < ε) {s t : T} (h : HasSeparatedGrowthOn F c α ε {s, t}) (hst : ε < dist s t)
+    (hc : 0 < c) : c * ε * (4 / 5) ≤ (F univ).toReal := by
+  have h1 := h.le_of_seq hε (x := fun i => if i = 0 then s else t) (n := 1) (b := 0)
     (fun i _ => by split_ifs <;> simp) (fun i j hij hj => ?_) fun _ _ => zero_le
   · replace h1 := h1.trans (hF (subset_univ _))
     rw [add_zero, ENNReal.ofReal_le_iff_le_toReal hfin] at h1
@@ -376,24 +368,35 @@ private lemma dist_le_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c)
       have h2 := Real.log_two_gt_d9
       norm_num at h2 ⊢
       linarith
-    have h3 : 2 * M < c * dist s t := by
-      rw [mul_div_assoc', div_lt_iff₀ hc] at hcon
-      linarith
-    have h4 : c * (3 / 4 * dist s t) * (4 / 5) ≤ M := le_trans (by gcongr) h1
-    nlinarith only [h3, h4, mul_pos hc hd]
+    exact le_trans (by gcongr) h1
   · obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 := by omega
-    simp only [one_ne_zero, ite_true, ite_false, dist_comm t s]
-    linarith
+    simpa only [one_ne_zero, ite_true, ite_false, dist_comm t s] using hst
 
-/-- The bookkeeping of the constants in `Metric.chainingFunctional_le_of_hasSeparatedGrowthAt`. -/
-private lemma sum_mul_one_add_le {M : ℝ} {α : ℝ≥0} {u : ℕ → ℝ} {N : ℕ} (hc : 0 < c) (hα : 0 < α)
-    (hα2 : (α : ℝ) ≤ 1 / 2) (hM : 0 < M) (hu : ∀ n, 0 ≤ u n)
-    (h : ∑ n ∈ Finset.range N, ENNReal.ofReal (c * (M / c * α ^ (n + 1)) * u n) ≤
+/-- A monotone functional with the growth condition controls the diameter. -/
+private lemma dist_le_of_hasSeparatedGrowthOn (hF : Monotone F) (hc : 0 < c)
+    (h : ∀ ε, 0 < ε → ∀ A : Set T, (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 4 / 3 * ε) →
+      HasSeparatedGrowthOn F c α ε A) (hfin : F univ ≠ ∞) (s t : T) :
+    dist s t ≤ 2 * ((F univ).toReal / c) := by
+  by_contra! hcon
+  have hd : 0 < dist s t := lt_of_le_of_lt (by positivity) hcon
+  have hε : 0 < 3 / 4 * dist s t := by positivity
+  have h4 := mul_le_toReal_of_hasSeparatedGrowthOn_pair hF hfin hε (h _ hε {s, t} ?_)
+    (by linarith) hc
+  · rw [mul_div_assoc', div_lt_iff₀ hc] at hcon
+    nlinarith only [hcon, h4, mul_pos hc hd]
+  · intro x hx y hy
+    have h43 : 4 / 3 * (3 / 4 * dist s t) = dist s t := by ring
+    rw [h43]
+    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp [dist_comm]
+
+/-- The bookkeeping of the constants in `Metric.chainingFunctional_le_of_forall_dist_le`. -/
+private lemma sum_mul_one_add_le {M r : ℝ} {α : ℝ≥0} {u : ℕ → ℝ} {N : ℕ} (hc : 0 < c) (hα : 0 < α)
+    (hα2 : (α : ℝ) ≤ 1 / 2) (hM : 0 < M) (hr : 0 < r) (hu : ∀ n, 0 ≤ u n)
+    (h : ∑ n ∈ Finset.range N, ENNReal.ofReal (c * (r * α ^ (n + 1)) * u n) ≤
       3 * ENNReal.ofReal M + ∑ n ∈ Finset.range N, ENNReal.ofReal (M * (1 / 2) ^ (n + 1))) :
-    ∑ n ∈ Finset.range N, (((M / c).toNNReal * α ^ n : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (1 + u n) ≤
-      ENNReal.ofReal ((2 + 4 / α) / c) * ENNReal.ofReal M := by
+    ∑ n ∈ Finset.range N, ((r.toNNReal * α ^ n : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (1 + u n) ≤
+      ENNReal.ofReal (2 * r + 4 / (c * α) * M) := by
   have hα' : (0 : ℝ) < α := hα
-  have hr : 0 < M / c := by positivity
   have hgeom {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) : ∑ n ∈ Finset.range N, x ^ n ≤ 2 :=
     (Finset.sum_le_sum fun n _ => pow_le_pow_left₀ hx0 hx n).trans (sum_geometric_two_le N)
   have hδ : ∑ n ∈ Finset.range N, ENNReal.ofReal (M * (1 / 2) ^ (n + 1)) ≤ ENNReal.ofReal M := by
@@ -401,9 +404,9 @@ private lemma sum_mul_one_add_le {M : ℝ} {α : ℝ≥0} {u : ℕ → ℝ} {N :
     refine ENNReal.ofReal_le_ofReal ?_
     simp only [pow_succ, ← mul_assoc, ← Finset.sum_mul, ← Finset.mul_sum]
     nlinarith only [hgeom (x := 1 / 2) (by norm_num) le_rfl, hM]
-  have hterm (n : ℕ) : (((M / c).toNNReal * α ^ n : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (1 + u n) =
-      ENNReal.ofReal (M / c * α ^ n) + ENNReal.ofReal (1 / (c * α)) *
-        ENNReal.ofReal (c * (M / c * α ^ (n + 1)) * u n) := by
+  have hterm (n : ℕ) : ((r.toNNReal * α ^ n : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (1 + u n) =
+      ENNReal.ofReal (r * α ^ n) + ENNReal.ofReal (1 / (c * α)) *
+        ENNReal.ofReal (c * (r * α ^ (n + 1)) * u n) := by
     have hun := hu n
     rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
       ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
@@ -413,18 +416,50 @@ private lemma sum_mul_one_add_le {M : ℝ} {α : ℝ≥0} {u : ℕ → ℝ} {N :
     field_simp
     ring
   simp only [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
-  calc _ ≤ ENNReal.ofReal (2 / c) * ENNReal.ofReal M + ENNReal.ofReal (1 / (c * α)) *
+  calc _ ≤ ENNReal.ofReal (2 * r) + ENNReal.ofReal (1 / (c * α)) *
         (3 * ENNReal.ofReal M + ENNReal.ofReal M) := by
         refine add_le_add ?_ (mul_le_mul_right (h.trans (by gcongr)) _)
-        rw [← ENNReal.ofReal_sum_of_nonneg fun n _ => by positivity, ← Finset.mul_sum,
-          ← ENNReal.ofReal_mul (by positivity)]
-        exact ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_left (hgeom hα'.le hα2)
-          hr.le).trans_eq (by ring))
+        rw [← ENNReal.ofReal_sum_of_nonneg fun n _ => by positivity, ← Finset.mul_sum, mul_comm 2]
+        exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hgeom hα'.le hα2) hr.le)
     _ = _ := by
-        rw [show (2 + 4 / (α : ℝ)) / c = 2 / c + 1 / (c * α) * 4 by field_simp,
-          ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
-          ENNReal.ofReal_ofNat]
+        rw [show 4 / (c * (α : ℝ)) * M = 1 / (c * α) * (4 * M) by ring,
+          ENNReal.ofReal_add (by positivity) (by positivity)]
+        rw [ENNReal.ofReal_mul (p := 1 / (c * (α : ℝ))) (by positivity),
+          ENNReal.ofReal_mul (p := 4) (by positivity), ENNReal.ofReal_ofNat]
         ring
+
+/-- The partitioning scheme with the largest scale `r`, where `2 r` bounds the diameter. -/
+private lemma chainingFunctional_le_of_forall_dist_le {α : ℝ≥0} (hF : Monotone F) (hc : 0 < c)
+    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (hF0 : F univ ≠ 0) (hfin : F univ ≠ ∞) {r : ℝ} (hr : 0 < r)
+    (hdist : ∀ s t : T, dist s t ≤ 2 * r)
+    (h : ∀ (n : ℕ) (A : Set T), (∀ s ∈ A, ∀ t ∈ A, dist s t ≤ 2 * (r * α ^ n)) →
+      HasSeparatedGrowthOn F c α (r * α ^ (n + 1)) A) :
+    chainingFunctional α T ≤ ENNReal.ofReal (2 * r + 4 / (c * α) * (F univ).toReal) := by
+  have hα2' : (α : ℝ) ≤ 1 / 2 := by exact_mod_cast hα2
+  set M := (F univ).toReal with hM
+  have hM0 : 0 < M := ENNReal.toReal_pos hF0 hfin
+  have hFM : F univ = ENNReal.ofReal M := (ENNReal.ofReal_toReal hfin).symm
+  obtain ⟨ℓ, hℓ, hsum⟩ := exists_labels_of_hasSeparatedGrowthOn hF hc hr hα hα2'
+    (by simpa using h 0 univ fun s _ t _ => by simpa using hdist s t) (fun n => h (n + 1)) hfin
+    (δ := fun n => ENNReal.ofReal (M * (1 / 2) ^ (n + 1)))
+    fun n => (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  refine iInf₂_le_of_le r.toNNReal ℓ
+    (iInf_le_of_le (fun n s t hst => ?_) (iSup_le fun t => ?_))
+  · rw [← NNReal.coe_le_coe]
+    push_cast
+    rw [Real.coe_toNNReal _ hr.le]
+    rcases n with _ | n
+    · simpa using hdist s t
+    · exact hℓ n s t fun m hm => hst m (Nat.lt_succ_iff.2 hm)
+  exact ENNReal.tsum_le_of_sum_range_le fun N =>
+    sum_mul_one_add_le hc hα hα2' hM0 hr (fun _ => Real.sqrt_nonneg _) (hFM ▸ hsum t N)
+
+/-- The chaining functional of a space in which all distances are zero. -/
+private lemma chainingFunctional_le_of_forall_dist_le_zero {α : ℝ≥0}
+    (h : ∀ s t : T, dist s t ≤ 0) (x : ℝ≥0∞) : chainingFunctional α T ≤ x := by
+  refine (iInf₂_le_of_le 0 (fun _ _ => 0) (iInf_le _ fun n s t _ => ?_)).trans (by simp)
+  rw [← NNReal.coe_le_coe, coe_nnDist]
+  exact (h s t).trans (NNReal.coe_nonneg _)
 
 /-- **Talagrand's partitioning scheme for sets of comparable diameter.** If a monotone functional
 `F` satisfies the growth condition at every scale `ε` for the sets of diameter at most `2 ε / α`,
@@ -442,31 +477,15 @@ theorem chainingFunctional_le_of_hasSeparatedGrowthOn {α : ℝ≥0} (hF : Monot
   have hdist := dist_le_of_hasSeparatedGrowthOn hF hc (fun ε hε A hA => h ε hε A fun s hs t ht =>
     (hA s hs t ht).trans (by rw [le_div_iff₀ hα']; nlinarith only [hε, hα2'])) hfin
   rcases eq_or_ne (F univ) 0 with h0 | h0
-  · refine (iInf₂_le_of_le 0 (fun _ _ => 0) (iInf_le _ fun n s t _ => ?_)).trans (by simp)
-    have h1 : dist s t ≤ 0 := by simpa [h0] using hdist s t
-    rw [← NNReal.coe_le_coe, coe_nnDist]
-    exact h1.trans (NNReal.coe_nonneg _)
-  set M := (F univ).toReal with hM
-  have hM0 : 0 < M := ENNReal.toReal_pos h0 hfin
-  have hFM : F univ = ENNReal.ofReal M := (ENNReal.ofReal_toReal hfin).symm
-  have hr : 0 < M / c := by positivity
-  obtain ⟨ℓ, hℓ, hsum⟩ := exists_labels_of_hasSeparatedGrowthOn hF hc hr hα' hα2'
-    (h _ (by positivity) _ fun s _ t _ => (hdist s t).trans_eq (by field_simp))
-    (fun n A hA => h _ (by positivity) A fun s hs t ht =>
-      (hA s hs t ht).trans_eq (by field_simp; ring)) hfin
-    (δ := fun n => ENNReal.ofReal (M * (1 / 2) ^ (n + 1)))
-    fun n => (ENNReal.ofReal_pos.2 (by positivity)).ne'
-  refine iInf₂_le_of_le (M / c).toNNReal ℓ
-    (iInf_le_of_le (fun n s t hst => ?_) (iSup_le fun t => ?_))
-  · rw [← NNReal.coe_le_coe]
-    push_cast
-    rw [Real.coe_toNNReal _ hr.le]
-    rcases n with _ | n
-    · simpa using hdist s t
-    · exact hℓ n s t fun m hm => hst m (Nat.lt_succ_iff.2 hm)
-  refine ENNReal.tsum_le_of_sum_range_le fun N => ?_
-  rw [hFM]
-  exact sum_mul_one_add_le hc hα hα2' hM0 (fun _ => Real.sqrt_nonneg _) (hFM ▸ hsum t N)
+  · exact chainingFunctional_le_of_forall_dist_le_zero (fun s t => by simpa [h0] using hdist s t) _
+  have hr : 0 < (F univ).toReal / c := div_pos (ENNReal.toReal_pos h0 hfin) hc
+  refine (chainingFunctional_le_of_forall_dist_le hF hc hα hα2 h0 hfin hr hdist fun n A hA =>
+    h _ (by positivity) A fun s hs t ht =>
+      (hA s hs t ht).trans_eq (by rw [pow_succ]; field_simp)).trans_eq ?_
+  nth_rw 3 [← ENNReal.ofReal_toReal hfin]
+  rw [← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  field_simp
 
 /-- **Talagrand's partitioning scheme** (van Handel, Theorem 6.38). If a monotone functional `F`
 satisfies the growth condition at all scales, then `γ_α(T) ≤ (2 + 4 / α) / c * F(T)`. -/
@@ -474,6 +493,49 @@ theorem chainingFunctional_le_of_hasSeparatedGrowthAt {α : ℝ≥0} (hF : Monot
     (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h : ∀ ε, 0 < ε → HasSeparatedGrowthAt F c α ε) :
     chainingFunctional α T ≤ ENNReal.ofReal ((2 + 4 / α) / c) * F univ :=
   chainingFunctional_le_of_hasSeparatedGrowthOn hF hc hα hα2 fun ε hε A _ => h ε hε A
+
+/-- **Talagrand's partitioning scheme at the scales `α ^ n`.** The growth condition at the scales
+`α ^ n`, `n ∈ ℤ`, is enough, with the larger constant `4 / (c α²)`. -/
+theorem chainingFunctional_le_of_hasSeparatedGrowthAt_zpow {α : ℝ≥0} (hF : Monotone F) (hc : 0 < c)
+    (hα : 0 < α) (hα2 : α ≤ 1 / 2) (h : ∀ n : ℤ, HasSeparatedGrowthAt F c α ((α : ℝ) ^ n)) :
+    chainingFunctional α T ≤ ENNReal.ofReal (4 / (c * α ^ 2)) * F univ := by
+  have hα' : (0 : ℝ) < α := hα
+  have hα2' : (α : ℝ) ≤ 1 / 2 := by exact_mod_cast hα2
+  rcases eq_or_ne (F univ) ∞ with htop | hfin
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+    exact le_top
+  have hscale {x : ℝ} (hx : 0 < x) : ∃ n : ℤ, (α : ℝ) ^ n < x ∧ x * α ≤ (α : ℝ) ^ n := by
+    obtain ⟨n, hn, hn'⟩ := exists_mem_Ioc_zpow hx ((one_lt_inv₀ hα').2 (by linarith))
+    rw [zpow_add_one₀ (by positivity), ← div_eq_mul_inv, le_div_iff₀ hα'] at hn'
+    exact ⟨-n, by rwa [zpow_neg, ← inv_zpow], by rwa [zpow_neg, ← inv_zpow]⟩
+  have hdist (s t : T) : dist s t ≤ 2 * ((F univ).toReal / (c * α)) := by
+    rcases (dist_nonneg (x := s) (y := t)).eq_or_lt with h0 | h0
+    · rw [← h0]
+      positivity
+    obtain ⟨n, hn, hn'⟩ := hscale h0
+    have h1 := mul_le_toReal_of_hasSeparatedGrowthOn_pair hF hfin (by positivity) (h n {s, t}) hn hc
+    rw [mul_div_assoc', le_div_iff₀ (by positivity)]
+    nlinarith only [h1, mul_le_mul_of_nonneg_left hn' hc.le, mul_pos hc (mul_pos h0 hα')]
+  rcases eq_or_ne (F univ) 0 with h0 | h0
+  · exact chainingFunctional_le_of_forall_dist_le_zero (fun s t => by simpa [h0] using hdist s t) _
+  have hM0 := ENNReal.toReal_pos h0 hfin
+  obtain ⟨n, hn, hn'⟩ := hscale (x := (F univ).toReal / (c * α ^ 2)) (by positivity)
+  have hr : (F univ).toReal / (c * α) ≤ (α : ℝ) ^ n := by
+    refine le_of_eq_of_le ?_ hn'
+    field_simp
+  refine (chainingFunctional_le_of_forall_dist_le hF hc hα hα2 h0 hfin (r := (α : ℝ) ^ n)
+    (by positivity) (fun s t => (hdist s t).trans (by gcongr)) fun m A _ => ?_).trans ?_
+  · have := h (n + (m + 1 : ℕ)) A
+    rwa [zpow_add₀ hα'.ne', zpow_natCast] at this
+  nth_rw 2 [← ENNReal.ofReal_toReal hfin]
+  rw [← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h1 : 4 / (c * α) * (F univ).toReal ≤ 2 * ((F univ).toReal / (c * α ^ 2)) := by
+    rw [div_mul_eq_mul_div, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith only [mul_le_mul_of_nonneg_left hα2' (by positivity :
+      0 ≤ 4 * (F univ).toReal * (c * α))]
+  refine (add_le_add (mul_le_mul_of_nonneg_left hn.le zero_le_two) h1).trans_eq ?_
+  ring
 
 end Metric
 

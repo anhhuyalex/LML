@@ -128,14 +128,23 @@ theorem measureReal_compl_thickening_le_of_integral [IsProbabilityMeasure μ] {�
 
 /-- **The Laplace functional and isoperimetry.** Let `E exp (l (f - E f)) ≤ L` for every
 `1`-Lipschitz function `f` with values in `[0, r]`. Then the complement of the `r`-neighbourhood of
-`A` has measure at most `exp (-l μ(A) r) L`. -/
+every set `A` has measure at most `exp (-l μ(A) r) L`. -/
 theorem measureReal_compl_thickening_le_exp_mul [IsProbabilityMeasure μ] {l L r : ℝ} (hl : 0 ≤ l)
     (hr : 0 < r) (h : ∀ f : X → ℝ, LipschitzWith 1 f → (∀ x, f x ∈ Icc 0 r) →
-      ∫ x, exp (l * (f x - ∫ y, f y ∂μ)) ∂μ ≤ L)
-    {A : Set X} (hA : MeasurableSet A) (hA0 : 0 < μ.real A) :
+      ∫ x, exp (l * (f x - ∫ y, f y ∂μ)) ∂μ ≤ L) (A : Set X) :
     μ.real (thickening r A)ᶜ ≤ exp (-l * (μ.real A * r)) * L := by
-  refine measureReal_compl_thickening_le_of_integral (β := fun t ↦ exp (-l * t) * L) hr
-    (fun f hf hfr t _ ↦ ?_) hA hA0
+  have hL : 1 ≤ L := by
+    simpa using h (fun _ ↦ 0) ((LipschitzWith.const 0).weaken zero_le_one) (by simp [hr.le])
+  have hAc : μ.real A ≤ μ.real (closure A) := measureReal_mono subset_closure
+  rcases measureReal_nonneg.eq_or_lt with h0 | h0
+  · rw [le_antisymm (hAc.trans_eq h0.symm) measureReal_nonneg]
+    simpa using measureReal_le_one.trans hL
+  rw [← thickening_closure]
+  refine (measureReal_compl_thickening_le_of_integral (β := fun t ↦ exp (-l * t) * L) hr
+    (fun f hf hfr t _ ↦ ?_) isClosed_closure.measurableSet h0).trans ?_
+  swap
+  · simp only [neg_mul]
+    gcongr
   have hint : Integrable (fun x ↦ exp (l * (f x - ∫ y, f y ∂μ))) μ := by
     refine .of_bound (by have := hf.continuous.measurable; fun_prop)
       (exp (l * (r - ∫ y, f y ∂μ))) (ae_of_all _ fun x ↦ ?_)

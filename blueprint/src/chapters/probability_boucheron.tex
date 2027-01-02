@@ -5585,6 +5585,8 @@ With $C=1$ and $a=t/\theta$ this is the inequality of the book. For a general Ga
 \begin{proof}
   \leanok
 Let $f$ be bounded first. By the logarithmic Sobolev inequality, $\operatorname{Ent}(e^{sf})\le\frac{Cs^2}2\mathbb E[Ve^{sf}]$. By the duality formula of the entropy, $a\,\mathbb E[Ve^{sf}]\le\operatorname{Ent}(e^{sf})+\mathbb E[e^{sf}]\log\mathbb Ee^{aV}$. Together they bound $\operatorname{Ent}(e^{sf})/\mathbb Ee^{sf}$, and Herbst's argument gives the claim. For a general $f$ use smooth truncations and Fatou's lemma.
+
+The book assumes only that $f$ is differentiable. We assume $f\in C^1$, because the logarithmic Sobolev inequality is a condition on smooth functions here, and $f$ is approximated by smooth functions together with its gradient.
 \end{proof}
 
 \begin{lemma}[A net of bounded Lipschitz functions on the line]\label{lem:boucheron:lipschitz-net-line}
@@ -6112,12 +6114,12 @@ Let $X$ be a random point of a metric space, let $\alpha(r)$ be the largest prob
 \begin{enumerate}
 \item If $\alpha(s)<\mathbb P(X\in B)$ for some $s>0$, then $\mathbb P(d(X,B)\ge s+r)\le\alpha(r)$.
 \item If $\mathbb P(f(X)\ge\mathbb Ef(X)+t)\le\beta(t)$ for all $t>0$ and all functions $f$ with the Lipschitz constant $1$ and values in $[0,r]$, then $\mathbb P(d(X,A)\ge r)\le\beta\bigl(r\,\mathbb P(X\in A)\bigr)$ for every $A$ with a positive probability. For a decreasing $\beta$ this gives $\alpha(r)\le\beta(r/2)$.
-\item If $\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le L$ for these functions $f$ and some $\lambda\ge0$, then $\mathbb P(d(X,A)\ge r)\le e^{-\lambda r\,\mathbb P(X\in A)}L$. So $\alpha(r)\le e^{-\lambda r/2}L$.
+\item If $\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le L$ for these functions $f$ and some $\lambda\ge0$, then $\mathbb P(d(X,A)\ge r)\le e^{-\lambda r\,\mathbb P(X\in A)}L$ for every set $A$, measurable or not. So $\alpha(r)\le e^{-\lambda r/2}L$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $B'$ be the open $s$-neighbourhood of $B$. If $\mathbb P(X\in B')<\frac12$, then the complement $A$ of $B'$ has probability at least $\frac12$, and all points of $B$ have distance at least $s$ from $A$, so $\mathbb P(X\in B)\le\alpha(s)$, a contradiction. So $\mathbb P(X\in B')\ge\frac12$, and the $r$-neighbourhood of $B'$ is in the $(s+r)$-neighbourhood of $B$. (2) Let $f(x)=\min(d(x,A),r)$. Then $\mathbb Ef(X)\le r\,\mathbb P(X\notin A)$, so $d(X,A)\ge r$ implies $f(X)=r\ge\mathbb Ef(X)+r\,\mathbb P(X\in A)$. (3) Use (2) and Markov's inequality.
+(1) Let $B'$ be the open $s$-neighbourhood of $B$. If $\mathbb P(X\in B')<\frac12$, then the complement $A$ of $B'$ has probability at least $\frac12$, and all points of $B$ have distance at least $s$ from $A$, so $\mathbb P(X\in B)\le\alpha(s)$, a contradiction. So $\mathbb P(X\in B')\ge\frac12$, and the $r$-neighbourhood of $B'$ is in the $(s+r)$-neighbourhood of $B$. (2) Let $f(x)=\min(d(x,A),r)$. Then $\mathbb Ef(X)\le r\,\mathbb P(X\notin A)$, so $d(X,A)\ge r$ implies $f(X)=r\ge\mathbb Ef(X)+r\,\mathbb P(X\in A)$. (3) Use (2) for the closure of $A$ and Markov's inequality. If the closure has probability zero, the bound holds because $L\ge1$, by the case $f=0$.
 \end{proof}
 
 \begin{remark}[The factor in Exercise~7.2]\label{rem:boucheron:concentration-function}
@@ -6187,13 +6189,13 @@ Let $x=au$ and $y=bv$ with $u\in A$, $v\in B$ and $0<b\le a<1$. Then $t\le\|u-v\
   \leanok
   \uses{thm:boucheron:convex-distance-tails}
 \litsource{Boucheron--Lugosi--Massart, Exercise~7.15; due to Talagrand (1995)}
-Let $Z$ be the value of a configuration function of independent variables. For $a\ge0$ and $t\ge0$,
+Let $Z$ be the value of a configuration function of independent variables. For $a\in\mathbb R$ and $t\ge0$,
 \[ \mathbb P(Z\le a)\,\mathbb P(Z\ge a+t)\le e^{-t^2/(4(a+t))} . \]
 For a median $m$ of $Z$ this gives $\mathbb P(Z\ge m+t)\le2e^{-t^2/(4(m+t))}$, and $\mathbb P(Z\le m-t)\le2e^{-t^2/(4m)}$ if $t\le m$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $x$ be a point with $f(x)\ge a+t$, and let $K$ be a largest configuration of $x$, so $|K|=f(x)$. Give each coordinate in $K$ the weight $f(x)^{-1/2}$. The sum of the squares of the weights is $1$. If $f(y)\le a$, then $x$ and $y$ differ in at least $f(x)-a$ coordinates in $K$, because the other coordinates in $K$ are a configuration of $y$. So the weights of the coordinates in which $x$ and $y$ differ have at least the sum $\frac{f(x)-a}{\sqrt{f(x)}}\ge\frac t{\sqrt{a+t}}$, because $s\mapsto\frac{s-a}{\sqrt s}$ is increasing. Use Theorem~\ref{thm:boucheron:convex-distance-tails}.
+For $a<0$ the left-hand side is $0$. Let $a\ge0$, let $x$ be a point with $f(x)\ge a+t$, and let $K$ be a largest configuration of $x$, so $|K|=f(x)$. Give each coordinate in $K$ the weight $f(x)^{-1/2}$. The sum of the squares of the weights is $1$. If $f(y)\le a$, then $x$ and $y$ differ in at least $f(x)-a$ coordinates in $K$, because the other coordinates in $K$ are a configuration of $y$. So the weights of the coordinates in which $x$ and $y$ differ have at least the sum $\frac{f(x)-a}{\sqrt{f(x)}}\ge\frac t{\sqrt{a+t}}$, because $s\mapsto\frac{s-a}{\sqrt s}$ is increasing. Use Theorem~\ref{thm:boucheron:convex-distance-tails}.
 \end{proof}
 
 \begin{theorem}[Functions that are convex and Lipschitz on a large set]\label{thm:boucheron:quasiconvex-on-set}

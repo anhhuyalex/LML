@@ -713,6 +713,9 @@ LML: the mean form with the empirical Rademacher complexity
    Wigner matrices with general weights the coefficients of `p` are nonnegative, because the limit variance is not available.
    The bound of a limit of variances by the limit inferior is now `evariance_le_liminf_of_ae_tendsto`
    (`ForMathlib/Probability/Moments/EVarianceLowerSemicontinuity.lean`); `evariance_le_ofReal_of_ae_tendsto` no longer exists.
+- Problem 8.10(c) at `p = 1/2` with the tribe size rounded up: the notes claim that `I_i` has the order
+  `(log n / n) Var`. `tendsto_sum_pivotalSet_tribes_div` assumes that `k / 2 ^ l` converges. With rounding this ratio is
+  bounded but oscillates, so the two-sided bound needs its own statement.
 
 ## Duplicates and generalizations still open
 

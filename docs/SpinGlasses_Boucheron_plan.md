@@ -294,6 +294,9 @@ State of 2 January 2027. Nothing else in the library waits for these parts.
 * 3.13; the constant `√(π / 2)` in 5.17; the lower bound of 6.14 with the corrected centering; the order in 11.4.
 * The third bound of 12.13; the variance bound of 13.40; the lower bound of 13.19 for `1 < κ < 1 + √2`.
 * The printed inequality of 10.9 is neither proved nor refuted.
+* Corollary 12.12, last display: `P(Z ≥ E Z + 2 t / log (t / v)) ≤ exp (-t)` for `t ≥ 3 v`. It should follow from
+  `measureReal_integral_add_le_iSup_sum_le_bennett` and `h (2 r / log r) ≥ r` for `r ≥ 3`, where
+  `h u = (1 + u) log (1 + u) - u`. That inequality is checked only numerically, at `r = 3, e ^ 2, e ^ 3, e ^ 5`.
 * Errata whose counterexample is proved in the blueprint only: 15.4 (asymptotic) and 15.10 (`n = 1`, a centered
   exponential variable). The second one is a short computation and can be added in Lean.
 

@@ -295,9 +295,11 @@ theorem card_mul_div_two_le_lintegral_minTourLength {E : Type*} [NormedAddCommGr
 independent points of the unit square whose laws have densities at most `M`. -/
 theorem sqrt_card_div_le_integral_minTourLength [Nontrivial ι] [IsProbabilityMeasure P]
     (hm : ∀ i, AEMeasurable (X i) P) (hX : Pairwise fun i j => IndepFun (X i) (X j) P)
-    (hsq : ∀ i, ∀ᵐ ω ∂P, ∀ k, X i ω k ∈ Set.Icc (0 : ℝ) 1) {M : ℝ≥0} (hM0 : 0 < M)
+    (hsq : ∀ i, ∀ᵐ ω ∂P, ∀ k, X i ω k ∈ Set.Icc (0 : ℝ) 1) {M : ℝ≥0}
     (hM : ∀ i, P.map (X i) ≤ (M : ℝ≥0∞) • volume) :
     √(Fintype.card ι) / (2 * √(2 * Real.pi * M)) ≤ ∫ ω, minTourLength (X · ω) ∂P := by
+  rcases eq_zero_or_pos M with rfl | hM0
+  · simpa using integral_nonneg fun ω => minTourLength_nonneg (X · ω)
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hM' : (0 : ℝ) < M := hM0
   let r : ℝ≥0 := (√(2 * Real.pi * M * Fintype.card ι))⁻¹.toNNReal
