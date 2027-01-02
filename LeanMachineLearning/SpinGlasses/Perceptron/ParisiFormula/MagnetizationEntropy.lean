@@ -14,6 +14,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotoneP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTiltedMean
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 
 /-!
 # The field functional at a fixed magnetization, for all partitions
@@ -266,5 +268,62 @@ theorem stepPathConjugate_magnetizationFieldFunctional_le_of_tendsto {T m' : ℝ
   stepPathConjugate_le_of_ae_tendsto (Ln := fun n k ζ h => magnetizationFieldFunctional k ζ h (m n))
     (fun {k ζ g} _ => ((continuousOn_magnetizationFieldFunctional k ζ g).continuousAt
       (isOpen_Ioo.mem_nhds hm')).tendsto.comp hm) hq hlim hc h
+
+/-! ### The conjugate at a constant path -/
+
+/-- The constant field path `c`. -/
+local macro "κ[" c:term "]" : term => `(fun p : ℕ => if p = 0 then (0 : ℝ) else $c)
+
+/-- The recursion of `log cosh` along the constant field path `r`, and its slope. -/
+private theorem parisiRecursion_log_cosh_const (r e : ℝ) :
+    parisiRecursion (fun x => Real.log (Real.cosh x)) 1 (fun p => p)
+        (fun p => √(κ[r] (p + 1) - κ[r] p)) e =
+      ∫ z, Real.log (Real.cosh (e + √r * z)) ∂gaussianReal 0 1 ∧
+    deriv (parisiRecursion (fun x => Real.log (Real.cosh x)) 1 (fun p => p)
+        (fun p => √(κ[r] (p + 1) - κ[r] p))) e =
+      ∫ z, Real.tanh (e + √r * z) ∂gaussianReal 0 1 := by
+  obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
+  simp only [sub_zero] at h1 h2
+  constructor
+  · simp [parisiRecursion_succ, parisiRecursion_zero]
+  · rw [(deriv_parisiRecursion h1 h2 1 _ _).2.2, parisiRecursionMean_succ]
+    simp [parisiRecursionMean_zero, parisiRecursion_zero, Real.deriv_log_cosh]
+
+/-- **The conjugate of the field functional at a constant path.** Let `m` and `s` be the means of
+`tanh (e + √r Z)` and of its square, for a standard Gaussian variable `Z`. Then the constant field
+path `r` with the external field `e` is optimal for the magnetization `m` and the constant path
+`s`. -/
+theorem stepPathConjugate_magnetizationFieldFunctional_const {r e m s : ℝ} (hr : 0 ≤ r)
+    (hm : ∫ z, Real.tanh (e + √r * z) ∂gaussianReal 0 1 = m)
+    (hs : ∫ z, Real.tanh (e + √r * z) ^ 2 ∂gaussianReal 0 1 = s) :
+    stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h m) (fun _ => s) =
+      ((∫ z, Real.log (Real.cosh (e + √r * z)) ∂gaussianReal 0 1 - e * m - r * (1 - s) / 2 : ℝ) :
+        EReal) := by
+  obtain ⟨h1, h2⟩ := parisiRecursion_log_cosh_const r e
+  have he : magnetizationField 1 (fun p => p) κ[r] m = e := by
+    rw [← hm, ← h2]
+    exact magnetizationField_deriv _ _ _ _
+  have hm1 : m ∈ Ioo (-1) 1 := by
+    rw [← hm, ← h2, ← range_deriv_parisiRecursion_log_cosh 1 (fun p => p)
+      (fun p => √(κ[r] (p + 1) - κ[r] p))]
+    exact mem_range_self e
+  have H := isStepPathVariation_magnetizationFieldFunctional hm1
+  have hh := isStepPath_const hr
+  have hρ {u : ℝ} (hu : u ∈ Ico (0 : ℝ) 1) : stepPathVariation (fun k ζ h =>
+      fieldDerivSecondMomentWithField (magnetizationField k ζ h m) k ζ h) 1 (fun p => p) κ[r] u
+        = s := by
+    rw [H.stepPathVariation_of_mem_Ico hh zero_lt_one (by simpa using hu), he, ← hs]
+    simp [fieldDerivSecondMomentWithField_def, parisiDerivSecondMoment_def,
+      parisiRecursionMean_succ, parisiRecursionMean_zero, parisiRecursion_zero,
+      Real.deriv_log_cosh]
+  have h := H.stepPathConjugate_eq hh
+  rw [integral_congr_of_eqOn_Ico (g' := fun _ => r * s) (fun u hu => by
+    rw [stepPath_const r hu.1, hρ hu]) (left_mem_Icc.2 zero_le_one)] at h
+  rw [magnetizationFieldFunctional_eq _ _ _ hm1, he, isingFieldFunctionalWithField_def, h1] at h
+  rw [stepPathConjugate_congr_ae _ ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+    (hρ ⟨hu.1.le, hu.2⟩).symm), h]
+  congr 1
+  simp only [one_ne_zero, ite_false, intervalIntegral.integral_const, sub_zero, one_smul]
+  ring
 
 end SpinGlasses

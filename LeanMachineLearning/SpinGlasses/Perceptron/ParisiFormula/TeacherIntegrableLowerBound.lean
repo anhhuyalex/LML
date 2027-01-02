@@ -10,6 +10,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemi
 import Mathlib.Topology.Baire.CompleteMetrizable
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The lower bound of the formula with a teacher without uniform integrability
@@ -48,15 +49,6 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f h : Θ → ℝ → ℝ → ℝ} {a : Θ × ℝ → ℝ} {α s : ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
-
-/-- The law of the type, the field of the teacher and an independent standard Gaussian variable. -/
-local notation "teacherLaw[" ν "]" =>
-  Measure.prod (Measure.prod ν (gaussianReal 0 1)) (gaussianReal 0 1)
 
 /-- **The integrability conditions at one overlap** `s`: it is enough that `h = f - a` and `exp h`
 are integrable at `s`, where `a θ z` is integrable. No exponential moment of `a` is needed. -/

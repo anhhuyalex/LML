@@ -17,6 +17,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUppe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 import Mathlib.Algebra.Order.Floor.Semifield
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapNotation
 
 /-!
 # The variational value near the overlaps `1` and `-1`
@@ -55,11 +56,6 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f : Θ → ℝ → ℝ → ℝ} {C : ℝ≥0} {α s t : ℝ}
-
-/-- The activation function `f` at the overlap `s` with the teacher. The type is the pair `(θ, z)`
-of the type of the pattern and the field of the teacher. -/
-local notation "atOverlap[" f ", " s "]" => fun (θ : Θ × ℝ) (y : ℝ) =>
-  f (Prod.fst θ) (Prod.snd θ) (s * Prod.snd θ + √(1 - s ^ 2) * y)
 
 /-! ### The entropy -/
 

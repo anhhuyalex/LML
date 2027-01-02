@@ -14,6 +14,9 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Constant paths and the replica-symmetric formula
@@ -65,13 +68,16 @@ theorem isingEntropy_const (hr : 0 ≤ r)
     isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else s) =
       ((isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else r) + r * s / 2 : ℝ) :
         EReal) := by
-  have h := isingEntropy_fieldOverlapPath (isStepPath_const hr)
-  rw [integral_congr_of_eqOn_Ico (g' := fun _ => r * s) (fun u hu => by
-    rw [stepPath_const r hu.1, fieldOverlapPath_const hr hu, hs]) (left_mem_Icc.2 zero_le_one)] at h
-  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
-  rw [← h]
-  refine isingEntropy_congr_ae ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-  rw [stepPath_const s hu.1.le, fieldOverlapPath_const hr ⟨hu.1.le, hu.2⟩, hs]
+  rw [isingEntropy_congr_ae ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+      stepPath_const s hu.1.le), ← stepPathConjugate_magnetizationFieldFunctional_zero,
+    stepPathConjugate_magnetizationFieldFunctional_const (e := 0) hr
+      (integral_eq_zero_of_odd (.of_forall fun z => by
+        simp only [zero_add, mul_neg, Real.tanh_neg]))
+      (by simpa only [zero_add, mul_comm] using hs.symm),
+    isingFieldFunctional_of_one_interval (isStepPath_const hr)]
+  congr 1
+  simp only [zero_add, zero_mul, one_ne_zero, ite_false]
+  ring
 
 /-- The slopes of the entropy at constant paths: `S(v) - S(c) ≤ ρ (v - c) / 2` for
 `v = 𝔼 tanh² (√ρ Z)`. The entropies are written with the fields `ρ` and `r`. -/

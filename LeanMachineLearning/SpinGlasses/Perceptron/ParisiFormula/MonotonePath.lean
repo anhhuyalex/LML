@@ -705,4 +705,23 @@ theorem monotonePathRecursion_congr_of_ae_eq {g : ℝ → ℝ} (hf : Measurable 
     (fun k ζ p hp hT => by
       rw [stepPathRecursion_congr_of_ae_eq hf hg hfi hfe hfg hp hT, sub_self, abs_zero]) h))).symm
 
+/-- The value of the recursion at a constant path, for a bounded function. -/
+theorem monotonePathRecursion_const_of_abs_le {f : ℝ → ℝ} {C T c : ℝ} (hf : Measurable f)
+    (hC : ∀ x, |f x| ≤ C) (hc : c ∈ Icc 0 T) :
+    monotonePathRecursion f T (fun _ => c) = ∫ x, Real.log (∫ y, Real.exp
+      (f (√c * x + √(T - c) * y)) ∂gaussianReal 0 1) ∂gaussianReal 0 1 := by
+  have hs := isStepPath_const hc.1
+  have hO := isBigO_one_add_abs_of_forall_abs_le hC
+  have h1 : Integrable (fun y => f (√T * y)) (gaussianReal 0 1) :=
+    .of_bound (hf.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun _ => hC _)
+  have h2 : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1) :=
+    .of_bound (hf.comp (by fun_prop)).exp.aestronglyMeasurable (Real.exp C) (.of_forall fun _ => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 ((le_abs_self _).trans (hC _)))
+  rw [← monotonePathRecursion_congr_ae hf hO (hs.isMonotonePath (by simpa using hc.2)) (.const hc)
+    ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const c hu.1.le),
+    monotonePathRecursion_stepPath_of_integrable hf h1 h2 hs (by simpa using hc.2),
+    stepPathRecursion_of_one_interval _ _ hs]
+  simp
+
 end SpinGlasses

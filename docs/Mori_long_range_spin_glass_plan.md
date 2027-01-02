@@ -1,6 +1,6 @@
 # Plan for step 75: Mori’s conjecture on long-range spin glasses
 
-*Synced on 1 January 2027 with the Claude Doc https://claude.ai/artifact/S3yXUw2kRwyJEy9qMficmS*
+*Synced on 2 January 2027 with the Claude Doc https://claude.ai/artifact/S3yXUw2kRwyJEy9qMficmS*
 
 The conjecture follows from LML’s comparison theorem in about one page, with an explicit rate. It is not a new theorem: at least three works of June to December 2026 already imply the limit, although none that we read names Mori. LML has a short Lean proof with a rate since 31 December. It is a corollary, not a paper of its own.
 
@@ -64,17 +64,41 @@ Steps 1 to 3 were the goal and are done since 31 December 2026. The rest is opti
 
 - [x] **1. Theorem A (S).** **Done 31 December**: `abs_integral_log_sub_le_rpow_sum_sq` and, with traces of powers, `abs_integral_log_sub_le_trace_pow`. The theorem for graphs is a case of it. Generalize `abs_edwardsAndersonFreeEnergy_sub_top_le_trace_pow` and `…_rpow_degree` from graphs to a function w on unordered pairs. The proofs carry over. The lemma for the choice of K must hold for real x ≥ 1, not only for x = z^(1/5) with an integer z. The theorem for graphs becomes the case s = 1/z.
 - [x] **2. The sums over the torus (S).** **Done 31 December** for the sup norm (`ForMathlib/Combinatorics/TorusShellSum.lean`): the sum of |x|^(−α) is at least log(⌊L/2⌋ + 1) for α ≤ d. The lower bound S(d) ≥ d^(−d/2) log(L/2), by counting sites with a given largest coordinate. For the statement, use the sup norm or the Euclidean norm of the representative closest to 0.
-- [x] **3. Theorem B and the limit (S).** **Done 31 December**: `abs_integral_log_torus_sub_le` and `tendsto_integral_log_torus_parisiInfimum`, and Theorem B with the Euclidean distance, `abs_integral_log_torus_euclidean_sub_le` (with log(⌊L/2⌋ + 1) instead of log(L/2), for L ≥ 2), for all variances proportional to a function f with 0 ≤ f ≤ M and f(x) ≥ c |x|^(−α) in the sup norm. The bound is (1 + 4β²) (M / (c log(⌊L/2⌋ + 1)))^(1/5). For the Euclidean norm take c = d^(−d/2) and M = 1; this case is not written out in Lean. The better rates for a fixed α < d are also not written out. The files are not called `PowerLaw.lean`, because the general theorems are for any finite group. The explicit bound, uniform in α ∈ \[0, d\], then convergence to the Parisi value. Name it after the statement and cite Mori in the docstring, with the works in the table above.
+- [x] **3. Theorem B and the limit (S).** **Done 31 December**: `abs_integral_log_torus_sub_le` and `tendsto_integral_log_torus_parisiInfimum`, and Theorem B with the Euclidean distance, `abs_integral_log_torus_euclidean_sub_le` (with log(⌊L/2⌋ + 1) instead of log(L/2), for L ≥ 2), for all variances proportional to a function f with 0 ≤ f ≤ M and f(x) ≥ c |x|^(−α) in the sup norm. The bound is (1 + 4β²) (M / (c log(⌊L/2⌋ + 1)))^(1/5). For the Euclidean norm take c = d^(−d/2) and M = 1; this case is not written out in Lean. The better rates are also not written out (step 8). The files are not called `PowerLaw.lean`, because the general theorems are for any finite group. The explicit bound, uniform in α ∈ \[0, d\], then convergence to the Parisi value. Name it after the statement and cite Mori in the docstring, with the works in the table above.
 - [ ] **4. The weighted link overlap (S).** The mean of Σ w(x − y) q(x) q(y) / N, where q(x) is the overlap at x, tends to ∫ q² dζ. The proof is that of `tendsto_edwardsAndersonLinkOverlap`, by the derivative in β.
 - [ ] **5. Other laws of the couplings (S).** Replace the Gaussians by any centred law with variance 1 and a finite third moment. The error is at most of order β³ times the square root of the largest entry of w. `abs_integral_log_integral_exp_sum_mul_sub_gaussian_le` already allows different strengths.
 - [ ] **6. Ground-state energy (S).** Divide the bound by β and take β = s^(−1/10). The largest energy per spin then differs from that of SK with N spins by at most 6 s^(1/10). This also gives 6 z^(−1/10) for the Edwards–Anderson model on graphs of degree z.
 - [ ] **7. Kac potentials (S).** w(x) proportional to φ(γx), with φ ≥ 0 bounded and integrable and no condition on its Fourier transform. The largest entry is of order γ^d, so the error is of order γ^(d/5), uniformly in the volume.
+- [ ] **8. The better rate and the lower bound (S).** Theorems C and D below. *For C:* the choice of η and K in `abs_integral_log_sub_le_rpow_sum_sq`, for a general power; then the bound for convolutions of |x|^(−d) on the torus, which is the only new part. *For D:* the proof of `neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy` with the weights w instead of 1/z, and the limit of SK for β < 1.
 
 ## What can still be new
 
 **Ours, as far as we found:** the explicit rate for power laws, one bound for all α ≤ d, and the remark that recent theorems settle Mori’s conjecture. This is enough for a remark or a short note. It is not enough for a paper of its own, because the limit is a corollary of work by others.
 
-**A better rate (M).** Cauchy–Schwarz ignores the shape of the spectrum. For α < d the k-th Fourier coefficient of w should be at most of order |k|^(−(d−α)). With θ = 1 − α/d this would improve the exponent of 1/N from 2θ/5 to θ/(1 + 3θ) for θ ≤ 1/2, and from 1/5 towards 1/4 as α → 0. This is a heuristic count, not a proof.
+**A better rate, and how sharp it is (S; added 2 January 2027).** Step 84 of the roadmap. On paper, checked by hand and with numbers in dimension 1. Step 8 below has the Lean side.
+
+**Theorem C (any even power).** Let p be the probability that the walk with steps w is back at its start after 2k steps, for some k ≥ 1. Then the distance to SK is at most (1 + 4.1β²) p^(1/(2k+3)).
+
+1. `abs_integral_log_sub_le_trace_pow` gives the bound η + (β²/4)(13/K + (5K²p/(2η))^(1/(2k))).
+2. Put x = p^(−1/(2k+3)) ≥ 1, η = 1/x and K = ⌈x⌉ ≤ 2x. Since x³p = x^(−2k), the last term is at most 10^(1/(2k))/x ≤ 3.2/x. For k = 1 this is Theorem A, with almost the same constant.
+
+**Corollary for α = d.** The distance is at most C(k)(1 + β²)(log L)^(−2k/(2k+3)) for every k. So every exponent below 1 is possible, instead of 1/5.
+
+1. Let f(x) = |x|^(−d) for x ≠ 0, f(0) = 0, and S = Σ f, which is at least a constant times log L. Let Fⱼ be the j-fold convolution of f on the torus.
+2. *Claim:* Fⱼ(x) ≤ Bⱼ (1 + |x|)^(−d) (1 + log(1 + |x|))^(j−1), with Bⱼ independent of L. Argue by induction on j. In the sum over y of Fⱼ(y) f(x − y), the points near 0 and the points near x each give |x|^(−d) times one more logarithm. The points with |y| > 2|x| give a sum of |y|^(−2d) with logarithms, which is smaller.
+3. So F₂ₖ(0) = Σ F₂ₖ₋₁(y) f(y) is at most Σ |y|^(−2d) with logarithms, which converges. Hence p ≤ C(k)/S^(2k).
+
+**For a fixed α < d,** put θ = 1 − α/d. The same argument gives p of order N^(−2kθ) if 2kθ < 1, and of order 1/N if 2kθ > 1. So the distance is a power of 1/N, with exponent 2kθ/(2k + 3) or 1/(2k + 3). The best real value of 2k would be 1/θ, with exponent θ/(1 + 3θ); this needs fractional powers of |w|.
+
+**Theorem D (a lower bound at high temperature).** Let α = d and 0 < β < 1. Then the SK free energy is larger, and the distance is at least (β⁴/8 − o(1)) s, which is at least of order 1/(log L)².
+
+1. Average over the signs of the couplings inside the logarithm. The free energy per spin for w is at most the mean of Σ log cosh over the edges, divided by N. This is at most β²/4 − β⁴s/8 + β⁶ Σ w³/6.
+2. Σ w³ is at most s times the largest entry of w, which tends to 0.
+3. For β < 1 the SK free energy is β²/4 up to an error that is a negative power of N, which is much smaller than s.
+
+**What is sharp.** For α = d and β < 1 the distance lies between a constant over (log L)² and (log L)^(−1+ε). *Open:* is it of order s for every β < 1? A bound of 𝔼⟨σₓσᵧ⟩² by the sum of (β²w)ʲ(x, y) over j ≥ 1 would prove it. Below the critical temperature we know no lower bound.
+
+**In numbers.** For d = 1, α = 1, β = 1 and L = 10⁶ the theorem in Lean gives 2.99. The best choice of k up to 6 gives 0.33. If the distance is of order s, the truth is near 0.004.
 
 **Free boundary conditions.** For α < d the rows of w then have different sums, even in the limit, so one should not expect SK. At α = d almost all rows have nearly the same sum. There the theorem of Aronow, Lopatto, Marinari and Parisi applies. For us, a comparison with the torus should be enough.
 

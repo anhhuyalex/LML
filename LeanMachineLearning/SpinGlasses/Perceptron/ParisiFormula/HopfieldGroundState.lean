@@ -18,6 +18,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldExponentialMomentLimit
@@ -45,6 +48,14 @@ free energy if `b > 2 log 2 / (1 + α - (√α + √(2/π))²)`.
 
 * `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le`: the limit of the
   largest energy.
+* `SpinGlasses.sq_add_half_le_of_tendsto_integral_abs_max`: the limit is at least `(m² + α) / 2` if
+  `𝔼 |x| ≥ m` for the entries of one pattern.
+* `SpinGlasses.integral_max_sum_half_sq_patternField_rademacher_le`,
+  `SpinGlasses.integral_perceptronFreeEnergy_rademacher_le`: random signs are dominated by Gaussian
+  patterns with the factor `π / 2`, for every number of patterns and spins.
+* `SpinGlasses.half_pi_le_of_forall_integral_max_rademacher_le`: the factor `π / 2` is optimal.
+* `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc`: lower and upper bounds for the
+  limits for random signs and Gaussian patterns, which meet for `α → 0`.
 * `SpinGlasses.sq_sqrt_add_sqrt_two_div_pi_lt`: the region of the load.
 * `SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt`: random signs
   have a larger energy than Gaussian patterns.
@@ -169,33 +180,68 @@ private lemma integral_sq_patternField_of_ne {μ : Fin M → Fin N → Measure �
     hFm.aestronglyMeasurable, hmap, integral_prod F hint]
   simp [hin]
 
-/-- **The energy of a stored pattern.** If the entries of the pattern `a₀` are `±1`, then the mean
-of the largest energy per spin is at least `1 / 2 + (M - 1) / (2 N)`. -/
-private lemma le_integral_max_sum_half_sq_patternField {μ : Fin M → Fin N → Measure ℝ}
+/-- The second moment of `∑ i, |x i|` is at least `(n m)²`, if `𝔼 |x i| ≥ m ≥ 0`. -/
+private lemma sq_card_mul_le_integral_sq_sum_abs {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] (h1 : ∀ i, ∫ y, y ^ 2 ∂μ i = 1) {m : ℝ} (hm0 : 0 ≤ m)
+    (hm : ∀ i, m ≤ ∫ y, |y| ∂μ i) :
+    (Fintype.card ι * m) ^ 2 ≤ ∫ x, (∑ i, |x i|) ^ 2 ∂Measure.pi μ := by
+  have hL (i) : MemLp id 2 (μ i) :=
+    (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2
+      (.of_integral_ne_zero (by simp [h1 i]))
+  have hLi (i) : MemLp (fun x : ι → ℝ => |x i|) 2 (Measure.pi μ) :=
+    ((hL i).comp_measurePreserving (measurePreserving_eval μ i)).abs
+  have hS : MemLp (fun x : ι → ℝ => ∑ i, |x i|) 2 (Measure.pi μ) :=
+    memLp_finsetSum _ fun i _ => hLi i
+  have hmean : Fintype.card ι * m ≤ ∫ x, ∑ i, |x i| ∂Measure.pi μ := by
+    rw [integral_finsetSum _ fun i _ => (hLi i).integrable one_le_two, ← card_univ,
+      ← nsmul_eq_mul]
+    refine card_nsmul_le_sum _ _ _ fun i _ => (hm i).trans_eq ?_
+    exact (integral_comp_eval (μ := μ) (i := i) (f := fun y => |y|)
+      (hL i).aestronglyMeasurable.norm).symm
+  refine (pow_le_pow_left₀ (by positivity) hmean 2).trans ?_
+  have h := variance_nonneg (fun x : ι → ℝ => ∑ i, |x i|) (Measure.pi μ)
+  rw [variance_eq_sub hS, sub_nonneg] at h
+  exact h
+
+/-- The squared field of a pattern at the configuration of its signs. -/
+private lemma sq_patternField_sign (y : Fin N → ℝ) :
+    patternField[N, (fun i => if 0 ≤ y i then 1 else -1 : Fin N → ℤˣ), y] ^ 2 =
+      (N : ℝ)⁻¹ * (∑ i, |y i|) ^ 2 := by
+  have h (i) : (((if 0 ≤ y i then 1 else -1 : ℤˣ) : ℤ) : ℝ) * y i = |y i| := by
+    by_cases hi : 0 ≤ y i
+    · simp [hi, abs_of_nonneg hi]
+    · simp [hi, abs_of_neg (not_le.1 hi)]
+  simp only [dotProduct, mul_assoc, h, ← mul_sum]
+  rw [mul_pow, inv_pow, sq_sqrt N.cast_nonneg]
+
+/-- **The energy of a stored pattern.** If `𝔼 |x i| ≥ m ≥ 0` for the entries of the pattern `a₀`,
+then the mean of the largest energy is at least `(N m² + M - 1) / 2`: take `σ` to be the signs of
+the pattern `a₀`. -/
+theorem le_integral_max_sum_half_sq_patternField {μ : Fin M → Fin N → Measure ℝ}
     [∀ a i, IsProbabilityMeasure (μ a i)] (hN : N ≠ 0) (a₀ : Fin M)
     (h0 : ∀ a i, ∫ y, y ∂μ a i = 0) (h1 : ∀ a i, ∫ y, y ^ 2 ∂μ a i = 1)
-    (hs : ∀ i, ∀ᵐ y ∂μ a₀ i, |y| = 1) :
-    (N + (M - 1 : ℝ)) / 2 ≤ ∫ x, Function.max (fun σ : Fin N → ℤˣ =>
+    {m : ℝ} (hm0 : 0 ≤ m) (hm : ∀ i, m ≤ ∫ y, |y| ∂μ a₀ i) :
+    (N * m ^ 2 + (M - 1 : ℝ)) / 2 ≤ ∫ x, Function.max (fun σ : Fin N → ℤˣ =>
       ∑ a, patternField[N, σ, x a] ^ 2 / 2) ∂(Measure.pi fun a => Measure.pi (μ a)) := by
   set s : (Fin N → ℝ) → Fin N → ℤˣ := fun y i => if 0 ≤ y i then 1 else -1 with hsdef
   have hsm : Measurable s := Measurable.of_eval fun i =>
     Measurable.ite (measurableSet_le measurable_const (measurable_pi_apply i))
       measurable_const measurable_const
   set ρ := Measure.pi fun a => Measure.pi (μ a) with hρ
-  have hae : ∀ᵐ x ∂ρ, patternField[N, s (x a₀), x a₀] ^ 2 = N := by
-    have h : ∀ᵐ x ∂ρ, ∀ i, |x a₀ i| = 1 := ae_all_iff.2 fun i =>
-      ((measurePreserving_eval (μ a₀) i).comp
-        (measurePreserving_eval (fun a => Measure.pi (μ a)) a₀)).quasiMeasurePreserving.ae (hs i)
-    filter_upwards [h] with x hx
-    have h2 : patternField[N, s (x a₀), x a₀] = (√(N : ℝ))⁻¹ * N := by
-      have h3 (i) : ((s (x a₀) i : ℤ) : ℝ) * x a₀ i = 1 := by
-        rw [← hx i, hsdef]
-        by_cases hi : 0 ≤ x a₀ i
-        · simp [hi, abs_of_nonneg hi]
-        · simp [hi, abs_of_neg (not_le.1 hi)]
-      simp [dotProduct, mul_assoc, h3, mul_comm (N : ℝ)]
-    rw [h2, mul_pow, inv_pow, sq_sqrt N.cast_nonneg]
-    field_simp
+  have hself (y : Fin N → ℝ) : patternField[N, s y, y] ^ 2 = (N : ℝ)⁻¹ * (∑ i, |y i|) ^ 2 :=
+    sq_patternField_sign y
+  have hstored : N * m ^ 2 ≤ ∫ x, patternField[N, s (x a₀), x a₀] ^ 2 ∂ρ := by
+    have h : ∫ x, patternField[N, s (x a₀), x a₀] ^ 2 ∂ρ =
+        (N : ℝ)⁻¹ * ∫ y, (∑ i, |y i|) ^ 2 ∂Measure.pi (μ a₀) := by
+      simp only [hself]
+      rw [integral_const_mul, integral_comp_eval (μ := fun a => Measure.pi (μ a)) (i := a₀)
+        (f := fun y : Fin N → ℝ => (∑ i, |y i|) ^ 2) ?_]
+      exact ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).norm).pow_const
+        2).aestronglyMeasurable
+    rw [h, le_inv_mul_iff₀ (by positivity)]
+    refine le_trans (le_of_eq ?_) (sq_card_mul_le_integral_sq_sum_abs (h1 a₀) hm0 hm)
+    rw [Fintype.card_fin]
+    ring
   have hint (a : Fin M) : Integrable (fun x => patternField[N, s (x a₀), x a] ^ 2 / 2) ρ := by
     refine (integrable_finsetSum univ fun σ _ => integrable_sum_half_sq_patternField h1 σ).mono'
       (by
@@ -207,14 +253,16 @@ private lemma le_integral_max_sum_half_sq_patternField {μ : Fin M → Fin N →
       (fun _ _ => by positivity) (mem_univ a)).trans ?_
     exact single_le_sum (f := fun σ : Fin N → ℤˣ => ∑ b, patternField[N, σ, x b] ^ 2 / 2)
       (fun _ _ => by positivity) (mem_univ (s (x a₀)))
-  have hsum : ∫ x, ∑ a, patternField[N, s (x a₀), x a] ^ 2 / 2 ∂ρ = (N + (M - 1 : ℝ)) / 2 := by
+  have hsum : (N * m ^ 2 + (M - 1 : ℝ)) / 2 ≤
+      ∫ x, ∑ a, patternField[N, s (x a₀), x a] ^ 2 / 2 ∂ρ := by
     rw [integral_finsetSum _ fun a _ => hint a, ← add_sum_erase _ _ (mem_univ a₀),
-      integral_div, integral_congr_ae hae, sum_congr rfl fun a ha => by
+      integral_div, sum_congr rfl fun a ha => by
         rw [integral_div, integral_sq_patternField_of_ne hN (ne_of_mem_erase ha).symm (h0 a)
           (h1 a) hsm]]
     have hM : 1 ≤ M := Nat.one_le_iff_ne_zero.2 fun h => (h ▸ a₀).elim0
-    simp [card_erase_of_mem, Nat.cast_sub hM, ρ]
-    ring
+    simp only [sum_const, card_erase_of_mem (mem_univ a₀), card_univ, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_sub hM, Nat.cast_one]
+    linarith
   have hle (x : Fin M → Fin N → ℝ) : ∑ a, patternField[N, s (x a₀), x a] ^ 2 / 2 ≤
       Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2) :=
     Function.le_max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2) (s (x a₀))
@@ -222,7 +270,7 @@ private lemma le_integral_max_sum_half_sq_patternField {μ : Fin M → Fin N →
       ∑ a, patternField[N, σ, x a] ^ 2 / 2)) ρ := integrable_max_sum_half_sq_patternField h1
   have hsumint : Integrable (fun x => ∑ a, patternField[N, s (x a₀), x a] ^ 2 / 2) ρ :=
     integrable_finsetSum _ fun a _ => hint a
-  exact hsum.symm.le.trans (integral_mono hsumint hmaxint hle)
+  exact hsum.trans (integral_mono hsumint hmaxint hle)
 
 /-- The partition function of the energy at the inverse temperature `b` with the weight `1` of each
 configuration. -/
@@ -297,34 +345,131 @@ private lemma tendsto_integral_abs_max_half_mul_sq_sub_iInf (hα : 0 < α) {P : 
   rw [mul_add] at h
   exact ⟨by linarith [h.2], by linarith [h.1]⟩
 
-/-- The largest energy of patterns of random signs has a limit which is at least
-`(1 + α) / 2`. -/
-private lemma half_one_add_le_of_tendsto_rademacher (hα : 0 < α) {M : ℕ → ℕ}
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {E : ℝ}
+/-- **The lower bound for the largest energy.** Let `M N / N → α > 0`, let the entries have mean
+`0` and variance `1`, and let `𝔼 |x| ≥ m ≥ 0` for the entries of one pattern. If the largest energy
+per spin converges in `L¹` to `E`, then `E ≥ (m² + α) / 2`. -/
+theorem sq_add_half_le_of_tendsto_integral_abs_max (hα : 0 < α) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {μ : ∀ N, ℕ → Fin N → Measure ℝ}
+    [∀ N a i, IsProbabilityMeasure (μ N a i)] (h0 : ∀ N a i, ∫ y, y ∂μ N a i = 0)
+    (h1 : ∀ N a i, ∫ y, y ^ 2 ∂μ N a i = 1) {m : ℝ} (hm0 : 0 ≤ m)
+    (hm : ∀ N i, m ≤ ∫ y, |y| ∂μ N 0 i) {E : ℝ}
     (hE : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
         ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
-      atTop (𝓝 0)) : (1 + α) / 2 ≤ E := by
-  obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
-  have hr : ∀ᵐ y ∂rademacherMeasure, |y| = 1 := HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi fun i : Fin N => μ N a i))
+      atTop (𝓝 0)) : (m ^ 2 + α) / 2 ≤ E := by
   have hmax (N : ℕ) : Integrable (fun x => (N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
       ∑ a, patternField[N, σ, x a] ^ 2 / 2))
-      (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure) :=
-    (integrable_max_sum_half_sq_patternField fun _ _ => h3).const_mul _
+      (Measure.pi fun a : Fin (M N) => Measure.pi fun i : Fin N => μ N a i) :=
+    (integrable_max_sum_half_sq_patternField fun a i => h1 N a i).const_mul _
   have hmean := tendsto_integral_of_tendsto_integral_norm_sub (.of_forall hmax) hE
-  have hlow : Tendsto (fun N : ℕ => 1 / 2 + ((M N : ℝ) / N - (N : ℝ)⁻¹) / 2) atTop
-      (𝓝 ((1 + α) / 2)) := by
-    have h := ((hM.sub (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))).div_const 2).const_add (1 / 2)
+  have hlow : Tendsto (fun N : ℕ => m ^ 2 / 2 + ((M N : ℝ) / N - (N : ℝ)⁻¹) / 2) atTop
+      (𝓝 ((m ^ 2 + α) / 2)) := by
+    have h := ((hM.sub (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))).div_const 2).const_add
+      (m ^ 2 / 2)
     rwa [sub_zero, ← add_div] at h
   refine le_of_tendsto_of_tendsto hlow hmean ?_
   filter_upwards [eventually_ne_atTop 0, hM.eventually (eventually_gt_nhds hα)] with N hN hpos
   have hM0 : M N ≠ 0 := fun h => by simp [h] at hpos
   have h := le_integral_max_sum_half_sq_patternField
-    (μ := fun (_ : Fin (M N)) (_ : Fin N) => rademacherMeasure) hN
-    ⟨0, Nat.pos_of_ne_zero hM0⟩ (fun _ _ => h2) (fun _ _ => h3) fun _ => hr
+    (μ := fun (a : Fin (M N)) (i : Fin N) => μ N a i) hN ⟨0, Nat.pos_of_ne_zero hM0⟩
+    (fun a i => h0 N a i) (fun a i => h1 N a i) hm0 fun i => hm N i
   rw [integral_const_mul]
   refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (inv_nonneg.2 N.cast_nonneg))
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  field_simp
+
+/-- The energy of a configuration is a convex function of the patterns. -/
+private lemma convexOn_mul_sum_half_sq_patternField {c : ℝ} (hc : 0 ≤ c) (σ : Fin N → ℤˣ) :
+    ConvexOn ℝ univ fun x : Fin M → Fin N → ℝ => ∑ a, c * patternField[N, σ, x a] ^ 2 := by
+  refine ⟨convex_univ, fun x _ y _ p q hp hq hpq => ?_⟩
+  simp only [smul_eq_mul, mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun a _ => ?_
+  have h : patternField[N, σ, (p • x + q • y) a] =
+      p * patternField[N, σ, x a] + q * patternField[N, σ, y a] := by
+    simp [dotProduct_add, dotProduct_smul]
+  rw [h]
+  obtain rfl : q = 1 - p := by linarith
+  nlinarith [mul_nonneg hc (mul_nonneg (mul_nonneg hp hq)
+    (sq_nonneg (patternField[N, σ, x a] - patternField[N, σ, y a])))]
+
+/-- A convex function of the patterns has a larger mean for Gaussian patterns than for the random
+signs multiplied by `√(2/π)`. -/
+private lemma integral_sqrt_smul_rademacher_le {F : (Fin M → Fin N → ℝ) → ℝ}
+    (hF : ConvexOn ℝ univ F) (hint : Integrable F patternLaw[M, N]) :
+    ∫ x, F (√(2 / π) • x)
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure) ≤
+      ∫ x, F x ∂patternLaw[M, N] := by
+  let e := (MeasurableEquiv.curry (Fin M) (Fin N) ℝ).symm
+  have hr := measurePreserving_curry_symm fun (_ : Fin M) (_ : Fin N) => rademacherMeasure
+  have hg := measurePreserving_curry_symm fun (_ : Fin M) (_ : Fin N) => gaussianReal 0 1
+  let L : (Fin M × Fin N → ℝ) →ₗ[ℝ] (Fin M → Fin N → ℝ) :=
+    { toFun := fun y a i => y (a, i), map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+  have h := (hF.comp_linearMap L).integral_sqrt_smul_pi_rademacherMeasure_le_integral_gaussian
+    ((hg.integrable_comp_emb e.measurableEmbedding).1 hint)
+  rw [← hr.integral_comp e.measurableEmbedding, ← hg.integral_comp e.measurableEmbedding] at h
+  exact h
+
+private lemma patternField_sqrt_smul_sq (σ : Fin N → ℤˣ) (y : Fin N → ℝ) :
+    patternField[N, σ, √(2 / π) • y] ^ 2 = 2 / π * patternField[N, σ, y] ^ 2 := by
+  rw [dotProduct_smul, smul_eq_mul, mul_pow, sq_sqrt (by positivity)]
+
+/-- **The largest energy for random signs is at most `π / 2` times the one for Gaussian patterns**,
+in the mean and for every number of patterns and spins. The energy is convex in the patterns, and
+the sign and the absolute value of a Gaussian are independent, so Jensen's inequality applies. The
+constant is the best possible (`half_pi_le_of_forall_integral_max_rademacher_le`). -/
+theorem integral_max_sum_half_sq_patternField_rademacher_le (M N : ℕ) :
+    ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure) ≤
+      π / 2 * ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂patternLaw[M, N] := by
+  have hconv : ConvexOn ℝ univ fun x : Fin M → Fin N → ℝ =>
+      Function.max fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2 := by
+    refine ⟨convex_univ, fun x _ y _ p q hp hq hpq => Finset.sup'_le _ _ fun σ _ => ?_⟩
+    have h := (convexOn_mul_sum_half_sq_patternField (M := M) one_half_pos.le σ).2 (mem_univ x)
+      (mem_univ y) hp hq hpq
+    simp only [one_div_mul_eq_div, smul_eq_mul] at h ⊢
+    exact h.trans (add_le_add
+      (mul_le_mul_of_nonneg_left (Function.le_max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) σ) hp)
+      (mul_le_mul_of_nonneg_left (Function.le_max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, y a] ^ 2 / 2) σ) hq))
+  have h := integral_sqrt_smul_rademacher_le hconv (integrable_max_half_mul_sq M N)
+  have hs (x : Fin M → Fin N → ℝ) : (Function.max fun σ : Fin N → ℤˣ =>
+      ∑ a, patternField[N, σ, (√(2 / π) • x) a] ^ 2 / 2) =
+      2 / π * Function.max fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2 := by
+    rw [Function.max, Function.max, Finset.mul₀_sup' (by positivity)]
+    refine Finset.sup'_congr _ rfl fun σ _ => ?_
+    rw [mul_sum]
+    exact sum_congr rfl fun a _ => by rw [Pi.smul_apply, patternField_sqrt_smul_sq, mul_div_assoc]
+  simp only [hs] at h
+  rw [integral_const_mul] at h
+  calc _ = π / 2 * (2 / π * _) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
+
+/-- **Random signs at the inverse temperature `b` have at most the free energy of Gaussian patterns
+at `π b / 2`**, in the mean and for every number of patterns and spins. -/
+theorem integral_perceptronFreeEnergy_rademacher_le {b : ℝ} (hb : 0 ≤ b) (M N : ℕ) :
+    ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure) ≤
+      ∫ x, perceptronFreeEnergy (fun y => π / 2 * b / 2 * y ^ 2) x ∂patternLaw[M, N] := by
+  have hconv : ConvexOn ℝ univ
+      fun x : Fin M → Fin N → ℝ => perceptronFreeEnergy (fun y => π / 2 * b / 2 * y ^ 2) x := by
+    let _ : MeasurableSpace (Fin N → ℤˣ) := ⊤
+    have h := convexOn_log_integral_exp (μ := Measure.count)
+      (Φ := fun (x : Fin M → Fin N → ℝ) (σ : Fin N → ℤˣ) =>
+        -Real.log (2 ^ N) + ∑ a, π / 2 * b / 2 * patternField[N, σ, x a] ^ 2) convex_univ
+      (fun σ => (convexOn_const _ convex_univ).add
+        (convexOn_mul_sum_half_sq_patternField (by positivity) σ)) (fun _ _ => .of_finite)
+    refine h.congr fun x _ => ?_
+    simp only [integral_count, perceptronFreeEnergy_eq_log_sum_exp]
+  have hint : Integrable (fun y : ℝ => π / 2 * b / 2 * y ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).integrable_sq.const_mul _
+  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun x => ?_))
+    (integral_sqrt_smul_rademacher_le hconv
+      (integrable_perceptronFreeEnergy_of_integrable hint N M))
+  simp only [perceptronFreeEnergy_def, Pi.smul_apply, patternField_sqrt_smul_sq]
+  refine congrArg (fun t => Real.log ((2 ^ N)⁻¹ * t)) (sum_congr rfl fun σ _ => ?_)
+  refine congrArg Real.exp (sum_congr rfl fun a _ => ?_)
   field_simp
 
 /-- **The largest energy of the Hopfield model.** Let the entries of the patterns be independent
@@ -357,10 +502,99 @@ theorem exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le (hα : 0 
     (fun K => ⟨Real.exp K, fun _ _ _ => ⟨(integrable_exp_mul_abs_rademacherMeasure K).1,
       (integrable_exp_mul_abs_rademacherMeasure K).2.le⟩⟩)
     fun _ _ => HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
-  exact ⟨_, half_one_add_le_of_tendsto_rademacher hα (tendsto_natFloor_mul_natCast_div hα.le)
-    hrad.2, fun b hb P' hP' => tendsto_nhds_unique (hP b) hP' ▸ hrad.1 b hb,
+  have hr : ∀ᵐ y ∂rademacherMeasure, |y| = 1 := HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+  have hlow := sq_add_half_le_of_tendsto_integral_abs_max hα
+    (tendsto_natFloor_mul_natCast_div hα.le) (μ := fun _ _ _ => rademacherMeasure)
+    (fun _ _ _ => h2) (fun _ _ _ => h3) zero_le_one
+    (fun _ _ => by simp [integral_congr_ae hr]) hrad.2
+  rw [one_pow] at hlow
+  exact ⟨_, hlow, fun b hb P' hP' => tendsto_nhds_unique (hP b) hP' ▸ hrad.1 b hb,
     fun M μ _ hM h0 h1 hD hs =>
       (tendsto_integral_abs_max_half_mul_sq_sub_iInf hα hP hM h0 h1 hD hs).2⟩
+
+/-- An inequality between the means of the largest energies passes to the limits. -/
+private lemma le_mul_of_forall_integral_max_rademacher_le {c : ℝ}
+    (hc : ∀ M N : ℕ, ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure) ≤
+      c * ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂patternLaw[M, N]) {M : ℕ → ℕ} {E E_G : ℝ}
+    (hE : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
+        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
+        atTop (𝓝 0))
+    (hG : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0)) :
+    E ≤ c * E_G := by
+  have h1 := tendsto_integral_of_tendsto_integral_norm_sub (.of_forall fun N : ℕ =>
+    (integrable_max_sum_half_sq_patternField fun _ _ =>
+      moments_rademacherMeasure.2.2).const_mul (N : ℝ)⁻¹) hE
+  have h2 := tendsto_integral_of_tendsto_integral_norm_sub (.of_forall fun N : ℕ =>
+    (integrable_max_half_mul_sq _ N).const_mul (N : ℝ)⁻¹) hG
+  refine le_of_tendsto_of_tendsto' h1 (h2.const_mul c) fun N => ?_
+  rw [integral_const_mul, integral_const_mul, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (hc _ N) (by positivity)
+
+/-- **Two-sided bounds for the largest energy.** Let `M N / N → α > 0`. The largest energy per spin
+converges in `L¹` to `E_G` for Gaussian patterns and to `E` for random signs, and
+`(2/π + α) / 2 ≤ E_G ≤ (√α + √(2/π))² / 2` and `(1 + α) / 2 ≤ E ≤ π / 2 * E_G`. So
+`E ≤ (1 + √(π α / 2))² / 2`. For `α → 0` the lower and the upper bounds meet: `E_G → 1 / π`,
+`E → 1 / 2`, and the factor `π / 2` cannot be improved. -/
+theorem exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc (hα : 0 < α) :
+    ∃ E E_G : ℝ, E_G ∈ Icc ((2 / π + α) / 2) ((√α + √(2 / π)) ^ 2 / 2) ∧
+      E ∈ Icc ((1 + α) / 2) (π / 2 * E_G) ∧ E ≤ (1 + √(π * α / 2)) ^ 2 / 2 ∧
+      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
+      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E|
+        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
+        atTop (𝓝 0) ∧
+      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
+        ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
+  obtain ⟨E, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le hα
+  obtain ⟨E_G, hG, -, hlimG⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
+  obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
+  have hr : ∀ᵐ y ∂rademacherMeasure, |y| = 1 := HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+  have hlimE (M : ℕ → ℕ) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :=
+    hlim M (fun _ _ _ => rademacherMeasure) hM (fun _ _ _ => h2) (fun _ _ _ => h3)
+      (fun K => ⟨Real.exp K, fun _ _ _ => ⟨(integrable_exp_mul_abs_rademacherMeasure K).1,
+        (integrable_exp_mul_abs_rademacherMeasure K).2.le⟩⟩) fun _ _ => hr
+  have hM := tendsto_natFloor_mul_natCast_div hα.le
+  have hGlow := sq_add_half_le_of_tendsto_integral_abs_max hα hM
+    (μ := fun _ _ _ => gaussianReal 0 1) (fun _ _ _ => integral_id_gaussianReal)
+    (fun _ _ _ => by simpa using integral_sq_gaussianReal 0 1) (m := √(2 / π)) (by positivity)
+    (fun _ _ => by simpa using (integral_abs_gaussianReal 1).symm.le) (hlimG _ hM)
+  rw [sq_sqrt (by positivity)] at hGlow
+  have hle : E ≤ π / 2 * E_G := le_mul_of_forall_integral_max_rademacher_le
+    integral_max_sum_half_sq_patternField_rademacher_le (hlimE _ hM) (hlimG _ hM)
+  refine ⟨E, E_G, ⟨hGlow, hG⟩, ⟨hE, hle⟩, ?_, fun M hM => ⟨hlimE M hM, hlimG M hM⟩⟩
+  refine hle.trans ((mul_le_mul_of_nonneg_left hG (by positivity)).trans_eq ?_)
+  have h : 1 + √(π * α / 2) = √(π / 2) * (√α + √(2 / π)) := by
+    rw [mul_add, ← sqrt_mul (by positivity), ← sqrt_mul (by positivity),
+      show π / 2 * (2 / π) = 1 by field_simp, sqrt_one, add_comm,
+      show π / 2 * α = π * α / 2 by ring]
+  rw [h, mul_pow, sq_sqrt (by positivity)]
+  ring
+
+/-- **The factor `π / 2` is the best possible** in
+`integral_max_sum_half_sq_patternField_rademacher_le`: the limits for `N → ∞` have the ratio
+`π / 2` for `α → 0`. -/
+theorem half_pi_le_of_forall_integral_max_rademacher_le {c : ℝ}
+    (hc : ∀ M N : ℕ, ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure) ≤
+      c * ∫ x, Function.max (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2 / 2)
+        ∂patternLaw[M, N]) : π / 2 ≤ c := by
+  have hbound (α : ℝ) (hα : 0 < α) : 1 + α ≤ c * (√α + √(2 / π)) ^ 2 := by
+    obtain ⟨E, E_G, hG, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc hα
+    have h := hlim _ (tendsto_natFloor_mul_natCast_div hα.le)
+    have hle := le_mul_of_forall_integral_max_rademacher_le hc h.1 h.2
+    have hG0 : 0 < E_G := lt_of_lt_of_le (by positivity) hG.1
+    have hc0 : 0 < c := pos_of_mul_pos_left (lt_of_lt_of_le (by linarith) (hE.1.trans hle)) hG0.le
+    nlinarith [mul_le_mul_of_nonneg_left hG.2 hc0.le, hE.1]
+  have hcont : Continuous fun α : ℝ => c * (√α + √(2 / π)) ^ 2 - (1 + α) := by fun_prop
+  have h0 := ge_of_tendsto ((hcont.tendsto 0).mono_left nhdsWithin_le_nhds)
+    (eventually_mem_nhdsWithin.mono fun α (hα : α ∈ Set.Ioi 0) => sub_nonneg.2 (hbound α hα))
+  rw [sqrt_zero, zero_add, add_zero, sq_sqrt (by positivity), ← mul_div_assoc, sub_nonneg,
+    le_div_iff₀ pi_pos] at h0
+  linarith
 
 /-- **Random signs have a larger energy than Gaussian patterns** at a small load. Let
 `0 < α < (π - 2)² / (8π)` and `M N / N → α`. The largest energy per spin converges in `L¹` to
@@ -374,15 +608,8 @@ theorem exists_tendsto_integral_abs_max_half_mul_sq_rademacher_gaussian_lt (hα 
         atTop (𝓝 0) ∧
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Function.max (fun σ : Fin N → ℤˣ =>
         ∑ a, patternField[N, σ, x a] ^ 2 / 2) - E_G| ∂patternLaw[M N, N]) atTop (𝓝 0) := by
-  obtain ⟨E, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_of_integral_exp_le hα
-  obtain ⟨E_G, hG, -, hlimG⟩ := exists_tendsto_integral_abs_max_half_mul_sq hα
-  obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
-  have hr : ∀ᵐ y ∂rademacherMeasure, |y| = 1 := HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
-  have hlt := sq_sqrt_add_sqrt_two_div_pi_lt hα.le h
-  refine ⟨E, E_G, by linarith, fun M hM => ⟨?_, hlimG M hM⟩⟩
-  exact hlim M (fun _ _ _ => rademacherMeasure) hM (fun _ _ _ => h2) (fun _ _ _ => h3)
-    (fun K => ⟨Real.exp K, fun _ _ _ => ⟨(integrable_exp_mul_abs_rademacherMeasure K).1,
-      (integrable_exp_mul_abs_rademacherMeasure K).2.le⟩⟩) fun _ _ => hr
+  obtain ⟨E, E_G, hG, hE, -, hlim⟩ := exists_tendsto_integral_abs_max_half_mul_sq_mem_Icc hα
+  exact ⟨E, E_G, by linarith [hG.2, hE.1, sq_sqrt_add_sqrt_two_div_pi_lt hα.le h], hlim⟩
 
 /-- **Random signs have a larger free energy than Gaussian patterns** at a small load and a low
 temperature (Ali, Boursier, Chen, Ho, Issa and Mourrat, Proposition 1.6). Let
