@@ -8168,6 +8168,32 @@ Let $g$ be standard Gaussian and $w$ measurable with $1_{[v,\infty)}\le w\le1$. 
 The upper bound is a comparison of the weight $w$ with the indicator, and needs no upper bound on $w$. For the lower bound set $a=\max(-v,m)$, where $m$ is the quotient above. Since $(x+m)w(x)$ is at least $x+m$ on $[v,\infty)$ and on $(-\infty,-a)$, and is nonnegative where $x\ge-m$, the two half-line moments give the claim.
 \end{proof}
 
+\begin{theorem}[Moments of a soft threshold]\label{thm:pp:soft-threshold-moments}
+  \lean{ProbabilityTheory.integral_comp_add_mul_gaussianReal_pos_of_eq_one,
+        ProbabilityTheory.abs_integral_id_mul_comp_add_mul_div_le_mills,
+        ProbabilityTheory.tendsto_integral_id_mul_comp_add_mul_gaussianReal}
+  \leanok
+  \uses{thm:pp:tilted-mean}
+Let $g$ be standard Gaussian, $b>0$, and $w$ measurable with $1_{[\tau,\infty)}\le w\le1$. Then $\mathbb E\,w(a+bg)>0$, the quotient $\mathbb E\,g\,w(a+bg)/\mathbb E\,w(a+bg)$ is at most $\varphi(v)/\mathbb P(g\ge v)$ in absolute value, where $v=(\tau-a)/b$, and for any bounded measurable $w$ the moment $\mathbb E\,g\,w(a+bg)$ is continuous in $(a,b)$, $b\ne0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The quotient bound is Theorem~\ref{thm:pp:tilted-mean}. The continuity follows from the Cauchy--Schwarz inequality and the continuity of $w(a+bg)$ in mean.
+\end{proof}
+
+\begin{theorem}[The replica-symmetric equations have a solution]\label{thm:pp:soft-fixed-point}
+  \lean{SpinGlasses.exists_soft_halfspace_fixed_point}
+  \leanok
+  \uses{thm:pp:soft-threshold-moments}
+\litsource{Talagrand, Volume~II, Theorem~9.5.1, existence of a solution of (9.65)}
+There is a constant $L$ such that if $L(1+\tau^2)\alpha\le1$ and $w$ is measurable with $1_{[\tau,\infty)}\le w\le1$, then there are $q\in[0,\frac12]$ and $r\ge0$ with $q=\mathbb E\tanh^2(z\sqrt r)$ and $r=\frac{\alpha}{1-q}\mathbb E\bigl(\frac{\mathbb E_\xi\,\xi\,w(\theta)}{\mathbb E_\xi\,w(\theta)}\bigr)^2$, where $\theta=z\sqrt q+\xi\sqrt{1-q}$. The book takes $w=\exp u$ with $u$ smooth.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:soft-threshold-moments}
+The quotient bound gives $\mathbb E(\cdot)^2\le L(1+\tau^2)$ for $q\le\frac12$. Hence $q\mapsto\mathbb E\tanh^2(z\sqrt{r(q)})$ is a continuous map of $[0,\frac12]$ into itself.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
