@@ -12,6 +12,7 @@ public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.Distributions.Gaussian.PositivePart
@@ -30,6 +31,7 @@ which is smaller than `exp (-u t)` for `u t > 12`, is false for large `n`.
 
 ## Main results
 
+* `ProbabilityTheory.measureReal_pi_gaussianReal_exists_le_abs_sub_le`: the union bound.
 * `ProbabilityTheory.one_sub_cdf_gaussianReal_add_le`,
   `ProbabilityTheory.mul_exp_le_one_sub_cdf_gaussianReal_add`: shifts of the Gaussian tail.
 * `ProbabilityTheory.measureReal_le_iSup_abs_gaussian`,
@@ -111,6 +113,19 @@ theorem measureReal_gaussianReal_le_abs {x : ℝ} (hx : 0 ≤ x) :
   ring
 
 variable {ι : Type*} [Fintype ι]
+
+/-- The union bound for the largest deviation of independent Gaussian variables from their
+means. -/
+theorem measureReal_pi_gaussianReal_exists_le_abs_sub_le (m : ι → ℝ) (v : ι → NNReal) {t : ℝ}
+    (ht : 0 ≤ t) :
+    (Measure.pi fun i => gaussianReal (m i) (v i)).real {y | ∃ i, t ≤ |y i - m i|} ≤
+      ∑ i, exp (-t ^ 2 / (2 * v i)) := by
+  rw [show {y : ι → ℝ | ∃ i, t ≤ |y i - m i|} =
+    ⋃ i, Function.eval i ⁻¹' {x | t ≤ |x - m i|} by ext; simp]
+  refine (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun i _ => ?_)
+  exact ((measurePreserving_eval (fun i => gaussianReal (m i) (v i)) i).measureReal_preimage
+    (measurableSet_le measurable_const (by fun_prop)).nullMeasurableSet).trans_le
+    (measureReal_gaussianReal_abs_sub_ge_le (m i) (v i) ht)
 
 /-- **The law of the largest absolute value of independent standard Gaussian variables**, in terms
 of the distribution function. -/

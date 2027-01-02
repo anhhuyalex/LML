@@ -98,8 +98,8 @@ The network output $f(x;W,a)=n^{-1/2}\sum_ia_i\varphi(W_i\cdot x)$ is linear, he
 
 \begin{lemma}[Readout energy and extremes]\label{lem:ntkdeep:readoutTails}
   \uses{lem:ntkdeep:independence, lem:ntkf:subGaussTail, lem:ntkf:markov}
-  \lean{NTK.prob_gaussianReadout_sum_sq_le, NTK.prob_abs_gaussianReadout_coord_ge_le,
-        NTK.prob_max_abs_gaussianReadout_ge_le, NTK.prob_forall_abs_gaussianReadout_le,
+  \lean{NTK.prob_gaussianReadout_sum_sq_le, ProbabilityTheory.measureReal_pi_gaussianReal_exists_le_abs_sub_le,
+        NTK.prob_forall_abs_gaussianReadout_le,
         NTK.initMeasure_forall_abs_readout_ge}
   \leanok
 \litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}

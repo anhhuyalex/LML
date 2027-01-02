@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceIntersectionLowerTail
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumTail
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 
 /-!
@@ -118,26 +118,20 @@ theorem exists_forall_measureReal_ncard_halfspace_le_exp {ε : ℝ} (hε : 0 < �
 /-- **The entries of one coordinate are rarely larger than `√N`** (Talagrand, Volume II,
 (9.40)). -/
 theorem measureReal_patternLaw_exists_sqrt_lt_abs_le {N M : ℕ} (i : Fin N) :
-    patternLaw[M, N].real {x | ∃ a, √(N : ℝ) < |x a i|} ≤ 2 * M * Real.exp (-(N / 2)) := by
-  have h1 : (gaussianReal 0 1).real {y | √(N : ℝ) < |y|} ≤ 2 * Real.exp (-(N / 2)) := by
-    have h := hasSubgaussianMGF_id_gaussianReal 1
-    have hle (f : ℝ → ℝ) (hf : HasSubgaussianMGF f 1 (gaussianReal 0 1)) :
-        (gaussianReal 0 1).real {y | √(N : ℝ) ≤ f y} ≤ Real.exp (-(N / 2)) := by
-      refine (hf.measure_ge_le (Real.sqrt_nonneg _)).trans_eq ?_
-      rw [Real.sq_sqrt (Nat.cast_nonneg N), NNReal.coe_one, mul_one, neg_div]
-    refine (measureReal_mono (s₂ := {y | √(N : ℝ) ≤ id y} ∪ {y | √(N : ℝ) ≤ (-id) y})
-      fun y hy => ?_).trans ((measureReal_union_le _ _).trans
-        (by linarith [hle _ h, hle _ h.neg]))
-    exact (lt_abs.1 hy.out).imp le_of_lt le_of_lt
-  rw [show {x : Fin M → Fin N → ℝ | ∃ a, √(N : ℝ) < |x a i|} =
-    ⋃ a, {x | √(N : ℝ) < |x a i|} by ext; simp]
-  refine (measureReal_iUnion_fintype_le _).trans
-    ((Finset.sum_le_card_nsmul _ _ (2 * Real.exp (-(N / 2))) fun a _ => ?_).trans_eq
-      (by rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring))
-  have hmp := (measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i).comp
-    (measurePreserving_eval (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) a)
-  have hm : MeasurableSet {y : ℝ | √(N : ℝ) < |y|} :=
-    measurableSet_lt measurable_const (by fun_prop)
-  exact (hmp.measureReal_preimage hm.nullMeasurableSet).trans_le h1
+    patternLaw[M, N].real {x | ∃ a, √(N : ℝ) < |x a i|} ≤ M * Real.exp (-(N / 2)) := by
+  have hmp : MeasurePreserving (fun (x : Fin M → Fin N → ℝ) a => x a i) patternLaw[M, N]
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
+    measurePreserving_pi _ _ fun _ => measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i
+  have hm : MeasurableSet {y : Fin M → ℝ | ∃ a, √(N : ℝ) ≤ |y a|} := by
+    rw [show {y : Fin M → ℝ | ∃ a, √(N : ℝ) ≤ |y a|} = ⋃ a, {y | √(N : ℝ) ≤ |y a|} by
+      ext; simp]
+    exact .iUnion fun a => measurableSet_le measurable_const (by fun_prop)
+  have htail := measureReal_pi_gaussianReal_exists_le_abs_sub_le (fun _ : Fin M => 0) (fun _ => 1)
+    (Real.sqrt_nonneg (N : ℝ))
+  simp only [sub_zero, Real.sq_sqrt (Nat.cast_nonneg N), NNReal.coe_one, mul_one, neg_div,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at htail
+  refine (measureReal_mono fun x hx => ?_).trans
+    ((hmp.measureReal_preimage hm.nullMeasurableSet).trans_le htail)
+  exact hx.out.imp fun _ => le_of_lt
 
 end SpinGlasses

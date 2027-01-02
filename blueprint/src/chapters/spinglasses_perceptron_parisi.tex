@@ -8256,7 +8256,7 @@ Each new half-space multiplies $\mathbb E\max(b,m)^{-12}$ by at most $Ce^{C\tau^
   \leanok
   \uses{thm:pp:intersection-mass}
 \litsource{Talagrand, Volume~II, Lemma~9.3.8, with the level $\tau$ in place of $\tau+3$ in (9.39)}
-For every $\varepsilon>0$ there is $L$ such that if $L\alpha(1+\tau^2)\le1$ and $M\le\alpha N$, the fraction of the $\sigma\in\{-1,1\}^N$ with $\sigma\cdot x_a\ge\tau\sqrt N$ for all $a<M$ is at most $e^{-\varepsilon N}$ with probability at most $Le^{-N/L}$. For every coordinate $i$, some $\lvert x_{a,i}\rvert$ exceeds $\sqrt N$ with probability at most $2Me^{-N/2}$.
+For every $\varepsilon>0$ there is $L$ such that if $L\alpha(1+\tau^2)\le1$ and $M\le\alpha N$, the fraction of the $\sigma\in\{-1,1\}^N$ with $\sigma\cdot x_a\ge\tau\sqrt N$ for all $a<M$ is at most $e^{-\varepsilon N}$ with probability at most $Le^{-N/L}$. For every coordinate $i$, some $\lvert x_{a,i}\rvert$ exceeds $\sqrt N$ with probability at most $Me^{-N/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8271,14 +8271,32 @@ The overlaps of two uniform sign vectors exceed $c$ with probability at most $e^
         sum_mul_mul_card_sq_le}
   \leanok
 \litsource{Talagrand, Volume~II, Lemma~9.3.9 and Proposition~9.3.10, stated without the perceptron model}
-Let $0\le w\le1$ on $\{-1,1\}^n$ with $w=1$ on $A$, and set $W(\sigma)=w(\sigma)e^{y\sigma_i}$. Let $A$ be stable under the flip of the $i$-th coordinate, and $B\subset\{-1,1\}^n\times\{-1,1\}^n$ stable under this flip in either member. Then
+Let an involution $g$ of a finite set $X$ reverse a sign $\varepsilon\colon X\to\{-1,1\}$, as the flip of one spin does on the discrete cube. Let $0\le w\le1$ with $w\ge c\ge0$ on $A$, and set $W=we^{y\varepsilon}$. Let $A$ be stable under $g$, and $B\subset X\times X$ stable under $g$ in either member. Then
 \[
-  \Big(\sum_{(\sigma,\sigma')\in B}W(\sigma)W(\sigma')\Big)\lvert A\rvert^2\le\lvert B\rvert\Big(\sum_\sigma W(\sigma)\Big)^2 .
+  \Big(\sum_{(\sigma,\sigma')\in B}W(\sigma)W(\sigma')\Big)c^2\lvert A\rvert^2\le\lvert B\rvert\Big(\sum_\sigma W(\sigma)\Big)^2 .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-If an involution $g$ preserves a finite set $S$ and a function $f$, and changes the sign of $h$, then $\sum_Sfe^h=\sum_Sf\cosh h$. Apply this to the flip. The sum of $W$ is at least $\lvert A\rvert\cosh y$, and the sum over $B$ of $e^{y(\sigma_i+\sigma'_i)}$ is $\lvert B\rvert\cosh^2y$.
+If an involution $g$ preserves a finite set $S$ and a function $f$, and changes the sign of $h$, then $\sum_Sfe^h=\sum_Sf\cosh h$. Apply this to $g$. The sum of $W$ is at least $c\lvert A\rvert\cosh y$, and the sum over $B$ of $e^{y(\varepsilon(\sigma)+\varepsilon(\sigma'))}$ is $\lvert B\rvert\cosh^2y$.
+\end{proof}
+
+\begin{theorem}[Pairs in the interpolating system of the cavity in $M$]\label{thm:pp:interpolating-pairs}
+  \lean{SpinGlasses.le_smartPathField,
+        SpinGlasses.one_sub_le_integral_exp_sum_smartPathField,
+        SpinGlasses.sum_smartPath_weight_mul_card_sq_le}
+  \leanok
+  \uses{thm:pp:tilted-pairs}
+\litsource{Talagrand, Volume~II, Lemma~9.3.9 and Proposition~9.3.10, for the system of Volume~I, (2.16)}
+Let $u\le0$ vanish on $[\tau,\infty)$, $0\le t\le1$, and let the auxiliary disorder satisfy $\lvert g_{N,k}\rvert\le\sqrt{N+1}$, with $Me^{-(N+1)/2}\le\frac12$. Here there are $N+1$ spins. Let every $\sigma\in A\subset\{-1,1\}^N$ satisfy $\sum_{i}g_{i,k}\sigma_i\ge(\tau+2)\sqrt{N+1}$ for all $k$. Let $W(\sigma)$ be the Gibbs weight on $\{-1,1\}^{N+1}$. Then for every set $Q$ of pairs of configurations of the first $N$ spins, the weight of the pairs with first spins in $Q$ satisfies
+\[
+  \Big(\sum_{Q}W(\sigma)W(\sigma')\Big)\lvert A\rvert^2\le4\lvert Q\rvert\Big(\sum_\sigma W(\sigma)\Big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:tilted-pairs}
+On $A$ all constraints hold for the interpolating field as long as every $\lvert\xi_k\rvert\le\sqrt{N+1}$, which fails with probability at most $Me^{-(N+1)/2}$. So the average over $\xi$ is at least $\frac12$ on $A$. Apply Theorem~\ref{thm:pp:tilted-pairs} to the flip of the last spin.
 \end{proof}
 
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
