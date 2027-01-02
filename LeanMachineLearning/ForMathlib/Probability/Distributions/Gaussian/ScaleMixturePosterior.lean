@@ -10,8 +10,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiag
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
-public import
-  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
 
 /-!
 # The posterior of a linear model with a Gaussian scale mixture prior

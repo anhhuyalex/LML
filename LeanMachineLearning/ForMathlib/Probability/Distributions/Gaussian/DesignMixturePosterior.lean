@@ -8,10 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
-public import
-  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
-public import
-  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixturePosterior
 
 /-!

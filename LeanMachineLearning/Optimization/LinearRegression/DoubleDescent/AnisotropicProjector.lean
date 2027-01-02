@@ -551,7 +551,9 @@ private lemma integral_projector_mul_eq_zero (s : Fin (d + 1) → ℝ) {i j k l 
   have hΦm : Measurable Φ := Measurable.of_eval fun m => Measurable.of_eval fun n => by
     simp only [hΦ']; fun_prop
   have hmp : MeasurePreserving Φ γ[d + 1, r] γ[d + 1, r] :=
-    ⟨hΦm, map_gaussianMatrix_orthogonal_mul (diagonal ε) (by rwa [diagonal_transpose] at hE ⊢)⟩
+    ⟨hΦm, map_gaussianMatrix_orthogonal_mul (diagonal ε) (by
+      rw [diagonal_transpose] at hE ⊢
+      exact hE)⟩
   have hemb : MeasurableEmbedding Φ :=
     (⟨hinv.toPerm Φ, hΦm, hΦm⟩ : (Fin (d + 1) → Fin r → ℝ) ≃ᵐ _).measurableEmbedding
   have hQ (G : Fin (d + 1) → Fin r → ℝ) (m n : Fin (d + 1)) :
