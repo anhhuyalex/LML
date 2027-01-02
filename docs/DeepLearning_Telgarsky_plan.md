@@ -117,7 +117,16 @@ proved from any bound for the complexity, and both norms use it.
 about polynomials, `MvPolynomial.encard_range_pi_le_of_forall_exists_nonneg_eval`. In `LinearPredictorGeneralization` feature maps
 need no extra statement (take `P` as the image law); the inner product is kept because the bound uses `∑ ‖z i‖²`. Kept apart:
 `ThresholdNetwork.add_one_pow_lt_two_pow` (`p ≥ 2`) and the private `mul_add_two_pow_lt_two_pow` (`a ≥ 3`), because the first is
-sharper. Possible later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p * L`, and Warren's theorem.
+sharper. Possible later: the exponent `∑ i, ∑ j ≤ i, p j` in place of `p * L`.
+
+**Warren's theorem (Theorem 17.5), assessment of 2027-01-01.** The notes state it without proof. Our count `(N r + 2) ^ p` uses the
+critical points of one polynomial of degree `N r + 2`, so it cannot give the factor `1 / p` in the base. Two other routes were
+considered. (1) Sauer's lemma with the count for small subfamilies gives a larger exponent than `p`, so it is worse. (2) Minimize a
+generic function on each cell and count the minimizers by their set of active constraints, which has at most `p` elements. This gives
+the factor `1 / p`, but it needs a generic choice of the function (a form of Sard's theorem) and a Bézout bound for systems with
+Lagrange multipliers; `TauCeti.card_le_prod_of_eval_eq_pow` covers only systems with pure powers as leading terms. With the multipliers
+as extra variables the base contains `r ^ 2` in place of `r`. Decision: not needed for any statement about networks in the notes, and
+kept as an open item.
 
 **Section 17 (2027-01-01).** Q1: Octo and text searches (sign patterns of polynomials, traces, `(n + 1) ^ d`, Massart's
 lemma for a finite range, symmetric differences). The closest result is `Module.Dual.ncard_signPatterns` (exact count for

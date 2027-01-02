@@ -12,6 +12,7 @@ public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Quantile
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumMean
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.IidLogSumExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.LinearInequalities
 import LeanMachineLearning.ForMathlib.Probability.MaximumDistributionFunction
@@ -29,12 +30,13 @@ import TauCeti.MeasureTheory.Constructions.Pi
 # The mean of the largest absolute value of independent Gaussians
 
 Let `g i`, `i : ι`, be independent standard Gaussians. The norm on `ι → ℝ` is the largest absolute
-value, so `𝔼 max_i |g i| = ∫ g, ‖g‖`. It is at most `√(2 log (2 |ι|))`, and it is asymptotic to
-`√(2 log |ι|)` as `|ι| → ∞`.
+value, so `𝔼 max_i |g i| = ∫ g, ‖g‖`. It is at most `√(2 log (2 |ι|))`. For `|ι| ≥ 2` it is at
+most `√(2 log |ι|)`, and it is asymptotic to this as `|ι| → ∞`.
 
 ## Main results
 
 * `ProbabilityTheory.integral_norm_pi_gaussianReal_le`: the upper bound for every finite `ι`.
+* `ProbabilityTheory.integral_norm_pi_gaussianReal_le_sqrt_two_mul_log`: the bound for `|ι| ≥ 2`.
 * `ProbabilityTheory.tendsto_integral_norm_pi_gaussianReal_div_sqrt`: the asymptotics.
 * `ProbabilityTheory.integral_norm_sq_pi_gaussianReal_le`,
   `ProbabilityTheory.tendsto_integral_norm_sq_pi_gaussianReal_div`: the second moment is at most
@@ -56,6 +58,12 @@ open scoped Topology
 
 namespace ProbabilityTheory
 
+/-- The supremum norm of a real vector is the largest absolute value of a coordinate. -/
+private theorem norm_eq_iSup_abs {ι : Type*} [Fintype ι] (g : ι → ℝ) : ‖g‖ = ⨆ i, |g i| :=
+  le_antisymm ((pi_norm_le_iff_of_nonneg (Real.iSup_nonneg fun _ => abs_nonneg _)).2
+    fun i => le_ciSup (f := fun i => |g i|) (Set.finite_range _).bddAbove i)
+    (Real.iSup_le (fun i => norm_le_pi_norm g i) (norm_nonneg g))
+
 /-- The norm of a vector of independent standard Gaussians is integrable. -/
 theorem integrable_norm_pi_gaussianReal (ι : Type*) [Fintype ι] :
     Integrable (fun g : ι → ℝ => ‖g‖) (Measure.pi fun _ : ι => gaussianReal 0 1) :=
@@ -69,6 +77,17 @@ theorem integral_norm_pi_gaussianReal_le (ι : Type*) [Fintype ι] :
       √(2 * log (2 * Fintype.card ι)) := by
   simpa using integral_norm_le_of_hasSubgaussianMGF (X := fun i (g : ι → ℝ) => g i)
     fun i => hasSubgaussianMGF_eval_pi_gaussianReal i 1
+
+/-- **The mean of the largest absolute value of `n ≥ 2` independent standard Gaussians** is at most
+`√(2 log n)`. -/
+theorem integral_norm_pi_gaussianReal_le_sqrt_two_mul_log {ι : Type*} [Fintype ι]
+    (hn : 2 ≤ Fintype.card ι) :
+    ∫ g : ι → ℝ, ‖g‖ ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
+      √(2 * log (Fintype.card ι)) := by
+  have h := integral_iSup_abs_le_sqrt_two_mul_log (X := fun i (g : ι → ℝ) ↦ g i)
+    (fun i ↦ (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i).hasLaw)
+    (fun i j hij ↦ (iIndepFun_pi (X := fun _ x ↦ x) fun _ ↦ aemeasurable_id).indepFun hij) hn
+  simpa only [norm_eq_iSup_abs] using h
 
 /-- **The mean of the largest absolute value of `n` independent standard Gaussians is asymptotic
 to `√(2 log n)`.** -/
@@ -212,10 +231,6 @@ theorem one_sub_le_cdf_integral_norm_pi_gaussianReal (ι : Type*) [Fintype ι] :
       (Measure.pi fun _ : ι => gaussianReal 0 1)
       (Measure.pi fun _ : ι => (gaussianReal 0 1).map fun t => |t|) :=
     measurePreserving_pi (f := fun _ t => |t|) _ _ fun _ => ⟨by fun_prop, rfl⟩
-  have hnorm (g : ι → ℝ) : ‖g‖ = ⨆ i, |g i| :=
-    le_antisymm ((pi_norm_le_iff_of_nonneg (Real.iSup_nonneg fun i => abs_nonneg _)).2
-      fun i => le_ciSup (f := fun i => |g i|) (Set.finite_range _).bddAbove i)
-      (ciSup_le fun i => norm_le_pi_norm g i)
   have key := one_sub_le_cdf_integral_iSup_pi (ι := ι) (ν := (gaussianReal 0 1).map fun t => |t|)
     isClosed_Ici
     ((ae_map_iff (by fun_prop) measurableSet_Ici).2 (ae_of_all _ fun t => abs_nonneg t))
@@ -224,7 +239,7 @@ theorem one_sub_le_cdf_integral_norm_pi_gaussianReal (ι : Type*) [Fintype ι] :
       ((memLp_id_gaussianReal 1).integrable le_rfl).abs)
   rw [← hmp.map_eq, integral_map hmp.measurable.aemeasurable
     (Measurable.iSup measurable_pi_apply).aestronglyMeasurable] at key
-  simp only [← hnorm] at key
+  simp only [← norm_eq_iSup_abs] at key
   rw [cdf_map_abs_gaussianReal hm0] at key
   have h2 : 1 / (2 * ((Fintype.card ι : ℝ) + 1)) = 1 / (Fintype.card ι + 1) / 2 := by
     rw [div_div, mul_comm]

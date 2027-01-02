@@ -1344,6 +1344,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaProductTilt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
