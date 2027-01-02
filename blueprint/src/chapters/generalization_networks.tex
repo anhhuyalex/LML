@@ -625,7 +625,7 @@ $n^d+1\le(n+1)^d$ for $d\ge1$. For the last statement, a class which shatters a 
   \item If a class of functions has at most $N$ different vectors $(f(x_1),\dots,f(x_n))$, and each has Euclidean norm at most $r$,
     then $n\,\mathfrak R_x\le r\sqrt{2\log N}$.
   \item If $C$ has VC dimension at most $d$, then the indicators of its sets satisfy $n\,\mathfrak R_x\le\sqrt{2n\,d\log(n+1)}$.
-  \item Let $B$ be a fixed set. The indicators of the sets $A\mathbin\triangle B$, $A\in C$, have the same complexity as those of the
+  \item Let $B$ be a fixed set. The indicators of the sets $A\mathbin{\triangle} B$, $A\in C$, have the same complexity as those of the
     sets $A\in C$.
 \end{enumerate}
 \end{lemma}
@@ -635,7 +635,7 @@ $n^d+1\le(n+1)^d$ for $d\ge1$. For the last statement, a class which shatters a 
 The complexity depends only on the set of the vectors of values, so the first part is Massart's lemma for a finite class. For the second part
 take $r=\sqrt n$ and $N=(n+1)^d$, by Lemma~\ref{lem:gen:sauer}. For the third part, $1_{A\triangle B}(x)=|1_A(x)-1_B(x)|$ is a $1$-Lipschitz function of $1_A(x)$,
 for every fixed $x$. So the contraction inequality gives $\le$. The opposite inequality follows from
-$(A\mathbin\triangle B)\mathbin\triangle B=A$.
+$(A\mathbin{\triangle} B)\mathbin{\triangle} B=A$.
 \end{proof}
 
 \begin{theorem}[VC theorem]\label{thm:gen:vc}
@@ -653,7 +653,7 @@ In Lean the laws of the samples can be different. Then the left side is the mean
 
 \begin{proof}
   \leanok
-On $\mathcal X\times\{0,1\}$ the set of the wrongly classified points is $A'\mathbin\triangle B$, where $A'=A\times\{0,1\}$ and $B=\mathcal X\times\{1\}$.
+On $\mathcal X\times\{0,1\}$ the set of the wrongly classified points is $A'\mathbin{\triangle} B$, where $A'=A\times\{0,1\}$ and $B=\mathcal X\times\{1\}$.
 By Lemma~\ref{lem:gen:vc-rademacher} the indicators of these sets have the complexity of the class $C$ on the sample $X_1,\dots,X_n$. Apply the uniform
 bound of Theorem~\ref{thm:hdr:generalization}.
 \end{proof}
