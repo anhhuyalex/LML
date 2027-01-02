@@ -7893,7 +7893,7 @@ $\frac12(1-\frac MN)\log v$.
 density and no rate; Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.1.1, (S.1.5)--(S.1.6), for random shifts
 of one potential. An earlier formula of this kind is Shcherbina and Tirozzi (arXiv:math-ph/0112003), Theorem~2,
 (2.15)}
-Let $a<1$. There are $K,Q,N_0$, depending on $\kappa_0,\kappa_1,h_0,D,a$ only, such that for $N\ge N_0$ and $M\le aN$ the number
+Let $a<2$. If $a\ge1$, let every potential be at least $-D$ on $[0,\infty)$. There are $K,Q,N_0$, depending on $\kappa_0,\kappa_1,h_0,D,a$ only, such that for $N\ge N_0$ and $M\le aN$ the number
 $F_0=F-\frac12\log(2\pi e)$ has two properties:
 \begin{enumerate}
 \item for some $\rho\in(0,Q]$ and every $q\in[0,\rho)$, $F_0\le\Psi(\rho,q)+\dfrac K{\sqrt N}$;
@@ -7904,12 +7904,12 @@ In short, $F_0=\sup_{\rho>0}\inf_{0\le q<\rho}\Psi(\rho,q)$ up to $K/\sqrt N$.
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-minimax-load-two}
-This is Theorem~\ref{thm:sg-tal:st-minimax-load-two} for $a<1$, where no condition on a half-line is needed.
+This is a case of Theorem~\ref{thm:sg-tal:st-minimax-load-two}, which needs only two derivatives of the potentials and allows either half-line.
 \end{proof}
 
 \begin{remark}[Range, and Theorem~3.1 of Chen and El Alaoui]\label{rem:sg-tal:st-family-range}
-The condition $M\le aN$ with $a<1$ is the range of Theorem~3.1 of the paper. The earlier statements need $M\le10N$. For loads up to $2$ and potentials which are bounded below on a half-line, the formula is Theorem~\ref{thm:sg-tal:st-minimax-load-two}. Lemma~\ref{lem:sg-tal:st-lines-rays} is not needed for
-the formula. It is used for the hard constraints in Section~\ref{sec:sg-tal:st-threshold-law}, where the load is less than $1$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
+Theorem~3.1 of the paper has $M\le aN$ with $a<1$. Here $a<2$ is enough, if the potentials are bounded below on $[0,\infty)$ for $a\ge1$. The earlier statements need $M\le10N$. Lemma~\ref{lem:sg-tal:st-lines-rays} is not needed for
+the formula. It is used for the hard constraints in Section~\ref{sec:sg-tal:st-threshold-law}, where the load is less than $2$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
 critical one, up to $2$. The proof there uses the sign of $\tau$. The thresholds $\kappa-xs_k$ take both signs for every
 $\kappa$, so that argument does not apply to them.
 
@@ -8350,7 +8350,7 @@ allows a different potential for each constraint, and it has the error $K/\sqrt 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
 
 This section proves the minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} for the hard constraints
-$S_k(\sigma)\ge\tau_k$. The thresholds are arbitrary numbers in a bounded interval, of any sign, and the load is at most $a<1$.
+$S_k(\sigma)\ge\tau_k$. The thresholds are arbitrary numbers in a bounded interval, of any sign, and the load is at most $a<2$.
 We use $\gamma_\kappa$ and $Z_\tau(\kappa,h)$ from Section~\ref{sec:sg-tal:gardner-sphere}. Let $T(x)=\mathbb P(z\ge x)$ for a
 standard Gaussian variable $z$, and for $q\ge0$, $v>0$ let
 \[
@@ -8390,7 +8390,7 @@ Definition~\ref{def:sg-tal:st-hard-functional}. For $M$ constraints and $N$ spin
 \litsource{No source found for this uniform form; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}.
 For part~(3) and mass less than one compare the lower bound for $\partial_\rho\bar\phi$ in (S.4.17) of Chen
 and El~Alaoui (arXiv:2606.06469)}
-Let $a<2$ and $T_0\ge0$. The constants below depend on $a$ and $T_0$ only, and hold for all finite measures $\nu$ of mass
+Let $a<2$ and $T_0\ge0$. The constants below depend on $a$ and $T_0$ only, in (1) $c$, $C$ and $B/T_0$ depend on $a$ only, and the bounds hold for all finite measures $\nu$ of mass
 at most $a$ with $\int t_+^2\,d\nu\le T_0$.
 \begin{enumerate}
 \item There are $c>0$ and $B,C\ge0$ such that for $\kappa\le\kappa_1$, all $h$ and all $0\le q<\rho$,
@@ -8466,7 +8466,8 @@ $\nu$ keep convexity. The remaining terms are explicit.
 \begin{lemma}[Convex and concave functions on half-lines]\label{lem:sg-tal:half-line}
   \lean{ConcaveOn.monotoneOn_of_frequently_ge,
         ConcaveOn.exists_forall_le_add_mul_sub,
-        ConvexOn.le_of_add_mul_log,
+        ConvexOn.sub_mul_le_of_sub_mul_log,
+        Convex.exists_forall_snd_le_add_mul,
         ConcaveOn.mem_and_le_of_forall_exists_sub_mul}
   \leanok
 \litsource{Elementary facts on convex functions; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}
@@ -8474,40 +8475,90 @@ and Lemma~\ref{lem:sg-tal:minimax-laplace-duality}}
 \begin{enumerate}
 \item A concave function on a set that is at least a constant at points of the set tending to $+\infty$ is nondecreasing.
 On $(x_0,\infty)$ it has at every point a supporting line with nonnegative slope.
-\item Let $b\ge0$, $0<s_0<S$, let $f+b\log$ be convex on $[s_0,\infty)$, and let $f(s_0)+b-b\log(S/s_0)\le f(S)$. Then
-$f(S)\le f(s)$ for all $s\ge S$.
+\item Let $b\ge0$, $0<s_0<S$, let $f-b\log$ be convex on $[s_0,\infty)$, let $m\le f(S)$, and let $f(s_0)+b\log(S/s_0)\le m+\delta(S-s_0)$. Then
+$f(s)\ge m-\delta(s-S)$ for all $s\ge S$.
 \item Let $W$ be concave and nondecreasing on an upper set $I\subset[0,\infty)$, let $0\le k_0$, and let
 $W(r)-k_1r\le B-k_1\rho$ for $r\in I$, $r\ge\rho$. Suppose that $W(r)-k_0r>B$ for some $r\in I$, and that $W(r)-k_1r>B-k_1\rho$ for some
 $r\in I$. Then $\rho\in I$. If moreover for every $k\in[k_0,k_1]$ some $r\in I$ has $W(r)-kr\ge w-k\rho$, then $W(\rho)\ge w$.
+\item Let $C\subset\mathbb R^2$ be convex, with points on both sides of the line $\{x=\rho\}$, and let $y\le w$ for all $(\rho,y)\in C$. Then there is $m$ with
+$y\le w+m(x-\rho)$ for all $(x,y)\in C$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
 (1) If $f(y)<f(x)$ for some $y>x$, then $f$ lies below a line of negative slope on $(y,\infty)$.
-(2) If $f(s)<f(S)$ for some $s>S$, then the slope of $f+b\log$ from $S$ to $s$ is less than $b/S$. By convexity the slope from
-$s_0$ to $S$ is less than $b/S$ also, so $f(S)-f(s_0)+b\log(S/s_0)<b$.
+(2) The slope of $f-b\log$ from $s_0$ to $S$ is at least $-\delta$ by the hypothesis, so the slope from $S$ to $s$ is at least $-\delta$ too, and $\log s\ge\log S$.
 (3) Let $m$ be the slope of a supporting line of $W$ at $\rho$. The two strict inequalities give $k_0\le m\le k_1$. The hypothesis for
 $k=m$ gives $w-m\rho\le W(r)-mr\le W(\rho)-m\rho$.
+(4) For $(r,y),(l,z)\in C$ with $l<\rho<r$, the segment meets $\{x=\rho\}$ at a height at most $w$. So $\frac{y-w}{r-\rho}\le\frac{w-z}{\rho-l}$. Take $m$ between the two sets of slopes.
 \end{proof}
 
-\begin{lemma}[The infimum over the overlap as a function of the radius]\label{lem:sg-tal:st-threshold-radius}
-  \lean{SpinGlasses.exists_forall_exists_thresholdLawHardFunctional_le_add_mul}
+\begin{lemma}[Finitely many atoms below a measure]\label{lem:sg-tal:finite-atoms-below}
+  \lean{MeasureTheory.exists_finset_integral_le_sum_and_sum_le}
   \leanok
-  \uses{lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
-\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.4.3, there by the second derivative (S.4.20)}
-Let $\kappa=0$, let the mass of $\nu$ be at most $1$, and let $\int t_+^2\,d\nu<\infty$. For every $0\le q_1<\rho_1$ there is $m\ge0$ such that for every
-$\rho>0$ some $q\in[0,\rho)$ satisfies
-\[
-\Psi_\nu(\rho,q)\le\Psi_\nu(\rho_1,q_1)+m(\rho-\rho_1).
-\]
-So $\rho\mapsto\inf_{0\le q<\rho}\Psi_\nu(\rho,q)$ is concave and nondecreasing.
+\litsource{No source found for this form; elementary, auxiliary for Lemma~\ref{lem:sg-tal:st-threshold-radius}}
+Let $\nu$ be a finite measure on $\mathbb R$, let $f\le0$ be continuous, nonincreasing and $\nu$-integrable, and let $\eta>0$. There are finitely many points $x_i$ and masses $p_i\ge0$
+with $\sum_ip_i\le\nu(\mathbb R)$, such that $\sum_ip_if(x_i)\le\int f\,d\nu+\eta$, and such that $\int g\,d\nu\le\sum_ip_ig(x_i)$ for \emph{every} nonincreasing integrable $g\le0$.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
-Take the ray $\sqrt q=cv$ through $(\rho_1,q_1)$. With $a=1$ the functional is concave in $v$ on it, and it is bounded below for large $v$ by
-Lemma~\ref{lem:sg-tal:st-threshold-law-lower}. So it has a supporting line of slope $m'\ge0$ at $v_1=\rho_1-q_1$. The ray meets every radius
-$\rho=c^2v^2+v$, and $v-v_1\le(\rho-\rho_1)/(1+2c^2v_1)$ by convexity of $c^2v^2+v$.
+Remove the mass on $(-\infty,-n)$ and round $\min(x,n)$ down to a multiple of $\frac1{n+1}$. Both operations increase the integral of every nonincreasing $g\le0$. For $f$ the error
+tends to zero by dominated convergence.
+\end{proof}
+
+\begin{lemma}[The infimum over the overlap is concave in the radius]\label{lem:sg-tal:st-threshold-radius}
+  \lean{SpinGlasses.antitone_rowHard, SpinGlasses.convex_setOf_forall_le_thresholdLawHardFunctional}
+  \leanok
+  \uses{def:sg-tal:st-threshold-law}
+\litsource{For mass at most one and $\kappa=h=0$ this is Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.4.3, there by the second derivative (S.4.20). No source found for masses between one and two, nor for this proof}
+Let the mass of $\nu$ be less than $2$, and let $\int t_+^2\,d\nu<\infty$. Then the set of the pairs $(\rho,y)$ with $\rho>0$ and $y\le\Psi_\nu(\rho,q)$ for all $q\in[0,\rho)$ is convex.
+So $\rho\mapsto\inf_{0\le q<\rho}\Psi_\nu(\rho,q)$ is concave on $(0,\infty)$, with values in $[-\infty,\infty)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-minimax-fixed-overlap, lem:sg-tal:st-threshold-penalties, lem:sg-tal:finite-atoms-below}
+For mass at most one the functional is concave along the rays of Lemma~\ref{lem:sg-tal:st-threshold-convexity}(2), which gives the result. For larger masses that argument fails, and we use the
+model itself. The term $\kappa\rho$ is linear, so let $\kappa=0$.
+
+\emph{Soft constraints.} Let potentials $u_1,\dots,u_m$ occur $n_1,\dots,n_m$ times in a system of $N$ spins. By Theorem~\ref{thm:sg-tal:st-minimax-fixed-overlap}, $\inf_q\Psi(\rho,q)$ is, up to $K/\sqrt N$ and a constant,
+the minimum over $\kappa'$ of $F_N(\kappa')+\kappa'\rho$. This is a minimum of affine functions of $\rho$, so it is concave.
+
+\emph{Finitely many atoms.} Let $\nu=\sum_ip_i\delta_{t_i}$, and take $n_i=\lfloor p_iN\rfloor$. The constant $K$ does not depend on $N$. As $N\to\infty$ the error disappears and
+$n_i/N\to p_i$. This gives the concavity for the penalties $u_i$ with the masses $p_i$. By Lemma~\ref{lem:sg-tal:st-threshold-penalties} the penalties can be chosen with $B_{t_i}\le A_{u_i}$ everywhere, and
+$A_{u_i}\le B_{t_i}+\eta$ at one given pair $(q,\rho-q)$. The first inequality is used at the two end radii for all overlaps, and the second only at the radius between them.
+
+\emph{A general law.} The function $t\mapsto B_t(q,v)\le0$ is nonincreasing. So Lemma~\ref{lem:sg-tal:finite-atoms-below} gives atoms for which the functional is not smaller, for all
+overlaps and radii, and almost equal at one given pair.
+\end{proof}
+
+\begin{lemma}[A lower bound at a slightly larger radius]\label{lem:sg-tal:st-larger-radius}
+  \lean{concaveOn_log_measureReal_Ici,
+        SpinGlasses.concaveOn_rowHard_threshold,
+        SpinGlasses.rowHard_sq_mul,
+        SpinGlasses.inv_mul_thresholdLawHardFunctional_add_le,
+        SpinGlasses.exists_forall_sub_le_thresholdLawHardFunctional_of_gap}
+  \leanok
+  \uses{def:sg-tal:st-threshold-law}
+\litsource{No source found; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}}
+\begin{enumerate}
+\item Let $a_\nu$ be the mass of $\nu$, and let $r\ge1$. For $0\le q<\rho$
+\[
+\tfrac1r\Psi_\nu(\rho,q)+\bigl(1-\tfrac1r\bigr)\Psi_{a_\nu\delta_0}(\rho,q)\le\Psi_\nu(r^2\rho,r^2q)+\kappa(r^2-1)\rho .
+\]
+\item Let $a<2$, $0<c_1\le Q_1$, $\kappa_1,h_0,C\in\mathbb R$ and $\varepsilon>0$. There are $r\ge1$ and $v_0>0$ such that for all $\nu$ of mass at most $a$ with $\int t_+^2\,d\nu<\infty$, all
+$\kappa\in[0,\kappa_1]$, $|h|\le h_0$, $\rho\in[c_1,Q_1]$ and $m\ge-C$: if $\Psi_\nu(\rho,q)\ge m$ for all $q\in[0,\rho-v_0]$, then $\Psi_\nu(r^2\rho,q)\ge m-\varepsilon$ for all $q\in[0,r^2\rho)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:logconcave-sublevel, lem:sg-tal:st-threshold-law-lower, lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line}
+(1) The function $\log T$ is concave, so $t\mapsto B_t(q,v)$ is concave. Since $B_t(r^2q,r^2v)=B_{t/r}(q,v)$, this gives $B_t(r^2q,r^2v)\ge\frac1rB_t(q,v)+(1-\frac1r)B_0(q,v)$. The
+quotient $q/v$ does not change, and the terms with $\log v$ and $h^2v$ increase.
+
+(2) Let $v=\rho-q$. Lemma~\ref{lem:sg-tal:st-threshold-law-lower}(1) for the threshold $0$ gives $\Psi_{a_\nu\delta_0}(\rho,q)\ge\frac{c'}v-C'$ with $c'>0$. By Lemma~\ref{lem:sg-tal:st-threshold-convexity}(1),
+$\Psi_\nu(\rho,\rho-\frac1s)-b\log s$ is convex in $s$ for some $b\ge0$, and $\Psi_\nu(\rho,0)$ is bounded above. So Lemma~\ref{lem:sg-tal:half-line}(2) gives, for every $\delta>0$ and $v_0$ small enough,
+$\Psi_\nu(\rho,q)\ge m-\frac\delta v$ for all $q\in[0,\rho)$. Choose $r>1$ close to $1$, and then $\delta=(1-\frac1r)c'$. In (1) the two terms in $\frac1v$ have a nonnegative sum, and the remaining
+errors tend to zero as $r\to1$.
 \end{proof}
 
 \begin{theorem}[From steep penalties to hard constraints]\label{thm:sg-tal:st-threshold-two-sided}
@@ -8535,15 +8586,14 @@ Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. Add the two exceptional probabi
 
 \begin{theorem}[The minimax formula for hard constraints]\label{thm:sg-tal:st-threshold-minimax}
   \lean{SpinGlasses.exists_forall_mem_Icc_of_neg_le,
-        SpinGlasses.exists_forall_le_thresholdLawHardFunctional_of_gap,
         SpinGlasses.isFiniteMeasure_and_bounds_inv_smul_sum_dirac,
         SpinGlasses.exists_hardConstraint_minimax}
   \leanok
   \uses{thm:sg-tal:st-threshold-two-sided, thm:sg-tal:st-family-minimax, lem:sg-tal:st-threshold-penalties,
-        lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+        lem:sg-tal:st-larger-radius, lem:sg-tal:st-threshold-law-lower}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.1.1, (S.1.5)--(S.1.6), for the hard constraint and
 the random thresholds $\kappa-xS_k$. For one threshold it is Talagrand, Volume~II, Theorem~8.3.1, (8.38)}
-Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $a<1$, $L\ge0$ and $\varepsilon>0$. There are $0<c_1\le Q_1$, $K>0$ and $N_0$, depending on these numbers only, with
+Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $a<2$, $L\ge0$ and $\varepsilon>0$. There are $0<c_1\le Q_1$, $K>0$ and $N_0$, depending on these numbers only, with
 the following property. Let $N\ge N_0$, $M\le aN$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and $|\tau_k|\le L$ for all $k$, and let
 $\nu=N^{-1}\sum_k\delta_{\tau_k}$. There is a number $F_0$, not random, such that
 \begin{enumerate}
@@ -8559,7 +8609,7 @@ In short, $\frac1N\log Z_\tau(\kappa,h)=\sup_{\rho>0}\inf_{0\le q<\rho}\Psi_\nu(
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-threshold-two-sided, thm:sg-tal:st-family-minimax, lem:sg-tal:st-threshold-penalties,
-        lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+        lem:sg-tal:st-larger-radius, lem:sg-tal:st-threshold-law-lower}
 Theorem~\ref{thm:sg-tal:st-family-minimax} gives (1) and (2) for the functional $\Psi_u\ge\Psi_\nu$ of penalties $u_k$. So (1) for $\Psi_\nu$ is
 immediate, and (2) needs $\Psi_u\le\Psi_\nu+\eta$, which Lemma~\ref{lem:sg-tal:st-threshold-penalties} gives only for $v=\rho-q\ge v_0$ and
 $q\le Q_1$. The numbers $v_0$ and $Q_1$ must not depend on the penalties, since the penalties are chosen after them.
@@ -8568,18 +8618,17 @@ $q\le Q_1$. The numbers $v_0$ and $Q_1$ must not depend on the penalties, since 
 $-C-2\le\frac q{2v}+\frac12\log v-\kappa\rho+\frac{h^2v}2$ for all $q\in[0,\rho)$. With $q=(1-\theta)\rho$ and a small $\theta$ depending on $\kappa_0,h_0$ this
 bounds $\rho$ from above, and with $q=0$ it bounds $\rho$ from below.
 
-\emph{The gap.} Let $\rho\in[c_1,Q_1]$. By Lemma~\ref{lem:sg-tal:st-threshold-convexity}(1), the function $f(s)=\Psi_\nu(\rho,\rho-\frac1s)$ plus $\frac{1-a}2\log s$
-is convex. Here $f(1/\rho)=\Psi_\nu(\rho,0)$ is bounded above, by a constant $C_2$. Let $\Theta$ be large, depending on $a,C,C_2$, and $S=\Theta/\rho$. A lower bound
-$m\ge-C-3$ for $\Psi_\nu(\rho,\cdot)$ on $\{v\ge c_1/\Theta\}$ gives $f(S)\ge m$, and Lemma~\ref{lem:sg-tal:half-line}(2) gives $f\ge f(S)\ge m$ on $[S,\infty)$.
-So $m$ is a lower bound for all $q$, and $v_0=c_1/\Theta$ is the required number.
+\emph{The gap.} The penalties give a lower bound $m\ge-C-4$ of $\Psi_\nu(\rho,\cdot)$ on $\{\rho-q\ge v_0\}$ for some $\rho\in[c_1,Q_1]$. By Lemma~\ref{lem:sg-tal:st-larger-radius}(2) there are $r\ge1$ and $v_0>0$,
+depending on $a,C,c_1,Q_1,\kappa_1,h_0,\eta$ only, such that $m-\eta$ is a lower bound of $\Psi_\nu(r^2\rho,\cdot)$ for all overlaps. So (2) holds at the radius $r^2\rho$, and $Q_1$ is replaced by $r^2Q_1$.
 
-\emph{The order of the choices.} First $C,c_1,Q_1,v_0$, then $\eta$, then the steepness $\delta$ of the penalties for
+\emph{The order of the choices.} First $C,c_1,Q_1$, then $\eta$, then $r$ and $v_0$, then the steepness $\delta$ of the penalties for
 Lemma~\ref{lem:sg-tal:st-threshold-penalties} and Theorem~\ref{thm:sg-tal:st-threshold-two-sided}, then the constant $D$ of the penalties, and last $K$ and $N_0$.
 \end{proof}
 
 \begin{remark}[Range and form of the statement]\label{rem:sg-tal:st-threshold-range}
-The condition $a<1$ enters through Theorem~\ref{thm:sg-tal:st-family-minimax} and through the gap, where the factor $1-a$ must be positive.
-Theorem~\ref{thm:sg-tal:st-threshold-two-sided} holds for loads up to $2$. The statement avoids the supremum and the infimum, since the infimum over $q$ can
+The condition $a<2$ enters through Theorem~\ref{thm:sg-tal:st-family-minimax}, Theorem~\ref{thm:sg-tal:st-threshold-two-sided} and Lemma~\ref{lem:sg-tal:st-larger-radius}. For $a<1$ the
+radius $\rho$ can be kept, since then $\Psi_\nu(\rho,\rho-\frac1s)$ itself is convex in $s$. We do not know whether the change of the radius is necessary for $a\ge1$.
+The statement avoids the supremum and the infimum, since the infimum over $q$ can
 be $-\infty$ at small radii if some thresholds are positive, and in Lean such an infimum has the value $0$. No replica-symmetric equation is solved, and the maximizing
 radius is not claimed to be unique.
 \end{remark}
@@ -8661,9 +8710,9 @@ $\kappa_0r_1\le1$ and $b+B_0+1\le\kappa_1\gamma$. Let $V(r_1)\ge b+2$ and $V(\rh
 \item Let $W$ be concave and nondecreasing on an upper set $I\subset[0,\infty)$, and let $W(r)-\kappa_1r\le b-\kappa_1\rho$ for $r\in I$, $r\ge\rho$. Suppose
 that $\sup_{r'\in I}(W(r')-\kappa r')>V(r)-\kappa r-e$ for all $\kappa\in[\kappa_0,\kappa_1]$ and $0<r\le R$, where $e\le1$ and $e<\varepsilon$. Then $\rho\in I$ and
 $W(\rho)\ge\Phi(q,\rho)-\varepsilon$ for some $q\in[0,\rho)$.
-\item Let $V$ be concave and nondecreasing, in the form of Lemma~\ref{lem:sg-tal:st-threshold-radius}, and let $\Phi(0,\rho)\le b$. Let $w$ be a number such that for every
+\item Let $V$ be concave, in the form of Lemma~\ref{lem:sg-tal:st-threshold-radius}, let $\rho\le r_1$, and let $\Phi(0,\rho)\le b$. Let $w$ be a number such that for every
 $m\in[\kappa_0,\kappa_1]$ there are $\kappa$, $F$ and $r>0$ with $|\kappa-m|\le\eta$, $|r-\rho|\le Q$, $w\le F+\kappa\rho+e$ and $F\le V(r)-\kappa r+e$. If
-$\eta Q+2e<\varepsilon$, then $w\le\Phi(q,\rho)+\varepsilon$ for every $q\in[0,\rho)$.
+$\eta Q+2e\le\varepsilon$, then $w\le\Phi(q,\rho)+\varepsilon$ for every $q\in[0,\rho)$.
 \end{enumerate}
 In the Lean statements every inequality for $V$ is written as an inequality for $\Phi(q,\cdot)$ and all $q$, since $V$ can be $-\infty$.
 \end{lemma}
@@ -8672,9 +8721,11 @@ In the Lean statements every inequality for $V$ is written as an inequality for 
   \uses{lem:sg-tal:half-line}
 (1) The levels $r_1$ and $\rho-\gamma$ give the two strict inequalities of Lemma~\ref{lem:sg-tal:half-line}(3), at the slopes $\kappa_0$ and $\kappa_1$. The level
 $r=\rho$ gives the last hypothesis there.
-(2) Let $m\ge0$ be the slope of a supporting line of $V$ at $\rho$, up to a small error. The line at $\rho-\gamma$ gives $m\le\kappa_1$, and the line at $r_1$
-gives $m\ge\kappa_0$. With $\kappa,F,r$ for this $m$,
-$w\le V(r)-\kappa(r-\rho)+2e\le V(\rho)+(m-\kappa)(r-\rho)+2e$ up to the small error.
+(2) By concavity $V(\rho)$ is finite, since $V$ is bounded below at $\rho-\gamma$ and $r_1$. By Lemma~\ref{lem:sg-tal:half-line}(4) there is a line through $(\rho,V(\rho))$ above the graph of $V$. Let $m$ be its
+slope. The line at $\rho-\gamma$ gives $m\le\kappa_1$, and the line at $r_1$ gives $m\ge\kappa_0$. With $\kappa,F,r$ for this $m$,
+\[
+w\le V(r)-\kappa(r-\rho)+2e\le V(\rho)+(m-\kappa)(r-\rho)+2e\le V(\rho)+\eta Q+2e .
+\]
 \end{proof}
 
 \begin{theorem}[The volume of the solutions in balls]\label{thm:sg-tal:st-threshold-ball-volume}
@@ -8684,7 +8735,7 @@ $w\le V(r)-\kappa(r-\rho)+2e\le V(\rho)+(m-\kappa)(r-\rho)+2e$ up to the small e
         lem:sg-tal:logconcave-sublevel, lem:sg-tal:volume-in-balls, lem:sg-tal:minimax-laplace-duality}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Proposition~S.2.3(1), (S.2.10), there for the surface of the
 sphere and the random thresholds $\kappa-xS_k$. For one threshold compare Talagrand, Volume~II, (8.81)}
-Let $a<1$, $L\ge0$, $0<\gamma<\rho_0\le\rho_1$, $B_0\in\mathbb R$ and $\varepsilon>0$. There is $K>0$, depending on these numbers only, with the following
+Let $a<2$, $L\ge0$, $0<\gamma<\rho_0\le\rho_1$, $B_0\in\mathbb R$ and $\varepsilon>0$. There is $K>0$, depending on these numbers only, with the following
 property. Let $M\le aN$ and $|\tau_k|\le L$, let $\nu=N^{-1}\sum_k\delta_{\tau_k}$, and let $\Psi_\nu$ be the functional for $\kappa=0$ and $h=0$. Let
 $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$, and let
 \[
@@ -8712,7 +8763,7 @@ $\frac12\log r-\kappa_1r\le\frac12\log\rho-\kappa_1\rho$ for $r\ge\rho$. For $\k
 $\kappa_i\in[\kappa+\eta,\kappa+2\eta]$. Lemma~\ref{lem:sg-tal:volume-in-balls}(2) for $\kappa<\kappa_i$ and part (1) of the minimax formula give the hypothesis of
 Lemma~\ref{lem:sg-tal:minimax-laplace-duality}(1), with $b=\frac12\log\rho$ and the error $4e$.
 
-\emph{Upper bound.} The function $V$ is concave and nondecreasing by Lemma~\ref{lem:sg-tal:st-threshold-radius}, and $\Psi_\nu(\rho,0)\le\frac12\log\rho$.
+\emph{Upper bound.} The function $V$ is concave by Lemma~\ref{lem:sg-tal:st-threshold-radius}, and $\Psi_\nu(\rho,0)\le\frac12\log\rho$.
 Lemma~\ref{lem:sg-tal:volume-in-balls}(1) and part (2) of the minimax formula give the hypothesis of Lemma~\ref{lem:sg-tal:minimax-laplace-duality}(2).
 \end{proof}
 
@@ -9022,21 +9073,21 @@ this is at most $\frac{\rho-e(\rho)}{2v}-\frac{1-a}2+\frac12\log v$. Take $v=r$ 
 \end{proof}
 
 \begin{lemma}[The infimum as a function of the radius]\label{lem:sg-tal:st-hard-infimum-radius}
-  \lean{SpinGlasses.monotone_thresholdLawHardInf, SpinGlasses.concaveOn_toReal_thresholdLawHardInf,
+  \lean{SpinGlasses.pos_of_thresholdLawHardInf_ne_bot, SpinGlasses.toReal_thresholdLawHardInf_le,
+        SpinGlasses.monotone_thresholdLawHardInf, SpinGlasses.concaveOn_toReal_thresholdLawHardInf,
         SpinGlasses.continuousAt_thresholdLawHardInf_of_ne_bot,
         SpinGlasses.tendsto_thresholdLawHardInf_atTop, SpinGlasses.thresholdLawHardInf_lt_of_lt}
   \leanok
   \uses{def:sg-tal:st-hard-infimum}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemmas~S.4.3 and~S.4.4, there for mass less than one}
-Let $\nu$ have mass at most $1$ and $\int t_+^2\,d\nu<\infty$. Then $V_\nu$ is nondecreasing on $\mathbb R$, and
+Let $\nu$ have mass less than $2$ and $\int t_+^2\,d\nu<\infty$. Then $V_\nu$ is nondecreasing on $\mathbb R$, and
 $V_\nu(\rho)\to\infty$ as $\rho\to\infty$. Where it is finite, it is concave, continuous and strictly increasing.
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-hard-infimum, lem:sg-tal:st-threshold-radius, lem:sg-tal:st-threshold-law-lower}
-By Lemma~\ref{lem:sg-tal:st-threshold-radius}, for every $(q_1,\rho_1)$ there is $m\ge0$ with $V_\nu(\rho)\le\Phi_\nu(q_1,\rho_1)+m(\rho-\rho_1)$ for all $\rho>0$. The infimum over $q_1$ gives
-monotonicity and concavity. The limit is Lemma~\ref{lem:sg-tal:st-threshold-law-lower}. A concave, nondecreasing and unbounded function is strictly increasing, and a
-concave function is continuous on an open interval.
+By Lemma~\ref{lem:sg-tal:st-threshold-radius} the function $V_\nu$ is concave on $(0,\infty)$ with values in $[-\infty,\infty)$, and by Lemma~\ref{lem:sg-tal:st-threshold-law-lower}(3) it tends to $\infty$. So it is
+finite on a half-line, and it is nondecreasing, and strictly increasing where it is finite. A concave function is continuous on an open interval.
 \end{proof}
 
 \begin{definition}[Convergence of measures with a growth function]\label{def:sg-tal:tendsto-with-growth}
@@ -9093,20 +9144,20 @@ bounded on $S$.
 \litsource{No source found for the continuity in the law of the thresholds. For the continuity in the overlap
 $x$ see Chen and El~Alaoui (arXiv:2606.06469), Lemmas~S.2.1(3) and~S.2.4; auxiliary for
 Theorem~\ref{thm:sg-tal:st-ball-rate}}
-Let $\nu_i$ and $\nu$ have masses at most $1$, and let the integrals of $t_+^2$ be finite. Suppose that $\nu_i\to\nu$ with the growth $t_+^2$, and that
+Let $\nu_i$ and $\nu$ have masses less than $2$, and let the integrals of $t_+^2$ be finite. Suppose that $\nu_i\to\nu$ with the growth $t_+^2$, and that
 $\rho_i\to\rho$ in $\mathbb R$. Then $V_{\nu_i}(\rho_i)\to V_\nu(\rho)$ in $[-\infty,\infty)$. In particular
 $V_\nu$ is continuous on $\mathbb R$.
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-threshold-convexity, lem:sg-tal:convex-uniform-exponential-lln}
-Let $e_i$, $e$ be the functions of Lemma~\ref{lem:sg-tal:st-hard-infimum} for $\nu_i$, $\nu$. Then $e_i(\rho_i)\to e(\rho)$, since $e_i$ is Lipschitz with constant $1$. If $V_\nu(\rho)=-\infty$, then
-$e(\rho)\ge\rho$, so for every $r>0$ eventually $\rho_i-e_i(\rho_i)\le r$ and $V_{\nu_i}(\rho_i)\le\frac12(\log r+1)$.
+Let $e_i$, $e$ be the functions of Lemma~\ref{lem:sg-tal:st-hard-infimum} for $\nu_i$, $\nu$. Then $e_i(\rho_i)\to e(\rho)$, since $e_i$ is Lipschitz with constant at most $2$. If $V_\nu(\rho)=-\infty$, then
+$e(\rho)\ge\rho$, so for every $r>0$ eventually $\rho_i-e_i(\rho_i)\le r$ and $V_{\nu_i}(\rho_i)\le\frac12(\log r+2)$.
 
 Let $V_\nu(\rho)>-\infty$. Then $V_\nu$ is finite and concave near $\rho$, so it is continuous there. By monotonicity it is enough to bound $V_{\nu_i}(\rho')$ at fixed radii $\rho'$
 near $\rho$. For the upper bound, $\Phi_{\nu_i}(q,\rho')\to\Phi_\nu(q,\rho')$ for each $q$. For the lower bound let $b<V_\nu(\rho')$. By
 Lemma~\ref{lem:sg-tal:st-hard-infimum}(3) there is $v_0>0$ with $\Phi_{\nu_i}(q,\rho')\ge b$ for $\rho'-q\le v_0$, eventually. On the other $q$, the functions
-$w\mapsto\Phi_{\nu_i}(\rho'-\frac1w,\rho')$ are convex on $[\frac1{\rho'},\frac1{v_0}]$ by Lemma~\ref{lem:sg-tal:st-threshold-convexity}. So the convergence is uniform there by
+$w\mapsto\Phi_{\nu_i}(\rho'-\frac1w,\rho')-\frac12\log w$ are convex on $[\frac1{\rho'},\frac1{v_0}]$ by Lemma~\ref{lem:sg-tal:st-threshold-convexity}. So the convergence is uniform there by
 Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1).
 \end{proof}
 
@@ -9136,7 +9187,7 @@ The set of the $(\tau,x)$ with $A_kx\ge\tau_k$ for all $k$ is convex, and $\|x\|
   \uses{thm:sg-tal:st-threshold-ball-volume}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-ball-rate}}
 Let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$. For $\tau\in\mathbb R^M$ let
-$v(\tau,\rho)=\mathrm{vol}\{\sigma:\langle g_k,\sigma\rangle/\sqrt N\ge\tau_k\ \forall k,\ \|\sigma\|^2\le\rho N\}$. Let $a<1$ and $T\ge0$. There are $R,K>0$ and $C\ge0$, which depend only on
+$v(\tau,\rho)=\mathrm{vol}\{\sigma:\langle g_k,\sigma\rangle/\sqrt N\ge\tau_k\ \forall k,\ \|\sigma\|^2\le\rho N\}$. Let $a<2$ and $T\ge0$. There are $R,K>0$ and $C\ge0$, which depend only on
 $a$ and $T$, such that the following holds for all $N$ and all $M\le aN$.
 \begin{enumerate}
 \item If $\sum_k(\tau_k)_+^2\le TN$, then $\mathbb P\bigl(v(\tau,R)<e^{-CN}\bigr)\le Ke^{-N/K}$.
@@ -9148,19 +9199,20 @@ v(\tau',\rho)^{1-s}\,e^{-sCN}\le v\bigl(\tau,(1-s)\rho+sR\bigr).
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-threshold-ball-volume, lem:sg-tal:halfspaces-logconcave, lem:sg-tal:st-hard-infimum}
+  \uses{thm:sg-tal:st-threshold-ball-volume, lem:sg-tal:halfspaces-logconcave, lem:sg-tal:st-threshold-law-lower}
 (1) We have $\sum_k(\tau_k+1)_+^2\le(2T+2a)N$. By the solvability of random linear inequalities below density $2$, outside an exponentially small event there is $\sigma_0$ with
 $\|\sigma_0\|^2\le R_0^2N$ and $\langle g_k,\sigma_0\rangle/\sqrt N\ge\tau_k+1$ for all $k$. If $\sigma$ satisfies the constraints with the thresholds $-1$ and $\|\sigma\|^2\le N$, then $\sigma_0+\sigma$
 satisfies those with the thresholds $\tau$, and $\|\sigma_0+\sigma\|^2\le(R_0+1)^2N$. So $v(\tau,(R_0+1)^2)\ge v(-1,1)$.
-Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} with $\rho=1$ and $\gamma=\frac12$ bounds $v(-1,1)$ from below. Its condition at $\rho-\gamma$ holds by the bound for
-$\Phi_\nu(q,\rho)$ in the proof of Lemma~\ref{lem:sg-tal:st-hard-infimum}(3) with $s=1$, since $e(\rho)\le a\rho/2$ for the threshold $-1$.
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume} with $\rho=1$ and $\gamma=\frac12$ bounds $v(-1,1)$ from below. Its condition at $\rho-\gamma$ holds by
+Lemma~\ref{lem:sg-tal:st-threshold-law-lower}(1) with $B=0$, since $t_+=0$ for the threshold $-1$.
 
 (2) The thresholds $\tau''=\tau'+(\tau-\tau')/s$ satisfy $\sum_k(\tau''_k)_+^2\le(2T+2)N$. Use (1) for $\tau''$ and Lemma~\ref{lem:sg-tal:halfspaces-logconcave}.
 \end{proof}
 
 \begin{remark}[The assumption on the load]\label{rem:sg-tal:st-load-below-one}
-The assumption $a<1$ is used in Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}, and with $a\le1$ in the convexity and concavity of the functional. It is not known here whether it
-is necessary. No counterexample for $a\ge1$ is claimed.
+The assumption $a<2$ is used for the minimax formula, for the concavity in the radius (Lemma~\ref{lem:sg-tal:st-threshold-radius}), and for the positive lower bounds of the functional
+(Lemma~\ref{lem:sg-tal:st-threshold-law-lower}). In the formula for soft constraints it says that the half-spaces have a common cone, which bounds the self-overlap. If all thresholds are at least $0$, densities above $2$
+have no solutions. For negative thresholds it is not known here whether the assumption is necessary.
 \end{remark}
 
 \subsection*{The rate of the solutions on the sphere}
@@ -9252,7 +9304,7 @@ Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(2), because $e^{\theta'|f|
   \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Proposition~S.2.3(1), (S.2.10), there for the surface of the
 sphere and the random thresholds $\kappa-xS_k$}
-Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
+Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $2$ and
 $\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$, and let $G_{i,k}$ be independent standard Gaussian vectors in $F_i$. Then for every $\rho\in\mathbb R$
 \[
 \frac1{n_i}\log\Bigl(n_i^{n_i/2}\,\mathrm{vol}\bigl\{y\in F_i:\ \langle G_{i,k},y\rangle\ge\tau_{i,k}\ \forall k,\ \|y\|^2\le\rho\bigr\}\Bigr)\ \to\ V_\nu(\rho)+c_0
@@ -9263,7 +9315,7 @@ with exponentially small errors. The limit can be $-\infty$. The numbers $\tau_{
   \leanok
   \uses{thm:sg-tal:st-threshold-ball-volume, thm:sg-tal:st-threshold-stability, lem:sg-tal:st-hard-infimum, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:exponential-rates}
 Put $y=\sigma/\sqrt{n_i}$ and use orthonormal coordinates. Then the volume times $n_i^{n_i/2}$ is $v(\tau_i,\rho)$, in the notation of Theorem~\ref{thm:sg-tal:st-threshold-stability}. The masses
-converge, so $M_i\le an_i$ for a fixed $a<1$ and all large $i$.
+converge, so $M_i\le an_i$ for a fixed $a<2$ and all large $i$.
 
 \emph{Step 1: bounded thresholds, $V_\nu(\rho)>-\infty$.} Let $|\tau_{i,k}|\le L$, and let $\nu_i$ be the empirical measures. The set where $V_\nu$ is finite is open, so $V_\nu(\rho')>-\infty$ for
 some $\rho'<\rho$. By Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}, $V_{\nu_i}(\rho')\to V_\nu(\rho')$. So the infimum at the radius $\rho'$ is bounded below by a constant, which is the hypothesis of
@@ -9288,14 +9340,14 @@ $-\infty<V_\nu(\rho^*)<c$. By Step 2 the rate of $v(\tau,\rho)\le v(\tau,\rho^*)
 \subsection*{The Gardner formula for thresholds of any sign}
 
 Theorem~\ref{thm:sg-tal:gardner-sphere} gives the volume of the solutions on the sphere for one threshold $\tau\ge0$. Its proof moves solutions outward, which is not possible for $\tau<0$.
-At a density below one there is another argument, and it does not depend on the signs of the thresholds. In this part the sphere is in a space of dimension $n_i$.
+At a density below two there is another argument, and it does not depend on the signs of the thresholds. In this part the sphere is in a space of dimension $n_i$.
 
 \begin{theorem}[The rate on the sphere for a law of thresholds]\label{thm:sg-tal:gardner-sphere-law}
   \lean{SpinGlasses.tendsto_log_uniformSphereMeasure_forall_le_inner}
   \leanok
   \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
 \talsource{compare Vol.~II, Theorem~8.4.1, Eqs.~(8.76) and (8.77): one threshold $\tau\ge0$ and densities below $\alpha(\tau)$}
-Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
+Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $2$ and
 $\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$ with the uniform probability measure $\sigma$ on its unit sphere, and let $G_{i,k}$ be independent standard Gaussian
 vectors in $F_i$. Then
 \[
@@ -9328,7 +9380,7 @@ Lemma~\ref{lem:sg-tal:exponential-rates}(3), and the rate of $\sigma(A)$ is at l
   \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
 \talsource{compare Vol.~II, Theorem~8.4.1, Eq.~(8.76): one threshold $\tau\ge0$}
 \litsource{No source found for thresholds that depend on the row}
-Let $\alpha_0<1$, $b<1$, $L\in\mathbb R$ and $\varepsilon>0$. There is $K>0$ such that the following holds for all $N$, all $M\le\alpha_0N$ and all $t\in\mathbb R^M$ with $|t_k|\le L$ and
+Let $\alpha_0<2$, $b<1$, $L\in\mathbb R$ and $\varepsilon>0$. There is $K>0$ such that the following holds for all $N$, all $M\le\alpha_0N$ and all $t\in\mathbb R^M$ with $|t_k|\le L$ and
 $\frac1N\sum_k\mathbb E(t_k+z)_+^2\le b$. Let $\nu=\frac1N\sum_k\delta_{t_k}$. Then
 \[
 \mathbb P\Bigl(e^{N(V_\nu(1)-\varepsilon)}\le V_t(g)\le e^{N(V_\nu(1)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
@@ -9345,21 +9397,21 @@ and $V_\nu(1)\to V_{\nu_\infty}(1)$ by Lemma~\ref{lem:sg-tal:st-hard-infimum-lim
 
 \begin{theorem}[The Gardner formula for a threshold of any sign]\label{thm:sg-tal:gardner-sphere-any-sign}
   \lean{SpinGlasses.coe_gardnerFormula_eq_thresholdLawHardInf,
-        SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one}
+        SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_two}
   \leanok
   \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
-\talsource{Vol.~II, Research Problem~8.4.3 for densities below $1$; compare Theorem~8.4.1, Eqs.~(8.76) and (8.77), for $\tau\ge0$}
+\talsource{Vol.~II, Research Problem~8.4.3 for densities below $2$; compare Theorem~8.4.1, Eqs.~(8.76) and (8.77), for $\tau\ge0$}
 \litsource{compare Chen and El Alaoui, arXiv:2606.06469, Theorem~3.1; see Remark~\ref{rem:sg-tal:gardner-negative-threshold}}
 Let $\tau\in\mathbb R$.
 \begin{enumerate}
 \item If $0\le\alpha<\alpha(\tau)$, then $\mathcal G(\alpha,\tau)=V_{\alpha\delta_\tau}(1)$, and this number is finite.
-\item Let $\alpha_0<1$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on $\tau,\alpha_0,\varepsilon$, such that for all $N$ and $M\le\alpha_0N$ the Gardner volume
+\item Let $\alpha_0<2$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There is $K$, depending only on $\tau,\alpha_0,\varepsilon$, such that for all $N$ and $M\le\alpha_0N$ the Gardner volume
 $V=V_{(\tau,\dots,\tau)}(g)$ satisfies
 \[
 \mathbb P\Bigl(e^{N(\mathcal G(M/N,\tau)-\varepsilon)}\le V<e^{N(\mathcal G(M/N,\tau)+\varepsilon)}\Bigr)\ge1-Ke^{-N/K}.
 \]
 \end{enumerate}
-For $\tau\le0$ we have $\alpha(\tau)\ge2$, so $\alpha_0<1$ is the only condition.
+For $\tau\le0$ we have $\alpha(\tau)\ge2$, so $\alpha_0<2$ is the only condition. For $\tau\ge0$ we have $\alpha(\tau)\le2$, and the condition $\alpha_0<2$ can be omitted.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -9370,26 +9422,20 @@ For $\tau\le0$ we have $\alpha(\tau)\ge2$, so $\alpha_0<1$ is the only condition
 
 \begin{remark}[Research Problems~8.4.2 and~8.4.3 of the book]\label{rem:sg-tal:gardner-negative-threshold}
 \talsource{Vol.~II, Research Problems~8.4.2 and~8.4.3}
-Problem~8.4.3 asks to understand what happens for any $\tau<0$ and $\alpha>0$. Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers it for $\alpha<1$: the formula (8.77) of the case $\tau\ge0$ holds, with an
-exponentially small error probability. For $\alpha>\alpha(\tau)$ there are no solutions, by Theorem~\ref{thm:sg-tal:gardner-empty}. The proof needs
-$\alpha<1$ in two places: for the volume in balls (Remark~\ref{rem:sg-tal:st-load-below-one}), and for the monotonicity of $V_\nu$.
+Problem~8.4.3 asks to understand what happens for any $\tau<0$ and $\alpha>0$. Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers it for $\alpha<2$: the formula (8.77) of the case $\tau\ge0$ holds, with an
+exponentially small error probability. For $\alpha>\alpha(\tau)$ there are no solutions, by Theorem~\ref{thm:sg-tal:gardner-empty}. The reasons for the condition $\alpha<2$ are in
+Remark~\ref{rem:sg-tal:st-load-below-one}.
 
-\emph{Open point.} The case $\tau<0$ and $1\le\alpha\le\alpha(\tau)$ is not proved here. The following observations are neither formalized nor checked in
-detail. The value $\alpha=1$ alone may be within reach by continuity: if $\varepsilon N$ half-spaces are added to a system of density
-$1-\varepsilon$, one expects each of them to change the logarithm of the volume by a bounded amount, except with small probability. For $\alpha>1$ this argument
-bounds the error only by a multiple of $\alpha-1$ and does not give the formula. A proof for $\alpha>1$ by the present method needs the
-volume in balls at such densities. It also needs that this volume is carried by the boundary sphere. For small $\tau<0$ that is plausible for $\alpha$
-somewhat above $1$, but not on the whole interval. For very negative $\tau$ and $\alpha$ near $\alpha(\tau)$ the formula itself is in doubt, because the
+\emph{Open point.} The case $\tau<0$ and $2\le\alpha\le\alpha(\tau)$ is not proved here. For very negative $\tau$ and $\alpha$ near $\alpha(\tau)$ the formula itself is in doubt, because the
 set of solutions is not convex on the sphere and replica symmetry may be broken.
 
 Problem~8.4.2 asks to extend (8.78) to $\tau<0$ and small $\alpha$. But (8.78) is about $\alpha\ge\alpha(\tau)$, and $\alpha(\tau)>2$ for $\tau<0$. We think that (8.76) is meant. Then
 Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers the question.
 
-The result is not new. Theorem~3.1 of Chen and El Alaoui (arXiv:2606.06469, version of 15 December) gives the volume at a given overlap with a signal, for every margin and $\alpha<1$. Without a signal the
-rate at the overlap $x$ is largest at $x=0$, where it is $\mathcal G(\alpha,\tau)$. The proof here does not use overlaps.
+For $\alpha<1$ the result is not new. Theorem~3.1 of Chen and El Alaoui (arXiv:2606.06469, version of 15 December) gives the volume at a given overlap with a signal, for every margin and $\alpha<1$. Without a signal the
+rate at the overlap $x$ is largest at $x=0$, where it is $\mathcal G(\alpha,\tau)$. The proof here does not use overlaps. For $\tau<0$ and $1\le\alpha<2$ we found no source.
 
-For $\tau\ge0$ and $\alpha_0<\min(1,\alpha(\tau))$ the theorem contains Theorem~\ref{thm:sg-tal:gardner-sphere}. That theorem is still needed if $1\le\alpha_0<\alpha(\tau)$. This interval is not empty if
-$\alpha(\tau)>1$, for example for $\tau=0$, where $\alpha(0)=2$.
+For $\tau\ge0$ the theorem contains Theorem~\ref{thm:sg-tal:gardner-sphere}, since $\alpha(\tau)\le2$. The proofs are different: the proof of Theorem~\ref{thm:sg-tal:gardner-sphere} moves solutions outward and also covers other laws of the rows.
 \end{remark}
 
 \begin{lemma}[The rate as a function of the overlap]\label{lem:sg-tal:st-overlap-rate}
@@ -9399,7 +9445,7 @@ $\alpha(\tau)>1$, for example for $\tau=0$, where $\alpha(0)=2$.
   \leanok
   \uses{def:sg-tal:st-hard-infimum}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.2.4 with Lemma~3.1 for parts~(1) and~(2), and Lemma~S.2.2(2) for part~(3)}
-Let $\mu$ be a measure on $\mathbb R$ of mass at most $1$ with $\int s^2\,d\mu<\infty$. For $\kappa,x,t\in\mathbb R$ let $\mu_{\kappa,x}$ be the image of $\mu$ under $s\mapsto\kappa-xs$, and let
+Let $\mu$ be a measure on $\mathbb R$ of mass less than $2$ with $\int s^2\,d\mu<\infty$. For $\kappa,x,t\in\mathbb R$ let $\mu_{\kappa,x}$ be the image of $\mu$ under $s\mapsto\kappa-xs$, and let
 $\Lambda(\kappa,x,t)=V_{\mu_{\kappa,x}}(t^2-x^2)$.
 \begin{enumerate}
 \item $\Lambda$ is continuous on $\mathbb R^3$ with values in $[-\infty,\infty)$, and $\Lambda(\kappa,x,t)=-\infty$ if $|x|\ge|t|$.
@@ -9486,7 +9532,7 @@ $\sigma(A_I)$ is at least $\Lambda(\kappa',J,1)>c$.
   \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.9)--(3.10), and Theorem~S.2.5, there for the
 laws (3.5) and (3.6) of $S$. No source found for part~(2), where only $\mathbb ES^2<\infty$ is assumed}
-Let $n_i\to\infty$ and $M_i/n_i\to\alpha<1$. Let $S$ be a random variable. Let $g_1,\dots,g_{M_i}$ be independent vectors in $E_i$ with the law of $Se_i+G$, where $G$ is a standard Gaussian vector in $e_i^\perp$ that is
+Let $n_i\to\infty$ and $M_i/n_i\to\alpha<2$. Let $S$ be a random variable. Let $g_1,\dots,g_{M_i}$ be independent vectors in $E_i$ with the law of $Se_i+G$, where $G$ is a standard Gaussian vector in $e_i^\perp$ that is
 independent of $S$. Let $\kappa\in\mathbb R$, and let $I$ be a bounded interval with more than one point. Let $A_I$ be the set of the unit vectors $u$ with $\langle g_k,u\rangle\ge\kappa$ for all $k$ and $\langle e_i,u\rangle\in I$. Put
 \[
 \bar\varphi(x)=V_{\nu_x}(1-x^2),\qquad \nu_x=\alpha\cdot\mathrm{law}(\kappa-xS).
@@ -9517,7 +9563,7 @@ Lemma~\ref{lem:sg-tal:exponential-rates}(2), because $\sup_{[-1,1]}\bar\varphi<\
   \uses{lem:sg-tal:st-overlap-rate}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.10), there for the laws (3.5) and (3.6) of
 $S$; part~(1) is (3.9) for the whole sphere and (S.2.15) for an interval}
-For $N\in\mathbb N$ let $E_N$ be a Euclidean space of dimension $N+1$, $e\in E_N$ a unit vector, and $M_N/N\to\alpha<1$. Let the data points $\omega_1,\dots,\omega_{M_N}$ be independent with one law, and let the rows $g_k=r_N(\omega_k)\in E_N$ have
+For $N\in\mathbb N$ let $E_N$ be a Euclidean space of dimension $N+1$, $e\in E_N$ a unit vector, and $M_N/N\to\alpha<2$. Let the data points $\omega_1,\dots,\omega_{M_N}$ be independent with one law, and let the rows $g_k=r_N(\omega_k)\in E_N$ have
 the law of $Se+G$, where $G$ is a standard Gaussian vector in $e^\perp$, $S$ is independent of $G$, and $\mathbb Ee^{cS^2}<\infty$ for some $c>0$. The law of $S$ does not depend on $N$. Let $\kappa\in\mathbb R$, let
 $I\subseteq[-1,1]$ be an interval with more than one point, and let $A_I$ and $\bar\varphi$ be as in Theorem~\ref{thm:sg-tal:st-sphere-rate}. Let $Z$ be a standard Gaussian variable, independent of $S$.
 \begin{enumerate}
@@ -9569,7 +9615,7 @@ $2\mathbb Eh(Z_1)=\mathbb E(h(Z_1)+h(-Z_1))=1$ for a standard Gaussian variable 
   \leanok
   \uses{thm:sg-tal:st-overlap-ldp}
 \litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.9)--(3.10), for the models (2.1) and (2.2)}
-Let $E_N$, $e$, $M_N$, $\alpha<1$, $\kappa$ and $I$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, and let $m\in\mathbb R$. Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the following models.
+Let $E_N$, $e$, $M_N$, $\alpha<2$, $\kappa$ and $I$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, and let $m\in\mathbb R$. Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the following models.
 \begin{enumerate}
 \item Gaussian mixture: $X=yme+Z$ with $y$ and $Z$ as in Lemma~\ref{lem:sg-tal:st-model-rows}(2). Here $S$ has the law $\mathcal N(m,1)$.
 \item Logistic model: $X$ is a standard Gaussian vector and $\mathbb P(y=\pm1\mid X)=(1+e^{\mp m\langle e,X\rangle})^{-1}$. Here $S$ has the density $2(1+e^{-ms})^{-1}$ with respect to the standard Gaussian measure.
@@ -9617,7 +9663,7 @@ every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an event of 
 \[
 e^{d(L+\frac12\log(2\pi e)-\varepsilon)}\le|A'_I|\le e^{d(L+\frac12\log(2\pi e)+\varepsilon)} .
 \]
-\item Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the two models of Theorem~\ref{thm:sg-tal:st-interpolator-models}, let $M_N/N\to\alpha<1$ and $\alpha\,\mathbb E(\kappa-Z)_+^2<1$. Let
+\item Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the two models of Theorem~\ref{thm:sg-tal:st-interpolator-models}, let $M_N/N\to\alpha<2$ and $\alpha\,\mathbb E(\kappa-Z)_+^2<1$. Let
 $S_\kappa=\{\theta:\|\theta\|=\sqrt d,\ y_k\langle X_k,\theta\rangle\ge\kappa\sqrt d\ \forall k\}$ and $\varphi=\sup_{[-1,1]}\bar\varphi$. For every $\varepsilon>0$ there is $K>0$ such that for all $N$, outside an event of probability at most $Ke^{-N/K}$,
 \[
 \Bigl|\frac1d\log|S_\kappa|-\varphi-\frac12\log(2\pi e)\Bigr|\le\varepsilon .
@@ -9666,6 +9712,6 @@ not random. For $\mathbb ES^2<\infty$ there is a version without a rate for the 
 difference. For the size itself the two rates differ by the limit $\frac12\log(2\pi e)$ of $\frac1d\log\mathrm{area}$ of the full sphere of radius $\sqrt d$. Theorem~\ref{thm:sg-tal:st-interpolator-area} is the version for the area.
 \item The size of $A_I$ needs no condition: if the rate is $-\infty$ on $I$, part (3) of Theorem~\ref{thm:sg-tal:st-overlap-ldp} holds. The quotient needs a finite rate somewhere in $[-1,1]$. The interval $I$ must have more than one point, because $\sigma(A_{\{x\}})=0$.
 \item The set of the overlaps with a finite rate is an open interval by Theorem~\ref{thm:sg-tal:st-overlap-interval}.
-\item The proof uses $\alpha<1$; see Remark~\ref{rem:sg-tal:st-load-below-one}. It is not known here whether this is necessary.
+\item The paper assumes $\alpha<1$. Here $\alpha<2$ is enough; see Remark~\ref{rem:sg-tal:st-load-below-one}. We found no source for $1\le\alpha<2$.
 \end{enumerate}
 \end{remark}

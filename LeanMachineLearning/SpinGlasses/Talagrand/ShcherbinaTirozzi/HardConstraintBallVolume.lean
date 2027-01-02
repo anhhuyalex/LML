@@ -10,7 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintMinimax
-import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalRadiusConcavity
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
@@ -21,7 +21,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Disord
 /-!
 # The volume of the solutions of hard constraints in balls
 
-Let `M ≤ a N` with `a < 1`, let `|τ k| ≤ L`, and let `g k` be independent standard Gaussian vectors
+Let `M ≤ a N` with `a < 2`, let `|τ k| ≤ L`, and let `g k` be independent standard Gaussian vectors
 in `ℝ^N`. This file computes the Lebesgue volume of the set of the points `σ` with
 `⟪g k, σ⟫ / √N ≥ τ k` for all `k` and `‖σ‖² ≤ ρ N`, on the exponential scale. The value is
 `inf_q` of the functional `thresholdLawHardFunctional` without confinement and field, at the radius
@@ -187,14 +187,13 @@ private theorem exists_exp_le_volume_of_confined (hd : 0 < finrank ℝ E) (hC : 
 `sup_r inf_q (Φ q r - κ r) + e`, where the supremum is over `0 < r ≤ Q`. -/
 private theorem volume_le_exp_of_confined (hd : 0 < finrank ℝ E) (hC : MeasurableSet C)
     (hη : 0 < η) (hn : (κ₁ - κ₀) / η + 2 ≤ n)
-    (hε : 2 * η * (Q + R) + 2 * e < ε)
+    (hε : 2 * η * (Q + R) + 2 * e ≤ ε)
     (hF : ∀ i < n, ∃ r, 0 < r ∧ r ≤ Q ∧ ∀ q, 0 ≤ q → q < r → F i ≤ Φ q r - (κ₀ + i * η) * r + e)
     (hZ : ∀ i < n, confined[κ₀ + i * η].real C ≤
       Real.exp (dim * (F i + e + (1 + Real.log (2 * (κ₀ + i * η))) / 2)))
-    (hΦ : ∀ q ρ : ℝ, 0 ≤ q → q < ρ → ∃ m : ℝ, 0 ≤ m ∧ ∀ r, 0 < r → ∃ q', 0 ≤ q' ∧ q' < r ∧
-      Φ q' r ≤ Φ q ρ + m * (r - ρ))
+    (hΦ : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ Φ q p.1})
     (hΦ₀ : Φ 0 ρ ≤ Real.log ρ / 2)
-    (hκ₀ : 0 < κ₀) (hr₁ : 0 < r₁) (hκr : κ₀ * r₁ ≤ 1)
+    (hκ₀ : 0 < κ₀) (hρr : ρ ≤ r₁) (hκr : κ₀ * r₁ ≤ 1)
     (hγ : 0 < γ) (hγρ : γ < ρ) (hρR : ρ ≤ R)
     (hκγ : Real.log ρ / 2 + B₀ + 1 ≤ κ₁ * γ)
     (h₁ : ∀ q, 0 ≤ q → q < r₁ → Real.log ρ / 2 + 2 ≤ Φ q r₁)
@@ -207,7 +206,7 @@ private theorem volume_le_exp_of_confined (hd : 0 < finrank ℝ E) (hC : Measura
   rw [← Real.log_le_iff_le_exp h0, ← inv_mul_le_iff₀ hd0]
   have h := le_add_of_forall_exists_le_add_mul (Φ := Φ) (Q := Q + R)
     (w := dim⁻¹ * Real.log (volume.real {x | x ∈ C ∧ ‖x‖ ^ 2 ≤ ρ * dim}) - c₀) hΦ
-    (fun m hm => ?_) hr₁ hκr hγ hγρ hκγ (by positivity : 0 ≤ 2 * η) hε hΦ₀ h₁ hB hq hqρ
+    (fun m hm => ?_) hρr hκr hγ hγρ hκγ (by positivity : 0 ≤ 2 * η) hε hΦ₀ h₁ hB hq hqρ
   · linarith only [h]
   obtain ⟨i, hi, hlo, hhi⟩ := exists_lt_add_le_grid hη hn hm
   obtain ⟨r, hr, hrQ, h1⟩ := hF i hi
@@ -232,10 +231,9 @@ private theorem volume_bounds_of_confined {N : ℕ} {ρ₁ : ℝ} (hdim : finran
     (hZ : ∀ i < n, Real.exp (N * (F i - e + (1 + Real.log (2 * (r₁⁻¹ + i * η))) / 2)) ≤
       confined[r₁⁻¹ + i * η].real C ∧ confined[r₁⁻¹ + i * η].real C ≤
         Real.exp (N * (F i + e + (1 + Real.log (2 * (r₁⁻¹ + i * η))) / 2)))
-    (hΦ : ∀ q ρ : ℝ, 0 ≤ q → q < ρ → ∃ m : ℝ, 0 ≤ m ∧ ∀ r, 0 < r → ∃ q', 0 ≤ q' ∧ q' < r ∧
-      Φ q' r ≤ Φ q ρ + m * (r - ρ))
+    (hΦ : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ Φ q p.1})
     (hΦ₀ : Φ 0 ρ ≤ Real.log ρ / 2) (hr₁ : 0 < r₁) (hκκ : r₁⁻¹ ≤ κ₁) (hr₁R : r₁ ≤ R)
-    (hγ : 0 < γ) (hγρ : γ < ρ) (hρ₁ : ρ ≤ ρ₁) (hρR : ρ₁ ≤ R) (hκρ : 1 ≤ 2 * κ₁ * ρ)
+    (hγ : 0 < γ) (hγρ : γ < ρ) (hρ₁ : ρ ≤ ρ₁) (hρr : ρ₁ ≤ r₁) (hρR : ρ₁ ≤ R) (hκρ : 1 ≤ 2 * κ₁ * ρ)
     (hκγ : Real.log ρ₁ / 2 + B₀ + 1 ≤ κ₁ * γ)
     (h₁ : ∀ q, 0 ≤ q → q < r₁ → Real.log ρ₁ / 2 + 2 ≤ Φ q r₁)
     (hB : ∀ q, 0 ≤ q → q < ρ - γ → -B₀ ≤ Φ q (ρ - γ)) :
@@ -254,8 +252,8 @@ private theorem volume_bounds_of_confined {N : ℕ} {ρ₁ : ℝ} (hdim : finran
       (by linarith only [he1, he]) (by linarith only [hηe, hηQ]) hG hF₁ (fun i hi => (hZ i hi).1)
       (inv_pos.2 hr₁) hκκ hr₁ hr₁R hκr hγ hγρ (hρ₁.trans hρR) hκρ hκγ' h₁' hB,
     fun q hq hqρ => volume_le_exp_of_confined hN hC.1 hη hn (by linarith only [hηe, he1, he]) hF₂
-      (fun i hi => (hZ i hi).2) hΦ hΦ₀ (inv_pos.2 hr₁) hr₁ hκr hγ hγρ (hρ₁.trans hρR) hκγ' h₁'
-      hB hq hqρ⟩
+      (fun i hi => (hZ i hi).2) hΦ hΦ₀ (inv_pos.2 hr₁) (hρ₁.trans hρr) hκr hγ hγρ (hρ₁.trans hρR)
+      hκγ' h₁' hB hq hqρ⟩
 
 end OneDisorder
 
@@ -276,7 +274,7 @@ private theorem measurableSet_and_convex_hardConstraint {N M : ℕ} (τ : Fin M 
 
 /-- The minimax formula without field, for finitely many confinements at the same time. The union
 bound gives the factor `n`. -/
-private theorem exists_hardConstraint_minimax_grid {κ₀ κ₂ a L e : ℝ} (hκ₀ : 0 < κ₀) (ha : a < 1)
+private theorem exists_hardConstraint_minimax_grid {κ₀ κ₂ a L e : ℝ} (hκ₀ : 0 < κ₀) (ha : a < 2)
     (he : 0 < e) :
     ∃ (Q K : ℝ) (N₀ : ℕ), 0 < Q ∧ 0 < K ∧ ∀ (n : ℕ) (η : ℝ) (N M : ℕ) (τ : Fin M → ℝ)
       (ν : Measure ℝ), 0 ≤ η → κ₀ + n * η ≤ κ₂ → N₀ ≤ N → (M : ℝ) ≤ a * N → (∀ k, |τ k| ≤ L) →
@@ -355,7 +353,7 @@ private theorem exists_grid_constants {A e κ₀ κ₁ : ℝ} (hA : 0 < A) (he :
   · have h := (div_le_iff₀ he).1 (Nat.ceil_le.1 hN)
     linarith only [h, Real.add_one_le_exp (N * e)]
 
-/-- **The volume of the solutions of hard constraints in balls.** Fix a load bound `a < 1`, a bound
+/-- **The volume of the solutions of hard constraints in balls.** Fix a load bound `a < 2`, a bound
 `L` for the thresholds, a compact interval `[ρ₀, ρ₁]` of radii with `0 < γ < ρ₀`, a number `B₀` and
 `ε > 0`. Let `M ≤ a N`, `|τ k| ≤ L` and `ν = N⁻¹ ∑ k, δ_{τ k}`, and let
 `Φ q ρ = thresholdLawHardFunctional ν 0 0 q ρ`. Outside an event of probability at most
@@ -373,7 +371,7 @@ proof gives no bound with uniform constants near the radii where the infimum bec
 of the thresholds do not matter. The probability is an outer measure if the event is not
 measurable. -/
 theorem exists_measureReal_volume_ball_not_le {ρ₀ ρ₁ γ a L ε : ℝ} (B₀ : ℝ) (hγ : 0 < γ)
-    (hγρ : γ < ρ₀) (ha : a < 1) (hε : 0 < ε) :
+    (hγρ : γ < ρ₀) (ha : a < 2) (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (τ : Fin M → ℝ) (ν : Measure ℝ), (M : ℝ) ≤ a * N →
       (∀ k, |τ k| ≤ L) → ν = (N : ℝ≥0∞)⁻¹ • ∑ k, Measure.dirac (τ k) →
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).real
@@ -389,8 +387,10 @@ theorem exists_measureReal_volume_ball_not_le {ρ₀ ρ₁ γ a L ε : ℝ} (B�
                 Real.log (2 * π * Real.exp 1) / 2 + ε))} ≤
         K * Real.exp (-N / K) := by
   -- the constants, in the order in which they depend on each other
-  obtain ⟨r₁, hr₁, hlarge⟩ := exists_forall_ge_thresholdLawHardFunctional_zero (a := a)
-    (T := |a| * L ^ 2) (by linarith only [ha]) (by positivity) (Real.log ρ₁ / 2 + 2)
+  obtain ⟨r₀, hr₀, hlarge⟩ := exists_forall_ge_thresholdLawHardFunctional_zero (a := a)
+    (T := |a| * L ^ 2) ha (by positivity) (Real.log ρ₁ / 2 + 2)
+  set r₁ := max r₀ ρ₁
+  have hr₁ : 0 < r₁ := hr₀.trans_le (le_max_left _ _)
   set κ₁ := max r₁⁻¹ (max (1 / (2 * ρ₀)) ((Real.log ρ₁ / 2 + B₀ + 1) / γ)) with hκ₁
   have hκκ : r₁⁻¹ ≤ κ₁ := le_max_left _ _
   have hκρ₀ : 1 / (2 * ρ₀) ≤ κ₁ := (le_max_left _ _).trans (le_max_right _ _)
@@ -418,12 +418,12 @@ theorem exists_measureReal_volume_ball_not_le {ρ₀ ρ₁ γ a L ε : ℝ} (B�
   · refine fun hgood => hg fun ρ hρ hB => volume_bounds_of_confined finrank_euclideanSpace_fin hN0
       (measurableSet_and_convex_hardConstraint τ g) hη hn he (min_le_left _ _) (min_le_right _ _)
       hQ hηe (hN₁ N (by omega)) hF₁ hF₂ hgood
-      (fun q ρ hq hqρ => exists_forall_exists_thresholdLawHardFunctional_le_add_mul
-        (hνa.trans ha.le) hνi 0 hq hqρ) (thresholdLawHardFunctional_zero_le ν ρ) hr₁ hκκ
-      (le_max_right _ _) hγ (hγρ.trans_le hρ.1) hρ.2 (le_max_left _ _)
+      (convex_setOf_forall_le_thresholdLawHardFunctional (hνa.trans_lt ha) hνi 0 0)
+      (thresholdLawHardFunctional_zero_le ν ρ) hr₁ hκκ
+      (le_max_right _ _) hγ (hγρ.trans_le hρ.1) hρ.2 (le_max_right _ _) (le_max_left _ _)
       (hκρ₀.trans (by
         linarith only [mul_le_mul_of_nonneg_left hρ.1 ((inv_pos.2 hr₁).le.trans hκκ)])) hκγ
-      (fun q => hlarge ν hνa hνi hνT 0 q r₁ le_rfl) hB
+      (fun q => hlarge ν hνa hνi hνT 0 q r₁ (le_max_left _ _)) hB
   · have hsum := Real.sum_mul_exp_neg_div_le (s := Finset.range n) (K := fun _ => K) (x := N)
       (fun _ _ => hK) N.cast_nonneg
     simpa only [Finset.sum_const, Finset.card_range, nsmul_eq_mul] using hsum

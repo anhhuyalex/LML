@@ -227,7 +227,7 @@ private theorem exists_measureReal_not_exp_le_area_univ {Ω : ℕ → Type*} [�
   simpa only [h2] using h1
 
 variable (hE : ∀ N, Module.finrank ℝ (E N) = N + 1) (he : ∀ N, ‖e N‖ = 1)
-  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 1)
+  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 2)
 
 include hE he hM hα
 
@@ -291,14 +291,14 @@ variable {α : ℝ≥0} {κ : ℝ} {E : ℕ → Type*} [∀ N, NormedAddCommGrou
   [∀ N, InnerProductSpace ℝ (E N)] [∀ N, FiniteDimensional ℝ (E N)] [∀ N, MeasurableSpace (E N)]
   [∀ N, BorelSpace (E N)] {e : ∀ N, E N} {M : ℕ → ℕ}
   (hE : ∀ N, Module.finrank ℝ (E N) = N + 1) (he : ∀ N, ‖e N‖ = 1)
-  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 1)
+  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 2)
   (h₀ : α * ∫ z, max (κ - z) 0 ^ 2 ∂gaussianReal 0 1 < 1)
 
 include hE he hM hα h₀
 
 /-- **The area of the interpolators of a Gaussian mixture.** The data are `M N` independent pairs
 `(y, Z)` of a label with a law on `{-1, 1}` and a standard Gaussian vector in dimension `d = N + 1`,
-the feature vector is `X = y m e + Z`, and `M N / N → α < 1` with `α 𝔼 (κ - Z)₊² < 1`. Outside an
+the feature vector is `X = y m e + Z`, and `M N / N → α < 2` with `α 𝔼 (κ - Z)₊² < 1`. Outside an
 event of probability `K exp (-N / K)` the `(d - 1)`-dimensional area of the set of all `θ` with
 `‖θ‖ = √d` and `y_k ⟪X_k, θ⟫ ≥ κ √d` for all `k` is `exp (d (φ + log (2 π e) / 2 ± ε))`, where `φ`
 is the supremum of the rate over all overlaps. -/
@@ -324,7 +324,7 @@ theorem gaussianMixture_area_interpolators (m : ℝ) {β : Measure ℝ} [IsProba
 
 /-- **The area of the interpolators of the logistic model.** The data are `M N` independent pairs
 `(X, y)` of a standard Gaussian vector in dimension `d = N + 1` and a label `y = ± 1` with the
-conditional probability `sigmoid (m y ⟪e, X⟫)`, and `M N / N → α < 1` with `α 𝔼 (κ - Z)₊² < 1`.
+conditional probability `sigmoid (m y ⟪e, X⟫)`, and `M N / N → α < 2` with `α 𝔼 (κ - Z)₊² < 1`.
 Outside an event of probability `K exp (-N / K)` the `(d - 1)`-dimensional area of the set of all
 `θ` with `‖θ‖ = √d` and `y_k ⟪X_k, θ⟫ ≥ κ √d` for all `k` is `exp (d (φ + log (2 π e) / 2 ± ε))`,
 where `φ` is the supremum of the rate over all overlaps. -/

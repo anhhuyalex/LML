@@ -19,7 +19,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 # Continuity of the infimum of the functional of hard constraints in the law of the thresholds
 
 The infimum `thresholdLawHardInf ν ρ` over the overlap is continuous in the law `ν` of the
-thresholds and in the radius `ρ`, for loads at most one. The values are extended real numbers, and
+thresholds and in the radius `ρ`, for loads less than two. The values are extended real numbers, and
 the limit can be `-∞`. The laws converge in the sense of `TendstoWithGrowth` with the weight `t₊²`:
 the integrals of all continuous functions `f` with `|f t| ≤ C (1 + t₊²)` converge. This follows from
 convergence in the Wasserstein distance of order two, but the masses may be different here.
@@ -113,7 +113,7 @@ variable {ι : Type*} {l : Filter ι} {νs : ι → Measure ℝ} [∀ i, IsFinit
   {ν : Measure ℝ} {ρs : ι → ℝ} {ρ : ℝ}
 
 /-- The mean squared excess is continuous in the law of the thresholds and in the radius. -/
-theorem tendsto_integral_integral_max_sq (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
+theorem tendsto_integral_integral_max_sq (h1 : ∀ᶠ i in l, (νs i).real univ < 2)
     (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i))
     (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     (hρ : Tendsto ρs l (𝓝 ρ)) :
@@ -127,12 +127,12 @@ theorem tendsto_integral_integral_max_sq (h1 : ∀ᶠ i in l, (νs i).real univ 
     have h4 : 0 ≤ max ρ 0 * max t 0 ^ 2 := by positivity
     linarith only [h3, h4]
   refine hfix.congr_dist (squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg) ?_
-    (tendsto_iff_dist_tendsto_zero.1 hρ))
+    (by simpa using (tendsto_iff_dist_tendsto_zero.1 hρ).const_mul 2))
   filter_upwards [h1, h2] with i hi hi'
   rw [dist_comm]
   refine ((lipschitzWith_integral_integral_max_sq hi').dist_le_mul _ _).trans ?_
   rw [Real.coe_toNNReal _ measureReal_nonneg]
-  exact mul_le_of_le_one_left dist_nonneg hi
+  exact mul_le_mul_of_nonneg_right hi.le dist_nonneg
 
 omit [∀ i, IsFiniteMeasure (νs i)] in
 /-- At a fixed overlap and a fixed radius the functional is continuous in the law. -/
@@ -151,7 +151,7 @@ theorem tendsto_thresholdLawHardFunctional
 /-- For overlaps near the radius the functional is large, uniformly in the law. -/
 theorem exists_forall_le_thresholdLawHardFunctional_of_sub_le {s r : ℝ} (hs : 0 < s) (hr : 0 < r)
     (b : ℝ) :
-    ∃ v₀ : ℝ, 0 < v₀ ∧ ∀ (ν : Measure ℝ) [IsFiniteMeasure ν] (q ρ : ℝ), ν.real univ ≤ 1 →
+    ∃ v₀ : ℝ, 0 < v₀ ∧ ∀ (ν : Measure ℝ) [IsFiniteMeasure ν] (q ρ : ℝ), ν.real univ < 2 →
       Integrable (fun t => max t 0 ^ 2) ν → r ≤ ρ - (1 + s) * excess[ν, ρ] → 0 ≤ q → q < ρ →
       ρ - q ≤ v₀ → b ≤ thresholdLawHardFunctional ν 0 0 q ρ := by
   obtain ⟨C, hC'⟩ : ∃ C, C = (1 + s⁻¹) / 2 + Real.log (2 * Real.pi) / 2 := ⟨_, rfl⟩
@@ -159,7 +159,7 @@ theorem exists_forall_le_thresholdLawHardFunctional_of_sub_le {s r : ℝ} (hs : 
     have := Real.log_nonneg (show (1 : ℝ) ≤ 2 * Real.pi by linarith only [Real.pi_gt_three])
     rw [hC']
     positivity
-  set B := max 1 (b + C - Real.log (r / 2) / 2)
+  set B := max 1 (b + 2 * C - Real.log (r / 2) / 2)
   have hB : 0 < B := one_pos.trans_le (le_max_left _ _)
   refine ⟨r / (4 * B), by positivity, fun ν _ q ρ hν1 hν hrs hq hqρ hle => ?_⟩
   have hv : 0 < ρ - q := sub_pos.2 hqρ
@@ -174,14 +174,14 @@ theorem exists_forall_le_thresholdLawHardFunctional_of_sub_le {s r : ℝ} (hs : 
       (ρ - (1 + s) * excess[ν, ρ]) / (2 * (ρ - q)) := by
     rw [show r / 4 / (ρ - q) + r / 4 / (ρ - q) = r / (2 * (ρ - q)) by field_simp; ring]
     gcongr
-  have h4 := mul_le_of_le_one_left hC hν1
-  have h5 := le_max_right 1 (b + C - Real.log (r / 2) / 2)
+  have h4 := mul_le_mul_of_nonneg_right hν1.le hC
+  have h5 := le_max_right 1 (b + 2 * C - Real.log (r / 2) / 2)
   rw [show 2 * (r / 4) = r / 2 by ring] at h1
   linarith only [h1, h2, h3, h4, h5]
 
 /-- **Lower semicontinuity at a fixed radius**, if the limit is finite. -/
 theorem eventually_lt_thresholdLawHardInf [IsFiniteMeasure ν]
-    (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
+    (h1 : ∀ᶠ i in l, (νs i).real univ < 2)
     (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i))
     (hν : Integrable (fun t => max t 0 ^ 2) ν)
     (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
@@ -197,16 +197,20 @@ theorem eventually_lt_thresholdLawHardInf [IsFiniteMeasure ν]
   have hr := (tendsto_const_nhds (x := ρ)).sub
     ((tendsto_integral_integral_max_sq h1 h2 h (tendsto_const_nhds (x := ρ))).const_mul (1 + s))
   -- away from the radius the convergence is uniform
-  have hU : TendstoUniformlyOn (fun i w => thresholdLawHardFunctional (νs i) 0 0 (ρ - w⁻¹) ρ)
-      (fun w => thresholdLawHardFunctional ν 0 0 (ρ - w⁻¹) ρ) l (Icc ρ⁻¹ v₀⁻¹) := by
+  have hU : TendstoUniformlyOn
+      (fun i w => thresholdLawHardFunctional (νs i) 0 0 (ρ - w⁻¹) ρ + (1 - 2) / 2 * Real.log w)
+      (fun w => thresholdLawHardFunctional ν 0 0 (ρ - w⁻¹) ρ + (1 - 2) / 2 * Real.log w) l
+      (Icc ρ⁻¹ v₀⁻¹) := by
     refine ConvexOn.tendstoUniformlyOn_Icc ?_
-      (continuousOn_thresholdLawHardFunctional_line hν hρ hv₀) fun w hw => ?_
+      ((continuousOn_thresholdLawHardFunctional_line hν hρ hv₀).add (continuousOn_const.mul
+        (Real.continuousOn_log.mono fun w hw => ((inv_pos.2 hρ).trans_le hw.1).ne')))
+      fun w hw => ?_
     · filter_upwards [h1, h2] with i hi hi'
-      simpa using (convexOn_thresholdLawHardFunctional_line hi hi' 0 0 hρ).subset
+      exact (convexOn_thresholdLawHardFunctional_line hi.le hi' 0 0 hρ).subset
         Icc_subset_Ici_self (convex_Icc _ _)
     · have hw0 : 0 < w := (inv_pos.2 hρ).trans_le hw.1
-      exact tendsto_thresholdLawHardFunctional h 0 0 (sub_nonneg.2 (inv_le_of_inv_le₀ hρ hw.1))
-        (sub_lt_self _ (inv_pos.2 hw0))
+      exact (tendsto_thresholdLawHardFunctional h 0 0 (sub_nonneg.2 (inv_le_of_inv_le₀ hρ hw.1))
+        (sub_lt_self _ (inv_pos.2 hw0))).add_const _
   filter_upwards [h1, h2, hr.eventually (lt_mem_nhds (half_lt_self hrs)),
     Metric.tendstoUniformlyOn_iff.1 hU _ (sub_pos.2 hb₁₂)] with i hi hi' hri hUi
   refine hb₁.trans_le ((le_thresholdLawHardInf_iff hρ).2 fun q hq hqρ => EReal.coe_le_coe_iff.2 ?_)
@@ -219,10 +223,10 @@ theorem eventually_lt_thresholdLawHardInf [IsFiniteMeasure ν]
     linarith only [h3.2, h4]
 
 /-- **The infimum over the overlap is continuous in the law of the thresholds and in the radius**,
-with values in the extended real numbers, for loads at most one. -/
+with values in the extended real numbers, for loads less than two. -/
 theorem tendsto_thresholdLawHardInf [IsFiniteMeasure ν]
-    (h1 : ∀ᶠ i in l, (νs i).real univ ≤ 1)
-    (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i)) (hν1 : ν.real univ ≤ 1)
+    (h1 : ∀ᶠ i in l, (νs i).real univ < 2)
+    (h2 : ∀ᶠ i in l, Integrable (fun t => max t 0 ^ 2) (νs i)) (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν)
     (h : TendstoWithGrowth (fun t => max t 0 ^ 2) νs l ν)
     (hρ : Tendsto ρs l (𝓝 ρ)) :
@@ -235,12 +239,12 @@ theorem tendsto_thresholdLawHardInf [IsFiniteMeasure ν]
     refine EReal.tendsto_nhds_bot_iff_real.2 fun b => ?_
     have hr := hρ.sub (tendsto_integral_integral_max_sq h1 h2 h hρ)
     filter_upwards [h1, h2, hr.eventually
-      (gt_mem_nhds (hle.trans_lt (Real.exp_pos (2 * (b - 1) - 1))))] with i hi hi' hri
+      (gt_mem_nhds (hle.trans_lt (Real.exp_pos (2 * (b - 1) - 2))))] with i hi hi' hri
     refine (thresholdLawHardInf_le_log_add hi' (Real.exp_pos _) hri.le).trans_lt
       (EReal.coe_lt_coe_iff.2 ?_)
     rw [Real.log_exp]
     linarith only [hi]
-  have hcont := continuousAt_thresholdLawHardInf_of_ne_bot hν1 hν hbot
+  have hcont := continuousAt_thresholdLawHardInf_of_ne_bot hν2 hν hbot
   refine tendsto_order.2 ⟨fun b hb => ?_, fun b hb => ?_⟩
   · obtain ⟨ρ', hb', hρ'⟩ := ((hcont.eventually (lt_mem_nhds hb)).filter_mono
       nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Iio ρ))).exists
@@ -260,10 +264,10 @@ theorem tendsto_thresholdLawHardInf [IsFiniteMeasure ν]
       (thresholdLawHardInf_le _ hq hqρ)).trans_lt hbi
 
 /-- The infimum over the overlap is a continuous function of the radius on the whole line. -/
-theorem continuous_thresholdLawHardInf [IsFiniteMeasure ν] (hν1 : ν.real univ ≤ 1)
+theorem continuous_thresholdLawHardInf [IsFiniteMeasure ν] (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν) : Continuous (thresholdLawHardInf ν) :=
   continuous_iff_continuousAt.2 fun _ => tendsto_thresholdLawHardInf (νs := fun _ => ν)
-    (Eventually.of_forall fun _ => hν1) (Eventually.of_forall fun _ => hν) hν1 hν
+    (Eventually.of_forall fun _ => hν2) (Eventually.of_forall fun _ => hν) hν2 hν
     (tendstoWithGrowth_const _ _ _) tendsto_id
 
 end SpinGlasses

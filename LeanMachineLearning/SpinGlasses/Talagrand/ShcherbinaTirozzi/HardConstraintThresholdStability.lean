@@ -10,6 +10,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.HalfspaceVolumeLogCo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBallVolume
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintMinimax
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -21,7 +23,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.Po
 /-!
 # Stability of the volume of the solutions of hard constraints in the thresholds
 
-Let `g k` be independent standard Gaussian vectors in `ℝ^N`, `k ≤ M`, with `M ≤ a N` and `a < 1`.
+Let `g k` be independent standard Gaussian vectors in `ℝ^N`, `k ≤ M`, with `M ≤ a N` and `a < 2`.
 The volume of the solutions `σ` of `⟪g k, σ⟫ / √N ≥ τ k` in the ball `‖σ‖² ≤ ρ N` changes little on
 the exponential scale, if the thresholds change little in mean square. Only the positive parts of
 the changes matter, and single thresholds may be large. The reason is that the volume is
@@ -79,57 +81,25 @@ private theorem sum_max_add_one_sq_le {N M : ℕ} {τ : Fin M → ℝ} {a T : �
     Fintype.card_fin, nsmul_eq_mul]
   linarith only [hM, hτ]
 
-/-- For the threshold `-1` and a load at most `a < 1` the functional is bounded below at every
-radius, by a constant that depends on `a` and on the radius only. -/
-private theorem le_thresholdLawHardFunctional_neg_one {a : ℝ} (ha0 : 0 ≤ a) (ha : a < 1)
-    {N M : ℕ} (hN : 0 < N) (hM : (M : ℝ) ≤ a * N) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q < ρ) :
-    Real.log ((1 - a) * ρ) / 2 - (1 + Real.log (2 * Real.pi) / 2) ≤
-      thresholdLawHardFunctional ((N : ℝ≥0∞)⁻¹ • ∑ _k : Fin M, Measure.dirac (-1)) 0 0 q ρ := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hρ : 0 < ρ := hq.trans_lt hqρ
-  have hfin : (N : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hN.ne')
-  set ν : Measure ℝ := (N : ℝ≥0∞)⁻¹ • ∑ _k : Fin M, Measure.dirac (-1) with hν'
-  have : IsFiniteMeasure ν := Measure.smul_finite _ hfin
-  have hint (f : ℝ → ℝ) : ∫ t, f t ∂ν = (N : ℝ)⁻¹ * (M * f (-1)) := by
-    rw [hν', integral_inv_smul_sum_dirac N (fun _ : Fin M => (-1 : ℝ)) f]
-    simp
-  have hν : Integrable (fun t => max t 0 ^ 2) ν :=
-    Integrable.smul_measure (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp))
-      hfin
-  have hMN : (N : ℝ)⁻¹ * M ≤ a := (inv_mul_le_iff₀ hN').2 (by rwa [mul_comm] at hM)
-  have hmass : ν.real univ ≤ a := by
-    have := hint fun _ => 1
-    rw [integral_const, smul_eq_mul, mul_one, mul_one] at this
-    rwa [this]
-  have he : ∫ t, ∫ z, max (t + √ρ * z) 0 ^ 2 ∂γ ∂ν ≤ a * (ρ / 2) := by
-    rw [hint, ← mul_assoc]
-    have h1 : ∫ z, max (-1 + √ρ * z) 0 ^ 2 ∂γ ≤ ρ / 2 := by
-      have h2 : ∫ z, max (0 + √ρ * z) 0 ^ 2 ∂γ = ρ / 2 := by
-        have (z : ℝ) : max (0 + √ρ * z) 0 ^ 2 = ρ * max z 0 ^ 2 := by
-          have h3 := mul_max_of_nonneg z 0 (Real.sqrt_nonneg ρ)
-          rw [mul_zero] at h3
-          rw [zero_add, ← h3, mul_pow, Real.sq_sqrt hρ.le]
-        simp only [this, integral_const_mul, integral_max_sq_gaussianReal]
-        ring
-      rw [← h2]
-      refine integral_mono (integrable_max_add_mul_sq_gaussianReal _ _)
-        (integrable_max_add_mul_sq_gaussianReal _ _) fun z => ?_
-      exact pow_le_pow_left₀ (le_max_right _ _)
-        (max_le_max_right 0 (add_le_add_left (by norm_num) _)) 2
-    exact mul_le_mul hMN h1 (integral_nonneg fun _ => sq_nonneg _) ha0
-  refine le_trans ?_ (le_thresholdLawHardFunctional hν one_pos hq hqρ)
-  have h3 := half_add_log_le_div_add_log (A := (1 - a) * ρ / 2)
-    (by have := mul_pos (sub_pos.2 ha) hρ; positivity) (sub_pos.2 hqρ)
-  have h4 : (1 - a) * ρ / 2 / (ρ - q) ≤
-      (ρ - (1 + 1) * ∫ t, ∫ z, max (t + √ρ * z) 0 ^ 2 ∂γ ∂ν) / (2 * (ρ - q)) := by
-    rw [div_div]
-    exact div_le_div_of_nonneg_right (by linarith only [he])
-      (mul_pos two_pos (sub_pos.2 hqρ)).le
-  have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 2 * Real.pi by linarith only [Real.pi_gt_three])
-  have h5 := mul_le_of_le_one_left (by positivity : 0 ≤ (1 + (1 : ℝ)⁻¹) / 2 +
-    Real.log (2 * Real.pi) / 2) (hmass.trans ha.le)
-  rw [mul_div_cancel₀ _ two_ne_zero] at h3
-  linarith only [h3, h4, h5]
+/-- For the threshold `-1` and a load at most `a < 2` the functional is bounded below at the radii
+`ρ ≥ 1 / 2`, by a constant that depends on `a` only. -/
+private theorem exists_forall_neg_le_thresholdLawHardFunctional_neg_one {a : ℝ} (ha : a < 2) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ N M : ℕ, 0 < N → (M : ℝ) ≤ a * N → ∀ q ρ : ℝ, 1 / 2 ≤ ρ → 0 ≤ q → q < ρ →
+      -B ≤ thresholdLawHardFunctional ((N : ℝ≥0∞)⁻¹ • ∑ _k : Fin M, Measure.dirac (-1))
+        0 0 q ρ := by
+  obtain ⟨c, b, C, hc, -, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional ha
+  refine ⟨C + |Real.log c|, by positivity, fun N M hN hM q ρ hρ hq hqρ => ?_⟩
+  obtain ⟨hfin, hνa, hνi, -⟩ := isFiniteMeasure_and_bounds_inv_smul_sum_dirac (L := 1) hN hM
+    (τ := fun _ : Fin M => -1) (by simp) rfl
+  have h1 := H 0 _ hνa hνi (by
+    rw [integral_inv_smul_sum_dirac N (fun _ : Fin M => (-1 : ℝ))]
+    simp) 0 0 0 q ρ le_rfl hq hqρ
+  have h2 := half_add_log_le_div_add_log (A := c * ρ)
+    (mul_pos hc (one_half_pos.trans_le hρ)) (sub_pos.2 hqρ)
+  have h3 : Real.log c ≤ Real.log (2 * (c * ρ)) :=
+    Real.log_le_log hc (by linarith only [mul_le_mul_of_nonneg_left hρ hc.le])
+  rw [mul_zero, sub_zero, zero_mul, sub_zero] at h1
+  linarith only [h1, h2, h3, neg_abs_le (Real.log c), abs_nonneg (Real.log c)]
 
 /-- A translation maps solutions for the thresholds `-1` to solutions for the thresholds `τ`. -/
 private theorem volume_ball_neg_one_le {N M : ℕ} {g : Fin M → Fin N → ℝ} {τ : Fin M → ℝ} {R : ℝ}
@@ -162,9 +132,9 @@ private theorem volume_ball_neg_one_le {N M : ℕ} {g : Fin M → Fin N → ℝ}
 
 /-- The lower bound for the volume at one large radius, for one matrix in the two good events. -/
 private theorem exp_le_volume_ball_of_solution {N M : ℕ} {g : Fin M → Fin N → ℝ} {τ : Fin M → ℝ}
-    {a R B : ℝ} (hN : 0 < N) (ha0 : 0 ≤ a) (ha : a < 1) (hM : (M : ℝ) ≤ a * N) (hR : 0 ≤ R)
-    (hB₁ : -B ≤ Real.log ((1 - a) * (1 - 1 / 2)) / 2 - (1 + Real.log (2 * Real.pi) / 2))
-    (hB₂ : -B ≤ Real.log ((1 - a) * 1) / 2 - (1 + Real.log (2 * Real.pi) / 2))
+    {R B : ℝ} (hR : 0 ≤ R)
+    (hB : ∀ q ρ : ℝ, 1 / 2 ≤ ρ → 0 ≤ q → q < ρ → -B ≤ thresholdLawHardFunctional
+      ((N : ℝ≥0∞)⁻¹ • ∑ _k : Fin M, Measure.dirac (-1)) 0 0 q ρ)
     (g1 : ∃ y : Fin N → ℝ, ∑ i, y i ^ 2 ≤ R ^ 2 * N ∧
       ∀ k, τ k + 1 ≤ (√(N : ℝ))⁻¹ * ∑ i, g k i * y i)
     (g2 : (∀ q : ℝ, 0 ≤ q → q < 1 - 1 / 2 → -B ≤ thresholdLawHardFunctional
@@ -175,9 +145,8 @@ private theorem exp_le_volume_ball_of_solution {N M : ℕ} {g : Fin M → Fin N 
         volume.real sol[N, g, (fun _ => (-1 : ℝ)), 1]) :
     Real.exp (-((B + 1) * N)) ≤ volume.real sol[N, g, τ, (R + 1) ^ 2] := by
   obtain ⟨y, hy, hyk⟩ := g1
-  obtain ⟨q, hq, hq1, hv⟩ := g2 fun q hq hq' =>
-    hB₁.trans (le_thresholdLawHardFunctional_neg_one ha0 ha hN hM hq hq')
-  have h1 := hB₂.trans (le_thresholdLawHardFunctional_neg_one ha0 ha hN hM hq hq1)
+  obtain ⟨q, hq, hq1, hv⟩ := g2 fun q => hB q _ (by norm_num)
+  have h1 := hB q 1 (by norm_num) hq hq1
   have h2 : 0 ≤ Real.log (2 * Real.pi * Real.exp 1) := Real.log_nonneg
     (one_le_mul_of_one_le_of_one_le (by linarith only [Real.pi_gt_three])
       (Real.one_le_exp zero_le_one))
@@ -188,26 +157,23 @@ private theorem exp_le_volume_ball_of_solution {N M : ℕ} {g : Fin M → Fin N 
       Real.log (2 * Real.pi * Real.exp 1) / 2 - 1) (Nat.cast_nonneg (α := ℝ) N)
   linarith only [h3]
 
-/-- **At one large radius the volume of the solutions is not too small.** Let `a < 1` and `T ≥ 0`.
+/-- **At one large radius the volume of the solutions is not too small.** Let `a < 2` and `T ≥ 0`.
 There are a squared radius `R` and constants `C`, `K` such that the following holds for all `N`, all
 `M ≤ a N` and all thresholds with `∑ k, (τ k)₊² ≤ T N`. The volume of the solutions with
 `‖σ‖² ≤ R N` is at least `exp (-C N)`, outside an event of probability at most `K exp (-N / K)`. -/
-theorem exists_measureReal_volume_ball_lt_exp_le {a T : ℝ} (ha : a < 1) (hT : 0 ≤ T) :
+theorem exists_measureReal_volume_ball_lt_exp_le {a T : ℝ} (ha : a < 2) (hT : 0 ≤ T) :
     ∃ R C K : ℝ, 0 < R ∧ 0 ≤ C ∧ 0 < K ∧ ∀ (N M : ℕ) (τ : Fin M → ℝ), (M : ℝ) ≤ a * N →
       ∑ k, max (τ k) 0 ^ 2 ≤ T * N →
       gaussianMatrix[M, N].real {g | volume.real sol[N, g, τ, R] < Real.exp (-(C * N))} ≤
         K * Real.exp (-N / K) := by
   set a' := max a 0
   have ha0 : 0 ≤ a' := le_max_right _ _
-  have ha1 : a' < 1 := max_lt ha one_pos
+  have ha1 : a' < 2 := max_lt ha two_pos
   obtain ⟨R₀, hR₀, m, hm, hrad⟩ := exists_radius_forall_sum_integral_le ha0
-    (ha1.trans one_lt_two) (by positivity : 0 ≤ 2 * T + 2 * a')
+    ha1 (by positivity : 0 ≤ 2 * T + 2 * a')
   obtain ⟨δ, hδ, c, hc, c', hc', H⟩ :=
     exists_forall_measureReal_pi_not_forall_exists_le_exp (α := a') (one_pos.trans_le hR₀) hm
-  set B : ℝ := |Real.log ((1 - a') * (1 - 1 / 2)) / 2 - (1 + Real.log (2 * Real.pi) / 2)| +
-    |Real.log ((1 - a') * 1) / 2 - (1 + Real.log (2 * Real.pi) / 2)|
-  have hB₁ := (neg_le_neg (le_add_of_nonneg_right (abs_nonneg _) : _ ≤ B)).trans (neg_abs_le _)
-  have hB₂ := (neg_le_neg (le_add_of_nonneg_left (abs_nonneg _) : _ ≤ B)).trans (neg_abs_le _)
+  obtain ⟨B, hB0, hB⟩ := exists_forall_neg_le_thresholdLawHardFunctional_neg_one ha1
   obtain ⟨K₁, hK₁, hD⟩ := exists_measureReal_volume_ball_not_le (ρ₀ := 1) (ρ₁ := 1) (L := 1) B
     (half_pos one_pos) one_half_lt_one ha1 one_pos
   obtain ⟨K₂, hK₂, hsum⟩ := Real.exists_mul_exp_neg_div_ge_add (C₁ := 4) (by norm_num) hK₁.le hc'
@@ -227,8 +193,8 @@ theorem exists_measureReal_volume_ball_lt_exp_le {a T : ℝ} (ha : a < 1) (hT : 
     obtain ⟨y, hy, hyk⟩ := not_not.1 hgood.1 0 (by
       rw [Finset.sum_eq_zero fun k _ => by rw [Pi.zero_apply, zero_pow two_ne_zero]]
       positivity)
-    refine (mem_ofPred.1 hg).not_ge (exp_le_volume_ball_of_solution hN ha0 ha1 hMa
-      (zero_le_one.trans hR₀) hB₁ hB₂ ⟨y, by simpa using hy, fun k => ?_⟩
+    refine (mem_ofPred.1 hg).not_ge (exp_le_volume_ball_of_solution
+      (zero_le_one.trans hR₀) (hB N M hN hMa) ⟨y, by simpa using hy, fun k => ?_⟩
       fun h => (not_not.1 hgood.2 1 ⟨le_rfl, le_rfl⟩ h).1)
     have h3 := hyk k
     rw [Fintype.card_fin, Pi.zero_apply] at h3
@@ -260,13 +226,13 @@ private theorem volume_ball_rpow_mul_exp_le {N M : ℕ} (g : Fin M → Fin N →
   rw [show -(s * C * N) = -(C * N) * s by ring, Real.exp_mul]
   exact Real.rpow_le_rpow (Real.exp_pos _).le h hs.le
 
-/-- **Stability of the volume in the thresholds.** Let `a < 1` and `T ≥ 0`. There are a squared
+/-- **Stability of the volume in the thresholds.** Let `a < 2` and `T ≥ 0`. There are a squared
 radius `R` and constants `C`, `K` such that the following holds for all `s ∈ (0, 1]`, all `N`, all
 `M ≤ a N` and all thresholds `τ`, `τ'` with `∑ k, (τ' k)₊² ≤ T N` and
 `∑ k, (τ k - τ' k)₊² ≤ s² N`. Outside an event of probability at most `K exp (-N / K)`, for all `ρ`
 at the same time, the volume for `τ` at the squared radius `((1 - s) ρ + s R) N` is at least the
 volume for `τ'` at `ρ N`, to the power `1 - s`, times `exp (-s C N)`. -/
-theorem exists_measureReal_not_volume_ball_rpow_mul_exp_le {a T : ℝ} (ha : a < 1) (hT : 0 ≤ T) :
+theorem exists_measureReal_not_volume_ball_rpow_mul_exp_le {a T : ℝ} (ha : a < 2) (hT : 0 ≤ T) :
     ∃ R C K : ℝ, 0 < R ∧ 0 ≤ C ∧ 0 < K ∧ ∀ (s : ℝ) (N M : ℕ) (τ τ' : Fin M → ℝ), 0 < s → s ≤ 1 →
       (M : ℝ) ≤ a * N → ∑ k, max (τ' k) 0 ^ 2 ≤ T * N →
       ∑ k, max (τ k - τ' k) 0 ^ 2 ≤ s ^ 2 * N →

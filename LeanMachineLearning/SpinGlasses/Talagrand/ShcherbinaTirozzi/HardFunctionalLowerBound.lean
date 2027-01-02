@@ -45,15 +45,17 @@ theorem exists_neg_le_shcherbinaTirozziHardFunctional (κ₀ κ₁ α₀ h₀ τ
   obtain ⟨C₁, hC₁⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ hκ₀
     hα₀ hτ
   -- the lower bound at every pair `(q, ρ)`, for the law `α δ_τ` of the threshold
-  obtain ⟨c, B, C, hc, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional hα₀
-    (by positivity : 0 ≤ 2 * max τ 0 ^ 2)
+  obtain ⟨c, b, C, hc, hb, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional hα₀
+  set B := b * (2 * max τ 0 ^ 2)
+  have hB : 0 ≤ B := by positivity
   refine ⟨|B * C₁ + C₁ / 2 + |κ₁| * |C₁| + C + |Real.log (2 * κ₀)| / 2|, abs_nonneg _,
     fun α κ h q ρ hα hα' hκ hκ' hh hq hqρ hcq hcρ => ?_⟩
   obtain ⟨-, hρC, hdC⟩ := hC₁ α κ h q ρ hα hα' hκ hκ' hh hq hqρ hcq hcρ
   have hd : 0 < ρ - q := sub_pos.2 hqρ
   have hfin : IsFiniteMeasure (ENNReal.ofReal α • Measure.dirac τ) :=
     Measure.smul_finite _ ENNReal.ofReal_ne_top
-  have h1 := H (ENNReal.ofReal α • Measure.dirac τ) (by simpa [measureReal_def, hα] using hα')
+  have h1 := H (2 * max τ 0 ^ 2) (ENNReal.ofReal α • Measure.dirac τ)
+    (by simpa [measureReal_def, hα] using hα')
     ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top) (by
       rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal hα, smul_eq_mul]
       exact mul_le_mul_of_nonneg_right (hα'.trans hα₀.le) (sq_nonneg _)) κ κ₁ h q ρ hκ' hq hqρ

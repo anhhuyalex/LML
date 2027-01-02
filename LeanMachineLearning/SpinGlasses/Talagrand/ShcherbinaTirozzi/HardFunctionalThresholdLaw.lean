@@ -31,8 +31,8 @@ random thresholds is another case.
 * `SpinGlasses.thresholdLawHardFunctional_smul_dirac`, `SpinGlasses.thresholdLawHardFunctional_sum`:
   one threshold and a finite family.
 * `SpinGlasses.exists_forall_le_thresholdLawHardFunctional`: for a mass at most `a < 2`, the
-  functional is at least `(c ρ - B) / (ρ - q) + log (ρ - q) / 2 - κ₁ ρ - C`, where the constants
-  depend only on `a` and on a bound for the integral of the squared positive part of the thresholds.
+  functional is at least `(c ρ - b T) / (ρ - q) + log (ρ - q) / 2 - κ₁ ρ - C`, where `T` bounds the
+  integral of the squared positive part of the thresholds and the constants depend only on `a`.
 * `SpinGlasses.exists_forall_ge_thresholdLawHardFunctional_zero`: without confinement and field, the
   infimum over `q` of the functional tends to `+∞` with `ρ`, uniformly in `ν`.
 
@@ -198,13 +198,13 @@ theorem integrable_integral_log_gaussianTail (hν : Integrable (fun t => max t 0
 
 /-- **The functional is bounded below for a load less than two.** Let the mass of `ν` be at most
 `a < 2` and let `∫ t₊² dν ≤ T`. Then the functional is at least
-`(c ρ - B) / (ρ - q) + log (ρ - q) / 2 - κ₁ ρ - C` with constants `c > 0` and `B, C ≥ 0` that depend
-only on `a` and `T`. -/
-theorem exists_forall_le_thresholdLawHardFunctional {a T : ℝ} (ha : a < 2) (hT : 0 ≤ T) :
-    ∃ c B C : ℝ, 0 < c ∧ 0 ≤ B ∧ 0 ≤ C ∧ ∀ (ν : Measure ℝ) [IsFiniteMeasure ν], ν.real univ ≤ a →
-      Integrable (fun t => max t 0 ^ 2) ν → ∫ t, max t 0 ^ 2 ∂ν ≤ T →
+`(c ρ - b T) / (ρ - q) + log (ρ - q) / 2 - κ₁ ρ - C` with constants `c > 0` and `b, C ≥ 0` that
+depend only on `a`. -/
+theorem exists_forall_le_thresholdLawHardFunctional {a : ℝ} (ha : a < 2) :
+    ∃ c b C : ℝ, 0 < c ∧ 0 ≤ b ∧ 0 ≤ C ∧ ∀ (T : ℝ) (ν : Measure ℝ) [IsFiniteMeasure ν],
+      ν.real univ ≤ a → Integrable (fun t => max t 0 ^ 2) ν → ∫ t, max t 0 ^ 2 ∂ν ≤ T →
       ∀ κ κ₁ h q ρ : ℝ, κ ≤ κ₁ → 0 ≤ q → q < ρ →
-        (c * ρ - B) / (ρ - q) + Real.log (ρ - q) / 2 - κ₁ * ρ - C ≤
+        (c * ρ - b * T) / (ρ - q) + Real.log (ρ - q) / 2 - κ₁ * ρ - C ≤
           thresholdLawHardFunctional ν κ h q ρ := by
   -- the parameter `s` of the bound for the Gaussian tail
   obtain ⟨s, hs, hsa⟩ : ∃ s : ℝ, 0 < s ∧ max a 0 * (1 + s) ^ 2 < 2 := by
@@ -219,8 +219,8 @@ theorem exists_forall_le_thresholdLawHardFunctional {a T : ℝ} (ha : a < 2) (hT
   have hC₀0 : 0 ≤ C₀ := by
     have := Real.log_nonneg (show (1 : ℝ) ≤ 2 * Real.pi by linarith only [Real.pi_gt_three])
     positivity
-  refine ⟨c, (1 + s) ^ 2 / (2 * s) * T, c + max a 0 * C₀, hc0, by positivity, by positivity,
-    fun ν _ hνa hν hνT κ κ₁ h q ρ hκ hq hqρ => ?_⟩
+  refine ⟨c, (1 + s) ^ 2 / (2 * s), c + max a 0 * C₀, hc0, by positivity, by positivity,
+    fun T ν _ hνa hν hνT κ κ₁ h q ρ hκ hq hqρ => ?_⟩
   have hv : 0 < ρ - q := sub_pos.2 hqρ
   set v := ρ - q with hv'
   have h1 := integral_mono (((integrable_const (-((1 + s) ^ 2 * q / (4 * v)))).sub
@@ -260,15 +260,15 @@ theorem exists_forall_neg_le_thresholdLawHardFunctional {a T : ℝ} (ha : a < 2)
     ∃ R C : ℝ, 0 < R ∧ 0 ≤ C ∧ ∀ (ν : Measure ℝ) [IsFiniteMeasure ν], ν.real univ ≤ a →
       Integrable (fun t => max t 0 ^ 2) ν → ∫ t, max t 0 ^ 2 ∂ν ≤ T →
       ∀ κ h q : ℝ, κ ≤ κ₁ → 0 ≤ q → q < R → -C ≤ thresholdLawHardFunctional ν κ h q R := by
-  obtain ⟨c, B, C, hc, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional ha hT
-  refine ⟨(B + 1) / c, |κ₁ * ((B + 1) / c)| + C, by positivity, by positivity,
+  obtain ⟨c, B, C, hc, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional ha
+  refine ⟨(B * T + 1) / c, |κ₁ * ((B * T + 1) / c)| + C, by positivity, by positivity,
     fun ν _ hνa hν hνT κ h q hκ hq hqR => ?_⟩
-  have h1 := H ν hνa hν hνT κ κ₁ h q _ hκ hq hqR
+  have h1 := H T ν hνa hν hνT κ κ₁ h q _ hκ hq hqR
   have h2 := half_add_log_le_div_add_log one_pos (sub_pos.2 hqR)
   rw [mul_one] at h2
   rw [mul_div_cancel₀ _ hc.ne', add_sub_cancel_left] at h1
   have h3 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
-  have h4 := le_abs_self (κ₁ * ((B + 1) / c))
+  have h4 := le_abs_self (κ₁ * ((B * T + 1) / c))
   refine le_trans ?_ h1
   linarith only [h2, h3, h4]
 
@@ -279,14 +279,14 @@ theorem exists_forall_ge_thresholdLawHardFunctional_zero {a T : ℝ} (ha : a < 2
     ∃ R : ℝ, 0 < R ∧ ∀ (ν : Measure ℝ) [IsFiniteMeasure ν], ν.real univ ≤ a →
       Integrable (fun t => max t 0 ^ 2) ν → ∫ t, max t 0 ^ 2 ∂ν ≤ T →
       ∀ h q ρ : ℝ, R ≤ ρ → 0 ≤ q → q < ρ → b ≤ thresholdLawHardFunctional ν 0 h q ρ := by
-  obtain ⟨c, B, C, hc, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional ha hT
+  obtain ⟨c, B, C, hc, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional ha
   set A := Real.exp (2 * (b + C)) / 2 with hA
-  refine ⟨(B + A) / c, by positivity, fun ν _ hνa hν hνT h q ρ hR hq hqρ => ?_⟩
-  have h1 := H ν hνa hν hνT 0 0 h q ρ le_rfl hq hqρ
+  refine ⟨(B * T + A) / c, by positivity, fun ν _ hνa hν hνT h q ρ hR hq hqρ => ?_⟩
+  have h1 := H T ν hνa hν hνT 0 0 h q ρ le_rfl hq hqρ
   have hv : 0 < ρ - q := sub_pos.2 hqρ
   have h2 := half_add_log_le_div_add_log (by positivity : 0 < A) hv
   rw [hA, mul_div_cancel₀ _ two_ne_zero, Real.log_exp] at h2
-  have h3 : A / (ρ - q) ≤ (c * ρ - B) / (ρ - q) :=
+  have h3 : A / (ρ - q) ≤ (c * ρ - B * T) / (ρ - q) :=
     div_le_div_of_nonneg_right (by linarith only [(div_le_iff₀' hc).1 hR]) hv.le
   linarith only [h1, h2, h3]
 

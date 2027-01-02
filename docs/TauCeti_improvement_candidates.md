@@ -354,3 +354,16 @@ again before proposing.
 - `eventually_forall_le_of_hasDerivAt_lt` (`ForMathlib/Analysis/Calculus/EulerComparison.lean`): an
   explicit Euler scheme stays above a strict subsolution, for a right side that is only monotone.
 - We searched only LML and Mathlib for these with Octo. Search Tau Ceti before proposing them.
+
+## Atoms, tails and convex sets in the plane (2027-01-02)
+
+- `MeasureTheory.exists_finset_integral_le_sum_and_sum_le`
+  (`ForMathlib/MeasureTheory/Measure/FiniteAtomsBelow.lean`): finitely many atoms whose sums bound
+  the integrals of all nonincreasing `g ≤ 0` from above, and are close to the integral of one
+  continuous function. Possible generalization: a linear order with a countable dense set.
+- `concaveOn_log_measureReal_Ici` (`ForMathlib/MeasureTheory/Measure/LogConcaveSublevel.lean`): the
+  logarithm of the tail `ν [t, ∞)` is concave for a measure with the Prékopa–Leindler property.
+- `Convex.exists_forall_snd_le_add_mul` (`ForMathlib/Analysis/Convex/HalfLine.lean`): a line above
+  a convex set in the plane. It gives supporting lines of concave functions with the value `-∞`.
+- `ConvexOn.sub_mul_le_of_sub_mul_log` (same file): a convex function plus a logarithm falls slowly.
+- A text search of Tau Ceti and Mathlib for similar names found no match.

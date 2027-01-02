@@ -226,14 +226,14 @@ variable {E : ℕ → Type*} [∀ N, NormedAddCommGroup (E N)] [∀ N, InnerProd
   [∀ N, FiniteDimensional ℝ (E N)] [∀ N, MeasurableSpace (E N)] [∀ N, BorelSpace (E N)]
   {e : ∀ N, E N} {M : ℕ → ℕ} {α : ℝ≥0} {κ : ℝ} {I : Set ℝ}
   (hE : ∀ N, Module.finrank ℝ (E N) = N + 1) (he : ∀ N, ‖e N‖ = 1)
-  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 1)
+  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 2)
   (hI : I.OrdConnected) (hI' : I.Nontrivial) (hI1 : I ⊆ Icc (-1) 1)
 
 include hE he hM hα hI hI' hI1
 
 /-- **The measure of the interpolators of a Gaussian mixture.** The data are `M N` independent pairs
 `(y, Z)` of a label with a law on `{-1, 1}` and a standard Gaussian vector, the feature vector is `X
-= y m e + Z`, and `M N / N → α < 1`. Let `I ⊆ [-1, 1]` be an interval with more than one point and
+= y m e + Z`, and `M N / N → α < 2`. Let `I ⊆ [-1, 1]` be an interval with more than one point and
 with an overlap `x₀` that has a finite rate. Outside an event of probability `K exp (-N / K)` the
 uniform measure of the interpolators with an overlap in `I` is `exp (N (L ± ε))`, where `L` is the
 supremum of the rate over `I`. -/
@@ -281,7 +281,7 @@ theorem gaussianMixture_overlap_largeDeviation (m : ℝ) {β : Measure ℝ} [IsP
 
 /-- **The measure of the interpolators of the logistic model.** The data are `M N` independent pairs
 `(X, y)` of a standard Gaussian vector and a label `y = ± 1` with the conditional probability
-`sigmoid (m y ⟪e, X⟫)`, and `M N / N → α < 1`. Let `I ⊆ [-1, 1]` be an interval with more than one
+`sigmoid (m y ⟪e, X⟫)`, and `M N / N → α < 2`. Let `I ⊆ [-1, 1]` be an interval with more than one
 point and with an overlap `x₀` that has a finite rate. Outside an event of probability
 `K exp (-N / K)` the uniform measure of the interpolators with an overlap in `I` is
 `exp (N (L ± ε))`, where `L` is the supremum of the rate over `I`. -/

@@ -24,6 +24,7 @@ example of a convex set intersected with the ball of squared radius `r`.
 * `ConvexOn.logConcave_measure_sublevel_prodMk`: the joint statement.
 * `ConvexOn.concaveOn_log_measureReal_sublevel`: the logarithm of the measure of the sublevel
   sets of a convex function is concave in the level.
+* `concaveOn_log_measureReal_Ici`: the logarithm of the tail `ν [t, ∞)` is concave in `t`.
 * `ConvexOn.measureReal_sublevel_le_exp_mul`: if the measure still grows by a factor `exp m` above
   the level `r`, then lower levels have exponentially smaller measure.
 * `ConvexOn.one_sub_exp_mul_measureReal_sublevel_le`: then most of `{f ≤ r}` is close to `{f = r}`.
@@ -73,6 +74,23 @@ theorem ConvexOn.concaveOn_log_measureReal_sublevel
     simp [measureReal_def, ENNReal.toReal_pos_iff, pos_iff_ne_zero, lt_top_iff_ne_top, hfin r]
   rw [hset]
   exact h2.concaveOn_log_toReal h2.convex_support (fun _ h => h) fun r _ => hfin r
+
+/-- **The logarithm of the tail `ν [t, ∞)` is concave in `t`**, where the tail is positive. -/
+theorem concaveOn_log_measureReal_Ici {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) :
+    ConcaveOn ℝ {t | 0 < ν.real (Ici t)} fun t => Real.log (ν.real (Ici t)) := by
+  have h := ((-LinearMap.id : ℝ →ₗ[ℝ] ℝ).convexOn convex_univ).concaveOn_log_measureReal_sublevel hν
+    MeasurableSet.univ measurable_neg (fun r => measure_ne_top ν _)
+  have e (t : ℝ) : {y : ℝ | y ∈ univ ∧ (-LinearMap.id : ℝ →ₗ[ℝ] ℝ) y ≤ -t} = Ici t := by
+    ext y
+    simp
+  have h1 := h.comp_linearMap (-LinearMap.id)
+  have hs : {t | 0 < ν.real (Ici t)} = (-LinearMap.id : ℝ →ₗ[ℝ] ℝ) ⁻¹'
+      {r | 0 < ν.real {y : ℝ | y ∈ univ ∧ (-LinearMap.id : ℝ →ₗ[ℝ] ℝ) y ≤ r}} := by
+    ext t
+    exact (congrArg (fun s => 0 < ν.real s) (e t)).symm.to_iff
+  rw [hs]
+  exact h1.congr fun t _ => congrArg (fun s => Real.log (ν.real s)) (e t)
 
 /-- **Lower levels have exponentially smaller measure.** Let `r' < r < r₁`. If the measure of the
 sublevel sets of a convex function grows at least by the factor `exp m` between `r` and `r₁`, then

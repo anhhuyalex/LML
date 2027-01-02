@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalRadius
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ReplicaSymmetricMinMax
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
@@ -23,21 +23,19 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convex
 /-!
 # The minimax formula for hard constraints with a threshold for each constraint
 
-Let the number `M` of the constraints `⟪g k, σ⟫ / √N ≥ τ k` be at most `a N` with `a < 1`, and let
+Let the number `M` of the constraints `⟪g k, σ⟫ / √N ≥ τ k` be at most `a N` with `a < 2`, and let
 `|τ k| ≤ L`. The normalized logarithm of the partition function under a Gaussian confinement is
 close to a deterministic number `F`, and `F` is close to `sup_ρ inf_q` of the replica-symmetric
 functional of the hard constraints. The signs of the thresholds do not matter, and no critical point
 of the functional is assumed.
 
 The formula is known for smooth penalties, with errors that depend on the penalties. The transfer
-to the hard constraints needs a lower bound for `v = ρ - q` at the near minimizers that does not
-depend on the steepness of the penalties. It comes from the convexity of the hard functional plus
-`(1 - a) / 2 * log s` in `s = 1 / v`: beyond some `s` that depends only on the parameters, the hard
-functional is larger than at `s`.
+to the hard constraints compares the functionals only for `ρ - q` bounded away from zero, uniformly
+in the steepness of the penalties. The lower bound that this gives extends to all overlaps at a
+slightly larger radius (`exists_forall_sub_le_thresholdLawHardFunctional_of_gap`).
 
 ## Main results
 
-* `SpinGlasses.exists_forall_le_thresholdLawHardFunctional_of_gap`: the lower bound for `v`.
 * `SpinGlasses.exists_measureReal_hardPartition_notMem_Ico_le_of_freeEnergy`: for loads below two,
   the hard partition function and the mean free energy of steep penalties.
 * `SpinGlasses.exists_hardConstraint_minimax`: the minimax formula.
@@ -56,52 +54,6 @@ open scoped Real ENNReal SpinGlasses.DisorderNotation
 namespace SpinGlasses
 
 open scoped ConstraintOverlaps
-
-/-- **A lower bound for the gap `ρ - q` at the near minimizers.** Let the load be at most `a < 1`
-and let the radius lie in `[c₁, Q₁]`, `c₁ > 0`. There is `v₀ > 0`, which depends only on
-`a, h₀, c₁, Q₁` and `C`, such that a lower bound `m ≥ -C` for the functional at the overlaps with
-`ρ - q ≥ v₀` is a lower bound at all overlaps. -/
-theorem exists_forall_le_thresholdLawHardFunctional_of_gap {a c₁ Q₁ C : ℝ} (ha : a < 1)
-    (hc₁ : 0 < c₁) (hC : 0 ≤ C) (h₀ : ℝ) :
-    ∃ v₀ > 0, ∀ (ν : Measure ℝ) [IsFiniteMeasure ν], ν.real univ ≤ a →
-      Integrable (fun t => max t 0 ^ 2) ν → ∀ κ h ρ m : ℝ, 0 ≤ κ → |h| ≤ h₀ → ρ ∈ Icc c₁ Q₁ →
-      -C ≤ m → (∀ q, 0 ≤ q → v₀ ≤ ρ - q → m ≤ thresholdLawHardFunctional ν κ h q ρ) →
-      ∀ q, 0 ≤ q → q < ρ → m ≤ thresholdLawHardFunctional ν κ h q ρ := by
-  set b := (1 - a) / 2 with hb
-  have hb0 : 0 < b := by rw [hb]; linarith only [ha]
-  set C₂ := |Real.log Q₁| / 2 + h₀ ^ 2 * |Q₁| / 2 with hC₂
-  set Θ := Real.exp ((C₂ + C + b) / b) with hΘ
-  have hΘ1 : 1 < Θ := Real.one_lt_exp_iff.2 (by positivity)
-  refine ⟨c₁ / Θ, by positivity, fun ν _ hνa hν κ h ρ m hκ hh hρ hm H q hq hqρ => ?_⟩
-  have hρ0 : 0 < ρ := hc₁.trans_le hρ.1
-  have hv : 0 < ρ - q := sub_pos.2 hqρ
-  rcases le_or_gt (c₁ / Θ) (ρ - q) with hgap | hgap
-  · exact H q hq hgap
-  -- the value at overlap `0` is at most `C₂`
-  have hzero : thresholdLawHardFunctional ν κ h (ρ - (ρ⁻¹)⁻¹) ρ ≤ C₂ := by
-    have h1 : ∫ t, rowHard[t, 0, ρ] ∂ν ≤ 0 :=
-      integral_nonpos fun t => integral_log_gaussianTail_nonpos t 0 ρ
-    have h2 := Real.log_le_log hρ0 hρ.2
-    have h3 : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (by linarith only [neg_abs_le h, hh])
-      ((le_abs_self h).trans hh)
-    have h4 := mul_le_mul h3 (hρ.2.trans (le_abs_self Q₁)) hρ0.le (sq_nonneg h₀)
-    simp only [inv_inv, sub_self, thresholdLawHardFunctional_def, sub_zero, zero_div]
-    linarith only [h1, h2, h4, le_abs_self (Real.log Q₁), mul_nonneg hκ hρ0.le, hC₂]
-  have hS : m ≤ thresholdLawHardFunctional ν κ h (ρ - (Θ * ρ⁻¹)⁻¹) ρ := by
-    have h1 : (Θ * ρ⁻¹)⁻¹ = ρ / Θ := by rw [mul_inv, inv_inv, div_eq_inv_mul]
-    rw [h1]
-    refine H _ (sub_nonneg.2 (div_le_self hρ0.le hΘ1.le)) ?_
-    rw [sub_sub_cancel]
-    exact div_le_div_of_nonneg_right hρ.1 (by positivity)
-  have hfar := (convexOn_thresholdLawHardFunctional_line hνa hν κ h hρ0).le_of_add_mul_log
-    (s := (ρ - q)⁻¹) hb0.le (inv_pos.2 hρ0) (lt_mul_of_one_lt_left (inv_pos.2 hρ0) hΘ1) (by
-      rw [mul_div_cancel_right₀ _ (inv_pos.2 hρ0).ne', hΘ, Real.log_exp, mul_div_cancel₀ _ hb0.ne']
-      rw [hΘ] at hS
-      linarith only [hzero, hS, hm]) (by
-      rw [le_inv_comm₀ (by positivity) hv, mul_inv, inv_inv, ← div_eq_inv_mul]
-      exact hgap.le.trans (div_le_div_of_nonneg_right hρ.1 (by positivity)))
-  rw [inv_inv, sub_sub_cancel] at hfar
-  exact hS.trans hfar
 
 /-- A sum of powers of the positive parts of `M ≤ a N` numbers in `[-L, L]`. -/
 private theorem sum_max_pow_le {N M : ℕ} {a L : ℝ} (hM : (M : ℝ) ≤ a * N) {τ : Fin M → ℝ}
@@ -141,8 +93,8 @@ theorem isFiniteMeasure_and_bounds_inv_smul_sum_dirac {N M : ℕ} {a L : ℝ} (h
 `sup_ρ inf_q` of the functional of penalties `u k`, in the form of the two inequalities `hU` and
 `hL`. Let the penalties be close to the hard constraints for `q ≤ Q₁` and `v ≥ v₀`, where the
 constants come from the two previous results. Then the same holds for the hard constraints. -/
-private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ v₀ η F R : ℝ} {τ : Fin M → ℝ}
-    {u : Fin M → ℝ → ℝ} {ν : Measure ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ a * N) (ha : a < 1)
+private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ Q₂ v₀ η F R : ℝ} {τ : Fin M → ℝ}
+    {u : Fin M → ℝ → ℝ} {ν : Measure ℝ} (hN : 0 < N) (hM : (M : ℝ) ≤ a * N) (ha : a < 2)
     (hν : ν = (N : ℝ≥0∞)⁻¹ • ∑ k, Measure.dirac (τ k)) (hκ : κ₀ ≤ κ) (hh : |h| ≤ h₀)
     (hη : 0 ≤ η) (hη1 : η ≤ 1) (hv₀ : 0 < v₀) (hR : 0 < R)
     (hle : ∀ k q v, 0 < v → rowHard[τ k, q, v] ≤ rowFree[u k, q, v])
@@ -152,14 +104,14 @@ private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ 
     (hrad : ∀ κ h ρ : ℝ, κ₀ ≤ κ → |h| ≤ h₀ → 0 < ρ → (∀ q, 0 ≤ q → q < ρ →
       -(C + 2) ≤ q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2) →
       ρ ∈ Icc c₁ Q₁)
-    (hgap : ∀ ρ m : ℝ, ρ ∈ Icc c₁ Q₁ → -(C + 3) ≤ m →
+    (hgap : ∀ ρ m : ℝ, ρ ∈ Icc c₁ Q₁ → -(C + 4) ≤ m →
       (∀ q, 0 ≤ q → v₀ ≤ ρ - q → m ≤ thresholdLawHardFunctional ν κ h q ρ) →
-      ∀ q, 0 ≤ q → q < ρ → m ≤ thresholdLawHardFunctional ν κ h q ρ)
+      ∃ ρ' ∈ Icc c₁ Q₂, ∀ q, 0 ≤ q → q < ρ' → m - η ≤ thresholdLawHardFunctional ν κ h q ρ')
     (hU : ∃ ρ, 0 < ρ ∧ ∀ q, 0 ≤ q → q < ρ → F ≤ rsFunctional[N, κ, h, u, ρ, q] + η)
     (hL : ∀ ρ, 0 < ρ → ∃ q, 0 ≤ q ∧ q < ρ ∧ rsFunctional[N, κ, h, u, ρ, q] ≤ F + η) :
     -(C + 1) ≤ F ∧ (∀ r, 0 < r → ∃ q, 0 ≤ q ∧ q < r ∧
         thresholdLawHardFunctional ν κ h q r ≤ F + η) ∧
-      ∃ ρ ∈ Icc c₁ Q₁, ∀ q, 0 ≤ q → q < ρ → F ≤ thresholdLawHardFunctional ν κ h q ρ + 2 * η := by
+      ∃ ρ ∈ Icc c₁ Q₂, ∀ q, 0 ≤ q → q < ρ → F ≤ thresholdLawHardFunctional ν κ h q ρ + 4 * η := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hsoft (q ρ : ℝ) (hqρ : q < ρ) :
       thresholdLawHardFunctional ν κ h q ρ ≤ rsFunctional[N, κ, h, u, ρ, q] := by
@@ -168,12 +120,12 @@ private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ 
       hle k q (ρ - q) (sub_pos.2 hqρ)) (inv_nonneg.2 hN0.le)
     linarith only [h1]
   have hhard (q ρ : ℝ) (hq : q ≤ Q₁) (hv : v₀ ≤ ρ - q) :
-      rsFunctional[N, κ, h, u, ρ, q] ≤ thresholdLawHardFunctional ν κ h q ρ + η := by
+      rsFunctional[N, κ, h, u, ρ, q] ≤ thresholdLawHardFunctional ν κ h q ρ + 2 * η := by
     rw [hν, thresholdLawHardFunctional_sum]
     have h1 := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
       hge k q (ρ - q) hq hv) (inv_nonneg.2 hN0.le)
     rw [Finset.sum_add_distrib, Fin.sum_const, nsmul_eq_mul, mul_add] at h1
-    have h2 : (N : ℝ)⁻¹ * M ≤ 1 := by
+    have h2 : (N : ℝ)⁻¹ * M ≤ 2 := by
       rw [inv_mul_le_iff₀ hN0]
       exact hM.trans (by linarith only [mul_le_mul_of_nonneg_right ha.le hN0.le])
     linarith only [h1, mul_le_mul_of_nonneg_right h2 hη]
@@ -194,11 +146,10 @@ private theorem minimax_of_penalties {N M : ℕ} {κ₀ κ h h₀ a C c₁ Q₁ 
             (hu0 k _))).trans_eq (by simp))
     linarith only [hup q hq hqρ, hF, hη1,
       mul_nonneg (inv_nonneg.2 hN0.le) (neg_nonneg.2 h1)]
-  refine ⟨ρ, hρmem, fun q hq hqρ => ?_⟩
-  have h2 := hgap ρ (F - 2 * η) hρmem (by linarith only [hF, hη1]) (fun q hq hv => by
+  obtain ⟨ρ', hρ', h2⟩ := hgap ρ (F - 3 * η) hρmem (by linarith only [hF, hη1]) fun q hq hv => by
     have hqρ : q < ρ := sub_pos.1 (hv₀.trans_le hv)
-    linarith only [hup q hq hqρ, hhard q ρ (hqρ.le.trans hρmem.2) hv]) q hq hqρ
-  linarith only [h2]
+    linarith only [hup q hq hqρ, hhard q ρ (hqρ.le.trans hρmem.2) hv]
+  exact ⟨ρ', hρ', fun q hq hqρ => by linarith only [h2 q hq hqρ]⟩
 
 /-- **The partition function of hard constraints and the mean free energy of steep penalties.** For
 a load at most `α₀ < 2` and thresholds with `∑ k, (τ k)₊ ^ 4 ≤ T N`, let the penalties `u k` vanish
@@ -245,7 +196,7 @@ theorem exists_measureReal_hardPartition_notMem_Ico_le_of_freeEnergy {κ₀ κ�
   simpa only [mem_union, mem_ofPred_eq, mem_Ico, not_and_or, not_le, not_lt] using hd
 
 /-- **The minimax formula for hard constraints with a threshold for each constraint.** Fix a compact
-set of the confinement `κ > 0` and of the field `h`, a load bound `a < 1`, a bound `L` for the
+set of the confinement `κ > 0` and of the field `h`, a load bound `a < 2`, a bound `L` for the
 thresholds and `ε > 0`. Let `M ≤ a N`, `|τ k| ≤ L`, and let `ν = N⁻¹ ∑ k, δ_{τ k}`. There is a
 deterministic number `F` such that
 
@@ -258,7 +209,7 @@ deterministic number `F` such that
 So `F` is `sup_ρ inf_q` of the functional up to `ε`. The formula is stated without the supremum and
 the infimum, since the infimum can be `-∞` at some radii. The constants `c₁, Q₁, K, N₀` do not
 depend on the thresholds. -/
-theorem exists_hardConstraint_minimax {κ₀ κ₁ h₀ a L ε : ℝ} (hκ₀ : 0 < κ₀) (ha : a < 1)
+theorem exists_hardConstraint_minimax {κ₀ κ₁ h₀ a L ε : ℝ} (hκ₀ : 0 < κ₀) (ha : a < 2)
     (hε : 0 < ε) :
     ∃ (c₁ Q₁ K : ℝ) (N₀ : ℕ), 0 < c₁ ∧ c₁ ≤ Q₁ ∧ 0 < K ∧
       ∀ (N M : ℕ) (κ h : ℝ) (τ : Fin M → ℝ) (ν : Measure ℝ), N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ →
@@ -278,47 +229,51 @@ theorem exists_hardConstraint_minimax {κ₀ κ₁ h₀ a L ε : ℝ} (hκ₀ : 
           K * Real.exp (-N / K) := by
   -- constants that do not depend on the penalties
   obtain ⟨R, C, hR, hC, hbelow⟩ := exists_forall_neg_le_thresholdLawHardFunctional
-    (a := a) (T := |a| * L ^ 2) (by linarith only [ha]) (by positivity) κ₁
+    (a := a) (T := |a| * L ^ 2) ha (by positivity) κ₁
   obtain ⟨c₁, Q₁, hc₁, hcQ, hrad⟩ := exists_forall_mem_Icc_of_neg_le hκ₀ h₀ (C + 2)
-  obtain ⟨v₀, hv₀, hgap⟩ := exists_forall_le_thresholdLawHardFunctional_of_gap (Q₁ := Q₁)
-    (C := C + 3) ha hc₁ (by positivity) h₀
-  set η := min (ε / 2) 1 with hη'
+  set η := min (ε / 4) 1
   have hη : 0 < η := by positivity
-  have hηε : 2 * η ≤ ε := by linarith only [min_le_left (ε / 2) 1]
+  have hηε : 4 * η ≤ ε := by linarith only [min_le_left (ε / 4) 1]
+  obtain ⟨r, v₀, hr, hv₀, hgap⟩ := exists_forall_sub_le_thresholdLawHardFunctional_of_gap
+    (Q₁ := Q₁) (C := C + 4) ha hc₁ hη κ₁ h₀
+  have hr2 : 1 ≤ r ^ 2 := one_le_pow₀ hr
   -- the steepness, and then the bound for the penalties
   obtain ⟨δ₁, hδ₁, hpen⟩ := exists_isConstraintPotential_rowFree_sub_le L Q₁ hv₀ hη
   obtain ⟨δ₂, hδ₂, hprob⟩ := exists_measureReal_hardPartition_notMem_Ico_le_of_freeEnergy
     (κ₁ := κ₁) (h₀ := h₀) (T := |a| * |L| ^ 4) (C := C + 1) hκ₀
-    (by linarith only [ha] : a < 2) (by positivity) (by positivity) hε
+    ha (by positivity) (by positivity) hε
   obtain ⟨D, hD⟩ := hpen (min δ₁ δ₂) (lt_min hδ₁ hδ₂) (min_le_left _ _)
   obtain ⟨K, hK, hprob⟩ := hprob D
   obtain ⟨K₀, Q, N₁, hK₀, hQ, hN₁, hsoft⟩ := exists_free_energy_minimax_bounds κ₀ κ₁ h₀ D a hκ₀ ha
   obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.1 (((Real.tendsto_sqrt_atTop.comp
     tendsto_natCast_atTop_atTop).const_div_atTop K₀).eventually_le_const hη)
-  refine ⟨c₁, Q₁, K, max N₁ N₂, hc₁, hcQ, hK,
+  refine ⟨c₁, r ^ 2 * Q₁, K, max N₁ N₂, hc₁,
+    hcQ.trans (le_mul_of_one_le_left (hc₁.le.trans hcQ) hr2), hK,
     fun N M κ h τ ν hN hκ hκ' hh hM hτ hν => ?_⟩
   have hNp : 0 < N := hN₁.trans_le ((le_max_left _ _).trans hN)
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hNp
   choose u hu hum hut hsteep hge using fun k => hD (τ k) (hτ k)
   obtain ⟨hfin, hνa, hνi, hνT⟩ := isFiniteMeasure_and_bounds_inv_smul_sum_dirac hNp hM hτ hν
   have hK₀η : K₀ / √N ≤ η := hN₂ N ((le_max_right _ _).trans hN)
-  obtain ⟨⟨ρ, hρ, -, hU⟩, hL⟩ := hsoft N M κ h u ((le_max_left _ _).trans hN) hκ hκ' hh hM hu _ rfl
+  obtain ⟨⟨ρ, hρ, -, hU⟩, hL⟩ := hsoft N M κ h u ((le_max_left _ _).trans hN) hκ hκ' hh hM hu
+    (.inr fun k y hy => (hu k).neg_le_of_nonneg (hum k) hy) _ rfl
   set F := (N : ℝ)⁻¹ * ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp
       (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, M] -
         Real.log (2 * π * Real.exp 1) / 2 with hF
   obtain ⟨hFC, hi, hii⟩ := minimax_of_penalties hNp hM ha hν hκ hh hη.le (min_le_right _ _) hv₀ hR
     (fun k q v hv => rowHard_le_rowFree (hu k).measurable (hu k).nonpos (hut k) q hv) hge
     (fun k => (hu k).nonpos) (fun q hq hqR => hbelow ν hνa hνi hνT κ h q hκ' hq hqR) hrad
-    (fun ρ m hρ hm => hgap ν hνa hνi κ h ρ m (hκ₀.le.trans hκ) hh hρ hm)
+    (fun ρ m hρ hm H => ⟨r ^ 2 * ρ,
+      ⟨hρ.1.trans (le_mul_of_one_le_left (hc₁.le.trans hρ.1) hr2),
+        mul_le_mul_of_nonneg_left hρ.2 (sq_nonneg r)⟩,
+      hgap ν hνa hνi κ h ρ m (hκ₀.le.trans hκ) hκ' hh hρ hm H⟩)
     ⟨ρ, hρ, fun q hq hqρ => (hU q hq hqρ).trans (by gcongr)⟩ (fun ρ hρ => by
       obtain ⟨q, hq, hqρ, h1⟩ := hL ρ hρ
       exact ⟨q, hq, hqρ, h1.trans (by gcongr)⟩)
-  refine ⟨F, fun r hr => ?_, ?_, fun P hP => ?_⟩
+  refine ⟨F, fun r hr => ?_, ?_, fun P hP => hP ▸ ?_⟩
   · obtain ⟨q, hq, hqr, h1⟩ := hi r hr
     exact ⟨q, hq, hqr, by linarith only [h1, hηε, hη]⟩
   · obtain ⟨ρ, hρ, h1⟩ := hii
     exact ⟨ρ, hρ, fun q hq hqρ => (h1 q hq hqρ).trans (by linarith only [hηε])⟩
-  rw [hP]
   exact hprob N M κ h τ u F hNp hκ hκ' hh hM (sum_max_pow_le hM hτ 4) hu hum hut
     (fun k y => (hsteep k y).trans (mul_le_mul_of_nonneg_right (min_le_right _ _)
       (by linarith only [(hu k).nonpos y]))) hFC hF

@@ -27,11 +27,11 @@ import LeanMachineLearning.ForMathlib.Probability.RadialShell
 Let `g k`, `k < M`, be independent standard Gaussian vectors in a Euclidean space of dimension `N`.
 The Gardner volume is the proportion of the unit sphere with `⟪g k, u⟫ ≥ τ k` for all `k`. For one
 threshold `τ ≥ 0` Talagrand's book gives its exponential rate up to the critical density. This file
-gives the rate for thresholds of any sign, if `M ≤ α₀ N` with `α₀ < 1`. The thresholds can be
+gives the rate for thresholds of any sign, if `M ≤ α₀ N` with `α₀ < 2`. The thresholds can be
 different. For one threshold the rate is the same Gardner formula.
 
 For a negative threshold a solution can be lost when it is moved outward, so the monotonicity in
-the radius that is used for `τ ≥ 0` fails. It is not needed at a density below one. There the rate
+the radius that is used for `τ ≥ 0` fails. It is not needed at a density below two. There the rate
 of the volume of the solutions in a ball is strictly increasing in the radius of the ball. So
 almost all of the volume is in a thin shell at the boundary. On the shell the sphere and the ball
 differ by a small relative change of the thresholds, and the rate is continuous in the thresholds.
@@ -43,7 +43,7 @@ differ by a small relative change of the thresholds, and the rate is continuous 
   Gardner formula.
 * `SpinGlasses.exists_measureReal_not_exp_le_gardnerVolume_le_exp`: bounded thresholds, with one
   constant for all sizes and all thresholds.
-* `SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one`: the Gardner formula for
+* `SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_two`: the Gardner formula for
   one threshold of any sign.
 
 ## References
@@ -91,7 +91,7 @@ private theorem measureReal_univ_map_relative (ν : Measure ℝ) (δ : ℝ) :
 variable [IsFiniteMeasure ν]
 
 /-- The rate is continuous under a small relative change of the thresholds. -/
-private theorem tendsto_thresholdLawHardInf_relative (hν1 : ν.real univ ≤ 1)
+private theorem tendsto_thresholdLawHardInf_relative (hν1 : ν.real univ < 2)
     (hν : Integrable (fun t => t ^ 2) ν) (ρ : ℝ) :
     Tendsto (fun δ : ℝ => thresholdLawHardInf (ν.map fun t => t + δ * |t|) ρ) (𝓝 0)
       (𝓝 (thresholdLawHardInf ν ρ)) := by
@@ -109,7 +109,7 @@ private theorem tendsto_thresholdLawHardInf_relative (hν1 : ν.real univ ≤ 1)
     · exact (Continuous.tendsto (by fun_prop) 0).trans_eq (by simp)
   rw [Measure.map_id] at h
   exact tendsto_thresholdLawHardInf
-    (.of_forall fun δ => (measureReal_univ_map_relative ν δ).trans_le hν1)
+    (.of_forall fun δ => (measureReal_univ_map_relative ν δ).trans_lt hν1)
     (.of_forall fun δ => (integrable_sq_map_relative hν δ).max_zero_sq) hν1 hν.max_zero_sq h
     tendsto_const_nhds
 
@@ -217,7 +217,7 @@ variable {ι : Type*} {l : Filter ι} {n M : ι → ℕ} {τ : ∀ i, Fin (M i) 
 
 /-- The rate of the uniform measure times the volume of the ball. -/
 private theorem tendsto_log_uniformSphereMeasure_mul_ball (hF : ∀ i, Module.finrank ℝ (F i) = n i)
-    (hn : Tendsto n l atTop) (hν1 : ν.real univ < 1) (hν : Integrable (fun t => t ^ 2) ν)
+    (hn : Tendsto n l atTop) (hν1 : ν.real univ < 2) (hν : Integrable (fun t => t ^ 2) ν)
     (h : TendstoWithGrowth (fun t => t ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (τ i k)) l ν) :
     Tendsto (fun z : Σ i, Fin (M i) → F i => ENNReal.log (uniformSphereMeasure (F z.1)
@@ -235,7 +235,7 @@ private theorem tendsto_log_uniformSphereMeasure_mul_ball (hF : ∀ i, Module.fi
   have hmass (δ : ℝ) := (measureReal_univ_map_relative ν δ).trans_lt hν1
   have hlim (δ ρ : ℝ) := tendsto_log_volume_hardConstraint_ball_of_finrank_eq hF hn (hmass δ)
     (integrable_sq_map_relative hν δ) (tendstoWithGrowth_relative h δ) ρ
-  have hcont := tendsto_thresholdLawHardInf_relative hν1.le hν 1
+  have hcont := tendsto_thresholdLawHardInf_relative hν1 hν 1
   have hδ : ∀ᶠ δ in 𝓝[>] (0 : ℝ), δ ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT one_pos
   refine (ENNReal.tendsto_log_div_natCast_iff hn').2 ⟨fun c hc => ?_, fun c hc => ?_⟩
   · obtain ⟨δ, hδc, hδ0, hδ1⟩ := (((hcont.eventually (lt_mem_nhds
@@ -246,7 +246,7 @@ private theorem tendsto_log_uniformSphereMeasure_mul_ball (hF : ∀ i, Module.fi
       (EReal.coe_lt_add_coe_iff.2 hδc)
     by_cases hbot : thresholdLawHardInf (ν.map fun t => t + δ * |t|) ((1 - δ) ^ 2) = ⊥
     · exact hbot ▸ bot_lt_of_lt hδc
-    · exact thresholdLawHardInf_lt_of_lt (hmass δ).le (integrable_sq_map_relative hν δ).max_zero_sq
+    · exact thresholdLawHardInf_lt_of_lt (hmass δ) (integrable_sq_map_relative hν δ).max_zero_sq
         (pow_lt_one₀ (sub_pos.2 hδ1).le (sub_lt_self 1 hδ0) two_ne_zero) hbot
   · obtain ⟨c₁, h1, h2⟩ := EReal.lt_iff_exists_real_btwn.1 hc
     have hneg : Tendsto (fun δ : ℝ => -δ) (𝓝[>] 0) (𝓝 0) :=
@@ -266,12 +266,12 @@ private theorem tendsto_log_uniformSphereMeasure_mul_ball (hF : ∀ i, Module.fi
 /-- **The exponential rate of the solutions on the sphere, for a law of thresholds of any sign.**
 The space `F i` has the dimension `n i`, which tends to infinity along `l`, and `G k` are
 independent standard Gaussian vectors in `F i`. The measures `n⁻¹ ∑ k, δ_{τ k}` converge with
-quadratic growth to a measure `ν` of mass less than one with a second moment. Then the normalized
+quadratic growth to a measure `ν` of mass less than two with a second moment. Then the normalized
 logarithm of the uniform measure of the unit vectors `u` with `⟪G k, u⟫ ≥ τ k` for all `k`
 converges to `thresholdLawHardInf ν 1`, outside events of exponentially small probability. The
 limit can be `-∞`. -/
 theorem tendsto_log_uniformSphereMeasure_forall_le_inner (hF : ∀ i, Module.finrank ℝ (F i) = n i)
-    (hn : Tendsto n l atTop) (hν1 : ν.real univ < 1) (hν : Integrable (fun t => t ^ 2) ν)
+    (hn : Tendsto n l atTop) (hν1 : ν.real univ < 2) (hν : Integrable (fun t => t ^ 2) ν)
     (h : TendstoWithGrowth (fun t => t ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (τ i k)) l ν) :
     Tendsto (fun z : Σ i, Fin (M i) → F i => ENNReal.log (uniformSphereMeasure (F z.1)
@@ -335,7 +335,7 @@ private theorem eventually_exp_le_gardnerVolume_le_exp {ι : Type*} {l : Filter 
     {τ : ∀ i, Fin (M i) → ℝ} {ν : Measure ℝ} [IsFiniteMeasure ν] {F : ι → Type*}
     [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace ℝ (F i)]
     [∀ i, FiniteDimensional ℝ (F i)] [∀ i, MeasurableSpace (F i)] [∀ i, BorelSpace (F i)]
-    (hF : ∀ i, Module.finrank ℝ (F i) = n i) (hn : Tendsto n l atTop) (hν1 : ν.real univ < 1)
+    (hF : ∀ i, Module.finrank ℝ (F i) = n i) (hn : Tendsto n l atTop) (hν1 : ν.real univ < 2)
     (hν : Integrable (fun t => t ^ 2) ν)
     (h : TendstoWithGrowth (fun t => t ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (τ i k)) l ν)
@@ -351,9 +351,9 @@ private theorem eventually_exp_le_gardnerVolume_le_exp {ι : Type*} {l : Filter 
   rw [← coe_toReal_thresholdLawHardInf hfin] at h1 h2
   have h3 := (EReal.tendsto_toReal (thresholdLawHardInf_lt_top ν 1).ne hfin).comp
     (tendsto_thresholdLawHardInf (((h.tendsto_measureReal_univ fun t => sq_nonneg t).eventually
-      (gt_mem_nhds hν1)).mono fun _ => le_of_lt)
+      (gt_mem_nhds hν1)))
       (.of_forall fun i => integrable_smul_sum_dirac _ _ _)
-      hν1.le hν.max_zero_sq h.max_sq (tendsto_const_nhds (x := (1 : ℝ))))
+      hν1 hν.max_zero_sq h.max_sq (tendsto_const_nhds (x := (1 : ℝ))))
   filter_upwards [h1 _ (EReal.coe_lt_coe_iff.2 (sub_lt_self _ (half_pos hε))),
     h2 _ (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right _ (half_pos hε))),
     tendsto_fst_exponentiallyLikely.eventually
@@ -385,17 +385,17 @@ private theorem empirical_mass_le_and_support {N M : ℕ} {τ : Fin M → ℝ} {
 /-- **Limits of the laws of bounded thresholds.** Along an ultrafilter the empirical measures of
 bounded thresholds have a limit, and the uniform conditions give a finite rate for it. -/
 private theorem exists_law_of_ultrafilter {ι : Type*} {U : Ultrafilter ι} {N M : ι → ℕ}
-    {τ : ∀ i, Fin (M i) → ℝ} {α₀ b L : ℝ} (hα₀ : α₀ < 1) (hb : b < 1)
+    {τ : ∀ i, Fin (M i) → ℝ} {α₀ b L : ℝ} (hα₀ : α₀ < 2) (hb : b < 1)
     (h : ∀ᶠ i in U, (M i : ℝ) ≤ α₀ * N i ∧ (∀ k, |τ i k| ≤ L) ∧
       (N i : ℝ)⁻¹ * ∑ k, ∫ z, max (τ i k + z) 0 ^ 2 ∂gaussianReal 0 1 ≤ b) :
-    ∃ ν : Measure ℝ, IsFiniteMeasure ν ∧ ν.real univ < 1 ∧ Integrable (fun t => t ^ 2) ν ∧
+    ∃ ν : Measure ℝ, IsFiniteMeasure ν ∧ ν.real univ < 2 ∧ Integrable (fun t => t ^ 2) ν ∧
       thresholdLawHardInf ν 1 ≠ ⊥ ∧ TendstoWithGrowth (fun t => t ^ 2)
         (fun i => (N i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (τ i k)) U ν := by
   obtain ⟨ν, hν1, hνL, hν⟩ := exists_tendstoWithGrowth_of_isCompact (isCompact_Icc (a := -L)
     (b := L)) (h.mono fun i hi => (empirical_mass_le_and_support hi.1 hi.2.1).1)
     (h.mono fun i hi => (empirical_mass_le_and_support hi.1 hi.2.1).2) fun t => t ^ 2
   have hfin : IsFiniteMeasure ν := ⟨hν1.trans_lt ENNReal.coe_lt_top⟩
-  have hmass : ν.real univ < 1 := (ENNReal.toReal_mono ENNReal.coe_ne_top hν1).trans_lt
+  have hmass : ν.real univ < 2 := (ENNReal.toReal_mono ENNReal.coe_ne_top hν1).trans_lt
     (by simpa using hα₀)
   have hint : Integrable (fun t => t ^ 2) ν := (integrable_const (L ^ 2)).mono' (by fun_prop) <| by
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hνL] with t ht
@@ -405,20 +405,20 @@ private theorem exists_law_of_ultrafilter {ι : Type*} {U : Ultrafilter ι} {N M
   refine ⟨ν, hfin, hmass, hint, ?_, hν⟩
   rw [thresholdLawHardInf_ne_bot_iff hint.max_zero_sq]
   refine (le_of_tendsto (tendsto_integral_integral_max_sq
-    (((hν.tendsto_measureReal_univ fun t => sq_nonneg t).eventually (gt_mem_nhds hmass)).mono
-      fun _ => le_of_lt) (.of_forall fun i => integrable_smul_sum_dirac _ _ _) hν.max_sq
+    ((hν.tendsto_measureReal_univ fun t => sq_nonneg t).eventually (gt_mem_nhds hmass))
+    (.of_forall fun i => integrable_smul_sum_dirac _ _ _) hν.max_sq
     (tendsto_const_nhds (x := (1 : ℝ)))) (h.mono fun i hi => ?_)).trans_lt hb
   simpa only [integral_smul_sum_dirac, Real.sqrt_one, one_mul, NNReal.coe_inv, NNReal.coe_natCast]
     using hi.2.2
 
 /-- **The Gardner volume for bounded thresholds of any sign, with one constant.** Fix a density
-`α₀ < 1`, a bound `L` for the thresholds, a number `b < 1` and `ε > 0`. There is `K` such that the
+`α₀ < 2`, a bound `L` for the thresholds, a number `b < 1` and `ε > 0`. There is `K` such that the
 following holds for all `N`, `M ≤ α₀ N` and all thresholds with `|τ k| ≤ L` and
 `N⁻¹ ∑ k, 𝔼 (τ k + z)₊² ≤ b`. Outside an event of probability at most `K exp (-N / K)`, the Gardner
 volume is between `exp (N (I - ε))` and `exp (N (I + ε))`, where `I` is the rate
 `thresholdLawHardInf` of the empirical measure `N⁻¹ ∑ k, δ_{τ k}` at the squared radius one. The
 proof is by compactness and gives no value for `K`. -/
-theorem exists_measureReal_not_exp_le_gardnerVolume_le_exp {α₀ b ε : ℝ} (L : ℝ) (hα₀ : α₀ < 1)
+theorem exists_measureReal_not_exp_le_gardnerVolume_le_exp {α₀ b ε : ℝ} (L : ℝ) (hα₀ : α₀ < 2)
     (hb : b < 1) (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (τ : Fin M → ℝ), (M : ℝ) ≤ α₀ * N → (∀ k, |τ k| ≤ L) →
       (N : ℝ)⁻¹ * ∑ k, ∫ z, max (τ k + z) 0 ^ 2 ∂gaussianReal 0 1 ≤ b →
@@ -453,16 +453,16 @@ theorem exists_measureReal_not_exp_le_gardnerVolume_le_exp {α₀ b ε : ℝ} (L
   exact ENNReal.toReal_le_of_le_ofReal (by positivity)
     (hN₀ N (Nat.cast_lt.1 hN).le ⟨(N, M), τ⟩ rfl ⟨hM, hτ, hb'⟩)
 
-/-- **The Gardner formula on the sphere for a threshold of any sign, at density below one.** Let `τ`
-be real, let `α₀ < 1` be less than the critical density of `τ`, and let `ε > 0`. For `M ≤ α₀ N`
+/-- **The Gardner formula on the sphere for a threshold of any sign, at density below two.** Let `τ`
+be real, let `α₀ < 2` be less than the critical density of `τ`, and let `ε > 0`. For `M ≤ α₀ N`
 independent standard Gaussian vectors in `ℝ^N`, the Gardner volume `V` with the threshold `τ` is
 positive, and `log V / N` differs from `gardnerFormula (M / N) τ` by at most `ε`, outside an event
 of probability at most `K exp (-N / K)`. The constant `K` depends only on `τ, α₀, ε`.
 
-For `τ ≤ 0` the critical density is at least two, so `α₀ < 1` is the only condition. For `τ ≥ 0` the
-theorem `SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le` also covers densities between
-one and the critical density. -/
-theorem exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one {τ α₀ ε : ℝ} (hα₀ : α₀ < 1)
+For `τ ≤ 0` the critical density is at least two, so `α₀ < 2` is the only condition. For `τ ≥ 0` the
+critical density is at most two, so `α₀ < 2` is no restriction, and this is the theorem
+`SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le` with another proof. -/
+theorem exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_two {τ α₀ ε : ℝ} (hα₀ : α₀ < 2)
     (hα₀c : α₀ < gardnerCriticalDensity τ) (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ N M : ℕ, (M : ℝ) ≤ α₀ * N →
       (Measure.pi fun _ : Fin M => stdGaussian (EuclideanSpace ℝ (Fin N))).real

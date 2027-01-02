@@ -20,9 +20,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Overla
 
 The functional of smooth penalties has two convexity properties, on a line of constant radius and on
 a ray `√q = c (ρ - q)`. Both pass to hard constraints with any law of thresholds, since penalties
-which are steep below the threshold approximate the hard constraint. On the ray they give: the
-infimum over the overlap of the functional without confinement is a concave nondecreasing function
-of the radius.
+which are steep below the threshold approximate the hard constraint.
 
 ## Main results
 
@@ -33,8 +31,6 @@ of the radius.
   plus `(1 - a) / 2 * log s` is convex in `s` on a line of constant `ρ`, if the load is at most `a`.
 * `SpinGlasses.concaveOn_thresholdLawHardFunctional_ray`: with `v = ρ - q`, the functional minus
   `(1 - a) / 2 * log v` is concave in `v` on a ray.
-* `SpinGlasses.exists_forall_exists_thresholdLawHardFunctional_le_add_mul`: for a load at most one,
-  the infimum over `q` has a supporting line with nonnegative slope at every radius.
 
 ## References
 
@@ -255,55 +251,5 @@ theorem concaveOn_thresholdLawHardFunctional_ray (hνa : ν.real univ ≤ a)
     thresholdLawHardFunctional_def, add_sub_cancel_left, smul_eq_mul]
   field_simp
   ring
-
-/-- **The infimum over the overlap is a concave nondecreasing function of the radius**, for a load
-at most one and without confinement. This is stated without the infimum: for every `q₁ < ρ₁` there
-is a slope `m ≥ 0` such that at every radius `ρ > 0` some overlap gives at most the value at
-`(q₁, ρ₁)` plus `m (ρ - ρ₁)`. -/
-theorem exists_forall_exists_thresholdLawHardFunctional_le_add_mul (hν1 : ν.real univ ≤ 1)
-    (hν : Integrable (fun t => max t 0 ^ 2) ν) (h : ℝ) {q₁ ρ₁ : ℝ} (hq₁ : 0 ≤ q₁)
-    (hqρ₁ : q₁ < ρ₁) :
-    ∃ m : ℝ, 0 ≤ m ∧ ∀ ρ, 0 < ρ → ∃ q, 0 ≤ q ∧ q < ρ ∧
-      thresholdLawHardFunctional ν 0 h q ρ ≤
-        thresholdLawHardFunctional ν 0 h q₁ ρ₁ + m * (ρ - ρ₁) := by
-  have hv₁ : 0 < ρ₁ - q₁ := sub_pos.2 hqρ₁
-  set v₁ := ρ₁ - q₁ with hv₁'
-  set c := √q₁ / v₁ with hc'
-  have hc : 0 ≤ c := by positivity
-  have hcv : c ^ 2 * v₁ ^ 2 = q₁ := by
-    rw [hc', div_pow, Real.sq_sqrt hq₁, div_mul_cancel₀ _ (by positivity)]
-  set G : ℝ → ℝ := fun v =>
-    thresholdLawHardFunctional ν 0 h (c ^ 2 * v ^ 2) (c ^ 2 * v ^ 2 + v) with hG
-  have hconc : ConcaveOn ℝ (Ioi 0) G := by
-    simpa only [sub_self, zero_div, zero_mul, sub_zero] using
-      concaveOn_thresholdLawHardFunctional_ray hν1 hν le_rfl h hc
-  obtain ⟨c₀, B, C, hc₀, hB, hC, H⟩ := exists_forall_le_thresholdLawHardFunctional one_lt_two
-    (integral_nonneg fun t => sq_nonneg (max t 0) : 0 ≤ ∫ t, max t 0 ^ 2 ∂ν)
-  have hbdd : ∃ᶠ v in atTop, -B - C ≤ G v := by
-    refine ((eventually_ge_atTop (1 : ℝ)).mono fun v hv => ?_).frequently
-    have h0 : 0 < v := one_pos.trans_le hv
-    refine le_trans ?_ (H ν hν1 hν le_rfl 0 0 h (c ^ 2 * v ^ 2) _ le_rfl (by positivity)
-      (lt_add_of_pos_right _ h0))
-    rw [add_sub_cancel_left, sub_div]
-    have h1 : 0 ≤ c₀ * (c ^ 2 * v ^ 2 + v) / v := by positivity
-    linarith only [h1, div_le_self hB hv, Real.log_nonneg hv]
-  obtain ⟨m, hm, hline⟩ := hconc.exists_forall_le_add_mul_sub hbdd hv₁
-  have hd : 0 < 1 + 2 * c ^ 2 * v₁ := by positivity
-  refine ⟨m / (1 + 2 * c ^ 2 * v₁), by positivity, fun ρ hρ => ?_⟩
-  -- the point of the ray with radius `ρ`
-  obtain ⟨v, ⟨hv0, -⟩, hv⟩ : ∃ v ∈ Icc 0 ρ, c ^ 2 * v ^ 2 + v = ρ :=
-    intermediate_value_Icc hρ.le (f := fun v => c ^ 2 * v ^ 2 + v) (by fun_prop)
-      ⟨by simpa using hρ.le, le_add_of_nonneg_left (by positivity)⟩
-  have hv0' : 0 < v := hv0.lt_of_ne fun e => hρ.ne' (by rw [← hv, ← e]; ring)
-  refine ⟨c ^ 2 * v ^ 2, by positivity, hv ▸ lt_add_of_pos_right _ hv0', ?_⟩
-  have h1 := hline v hv0'
-  have h2 : v - v₁ ≤ (ρ - ρ₁) / (1 + 2 * c ^ 2 * v₁) := by
-    rw [le_div_iff₀ hd, ← hv, show ρ₁ = c ^ 2 * v₁ ^ 2 + v₁ by rw [hcv, hv₁']; ring]
-    linarith only [mul_nonneg (sq_nonneg c) (sq_nonneg (v - v₁))]
-  have h3 := mul_le_mul_of_nonneg_left h2 hm
-  simp only [hG, hcv, hv] at h1
-  rw [show q₁ + v₁ = ρ₁ by rw [hv₁']; ring] at h1
-  rw [div_mul_eq_mul_div, mul_div_assoc]
-  linarith only [h1, h3]
 
 end SpinGlasses

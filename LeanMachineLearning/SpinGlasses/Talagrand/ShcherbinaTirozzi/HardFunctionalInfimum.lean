@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
-import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalRadiusConcavity
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 public import Mathlib.Data.EReal.Basic
@@ -37,7 +37,7 @@ The infimum is finite if and only if `𝔼 (t - √ρ Z)₊²`, integrated over 
 * `SpinGlasses.thresholdLawHardInf_ne_bot_iff`: when the infimum is finite.
 * `SpinGlasses.monotone_thresholdLawHardInf`, `SpinGlasses.concaveOn_toReal_thresholdLawHardInf`,
   `SpinGlasses.tendsto_thresholdLawHardInf_atTop`, `SpinGlasses.thresholdLawHardInf_lt_of_lt`: for a
-  load at most one, the infimum is nondecreasing and concave in `ρ`, it tends to `∞`, and it is
+  load less than two, the infimum is nondecreasing and concave in `ρ`, it tends to `∞`, and it is
   strictly increasing where it is finite.
 
 ## References
@@ -283,19 +283,44 @@ theorem thresholdLawHardInf_zero {ρ : ℝ} (hρ : 0 < ρ) :
 
 /-! ### The infimum as a function of the radius -/
 
-/-- For a load at most one, the infimum is nondecreasing in the radius. -/
-theorem monotone_thresholdLawHardInf (hν1 : ν.real univ ≤ 1)
+/-- A radius with a finite infimum is positive. -/
+theorem pos_of_thresholdLawHardInf_ne_bot {ν : Measure ℝ} {ρ : ℝ}
+    (h : thresholdLawHardInf ν ρ ≠ ⊥) : 0 < ρ :=
+  not_le.1 fun h0 => h (thresholdLawHardInf_of_nonpos ν h0)
+
+omit [IsFiniteMeasure ν] in
+/-- A finite infimum is a real lower bound of the functional at every overlap. -/
+theorem toReal_thresholdLawHardInf_le {ρ : ℝ} (h : thresholdLawHardInf ν ρ ≠ ⊥) {q : ℝ}
+    (hq : 0 ≤ q) (hqρ : q < ρ) :
+    (thresholdLawHardInf ν ρ).toReal ≤ thresholdLawHardFunctional ν 0 0 q ρ := by
+  rw [← EReal.coe_le_coe_iff, coe_toReal_thresholdLawHardInf h]
+  exact thresholdLawHardInf_le ν hq hqρ
+
+/-- **For a load less than two, the infimum is nondecreasing in the radius.** It is concave and
+tends to `∞`. -/
+theorem monotone_thresholdLawHardInf (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν) : Monotone (thresholdLawHardInf ν) := by
   intro ρ ρ' h
-  rcases le_or_gt ρ 0 with hρ | hρ
-  · rw [thresholdLawHardInf_of_nonpos ν hρ]
+  by_cases hb : thresholdLawHardInf ν ρ = ⊥
+  · rw [hb]
     exact bot_le
-  refine (le_thresholdLawHardInf_iff (hρ.trans_le h)).2 fun q₁ hq₁ hqρ₁ => ?_
-  obtain ⟨m, hm, H⟩ :=
-    exists_forall_exists_thresholdLawHardFunctional_le_add_mul hν1 hν 0 hq₁ hqρ₁
-  obtain ⟨q, hq, hqρ, hle⟩ := H ρ hρ
-  exact (thresholdLawHardInf_le ν hq hqρ).trans (EReal.coe_le_coe_iff.2
-    (hle.trans (add_le_of_nonpos_right (mul_nonpos_of_nonneg_of_nonpos hm (sub_nonpos.2 h)))))
+  have hρ := pos_of_thresholdLawHardInf_ne_bot hb
+  refine (le_thresholdLawHardInf_iff (hρ.trans_le h)).2 fun q hq hqρ => ?_
+  rw [← coe_toReal_thresholdLawHardInf hb, EReal.coe_le_coe_iff]
+  -- a large radius with a larger value
+  obtain ⟨R, hR, H⟩ := exists_forall_ge_thresholdLawHardFunctional_zero hν2
+    (integral_nonneg fun t => sq_nonneg (max t 0) : 0 ≤ ∫ t, max t 0 ^ 2 ∂ν)
+    (thresholdLawHardInf ν ρ).toReal
+  obtain ⟨a, b, ha, hb', hab, e⟩ : ρ' ∈ segment ℝ ρ (max R ρ') := by
+    rw [segment_eq_Icc (h.trans (le_max_right _ _))]
+    exact ⟨h, le_max_right _ _⟩
+  have h1 := (convex_setOf_forall_le_thresholdLawHardFunctional hν2 hν 0 0
+    (x := (ρ, _)) ⟨hρ, fun q hq hqρ => toReal_thresholdLawHardInf_le hb hq hqρ⟩
+    (y := (max R ρ', _)) ⟨hR.trans_le (le_max_left _ _),
+      fun q => H ν le_rfl hν le_rfl 0 q _ (le_max_left _ _)⟩
+    ha hb' hab).2
+  simp only [Prod.smul_mk, Prod.mk_add_mk, e, ← add_smul, hab, one_smul] at h1
+  exact h1 q hq hqρ
 
 /-- The set of the radii where the infimum is finite is open. -/
 theorem isOpen_setOf_thresholdLawHardInf_ne_bot (hν : Integrable (fun t => max t 0 ^ 2) ν) :
@@ -303,37 +328,28 @@ theorem isOpen_setOf_thresholdLawHardInf_ne_bot (hν : Integrable (fun t => max 
   simp only [thresholdLawHardInf_ne_bot_iff hν]
   exact isOpen_lt (lipschitzWith_integral_integral_max_sq hν).continuous continuous_id
 
-/-- **For a load at most one, the infimum is concave in the radius** where it is finite. -/
-theorem concaveOn_toReal_thresholdLawHardInf (hν1 : ν.real univ ≤ 1)
+/-- **For a load less than two, the infimum is concave in the radius** where it is finite. -/
+theorem concaveOn_toReal_thresholdLawHardInf (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν) :
     ConcaveOn ℝ {ρ | thresholdLawHardInf ν ρ ≠ ⊥} fun ρ => (thresholdLawHardInf ν ρ).toReal := by
   have hup : IsUpperSet {ρ | thresholdLawHardInf ν ρ ≠ ⊥} := fun ρ ρ' h hρ hb =>
-    hρ (le_bot_iff.1 (hb ▸ monotone_thresholdLawHardInf hν1 hν h))
-  have hpos {ρ : ℝ} (h : thresholdLawHardInf ν ρ ≠ ⊥) : 0 < ρ :=
-    not_le.1 fun h0 => h (thresholdLawHardInf_of_nonpos ν h0)
+    hρ (le_bot_iff.1 (hb ▸ monotone_thresholdLawHardInf hν2 hν h))
   refine ⟨hup.ordConnected.convex, fun x hx y hy a b ha hb hab => ?_⟩
   have hz := hup.ordConnected.convex hx hy ha hb hab
+  have hmem {ρ : ℝ} (h : thresholdLawHardInf ν ρ ≠ ⊥) : (ρ, (thresholdLawHardInf ν ρ).toReal) ∈
+      {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ thresholdLawHardFunctional ν 0 0 q p.1} :=
+    ⟨pos_of_thresholdLawHardInf_ne_bot h, fun q => toReal_thresholdLawHardInf_le h⟩
   rw [← EReal.coe_le_coe_iff, coe_toReal_thresholdLawHardInf hz]
-  refine (le_thresholdLawHardInf_iff (hpos hz)).2 fun q₁ hq₁ hqρ₁ => EReal.coe_le_coe_iff.2 ?_
-  obtain ⟨m, -, H⟩ := exists_forall_exists_thresholdLawHardFunctional_le_add_mul hν1 hν 0 hq₁ hqρ₁
-  have key {ρ : ℝ} (hρ : thresholdLawHardInf ν ρ ≠ ⊥) : (thresholdLawHardInf ν ρ).toReal ≤
-      thresholdLawHardFunctional ν 0 0 q₁ (a • x + b • y) + m * (ρ - (a • x + b • y)) := by
-    obtain ⟨q, hq, hqρ, hle⟩ := H ρ (hpos hρ)
-    rw [← EReal.coe_le_coe_iff, coe_toReal_thresholdLawHardInf hρ]
-    exact (thresholdLawHardInf_le ν hq hqρ).trans (EReal.coe_le_coe_iff.2 hle)
-  have h1 := add_le_add (mul_le_mul_of_nonneg_left (key hx) ha)
-    (mul_le_mul_of_nonneg_left (key hy) hb)
-  refine h1.trans_eq ?_
-  simp only [smul_eq_mul]
-  linear_combination (thresholdLawHardFunctional ν 0 0 q₁ (a * x + b * y) -
-    m * (a * x + b * y)) * hab
+  exact (le_thresholdLawHardInf_iff (pos_of_thresholdLawHardInf_ne_bot hz)).2 fun q hq hqz =>
+    EReal.coe_le_coe_iff.2 ((convex_setOf_forall_le_thresholdLawHardFunctional hν2 hν 0 0
+      (hmem hx) (hmem hy) ha hb hab).2 q hq hqz)
 
 /-- The infimum is continuous in the radius where it is finite. -/
-theorem continuousAt_thresholdLawHardInf_of_ne_bot (hν1 : ν.real univ ≤ 1)
+theorem continuousAt_thresholdLawHardInf_of_ne_bot (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν) {ρ : ℝ} (h : thresholdLawHardInf ν ρ ≠ ⊥) :
     ContinuousAt (thresholdLawHardInf ν) ρ := by
   have ho := isOpen_setOf_thresholdLawHardInf_ne_bot hν
-  have h1 := ((concaveOn_toReal_thresholdLawHardInf hν1 hν).continuousOn ho).continuousAt
+  have h1 := ((concaveOn_toReal_thresholdLawHardInf hν2 hν).continuousOn ho).continuousAt
     (ho.mem_nhds h)
   refine (continuous_coe_real_ereal.continuousAt.comp h1).congr ?_
   filter_upwards [ho.mem_nhds h] with ρ' h'
@@ -351,23 +367,23 @@ theorem tendsto_thresholdLawHardInf_atTop (hν2 : ν.real univ < 2)
     ((le_thresholdLawHardInf_iff (hR.trans_le hρ)).2 fun q hq hqρ => EReal.coe_le_coe_iff.2 ?_)
   exact H ν le_rfl hν le_rfl 0 q ρ hρ hq hqρ
 
-/-- **For a load at most one, the infimum is strictly increasing in the radius** where it is
+/-- **For a load less than two, the infimum is strictly increasing in the radius** where it is
 finite. -/
-theorem thresholdLawHardInf_lt_of_lt (hν1 : ν.real univ ≤ 1)
+theorem thresholdLawHardInf_lt_of_lt (hν2 : ν.real univ < 2)
     (hν : Integrable (fun t => max t 0 ^ 2) ν) {ρ ρ' : ℝ} (h : ρ < ρ')
     (hρ : thresholdLawHardInf ν ρ ≠ ⊥) : thresholdLawHardInf ν ρ < thresholdLawHardInf ν ρ' := by
-  have hmono := monotone_thresholdLawHardInf hν1 hν
+  have hmono := monotone_thresholdLawHardInf hν2 hν
   refine (hmono h.le).lt_of_not_ge fun hge => ?_
   have hup {x : ℝ} (hx : ρ ≤ x) : thresholdLawHardInf ν x ≠ ⊥ := fun hb =>
     hρ (le_bot_iff.1 (hb ▸ hmono hx))
   -- a radius `R` with a larger value
-  obtain ⟨R, hR, hρR⟩ := (((tendsto_thresholdLawHardInf_atTop (hν1.trans_lt one_lt_two)
+  obtain ⟨R, hR, hρR⟩ := (((tendsto_thresholdLawHardInf_atTop hν2
     hν).eventually (lt_mem_nhds (thresholdLawHardInf_lt_top ν ρ'))).and
       (eventually_gt_atTop ρ')).exists
   obtain ⟨a, b, ha, hb, hab, e⟩ : ρ' ∈ openSegment ℝ ρ R := by
     rw [openSegment_eq_Ioo (h.trans hρR)]
     exact ⟨h, hρR⟩
-  have h1 := (concaveOn_toReal_thresholdLawHardInf hν1 hν).2 (hup le_rfl)
+  have h1 := (concaveOn_toReal_thresholdLawHardInf hν2 hν).2 (hup le_rfl)
     (hup (h.trans hρR).le) ha.le hb.le hab
   simp only [e] at h1
   rw [← coe_toReal_thresholdLawHardInf (hup h.le)] at hge hR

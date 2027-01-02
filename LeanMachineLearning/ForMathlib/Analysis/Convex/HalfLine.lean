@@ -21,11 +21,12 @@ import TauCeti.Analysis.Convex.Deriv
   nondecreasing if it is at least a constant `b` at points of the set which tend to `+∞`.
 * `ConcaveOn.exists_forall_le_add_mul_sub`: such a function on an open half-line has at every point
   a supporting line with nonnegative slope.
-* `ConvexOn.le_of_add_mul_log`: if `f + b log` is convex on `[s₀, ∞)` and `f S` is not too small
-  compared with `f s₀`, then `f ≥ f S` on `[S, ∞)`. So `f` is minimized, up to its value at `S`, in
-  the bounded interval `[s₀, S]`.
+* `ConvexOn.sub_mul_le_of_sub_mul_log`: if `f - b log` is convex on `[s₀, ∞)` with `b ≥ 0`, then
+  beyond a far point `S` the function `f` falls below a lower bound of `f S` at most with a small
+  slope.
 * `convexOn_comp_sub_inv_of_hasDerivAt_div_sq`: a function on `[0, ρ)` with derivative
   `g q / (2 (ρ - q)²)`, `g` nondecreasing, is convex in the variable `1 / (ρ - q)`.
+* `Convex.exists_forall_snd_le_add_mul`: a line above a convex set in the plane.
 * `ConcaveOn.mem_and_le_of_forall_exists_sub_mul`: a lower bound for a concave function from lower
   bounds for its concave conjugate `k ↦ sup (W r - k r)` on a compact interval of slopes.
 -/
@@ -63,28 +64,60 @@ theorem ConcaveOn.exists_forall_le_add_mul_sub {f : ℝ → ℝ} {a b x : ℝ}
   have hx1 : a < x + 1 := hx.trans (lt_add_one x)
   linarith only [h (x + 1) hx1, hmono hx hx1 (lt_add_one x).le]
 
-/-- **The minimum of a convex function minus a logarithm is not far out.** Let `f + b log` be convex
-on `[s₀, ∞)` with `b ≥ 0`, and let `f s₀ + b - b log (S / s₀) ≤ f S` for some `S > s₀ > 0`. Then
-`f S ≤ f s` for every `s ≥ S`. No continuity is assumed. -/
-theorem ConvexOn.le_of_add_mul_log {f : ℝ → ℝ} {b s₀ S s : ℝ} (hb : 0 ≤ b) (hs₀ : 0 < s₀)
-    (hS : s₀ < S) (hf : ConvexOn ℝ (Ici s₀) fun s => f s + b * Real.log s)
-    (h : f s₀ + b - b * Real.log (S / s₀) ≤ f S) (hs : S ≤ s) : f S ≤ f s := by
-  by_contra! hlt
+/-- **A convex function plus a logarithm falls slowly beyond a far point.** Let `f - b log` be
+convex on `[s₀, ∞)` with `b ≥ 0`, and let `m ≤ f S` for some `S > s₀ > 0`. If `S` is so far out that
+`f s₀ + b log (S / s₀) ≤ m + δ (S - s₀)`, then `f` falls below `m` at most with slope `δ` on
+`[S, ∞)`. No continuity is assumed. -/
+theorem ConvexOn.sub_mul_le_of_sub_mul_log {f : ℝ → ℝ} {b s₀ S s m δ : ℝ} (hb : 0 ≤ b)
+    (hs₀ : 0 < s₀) (hS : s₀ < S) (hf : ConvexOn ℝ (Ici s₀) fun s => f s - b * Real.log s)
+    (h : f s₀ + b * Real.log (S / s₀) ≤ m + δ * (S - s₀)) (hm : m ≤ f S) (hs : S ≤ s) :
+    m - δ * (s - S) ≤ f s := by
+  rcases hs.eq_or_lt with rfl | hSs
+  · simpa using hm
   have hS0 : 0 < S := hs₀.trans hS
-  have hSs : S < s := hs.lt_of_ne fun e => hlt.ne' (congrArg f e)
   have h1 := hf.slope_mono_adjacent self_mem_Ici (mem_Ici.2 (hS.le.trans hs)) hS hSs
-  have h2 := Real.log_le_sub_one_of_pos (div_pos (hS0.trans hSs) hS0)
-  rw [Real.log_div (hS0.trans hSs).ne' hS0.ne'] at h2
-  have h3 : (f s + b * Real.log s - (f S + b * Real.log S)) / (s - S) < b / S := by
-    rw [div_lt_iff₀ (sub_pos.2 hSs)]
-    have h4 : b * (s / S - 1) = b / S * (s - S) := by field_simp
-    linarith only [mul_le_mul_of_nonneg_left h2 hb, h4, hlt]
-  have h5 := (div_lt_iff₀ (sub_pos.2 hS)).1 (h1.trans_lt h3)
-  have h6 : b / S * (S - s₀) ≤ b := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hS0]
-    exact mul_le_mul_of_nonneg_left (sub_le_self _ hs₀.le) hb
-  rw [Real.log_div hS0.ne' hs₀.ne'] at h
-  linarith only [h, h5, h6]
+  have h2 : -δ ≤ (f S - b * Real.log S - (f s₀ - b * Real.log s₀)) / (S - s₀) := by
+    rw [le_div_iff₀ (sub_pos.2 hS)]
+    rw [Real.log_div hS0.ne' hs₀.ne'] at h
+    linarith only [h, hm]
+  have h3 := (le_div_iff₀ (sub_pos.2 hSs)).1 (h2.trans h1)
+  have h4 := mul_le_mul_of_nonneg_left (Real.log_le_log hS0 hs) hb
+  linarith only [h3, h4, hm]
+
+/-- **A supporting line of a convex set in the plane, from above.** Let `C` have points on both
+sides of the vertical line over `ρ`, and let `w` be an upper bound of `C` on this line. Then `C`
+lies below a line through `(ρ, w)`. For the hypograph of a concave function this is a supporting
+line, and no value of the function has to be finite. -/
+theorem Convex.exists_forall_snd_le_add_mul {C : Set (ℝ × ℝ)} (hC : Convex ℝ C) {ρ w : ℝ}
+    (hw : ∀ y, (ρ, y) ∈ C → y ≤ w) (hl : ∃ p ∈ C, p.1 < ρ) (hr : ∃ p ∈ C, ρ < p.1) :
+    ∃ m : ℝ, ∀ p ∈ C, p.2 ≤ w + m * (p.1 - ρ) := by
+  obtain ⟨m, hm₁, hm₂⟩ := exists_between_of_forall_le
+    (s := (fun p : ℝ × ℝ => (p.2 - w) / (p.1 - ρ)) '' {p | p ∈ C ∧ ρ < p.1})
+    (t := (fun p : ℝ × ℝ => (w - p.2) / (ρ - p.1)) '' {p | p ∈ C ∧ p.1 < ρ})
+    (hr.elim fun p hp => ⟨_, mem_image_of_mem _ hp⟩)
+    (hl.elim fun p hp => ⟨_, mem_image_of_mem _ hp⟩) (by
+      rintro _ ⟨⟨r, y⟩, ⟨hy, hry⟩, rfl⟩ _ ⟨⟨l, z⟩, ⟨hz, hlz⟩, rfl⟩
+      dsimp only at hry hlz ⊢
+      have h1 : 0 < r - ρ := sub_pos.2 hry
+      have h2 : 0 < ρ - l := sub_pos.2 hlz
+      have h3 : 0 < r - l := by linarith only [h1, h2]
+      have h4 := hC hy hz (div_nonneg h2.le h3.le) (div_nonneg h1.le h3.le) (by field_simp; ring)
+      have e : (ρ - l) / (r - l) * r + (r - ρ) / (r - l) * l = ρ := by field_simp; ring
+      simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, e] at h4
+      have h5 := hw _ h4
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_le_iff₀ h3] at h5
+      rw [div_le_div_iff₀ h1 h2]
+      linarith only [h5])
+  refine ⟨m, fun p hp => ?_⟩
+  rcases lt_trichotomy p.1 ρ with h | h | h
+  · have h1 := hm₂ (mem_image_of_mem _ ⟨hp, h⟩)
+    rw [le_div_iff₀ (sub_pos.2 h)] at h1
+    linarith only [h1]
+  · rw [h, sub_self, mul_zero, add_zero]
+    exact hw _ (h ▸ hp)
+  · have h1 := hm₁ (mem_image_of_mem _ ⟨hp, h⟩)
+    rw [div_le_iff₀ (sub_pos.2 h)] at h1
+    linarith only [h1]
 
 /-- **A lower bound for a concave function from its conjugate.** Let `W` be concave and
 nondecreasing on an upper set `I ⊆ [0, ∞)`, which is the set where `W` is finite, and let

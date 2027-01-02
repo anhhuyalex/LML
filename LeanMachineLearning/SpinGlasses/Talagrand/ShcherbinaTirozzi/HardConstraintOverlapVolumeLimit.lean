@@ -32,7 +32,7 @@ are real numbers and `G_k` are independent standard Gaussian vectors in `F`. The
 the `y ∈ F` with `⟪G_k, y⟫ ≥ κ - x S_k` for all `k` and `‖y‖² ≤ t² - x²`.
 
 Let the dimension `n` of `F` tend to infinity, and let `n⁻¹ ∑ k, δ_{S_k}` converge with quadratic
-growth to a measure `μ` of mass less than one. Then the exponential rate of this volume is the
+growth to a measure `μ` of mass less than two. Then the exponential rate of this volume is the
 supremum over `x ∈ J` of the rate at the overlap `x`, which is `thresholdLawHardInf` for the law of
 `κ - x S` under `μ` and the squared radius `t² - x²`.
 
@@ -95,15 +95,15 @@ theorem measureReal_univ_map_sub_mul (κ x : ℝ) :
 
 /-- **The rate is continuous in the threshold, the overlap and the radius together**, with values in
 `[-∞, ∞)`. -/
-theorem continuous_thresholdLawHardInf_overlap (hμ1 : μ.real univ ≤ 1)
+theorem continuous_thresholdLawHardInf_overlap (hμ2 : μ.real univ < 2)
     (hμ : Integrable (fun s => s ^ 2) μ) :
     Continuous fun p : ℝ × ℝ × ℝ =>
       thresholdLawHardInf (μ.map fun s => p.1 - p.2.1 * s) (p.2.2 ^ 2 - p.2.1 ^ 2) := by
   refine continuous_iff_continuousAt.2 fun p => ?_
   refine tendsto_thresholdLawHardInf
-    (.of_forall fun q => (measureReal_univ_map_sub_mul _ _).trans_le hμ1)
+    (.of_forall fun q => (measureReal_univ_map_sub_mul _ _).trans_lt hμ2)
     (.of_forall fun q => (integrable_sq_map_sub_mul hμ _ _).max_zero_sq)
-    ((measureReal_univ_map_sub_mul _ _).trans_le hμ1)
+    ((measureReal_univ_map_sub_mul _ _).trans_lt hμ2)
     (integrable_sq_map_sub_mul hμ _ _).max_zero_sq (TendstoWithGrowth.max_sq ?_)
     (Continuous.tendsto (by fun_prop) p)
   refine tendstoWithGrowth_map (K := 1 + 2 * (|p.1| + 1) ^ 2 + 2 * (|p.2.1| + 1) ^ 2) hμ
@@ -171,7 +171,7 @@ private theorem slice_ne_top {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
 
 /-- The rate of the volume at one overlap. -/
 private theorem tendsto_log_slice (hF : ∀ i, Module.finrank ℝ (F i) = n i) (hn : Tendsto n l atTop)
-    (hμ1 : μ.real univ < 1) (hμ : Integrable (fun s => s ^ 2) μ)
+    (hμ2 : μ.real univ < 2) (hμ : Integrable (fun s => s ^ 2) μ)
     (h : TendstoWithGrowth (fun s => s ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (S i k)) l μ) (κ x t : ℝ) :
     Tendsto (fun z : Σ i, Fin (M i) → F i =>
@@ -184,25 +184,25 @@ private theorem tendsto_log_slice (hF : ∀ i, Module.finrank ℝ (F i) = n i) (
     (φ := fun s => κ - x * s) (by fun_prop) (one_add_sub_mul_sq_le le_rfl le_rfl)).congr
       fun i => map_smul_sum_dirac _ _ (by fun_prop)
   exact tendsto_log_volume_hardConstraint_ball_of_finrank_eq (τ := fun i k => κ - x * S i k) hF hn
-    ((measureReal_univ_map_sub_mul κ x).trans_lt hμ1) (integrable_sq_map_sub_mul hμ κ x) h1
+    ((measureReal_univ_map_sub_mul κ x).trans_lt hμ2) (integrable_sq_map_sub_mul hμ κ x) h1
     (t ^ 2 - x ^ 2)
 
 /-- If the rate is `-∞` at every overlap, there is a larger radius for which the supremum of the
 rate over a compact interval is a given real number, and is attained. -/
-private theorem exists_radius_forall_rate_le (hμ1 : μ.real univ < 1)
+private theorem exists_radius_forall_rate_le (hμ2 : μ.real univ < 2)
     (hμ : Integrable (fun s => s ^ 2) μ) {κ t : ℝ} (hbot : ∀ x, rate[μ, κ, x, t] = ⊥) (B c : ℝ) :
     ∃ t' x₀ : ℝ, t ^ 2 ≤ t' ^ 2 ∧ rate[μ, κ, x₀, t'] = c ∧
       ∀ x ∈ Icc (-|B|) |B|, rate[μ, κ, x, t'] ≤ c := by
   have hc : Continuous fun p : ℝ × ℝ => rate[μ, κ, p.2, p.1] :=
-    (continuous_thresholdLawHardInf_overlap hμ1.le hμ).comp
+    (continuous_thresholdLawHardInf_overlap hμ2 hμ).comp
       (by fun_prop : Continuous fun p : ℝ × ℝ => (κ, p.2, p.1))
   have hK : IsCompact (Icc (-|B|) |B|) := isCompact_Icc
   have hK0 : (0 : ℝ) ∈ Icc (-|B|) |B| := ⟨neg_nonpos.2 (abs_nonneg B), abs_nonneg B⟩
   have hg := hK.continuous_sSup (f := fun r x => rate[μ, κ, x, r]) hc
-  have hν1 := (measureReal_univ_map_sub_mul (μ := μ) κ 0).trans_lt hμ1
+  have hν2 := (measureReal_univ_map_sub_mul (μ := μ) κ 0).trans_lt hμ2
   have hν := (integrable_sq_map_sub_mul hμ κ 0).max_zero_sq
   obtain ⟨r, hr0, hr⟩ := ((eventually_ge_atTop (0 : ℝ)).and
-    ((tendsto_thresholdLawHardInf_atTop (hν1.trans one_lt_two) hν).eventually
+    ((tendsto_thresholdLawHardInf_atTop (hν2) hν).eventually
       (lt_mem_nhds (EReal.coe_lt_top c)))).exists
   obtain ⟨t', ht'⟩ := mem_range_of_exists_le_of_exists_ge hg (c := (c : EReal))
     ⟨t, sSup_le (forall_mem_image.2 fun x _ => (hbot x).trans_le bot_le)⟩
@@ -211,7 +211,7 @@ private theorem exists_radius_forall_rate_le (hμ1 : μ.real univ < 1)
     (hc.comp (Continuous.prodMk_right t')).continuousOn
   refine ⟨t', x₀, le_of_not_ge fun hle => ?_, hx₀.symm.trans ht', fun x hx =>
     (le_sSup (mem_image_of_mem _ hx)).trans_eq ht'⟩
-  have h1 := monotone_thresholdLawHardInf ((measureReal_univ_map_sub_mul κ x₀).trans_le hμ1.le)
+  have h1 := monotone_thresholdLawHardInf ((measureReal_univ_map_sub_mul κ x₀).trans_lt hμ2)
     (integrable_sq_map_sub_mul hμ κ x₀).max_zero_sq (sub_le_sub_right hle (x₀ ^ 2))
   rw [hbot x₀] at h1
   exact EReal.coe_ne_bot c (le_bot_iff.1 ((hx₀.symm.trans ht').symm.trans_le h1))
@@ -219,11 +219,11 @@ private theorem exists_radius_forall_rate_le (hμ1 : μ.real univ < 1)
 /-- **The exponential rate of the volume of the solutions with an overlap in an interval.** The
 dimension `n` of the space `F` tends to infinity, the vectors `G k` are independent standard
 Gaussian vectors in `F`, and the measures `n⁻¹ ∑ k, δ_{S k}` converge with quadratic growth to a
-measure `μ` of mass less than one with a second moment. Then for every bounded interval `J` with
+measure `μ` of mass less than two with a second moment. Then for every bounded interval `J` with
 more than one point, the rate of the volume is the supremum over `x ∈ J` of the rates at the overlap
 `x`. -/
 theorem tendsto_log_lintegral_volume_hardConstraint (hF : ∀ i, Module.finrank ℝ (F i) = n i)
-    (hn : Tendsto n l atTop) (hμ1 : μ.real univ < 1) (hμ : Integrable (fun s => s ^ 2) μ)
+    (hn : Tendsto n l atTop) (hμ2 : μ.real univ < 2) (hμ : Integrable (fun s => s ^ 2) μ)
     (h : TendstoWithGrowth (fun s => s ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (S i k)) l μ) (κ t : ℝ) {J : Set ℝ}
     (hJ : J.OrdConnected) (hJ' : J.Nontrivial) (hJb : Bornology.IsBounded J) :
@@ -239,7 +239,7 @@ theorem tendsto_log_lintegral_volume_hardConstraint (hF : ∀ i, Module.finrank 
     fun i => Measure.pi fun _ : Fin (M i) => stdGaussian (F i)) atTop :=
     hn.comp tendsto_fst_exponentiallyLikely
   have hcont (r : ℝ) : Continuous fun x => rate[μ, κ, x, r] + (c₀ : EReal) :=
-    (EReal.continuous_add_coe _).comp ((continuous_thresholdLawHardInf_overlap hμ1.le hμ).comp
+    (EReal.continuous_add_coe _).comp ((continuous_thresholdLawHardInf_overlap hμ2 hμ).comp
       (by fun_prop : Continuous fun x : ℝ => (κ, x, r)))
   have htop (r x : ℝ) : rate[μ, κ, x, r] + (c₀ : EReal) ≠ ⊤ :=
     (EReal.add_lt_top (thresholdLawHardInf_lt_top _ _).ne (EReal.coe_ne_top _)).ne
@@ -253,19 +253,19 @@ theorem tendsto_log_lintegral_volume_hardConstraint (hF : ∀ i, Module.finrank 
   · obtain ⟨x₀, h0⟩ := hbot
     exact TauCeti.LogConcave.tendsto_log_lintegral_div_natCast hn'
       (fun z => logConcave_slice _ _ _ _ κ t) (fun z x => slice_ne_top _ _ _ _ _ _ _) (hcont t)
-      (htop t) (fun x => tendsto_log_slice hF hn hμ1 hμ h κ x t) (hin h0).1 (hin h0).2
+      (htop t) (fun x => tendsto_log_slice hF hn hμ2 hμ h κ x t) (hin h0).1 (hin h0).2
       (hbound t (by simp)) (hbound t (by simp)) (hne h0) hJ hJ' hJb.measure_lt_top.ne
   · push Not at hbot
     simp only [hbot, EReal.bot_add, iSup_bot]
     refine (ENNReal.tendsto_log_div_natCast_iff hn').2
       ⟨fun c hc => absurd hc not_lt_bot, fun c _ => ?_⟩
     obtain ⟨B, hB⟩ := hJb.subset_closedBall 0
-    obtain ⟨t', x₀, htt, hx₀, hle⟩ := exists_radius_forall_rate_le hμ1 hμ hbot B (c - 1 - c₀)
+    obtain ⟨t', x₀, htt, hx₀, hle⟩ := exists_radius_forall_rate_le hμ2 hμ hbot B (c - 1 - c₀)
     have h0 : rate[μ, κ, x₀, t'] ≠ ⊥ := hx₀ ▸ EReal.coe_ne_bot _
     have h1 := TauCeti.LogConcave.eventually_lintegral_le_exp hn'
       (fun z => logConcave_slice (n z.1) (M z.1) z.2 (S z.1) κ t')
       (fun z x => slice_ne_top _ _ _ _ _ _ _) (hcont t')
-      (htop t') (fun x => tendsto_log_slice hF hn hμ1 hμ h κ x t') (hin h0).1 (hin h0).2
+      (htop t') (fun x => tendsto_log_slice hF hn hμ2 hμ h κ x t') (hin h0).1 (hin h0).2
       (hbound t' (by simp)) (hbound t' (by simp)) (hne h0) hJ.measurableSet hJb.measure_lt_top.ne
       (c := c - 1) (c' := c) (fun x hx => ?_) (sub_one_lt c)
     · refine h1.mono fun z hz => le_trans (lintegral_mono fun x => ?_) hz

@@ -17,12 +17,13 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Overla
 /-!
 # The minimax formula for the free energy with one potential for each constraint
 
-If the number of constraints is at most `a N` with `a < 1`, then the mean free energy is, up to
+If the number of constraints is at most `a N` with `a < 2`, then the mean free energy is, up to
 `K / √N`, the value `sup_ρ inf_q` of the replica-symmetric functional. The constant `K` does not
-depend on the potentials, so every constraint may have its own threshold.
+depend on the potentials, so every constraint may have its own threshold. From load one on, the
+potentials must be bounded below on `[0, ∞)`.
 
-This is a case of `exists_free_energy_minimax_bounds_of_load_lt_two`, where the load may be up to
-two for potentials which are bounded below on a half-line.
+This is a case of `exists_free_energy_minimax_bounds_of_load_lt_two`, which needs two derivatives
+only.
 
 The file also has two properties of the functional. On a line of constant `ρ`, the derivative in `q`
 is `g(q) / (2 (ρ - q)²)` with a function `g` that has slope at least `1 - a`. On a ray
@@ -217,20 +218,21 @@ theorem rsFunctional_line {N M : ℕ} {κ h D a ρ : ℝ} {u : Fin M → ℝ →
     rw [hg, hg]
     linarith only [h2, h3, h4]
 
-/-- **The minimax formula for the free energy with one potential for each constraint**, for loads
-less than one. Here no potential has to be bounded below on a half-line. Let the number of
-constraints be at most `a N` with `a < 1`, and let `F` be the mean free energy without the
-constant `log (2 π e) / 2`. Up to `K / √N`,
+/-- **The minimax formula for the free energy with one potential for each constraint**, for the
+potentials of the cavity method, which have four bounded derivatives. Let the number of constraints
+be at most `a N` with `a < 2`, and let `F` be the mean free energy without the constant
+`log (2 π e) / 2`. If `a` is not less than one, let every potential be at least `-D` on `[0, ∞)`.
+Up to `K / √N`,
 * there is `ρ ∈ (0, Q]` such that `F` is at most the functional at `(ρ, q)` for every `q ∈ [0, ρ)`;
 * for every `ρ > 0` there is `q ∈ [0, ρ)` such that the functional at `(ρ, q)` is at most `F`.
 
 So `F` is `sup_ρ inf_q` of the functional, up to `K / √N`. The constants do not depend on the
 potentials. -/
-theorem exists_free_energy_minimax_bounds (κ₀ κ₁ h₀ D a : ℝ) (hκ₀ : 0 < κ₀) (ha : a < 1) :
+theorem exists_free_energy_minimax_bounds (κ₀ κ₁ h₀ D a : ℝ) (hκ₀ : 0 < κ₀) (ha : a < 2) :
     ∃ (K Q : ℝ) (N₀ : ℕ), 0 ≤ K ∧ 0 ≤ Q ∧ 0 < N₀ ∧
       ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
       N₀ ≤ N → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → (M : ℝ) ≤ a * N →
-      (∀ j, IsConstraintPotential D (u j)) →
+      (∀ j, IsConstraintPotential D (u j)) → (a < 1 ∨ ∀ j y, 0 ≤ y → -D ≤ u j y) →
       ∀ F : ℝ, F = (N : ℝ)⁻¹ * ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp
           (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, M] -
         Real.log (2 * π * Real.exp 1) / 2 →
@@ -238,14 +240,14 @@ theorem exists_free_energy_minimax_bounds (κ₀ κ₁ h₀ D a : ℝ) (hκ₀ :
         F ≤ rsFunctional[N, κ, h, u, ρ, q] + K / √N) ∧
       ∀ ρ, 0 < ρ → ∃ q, 0 ≤ q ∧ q < ρ ∧ rsFunctional[N, κ, h, u, ρ, q] ≤ F + K / √N := by
   obtain ⟨K, Q, N₀, hK, hQ, hN₀, H⟩ := exists_free_energy_minimax_bounds_of_load_lt_two hκ₀ κ₁ h₀
-    (abs_nonneg D) (ha.trans one_lt_two)
-  refine ⟨K, Q, N₀, hK, hQ, hN₀, fun N M κ h u hN hκ hκ' hh hM hu F hF => ?_⟩
+    (abs_nonneg D) ha
+  refine ⟨K, Q, N₀, hK, hQ, hN₀, fun N M κ h u hN hκ hκ' hh hM hu hu1 F hF => ?_⟩
   have hu' (k) : IsConstraintPotential |D| (u k) := by
     rw [abs_of_nonneg (hu k).bound_nonneg]
     exact hu k
   exact H N M κ h u F hN hκ hκ' hh hM (fun k => (hu k).concaveOn)
-    (fun k => ⟨(hu k).differentiable, (hu k).differentiable_deriv, (hu k).nonpos, (hu' k).growth,
-      (hu' k).abs_deriv_le, (hu' k).abs_deriv_deriv_le⟩) (.inl ha)
+    (fun k => (hu' k).isSoftPotential)
+    (hu1.imp_right fun h k => .inl fun y hy => (neg_le_neg (le_abs_self D)).trans (h k y hy))
     (fun k => (hu k).deriv_bounds.1.continuous) hF
 
 end SpinGlasses

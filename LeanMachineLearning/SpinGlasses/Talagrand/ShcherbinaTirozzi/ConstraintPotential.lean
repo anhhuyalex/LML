@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -146,6 +147,17 @@ theorem deriv_bounds (h : IsConstraintPotential D u) :
   refine ⟨fun x => (h₂ x).differentiableAt, fun x => ?_⟩
   rw [(h₂ x).deriv]
   exact h.abs_iteratedDeriv_le 3 (by norm_num) (by norm_num) x
+
+/-- The conditions with two derivatives. -/
+theorem isSoftPotential (h : IsConstraintPotential D u) :
+    ProbabilityTheory.IsSoftPotential D u :=
+  ⟨h.differentiable, h.differentiable_deriv, h.nonpos, h.growth, h.abs_deriv_le,
+    h.abs_deriv_deriv_le⟩
+
+/-- A nondecreasing potential is bounded below on `[0, ∞)`. -/
+theorem neg_le_of_nonneg (h : IsConstraintPotential D u) (hm : Monotone u) {y : ℝ} (hy : 0 ≤ y) :
+    -D ≤ u y := by
+  simpa using (h.growth 0).trans (hm hy)
 
 end IsConstraintPotential
 

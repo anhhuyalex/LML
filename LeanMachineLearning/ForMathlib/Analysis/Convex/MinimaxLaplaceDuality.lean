@@ -67,54 +67,58 @@ theorem exists_sub_le_of_forall_exists_sub_mul {I : Set ℝ} {W : ℝ → ℝ} {
     exact ⟨r, hr, by linarith only [h1]⟩
   linarith only [h1, heε]
 
-/-- **The upper bound at one level.** Suppose that `V r = inf_q Φ q r` is concave and nondecreasing,
-in the form `hC` of supporting lines. For every slope `m ∈ [κ₀, κ₁]` let there be a slope `κ` with
-`|κ - m| ≤ η` and a number `F` such that `w ≤ F + κ ρ + e`, and such that `F + κ r - e` is a lower
-bound of `Φ · r` at some level `r` with `|r - ρ| ≤ Q`. The hypotheses on `κ₀`, `κ₁` are those of the
-lower bound, and they put the slope of `V` at `ρ` in `[κ₀, κ₁]`. Then `w ≤ Φ q ρ + ε` for every
-`q`. -/
+/-- **The upper bound at one level.** Suppose that `V r = inf_q Φ q r` is concave, in the form
+`hC` that the set of the pairs `(r, y)` with `y ≤ V r` is convex. For every slope `m ∈ [κ₀, κ₁]`
+let there be a slope `κ` with `|κ - m| ≤ η` and a number `F` such that `w ≤ F + κ ρ + e`, and such
+that `F + κ r - e` is a lower bound of `Φ · r` at some level `r` with `|r - ρ| ≤ Q`. The hypotheses
+on `κ₀`, `κ₁` are those of the lower bound, with `ρ ≤ r₁`, and they put the slope of `V` at `ρ` in
+`[κ₀, κ₁]`. Then `w ≤ Φ q ρ + ε` for every `q`. -/
 theorem le_add_of_forall_exists_le_add_mul {Φ : ℝ → ℝ → ℝ} {κ₀ κ₁ b B₀ γ r₁ ρ Q w e η ε : ℝ}
-    (hC : ∀ q ρ : ℝ, 0 ≤ q → q < ρ → ∃ m : ℝ, 0 ≤ m ∧ ∀ r, 0 < r → ∃ q', 0 ≤ q' ∧ q' < r ∧
-      Φ q' r ≤ Φ q ρ + m * (r - ρ))
+    (hC : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ Φ q p.1})
     (hU : ∀ m ∈ Icc κ₀ κ₁, ∃ κ F : ℝ, |κ - m| ≤ η ∧ w ≤ F + κ * ρ + e ∧
       ∃ r, 0 < r ∧ |r - ρ| ≤ Q ∧ ∀ q, 0 ≤ q → q < r → F ≤ Φ q r - κ * r + e)
-    (hr₁ : 0 < r₁) (hκr : κ₀ * r₁ ≤ 1) (hγ : 0 < γ) (hγρ : γ < ρ)
-    (hκγ : b + B₀ + 1 ≤ κ₁ * γ) (hη : 0 ≤ η) (hε : η * Q + 2 * e < ε)
+    (hρr : ρ ≤ r₁) (hκr : κ₀ * r₁ ≤ 1) (hγ : 0 < γ) (hγρ : γ < ρ)
+    (hκγ : b + B₀ + 1 ≤ κ₁ * γ) (hη : 0 ≤ η) (hε : η * Q + 2 * e ≤ ε)
     (h₀ : Φ 0 ρ ≤ b)
     (h₁ : ∀ q, 0 ≤ q → q < r₁ → b + 2 ≤ Φ q r₁)
     (hB : ∀ q, 0 ≤ q → q < ρ - γ → -B₀ ≤ Φ q (ρ - γ)) {q : ℝ} (hq : 0 ≤ q) (hqρ : q < ρ) :
     w ≤ Φ q ρ + ε := by
   have hρ : 0 < ρ := hγ.trans hγρ
-  -- a value `Φ q₁ ρ` which is almost the smallest one
+  have hρr' : ρ < r₁ := hρr.lt_of_ne fun h => by linarith only [h₁ 0 le_rfl (h ▸ hρ), h ▸ h₀]
+  have hl : (ρ - γ, -B₀) ∈ {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ Φ q p.1} :=
+    ⟨sub_pos.2 hγρ, hB⟩
+  have hr : (r₁, b + 2) ∈ {p : ℝ × ℝ | 0 < p.1 ∧ ∀ q, 0 ≤ q → q < p.1 → p.2 ≤ Φ q p.1} :=
+    ⟨hρ.trans hρr', h₁⟩
+  -- the infimum at `ρ`
   have hbdd : BddBelow ((fun q => Φ q ρ) '' Ico 0 ρ) := by
-    refine ⟨-B₀, ?_⟩
-    rintro _ ⟨q, hq, rfl⟩
-    obtain ⟨m, hm, h⟩ := hC q ρ hq.1 hq.2
-    obtain ⟨q', hq', hq'ρ, h1⟩ := h (ρ - γ) (sub_pos.2 hγρ)
-    linarith only [hB q' hq' hq'ρ, h1, mul_nonneg hm hγ.le]
-  set s := min 1 (ε - (η * Q + 2 * e)) with hs
-  have hs0 : 0 < s := lt_min one_pos (sub_pos.2 hε)
-  obtain ⟨_, ⟨q₁, hq₁, rfl⟩, hlt⟩ := exists_lt_of_csInf_lt ((nonempty_Ico.2 hρ).image _)
-    (lt_add_of_pos_right (sInf ((fun q => Φ q ρ) '' Ico 0 ρ)) hs0)
-  have hmin (q : ℝ) (hq : 0 ≤ q) (hqρ : q < ρ) : Φ q₁ ρ ≤ Φ q ρ + s :=
-    hlt.le.trans (add_le_add_left (csInf_le hbdd ⟨q, ⟨hq, hqρ⟩, rfl⟩) s)
-  have hle : Φ q₁ ρ ≤ b + 1 := by
-    linarith only [hmin 0 le_rfl hρ, h₀, min_le_left 1 (ε - (η * Q + 2 * e)), hs]
+    obtain ⟨α, β, hα, hβ, hαβ, e⟩ : ρ ∈ segment ℝ (ρ - γ) r₁ := by
+      rw [segment_eq_Icc ((sub_le_self ρ hγ.le).trans hρr)]
+      exact ⟨sub_le_self ρ hγ.le, hρr⟩
+    have h1 := (hC hl hr hα hβ hαβ).2
+    simp only [Prod.smul_mk, Prod.mk_add_mk, e] at h1
+    exact ⟨_, by rintro _ ⟨q, hq, rfl⟩; exact h1 q hq.1 hq.2⟩
+  set v := sInf ((fun q => Φ q ρ) '' Ico 0 ρ) with hv
+  have hmin (q : ℝ) (hq : 0 ≤ q) (hqρ : q < ρ) : v ≤ Φ q ρ := csInf_le hbdd ⟨q, ⟨hq, hqρ⟩, rfl⟩
+  have hvb : v ≤ b := (hmin 0 le_rfl hρ).trans h₀
   -- the slope of the supporting line lies in `[κ₀, κ₁]`
-  obtain ⟨m, hm, hline⟩ := hC q₁ ρ hq₁.1 hq₁.2
+  obtain ⟨m, hline⟩ := hC.exists_forall_snd_le_add_mul (ρ := ρ) (w := v)
+    (fun y hy => le_csInf ((nonempty_Ico.2 hρ).image _) (by
+      rintro _ ⟨q, hq, rfl⟩
+      exact hy.2 q hq.1 hq.2)) ⟨_, hl, sub_lt_self ρ hγ⟩ ⟨_, hr, hρr'⟩
   have hmκ₁ : m ≤ κ₁ := by
-    obtain ⟨q', hq', hq'ρ, h1⟩ := hline (ρ - γ) (sub_pos.2 hγρ)
+    have h1 := hline _ hl
     refine le_of_mul_le_mul_right (hκγ.trans' ?_) hγ
-    linarith only [hB q' hq' hq'ρ, h1, hle]
+    linarith only [h1, hvb]
   have hκ₀m : κ₀ ≤ m := by
-    obtain ⟨q', hq', hq'ρ, h1⟩ := hline r₁ hr₁
-    refine le_of_mul_le_mul_right (hκr.trans ?_) hr₁
-    linarith only [h₁ q' hq' hq'ρ, h1, hle, mul_nonneg hm hρ.le]
+    have h1 := hline _ hr
+    have hm : 0 < m := (pos_iff_pos_of_mul_pos (b := r₁ - ρ)
+      (by linarith only [h1, hvb])).2 (sub_pos.2 hρr')
+    refine le_of_mul_le_mul_right (hκr.trans ?_) (hρ.trans hρr')
+    linarith only [h1, hvb, mul_pos hm hρ]
   obtain ⟨κ, F, hκm, hw, r, hr, hrQ, hF⟩ := hU m ⟨hκ₀m, hmκ₁⟩
-  obtain ⟨q', hq', hq'r, h1⟩ := hline r hr
+  have h1 := hline (r, F + κ * r - e) ⟨hr, fun q hq hqr => by linarith only [hF q hq hqr]⟩
   have h2 : (m - κ) * (r - ρ) ≤ η * Q := by
     refine (le_abs_self _).trans ?_
     rw [abs_mul, abs_sub_comm]
     exact mul_le_mul hκm hrQ (abs_nonneg _) hη
-  linarith only [hw, hF q' hq' hq'r, h1, h2, hmin q hq hqρ, hs,
-    min_le_right 1 (ε - (η * Q + 2 * e))]
+  linarith only [hw, h1, h2, hmin q hq hqρ, hε]

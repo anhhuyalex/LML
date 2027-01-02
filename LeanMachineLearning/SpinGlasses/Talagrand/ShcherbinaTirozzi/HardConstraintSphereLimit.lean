@@ -28,7 +28,7 @@ Let `E` be a Euclidean space of dimension `n + 1`, and let `e` be a unit vector 
 constraints for a point `u` of the unit sphere are `⟪S_k e + G_k, u⟫ ≥ κ` for `k < M`, where `S_k`
 are real numbers, and `G_k` are independent standard Gaussian vectors in the orthogonal complement
 of `e`. Let `n → ∞`, and let the measures `n⁻¹ ∑ k, δ_{S_k}` converge with quadratic growth to a
-measure `μ` of mass less than one.
+measure `μ` of mass less than two.
 
 The main result is the exponential rate of the uniform measure of the solutions with an overlap
 `⟪e, u⟫` in an interval `I` with more than one point. It is the supremum over `x ∈ I` of
@@ -70,11 +70,11 @@ variable {μ : Measure ℝ} [IsFiniteMeasure μ] {κ : ℝ} {I : Set ℝ}
 
 /-- Upper semicontinuity: a bound for the rate on `I` holds in a neighborhood of `I` and for a
 slightly smaller threshold, up to an arbitrarily small error. -/
-private theorem exists_forall_cthickening_rate_le (hμ1 : μ.real univ ≤ 1)
+private theorem exists_forall_cthickening_rate_le (hμ2 : μ.real univ < 2)
     (hμ : Integrable (fun s => s ^ 2) μ) (hI : Bornology.IsBounded I) {c c' : EReal} (hc : c < c')
     (h : ∀ x ∈ I, rate[μ, κ, x, 1] ≤ c) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ x ∈ cthickening δ I, rate[μ, (κ - δ * |κ|), x, 1] ≤ c' := by
-  have hcont := continuous_thresholdLawHardInf_overlap hμ1 hμ
+  have hcont := continuous_thresholdLawHardInf_overlap hμ2 hμ
   have hclosed : IsClosed {x : ℝ | rate[μ, κ, x, 1] ≤ c} := isClosed_le
     (hcont.comp (by fun_prop : Continuous fun x : ℝ => (κ, x, (1 : ℝ)))) continuous_const
   have hcl : ∀ x ∈ closure I, rate[μ, κ, x, 1] ≤ c := fun x hx =>
@@ -98,12 +98,12 @@ private theorem exists_forall_cthickening_rate_le (hμ1 : μ.real univ ≤ 1)
 
 /-- Lower semicontinuity: a value above `c` in an interval `I` gives a small closed interval inside
 `I` with a value above `c` for a slightly larger threshold. -/
-private theorem exists_Icc_rate_gt (hμ1 : μ.real univ ≤ 1) (hμ : Integrable (fun s => s ^ 2) μ)
+private theorem exists_Icc_rate_gt (hμ2 : μ.real univ < 2) (hμ : Integrable (fun s => s ^ 2) μ)
     (hI : I.OrdConnected) (hI' : I.Nontrivial) {c : EReal} {x : ℝ} (hx : x ∈ I)
     (hc : c < rate[μ, κ, x, 1]) :
     ∃ x₁ δ : ℝ, 0 < δ ∧ δ < 1 ∧ (∀ y ∈ Icc (x₁ - δ) (x₁ + δ), ∀ y', |y' - y| ≤ δ → y' ∈ I) ∧
       c < rate[μ, (κ + δ * |κ|), x₁, 1] := by
-  have hcont := continuous_thresholdLawHardInf_overlap hμ1 hμ
+  have hcont := continuous_thresholdLawHardInf_overlap hμ2 hμ
   have hopen : IsOpen {y : ℝ | c < rate[μ, κ, y, 1]} := isOpen_lt continuous_const
     (hcont.comp (by fun_prop : Continuous fun x : ℝ => (κ, x, (1 : ℝ))))
   have hint : (interior I).Nonempty := by
@@ -128,18 +128,18 @@ private theorem exists_Icc_rate_gt (hμ1 : μ.real univ ≤ 1) (hμ : Integrable
 
 /-- A smaller radius has a smaller supremum of the rate over a compact set, if the supremum is not
 `-∞`. -/
-private theorem biSup_rate_lt (hμ1 : μ.real univ ≤ 1) (hμ : Integrable (fun s => s ^ 2) μ)
+private theorem biSup_rate_lt (hμ2 : μ.real univ < 2) (hμ : Integrable (fun s => s ^ 2) μ)
     {J : Set ℝ} (hJ : IsCompact J) (hJ' : J.Nonempty) {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1)
     (h : (⨆ x ∈ J, rate[μ, κ, x, 1]) ≠ ⊥) :
     ⨆ x ∈ J, rate[μ, κ, x, t] < ⨆ x ∈ J, rate[μ, κ, x, 1] := by
   obtain ⟨x, hx, hmax⟩ := hJ.exists_isMaxOn hJ'
-    ((continuous_thresholdLawHardInf_overlap hμ1 hμ).comp
+    ((continuous_thresholdLawHardInf_overlap hμ2 hμ).comp
       (by fun_prop : Continuous fun x : ℝ => (κ, x, t))).continuousOn
   refine (iSup₂_le fun y hy => hmax hy).trans_lt ?_
   by_cases hbot : rate[μ, κ, x, t] = ⊥
   · exact lt_of_eq_of_lt hbot (bot_lt_iff_ne_bot.2 h)
   refine (thresholdLawHardInf_lt_of_lt
-    ((map_measureReal_apply (by fun_prop) MeasurableSet.univ).trans_le hμ1)
+    ((map_measureReal_apply (by fun_prop) MeasurableSet.univ).trans_lt hμ2)
     (integrable_sq_map_sub_mul hμ κ x).max_zero_sq (sub_lt_sub_right ?_ (x ^ 2)) hbot).trans_le
     (le_iSup₂ (f := fun x _ => rate[μ, κ, x, 1]) x hx)
   exact pow_lt_pow_left₀ ht1 ht two_ne_zero
@@ -242,7 +242,7 @@ variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
 /-- The rate of the uniform measure times the volume of the ball. -/
 private theorem tendsto_log_uniformSphereMeasure_mul (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1)
-    (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop) (hμ1 : μ.real univ < 1)
+    (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop) (hμ2 : μ.real univ < 2)
     (hμ : Integrable (fun s => s ^ 2) μ) (h : TendstoWithGrowth (fun s => s ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (S i k)) l μ) (κ : ℝ) {I : Set ℝ}
     (hI : I.OrdConnected) (hI' : I.Nontrivial) (hIb : Bornology.IsBounded I) :
@@ -259,11 +259,11 @@ private theorem tendsto_log_uniformSphereMeasure_mul (hE : ∀ i, Module.finrank
     Module.nontrivial_of_finrank_pos (R := ℝ) (hE i ▸ Nat.succ_pos _)
   have hlim (κ' t : ℝ) {J : Set ℝ} (hJ : J.OrdConnected) (hJ' : J.Nontrivial)
       (hJb : Bornology.IsBounded J) := tendsto_log_lintegral_volume_hardConstraint
-    (F := fun i => (ℝ ∙ e i)ᗮ) (finrank_orthogonal hE he) hn hμ1 hμ h κ' t hJ hJ' hJb
+    (F := fun i => (ℝ ∙ e i)ᗮ) (finrank_orthogonal hE he) hn hμ2 hμ h κ' t hJ hJ' hJb
   refine (ENNReal.tendsto_log_div_natCast_iff hn').2 ⟨fun c hc => ?_, fun c hc => ?_⟩
   · obtain ⟨x, hx, hcx⟩ := by
       simpa only [lt_iSup_iff, exists_prop] using EReal.coe_lt_add_coe_iff.1 hc
-    obtain ⟨x₁, δ, hδ, hδ1, hJI, hx₁⟩ := exists_Icc_rate_gt hμ1.le hμ hI hI' hx hcx
+    obtain ⟨x₁, δ, hδ, hδ1, hJI, hx₁⟩ := exists_Icc_rate_gt hμ2 hμ hI hI' hx hcx
     have hlt : x₁ - δ < x₁ + δ := by linarith only [hδ]
     have hx₁J : x₁ ∈ Icc (x₁ - δ) (x₁ + δ) :=
       ⟨by linarith only [hδ], by linarith only [hδ]⟩
@@ -273,14 +273,14 @@ private theorem tendsto_log_uniformSphereMeasure_mul (hE : ∀ i, Module.finrank
     exact ENNReal.eventually_exp_le_of_le_add hn'
       (hlim (κ + δ * |κ|) 1 ordConnected_Icc hJn (isBounded_Icc _ _))
       (hlim (κ + δ * |κ|) (1 - δ) ordConnected_Icc hJn (isBounded_Icc _ _))
-      (EReal.add_lt_add_right_coe (biSup_rate_lt hμ1.le hμ isCompact_Icc hJn.nonempty
+      (EReal.add_lt_add_right_coe (biSup_rate_lt hμ2 hμ isCompact_Icc hJn.nonempty
         (sub_pos.2 hδ1).le (sub_lt_self 1 hδ) (bot_lt_of_lt hsup).ne') _)
       (.of_forall fun z => lintegral_slice_le_uniformSphereMeasure_mul_add (he z.1) (n z.1) z.2
         (S z.1) κ hδ1 hI.measurableSet measurableSet_Icc hJI)
       (EReal.coe_lt_add_coe_iff.2 hsup)
   · obtain ⟨c₁, h1, h2⟩ := EReal.lt_iff_exists_real_btwn.1 hc
     obtain ⟨c₂, h3, h4⟩ := exists_between (EReal.coe_lt_coe_iff.1 h2)
-    obtain ⟨δ, hδ, hδ1, hJ⟩ := exists_forall_cthickening_rate_le hμ1.le hμ (κ := κ) hIb
+    obtain ⟨δ, hδ, hδ1, hJ⟩ := exists_forall_cthickening_rate_le hμ2 hμ (κ := κ) hIb
       (EReal.add_coe_lt_coe_iff.1 h1)
       fun x hx => le_iSup₂ (f := fun x _ => rate[μ, κ, x, 1]) x hx
     have hr := ((ENNReal.tendsto_log_div_natCast_iff hn').1 (hlim (κ - δ * |κ|) 1
@@ -307,7 +307,7 @@ supremum over `x ∈ I` of the rate at `x`, outside events of exponentially smal
 limit can be `-∞`. -/
 theorem tendsto_log_uniformSphereMeasure_hardConstraint_overlap
     (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1) (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop)
-    (hμ1 : μ.real univ < 1) (hμ : Integrable (fun s => s ^ 2) μ)
+    (hμ2 : μ.real univ < 2) (hμ : Integrable (fun s => s ^ 2) μ)
     (h : TendstoWithGrowth (fun s => s ^ 2)
       (fun i => (n i : ℝ≥0)⁻¹ • ∑ k, Measure.dirac (S i k)) l μ) (κ : ℝ) {I : Set ℝ}
     (hI : I.OrdConnected) (hI' : I.Nontrivial) (hIb : Bornology.IsBounded I) :
@@ -318,7 +318,7 @@ theorem tendsto_log_uniformSphereMeasure_hardConstraint_overlap
       (exponentiallyLikely l n fun i => Measure.pi fun _ : Fin (M i) => stdGaussian (ℝ ∙ e i)ᗮ)
       (𝓝 (⨆ x ∈ I, thresholdLawHardInf (μ.map fun s => κ - x * s) (1 - x ^ 2))) := by
   have h1 := ENNReal.tendsto_log_div_div_natCast
-    (tendsto_log_uniformSphereMeasure_mul hE he hn hμ1 hμ h κ hI hI' hIb)
+    (tendsto_log_uniformSphereMeasure_mul hE he hn hμ2 hμ h κ hI hI' hIb)
     ((tendsto_log_volume_closedBall hE hn).comp tendsto_fst_exponentiallyLikely)
   rw [EReal.add_sub_cancel_right] at h1
   simp only [one_pow] at h1

@@ -28,7 +28,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 The rows are independent random vectors `g_k = S_k e + G_k` of a Euclidean space `E` of dimension `n
 + 1`. Here `e` is a unit vector, `S_k` has the law `ρ`, and `G_k` is a standard Gaussian vector in
 the orthogonal complement of `e` that is independent of `S_k`. The number `M` of the rows satisfies
-`M / n → α` with `α < 1`.
+`M / n → α` with `α < 2`.
 
 The exponential rate of the uniform measure of the points `u` of the sphere with `⟪g_k, u⟫ ≥ κ` for
 all `k` and with an overlap `⟪e, u⟫` in an interval `I` is the supremum over `x ∈ I` of
@@ -129,8 +129,8 @@ private theorem integrable_sq_of_exp {c : ℝ} (hc : 0 < c)
   exact (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
 
 /-- The assumptions on the measure `α ρ`. -/
-private theorem mass_and_moment (hα : α < 1) (hρ : Integrable (fun s => s ^ 2) ρ) :
-    (α • ρ).real univ < 1 ∧ Integrable (fun s => s ^ 2) (α • ρ) := by
+private theorem mass_and_moment (hα : α < 2) (hρ : Integrable (fun s => s ^ 2) ρ) :
+    (α • ρ).real univ < 2 ∧ Integrable (fun s => s ^ 2) (α • ρ) := by
   refine ⟨?_, hρ.smul_measure_nnreal⟩
   rw [measureReal_nnreal_smul_apply, probReal_univ, mul_one]
   exact_mod_cast hα
@@ -142,7 +142,7 @@ normalized logarithm of the measure of the solutions with an overlap in `I` conv
 events of exponentially small probability. The limit can be `-∞`. -/
 theorem tendsto_log_uniformSphereMeasure_exponentiallyLikely
     (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1) (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop)
-    (hM : Tendsto (fun i => (M i : ℝ) / n i) l (𝓝 α)) (hα : α < 1) {c : ℝ} (hc : 0 < c)
+    (hM : Tendsto (fun i => (M i : ℝ) / n i) l (𝓝 α)) (hα : α < 2) {c : ℝ} (hc : 0 < c)
     (hρ : Integrable (fun s => Real.exp (c * s ^ 2)) ρ) (κ : ℝ) {I : Set ℝ} (hI : I.OrdConnected)
     (hI' : I.Nontrivial) (hIb : Bornology.IsBounded I) :
     Tendsto (fun z : Σ i, Fin (M i) → E i =>
@@ -177,7 +177,7 @@ theorem tendsto_log_uniformSphereMeasure_exponentiallyLikely
 `tendsto_log_uniformSphereMeasure_exponentiallyLikely`, if only `S²` is integrable. -/
 theorem tendsto_log_uniformSphereMeasure_asymptoticallyLikely
     (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1) (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop)
-    (hM : Tendsto (fun i => (M i : ℝ) / n i) l (𝓝 α)) (hα : α < 1)
+    (hM : Tendsto (fun i => (M i : ℝ) / n i) l (𝓝 α)) (hα : α < 2)
     (hρ : Integrable (fun s => s ^ 2) ρ) (κ : ℝ) {I : Set ℝ} (hI : I.OrdConnected)
     (hI' : I.Nontrivial) (hIb : Bornology.IsBounded I) :
     Tendsto (fun z : Σ i, Fin (M i) → E i =>
@@ -241,13 +241,13 @@ theorem thresholdLawHardInf_overlap_ne_bot_iff [IsFiniteMeasure ρ]
   simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, integral_prod _ hint, hneg]
 
 /-- The supremum of the rate over all overlaps is not `∞`. -/
-private theorem biSup_rate_lt_top (hα : α < 1) (hρ : Integrable (fun s => s ^ 2) ρ) (κ : ℝ) :
+private theorem biSup_rate_lt_top (hα : α < 2) (hρ : Integrable (fun s => s ^ 2) ρ) (κ : ℝ) :
     ⨆ x ∈ Icc (-1 : ℝ) 1, thresholdLawHardInf ((α • ρ).map fun s => κ - x * s) (1 - x ^ 2) < ⊤ := by
   obtain ⟨h1, h2⟩ := mass_and_moment hα hρ
   have hc : Continuous fun x : ℝ =>
       thresholdLawHardInf ((α • ρ).map fun s => κ - x * s) (1 - x ^ 2) := by
     simpa only [Function.comp_def, one_pow] using
-      (continuous_thresholdLawHardInf_overlap h1.le h2).comp
+      (continuous_thresholdLawHardInf_overlap h1 h2).comp
         (by fun_prop : Continuous fun x : ℝ => (κ, x, (1 : ℝ)))
   obtain ⟨x, -, hx⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (by norm_num : (-1 : ℝ) ≤ 1))
     hc.continuousOn
@@ -278,7 +278,7 @@ private theorem cond_uniformSphereMeasure_eq {E : Type*} [NormedAddCommGroup E]
 and the measure of all solutions, have the rates given by the suprema, along any filter, and the
 second one is finite, then the conditional probability of `I` has the difference of the rates. -/
 theorem tendsto_log_cond_uniformSphereMeasure {F : Filter (Σ i, Fin (M i) → E i)}
-    (he : ∀ i, ‖e i‖ = 1) (hα : α < 1) (hρ : Integrable (fun s => s ^ 2) ρ) {κ : ℝ} {I : Set ℝ}
+    (he : ∀ i, ‖e i‖ = 1) (hα : α < 2) (hρ : Integrable (fun s => s ^ 2) ρ) {κ : ℝ} {I : Set ℝ}
     (hbot : ⨆ x ∈ Icc (-1 : ℝ) 1, thresholdLawHardInf ((α • ρ).map fun s => κ - x * s)
       (1 - x ^ 2) ≠ ⊥)
     (h : ∀ J : Set ℝ, (J = I ∨ J = Icc (-1) 1) → Tendsto (fun z : Σ i, Fin (M i) → E i =>
@@ -325,14 +325,14 @@ private theorem tendsto_exponentiallyLikely_data {Y : Type*} {G : Filter Y}
   exact h.comp h1
 
 variable (hE : ∀ N, Module.finrank ℝ (E N) = N + 1) (he : ∀ N, ‖e N‖ = 1)
-  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 1) {c : ℝ} (hc : 0 < c)
+  (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 α)) (hα : α < 2) {c : ℝ} (hc : 0 < c)
   (hρ : Integrable (fun s => Real.exp (c * s ^ 2)) ρ) (hr : ∀ N, Measurable (r N))
   (hQ : ∀ N, (Q N).map (r N) =
     (ρ.prod (stdGaussian (ℝ ∙ e N)ᗮ)).map fun p => p.1 • e N + (p.2 : E N))
   {κ : ℝ} {I : Set ℝ} (hI : I.OrdConnected) (hI' : I.Nontrivial) (hI1 : I ⊆ Icc (-1) 1)
 
 /-- A finite rate at one overlap gives a finite supremum. -/
-private theorem coe_toReal_biSup_rate (hα : α < 1) (hρ : Integrable (fun s => s ^ 2) ρ)
+private theorem coe_toReal_biSup_rate (hα : α < 2) (hρ : Integrable (fun s => s ^ 2) ρ)
     {J : Set ℝ} (hJ : J ⊆ Icc (-1) 1) {x₀ : ℝ} (hx₀ : x₀ ∈ J)
     (h₀ : α * ∫ ω, max (κ - x₀ * ω.1 - √(1 - x₀ ^ 2) * ω.2) 0 ^ 2 ∂ρ.prod (gaussianReal 0 1) <
       1 - x₀ ^ 2) :
@@ -346,7 +346,7 @@ private theorem coe_toReal_biSup_rate (hα : α < 1) (hρ : Integrable (fun s =>
 include hE he hM hα hc hρ hr hQ hI hI' hI1
 
 /-- **The measure of the solutions, with explicit constants.** The dimension of `E N` is `N + 1`,
-the number of the rows is `M N` with `M N / N → α < 1`, and the rows are computed from independent
+the number of the rows is `M N` with `M N / N → α < 2`, and the rows are computed from independent
 data with the law `Q N`. Every row has the law of `S e + G`, where `S` has the law `ρ` with an
 exponential moment of `S²`, and `G` is an independent standard Gaussian vector in the orthogonal
 complement of `e`. Let `I ⊆ [-1, 1]` be an interval with more than one point that contains an
