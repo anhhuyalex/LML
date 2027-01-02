@@ -253,7 +253,7 @@ theorem tendsto_integral_log_card_sign_label {a : ℝ}
     filter_upwards [hcard.eventually_ge_atTop 1] with i hi
       using ⟨⟨i, Fintype.card_pos_iff.1 hi⟩, rfl⟩
   have (i : {i // Nonempty (ι i)}) : Nonempty (ι i.val) := i.property
-  rw [← map_comap_of_mem hne, tendsto_map'_iff]
+  rw [← tendsto_comap'_iff hne]
   have h := tendsto_glmFreeEntropy_label (T := {i // Nonempty (ι i)}) (κ := fun i => κ i.val)
     (ι := fun i => ι i.val) (μ := rademacherMeasure)
     (φ := fun s : ℝ => if 0 ≤ s then (1 : ℤˣ) else -1)
