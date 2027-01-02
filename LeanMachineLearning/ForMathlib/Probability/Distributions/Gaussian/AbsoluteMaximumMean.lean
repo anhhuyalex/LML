@@ -129,7 +129,8 @@ theorem IndepFun.integral_max_abs_gaussianReal {X Y : Ω → ℝ} {v w : ℝ≥0
       rcases max_cases |a| |b| with h3 | h3 <;> linarith
   simp only [he]
   rw [integral_div, integral_add (h1.integrable IsGaussian.integrable_id).abs
-    (h2.integrable IsGaussian.integrable_id).abs, a1, a2, add_self_div_two]
+    (h2.integrable IsGaussian.integrable_id).abs]
+  simp only [a1, a2, add_self_div_two]
 
 /-- **The mean of the largest absolute value of `n ≥ 4` standard Gaussian variables** is at most
 `√(2 log n)`. The variables may be dependent. -/
@@ -216,10 +217,17 @@ private theorem integral_iSup_abs_le_sqrt_two_mul_log_of_card_eq_three
   have hA := (((hmi i j).fun_add (hmi i k)).fun_add (hmi j k)).const_mul (2 / 3)
   have hB := (((hi i).fun_add (hi j)).fun_add (hi k)).div_const 3
   refine (integral_mono hs (hA.sub hB) hle).trans ?_
-  rw [integral_sub' hA hB, integral_const_mul, integral_div,
-    integral_add ((hmi i j).fun_add (hmi i k)) (hmi j k), integral_add (hmi i j) (hmi i k),
-    integral_add ((hi i).fun_add (hi j)) (hi k), integral_add (hi i) (hi j),
-    hm i j hij, hm i k hik, hm j k hjk, h1, h1, h1, h22, h]
+  have hmean : ∫ ω, (max |X i ω| |X j ω| + max |X i ω| |X k ω| + max |X j ω| |X k ω|) ∂P =
+      3 * (√2 * √(2 / π)) := by
+    rw [integral_add ((hmi i j).fun_add (hmi i k)) (hmi j k), integral_add (hmi i j) (hmi i k)]
+    simp only [hm i j hij, hm i k hik, hm j k hjk, h22]
+    ring
+  have hmean' : ∫ ω, (|X i ω| + |X j ω| + |X k ω|) ∂P = 3 * √(2 / π) := by
+    rw [integral_add ((hi i).fun_add (hi j)) (hi k), integral_add (hi i) (hi j)]
+    simp only [h1]
+    ring
+  rw [integral_sub' hA hB, integral_const_mul, integral_div]
+  rw [hmean, hmean', h]
   refine le_trans (b := 1.46) ?_ (le_sqrt_of_sq_le ?_)
   · nlinarith [sqrt_nonneg 2]
   · push_cast

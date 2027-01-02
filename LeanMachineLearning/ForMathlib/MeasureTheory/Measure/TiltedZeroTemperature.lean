@@ -286,7 +286,7 @@ theorem norm_integral_tilted_neg_mul_sub_le (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (h
     (show 0 ≤ M from integral_nonneg fun _ => norm_nonneg _)
   calc _ ≤ ε * (∫ x, Real.exp (-(β * D x)) ∂μ) + Real.exp (β₀ * δ - β * (δ / 4)) *
         ((∫ x, Real.exp (-(β * D x)) ∂μ) / m) * M := by gcongr
-    _ = _ := by ring
+    _ = _ := by ring_nf
 
 /-- The weighted observable stays integrable at lower temperatures. -/
 private theorem integrable_exp_neg_mul_smul_of_le {G : Type*} [NormedAddCommGroup G]
