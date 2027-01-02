@@ -65,3 +65,5 @@ scratch*
 
 # Typst output of the book checks (book/talagrand/checks/check_emit.py)
 /book/.check-build/
+# Log archives of GitHub Actions
+logs_*.zip
