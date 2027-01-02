@@ -8233,6 +8233,23 @@ Let $s$ have a finite law $\mu$, let $x_\ell(s)$ be vectors such that outside a 
 Exchange the two integrals. Outside $A$ apply the Wick integration by parts, and on $A$ bound the derivative by $D$.
 \end{proof}
 
+\begin{theorem}[The mass of an intersection of random half-spaces]\label{thm:pp:intersection-mass}
+  \lean{ProbabilityTheory.exists_forall_integral_max_measureReal_forall_inner_rpow_neg_le,
+        ProbabilityTheory.exists_forall_measureReal_mass_forall_inner_le_exp}
+  \leanok
+  \uses{thm:pp:weakly-correlated-count}
+\litsource{Talagrand, Volume~II, Theorem~9.2.3 and the event (9.39), for every reference measure with rarely correlated pairs}
+There is a universal $c>0$ such that for all $\delta,\varepsilon>0$ there is $L$ with the following property. Let $\sigma(t)$ be unit vectors with $(\nu\otimes\nu)\{\sigma(t)\cdot\sigma(t')>c\}\le e^{-\delta n}$, let $g_k$, $k<M$, be independent standard Gaussian vectors, $M\le\alpha n$ and $L\alpha(1+\tau^2)\le1$. Then
+\[
+ \mathbb P\big(\nu\{t:\forall k,\ \sigma(t)\cdot g_k\ge\tau\}\le e^{-\varepsilon n}\big)\le Le^{-n/L}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:weakly-correlated-count}
+Each new half-space multiplies $\mathbb E\max(b,m)^{-12}$ by at most $Ce^{C\tau^2}$, where $m$ is the mass of the intersection, by Corollary~9.3.6 applied under the previous ones. Markov's inequality with $b=e^{-\kappa n}$ gives the claim.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

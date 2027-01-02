@@ -1925,6 +1925,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEner
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GaussianPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GhirlandaGuerraAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceIntersectionLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspacePartitionConcentration
