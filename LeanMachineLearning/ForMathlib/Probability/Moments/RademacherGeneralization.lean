@@ -7,9 +7,12 @@ module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherComplexityOperations
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import TauCeti.Probability.McDiarmid.Independent
 public import TauCeti.Statistics.Learning.Rademacher.Basic
+public import TauCeti.Statistics.Learning.Rademacher.Margin
+import TauCeti.Statistics.Learning.Rademacher.Bounded
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 
 /-!
@@ -27,6 +30,9 @@ Rademacher complexity of the class on the sample `z`.
   `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le`.
 * `ProbabilityTheory.measureReal_not_forall_gap_le_le`: with probability at least `1 - δ`, for all
   `t`, `n⁻¹ ∑ i, (∫ f t ∂μ i - f t (z i)) ≤ 2 ℜ(z) + 3 (b - a) √(log (1 / δ) / (2 n))`.
+* `ProbabilityTheory.measureReal_not_forall_gap_le_le_of_continuous`: the same bound for a class
+  with a separable space of parameters, on which the functions depend continuously.
+* `ProbabilityTheory.measureReal_not_forall_marginError_le_le`: the margin bound for classifiers.
 
 ## References
 
@@ -245,6 +251,88 @@ theorem measureReal_not_forall_gap_le_le (hfm : ∀ t, Measurable (f t))
   have := le_ciSup (bddAbove_range_of_abs_le fun t => hgap t z) t
   change _ ≤ Φ z at this
   change 2 * R z + ε < _ at ht
+  linarith
+
+omit [Countable T] [Nonempty T] in
+/-- **Rademacher generalization bound for a separable space of parameters.** Let `T` be separable
+and first countable, and let `t ↦ f t x` be continuous for every `x`. Then the class does not have
+to be countable in `measureReal_not_forall_gap_le_le`. -/
+theorem measureReal_not_forall_gap_le_le_of_continuous [TopologicalSpace T]
+    [TopologicalSpace.SeparableSpace T] [FirstCountableTopology T] (hfm : ∀ t, Measurable (f t))
+    (hc : ∀ x, Continuous fun t ↦ f t x) (hf : ∀ t z, f t z ∈ Set.Icc a b) (hab : a < b)
+    (hn : 0 < n) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    (Measure.pi μ).real {z | ¬∀ t, (n : ℝ)⁻¹ * ∑ i, ((∫ x, f t x ∂μ i) - f t (z i)) ≤
+      2 * (empiricalRademacherComplexity f z).toReal +
+        3 * (b - a) * √(Real.log (1 / δ) / (2 * n))} ≤ δ := by
+  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense T
+  have : Countable D := hDc
+  have hC (t : T) (z : Z) : |f t z| ≤ max |a| |b| := abs_le_max_abs_abs (hf t z).1 (hf t z).2
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simpa using hδ.le
+  have : Nonempty D := hD.nonempty.to_subtype
+  refine (measureReal_mono ?_ (measure_ne_top _ _)).trans (measureReal_not_forall_gap_le_le μ
+    (f := fun t : D ↦ f t) (fun t ↦ hfm t) (fun t ↦ hf t) hab hn hδ hδ1)
+  intro z hz hgood
+  refine hz ?_
+  have hint (i : Fin n) : Continuous fun t ↦ ∫ x, f t x ∂μ i :=
+    continuous_of_dominated (fun t ↦ (hfm t).aestronglyMeasurable)
+      (fun t ↦ ae_of_all _ fun x ↦ hC t x) (integrable_const _) (ae_of_all _ hc)
+  have hclosed := isClosed_le (f := fun t ↦ (n : ℝ)⁻¹ * ∑ i, ((∫ x, f t x ∂μ i) - f t (z i)))
+    (g := fun _ ↦ 2 * (empiricalRademacherComplexity f z).toReal +
+      3 * (b - a) * √(Real.log (1 / δ) / (2 * n)))
+    (continuous_const.mul (continuous_finsetSum _ fun i _ ↦ (hint i).sub (hc (z i))))
+    continuous_const
+  refine fun t ↦ hclosed.closure_subset_iff.2 (fun s hs ↦ (hgood ⟨s, hs⟩).trans ?_) (hD t)
+  gcongr
+  refine EReal.toReal_le_toReal (empiricalRademacherComplexity_comp_left_le f ((↑) : D → T) z) ?_ ?_
+  · rw [empiricalRademacherComplexity_eq_coe (fun t : D ↦ f t) z fun t i ↦ hC t (z i)]
+    exact EReal.coe_ne_bot _
+  · rw [empiricalRademacherComplexity_eq_coe f z fun t i ↦ hC t (z i)]
+    exact EReal.coe_ne_top _
+
+omit [Countable T] [Nonempty T] in
+/-- **The margin bound.** Let `h t` be real scores of points with labels, which depend continuously
+on a parameter `t` of a separable and first countable space, and let `γ > 0` be a margin. With
+probability at least `1 - δ` over `n > 0` independent samples, every score has a probability of a
+nonpositive margin of at most its average ramp loss on the sample, plus `2 / γ` times the
+empirical Rademacher complexity of the scores, plus `3 √(log (1 / δ) / (2 n))`. The complexity can
+be infinite. -/
+theorem measureReal_not_forall_marginError_le_le {X : Type*} [MeasurableSpace X]
+    [TopologicalSpace T] [TopologicalSpace.SeparableSpace T] [FirstCountableTopology T]
+    (P : Measure (X × Bool)) [IsProbabilityMeasure P] {h : T → X → ℝ} (hm : ∀ t, Measurable (h t))
+    (hc : ∀ x, Continuous fun t ↦ h t x) {γ : ℝ} (hγ : 0 < γ) (hn : 0 < n) {δ : ℝ} (hδ : 0 < δ)
+    (hδ1 : δ ≤ 1) :
+    (Measure.pi fun _ : Fin n ↦ P).real {z | ¬∀ t, (marginError P (h t) : EReal) ≤
+      (((n : ℝ)⁻¹ * ∑ i, rampLoss γ (labelSign (z i).2 * h t (z i).1) +
+        3 * √(Real.log (1 / δ) / (2 * n)) : ℝ) : EReal) +
+      ((2 / γ : ℝ) : EReal) * empiricalRademacherComplexity h fun i ↦ (z i).1} ≤ δ := by
+  let f (t : T) (w : X × Bool) : ℝ := rampLoss γ (labelSign w.2 * h t w.1)
+  have hf (t : T) (w : X × Bool) : f t w ∈ Set.Icc 0 1 := rampLoss_mem_Icc _ _
+  refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
+    (measureReal_not_forall_gap_le_le_of_continuous (fun _ ↦ P) (f := f)
+      (fun t ↦ by have := hm t; fun_prop) (fun x ↦ by have := hc x.1; fun_prop) hf one_pos hn
+      hδ hδ1)
+  intro z hz hgood
+  refine hz fun t ↦ ?_
+  have : Nonempty T := ⟨t⟩
+  have hR : empiricalRademacherComplexity f z = ((empiricalRademacherComplexity f z).toReal :
+      EReal) := by
+    rw [empiricalRademacherComplexity_eq_coe f z (M := 1) fun t i ↦
+      abs_le.2 ⟨by linarith [(hf t (z i)).1], (hf t (z i)).2⟩, EReal.toReal_coe]
+  have hle : ((2 * (empiricalRademacherComplexity f z).toReal : ℝ) : EReal) ≤
+      ((2 / γ : ℝ) : EReal) * empiricalRademacherComplexity h fun i ↦ (z i).1 := by
+    have hγ' : ((2 / γ : ℝ) : EReal) = ((2 : ℝ) : EReal) * ((γ⁻¹ : ℝ) : EReal) := by
+      rw [div_eq_mul_inv, EReal.coe_mul]
+    rw [EReal.coe_mul, ← hR, hγ', mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (EReal.coe_nonneg.2 zero_le_two)
+    simpa only [abs_of_pos hγ] using empiricalRademacherComplexity_rampLoss_le h γ z
+  refine le_trans ?_ (add_le_add_right hle _)
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  have h₁ := hgood t
+  have h₂ := marginError_le_integral_rampLoss P (hm t) hγ.le
+  have hn₀ : (n : ℝ) ≠ 0 := by positivity
+  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_sub,
+    inv_mul_cancel_left₀ hn₀] at h₁
   linarith
 
 end ProbabilityTheory

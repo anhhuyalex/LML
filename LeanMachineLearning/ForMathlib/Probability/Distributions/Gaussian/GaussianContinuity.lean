@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
+import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 /-!
 # Continuity of the centered multivariate Gaussian in its covariance matrix
@@ -25,6 +28,9 @@ convergence.
 For a product `ν ⊗ multivariateGaussian 0 Q` with an arbitrary first factor,
 `tendsto_integral_prod_multivariateGaussian` gives convergence along a sequence of covariances of
 integrands of polynomial growth.
+
+For two variables, `exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt` is a uniform
+version near equal variances.
 
 (Off the cone `multivariateGaussian 0 S` is the Dirac mass at `0`, so no global statement holds.)
 -/
@@ -146,5 +152,92 @@ theorem tendsto_integral_prod_multivariateGaussian
   · exact ae_of_all _ fun q => hF q.1
 
 end Product
+
+open Matrix in
+/-- A positive semidefinite matrix with both diagonal entries equal to `ρ` does not change when the
+other entry is truncated to `[-ρ, ρ]`. -/
+private theorem of_truncated_eq_self {S : Matrix (Fin 2) (Fin 2) ℝ} (hS : S.PosSemidef) {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (h00 : S 0 0 = ρ) (h11 : S 1 1 = ρ) :
+    !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ] = S := by
+  have h10 : S 1 0 = S 0 1 := by simpa using hS.isHermitian.apply 0 1
+  have hdet := hS.det_nonneg
+  rw [det_fin_two, h00, h11, h10] at hdet
+  have h01 := abs_le.1 (abs_le_of_sq_le_sq (by linarith [sq (S 0 1), sq ρ]) hρ)
+  rw [min_eq_left h01.2, max_eq_right h01.1]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [h00, h11, h10]
+
+open Matrix in
+/-- The covariance matrix with the variances `ρ` and a covariance truncated to `[-ρ, ρ]` is positive
+semidefinite. -/
+theorem posSemidef_of_truncated {ρ : ℝ} (hρ : 0 ≤ ρ) (t : ℝ) :
+    (!![ρ, max (-ρ) (min t ρ); max (-ρ) (min t ρ), ρ] :
+      Matrix (Fin 2) (Fin 2) ℝ).PosSemidef := by
+  refine (posSemidef_fin_two_ofReal_iff (𝕜 := ℝ) _ _ _).2 ⟨hρ, hρ, ?_⟩
+  rw [← sq]
+  exact sq_le_sq' (le_max_left _ _) (max_le (by linarith) (min_le_right _ _))
+
+open Matrix in
+/-- The mean of a bounded continuous function of two centred Gaussian variables of variance `ρ` is
+a continuous function of their covariance, which is truncated to `[-ρ, ρ]`. -/
+theorem continuous_integral_multivariateGaussian_truncated {F : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hF : Continuous F) {M : ℝ} (hM : ∀ x, ‖F x‖ ≤ M) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    Continuous fun t : ℝ => ∫ x, F x ∂multivariateGaussian 0
+      !![ρ, max (-ρ) (min t ρ); max (-ρ) (min t ρ), ρ] := by
+  refine (continuousOn_integral_multivariateGaussian hF hM).comp_continuous
+    (continuous_matrix fun i j => ?_) (posSemidef_of_truncated hρ)
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
+      cons_val_one, cons_val_fin_one] <;> fun_prop
+
+open Matrix Set in
+/-- **Gaussian pairs whose variances are almost `ρ`.** For a bounded continuous function `F` of two
+centred Gaussian variables with covariance matrix `S`, the mean of `F` is close to the mean for the
+variances `ρ` and the same covariance, truncated to `[-ρ, ρ]`. The distance is small uniformly in
+`S`, if both variances are close to `ρ`. -/
+theorem exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt
+    {F : EuclideanSpace ℝ (Fin 2) → ℝ} (hF : Continuous F) {M : ℝ} (hM : ∀ x, ‖F x‖ ≤ M)
+    {ρ ε : ℝ} (hρ : 0 ≤ ρ) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ S : Matrix (Fin 2) (Fin 2) ℝ, S.PosSemidef → |S 0 0 - ρ| + |S 1 1 - ρ| < δ →
+      |∫ x, F x ∂multivariateGaussian 0 S - ∫ x, F x ∂multivariateGaussian 0
+        !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ]| < ε := by
+  have hG := continuousOn_integral_multivariateGaussian hF hM
+  have hPc : Continuous fun S : Matrix (Fin 2) (Fin 2) ℝ =>
+      (!![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ] :
+        Matrix (Fin 2) (Fin 2) ℝ) := by
+    refine continuous_matrix fun i j => ?_
+    have := continuous_apply_apply (ρ := fun _ _ => ℝ) (0 : Fin 2) (1 : Fin 2)
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
+        cons_val_one, cons_val_fin_one] <;> fun_prop
+  have hK := isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (ι := Fin 2)
+    (B := fun _ => Icc 0 (ρ + 1)) fun _ => isCompact_Icc
+  have hsub : {S : Matrix (Fin 2) (Fin 2) ℝ | S.PosSemidef ∧ ∀ i, S i i ∈ Icc 0 (ρ + 1)} ⊆
+      {S | S.PosSemidef} := fun S hS => hS.1
+  have hzero (S) (hS : S ∈ {S : Matrix (Fin 2) (Fin 2) ℝ | S.PosSemidef ∧
+      ∀ i, S i i ∈ Icc 0 (ρ + 1)}) (h0 : |S 0 0 - ρ| + |S 1 1 - ρ| ≤ 0) :
+      ‖∫ x, F x ∂multivariateGaussian 0 S - ∫ x, F x ∂multivariateGaussian 0
+        !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ]‖ = 0 := by
+    have h00 : S 0 0 = ρ := by
+      linarith [abs_nonpos_iff.1 (by linarith [abs_nonneg (S 1 1 - ρ)] : |S 0 0 - ρ| ≤ 0)]
+    have h11 : S 1 1 = ρ := by
+      linarith [abs_nonpos_iff.1 (by linarith [abs_nonneg (S 0 0 - ρ)] : |S 1 1 - ρ| ≤ 0)]
+    rw [of_truncated_eq_self hS.1 hρ h00 h11, sub_self, norm_zero]
+  obtain ⟨δ, hδ, h⟩ := hK.exists_pos_forall_lt_imp_norm_lt
+    (g := fun S => |S 0 0 - ρ| + |S 1 1 - ρ|)
+    (f := fun S => ∫ x, F x ∂multivariateGaussian 0 S - ∫ x, F x ∂multivariateGaussian 0
+        !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ])
+    (by fun_prop)
+    ((hG.mono hsub).sub (hG.comp hPc.continuousOn fun S _ =>
+      posSemidef_of_truncated hρ _))
+    hzero hε
+  refine ⟨min δ 1, lt_min hδ one_pos, fun S hS hSδ => h S ⟨hS, fun i => ?_⟩
+    (hSδ.trans_le (min_le_left _ _))⟩
+  have h1 := hSδ.trans_le (min_le_right _ _)
+  have h2 := le_abs_self (S 0 0 - ρ)
+  have h3 := le_abs_self (S 1 1 - ρ)
+  refine ⟨hS.diag_nonneg, ?_⟩
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+    linarith [abs_nonneg (S 0 0 - ρ), abs_nonneg (S 1 1 - ρ)]
 
 end ProbabilityTheory

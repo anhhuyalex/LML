@@ -62,7 +62,7 @@ are commentary.
 | Necessity of finite VC dimension (Problem 7.9): Gilbert–Varshamov for any alphabets, exponential lower bound for the covering numbers of a class which shatters, at every scale below `γ / 2`; lower bounds for the uniform deviation for every sample size; two characterizations; counterexample for dimension one | `ProbabilityTheory.exp_le_card_of_ae_exists_sum_le`, `Finset.exp_le_card_of_forall_exists_hammingDist_le`, `FunctionClass.Shatters.ofReal_exp_le_canonicalCoveringNumber`, `Set.vcDimSet_ne_top_tfae_canonicalCoveringNumber`, `ProbabilityTheory.exists_isProbabilityMeasure_le_expectedSup`, `ProbabilityTheory.vcDimSet_ne_top_tfae`, `ProbabilityTheory.iIndepFun.integral_sum_pow_four` | `ForMathlib/Probability/{ProductCovering,ShatteringCoveringNumber,UniformLawLowerBound,UniformGlivenkoCantelli}.lean`, `ForMathlib/InformationTheory/HammingCovering.lean`, `ForMathlib/Probability/Moments/IndependentSum/SumFourthMoment.lean` |
 | Glivenko–Cantelli classes of functions and sets through shattered sample points (Problem 7.10(a), (b)); all convex sets in a finite-dimensional space, almost surely, by bracketing (Problem 7.10(c)–(i)); sample points in convex position; the classical theorem for distribution functions | `ProbabilityTheory.glivenkoCantelli_iff_shatters`, `ProbabilityTheory.glivenkoCantelli_iff_vcDimSet`, `ProbabilityTheory.ae_tendstoUniformly_inv_mul_sum_of_brackets`, `ProbabilityTheory.ae_tendstoUniformly_inv_mul_sum_indicator_Iic`, `MeasureTheory.exists_finset_brackets_convex`, `ProbabilityTheory.ae_tendstoUniformlyOn_inv_mul_sum_indicator_convex`, `ProbabilityTheory.ae_forall_eventually_vcDimSet_le` | `ForMathlib/Probability/{GlivenkoCantelliShattering,BracketingStrongLaw,GlivenkoCantelliConvex}.lean`, `ForMathlib/Analysis/Convex/Thickening.lean`, `ForMathlib/MeasureTheory/Measure/ConvexBrackets.lean` |
 | VC dimensions of level sets, half-spaces, balls and compact convex sets (Problem 7.5(a)–(c), (e), (f)); triangles and intersections of half-planes (Problem 7.5(d)); pseudodimension (Problem 7.12); compression to a lower set (Problem 7.8; Problem 7.7 is Mathlib's `Finset.card_le_card_shatterer`) | `Set.vcDimSet_image_setOf_nonneg_add`, `Set.vcDimSet_range_closedBall`, `Set.vcDimSet_setOf_isCompact_convex_eq_top`, `Set.vcDimSet_setOf_iInter_convex_le`, `Set.vcDimSet_setOf_convexHull_range_eq_seven`, `FunctionClass.vcDimSet_subgraph_eq_iSup`, `Finset.exists_isLowerSet_card_eq_shatterer_subset` | `ForMathlib/Combinatorics/{VCDimLevelSets,VCDimConvexSets,VCDimPolygons,Pseudodimension,DownCompression}.lean` |
-| Covering numbers of VC classes with the exponent `(2 + δ) vc`, and its optimality (Theorem 7.16, Problem 7.6) | `Set.exists_finset_cover_of_vcDimSet_le`, `Set.exists_isProbabilityMeasure_rpow_le_card_of_cover` | `ForMathlib/Combinatorics/{VCDimCovering,SmallSetsCovering}.lean` |
+| Covering numbers of VC classes with the exponent `2 vc` (Haussler), and its optimality (Theorem 7.16, Problem 7.6) | `Set.exists_finset_cover_of_vcDimSet_le`, `Set.exists_isProbabilityMeasure_rpow_le_card_of_cover` | `ForMathlib/Combinatorics/{VCDimCovering,SmallSetsCovering}.lean` |
 | Donsker's theorem for the empirical distribution function, for unbounded Lipschitz functionals and every law on `ℝ`, and the limit law of the Kolmogorov–Smirnov statistic (Problem 7.11) | `ProbabilityTheory.tendsto_outerIntegral_empiricalProcess_indicator_Iic`, `ProbabilityTheory.isDonsker_indicator_Iic`, `ProbabilityTheory.tendstoInDistribution_sqrt_mul_ksStatistic`, `MeasureTheory.tendsto_outerIntegral_comp_of_marginal`, `ProbabilityTheory.integral_iSup_abs_average_indicator_sub_le_of_measureReal_le` | `ForMathlib/Probability/{EmpiricalDistributionDonsker,KolmogorovSmirnovLimit}.lean`, `ForMathlib/MeasureTheory/Integral/FiniteApproximationOuterConvergence.lean`, `ForMathlib/Probability/Moments/CombinatorialUniformLaw.lean` |
 | Corollary 7.7, constant `c₁ e^{1 - c₂u²}` (the notes: `3 c₁`) | `ProbabilityTheory.measure_iSup_sum_sub_integral_ge_le` | `ForMathlib/Probability/Moments/SymmetrizationTail.lean` |
 | Weak extraction: a sample preserving `L^p` separation under an `L^{2p}` bound (Lemma 7.53, Proposition 7.54) | `MeasureTheory.exists_sample_lp_separated`; Lemma 7.53 is false without a bound on the mass, `…exists_lintegral_gt_and_tail_le_of_mass_gt_one` | `ForMathlib/Probability/Moments/LpSampleExtraction.lean` |
@@ -575,15 +575,15 @@ LML: the mean form with the empirical Rademacher complexity
 * Problem 7.5: part (e) as stated gives only the bound 4 for discs; the
   version with a fixed function `g` gives the exact value 3. Level sets are stated over any linearly ordered field, balls
   in Euclidean spaces, compact convex sets in any real topological vector space of dimension at least two.
-* Problem 7.6: the constant `2 √(1 + 2 / δ)` is not optimized. The lower bound needs only uniform laws on finite sets, and
+* Problem 7.6: the exponent is `2 d`, by Haussler's packing lemma (Boucheron, Lemma 13.6), instead of `(2 + δ) d`. The lower bound needs only uniform laws on finite sets, and
   it counts arbitrary approximating sets, not only sets of the class.
 * Problem 7.12(a) follows from the combinatorial dimension (this is part (c)), not from subgraphs under a product measure.
 * Problem 7.11: the general theorem for classes of functions takes the law of the limit process as given. For arbitrary VC
   classes one still has to construct a Brownian bridge with bounded paths. The finite sets of part (d)
   are inside the proof. The claim of part (d) for every law is false (`not_tendstoInDistribution_sqrt_mul_ksStatistic_dirac`).
-  The constants `270` and `216` are not optimized.
-* `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept beside the version for a.e. strongly
-  measurable functions, because it has 13 callers. The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
+  The constants are `42 √3` and `42` (Haussler's covering numbers, 2027-01-01).
+* `norm_integral_sub_integral_le_of_norm_sub_le` (integrable functions) is kept, because it has 13 callers. The
+  version for a.e. strongly measurable functions was the same as a lemma of Tau Ceti and was removed (2027-01-01). The private lemmas on sample vectors in `CombinatorialUniformLaw.lean`
   and `CombinatorialExpectedSup.lean` are kept apart: a common form would double a constant.
 
 * Problem 8.2(a): Tau Ceti's `integral_le_integral_thresholdTest_of_monotone_likelihood_ratio` is more general than the
@@ -737,7 +737,9 @@ LML: the mean form with the empirical Rademacher complexity
 * Covering bounds for bounded functions take the bound `1`; a bound `a` is the same statement for
   `F / a`. `p ≥ 2`: smaller `p` is bounded by the `p = 2` case.
 * Uniform law (done): the class is countable (measurability of the supremum) and bounded by `1`;
-  the constant `216` comes from `9` in the entropy integral and is not optimized.
+  the constant `42 = 18 · 7/3` comes from `9` in the entropy integral and Haussler's covering numbers.
+  The step from nets on the samples to the bound holds for any entropy function
+  (`lintegral_iSup_abs_sum_sub_integral_le_of_entropy_radius`); the VC and fat-shattering bounds are cases.
 * The lower bound has `2^{n/8}` functions (Tau Ceti's Varshamov–Gilbert bound), the notes
   `e^{n/8}`.
 

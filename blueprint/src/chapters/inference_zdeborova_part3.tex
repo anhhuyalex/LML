@@ -2593,8 +2593,7 @@ The derivative is in Theorem~\ref{thm:inference-zk:glm-derivative-error}. The me
 
 \begin{theorem}[The replica formula for generalized linear models]\label{thm:inference-zk:glm-replica-formula}
   \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy,
-        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy_sub,
-        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel}
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmFreeEntropy_sub}
   \leanok
   \uses{def:inference-zk:glm,lem:inference-zk:glm-adaptive,lem:inference-zk:glm-uniform-overlap,lem:inference-zk:regular-channel-free-entropy,lem:inference-zk:nonlinear-channel-log-bounded,thm:inference-zk:adaptive-interpolation}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, under its hypotheses (H1)--(H3); Theorem~1 of the source has weaker hypotheses, see Remark~\ref{rem:inference-zk:glm-open}}
@@ -2975,6 +2974,121 @@ where $z$ and $w$ are independent standard Gaussian variables.
 Replace every observation with probability $\varepsilon$ by a sign with the bias $\delta h$, or by a fair sign. Both models have regular channels, so the free entropies per coordinate converge. By Lemma~\ref{lem:inference-zk:glm-optimal-overlap-continuous} the limits differ by at least $\alpha\varepsilon\Psi(q_\varepsilon)$, where $q_\varepsilon$ is an optimal overlap for $\alpha(1-\varepsilon)$ and $\Psi$ is the free entropy of the observation of a sign. It is $\frac{\delta^2}2$ times the right side for $q_\varepsilon$, up to $3\delta^4$. By Theorem~\ref{thm:inference-zk:glm-sign-observation} the difference is at most $\alpha\varepsilon(\frac{\delta^2}2L+3\delta^4)$, where $L$ is the lower limit on the left side. Let $\delta\to0$ and then $\varepsilon\to0$.
 \end{proof}
 
+\begin{theorem}[The optimal prediction and the overlap]\label{thm:inference-zk:glm-prediction-overlap}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.glmPredictionSecondMoment_eq_integral_glmJointLaw,
+        ProbabilityTheory.integrable_and_integral_mul_sq_integral_div_eq,
+        ProbabilityTheory.integral_twoSampleDensity_mul_mul}
+  \leanok
+  \uses{thm:inference-zk:glm-sign-observation}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, use this identity for the generalization error}
+Consider a generalized linear model with a regular output channel and a bounded prior. Let $k$ be a bounded measurable function, and let $u$ be a new row of the design. Then
+\[
+  \mathbb E\bigl\langle k(n^{-1/2}\langle u,x\rangle)\bigr\rangle^2=
+  \mathbb E\Bigl\langle \mathbb E_u\bigl[k(n^{-1/2}\langle u,X\rangle)\,k(n^{-1/2}\langle u,x\rangle)\bigr]\Bigr\rangle,
+\]
+where $X$ is the signal and $x$ is a sample of its posterior law.
+\end{theorem}
+\begin{proof}
+  \leanok
+The square of a posterior mean is a mean over two independent samples of the posterior law. Integrate over $u$ first. By the Nishimori identity the signal can take the place of one of the samples.
+\end{proof}
+
+\begin{lemma}[Gaussian pairs with almost equal variances]\label{lem:inference-zk:gaussian-pair-uniform}
+  \lean{ProbabilityTheory.exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt,
+        IsCompact.exists_pos_forall_lt_imp_norm_lt}
+  \leanok
+\litsource{No source found for this form}
+Let $F$ be a bounded continuous function on $\mathbb R^2$, let $\rho\ge0$ and $\varepsilon>0$. There is a $\delta>0$ such that, for every centred Gaussian pair with covariance matrix $S$ and $|S_{11}-\rho|+|S_{22}-\rho|<\delta$, the mean of $F$ differs by less than $\varepsilon$ from the mean for the variances $\rho$ and the covariance $S_{12}$, truncated to $[-\rho,\rho]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The mean of $F$ is a continuous function of the covariance matrix. The difference of the two means is a continuous function of $S$ that vanishes if $S_{11}=S_{22}=\rho$, since then $|S_{12}|\le\rho$. The matrices with diagonal entries in $[0,\rho+1]$ form a compact set.
+\end{proof}
+
+\begin{theorem}[The optimal prediction in the limit]\label{thm:inference-zk:glm-prediction-overlap-limit}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw,
+        ProbabilityTheory.abs_integral_twoSampleDensity_mul_sub_le,
+        ProbabilityTheory.integral_twoSampleDensity_mul_fst_and_snd}
+  \leanok
+  \uses{thm:inference-zk:glm-prediction-overlap, lem:inference-zk:gaussian-pair-uniform}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, where the limit of the overlap is used in this way}
+Consider a generalized linear model with a regular output channel and a bounded prior with second moment $\rho$. Let $k$ be a bounded continuous function. For $|c|\le\rho$ let $M(c)=\mathbb E[k(Z)k(Z')]$, where $(Z,Z')$ is a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $Q_n=\langle X,x\rangle/n$ be the overlap of the signal and a sample of its posterior law, and let $\bar Q_n$ be its truncation to $[-\rho,\rho]$. Then, as $n\to\infty$,
+\[
+  \mathbb E\bigl\langle k(n^{-1/2}\langle u,x\rangle)\bigr\rangle^2-\mathbb E\,M(\bar Q_n)\longrightarrow0 .
+\]
+The convergence is uniform in the number of observations.
+\end{theorem}
+\begin{proof}
+  \leanok
+Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X|^2/n$, $|x|^2/n$ and covariance $Q_n$. The signal and the sample both have the prior as their law, the second one by the Nishimori identity. By the weak law of large numbers the two variances are close to $\rho$, except on an event of probability $O(1/n)$. Outside this event, use the uniform estimate for Gaussian pairs.
+\end{proof}
+
+\begin{lemma}[Products of functions of correlated Gaussian variables]\label{lem:inference-zk:correlated-pair-monotone}
+  \lean{ProbabilityTheory.integral_mul_correlated_le_abs,
+        ProbabilityTheory.strictMonoOn_integral_mul_correlated,
+        ProbabilityTheory.map_multivariateGaussian_fin_two_eq,
+        ProbabilityTheory.integral_mul_multivariateGaussian_le_abs,
+        ProbabilityTheory.strictMonoOn_integral_mul_multivariateGaussian}
+  \leanok
+\losource{Section 8 and Appendix A, for the Hermite expansion}
+Let $(Z,Z')$ be a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $k(Z)$ be square integrable, and let $M(c)=\mathbb E[k(Z)k(Z')]$. Then $M(c)\le M(|c|)$. If $k$ is not almost everywhere constant, then $M$ is strictly increasing on $[0,\rho]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By scaling, let $\rho=1$. Then $M(c)=\sum_n c^n a_n^2/n!$, where $a_n=\mathbb E[H_n(Z)k(Z)]$ are the Hermite coefficients. This gives the first claim. If $a_n=0$ for all $n\ge1$, then $\mathbb E k(Z)^2=M(1)=a_0^2=(\mathbb E k(Z))^2$, so $k$ is almost everywhere constant.
+\end{proof}
+
+\begin{theorem}[The overlap converges]\label{thm:inference-zk:glm-overlap-convergence}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw,
+        MeasureTheory.exists_integral_mul_ne_of_not_ae_eq,
+        MeasureTheory.tendsto_measureReal_abs_le_of_forall_eventually_lt_integral,
+        MeasureTheory.tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral}
+  \leanok
+  \uses{lem:inference-zk:correlated-pair-monotone, thm:inference-zk:glm-prediction-overlap-limit, thm:inference-zk:glm-prediction-lower}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Theorem~2 and Section~5.3; the hypotheses here differ}
+Consider a generalized linear model with a regular output channel and a bounded prior. Let $n\to\infty$ and let the number of observations per unknown tend to $\alpha>0$. Suppose that the replica-symmetric formula has only one optimal overlap $q$, and that the laws of the observation differ for some two inputs. Then the overlap $Q_n$ of the signal and a sample of its posterior law satisfies $|Q_n|\to q$ in probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound $\mathbb P(|Q_n|\ge b)\to0$ for $b>q$ comes from a side channel of vanishing strength. For the lower bound, choose a bounded function $h$ of the observation whose mean $k(s)$ depends on the input $s$: the sign of the difference of the two densities. The mean square of the optimal prediction of $k$ is asymptotically at least $M(q)$. It also differs from $\mathbb E\,M(\bar Q_n)$ by $o(1)$. Since $M(\bar Q_n)\le M(|\bar Q_n|)$ and $M$ is strictly increasing, $|Q_n|$ cannot stay below $q$ with positive probability.
+\end{proof}
+
+\begin{lemma}[The error of the optimal estimator and two posterior samples]\label{lem:inference-zk:two-sample-mmse}
+  \lean{ProbabilityTheory.integral_sq_sub_integral_tilted_log_eq,
+        ProbabilityTheory.IsRegularOutputChannel.integral_sq_sub_integral_tilted_glm_eq}
+  \leanok
+\litsource{F. Krzakala and L. Zdeborov\'a, Statistical physics of inference, Chapter~7, Theorem~13 (the Nishimori identity); the form for general functions is not in the source}
+Let an observation have a positive likelihood given the unknown $\xi$, and let $g$ be a bounded measurable function of the unknown. The mean square error of the posterior mean of $g$ is
+\[
+\mathbb E\,g(\xi)^2-\mathbb E\,g(\xi_1)g(\xi_2),
+\]
+where $\xi_1,\xi_2$ are two samples of the posterior law for the same observation. In the second mean one sample can be replaced by the unknown itself.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given the observation, the unknown has the posterior law. The error is then the variance of $g$ under this law, which is $\langle g^2\rangle-\langle g\rangle^2$. The mean of $\langle g^2\rangle$ is $\mathbb E\,g(\xi)^2$, and $\langle g\rangle^2$ is the mean of $g(\xi_1)g(\xi_2)$.
+\end{proof}
+
+\begin{theorem}[The optimal error for the matrix of products]\label{thm:inference-zk:glm-matrix-error}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_sum_integral_sq_mul_sub,
+        ProbabilityTheory.IsRegularOutputChannel.tendsto_sum_integral_sq_prod_sub,
+        ProbabilityTheory.IsRegularOutputChannel.sum_integral_sq_prod_sub_eq,
+        MeasureTheory.tendsto_integral_comp_of_tendsto_measureReal_le_dist}
+  \leanok
+  \uses{lem:inference-zk:two-sample-mmse, thm:inference-zk:glm-overlap-convergence}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Corollary~4 (the matrix, $k=2$); the hypotheses here differ}
+Under the hypotheses of Theorem~\ref{thm:inference-zk:glm-overlap-convergence}, let $X$ be the signal, $\rho$ the second moment of the prior and $q$ the optimal overlap. Then
+\[
+\frac1{n^2}\sum_{i,j}\mathbb E\bigl(X_iX_j-\langle x_ix_j\rangle\bigr)^2\longrightarrow\rho^2-q^2 ,
+\]
+where $\langle\cdot\rangle$ is the mean under the posterior law. For every even $k$, the same error for the products of $k$ entries of the signal, divided by $n^k$, tends to $\rho^k-q^k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:inference-zk:two-sample-mmse} to each product of $k$ entries and take the sum. The normalized error is $\mathbb E(|X|^2/n)^k-\mathbb E\,Q_n^k$ for every $n$. The first mean tends to $\rho^k$ by the law of large numbers. For even $k$ we have $Q_n^k=|Q_n|^k$, which is bounded, and $|Q_n|\to q$ in probability.
+\end{proof}
+
 \begin{corollary}[The two overlaps of the spiked Wishart formula]\label{cor:inference-zk:spike-wishart-swap}
   \lean{ProbabilityTheory.spikeWishartRSFreeEntropy_eq_iSup_iInf_swap}
   \leanok
@@ -2987,11 +3101,216 @@ In the replica-symmetric formula of Theorem~\ref{thm:inference-zk:spike-wishart-
 Use Lemma~\ref{lem:inference-zk:sup-inf-exchange}. The free entropies of the two scalar channels have supporting lines whose slopes are half the overlaps.
 \end{proof}
 
+\subsection{Measurable output channels and unbounded priors}
+
+Theorem~\ref{thm:inference-zk:glm-replica-formula} needs a prior with bounded support and densities that are smooth in the input and bounded below. Here both conditions are removed by approximation. The prior only needs a finite second moment, and the densities only need to be measurable and bounded. The observation can be the sign of the input, without noise.
+
+\begin{lemma}[A bound for the increments of $x\log x$]\label{lem:inference-zk:mul-log-holder}
+  \lean{Real.neg_mul_log_le_sqrt, Real.abs_mul_log_sub_mul_log_le}
+  \leanok
+\litsource{No source found for these constants; the modulus of continuity of $x\log x$ is standard}
+For $x\ge0$ we have $-x\log x\le\sqrt x$. For $x,y\in[0,K]$ with $K\ge1$,
+\[
+  |x\log x-y\log y|\le\bigl(1+\sqrt K\,(1+\log K)\bigr)\sqrt{|x-y|}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The first bound is $\log u\ge1-1/u$ with $u=e\sqrt x$. The second one follows from the first one and from the bound of the derivative.
+\end{proof}
+
+\begin{theorem}[The entropy of a mixture is continuous in the densities]\label{thm:inference-zk:entropy-mixture-comparison}
+  \lean{MeasureTheory.abs_integral_mixture_mul_log_sub_le,
+        MeasureTheory.abs_integral_mixture_mul_log_sub_le_of_le,
+        MeasureTheory.abs_integral_pi_mixture_mul_log_sub_le}
+  \leanok
+  \uses{lem:inference-zk:mul-log-holder}
+\litsource{No source found for this statement}
+Let $\xi$ have the law $\mu$. Given $\xi$, let the observations $y_k$, $k=1,\dots,m$, be independent with densities $a_k(\cdot,\xi)\in[0,K]$ with respect to finite measures $\rho_k$, where $K\ge1$. Let $G_a(y)=\int\prod_ka_k(y_k,\xi)\,\mu(d\xi)$. For other densities $b_k\in[0,K]$,
+\[
+  \Bigl|\int G_a\log G_a-\int G_b\log G_b\Bigr|\le\bigl(1+\sqrt K\,(1+\log K)\bigr)\sum_{k}\sqrt{\rho_k(E_k)}\,\Bigl(\int\!\!\int|a_k(y,\xi)-b_k(y,\xi)|\,\rho_k(dy)\,\mu(d\xi)\Bigr)^{1/2},
+\]
+where $E_k$ is the space of the observation $y_k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace the densities one after the other. Let $S$ be the density of the other observations. The mixture $G$ is at most $K\,S$, so $x=G/S$ and the same ratio $y$ for the new density are in $[0,K]$. The terms with $\log S$ have the same integral for both mixtures. Apply Lemma~\ref{lem:inference-zk:mul-log-holder} to $x$ and $y$, multiply by $S$, and use the Cauchy--Schwarz inequality. So the bound does not depend on the other observations.
+\end{proof}
+
+\begin{theorem}[Comparison of two generalized linear models]\label{thm:inference-zk:glm-comparison}
+  \lean{ProbabilityTheory.glmLikelihood_map, ProbabilityTheory.abs_glmFreeEntropy_map_sub_le,
+        ProbabilityTheory.abs_outputFreeEntropy_sub_le_of_density}
+  \leanok
+  \uses{def:inference-zk:glm,thm:inference-zk:entropy-mixture-comparison}
+\litsource{No source found for this statement}
+Let $f,g\in[0,K]$ be the densities of two output channels with respect to a finite measure $\nu$, with $K\ge1$. Let the coordinates of two signals be independent copies of $X$ and of $X'$, where $X$ and $X'$ are defined on the same space. Let $c=(1+\sqrt K(1+\log K))\sqrt{\nu(Y)}$. Then the free entropies of the two models differ by at most
+\[
+  m\,c\,\Bigl(\mathbb E\int|f(y,s)-g(y,s')|\,\nu(dy)\Bigr)^{1/2},\qquad s=\frac1{\sqrt n}\sum_iu_iX_i,\quad s'=\frac1{\sqrt n}\sum_iu_iX'_i ,
+\]
+with a standard Gaussian vector $u$. The same bound, with $m=1$ and the inputs $az$ and $bz$ for a standard Gaussian variable $z$, holds for the free entropies of the output channels with the variances $a^2$ and $b^2$ and with the overlaps $ta^2$ and $tb^2$, $0\le t\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a fixed design this is Theorem~\ref{thm:inference-zk:entropy-mixture-comparison} with the signal as the hidden variable. Take the mean over the design and use Jensen's inequality for the square root.
+\end{proof}
+
+\begin{lemma}[The input is asymptotically Gaussian]\label{lem:inference-zk:glm-input-limit}
+  \lean{ProbabilityTheory.integral_comp_sum_mul_pi_gaussianReal,
+        ProbabilityTheory.tendsto_integral_comp_sum_mul_gaussianReal,
+        ProbabilityTheory.tendsto_integral_norm_inv_card_smul_sum_sub}
+  \leanok
+\litsource{No source found for this form}
+Let the coordinates $x_i$ of the signal be independent with the law $\mu$, and let $\rho=\int x^2\,d\mu<\infty$. Let $u$ be a standard Gaussian vector and let $F$ be bounded and measurable. Then $\mathbb E\,F(n^{-1/2}\sum_iu_ix_i)\to\mathbb E\,F(\sqrt\rho\,z)$ as $n\to\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given the signal, the input is Gaussian with the variance $n^{-1}\sum_ix_i^2$, which converges to $\rho$ in the mean by the law of large numbers. For $\rho>0$ the mean of $F(\sqrt v\,z)$ is a continuous function of $v$ at $\rho$. For $\rho=0$ the signal is zero.
+\end{proof}
+
+\begin{theorem}[Approximation by regular output channels]\label{thm:inference-zk:regular-channel-approximation}
+  \lean{ProbabilityTheory.exists_isRegularOutputChannel_gaussian_smoothing,
+        ProbabilityTheory.tendsto_integral_integral_abs_gaussian_smoothing_sub,
+        ProbabilityTheory.exists_isRegularOutputChannel_integral_abs_sub_le}
+  \leanok
+  \uses{def:inference-zk:regular-output-channel}
+\litsource{No source found for this statement}
+Let $f(\cdot,s)\in[0,K]$ be probability densities with respect to a finite measure $\nu$, jointly measurable. For all $c\in\mathbb R$ and $\eta>0$ there is a regular output channel $g\le K$, whose bounds do not depend on the output, with
+\[
+  \mathbb E\int|f(y,cz)-g(y,cz)|\,\nu(dy)\le\eta
+\]
+for a standard Gaussian variable $z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace $f$ by $(1-\varepsilon)f+\varepsilon/\nu(Y)$, which is bounded below, and then take the mean over a small independent Gaussian change of the input. The logarithm of the smoothed density has bounded derivatives. The mean distance tends to zero with the variance of the smoothing.
+\end{proof}
+
+\begin{theorem}[The replica formula for measurable output channels]\label{thm:inference-zk:glm-measurable-channel}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_measurable,
+        ProbabilityTheory.tendsto_glmFreeEntropy_of_measurable,
+        ProbabilityTheory.IsRegularOutputChannel.integral_abs_density_sub_le,
+        ProbabilityTheory.IsRegularOutputChannel.integral_integral_abs_density_mul_sub_le}
+  \leanok
+  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-comparison,lem:inference-zk:glm-input-limit,thm:inference-zk:regular-channel-approximation}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ, see Remark~\ref{rem:inference-zk:glm-open}}
+Let $\int x^2\,d\mu<\infty$. Let $f(\cdot,s)\in[0,K]$ be probability densities with respect to a finite measure $\nu$, jointly measurable. Let the design be Gaussian. If $n\to\infty$ and $m/n\to\alpha$, then $\frac1nF_{m,n}$ converges to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-replica-formula}. More generally, $\frac1nF_{m,n}-f_{\mathrm{RS}}(\alpha_n)\to0$ for every bounded sequence $\alpha_n\ge0$ with $m/n-\alpha_n\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+First let the channel be regular, with bounds that do not depend on the output. Replace the prior by its truncation to $[-L,L]$. By Theorem~\ref{thm:inference-zk:glm-comparison}, $\frac1nF_{m,n}$ changes by a quantity that is uniform in $n$ and tends to zero as $L\to\infty$. The formula also changes little: write the overlap as a fraction of the second moment, and use the same theorem for the output channel and the Lipschitz bound of the scalar channel. Now let $f$ be measurable, and take the regular channel $g$ of Theorem~\ref{thm:inference-zk:regular-channel-approximation} with $c=\sqrt\rho$. By Lemma~\ref{lem:inference-zk:glm-input-limit} the mean distance of $f$ and $g$ for the input of the model converges to the one for the input $\sqrt\rho\,z$, which is at most $\eta$. So both sides change by at most a constant times $\sqrt\eta$ for large $n$.
+\end{proof}
+
+\begin{corollary}[Finitely many outputs, and labels without noise]\label{cor:inference-zk:glm-finite-outputs}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_count, ProbabilityTheory.tendsto_glmFreeEntropy_label}
+  \leanok
+  \uses{thm:inference-zk:glm-measurable-channel}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1 under the hypothesis (h5.b); the hypotheses here differ}
+Let the output have finitely many values, with probabilities $p(y,s)$ that are measurable in the input $s$. Then the limit of the free entropy is the replica-symmetric formula, for every prior with a finite second moment and a Gaussian design. This contains logistic regression. It also contains labels $\varphi(s)$ without noise, for every measurable function $\varphi$ with finitely many values, for example the sign.
+\end{corollary}
+\begin{proof}
+  \leanok
+The densities with respect to the counting measure are at most one.
+\end{proof}
+
+\begin{lemma}[Change of the reference measure]\label{lem:inference-zk:entropy-reference-measure}
+  \lean{MeasureTheory.integrable_mixture_mul_log_of_le,
+        MeasureTheory.integral_mixture_mul_log_eq_withDensity_add,
+        MeasureTheory.integral_pi_mixture_mul_log_eq_withDensity_add,
+        ProbabilityTheory.outputFreeEntropy_eq_integral_prod,
+        ProbabilityTheory.integral_integral_prod_split_gaussianReal}
+  \leanok
+\litsource{No source found; this is the chain rule for densities}
+Given $\xi$ with the law $\mu$, let the observations $y_k$ be independent with the densities $M_k(y)\,g_k(y,\xi)$ with respect to $\sigma$-finite measures $\rho_k$, where $0\le g_k\le1$ and where $M_k\ge0$ and $M_k\log M_k$ are integrable. Let $G$ be the mixture of the product densities, and let $\tilde G$ be the mixture of the products of the $g_k$. Then
+\[
+  \int G\log G\,d\!\bigotimes_k\rho_k=\int\tilde G\log\tilde G\,d\!\bigotimes_k(M_k\rho_k)+\sum_k\mathbb E\log M_k(y_k).
+\]
+The free entropy of an output channel is an integral of this kind, in which the known part of the input belongs to the observation.
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $G=\tilde G\prod_kM_k$, so $G\log G=\prod_kM_k\,\tilde G\log\tilde G+G\sum_k\log M_k$. Both terms are integrable, and every density has the integral one.
+\end{proof}
+
+\begin{theorem}[The replica formula for densities with an integrable envelope]\label{thm:inference-zk:glm-envelope}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_envelope,
+        ProbabilityTheory.tendsto_glmFreeEntropy_of_envelope,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel}
+  \leanok
+  \uses{thm:inference-zk:glm-measurable-channel,lem:inference-zk:entropy-reference-measure,lem:inference-zk:glm-input-limit}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ, and the envelope is not in the source}
+Theorem~\ref{thm:inference-zk:glm-measurable-channel} also holds for a $\sigma$-finite measure $\nu$ and densities $f(y,s)\le M(y)$, if $M$ and $M\log M$ are integrable with respect to $\nu$. In particular it holds for the observations $\varphi(s,A)+Z$ with standard Gaussian noise $Z$, for every bounded measurable function $\varphi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use the measure $M\nu$ and the densities $f/M\le1$. By Lemma~\ref{lem:inference-zk:entropy-reference-measure} the free entropy changes by $m\,\mathbb E F(s)$ with $F(s)=\int f(y,s)\log M(y)\,\nu(dy)$, and the formula changes by $\alpha\,\mathbb EF(\sqrt\rho\,z)$. The function $F$ is bounded, so Lemma~\ref{lem:inference-zk:glm-input-limit} applies. If $|\varphi|\le B$, then the density of $\varphi(s,A)+Z$ with respect to the law of $Z$ is at most $e^{B|y|}$.
+\end{proof}
+
+\begin{lemma}[Dominated test functions]\label{lem:inference-zk:dominated-test-functions}
+  \lean{MeasureTheory.tendsto_integral_of_norm_le_of_forall_bounded}
+  \leanok
+\litsource{No source found for this form; it is the theorem of de la Vall\'ee Poussin and Vitali for setwise convergence}
+Let $\int F\,d\eta_i\to\int F\,d\eta$ for every bounded measurable function $F$. If this also holds for an integrable function $w$, then it holds for every measurable function $F$ with $|F|\le w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+On the set $\{w\le R\}$ the functions $F$ and $w$ are bounded. The integral of $|F|$ over the complement is at most $\int w\,d\eta_i-\int_{\{w\le R\}}w\,d\eta_i$. This converges to $\int_{\{w>R\}}w\,d\eta$, which tends to zero as $R\to\infty$.
+\end{proof}
+
+\begin{lemma}[Moments of the input]\label{lem:inference-zk:glm-input-moments}
+  \lean{ProbabilityTheory.integrable_and_integral_sum_mul_sq,
+        ProbabilityTheory.integrable_and_integral_sum_mul_pow_four,
+        ProbabilityTheory.tendsto_integral_sum_mul_gaussianReal_of_le}
+  \leanok
+  \uses{lem:inference-zk:glm-input-limit,lem:inference-zk:dominated-test-functions}
+\litsource{No source found for this form of the statement}
+Let $s=n^{-1/2}\sum_iu_ix_i$ with independent standard Gaussian $u_i$ and independent $x_i$ with the law $\mu$, and let $\rho$ be the second moment of $\mu$. Then $\mathbb Es^2=\rho$ and $\mathbb Es^4=3\bigl(\rho^2+\mathrm{Var}(x_1^2)/n\bigr)$, if the moments of $\mu$ on the right are finite. If $\mathbb Ew(s)\to\mathbb Ew(\sqrt\rho\,z)$ as $n\to\infty$, then $\mathbb EF(s)\to\mathbb EF(\sqrt\rho\,z)$ for every measurable function $F$ with $|F|\le w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Given $x$, the variable $s$ is centered Gaussian with the variance $n^{-1}\sum_ix_i^2$. This gives the two moments. The last statement follows from Lemma~\ref{lem:inference-zk:glm-input-limit} and Lemma~\ref{lem:inference-zk:dominated-test-functions}.
+\end{proof}
+
+\begin{theorem}[Comparison of outputs with Gaussian noise]\label{thm:inference-zk:gaussian-output-comparison}
+  \lean{ProbabilityTheory.integrable_and_integral_mul_log_eq_separableFreeEntropy,
+        ProbabilityTheory.integrable_mul_log_integral_exp_of_memLp_two,
+        ProbabilityTheory.abs_integral_integral_mul_log_sub_le,
+        ProbabilityTheory.abs_integral_integral_mul_log_sub_le_of_measurePreserving,
+        ProbabilityTheory.abs_glmFreeEntropy_nonlinearKernel_sub_le,
+        ProbabilityTheory.abs_outputFreeEntropy_nonlinearKernel_sub_le}
+  \leanok
+\litsource{No source found for this statement}
+Consider two generalized linear models with the outputs $\varphi(s,A)+Z$ and $\varphi'(s,A)+Z$ and standard Gaussian noise $Z$. If $\varphi(s,A)$ and $\varphi'(s,A)$ are square-integrable, then the free entropies for $m$ observations differ by at most
+\[m\,\sqrt{\mathbb E\varphi(s,A)^2+\mathbb E\varphi'(s,A)^2}\;\sqrt{\mathbb E\bigl(\varphi(s,A)-\varphi'(s,A)\bigr)^2}.\]
+The same bound with $m=1$ and $s=\sqrt\rho\,z$ holds for the free entropies of the two output channels, for every known fraction of the variance of the input.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a fixed design, the integral of $Z\log Z$ over the law of the noise is the free entropy of a Gaussian channel whose signal is the vector of the outputs. This free entropy is Lipschitz continuous in the signal, in $L^2$. Average over the design, and use the Cauchy--Schwarz inequality. For the output channel the known part of the input has the role of the design.
+\end{proof}
+
+\begin{theorem}[The replica formula for unbounded outputs with Gaussian noise]\label{thm:inference-zk:glm-gaussian-noise}
+  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_le,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_linear_growth,
+        ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_quadratic_growth,
+        ProbabilityTheory.abs_glmRSFreeEntropy_sub_le}
+  \leanok
+  \uses{thm:inference-zk:glm-envelope,thm:inference-zk:gaussian-output-comparison,lem:inference-zk:glm-input-moments}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ}
+Let the observations be $\varphi(s,A)+Z$ with standard Gaussian noise $Z$ and a measurable function $\varphi$. The free entropy per coordinate of the signal converges to the replica-symmetric formula in each of the following cases.
+\begin{enumerate}
+\item The prior has a finite second moment, and $\mathbb E\varphi(s,A)^2\le K(1+s^2)$ for every fixed $s$. Examples are linear regression, $\varphi(s)=cs$, and the rectified linear function $\varphi(s)=\max(s,0)$.
+\item The prior has a finite fourth moment, and $\mathbb E\varphi(s,A)^2\le K(1+s^4)$ for every fixed $s$. An example is phase retrieval with real signals, $\varphi(s)=s^2$.
+\item More generally, the prior has a finite second moment, and $\mathbb E\varphi(s,A)^2\le w(s)$ for every fixed $s$, where the mean of $w$ over the law of the input converges to its mean over $N(0,\rho)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace $\varphi$ by its truncation $\varphi_B$ to $[-B,B]$ and use Theorem~\ref{thm:inference-zk:glm-envelope} for $\varphi_B$. By Theorem~\ref{thm:inference-zk:gaussian-output-comparison} the errors of the free entropy per coordinate and of the formula are at most a constant times the root of $\mathbb E(\varphi-\varphi_B)^2(s,A)$. By Lemma~\ref{lem:inference-zk:glm-input-moments} this mean converges to its value for $s=\sqrt\rho\,z$ as $n\to\infty$, which tends to zero as $B\to\infty$.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper}
+  \uses{thm:inference-zk:glm-measurable-channel,thm:inference-zk:glm-envelope,thm:inference-zk:glm-gaussian-noise,thm:inference-zk:glm-mean-overlap,thm:inference-zk:glm-overlap-upper,thm:inference-zk:glm-overlap-convergence,thm:inference-zk:glm-matrix-error}
 \emph{Open.} Theorem~1 of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, assumes less than Theorem~\ref{thm:inference-zk:glm-replica-formula}. The prior, the
-function $\varphi$ and its derivatives need not be bounded, the design need not be Gaussian, and some channels with discrete
-outputs and without Gaussian noise are allowed. The relaxation (Appendix~C of the source) is not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
-Theorem~\ref{thm:inference-zk:glm-overlap-upper}. The lower bound without a side channel and the optimal errors of the source (Theorem~2 and Corollary~4) are not formalized.
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, has other hypotheses than Theorem~\ref{thm:inference-zk:glm-measurable-channel}, Theorem~\ref{thm:inference-zk:glm-envelope} and Theorem~\ref{thm:inference-zk:glm-gaussian-noise}. The prior there has a finite third moment, and the output is continuous in the input almost everywhere. Neither is needed here. For Gaussian noise the source asks for a bounded moment of $\varphi(s,A)$ of an order above two, which is a different condition from the bound by $w$. Designs that are not Gaussian are in the source but are not formalized. The limit of the mean overlap is Theorem~\ref{thm:inference-zk:glm-mean-overlap}; its upper bound in probability is
+Theorem~\ref{thm:inference-zk:glm-overlap-upper}. Theorem~2 and Corollary~4 of the source, on the limits of the overlap and of the matrix error, are Theorem~\ref{thm:inference-zk:glm-overlap-convergence} and Theorem~\ref{thm:inference-zk:glm-matrix-error}, under the stronger hypotheses used here.
 \end{remark}

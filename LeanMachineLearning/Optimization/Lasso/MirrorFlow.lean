@@ -1013,21 +1013,6 @@ private lemma entropyBregman_scaled_four_eq
   simp only [← Finset.mul_sum]
   ring
 
--- `t - 1 ≤ t * log t` for `t ≥ 0`, reusing Mathlib's KL-generator nonnegativity
--- (`InformationTheory.klFun t = t * log t + 1 - t ≥ 0`) rather than reproving
--- the boundedness of `t ↦ t log t` from scratch.
-private lemma mul_log_sub_one_le (t : ℝ) (ht : 0 ≤ t) : t - 1 ≤ t * Real.log t := by
-  have h := InformationTheory.klFun_nonneg ht
-  dsimp [InformationTheory.klFun] at h
-  linarith
-
--- `t * log t ≤ t ^ 2` for `t ≥ 0`, from the standard bound `log t ≤ t - 1`.
-private lemma mul_log_le_sq (t : ℝ) (ht : 0 ≤ t) : t * Real.log t ≤ t ^ 2 := by
-  rcases ht.eq_or_lt with h0 | h0
-  · simp [← h0]
-  · have hlog : Real.log t ≤ t - 1 := Real.log_le_sub_one_of_pos h0
-    nlinarith [h0.le]
-
 private lemma sum_eq_inner_ones (x : EuclideanSpace ℝ ι) :
     (∑ i, x i) = inner ℝ (ones : EuclideanSpace ℝ ι) x := by
   dsimp [ones, euclideanOf]
@@ -1067,7 +1052,7 @@ private lemma entropyBregman_scaled_lower_bound
   have h1 : (-(Fintype.card ι : ℝ)) ≤ ∑ i, (x' i * Real.log (x' i) - x' i) := by
     calc (-(Fintype.card ι : ℝ)) = ∑ _i : ι, (-1 : ℝ) := by simp
       _ ≤ ∑ i, (x' i * Real.log (x' i) - x' i) :=
-        Finset.sum_le_sum (fun i _ => by linarith [mul_log_sub_one_le (x' i) (hx' i)])
+        Finset.sum_le_sum (fun i _ => by linarith [Real.self_sub_one_le_mul_log (hx' i)])
   have h2 : - ‖alphaLogSq α‖ * ‖x'‖ ≤ - (∑ i, x' i * Real.log (α i * α i)) := by
     have hCS : (∑ i, x' i * Real.log (α i * α i)) ≤ ‖x'‖ * ‖alphaLogSq α‖ := by
       simpa [inner_eq_sum_mul_alphaLogSq] using real_inner_le_norm x' (alphaLogSq α)
@@ -1094,7 +1079,7 @@ private lemma entropyBregman_scaled_upper_bound
   have h1 : ∑ i, (x' i * Real.log (x' i) - x' i) ≤ ‖x'‖ ^ 2 := by
     calc ∑ i, (x' i * Real.log (x' i) - x' i) ≤ ∑ i, x' i ^ 2 :=
         Finset.sum_le_sum (fun i _ => by
-          have := mul_log_le_sq (x' i) (hx' i)
+          have := mul_le_mul_of_nonneg_left (Real.log_le_self (hx' i)) (hx' i)
           linarith [hx' i])
       _ = ‖x'‖ ^ 2 := (EuclideanSpace.real_norm_sq_eq x').symm
   have h2 : (-Real.log ε) * (∑ i, x' i) ≤ (-Real.log ε) * ‖(ones : EuclideanSpace ℝ ι)‖ * ‖x'‖ := by

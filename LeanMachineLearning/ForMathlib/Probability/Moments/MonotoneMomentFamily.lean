@@ -35,6 +35,8 @@ side channel of strength `t`, and the parameter value of interest is `γ = 0`.
 * `MeasureTheory.eventually_integral_pow_lt_of_monotoneOn`: the bounds for all moments.
 * `MeasureTheory.tendsto_measureReal_le_abs_of_eventually_integral_pow_lt`: the bounds for the
   moments give a bound in probability.
+* `MeasureTheory.tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral`: if also the
+  means of a suitable function are large enough, then the absolute value converges to `q`.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_integral`: if also the means converge to `q`,
   then the laws concentrate at `q`.
 
@@ -189,5 +191,83 @@ theorem tendsto_integral_sq_sub_of_tendsto_integral {P : T → Measure ℝ}
     h3.eventually_const_lt (by linarith : 2 * q * q - η / 2 < 2 * q * q)] with i hi hi'
   rw [e]
   linarith [sq q]
+
+/-- **A lower bound for the mean of a monotone function gives a lower bound in probability.** Let
+`G` be continuous and bounded, nondecreasing on `x ≥ 0`, with `G x ≤ G |x|`. Suppose that the laws
+`P i` asymptotically have no mass outside of `[-q, q]`, and that the means of `G` are asymptotically
+at least `G q`. Then they have no mass on `[-a, a]` if `G a < G q`. -/
+theorem tendsto_measureReal_abs_le_of_forall_eventually_lt_integral {T : Type*} {l : Filter T}
+    {P : T → Measure ℝ} [∀ i, IsProbabilityMeasure (P i)]
+    {G : ℝ → ℝ} (hG : Continuous G) {C : ℝ} (hC : ∀ x, |G x| ≤ C)
+    (hmono : MonotoneOn G (Ici 0)) (habs : ∀ x, G x ≤ G |x|) {q : ℝ}
+    (hup : ∀ b > q, Tendsto (fun i => (P i).real {x | b ≤ |x|}) l (𝓝 0))
+    (hlow : ∀ c < G q, ∀ᶠ i in l, c < ∫ x, G x ∂P i) {a : ℝ} (ha : 0 ≤ a) (haq : G a < G q) :
+    Tendsto (fun i => (P i).real {x | |x| ≤ a}) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  have hη : 0 < G q - G a := sub_pos.2 haq
+  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
+  obtain ⟨b, hGb, hqb⟩ : ∃ b, G b < G q + ε * (G q - G a) / 4 ∧ q < b :=
+    (((hG.tendsto q).eventually_lt_const (by linarith [mul_pos hε hη])).filter_mono
+      nhdsWithin_le_nhds |>.and self_mem_nhdsWithin).exists (f := 𝓝[>] q)
+  have h1 : Tendsto (fun i => 2 * C * (P i).real {x | b ≤ |x|}) l (𝓝 0) := by
+    simpa using (hup b hqb).const_mul (2 * C)
+  filter_upwards [hlow _ (sub_lt_self (G q) (show 0 < ε * (G q - G a) / 4 by positivity)),
+    h1.eventually_lt_const (show 0 < ε * (G q - G a) / 4 by positivity)] with i hi h2
+  have hma : MeasurableSet {x : ℝ | |x| ≤ a} := measurableSet_le (by fun_prop) measurable_const
+  have hmb : MeasurableSet {x : ℝ | b ≤ |x|} := measurableSet_le measurable_const (by fun_prop)
+  have i1 : Integrable ({x : ℝ | |x| ≤ a}.indicator fun _ => G q - G a) (P i) :=
+    (integrable_const _).indicator hma
+  have i2 : Integrable ({x : ℝ | b ≤ |x|}.indicator fun _ => 2 * C) (P i) :=
+    (integrable_const _).indicator hmb
+  have h3 : ∫ x, G x ∂P i ≤ ∫ x, (G q + ε * (G q - G a) / 4 -
+      {x : ℝ | |x| ≤ a}.indicator (fun _ => G q - G a) x +
+        {x : ℝ | b ≤ |x|}.indicator (fun _ => 2 * C) x) ∂P i := by
+    refine integral_mono (.of_bound hG.aestronglyMeasurable C (.of_forall hC))
+      (((integrable_const _).sub i1).add i2) fun x => ?_
+    have h4 := (abs_le.1 (hC x)).2
+    have h5 := (abs_le.1 (hC q)).1
+    have h6 : 0 < ε * (G q - G a) / 4 := by positivity
+    by_cases hxa : |x| ≤ a
+    · have h7 := (habs x).trans (hmono (abs_nonneg x) ha hxa)
+      by_cases hxb : b ≤ |x| <;> simp [indicator, hxa, hxb] <;> linarith
+    · by_cases hxb : b ≤ |x|
+      · simp [indicator, hxa, hxb]
+        linarith
+      · have h7 := (habs x).trans (hmono (abs_nonneg x)
+          ((abs_nonneg x).trans (not_le.1 hxb).le) (not_le.1 hxb).le)
+        simp [indicator, hxa, hxb]
+        linarith
+  have i3 : Integrable (fun x => G q + ε * (G q - G a) / 4 -
+      {x : ℝ | |x| ≤ a}.indicator (fun _ => G q - G a) x) (P i) := (integrable_const _).sub i1
+  rw [integral_add i3 i2, integral_sub (integrable_const _) i1,
+    integral_indicator_const _ hma, integral_indicator_const _ hmb] at h3
+  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at h3
+  rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
+  refine lt_of_mul_lt_mul_right ?_ hη.le
+  nlinarith
+
+/-- **Concentration of the absolute value.** In the situation of
+`tendsto_measureReal_abs_le_of_forall_eventually_lt_integral`, let `G a < G q` for all `a ∈ [0, q)`.
+Then the absolute value converges to `q` in probability. -/
+theorem tendsto_measureReal_le_abs_abs_sub_of_forall_eventually_lt_integral {T : Type*}
+    {l : Filter T} {P : T → Measure ℝ} [∀ i, IsProbabilityMeasure (P i)] {G : ℝ → ℝ}
+    (hG : Continuous G) {C : ℝ} (hC : ∀ x, |G x| ≤ C) (hmono : MonotoneOn G (Ici 0))
+    (habs : ∀ x, G x ≤ G |x|) {q : ℝ} (hq : ∀ a ∈ Ico 0 q, G a < G q)
+    (hup : ∀ b > q, Tendsto (fun i => (P i).real {x | b ≤ |x|}) l (𝓝 0))
+    (hlow : ∀ c < G q, ∀ᶠ i in l, c < ∫ x, G x ∂P i) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun i => (P i).real {x | ε ≤ |(|x| - q)|}) l (𝓝 0) := by
+  have h1 : Tendsto (fun i => (P i).real {x | |x| ≤ q - ε}) l (𝓝 0) := by
+    rcases lt_or_ge (q - ε) 0 with h | h
+    · have h0 : {x : ℝ | |x| ≤ q - ε} = ∅ :=
+        eq_empty_of_forall_notMem fun x hx => (h.trans_le (abs_nonneg x)).not_ge hx
+      simp only [h0, measureReal_empty, tendsto_const_nhds]
+    · exact tendsto_measureReal_abs_le_of_forall_eventually_lt_integral hG hC hmono habs hup hlow h
+        (hq _ ⟨h, sub_lt_self q hε⟩)
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun i => ?_)
+    (by simpa using h1.add (hup _ (lt_add_of_pos_right q hε)))
+  refine (measureReal_mono fun x hx => ?_).trans (measureReal_union_le _ _)
+  rcases le_abs.1 (show ε ≤ |(|x| - q)| from hx) with h | h
+  · exact .inr (show q + ε ≤ |x| by linarith)
+  · exact .inl (show |x| ≤ q - ε by linarith)
 
 end MeasureTheory

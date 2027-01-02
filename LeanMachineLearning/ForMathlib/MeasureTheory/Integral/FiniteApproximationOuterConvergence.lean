@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 
 /-!
 # Convergence of random bounded functions from finite approximations
@@ -167,8 +167,8 @@ theorem tendsto_outerIntegral_comp_of_marginal [∀ i, IsProbabilityMeasure (μ 
   simp only [id_eq] at hlim
   rw [integral_map hmap.aemeasurable hG.continuous.aestronglyMeasurable] at hlim
   have hLdiff : |∫ y, H y ∂L - ∫ y, (H ∘ ψ) (BoundedFn.marginal t y) ∂L| ≤ K * η := by
-    refine (norm_integral_sub_integral_le_of_ae_norm_sub_le
-      hH.continuous.measurable.aestronglyMeasurable
+    refine (hH.continuous.measurable.aestronglyMeasurable
+      |>.norm_integral_sub_integral_le_of_norm_sub_le
       (hG.continuous.measurable.comp hmap).aestronglyMeasurable (hDi.const_mul K)
         (hD.mono fun y hy => hdist y hy)).trans ?_
     rw [integral_const_mul]

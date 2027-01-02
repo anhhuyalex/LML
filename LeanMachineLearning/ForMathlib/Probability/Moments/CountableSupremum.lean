@@ -72,22 +72,30 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ
   {C : ℝ}
 
 /-- The exponential moments of the centered maxima of the first `k + 1` functions converge to
-those of the centered supremum, for functions with a common upper bound. -/
+those of the centered supremum, for functions with a common upper bound. For a negative parameter,
+the first function has to have an exponential moment. -/
 theorem tendsto_mgf_iSup_fin_succ_sub_integral (hF : ∀ n, AEMeasurable (F n) μ)
-    (h0 : Integrable (F 0) μ) (hle : ∀ᵐ ω ∂μ, ∀ n, F n ω ≤ C) {t : ℝ} (ht : 0 ≤ t) :
+    (h0 : Integrable (F 0) μ) (hle : ∀ᵐ ω ∂μ, ∀ n, F n ω ≤ C) {t : ℝ}
+    (ht : t < 0 → Integrable (fun ω ↦ exp (t * F 0 ω)) μ) :
     Tendsto (fun k ↦ mgf (fun ω ↦ (⨆ j : Fin (k + 1), F j ω) -
         ∫ ω, ⨆ j : Fin (k + 1), F j ω ∂μ) μ t) atTop
       (𝓝 (mgf (fun ω ↦ (⨆ n, F n ω) - ∫ ω, ⨆ n, F n ω ∂μ) μ t)) := by
   have h1 := tendsto_integral_iSup_fin_succ hF h0 (integrable_const C) hle
   have h2 : Tendsto (fun k ↦ mgf (fun ω ↦ ⨆ j : Fin (k + 1), F j ω) μ t) atTop
       (𝓝 (mgf (fun ω ↦ ⨆ n, F n ω) μ t)) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ exp (t * C)) (fun k ↦ ?_)
-      (integrable_const _) (fun k ↦ ?_) ?_
-    · exact ((AEMeasurable.iSup fun j : Fin (k + 1) ↦ hF j).const_mul t).exp.aestronglyMeasurable
-    · filter_upwards [hle] with ω hω
-      rw [norm_of_nonneg (exp_pos _).le]
-      gcongr
-      exact ciSup_le fun j ↦ hω j
+    have hm (k : ℕ) : AEStronglyMeasurable (fun ω ↦ exp (t * ⨆ j : Fin (k + 1), F j ω)) μ :=
+      ((AEMeasurable.iSup fun j : Fin (k + 1) ↦ hF j).const_mul t).exp.aestronglyMeasurable
+    obtain ⟨b, hb, hbd⟩ : ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ k : ℕ, ∀ᵐ ω ∂μ,
+        ‖exp (t * ⨆ j : Fin (k + 1), F j ω)‖ ≤ b ω := by
+      rcases le_or_gt 0 t with h | h
+      · refine ⟨fun _ ↦ exp (t * C), integrable_const _, fun k ↦ hle.mono fun ω hω ↦ ?_⟩
+        rw [norm_of_nonneg (exp_pos _).le]
+        exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (ciSup_le fun j ↦ hω j) h)
+      · refine ⟨_, ht h, fun k ↦ .of_forall fun ω ↦ ?_⟩
+        rw [norm_of_nonneg (exp_pos _).le]
+        exact exp_le_exp.2 (mul_le_mul_of_nonpos_left
+          (le_ciSup (f := fun j : Fin (k + 1) ↦ F j ω) (finite_range _).bddAbove 0) h.le)
+    refine tendsto_integral_of_dominated_convergence b hm hb hbd ?_
     · filter_upwards [hle] with ω hω
       exact ((tendsto_iSup_fin_succ ⟨C, forall_mem_range.2 hω⟩).const_mul t).rexp
   simp only [sub_eq_add_neg, mgf_add_const]

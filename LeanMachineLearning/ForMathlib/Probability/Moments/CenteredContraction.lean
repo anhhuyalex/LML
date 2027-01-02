@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherContraction
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
@@ -44,11 +45,6 @@ namespace ProbabilityTheory
 
 variable {T ι Z : Type*} [Fintype ι] [MeasurableSpace Z] (μ : ι → Measure Z)
   [∀ i, IsProbabilityMeasure (μ i)] [Countable T] {f h : T → ι → Z → ℝ} {F : ι → Z → ℝ} {K : ℝ}
-
-/-- The sum of the envelopes is integrable. -/
-private theorem integrable_sum_envelope (hF : ∀ i, Integrable (F i) (μ i)) :
-    Integrable (fun z : ι → Z ↦ ∑ i, F i (z i)) (Measure.pi μ) :=
-  integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (hF i)
 
 omit [∀ i, IsProbabilityMeasure (μ i)] [Countable T] in
 /-- The sums are almost surely bounded by the sum of the envelopes. -/
@@ -248,9 +244,9 @@ theorem lintegral_iSup_enorm_sum_sub_integral_le_of_abs_sub_le (hhm : ∀ t i, M
   have hKF (i : ι) := (hF i).const_mul K
   rw [lintegral_iSup_enorm_eq_ofReal_integral
       (hsum (g := fun t i x ↦ h t i x - ∫ y, h t i y ∂μ i) fun t i ↦ (hhm t i).sub_const _)
-      (integrable_sum_envelope μ fun i ↦ (hKF i).add (integrable_const (∫ y, K * F i y ∂μ i)))
+      (integrable_sum_comp_eval fun i ↦ (hKF i).add (integrable_const (∫ y, K * F i y ∂μ i)))
       (ae_abs_sum_eval_le μ (ae_abs_sub_integral_le μ hKF hhF)),
-    lintegral_iSup_enorm_eq_ofReal_integral (hsum hfm) (integrable_sum_envelope μ hF)
+    lintegral_iSup_enorm_eq_ofReal_integral (hsum hfm) (integrable_sum_comp_eval hF)
       (ae_abs_sum_eval_le μ hf), ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal
     (integral_iSup_abs_sum_sub_integral_le_of_abs_sub_le μ hhm hfm hF hf h0 hK hhf hh0)

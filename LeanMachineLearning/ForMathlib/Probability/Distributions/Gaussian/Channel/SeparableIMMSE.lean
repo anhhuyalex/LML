@@ -55,17 +55,6 @@ namespace ProbabilityTheory
 variable {α K : Type*} [MeasurableSpace α] [Fintype K] {ν : Measure α} [IsProbabilityMeasure ν]
   {u : K → α → ℝ}
 
-omit [IsProbabilityMeasure ν] in
-/-- The truncation of square-integrable functions to `[-n, n]` converges in mean square. -/
-private theorem tendsto_integral_sq_sub_truncation_comp {f : α → ℝ} (hf : Measurable f)
-    (h2 : MemLp f 2 ν) :
-    Tendsto (fun n : ℕ => ∫ x, (f x - max (-(n : ℝ)) (min n (f x))) ^ 2 ∂ν) atTop (𝓝 0) := by
-  have h := (tendsto_integral_sq_sub_truncation (ν := ν.map f)
-    ((integrable_map_measure (by fun_prop) hf.aemeasurable).2 h2.integrable_sq)).comp
-      tendsto_natCast_atTop_atTop
-  refine h.congr fun n => ?_
-  rw [Function.comp_apply, integral_map hf.aemeasurable (by fun_prop)]
-
 variable [StandardBorelSpace α] [Nonempty α]
 
 /-- The derivative of the free entropy of a separable channel is continuous in the strengths, and it
@@ -137,7 +126,7 @@ theorem separableFreeEntropy_add_mul_sub_le (hu : ∀ k, Measurable (u k))
     TauCeti.abs_max_min_le_abs n.cast_nonneg _
   have hF (t : ℝ) := tendsto_separableFreeEntropy hu h2 hm
     (fun n k => (h2 k).mono (hm n k).aestronglyMeasurable (ae_of_all _ (hle n k))) (ha t)
-    fun k => tendsto_integral_sq_sub_truncation_comp (hu k) (h2 k)
+    fun k => (h2 k).tendsto_integral_sq_sub_truncation.comp tendsto_natCast_atTop_atTop
   have hslope := tendsto_sum_integral_sq_separableMean hu h2 c hm hle (fun k x =>
     tendsto_nhds_of_eventually_eq (tendsto_natCast_atTop_atTop.eventually
       (eventually_max_neg_min_left_eq_self (u k x)))) (ha lam)
