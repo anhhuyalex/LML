@@ -7965,12 +7965,30 @@ is at most $\Phi(d)$, is equal to $\Phi(c)$ at $c$, and has at $c$ the derivativ
 A convex function has a minimum at such a point. So $c$ minimizes $\Phi$ on $[0,\frac14]$. By part~(1) of Theorem~\ref{thm:pp:cube-gardner} there is only one minimizer. The second equation then gives $r$.
 \end{proof}
 
+\begin{theorem}[Concentration for a separated reference measure]\label{thm:pp:separated-concentration}
+  \lean{ProbabilityTheory.exists_forall_measureReal_abs_log_max_integral_sub_le_exp}
+  \leanok
+\litsource{No source that we know of}
+Let $\nu$ be a probability measure on any space, and let $a(t)\in\mathbb R^n$ have entries of size at most $R/\sqrt n$. Suppose that for every $t$ and every set $I$ of at least $(1-\rho)n$ coordinates,
+\[
+ \nu\Big\{s:\sum_{i\in I}(a_i(s)-a_i(t))^2\le\theta\Big\}\le e^{-\delta n}.
+\]
+Let $x_1,\dots,x_M$, $M\le\alpha n$, be independent rows with independent sub-Gaussian entries of variance proxy $V$ and second moments at least $v>0$. Let $0\le w_j\le1$ be measurable with $w_j=1$ on $[\tau,\infty)$, let $0\le\kappa<\delta$, and let $X=\log\max\big(e^{-\kappa n},\int\prod_jw_j(a(t)\cdot x_j)\,d\nu(t)\big)$. For every $\eta>0$ there is $c>0$, which depends only on $\tau,\alpha,R,V,v,\theta,\rho,\delta,\kappa,\eta$, with
+\[
+ \mathbb P(|X-\mathbb EX|\ge\eta n)\le2e^{-cn}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $G\le e^{\kappa n}\nu$ be a probability measure. The separation gives $(G\otimes G)\{\sum_{i\in I}(a_i(s)-a_i(t))^2\le\theta\}\le e^{-(\delta-\kappa)n}$. So a random half-space has mass at most $e^{-l}$ under $G$ with probability at most $Ke^{-l/K}$, for $K\le l\le n/K$. With this tail, the truncated logarithm of a partition function with independent factors concentrates exponentially.
+\end{proof}
+
 \begin{theorem}[Exponential concentration of the number of solutions]\label{thm:pp:cube-concentration}
   \lean{SpinGlasses.exists_forall_measureReal_abs_log_max_ncard_sub_integral_le_exp,
         SpinGlasses.exists_forall_eventually_measureReal_le_abs_log_max_ncard_sub_le_exp,
         SpinGlasses.exists_forall_eventually_measureReal_abs_log_max_ncard_le_exp_of_subgaussian}
   \leanok
-  \uses{thm:pp:hard-threshold, thm:pp:hard-threshold-general}
+  \uses{thm:pp:separated-concentration, thm:pp:hard-threshold, thm:pp:hard-threshold-general}
 \litsource{compare Talagrand, Volume~II, (9.107), for small densities; the statement at every density is in no source that we know of}
 Let $C\supseteq[\tau,\infty)$ be measurable, let $0\le\kappa<\log2$, and let $Z_N=2^{-N}|\Sigma_N|$, where $\Sigma_N$ is the set of $\sigma\in\{-1,1\}^N$ with $N^{-1/2}\sigma\cdot x_a\in C$ for all $a\le M$. Let $X=\log\max(e^{-\kappa N},Z_N)$.
 \begin{enumerate}
@@ -7984,7 +8002,7 @@ Let $C\supseteq[\tau,\infty)$ be measurable, let $0\le\kappa<\log2$, and let $Z_
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Let $G$ be a probability measure on the cube with $G\le e^{\kappa N}\mathrm{Unif}$. Take $\kappa<\kappa'<\log2$. There is $b<1$ with $\mathrm{Unif}\{\sigma:\sigma\cdot t\ge bN\}\le e^{-\kappa'N}$ for every $t$ in the cube. So $(G\otimes G)\{\sigma\cdot t\ge bN\}\le e^{-(\kappa'-\kappa)N}$: two independent points of $G$ rarely agree in almost all coordinates, also after a small fraction of the coordinates is removed. This is the hypothesis under which a random half-space has mass at most $e^{-l}$ under $G$ with probability at most $Ke^{-l/K}$, for $K\le l\le N/K$. With this tail, the truncated logarithm of a partition function with independent factors concentrates exponentially.
+(1) Take $\kappa<\delta<\log2$. There are $\theta,\rho>0$ such that the signs which nearly agree with a given configuration, also after a small fraction of the coordinates is removed, have uniform measure at most $e^{-\delta N}$. Apply Theorem~\ref{thm:pp:separated-concentration} with $a(\sigma)=\sigma/\sqrt N$.
 
 (2), (3) The mean of $X/N$ tends to $L$, because $X/N\to L$ in $L^1$ (Theorem~\ref{thm:pp:hard-threshold}, and for (3) Theorem~\ref{thm:pp:hard-threshold-general}, whose bound on third moments follows from the sub-Gaussian property). Apply (1) with $\eta/2$.
 \end{proof}

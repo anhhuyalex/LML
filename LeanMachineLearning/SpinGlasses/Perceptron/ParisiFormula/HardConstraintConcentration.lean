@@ -7,8 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionConcentration
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SeparatedHalfspaceConcentration
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
@@ -27,10 +26,9 @@ truncated at `-κ N`, is within `η N`
 of its mean except with an exponentially small probability. With the convergence in mean this gives
 an exponential bound for the distance to the limit, at every density.
 
-The proof applies the concentration of a truncated log-partition function with independent factors.
-Its hypothesis is that a random half-space rarely has a very small mass under a measure `G` of
-density at most `exp (κ N)` with respect to the uniform measure on the cube: two independent points
-of `G` rarely agree in almost all coordinates, because `κ < log 2`.
+This is the case of the uniform measure on the cube of the concentration for a separated reference
+measure (`ProbabilityTheory.exists_forall_measureReal_abs_log_max_integral_sub_le_exp`): the signs
+that nearly agree with given ones have a mass of at most `exp (-δ N)`, for every `δ < log 2`.
 
 ## Main results
 
@@ -61,43 +59,39 @@ local macro "𝓧[" κ:term ", " C:term ", " N:term ", " x:term "]" : term =>
   `(Real.log (max (Real.exp (-($κ * ($N : ℕ))))
     (({σ : Fin $N → ℤˣ | ∀ a, patternField[$N, σ, $x a] ∈ $C}.ncard : ℝ) / 2 ^ $N)))
 
-/-- Under a probability measure `G` of density at most `exp (κ N)` on the cube, two independent
-points rarely agree in almost all coordinates of a large set. -/
-private theorem exists_forall_measureReal_prod_sum_sub_sq_le (hκ0 : 0 ≤ κ)
-    (hκ : κ < Real.log 2) : ∃ θ δ ρ : ℝ, 0 < θ ∧ 0 < δ ∧ 0 < ρ ∧ ∀ (N : ℕ)
-      (G : Measure (Fin N → ℤˣ)) [IsProbabilityMeasure G],
-      (∀ S, G.real S ≤ (uniformOn Set.univ).real S / Real.exp (-(κ * N))) →
-      ∀ I : Finset (Fin N), (1 - ρ) * N ≤ I.card →
-        (G.prod G).real {q | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((q.1 i : ℤ) : ℝ) -
-          (√(N : ℝ))⁻¹ * ((q.2 i : ℤ) : ℝ)) ^ 2 ≤ θ} ≤ Real.exp (-(δ * N)) := by
-  obtain ⟨κ', h1, h2⟩ := exists_between hκ
-  obtain ⟨c, hc, H⟩ := exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le
-    (hκ0.trans h1.le) h2
-  refine ⟨1 - c, κ' - κ, (1 - c) / 4, sub_pos.2 hc.2, sub_pos.2 h1,
-    div_pos (sub_pos.2 hc.2) four_pos, fun N G _ hG I hI => ?_⟩
+/-- The uniform measure on the discrete cube is separated: the signs divided by `√N` that nearly
+agree with given ones on a large set of coordinates have an exponentially small mass. -/
+private theorem exists_forall_measureReal_uniformOn_sum_sub_sq_le {δ : ℝ} (hδ0 : 0 ≤ δ)
+    (hδ : δ < Real.log 2) : ∃ θ ρ : ℝ, 0 < θ ∧ 0 < ρ ∧ ∀ (N : ℕ) (t : Fin N → ℤˣ)
+      (I : Finset (Fin N)), (1 - ρ) * N ≤ I.card →
+        (uniformOn Set.univ).real {s : Fin N → ℤˣ | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
+          (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 ≤ θ} ≤ Real.exp (-(δ * N)) := by
+  obtain ⟨c, hc, H⟩ := exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le hδ0 hδ
+  refine ⟨1 - c, (1 - c) / 4, sub_pos.2 hc.2, div_pos (sub_pos.2 hc.2) four_pos,
+    fun N t I hI => ?_⟩
   rcases N.eq_zero_or_pos with rfl | hN
   · simp
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hsub : {q : (Fin N → ℤˣ) × (Fin N → ℤˣ) | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((q.1 i : ℤ) : ℝ) -
-      (√(N : ℝ))⁻¹ * ((q.2 i : ℤ) : ℝ)) ^ 2 ≤ 1 - c} ⊆
-      {q | c * N ≤ ∑ i, ((q.1 i : ℤ) : ℝ) * ((q.2 i : ℤ) : ℝ)} := fun q hq => by
+  have hsub : {s : Fin N → ℤˣ | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
+      (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 ≤ 1 - c} ⊆
+      {s | c * N ≤ ∑ i, ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)} := fun s hs => by
     have hsq (u : ℤˣ) : ((u : ℤ) : ℝ) ^ 2 = 1 := by
       rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-    have hle (i : Fin N) : 1 - ((q.1 i : ℤ) : ℝ) * ((q.2 i : ℤ) : ℝ) ≤ 2 := by
-      have := hsq (q.1 i)
-      have := hsq (q.2 i)
-      nlinarith [sq_nonneg (((q.1 i : ℤ) : ℝ) + ((q.2 i : ℤ) : ℝ))]
-    have hI' : ∑ i ∈ I, (1 - ((q.1 i : ℤ) : ℝ) * ((q.2 i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
-      have e (i : Fin N) : ((√(N : ℝ))⁻¹ * ((q.1 i : ℤ) : ℝ) -
-          (√(N : ℝ))⁻¹ * ((q.2 i : ℤ) : ℝ)) ^ 2 =
-          2 * (1 - ((q.1 i : ℤ) : ℝ) * ((q.2 i : ℤ) : ℝ)) / N := by
+    have hle (i : Fin N) : 1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ) ≤ 2 := by
+      have := hsq (s i)
+      have := hsq (t i)
+      nlinarith [sq_nonneg (((s i : ℤ) : ℝ) + ((t i : ℤ) : ℝ))]
+    have hI' : ∑ i ∈ I, (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
+      have e (i : Fin N) : ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
+          (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 =
+          2 * (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) / N := by
         rw [← mul_sub, mul_pow, inv_pow, Real.sq_sqrt hN'.le, sub_sq, hsq, hsq]
         ring
-      have h := hq.out
+      have h := hs.out
       simp only [e, ← Finset.sum_div, ← Finset.mul_sum] at h
       rw [div_le_iff₀ hN'] at h
       linarith
-    have hJ : ∑ i ∈ Iᶜ, (1 - ((q.1 i : ℤ) : ℝ) * ((q.2 i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
+    have hJ : ∑ i ∈ Iᶜ, (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
       refine (Finset.sum_le_card_nsmul _ _ 2 fun i _ => hle i).trans ?_
       rw [nsmul_eq_mul, Finset.card_compl, Fintype.card_fin,
         Nat.cast_sub (I.card_le_univ.trans_eq (Fintype.card_fin N))]
@@ -107,34 +101,10 @@ private theorem exists_forall_measureReal_prod_sum_sub_sq_le (hκ0 : 0 ≤ κ)
       Fintype.card_fin, nsmul_one] at h
     change c * N ≤ _
     linarith
-  have hB (t : Fin N → ℤˣ) : G.real {s | c * N ≤ ∑ i, ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)} ≤
-      Real.exp (-((κ' - κ) * N)) := by
-    have h := H (Fin N) (fun i => ((t i : ℤ) : ℝ)) fun i => by
-      rcases Int.units_eq_one_or (t i) with h | h <;> simp [h]
-    rw [Fintype.card_fin] at h
-    refine (hG _).trans ((div_le_div_of_nonneg_right h (Real.exp_pos _).le).trans_eq ?_)
-    rw [← Real.exp_sub]
-    ring_nf
-  refine (measureReal_mono hsub).trans (ENNReal.toReal_le_of_le_ofReal (Real.exp_pos _).le ?_)
-  rw [Measure.prod_apply_symm (Set.toFinite _).measurableSet]
-  refine (lintegral_mono fun t => (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _)
-    (Real.exp_pos _).le).2 (hB t)).trans_eq ?_
-  rw [lintegral_const, measure_univ, mul_one]
-
-/-- The configuration divided by `√N` has entries of size at most `1 / √N` and norm at most
-one. -/
-private theorem abs_and_dotProduct_inv_sqrt_mul_le {N : ℕ} (σ : Fin N → ℤˣ) :
-    (∀ i, |(√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)| ≤ (√(N : ℝ))⁻¹) ∧
-      ((fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ≤ 1 := by
-  have habs (i : Fin N) : |(√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)| ≤ (√(N : ℝ))⁻¹ := by
-    rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h, abs_of_nonneg, Real.sqrt_nonneg]
-  refine ⟨habs, (Finset.sum_le_card_nsmul _ _ (N : ℝ)⁻¹ fun i _ => ?_).trans ?_⟩
-  · rw [← sq, ← sq_abs]
-    refine (pow_le_pow_left₀ (abs_nonneg _) (habs i) 2).trans_eq ?_
-    rw [inv_pow, Real.sq_sqrt N.cast_nonneg]
-  · rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    exact mul_inv_le_one
+  have h := H (Fin N) (fun i => ((t i : ℤ) : ℝ)) fun i => by
+    rcases Int.units_eq_one_or (t i) with h | h <;> simp [h]
+  rw [Fintype.card_fin] at h
+  exact (measureReal_mono hsub).trans h
 
 /-- **The truncated number of solutions concentrates exponentially around its mean**, at every
 density. Let the entries of the patterns be independent sub-Gaussian variables with variance proxy
@@ -150,51 +120,22 @@ theorem exists_forall_measureReal_abs_log_max_ncard_sub_integral_le_exp (τ α :
       (Measure.pi fun a => Measure.pi (μ a)).real {x | η * N ≤ |𝓧[κ, C, N, x] -
         ∫ y, 𝓧[κ, C, N, y] ∂Measure.pi fun a => Measure.pi (μ a)|}
           ≤ 2 * Real.exp (-(c * N)) := by
-  obtain ⟨θ, δ, ρ, hθ, hδ, hρ, H⟩ := exists_forall_measureReal_prod_sum_sub_sq_le hκ0 hκ
-  obtain ⟨K, hK1, hK⟩ := exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF
-    (d := 1) τ 1 V one_pos hθ hδ hρ hv
-  obtain ⟨c, hc, h⟩ := exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail α hK1
-    hκ0 hη
+  obtain ⟨δ, h1, h2⟩ := exists_between hκ
+  obtain ⟨θ, ρ, hθ, hρ, H⟩ := exists_forall_measureReal_uniformOn_sum_sub_sq_le (hκ0.trans h1.le) h2
+  obtain ⟨c, hc, h⟩ := exists_forall_measureReal_abs_log_max_integral_sub_le_exp τ α 1 V hv hθ hρ
+    hκ0 h1 hη
   refine ⟨c, hc, fun N M C μ _ hsub hvar hM hC hCτ => ?_⟩
-  obtain ⟨hw, hlo, hhi⟩ := indicator_weight_properties hC hCτ
-  refine h (T := Fin N → ℤˣ) (ν := uniformOn Set.univ) (J := Fin M) (Ω := fun _ => Fin N → ℝ)
-    (P := fun a => Measure.pi (μ a))
-    (u := fun _ σ y => patternField[N, σ, y]) (b := Real.exp (-(κ * N))) (τ := τ) (W := 1)
-    (w := fun _ => C.indicator 1) (X := fun x => 𝓧[κ, C, N, x]) (n := N) (by simpa using hM)
-    (fun _ => measurable_from_prod_countable_right fun σ => by unfold dotProduct; fun_prop)
-    (Real.exp_pos _)
-    (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hκ0 N.cast_nonneg)))
-    (by rw [Real.log_exp, neg_neg]) (fun a G _ hG l hl => ?_) (fun _ => hw)
+  obtain ⟨hw, -, hhi⟩ := indicator_weight_properties hC hCτ
+  have habs (σ : Fin N → ℤˣ) (i : Fin N) : |(√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)| ≤ 1 / √(N : ℝ) := by
+    rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h, abs_of_nonneg, Real.sqrt_nonneg]
+  have key := h (T := Fin N → ℤˣ) (ν := uniformOn Set.univ) (ι := Fin N) (J := Fin M)
+    (a := fun σ i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (μ := μ) (w := fun _ => C.indicator 1)
+    (X := fun x => 𝓧[κ, C, N, x]) (by simpa using hM) (measurable_of_finite _)
+    (by simpa using habs) (by simpa using H N) hsub hvar (fun _ => hw)
     (fun _ => indicator_nonneg fun _ _ => zero_le_one) (fun _ => hhi)
-    (fun _ x hx => indicator_of_mem (hCτ hx) _) measurable_const (fun _ => zero_le_one)
-    (fun _ => le_rfl) fun x => by
-      rw [ncard_patternField_mem_div_eq_integral]
-      simp only [Pi.one_apply, one_mul]
-  have habs := fun σ => (abs_and_dotProduct_inv_sqrt_mul_le (N := N) σ).1
-  have hg (σ : Fin N → ℤˣ) (i : Fin N) : max (-(√(N : ℝ))⁻¹)
-      (min ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (√(N : ℝ))⁻¹) =
-      (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) := by
-    rw [min_eq_left (abs_le.1 (habs σ i)).2, max_eq_right (abs_le.1 (habs σ i)).1]
-  have key := hK (G := G) (ι := Fin N) (a := fun σ i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ))
-    (μ := μ a)
-    (g := fun _ x => max (-(√(N : ℝ))⁻¹) (min x (√(N : ℝ))⁻¹)) (measurable_of_finite _) ?_
-    (fun _ => (LipschitzWith.id.min_const _).const_max _) (fun _ x y => ?_) (fun I hI => ?_)
-    (hsub a) (hvar a) l (by simpa using hl)
-  · simpa using key
-  · have he : {σ : Fin N → ℤˣ | 1 < (fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)} = ∅ :=
-      eq_empty_of_forall_notMem fun σ hσ =>
-        hσ.out.not_ge (abs_and_dotProduct_inv_sqrt_mul_le σ).2
-    rw [he, measureReal_empty]
-    positivity
-  · have h0 : 0 ≤ (√(N : ℝ))⁻¹ := by positivity
-    have hmem (z : ℝ) : max (-(√(N : ℝ))⁻¹) (min z (√(N : ℝ))⁻¹) ∈
-        Icc (-(√(N : ℝ))⁻¹) (√(N : ℝ))⁻¹ :=
-      ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
-    refine (Real.dist_le_of_mem_Icc (hmem x) (hmem y)).trans_eq ?_
-    rw [Fintype.card_fin, one_div]
-    ring
-  · simpa only [hg, Fintype.card_fin] using H N G hG I (by simpa using hI)
+    (fun _ y hy => indicator_of_mem (hCτ hy) _) fun x => by
+      rw [ncard_patternField_mem_div_eq_integral, Fintype.card_fin]
+  simpa using key
 
 /-- If the truncated logarithms of the fraction of the solutions, divided by `N`, converge in mean
 to `L`, then the distance to `L` is exponentially unlikely to be large, for sub-Gaussian

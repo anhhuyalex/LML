@@ -2090,6 +2090,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedSecondM
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SampledConfiguration
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SeparatedHalfspaceConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
