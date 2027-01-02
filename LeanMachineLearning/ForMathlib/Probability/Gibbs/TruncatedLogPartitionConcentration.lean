@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplace
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
 import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -30,6 +30,8 @@ small on the scale `n`, for all such `G`, then `X / n` is close to its mean.
   `ProbabilityTheory.measureReal_exp_le_le_of_abs_log_max_sub_le`: bounds for a variable `Z` in
   probability, from the mean and the concentration of its truncated logarithm.
 * `ProbabilityTheory.exists_isProbabilityMeasure_log_max_sub_le`: the removal of one factor.
+* `ProbabilityTheory.hasSubexponentialMGF_log_max_sub_integral_pi`: the truncated logarithm is
+  sub-exponential, if the mass of a random half-space has a small negative moment.
 * `ProbabilityTheory.exists_forall_integral_sq_log_max_sub_integral_le_of_tail`: for a polynomial
   tail of an order larger than one, the variance of `X` is at most `η n` for every factor.
 * `ProbabilityTheory.exists_forall_measureReal_abs_log_max_sub_integral_le_of_tail`: hence `X`
@@ -374,6 +376,53 @@ private theorem measureReal_le_mul_exp_of_tail {Ω : Type*} [MeasurableSpace Ω]
     rw [h1, measureReal_empty]
     positivity
 
+/-- The change of the truncated logarithm for one factor has the exponential moments of
+`-log (max b (G {τ ≤ u j}))`, uniformly in the other variables. -/
+private theorem integral_exp_abs_log_max_sub_erase_le [Fintype J] [DecidableEq J]
+    {P : ∀ j, Measure (Ω j)} [∀ j, IsProbabilityMeasure (P j)] {θ C : ℝ} (hθ : 0 ≤ θ) (hb : 0 < b)
+    (hb1 : b ≤ 1) (hW : Measurable W) (hW0 : ∀ t, 0 ≤ W t) (hW1 : ∀ t, W t ≤ 1)
+    (hu : ∀ j, Measurable fun z : T × Ω j => u j z.1 z.2) (hw : ∀ j, Measurable (w j))
+    (hw0 : ∀ j x, 0 ≤ w j x) (hw1 : ∀ j x, w j x ≤ 1) (hwτ : ∀ j x, τ ≤ x → w j x = 1)
+    (h : ∀ j, ∀ G : Measure T, IsProbabilityMeasure G → (∀ S, G.real S ≤ ν.real S / b) →
+      ∫ y, Real.exp (θ * -Real.log (max b (G.real {t | τ ≤ u j t y}))) ∂P j ≤ C)
+    (j : J) (x : ∀ j, Ω j) :
+    ∫ y, Real.exp (θ * |Real.log (max b (∫ t, W t * ∏ i, w i (u i t (update x j y i)) ∂ν)) -
+      Real.log (max b (∫ t, W t * ∏ i ∈ Finset.univ.erase j, w i (u i t (x i)) ∂ν))|) ∂P j ≤ C := by
+  obtain ⟨G, hG, hGν, hGle⟩ := exists_isProbabilityMeasure_log_max_erase_sub_le (ν := ν) hb hb1
+    hW hW0 hW1 hu hw hw0 hw1 hwτ j x
+  obtain ⟨hVm, hV0, hVb, -⟩ := neg_log_max_measureReal_properties (τ := τ) (hu j) hb hb1 G
+  have hint : Integrable (fun y =>
+      Real.exp (θ * -Real.log (max b (G.real {t | τ ≤ u j t y})))) (P j) := by
+    refine .of_bound (hVm.const_mul θ).exp.aestronglyMeasurable
+      (Real.exp (θ * -Real.log b)) (.of_forall fun y => ?_)
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hVb y) hθ)
+  exact (integral_mono_of_nonneg (.of_forall fun y => (Real.exp_pos _).le) hint
+    (.of_forall fun y => Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hGle y) hθ))).trans
+    (h j G hG hGν)
+
+/-- **A truncated log-partition function with independent factors is sub-exponential.** Suppose
+that for every `j` and every probability measure `G ≤ ν / b` the mass `m = G {τ ≤ u j}` satisfies
+`E exp (-θ log (max b m)) ≤ C`. Then the truncated logarithm minus its mean has a sub-exponential
+moment generating function, with the variance proxy `8 C ^ 2 / θ ^ 2` for each factor. -/
+theorem hasSubexponentialMGF_log_max_sub_integral_pi [Fintype J] {P : ∀ j, Measure (Ω j)}
+    [∀ j, IsProbabilityMeasure (P j)] {θ C : ℝ} {X : (∀ j, Ω j) → ℝ} (hθ : 0 < θ) (hb : 0 < b)
+    (hb1 : b ≤ 1) (hW : Measurable W) (hW0 : ∀ t, 0 ≤ W t) (hW1 : ∀ t, W t ≤ 1)
+    (hu : ∀ j, Measurable fun z : T × Ω j => u j z.1 z.2) (hw : ∀ j, Measurable (w j))
+    (hw0 : ∀ j x, 0 ≤ w j x) (hw1 : ∀ j x, w j x ≤ 1) (hwτ : ∀ j x, τ ≤ x → w j x = 1)
+    (h : ∀ j, ∀ G : Measure T, IsProbabilityMeasure G → (∀ S, G.real S ≤ ν.real S / b) →
+      ∫ y, Real.exp (θ * -Real.log (max b (G.real {t | τ ≤ u j t y}))) ∂P j ≤ C)
+    (hX : ∀ x, X x = Real.log (max b (∫ t, W t * ∏ j, w j (u j t (x j)) ∂ν))) :
+    HasSubexponentialMGF (fun x => X x - ∫ y, X y ∂Measure.pi P)
+      (Fintype.card J * (8 * C ^ 2 / θ ^ 2)) (2 / θ) (Measure.pi P) := by
+  classical
+  obtain rfl : X = fun x => Real.log (max b (∫ t, W t * ∏ j, w j (u j t (x j)) ∂ν)) := funext hX
+  have hall := measurable_log_max_and_abs_le (ν := ν) hb hb1 hW hW0 hW1 hu hw hw0 hw1
+  exact hasSubexponentialMGF_sub_integral_pi (ψ := fun j x => Real.log (max b
+    (∫ t, W t * ∏ i ∈ Finset.univ.erase j, w i (u i t (x i)) ∂ν))) (hall Finset.univ).1
+    (hall Finset.univ).2 (fun j => (hall _).1) (fun j => (hall _).2) hθ fun j x =>
+    integral_exp_abs_log_max_sub_erase_le hθ.le hb hb1 hW hW0 hW1 hu hw hw0 hw1 hwτ h j x
+
 /-- **The concentration of a truncated log-partition function with independent factors.** Suppose
 that for every `j` and every probability measure `G ≤ ν / b` the mass `G {τ ≤ u j}` is at most
 `exp (-l)` with a probability of at most `K exp (-l / K)`, for `K ≤ l ≤ n / K`, where
@@ -407,19 +456,16 @@ theorem exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail {K κ 
   refine h hJ (hall Finset.univ).1 (hall Finset.univ).2 (ψ := fun j x => Real.log (max b
     (∫ t, W t * ∏ i ∈ Finset.univ.erase j, w i (u i t (x i)) ∂ν))) (fun j => (hall _).1)
     (fun j => (hall _).2) fun j x => ?_
-  obtain ⟨G, hG, hGν, hGle⟩ := exists_isProbabilityMeasure_log_max_erase_sub_le (ν := ν) hb hb1
-    hW hW0 hW1 hu hw hw0 hw1 hwτ j x
+  refine integral_exp_abs_log_max_sub_erase_le hθ0.le hb hb1 hW hW0 hW1 hu hw hw0 hw1 hwτ
+    (fun j G hG hGν => ?_) j x
   obtain ⟨hVm, hV0, hVb, hVt⟩ := neg_log_max_measureReal_properties (τ := τ) (hu j) hb hb1 G
-  obtain ⟨hint, hle⟩ := integral_exp_mul_le_of_measureReal_le (μ := P j) hVm.aemeasurable hθ0.le
+  refine (integral_exp_mul_le_of_measureReal_le (μ := P j) hVm.aemeasurable hθ0.le
     (by linarith : θ < 2 * θ) (C := 3 * K) fun l hl =>
       (measureReal_le_mul_exp_of_tail hK hκ (fun y => (hVb y).trans hbκ) (fun l hl =>
         (measureReal_mono (hVt l)).trans (htail j G hG hGν l hl)) hl.le).trans_eq (by
           rw [hθ]
           congr 3
-          field_simp)
-  refine (integral_mono_of_nonneg (.of_forall fun y => (Real.exp_pos _).le) hint
-    (.of_forall fun y => Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hGle y) hθ0.le))).trans
-      (hle.trans_eq ?_)
+          field_simp)).2.trans_eq ?_
   rw [probReal_univ]
   field
 

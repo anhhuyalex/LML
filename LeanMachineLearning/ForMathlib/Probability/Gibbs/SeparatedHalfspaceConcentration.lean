@@ -39,7 +39,7 @@ namespace ProbabilityTheory
 /-- If every `ν`-ball in the sense of the truncated coordinates has a mass of at most
 `exp (-δ n)`, then two independent points of a measure `G ≤ ν / exp (-κ n)` are in such a ball of
 each other with a probability of at most `exp (-(δ - κ) n)`. -/
-private theorem measureReal_prod_le_exp_of_forall_measureReal_le {T : Type*} [MeasurableSpace T]
+theorem measureReal_prod_le_exp_of_forall_measureReal_le {T : Type*} [MeasurableSpace T]
     {ν G : Measure T} [IsProbabilityMeasure G] {S : Set (T × T)}
     (hS : MeasurableSet S) {n δ κ : ℝ}
     (h : ∀ t, ν.real ((fun s => (s, t)) ⁻¹' S) ≤ Real.exp (-(δ * n)))

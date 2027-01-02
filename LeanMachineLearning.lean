@@ -1923,6 +1923,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Ghirland
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspacePartitionConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceStepPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsCountable
@@ -3557,6 +3558,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightPat
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightReflection
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
+public import LeanMachineLearning.SpinGlasses.Perceptron.QuantitativeGardner.CubeConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedFreeEntropy
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit

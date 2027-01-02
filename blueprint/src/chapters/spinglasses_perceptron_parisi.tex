@@ -8018,6 +8018,54 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 \end{enumerate}
 \end{remark}
 
+\section{Toward the rates of Talagrand's Chapter 9}\label{sec:pp:quantitative-gardner}
+
+Talagrand, Volume~II, bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in (9.66), proves the exponential inequality (9.107) for the number of solutions on the cube, and the rate $L/N$ of (9.103). This section follows that route.
+
+\begin{remark}[What each result needs]\label{rem:pp:quantitative-gardner-route}
+\begin{itemize}
+\item \emph{Section 9.2.} Lemma~9.2.2 and Proposition~9.2.6 are Theorems~\ref{thm:pp:mass-exp-moment} and~\ref{thm:pp:cube-bernstein}. Theorem~9.2.3 is Markov's inequality applied to the negative moment used for Theorem~\ref{thm:pp:cube-gardner}.
+\item \emph{(9.66)} needs the Gaussian processes of Section~9.3, the spread Gaussian families of Section~9.4 and Propositions 9.5.2--9.5.9. None of these is proved here yet.
+\item \emph{(9.107)} needs (9.66), Theorem~\ref{thm:pp:cube-bernstein} and a mean error of order $\sqrt{\alpha/N}$. We expect to obtain it by bounding the derivative (2.91) of Volume~I at every point by $Le^{L\tau^2}\,\mathbb E\langle|R_{1,2}-q|\rangle$ and an exponentially small term, with the method of Proposition~9.5.2. Then Section~9.7 is not needed. A universal Lipschitz dependence of $(q,r)$ on $\alpha$ is also needed, which the book does not state. This plan is checked only on paper.
+\item \emph{(9.103)} with the rate $L/N$ also needs $|\mathbb E\langle R_{1,2}-q\rangle|\le L/N$ (Lemma~9.5.12, proved with Section~9.7) and inequality (9.105), which the book leaves as Exercise~9.5.13.
+\end{itemize}
+\end{remark}
+
+\begin{theorem}[Negative exponential moments of a half-space mass]\label{thm:pp:mass-exp-moment}
+  \lean{ProbabilityTheory.exists_forall_integral_exp_neg_log_mass_le}
+  \leanok
+\litsource{Talagrand, Volume~II, Lemma~9.2.2, here for every separated reference measure}
+Let $0\le c<b\le d$ and $0\le\kappa<\delta$. There are $\theta>0$ and $C$ with the following property. Let $\sigma(t)$ be vectors of a Euclidean space with $bN\le|\sigma(t)|^2\le dN$, let $\nu$ be a probability measure with $\nu\{s:\sigma(s)\cdot\sigma(t)>cN\}\le e^{-\delta N}$ for every $t$, let $G\le e^{\kappa N}\nu$ be a probability measure, let $g$ be a standard Gaussian vector and let $m=G\{t:\sigma(t)\cdot g\ge\tau\sqrt N\}$. Then
+\[
+ \mathbb E\max(e^{-\kappa N},m)^{-\theta/(1+\tau^2)}\le C.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The hypotheses give $(G\otimes G)\{\sigma\cdot\sigma'>cN\}\le e^{-(\delta-\kappa)N}$. By the half-space mass estimate for Gaussian vectors, $\mathbb P(m\le e^{-l})\le Ke^{-l/K}$ for $K\tau^2+K\le l\le N/K-K$, with a universal $K$. Since $-\log\max(e^{-\kappa N},m)\le\kappa N$, the tail is exponential for all larger $l$, with a smaller rate. Below $K(\tau^2+1)$ the exponent $\theta/(1+\tau^2)$ makes the factor bounded.
+\end{proof}
+
+\begin{theorem}[Bernstein's inequality for the share of solutions]\label{thm:pp:cube-bernstein}
+  \lean{ProbabilityTheory.hasSubexponentialMGF_log_max_sub_integral_pi,
+        ProbabilityTheory.exists_forall_measureReal_le_abs_log_max_integral_sub_le_gaussian,
+        SpinGlasses.exists_forall_measureReal_le_abs_log_max_cube_sub_le}
+  \leanok
+  \uses{thm:pp:mass-exp-moment}
+\litsource{Talagrand, Volume~II, Proposition~9.2.6, (9.21)}
+There is a universal constant $L$ with the following property. Let $0\le w_j\le1$ with $w_j=1$ on $[\tau,\infty)$, for $j\le M$, and let $X=\log\max\big(e^{-N/112},2^{-N}\sum_\sigma\prod_jw_j(g_j\cdot\sigma/\sqrt N)\big)$ with standard Gaussian patterns $g_j$. For all $s\ge0$,
+\[
+ \mathbb P(|X-\mathbb EX|\ge s)\le2\exp\Big(-\frac1L\min\Big(\frac{s^2}{M(1+\tau^2)^2},\frac s{1+\tau^2}\Big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Removing the $j$-th factor changes $X$ by at most $-\log\max(e^{-N/112},m_j)$, where $m_j$ is the mass of the $j$-th half-space under the system without it. So Theorem~\ref{thm:pp:mass-exp-moment} makes $X-\mathbb EX$ sub-exponential with variance proxy of order $M(1+\tau^2)^2$.
+\end{proof}
+
+\begin{remark}[The power of $1+\tau^2$ in (9.21)]\label{rem:pp:talagrand-921}
+The book states (9.21) with $M(1+\tau^2)$ in the quadratic term. Bernstein's inequality, applied to its estimate (9.23), gives $M(1+\tau^2)^2$, which is what (9.107) and (9.119) have. This is a misprint without consequences.
+\end{remark}
+
 \section{Constant minimizers beyond low density}\label{sec:pp:constant-minimizers}
 
 This section gives three results on the question when a constant path attains the infimum in the variational formula. The first uses a bound of the curvature and has the sharp constant for one family of activations. The second is a criterion with one variable for convex activations. The third is an example, in which the Almeida--Thouless number is small and no constant path is a minimizer. We write $\mathcal P(q)=\alpha V_f(q)+S(q)$ for the variational functional, so that $\mathscr P_f(\alpha)=\inf_q\mathcal P(q)$.
