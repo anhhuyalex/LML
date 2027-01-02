@@ -21,8 +21,8 @@ over the couplings `π` of `μ` and `ν` (`TauCeti.IsCoupling`). Tau Ceti proves
 the bound by any coupling (`TauCeti.transportCost_le_lintegral`), monotonicity, symmetry
 (`TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm`), subadditivity
 (`TauCeti.transportCost_finset_sum_le`) and the behaviour under maps
-(`TauCeti.transportCost_map_le`, `TauCeti.transportCost_comp_prodMap`). This file adds the properties used in Talagrand's
-Chapter 6 (the order parameter of the diluted SK model).
+(`TauCeti.transportCost_map_le`, `TauCeti.transportCost_comp_prodMap`). This file adds the
+properties used in Talagrand's Chapter 6 (the order parameter of the diluted SK model).
 
 ## Main declarations
 

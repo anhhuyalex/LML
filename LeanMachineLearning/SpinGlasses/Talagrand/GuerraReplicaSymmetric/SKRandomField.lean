@@ -342,6 +342,7 @@ theorem tendsto_sk_free_energy_random_field (hμ : Integrable (fun x => x) μ) (
     fun N hN => (inv_mul_le_iff₀ (Nat.cast_pos.2 hN)).1
       (integral_log_sk_partition_random_field_le μ hμ hN β le_rfl)
 
+omit [IsProbabilityMeasure μ] in
 /-- The map `q ↦ 𝔼 tanh²(β √q z + h)` with a random `h` of law `μ` is Tau Ceti's `rsMap β μ`. -/
 theorem rsMap_eq_integral_tanh_sq_prod (β q : ℝ) : rsMap β μ q =
     ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) := by

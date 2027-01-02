@@ -83,7 +83,7 @@ theorem lintegral_ofReal_rpow_pos {T : Type*} [MeasurableSpace T] {τ : Measure 
 /-- The product intensity after transformation, expressed using the probability-valued
 size-biased mark law. This is the identification of the intensity in Theorem 2.6. -/
 theorem zetaIntensity_prod_map_mul_normalized {S : Type*} [MeasurableSpace S]
-    {ζ : ℝ} (hζ : 0 < ζ) (ν : Measure (ℝ × S)) [SFinite ν]
+    (ζ : ℝ) (ν : Measure (ℝ × S)) [SFinite ν]
     (hν : ∀ᵐ p ∂ν, 0 < p.1)
     (hfin : ∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂ν < ∞) :
     ((zetaIntensity ζ).prod ν).map
@@ -106,7 +106,7 @@ law, as a random measure, of every Poisson process with intensity `μ_ζ ⊗ Φ_
 `τ` is any s-finite measure, and there is no condition on the moments of `X`. -/
 theorem identDistrib_poissonDirichlet_mark_map {ι ι' Ω Ω' T S : Type*} [Countable ι]
     [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace T] [MeasurableSpace S]
-    {P : Measure Ω} {Q : Measure Ω'} {ζ : ℝ} (hζ : 0 < ζ) (τ : Measure T) [SFinite τ]
+    {P : Measure Ω} {Q : Measure Ω'} {ζ : ℝ} (τ : Measure T) [SFinite τ]
     {X : T → ℝ} (hX : Measurable X) (hpos : ∀ᵐ t ∂τ, 0 < X t) {Φ : T → S} (hΦ : Measurable Φ)
     {ν : ι → Measure (ℝ × T)} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
     {B : ι → Ω → ℕ × (ℕ → ℝ × T)} (hB : iIndepFun B P)
@@ -167,7 +167,7 @@ theorem identDistrib_poissonDirichlet_marked_transform {ι ι' Ω Ω' S : Type*}
       m • zetaIntensity ζ := by
     rw [funext fun u : ℝ => mul_comm u _, map_const_mul_zetaIntensity ζ hcpos,
       Real.rpow_inv_rpow hmpos.le hζ.ne', ENNReal.ofReal_toReal hfin.ne]
-  rw [← hμ, zetaIntensity_prod_map_mul_normalized hζ τ hτ hfin,
+  rw [← hμ, zetaIntensity_prod_map_mul_normalized ζ τ hτ hfin,
     ← poissonIntensity_map ν' r' hG, ← hμ']
   refine Eq.trans ?_ (Measure.map_prod_map _ _
     (by fun_prop : Measurable fun u : ℝ => u * m.toReal ^ ζ⁻¹) measurable_id)

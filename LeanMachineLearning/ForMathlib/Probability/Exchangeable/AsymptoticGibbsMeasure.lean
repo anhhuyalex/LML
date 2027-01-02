@@ -19,6 +19,7 @@ import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # The asymptotic Gibbs measure of a sequence of random measures (Panchenko §1.3 and §1.5)
@@ -66,10 +67,10 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Measurabl
 /-- **The asymptotic Gibbs measure for overlaps with compact diagonal.** Let `ν N` be a measurable
 random probability measure on `α N`, with disorder `ω ~ P N`, and let `c N` be a measurable positive
 semidefinite kernel on `α N` whose diagonal has values in a compact set `B` that does not depend on
-`N`. Let `H` be a separable Hilbert space of infinite dimension. Along a subsequence, the annealed laws of the arrays `(c N (σˡ) (σˡ'))_{l, l'}` of i.i.d. samples from `ν N`
-converge weakly to the law of `(⟪h_l, h_l'⟫ + δ_{l,l'} a_l)_{l, l'}`, where the pairs `(h_l, a_l)`
-are i.i.d. from a random probability measure `η w` on `H × [0, ∞)` with `‖h‖² + a ∈ B`, `w` uniform.
--/
+`N`. Let `H` be a separable Hilbert space of infinite dimension. Along a subsequence, the annealed
+laws of the arrays `(c N (σˡ) (σˡ'))_{l, l'}` of i.i.d. samples from `ν N` converge weakly to the
+law of `(⟪h_l, h_l'⟫ + δ_{l,l'} a_l)_{l, l'}`, where the pairs `(h_l, a_l)` are i.i.d. from a random
+probability measure `η w` on `H × [0, ∞)` with `‖h‖² + a ∈ B`, `w` uniform. -/
 theorem exists_asymptotic_gibbs_measure_of_isCompact_diag
     (hH : ¬ FiniteDimensional ℝ H) {Ω α : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
     [∀ N, MeasurableSpace (α N)] (P : ∀ N, Measure (Ω N)) [∀ N, IsProbabilityMeasure (P N)]
@@ -109,8 +110,8 @@ end CompactDiagonal
 variable {mL : MeasurableSpace (Lp ℝ 2 (volume : Measure I))}
   [BorelSpace (Lp ℝ 2 (volume : Measure I))]
 
-/-- A kernel whose measures are almost surely carried by a closed set agrees almost everywhere with a
-measurable family of probability measures that are all carried by the set. -/
+/-- A Markov kernel whose measures are almost surely carried by a measurable set agrees almost
+everywhere with a measurable family of probability measures that are all carried by the set. -/
 private theorem exists_measurable_probabilityMeasure_ae_eq {α H : Type*} [MeasurableSpace α]
     [MeasurableSpace H] {P : Measure α} (κ : Kernel α H) [IsMarkovKernel κ] {s : Set H}
     (hs : MeasurableSet s) {x₀ : H} (hx₀ : x₀ ∈ s) (h : ∀ᵐ w ∂P, κ w s = 1) :
@@ -164,8 +165,9 @@ theorem exists_asymptotic_gibbs_measure {Ω α : ℕ → Type*} [∀ N, Measurab
       exact h ▸ TauCeti.isCompact_elliptope)
     (fun N => ⟨_, (h N).1⟩) (fun N => (h N).2.1) fun N e _ => (h N).2.2 e e.injective
   have : Fact ((2 : ℝ≥0∞) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
-  obtain ⟨κ, hκ, hκ1, hoff⟩ := exists_kernel_map_inner_offDiag_eq
-    (TauCeti.not_finiteDimensional_Lp_of_infinite ℝ _ 2) (μ := (μ : Measure (ℕ → ℕ → ℝ)))
+  have : Infinite I := Set.Icc.infinite zero_lt_one
+  obtain ⟨κ, hκ, hκ1, hoff⟩ := exists_kernel_map_inner_offDiag_eq (H := Lp ℝ 2 (volume : Measure I))
+    (TauCeti.not_finiteDimensional_Lp_of_infinite ℝ volume 2) (μ := (μ : Measure (ℕ → ℕ → ℝ)))
     (fun e _ => hexch e e.injective) (hK.mono fun A hA => hA.1) (C := 1)
     (hK.mono fun A hA => (hA.2 0).le)
   obtain ⟨G, hGm, hG1, hGκ⟩ := exists_measurable_probabilityMeasure_ae_eq κ
@@ -185,14 +187,16 @@ theorem exists_asymptotic_gibbs_measure {Ω α : ℕ → Type*} [∀ N, Measurab
   have hinner : Measurable fun (x : ℕ → Lp ℝ 2 (volume : Measure I)) l l' => ⟪x l, x l'⟫ := by
     fun_prop
   have hΨ : Measurable fun (x : ℕ → Lp ℝ 2 (volume : Measure I)) (l l' : ℕ) =>
-      if l = l' then (1 : ℝ) else ⟪x l, x l'⟫ :=
-    (hΘ.comp (hoffm.comp hinner)).congr (by ext; simp [Θ])
+      if l = l' then (1 : ℝ) else ⟪x l, x l'⟫ := by
+    convert hΘ.comp (hoffm.comp hinner) using 1
+    ext
+    simp [Θ]
   have hμ : (μ : Measure (ℕ → ℕ → ℝ)) =
       ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => κ w).map
         fun x l l' => if l = l' then (1 : ℝ) else ⟪x l, x l'⟫ := by
     have h := congrArg (Measure.map Θ) hoff
-    rw [Measure.map_map hΘ hoffm, Measure.map_map hoffm hinner,
-      Measure.map_map hΘ (hoffm.comp hinner)] at h
+    rw [Measure.map_map hΘ hoffm, Measure.map_map (hΘ.comp hoffm) hinner,
+      Measure.map_map hΘ hoffm] at h
     refine (Measure.map_id.symm.trans (Measure.map_congr (hK.mono fun A hA => ?_))).trans
       (h.symm.trans (congrArg (Measure.map · _) ?_))
     · ext l l'
@@ -203,14 +207,19 @@ theorem exists_asymptotic_gibbs_measure {Ω α : ℕ → Type*} [∀ N, Measurab
       simp [Θ]
   have hg := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hlim) g
   obtain ⟨K, _, hK'⟩ := exists_kernel_infinitePi (ι := ℕ) fun _ : ℕ => κ.measurable
-  have hgΨ := g.continuous.measurable.comp hΨ
+  have hint : Integrable (fun x : ℕ → Lp ℝ 2 (volume : Measure I) =>
+      g fun l l' => if l = l' then 1 else ⟪x l, x l'⟫) ((volume : Measure I).bind K) :=
+    .of_bound (g.continuous.measurable.comp hΨ).aestronglyMeasurable ‖g‖
+      (ae_of_all _ fun x => g.norm_coe_le_norm _)
   rw [hμ, show (fun w => Measure.infinitePi fun _ : ℕ => κ w) = K from
       funext fun w => (hK' w).symm, integral_map hΨ.aemeasurable (by fun_prop),
-    Measure.integral_comp (Integrable.of_bound hgΨ.aestronglyMeasurable ‖g‖
-      (ae_of_all _ fun x => g.norm_coe_le_norm _))] at hg
-  convert hg using 2
-  refine integral_congr_ae (hGκ.mono fun w hw => ?_)
-  simp only [hK', hw]
-  rfl
+    Measure.integral_comp hint] at hg
+  have hGK : ∫ w, ∫ x : ℕ → Lp ℝ 2 (volume : Measure I),
+      g (fun l l' => if l = l' then 1 else ⟪x l, x l'⟫)
+        ∂(Measure.infinitePi fun _ : ℕ => (G w : Measure (Lp ℝ 2 (volume : Measure I)))) =
+      ∫ w, ∫ x, g (fun l l' => if l = l' then 1 else ⟪x l, x l'⟫) ∂K w :=
+    integral_congr_ae (hGκ.mono fun w hw => by simp only [hK', hw])
+  rw [← hGK] at hg
+  exact hg
 
 end ProbabilityTheory

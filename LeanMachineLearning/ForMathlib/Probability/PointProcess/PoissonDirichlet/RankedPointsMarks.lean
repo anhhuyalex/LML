@@ -69,7 +69,8 @@ theorem zetaIntensity_map_ofReal_map_mul (ζ : ℝ) {y : ℝ≥0∞} (hy0 : 0 < 
   rw [Measure.map_map (by fun_prop) ENNReal.measurable_ofReal]
   have : (fun x : ℝ≥0∞ => x * y) ∘ ENNReal.ofReal = ENNReal.ofReal ∘ fun x => y.toReal * x := by
     funext x
-    simp [ENNReal.ofReal_mul hy'.le, ENNReal.ofReal_toReal hy.ne, mul_comm]
+    simp only [Function.comp_apply]
+    rw [ENNReal.ofReal_mul hy'.le, ENNReal.ofReal_toReal hy.ne, mul_comm]
   have hc : ENNReal.ofReal (y.toReal ^ ζ) = y ^ ζ := by
     rw [← ENNReal.ofReal_rpow_of_pos hy', ENNReal.ofReal_toReal hy.ne]
   rw [this, ← Measure.map_map ENNReal.measurable_ofReal (by fun_prop),

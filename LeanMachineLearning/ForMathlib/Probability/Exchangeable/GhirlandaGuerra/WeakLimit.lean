@@ -20,6 +20,8 @@ import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.U
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Weak limits of laws that satisfy the Ghirlanda–Guerra identities
@@ -166,8 +168,9 @@ private theorem GhirlandaGuerra.ae_offDiag_of_forall_kernel (h : GhirlandaGuerra
     ∀ᵐ R ∂μ, p fun q => R q.val.1 q.val.2 := by
   borelize ↥(Lp ℝ 2 (volume : Measure I))
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
-  obtain ⟨G, hG, hGC, hoff⟩ := exists_kernel_map_inner_offDiag_eq
-    (TauCeti.not_finiteDimensional_Lp_of_infinite ℝ _ 2) hexch hpsd hC
+  have : Infinite I := Set.Icc.infinite zero_lt_one
+  obtain ⟨G, hG, hGC, hoff⟩ := exists_kernel_map_inner_offDiag_eq (H := Lp ℝ 2 (volume : Measure I))
+    (TauCeti.not_finiteDimensional_Lp_of_infinite ℝ volume 2) hexch hpsd hC
   have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) =>
       R p.val.1 p.val.2 := by
     fun_prop

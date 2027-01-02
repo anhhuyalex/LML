@@ -75,7 +75,7 @@ private theorem exists_dovbysh_sudakov_measure_nat {R : Ω → ℕ → ℕ → �
   have := (Measure.isProbabilityMeasure_map_iff (μ := P) hRm.aemeasurable).2 inferInstance
   obtain ⟨η, hη, hρ⟩ := exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional hH
     (P.map fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
-    (fun e => by
+    (jointlyExchangeable_iff.2 fun e => by
       rw [Measure.map_map (by fun_prop) hRm, Measure.map_map (by fun_prop) hRm]
       exact ((hexch e).comp hunc).map_eq)
     ((ae_map_iff hRm.aemeasurable
@@ -87,7 +87,7 @@ private theorem exists_dovbysh_sudakov_measure_nat {R : Ω → ℕ → ℕ → �
     measurable_gramArray.aemeasurable, ?_⟩
   · rw [Kernel.map_apply _ hT]
     exact (ae_map_iff hT.aemeasurable (measurableSet_le measurable_const measurable_snd)).2
-      (ae_of_all _ fun q => q.2.2)
+      (ae_of_all _ fun q => q.2.val_nonneg)
   have hbind : ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => η.map T w) =
       ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => η w).map
         fun x l => T (x l) := by
@@ -104,7 +104,8 @@ private theorem exists_dovbysh_sudakov_measure_nat {R : Ω → ℕ → ℕ → �
     exact (Measure.measurable_map _ (hunc.comp hgram)).comp_aemeasurable
       (Measure.measurable_infinitePi_const η.measurable).aemeasurable) hcur.aemeasurable] at h
   rw [hbind, Measure.map_map measurable_gramArray hTs, Measure.map_bind
-    (Measure.measurable_infinitePi_const η.measurable).aemeasurable hgram.aemeasurable]
+    (Measure.measurable_infinitePi_const η.measurable).aemeasurable
+    (measurable_gramArray.comp hTs).aemeasurable]
   refine h.trans (congrArg _ (funext fun w => ?_))
   exact Measure.map_map hcur (hunc.comp hgram)
 
@@ -133,7 +134,7 @@ theorem exists_dovbysh_sudakov_measure (hH : ¬ FiniteDimensional ℝ H)
       have h : ∀ᵐ ω ∂P, ∀ k : Finset ℕ, (Matrix.of fun l l' : k => R ω (a l) (a l')).PosSemidef :=
         ae_all_iff.2 fun k => by
           filter_upwards [hpsd (k.image a)] with ω h
-          exact h.submatrix fun i : k => ⟨a i, Finset.mem_image_of_mem _ i.2⟩
+          exact h.submatrix fun i : k => ⟨a i, Finset.mem_image_of_mem _ i.property⟩
       filter_upwards [h] with ω h
       exact Matrix.posSemidef_iff_submatrix_finset.2 h)
     fun e => by
