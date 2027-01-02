@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
@@ -141,58 +142,29 @@ private theorem measureReal_lt_sum_filter_exp_le (hb : 0 ≤ b) (hN : N ≠ 0) [
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hT0 : 0 ≤ L * N := by positivity
   let D : Set (EuclideanSpace ℝ (Fin m)) := {z | ‖z‖ ^ 2 ≤ L * N ∧
-    ∀ a ∉ Finset.univ.image (default : Fin 0 → Fin m), |z a| ≤ δ * √N}
+    ∀ a ∉ (∅ : Finset (Fin m)), |z a| ≤ δ * √N}
   have hDm : MeasurableSet D := measurableSet_ballOutside _ _ _
   have hD : ∀ z ∈ D, ‖z‖ ^ 2 ≤ L * N := fun z hz => hz.1
-  have hmean := integral_log_sum_linear_le (T := L * N) (k := 0) (P := G) hb hN hT0 h0 h1 hR hδ hB
-    (fun S hS => by
-      rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hS)]
-      simpa using hG) ht0 ht1
-  simp only [Fintype.sum_unique, pow_zero, Real.log_one, zero_div, zero_add] at hmean
-  have hsub := hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral (η := signGaussian[N, m])
-    (w := fun _ => 0) (W := 0) (φ := coef[b, N, D]) (μ := ρ) (s := b * (L * N))
-    (v := Real.toNNReal (((2 * R) ^ 2 * (b * L) + 1) * N)) hR measurable_const (fun a => by simp)
-    (measurable_coef hDm) (sum_sq_coef_le hb hT0 hD) (by
+  have hmean := integral_log_sum_linear_le (T := L * N) (J := Unit) (P := G) hb hb hN hT0 h0 h1 hR
+    (fun _ => ∅) (w := fun _ _ => 1) (fun _ _ => by simp) (fun _ _ _ => rfl) hδ hB
+    (fun _ => by simpa using hG) ht0 ht1
+  rw [Fintype.card_unit, Nat.cast_one, Real.log_one, zero_div, zero_add] at hmean
+  have h := measureReal_le_log_sum_linear_le (T := L * N) (J := Unit) (D := fun _ => D) hb hb hT0
+    hR (fun _ => hDm) (fun _ => hD) (w := fun _ _ => 1) (fun _ _ => by simp) hmean (u := u * N)
+    (by positivity) (v := Real.toNNReal (((2 * R) ^ 2 * (b * L) + 1) * N)) (by
       rw [Real.coe_toNNReal _ (by positivity)]
       linarith)
-  simp only [zero_add] at hsub
-  refine (measureReal_mono ?_).trans ((hsub.measureReal_ge_le (ε := u * N)
-    (by positivity)).trans_eq ?_)
-  · intro x hx
-    have h := hx.2.trans_le (inv_two_pow_mul_sum_filter_exp_le (Q := Λ * N) hb hDm hD hδ
+  simp only [Finset.univ_unique, Finset.sum_singleton, one_mul] at h
+  refine (measureReal_mono fun x hx => ?_).trans (h.trans_eq ?_)
+  · have h := hx.2.trans_le (inv_two_pow_mul_sum_filter_exp_le (Q := Λ * N) hb hDm hD hδ
       (fun z hz h => ⟨hz, fun a _ => h a⟩) (by rw [hL]; linarith) (by positivity) hη hr x hx.1)
     have hI := one_le_integral_exp_sum_mul_coef hb hT0 hDm hD x
     rw [← Real.lt_log_iff_exp_lt (by positivity), Real.log_mul (by norm_num) (by positivity)] at h
-    change u * N ≤ _ - _
-    linarith [hmean]
-  · rw [Real.coe_toNNReal _ (by positivity), NNReal.coe_zero, zero_mul, add_zero]
+    change _ ≤ _
+    linarith
+  · rw [Real.coe_toNNReal _ (by positivity)]
     congr 1
     field_simp
-
-/-- For bounded entries the sums of the squares of the fields exceed a multiple of `N` with
-probability at most `exp (-N)`. -/
-private theorem measureReal_not_forall_sum_sq_patternField_le (hN : N ≠ 0)
-    {ρ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (ρ a i)] {R a : ℝ} (hR0 : 0 < R)
-    (h0 : ∀ a i, ∫ y, y ∂ρ a i = 0) (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) (ha : (m : ℝ) ≤ a * N) :
-    (Measure.pi fun a => Measure.pi (ρ a)).real {x | ¬ ∀ σ : Fin N → ℤˣ,
-      ∑ a, patternField[N, σ, x a] ^ 2 ≤
-        16 * (4 + (Real.log 2 + a * Real.log 5 + R ^ 2 / 2) ^ 2) * N} ≤ Real.exp (-N) := by
-  have hs (a : Fin m) (i : Fin N) : HasSubexponentialMGF (fun x : Fin m → Fin N → ℝ => x a i)
-      (R ^ 2) (1 : ℝ)⁻¹ (Measure.pi fun a => Measure.pi (ρ a)) := by
-    obtain ⟨c, hc, hs⟩ := exists_hasSubgaussianMGF_eval_pi_of_abs_le (ρ := ρ a) hR0 (h0 a) (hR a)
-    rw [← hc]
-    exact HasSubexponentialMGF.of_map (X := fun y : Fin N → ℝ => y i)
-      (measurable_pi_apply a).aemeasurable (by
-        rw [(measurePreserving_eval (fun a => Measure.pi (ρ a)) a).map_eq]
-        exact (hs i).toHasSubexponentialMGF _)
-  refine (measureReal_mono fun x hx => ?_).trans
-    (integrable_and_integral_sup'_sum_sq_patternField_le (x := fun x : Fin m → Fin N → ℝ => x)
-      (iIndepFun_uncurry_pi (μ := ρ) (X := fun _ _ y => y)
-      fun _ _ => measurable_id) hs (sq_nonneg R) one_pos hN ha).2.2
-  obtain ⟨σ, hσ⟩ := not_forall.1 hx
-  refine le_trans ?_ (Finset.le_sup'
-    (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2) (Finset.mem_univ σ))
-  simpa only [one_pow, div_one, mul_one] using (not_le.1 hσ).le
 
 /-- The bound per spin for the iterated product of the laws of the entries. -/
 private theorem measureReal_lt_sum_filter_exp_le_add (hb : 0 ≤ b) (hN : N ≠ 0) [Nonempty (Fin m)]
@@ -256,24 +228,13 @@ theorem exists_eventually_measureReal_lt_sum_small_overlap_le {α : ℝ} {M : �
   set Λ := 16 * (4 + (Real.log 2 + (α + 1) * Real.log 5 + r ^ 2 / 2) ^ 2) with hΛ
   set L := 4 * (α + 1 + b * Λ) with hL
   have hL0 : 0 < L := by positivity
-  set B := r ^ 3 * Real.exp (2 * √b * r) +
-    ∫ y, |y| ^ 3 * Real.exp (2 * √b * |y|) ∂gaussianReal 0 1 with hB
-  have hB0 : 0 ≤ B := add_nonneg (by positivity) (integral_nonneg fun y => by positivity)
-  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ ≤ ε / 8 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
-  obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ 2 * r ^ 2 * (b * L) * t ≤ ε / 8 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  obtain ⟨δ, t, B, hδ0, ht0, ht1, hB, herr⟩ := exists_replacement_error_le b hr0
+    (by positivity : 0 ≤ b * L) (by positivity : 0 < ε / 4)
   obtain ⟨η, hη0, -, hη⟩ : ∃ η : ℝ, 0 < η ∧ η ≤ 1 ∧ √b * η ≤ δ / 2 :=
     exists_pos_le_one_mul_le (Real.sqrt_nonneg b) (by positivity)
-  have hbδ : √b * δ ≤ √b := mul_le_of_le_one_right (Real.sqrt_nonneg _) hδ1
-  have hBδ := add_le_add (by gcongr : r ^ 3 * Real.exp (2 * (√b * δ) * r) ≤
-    r ^ 3 * Real.exp (2 * √b * r)) (integral_abs_pow_three_mul_exp_mono (by positivity) hbδ)
-  set c₀ := (ε / 8) ^ 2 / (2 * ((2 * r) ^ 2 * (b * L) + 1)) with hc₀
-  have hc0 : 0 < c₀ := by positivity
-  refine ⟨η, hη0, min 1 c₀ / 2, by positivity, ?_⟩
-  have hexp {c : ℝ} (hc : 0 < c) : Tendsto (fun N : ℕ => Real.exp (-(c * N))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hc)
+  obtain ⟨c, hc, hcN⟩ := Real.exists_eventually_exp_neg_add_exp_neg_le one_pos
+    (by positivity : 0 < (ε / 8) ^ 2 / (2 * ((2 * r) ^ 2 * (b * L) + 1)))
+  refine ⟨η, hη0, c, hc, ?_⟩
   have hbox : Tendsto (fun N : ℕ => 8 * (α + 1) * (N * Real.exp (-(δ ^ 2 / 8 * N)))) atTop
       (𝓝 0) := by
     simpa using ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 (δ ^ 2 / 8)
@@ -281,9 +242,8 @@ theorem exists_eventually_measureReal_lt_sum_small_overlap_le {α : ℝ} {M : �
   filter_upwards [hM.eventually_le_const (lt_add_one α),
     hP₀.eventually_le_const (by linarith : P₀ < P₀ + ε / 8),
     (tendsto_const_div_atTop_nhds_zero_nat (Real.log 4 + Real.log 2)).eventually_le_const
-      (by positivity : 0 < ε / 8), hbox.eventually_le_const one_pos,
-    (hexp (by positivity : 0 < min 1 c₀ / 2)).eventually_le_const
-      (by positivity : (0 : ℝ) < 1 / 2), eventually_ne_atTop 0,
+      (by positivity : 0 < ε / 8), hbox.eventually_le_const one_pos, hcN,
+    eventually_ne_atTop 0,
     (tendsto_id.atTop_of_tendsto_natCast_div hα hM).eventually_ge_atTop 1]
     with N hMN hGN hlog hbN hcN hN0 hM1 ρ hρ h0 h1 hR
   have hne : Nonempty (Fin (M N)) := ⟨⟨0, hM1⟩⟩
@@ -291,27 +251,10 @@ theorem exists_eventually_measureReal_lt_sum_small_overlap_le {α : ℝ} {M : �
   have hRr (a : Fin (M N)) (i : Fin N) : ∀ᵐ y ∂ρ a i, |y| ≤ r :=
     (hR a i).mono fun y hy => hy.trans hrR
   have h := measureReal_lt_sum_filter_exp_le_add (u := ε / 8) (t := t) hb hN0 hr0 h0 h1 hRr
-    ((div_le_iff₀ hN).1 hMN) hΛ hL hL0.le hδ0.le hη hbN hBδ hGN ht0 ht1 (by positivity)
-  have h2 : Real.exp (2 * (√b * δ)) * B * (√b * δ * (b * L)) ≤
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ := by
-    calc _ = Real.exp (2 * (√b * δ)) * (B * (√b * (b * L)) * δ) := by ring
-      _ ≤ Real.exp (2 * √b) * (B * (√b * (b * L)) * δ) := by gcongr
-      _ = _ := by ring
-  refine (measureReal_mono fun x hx => lt_of_le_of_lt (Real.exp_le_exp.2
-    (mul_le_mul_of_nonneg_left ?_ hN.le)) hx).trans (h.trans ?_)
-  · linarith
-  · set c := min 1 c₀ / 2
-    have e : Real.exp (-(c * N)) * Real.exp (-(c * N)) = Real.exp (-(min 1 c₀ * N)) := by
-      rw [← Real.exp_add]
-      congr 1
-      simp only [c]
-      ring
-    have h3 : Real.exp (-N) ≤ Real.exp (-(min 1 c₀ * N)) := Real.exp_le_exp.2
-      (neg_le_neg (mul_le_of_le_one_left hN.le (min_le_left _ _)))
-    have h4 : Real.exp (-(c₀ * N)) ≤ Real.exp (-(min 1 c₀ * N)) := Real.exp_le_exp.2
-      (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _) hN.le))
-    have h5 := mul_le_mul_of_nonneg_right hcN (Real.exp_pos (-(c * N))).le
-    linarith
+    ((div_le_iff₀ hN).1 hMN) hΛ hL hL0.le hδ0.le hη hbN hB hGN ht0 ht1 (by positivity)
+  rw [one_mul] at hcN
+  exact (measureReal_mono fun x hx => lt_of_le_of_lt (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_left (by linarith) hN.le)) hx).trans (h.trans hcN)
 
 /-- **Retrieval of a pattern.** Let `b ≥ 0` and `M N / N → α > 0`, and let the entries of the
 patterns be independent with mean `0`, variance `1` and values in `[-R, R]`. Let the free energy per

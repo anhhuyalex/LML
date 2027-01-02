@@ -157,4 +157,21 @@ theorem exists_mul_exp_neg_div_ge_add {C₁ C₂ θ₁ θ₂ : ℝ} (hC₁ : 0 �
   refine ⟨K, hK, fun N hN => ?_⟩
   simpa only [zero_mul, add_zero, mul_comm θ₁ N, mul_comm θ₂ N] using h N hN
 
+/-- **Two exponential rates without prefactors combine:** for `a, c > 0` there is `d > 0` with
+`exp (-(a n)) + exp (-(c n)) ≤ exp (-(d n))` for all large `n`. -/
+theorem exists_eventually_exp_neg_add_exp_neg_le {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
+    ∃ d > 0, ∀ᶠ n : ℕ in Filter.atTop, exp (-(a * n)) + exp (-(c * n)) ≤ exp (-(d * n)) := by
+  have hd : 0 < min a c / 2 := by positivity
+  refine ⟨min a c / 2, hd, ?_⟩
+  filter_upwards [(tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_natCast_atTop_atTop.const_mul_atTop hd)).eventually_le_const
+      (by positivity : (0 : ℝ) < 1 / 2)] with n hn
+  have h {r : ℝ} (hr : min a c ≤ r) :
+      exp (-(r * n)) ≤ exp (-(min a c / 2 * n)) * exp (-(min a c / 2 * n)) := by
+    rw [← exp_add, exp_le_exp]
+    linarith [mul_le_mul_of_nonneg_right hr (n.cast_nonneg (α := ℝ))]
+  have h1 := mul_le_mul_of_nonneg_right hn (exp_pos (-(min a c / 2 * n))).le
+  simp only [Function.comp_apply] at h1
+  linarith [h (min_le_left a c), h (min_le_right a c)]
+
 end Real

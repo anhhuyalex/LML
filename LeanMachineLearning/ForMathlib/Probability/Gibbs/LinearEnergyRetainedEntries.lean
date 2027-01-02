@@ -35,6 +35,8 @@ free energy, which does not depend on the size of the coefficients: for entries 
 
 * `ProbabilityTheory.hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral`: the upper tail of
   the free energy for bounded entries.
+* `ProbabilityTheory.hasSubgammaMGF_log_sum_integral_exp_add_sum_mul_sub_integral`: the same for a
+  finite family of energies.
 * `ProbabilityTheory.abs_integral_log_integral_exp_add_sum_mul_sub_integral_piecewise_le`: the
   replacement of the entries outside a set.
 * `ProbabilityTheory.integral_log_sum_integral_exp_add_sum_mul_le_of_piecewise`: the bound for a
@@ -113,6 +115,41 @@ theorem hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral {μ : K → Mea
         by linarith [(hqm (x k)).2, (hqm (y k)).1]⟩
   · simp only [mul_pow _ |_|, sq_abs, ← Finset.mul_sum]
     exact (mul_le_mul_of_nonneg_left (hs a) (sq_nonneg _)).trans hv
+
+/-- **The upper tail of the free energy of a finite family of linear energies.** Let `x k`, `R`, `W`
+and `s` be as in `hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral`, with the same bounds
+for all members `j` of a finite family of energies `w j a + ∑ k, x k * φ j k a`. Then the logarithm
+of the sum over `j` of the partition functions has the same upper tail. The number of members of the
+family does not enter. -/
+theorem hasSubgammaMGF_log_sum_integral_exp_add_sum_mul_sub_integral {J : Type*} [Fintype J]
+    [Nonempty J] {w : J → α → ℝ} {φ : J → K → α → ℝ} {μ : K → Measure ℝ}
+    [∀ k, IsProbabilityMeasure (μ k)] {R : ℝ} (hR : ∀ k, ∀ᵐ y ∂μ k, |y| ≤ R)
+    (hw : ∀ j, Measurable (w j)) (hW : ∀ j a, |w j a| ≤ W) (hφ : ∀ j k, Measurable (φ j k))
+    (hs : ∀ j a, ∑ k, φ j k a ^ 2 ≤ s) {v : ℝ≥0} (hv : (2 * R) ^ 2 * s ≤ v) :
+    TauCeti.HasSubgammaMGF (fun x => Real.log (∑ j, ∫ a, Real.exp (w j a + ∑ k, x k * φ j k a) ∂η) -
+      ∫ y, Real.log (∑ j, ∫ a, Real.exp (w j a + ∑ k, y k * φ j k a) ∂η) ∂Measure.pi μ) v 0
+      (Measure.pi μ) := by
+  let _ : MeasurableSpace J := ⊤
+  have hwm : Measurable fun q : J × α => w q.1 q.2 := measurable_from_prod_countable_right hw
+  have hφm (k : K) : Measurable fun q : J × α => φ q.1 k q.2 :=
+    measurable_from_prod_countable_right fun j => hφ j k
+  have e (x : K → ℝ) : ∑ j, ∫ a, Real.exp (w j a + ∑ k, x k * φ j k a) ∂η =
+      ∫ q : J × α, Real.exp (w q.1 q.2 + ∑ k, x k * φ q.1 k q.2) ∂(Measure.count.prod η) := by
+    rw [integral_prod]
+    · simp [integral_fintype]
+    · refine integrable_exp_of_ae_le (C := W + ∑ k, |x k| * √s) (by fun_prop)
+        (ae_of_all _ fun q => add_le_add ((le_abs_self _).trans (hW q.1 q.2))
+          (Finset.sum_le_sum fun k _ => (le_abs_self _).trans ?_))
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (Real.abs_le_sqrt ((Finset.single_le_sum
+        (f := fun k => φ q.1 k q.2 ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)).trans
+          (hs q.1 q.2))) (abs_nonneg _)
+  have : NeZero ((Measure.count : Measure J).prod η) := ⟨by
+    rw [← Measure.measure_univ_ne_zero, ← univ_prod_univ, Measure.prod_prod]
+    exact mul_ne_zero (by simp) (NeZero.ne _)⟩
+  simp only [e]
+  exact hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral hR hwm (fun q => hW q.1 q.2) hφm
+    (fun q => hs q.1 q.2) hv
 
 omit [NeZero η] in
 /-- The free energy with the entries `x k` for `k ∈ A` and `y k` for `k ∉ A` is integrable for

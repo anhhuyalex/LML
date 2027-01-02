@@ -163,7 +163,10 @@ private theorem integral_log_sum_exp_sq_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonemp
   have hcov (z : EuclideanSpace ℝ (Fin m)) (hz : ‖z‖ ^ 2 ≤ T) : ∃ j, z ∈ D j :=
     (exists_forall_notMem_image_abs_le (by positivity) (hz.trans hk)).imp fun j hj => ⟨hz, hj⟩
   refine integral_log_sum_exp_sq_le_of_cover hb hDm hR0 h0 hR hQ hT hD hcov ?_
-  exact integral_log_sum_linear_le hb hN hT0 h0 h1 hR hδ hB hP ht0 ht1
+  have h := integral_log_sum_linear_le (J := Fin k → Fin m) hb hb hN hT0 h0 h1 hR (fun j => Finset.univ.image j)
+    (w := fun _ _ => 1) (fun _ _ => by simp) (fun _ _ _ => rfl) hδ hB
+    (fun j => hP _ (Finset.card_image_le.trans_eq (by simp))) ht0 ht1
+  simpa only [one_mul, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow] using h
 
 /-- The bound per spin when the number of patterns is at most `a N`. -/
 private theorem inv_mul_integral_log_sum_exp_sq_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonempty (Fin m)]
@@ -274,14 +277,8 @@ theorem exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retain
     linarith
   set L := 4 * (α + 1 + b * Λ) with hL
   have hL0 : 0 < L := by positivity
-  set B := r ^ 3 * Real.exp (2 * √b * r) +
-    ∫ y, |y| ^ 3 * Real.exp (2 * √b * |y|) ∂gaussianReal 0 1 with hB
-  have hB0 : 0 ≤ B := add_nonneg (by positivity) (integral_nonneg fun y => by positivity)
-  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ ≤ ε / 4 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
-  obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ 2 * r ^ 2 * (b * L) * t ≤ ε / 4 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  obtain ⟨δ, t, B, hδ0, ht0, ht1, hBδ, herr⟩ := exists_replacement_error_le b hr0
+    (by positivity : 0 ≤ b * L) (half_pos hε)
   obtain ⟨k, hk⟩ := exists_nat_ge (L / δ ^ 2)
   have hk' : L ≤ (k + 1) * δ ^ 2 := by
     rw [div_le_iff₀ (by positivity)] at hk
@@ -290,9 +287,6 @@ theorem exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retain
       k / t * (Real.log ((α + 1) * N + 0) / N)) atTop (𝓝 0) := by
     simpa using (tendsto_const_div_atTop_nhds_zero_nat (2 * Real.log 2)).add
       ((tendsto_log_mul_natCast_add_div_natCast (by positivity : 0 < α + 1) 0).const_mul (k / t))
-  have hbδ : √b * δ ≤ √b := mul_le_of_le_one_right (Real.sqrt_nonneg _) hδ1
-  have hBδ := add_le_add (by gcongr : r ^ 3 * Real.exp (2 * (√b * δ) * r) ≤
-    r ^ 3 * Real.exp (2 * √b * r)) (integral_abs_pow_three_mul_exp_mono (by positivity) hbδ)
   refine ⟨k, ?_⟩
   filter_upwards [hM.eventually_le_const (lt_add_one α),
     hlim.eventually_le_const (by positivity : 0 < ε / 4), eventually_ne_atTop 0,
@@ -304,11 +298,6 @@ theorem exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retain
   have h := inv_mul_integral_perceptronFreeEnergy_half_mul_sq_le (t := t) hb hN0 hr0 h0 h1 hRr
     ((div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0))).1 hMN) hΛ hL hδ0.le hk' hBδ
     hPN ht0 ht1
-  have h2 : Real.exp (2 * (√b * δ)) * B * (√b * δ * (b * L)) ≤
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ := by
-    calc _ = Real.exp (2 * (√b * δ)) * (B * (√b * (b * L)) * δ) := by ring
-      _ ≤ Real.exp (2 * √b) * (B * (√b * (b * L)) * δ) := by gcongr
-      _ = _ := by ring
   linarith
 
 /-- **The free energy of the Hopfield model with bounded entries: the upper bound.** Let `b ≥ 0`,
@@ -329,8 +318,8 @@ theorem eventually_forall_integral_perceptronFreeEnergy_half_mul_sq_le {α : ℝ
         ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ P + ε := by
   obtain ⟨k, hk⟩ := exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retained hb
     hα hM R (half_pos hε)
-  filter_upwards [hk, eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le hb hP hα hM k R
-    (half_pos hε)] with N h1 h2 ρ _ h0 hv hR
+  filter_upwards [hk, eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le hb hb hP hα hM k
+    R (half_pos hε)] with N h1 h2 ρ _ h0 hv hR
   linarith [h1 ρ h0 hv hR _ (h2 ρ h0 hv hR)]
 
 /-! ### The limit -/

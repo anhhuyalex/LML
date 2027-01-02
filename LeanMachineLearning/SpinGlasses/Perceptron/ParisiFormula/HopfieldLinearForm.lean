@@ -70,7 +70,7 @@ namespace SpinGlasses.HopfieldLinear
 
 open scoped IsingPerturbation
 
-variable {b T : ℝ} {N m : ℕ} {D : Set (EuclideanSpace ℝ (Fin m))}
+variable {b c T : ℝ} {N m : ℕ} {D : Set (EuclideanSpace ℝ (Fin m))}
 
 /-- The coefficient of the entry `k = (a, i)` at the configuration `p = (σ, z)`: it is
 `√(b / N) z a σ i` for `z ∈ D` and `0` otherwise. -/
@@ -340,14 +340,14 @@ theorem log_integral_exp_sum_piecewise_mul_coef_le (hb : 0 ≤ b) (hT : 0 ≤ T)
 patterns is integrable if the entries have second moments. -/
 theorem integrable_log_sum_exp_two_families {μ ν : Fin m × Fin N → Measure ℝ}
     [∀ k, IsProbabilityMeasure (μ k)] [∀ k, IsProbabilityMeasure (ν k)]
-    (hμ : ∀ k, MemLp id 2 (μ k)) (hν : ∀ k, MemLp id 2 (ν k)) (S : Finset (Fin m)) :
+    (hμ : ∀ k, MemLp id 2 (μ k)) (hν : ∀ k, MemLp id 2 (ν k)) (b c : ℝ) (S : Finset (Fin m)) :
     Integrable (fun z : (Fin m × Fin N → ℝ) × (Fin m × Fin N → ℝ) =>
       Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
-        ∑ a ∈ S, b / 2 * patternField[N, σ, fun i => z.1 (a, i)] ^ 2 +
+        ∑ a ∈ S, c / 2 * patternField[N, σ, fun i => z.1 (a, i)] ^ 2 +
           ∑ a, b / 2 * patternField[N, σ, fun i => z.2 (a, i)] ^ 2)))
       ((Measure.pi μ).prod (Measure.pi ν)) := by
   have h (κ : Fin m × Fin N → Measure ℝ) [∀ k, IsProbabilityMeasure (κ k)]
-      (hκ : ∀ k, MemLp id 2 (κ k)) (σ : Fin N → ℤˣ) (a : Fin m) :
+      (hκ : ∀ k, MemLp id 2 (κ k)) (b : ℝ) (σ : Fin N → ℤˣ) (a : Fin m) :
       Integrable (fun x : Fin m × Fin N → ℝ =>
         b / 2 * patternField[N, σ, fun i => x (a, i)] ^ 2) (Measure.pi κ) := by
     have h1 : MemLp (fun x : Fin m × Fin N → ℝ => patternField[N, σ, fun i => x (a, i)]) 2
@@ -357,8 +357,8 @@ theorem integrable_log_sum_exp_two_families {μ ν : Fin m × Fin N → Measure 
     exact h1.integrable_sq.const_mul _
   simp only [log_inv_two_pow_mul_sum_exp]
   refine integrable_log_sum_exp fun σ => (integrable_const _).add (Integrable.add ?_ ?_)
-  · exact integrable_finsetSum _ fun a _ => (h μ hμ σ a).comp_fst _
-  · exact integrable_finsetSum _ fun a _ => (h ν hν σ a).comp_snd _
+  · exact integrable_finsetSum _ fun a _ => (h μ hμ c σ a).comp_fst _
+  · exact integrable_finsetSum _ fun a _ => (h ν hν b σ a).comp_snd _
 
 /-- The logarithm of the partition function of the squares: a bound by the linear energies on the
 cover, with an error for the patterns with a large operator norm. -/
@@ -422,68 +422,106 @@ theorem integral_abs_pow_three_mul_exp_mono {c c' : ℝ} (hc : 0 ≤ c) (h : c �
   beta_reduce
   gcongr
 
-/-- The mean free energy of the linear energy, with random patterns `x a` for `a ∈ S` and Gaussian
-patterns for `a ∉ S`, is at most `log 2` plus the one of the squares of the fields. -/
-theorem integral_integral_log_integral_exp_piecewise_le (hb : 0 ≤ b) (hT : 0 ≤ T)
+/-- Row weights `r` with `b r² ≤ c` change the squares of the coefficients to at most those for
+`c`. -/
+private theorem sq_mul_coef_le (hb : 0 ≤ b) (hc : 0 ≤ c) {r : ℝ} (hr : b * r ^ 2 ≤ c)
+    (k : Fin m × Fin N) (p : (Fin N → ℤˣ) × EuclideanSpace ℝ (Fin m)) :
+    (r * coef[b, N, D] k p) ^ 2 ≤ coef[c, N, D] k p ^ 2 := by
+  by_cases hp : p.2 ∈ D
+  · simp only [indicator_of_mem hp, mul_pow, Real.sq_sqrt hb, Real.sq_sqrt hc]
+    calc _ = b * r ^ 2 * (((√N)⁻¹ ^ 2 * p.2 k.1 ^ 2) * ((p.1 k.2 : ℤ) : ℝ) ^ 2) := by ring
+      _ ≤ c * (((√N)⁻¹ ^ 2 * p.2 k.1 ^ 2) * ((p.1 k.2 : ℤ) : ℝ) ^ 2) := by gcongr
+      _ = _ := by ring
+  · simp [indicator_of_notMem hp]
+
+/-- The mean free energy of the linear energy, with random patterns `w a • x a` for `a ∈ S` and
+Gaussian patterns for `a ∉ S`, is at most `log 2` plus the one of the squares of the fields, if the
+weights satisfy `b (w a)² ≤ c` and `w a = 1` for `a ∉ S`. -/
+theorem integral_integral_log_integral_exp_piecewise_le (hb : 0 ≤ b) (hc : 0 ≤ c) (hT : 0 ≤ T)
     (hDm : MeasurableSet D) (hD : ∀ z ∈ D, ‖z‖ ^ 2 ≤ T) {ρ : Fin m × Fin N → Measure ℝ}
-    [∀ k, IsProbabilityMeasure (ρ k)] (hρ : ∀ k, MemLp id 2 (ρ k)) (S : Finset (Fin m)) :
+    [∀ k, IsProbabilityMeasure (ρ k)] (hρ : ∀ k, MemLp id 2 (ρ k)) (S : Finset (Fin m))
+    {w : Fin m → ℝ} (hw : ∀ a, b * w a ^ 2 ≤ c) (hw1 : ∀ a ∉ S, w a = 1) :
     ∫ x : Fin m × Fin N → ℝ, ∫ g : Fin m × Fin N → ℝ, Real.log (∫ p, Real.exp (
-        ∑ k, {k : Fin m × Fin N | k.1 ∈ S}.piecewise x g k * coef[b, N, D] k p)
+        ∑ k, {k : Fin m × Fin N | k.1 ∈ S}.piecewise x g k * (w k.1 * coef[b, N, D] k p))
           ∂signGaussian[N, m]) ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi ρ ≤
       Real.log 2 + ∫ x : Fin m × Fin N → ℝ, ∫ g : Fin m × Fin N → ℝ,
         Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
-          ∑ a ∈ S, b / 2 * patternField[N, σ, fun i => x (a, i)] ^ 2 +
+          ∑ a ∈ S, c / 2 * patternField[N, σ, fun i => x (a, i)] ^ 2 +
             ∑ a, b / 2 * patternField[N, σ, fun i => g (a, i)] ^ 2))
         ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi ρ := by
   have hγ : MemLp id 2 (gaussianReal 0 1) := IsGaussian.memLp_id _ 2 (by simp)
   have hF := integrable_log_integral_exp_add_sum_piecewise_mul (η := signGaussian[N, m])
-    (w := fun _ => 0) (W := 0) (φ := coef[b, N, D]) (C := √(b * T)) (μ := ρ)
-    (ν := fun _ => gaussianReal 0 1) {k : Fin m × Fin N | k.1 ∈ S}
+    (w := fun _ => 0) (W := 0) (φ := fun k p => w k.1 * coef[b, N, D] k p) (C := √(c * T))
+    (μ := ρ) (ν := fun _ => gaussianReal 0 1) {k : Fin m × Fin N | k.1 ∈ S}
     (fun l => ((hρ l).integrable one_le_two).abs) (fun l => (hγ.integrable one_le_two).abs)
-    measurable_const (fun a => by simp) (measurable_coef hDm) (abs_coef_le hb hT hD)
-  have hG := integrable_log_sum_exp_two_families (b := b) (N := N) hρ
-    (ν := fun _ => gaussianReal 0 1) (fun _ => hγ) S
+    measurable_const (fun a => by simp) (fun k => (measurable_coef hDm k).const_mul _)
+    fun k p => (sq_le_sq.1 (sq_mul_coef_le hb hc (hw k.1) k p)).trans (abs_coef_le hc hT hD k p)
+  have hG := integrable_log_sum_exp_two_families (N := N) hρ
+    (ν := fun _ => gaussianReal 0 1) (fun _ => hγ) b c S
   simp only [zero_add] at hF
-  have hle := integral_mono hF ((integrable_const (Real.log 2)).fun_add hG) fun z =>
-    log_integral_exp_sum_piecewise_mul_coef_le hb hT hDm hD S z.1 z.2
-  simp only [integral_add (integrable_const _) hG, integral_const, probReal_univ, one_smul,
-    integral_prod _ hF, integral_prod _ hG] at hle
-  exact hle
+  have hle := integral_mono hF ((integrable_const (Real.log 2)).fun_add hG) fun z => ?_
+  · simp only [integral_add (integrable_const _) hG, integral_const, probReal_univ, one_smul,
+      integral_prod _ hF, integral_prod _ hG] at hle
+    exact hle
+  have h := log_integral_exp_sum_piecewise_mul_coef_le hb hT hDm hD S (fun k => w k.1 * z.1 k) z.2
+  have e (k : Fin m × Fin N) (p : (Fin N → ℤˣ) × EuclideanSpace ℝ (Fin m)) :
+      {k : Fin m × Fin N | k.1 ∈ S}.piecewise z.1 z.2 k * (w k.1 * coef[b, N, D] k p) =
+      {k : Fin m × Fin N | k.1 ∈ S}.piecewise (fun k => w k.1 * z.1 k) z.2 k *
+        coef[b, N, D] k p := by
+    by_cases hk : k.1 ∈ S
+    · simp only [Set.piecewise, mem_ofPred_eq, hk, ite_true]
+      ring
+    · simp only [Set.piecewise, mem_ofPred_eq, hk, ite_false, hw1 _ hk, one_mul]
+  simp only [e]
+  refine h.trans (add_le_add_right (Real.log_le_log (by positivity)
+    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
+      (add_le_add_left (Finset.sum_le_sum fun a _ => ?_) _)) (by positivity))) _)
+  have e2 : patternField[N, σ, fun i => w a * z.1 (a, i)] =
+      w a * patternField[N, σ, fun i => z.1 (a, i)] := by
+    simp only [dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [e2]
+  have h3 := mul_le_mul_of_nonneg_right (hw a) (sq_nonneg patternField[N, σ, fun i => z.1 (a, i)])
+  linarith
 
 /-- **Replacement of the patterns with small coefficients.** Let the entries of `m` patterns be
-independent with mean `0`, variance `1` and values in `[-R, R]`. For `j : Fin k → Fin m` let `D j`
-be the set of the `z` with `‖z‖ ^ 2 ≤ T` and `|z a| ≤ δ √N` for all `a` that are not values of `j`.
-Let `P` be a bound for the mean free energy of the Gaussian model with at most `k` retained
-patterns. Then the mean of the logarithm of the sum over `j` of the partition functions of the
-linear energies is at most `log 2 + P` plus an error. -/
-theorem integral_log_sum_linear_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonempty (Fin m)] (hT0 : 0 ≤ T)
-    {ρ : Fin m × Fin N → Measure ℝ} [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ}
+independent with mean `0`, variance `1` and values in `[-R, R]`. For every member `j` of a finite
+family let `S j` be a set of patterns and let `w j` be weights of the patterns, with
+`b (w j a)² ≤ c`, and `w j a = 1` for `a ∉ S j`. Consider the linear energy for the patterns
+`w j a • x a` on the set of the `z` with `‖z‖² ≤ T` and `|z a| ≤ δ √N` for all `a ∉ S j`. Let `P`
+be a bound for the mean free energy of the Gaussian model together with the patterns of `S j`, where
+the fields of the latter have the energy `c y² / 2`. Then the mean of the logarithm of the sum over
+`j` of the partition functions of the linear energies is at most `log 2 + P` plus an error. -/
+theorem integral_log_sum_linear_le (hb : 0 ≤ b) (hc : 0 ≤ c) (hN : N ≠ 0) [Nonempty (Fin m)]
+    (hT0 : 0 ≤ T) {ρ : Fin m × Fin N → Measure ℝ} [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ}
     (h0 : ∀ k, ∫ y, y ∂ρ k = 0) (h1 : ∀ k, ∫ y, y ^ 2 ∂ρ k = 1) (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R)
-    {δ B P : ℝ} {k : ℕ} (hδ : 0 ≤ δ)
+    {J : Type*} [Fintype J] [Nonempty J] (S : J → Finset (Fin m)) {w : J → Fin m → ℝ}
+    (hw : ∀ j a, b * w j a ^ 2 ≤ c) (hw1 : ∀ j, ∀ a ∉ S j, w j a = 1) {δ B P : ℝ} (hδ : 0 ≤ δ)
     (hB : R ^ 3 * Real.exp (2 * (√b * δ) * R) +
       ∫ y, |y| ^ 3 * Real.exp (2 * (√b * δ) * |y|) ∂gaussianReal 0 1 ≤ B)
-    (hP : ∀ S : Finset (Fin m), S.card ≤ k → ∫ x : Fin m × Fin N → ℝ, ∫ g : Fin m × Fin N → ℝ,
-      Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
-        ∑ a ∈ S, b / 2 * patternField[N, σ, fun i => x (a, i)] ^ 2 +
+    (hP : ∀ j, ∫ x : Fin m × Fin N → ℝ, ∫ g : Fin m × Fin N → ℝ,
+      Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (∑ a ∈ S j, c / 2 * patternField[N, σ, fun i => x (a, i)] ^ 2 +
           ∑ a, b / 2 * patternField[N, σ, fun i => g (a, i)] ^ 2))
       ∂(Measure.pi fun _ => gaussianReal 0 1) ∂Measure.pi ρ ≤ P)
     {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    ∫ x : Fin m × Fin N → ℝ, Real.log (∑ j : Fin k → Fin m, ∫ p, Real.exp (∑ l, x l *
-      coef[b, N, {z | ‖z‖ ^ 2 ≤ T ∧ ∀ a ∉ Finset.univ.image j, |z a| ≤ δ * √N}] l p)
+    ∫ x : Fin m × Fin N → ℝ, Real.log (∑ j, ∫ p, Real.exp (∑ l, x l * (w j l.1 *
+      coef[b, N, {z | ‖z‖ ^ 2 ≤ T ∧ ∀ a ∉ S j, |z a| ≤ δ * √N}] l p))
         ∂signGaussian[N, m]) ∂Measure.pi ρ ≤
-      Real.log 2 + P + Real.exp (2 * (√b * δ) * 1) * B * (√b * δ * (b * T)) +
-        (Real.log (m ^ k) / t + 2 * R ^ 2 * (b * T) * t) := by
+      Real.log 2 + P + Real.exp (2 * (√b * δ) * 1) * B * (√b * δ * (c * T)) +
+        (Real.log (Fintype.card J) / t + 2 * R ^ 2 * (c * T) * t) := by
   have hNe : Nonempty (Fin N) := ⟨⟨0, Nat.pos_of_ne_zero hN⟩⟩
-  let D (j : Fin k → Fin m) : Set (EuclideanSpace ℝ (Fin m)) :=
-    {z | ‖z‖ ^ 2 ≤ T ∧ ∀ a ∉ Finset.univ.image j, |z a| ≤ δ * √N}
-  have hDm (j : Fin k → Fin m) : MeasurableSet (D j) := measurableSet_ballOutside _ _ _
-  have hD (j : Fin k → Fin m) : ∀ z ∈ D j, ‖z‖ ^ 2 ≤ T := fun z hz => hz.1
+  let D (j : J) : Set (EuclideanSpace ℝ (Fin m)) :=
+    {z | ‖z‖ ^ 2 ≤ T ∧ ∀ a ∉ S j, |z a| ≤ δ * √N}
+  have hDm (j : J) : MeasurableSet (D j) := measurableSet_ballOutside _ _ _
+  have hD (j : J) : ∀ z ∈ D j, ‖z‖ ^ 2 ≤ T := fun z hz => hz.1
   have hρ2 (k : Fin m × Fin N) : MemLp id 2 (ρ k) :=
     .of_bound aestronglyMeasurable_id R ((hR k).mono fun y hy => hy)
   have hγ2 : MemLp id 2 (gaussianReal 0 1) := IsGaussian.memLp_id _ 2 (by simp)
   have key := integral_log_sum_integral_exp_add_sum_mul_le_of_piecewise
-    (η := signGaussian[N, m]) (w := fun _ _ => 0) (W := 0) (φ := fun j => coef[b, N, D j])
-    (A := fun j => {k : Fin m × Fin N | k.1 ∈ Finset.univ.image j}) (c := √b * δ) (s := b * T)
+    (η := signGaussian[N, m]) (w := fun _ _ => 0) (W := 0)
+    (φ := fun j k p => w j k.1 * coef[b, N, D j] k p)
+    (A := fun j => {k : Fin m × Fin N | k.1 ∈ S j}) (c := √b * δ) (s := c * T)
     (μ := ρ) (ν := fun _ => gaussianReal 0 1) (m := 1) (B := B) (D := Real.log 2 + P) hR
     (fun k => by simp [h0 k]) (fun k => by rw [h1 k, integral_sq_gaussianReal_zero_one])
     (fun k => (hγ2.integrable one_le_two).abs)
@@ -492,10 +530,14 @@ theorem integral_log_sum_linear_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonempty (Fin 
       (h1 k).le).2.trans_eq Real.sqrt_one)
     (fun k => (integrable_and_integral_abs_le_sqrt aestronglyMeasurable_id hγ2.integrable_sq
       integral_sq_gaussianReal_zero_one.le).2.trans_eq Real.sqrt_one)
-    (fun j => measurable_const) (fun j a => by simp) (fun j => measurable_coef (hDm j))
-    (fun j => sum_sq_coef_le hb hT0 (hD j)) (by positivity)
-    (fun j l hl p => abs_coef_ballOutside_le hN hδ _ hl p) (fun j => ?_) ht0 ht1
-  · simpa only [zero_add, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow] using key
+    (fun j => measurable_const) (fun j a => by simp)
+    (fun j k => (measurable_coef (hDm j) k).const_mul _)
+    (fun j p => (Finset.sum_le_sum fun k _ => sq_mul_coef_le hb hc (hw j k.1) k p).trans
+      (sum_sq_coef_le hc hT0 (hD j) p)) (by positivity)
+    (fun j l hl p => by
+      rw [hw1 j _ hl, one_mul]
+      exact abs_coef_ballOutside_le hN hδ _ hl p) (fun j => ?_) ht0 ht1
+  · simpa only [zero_add] using key
   · refine le_trans (add_le_add_left ?_ _) hB
     refine (integral_mono_of_nonneg (ae_of_all _ fun y => by positivity) (integrable_const
       (R ^ 3 * Real.exp (2 * (√b * δ) * R))) ((hR k).mono fun y hy => ?_)).trans_eq (by simp)
@@ -503,7 +545,57 @@ theorem integral_log_sum_linear_le (hb : 0 ≤ b) (hN : N ≠ 0) [Nonempty (Fin 
     beta_reduce
     gcongr
   · simp only [zero_add]
-    exact (integral_integral_log_integral_exp_piecewise_le hb hT0 (hDm j) (hD j) hρ2 _).trans
-      (add_le_add_right (hP _ (Finset.card_image_le.trans_eq (by simp))) _)
+    exact (integral_integral_log_integral_exp_piecewise_le hb hc hT0 (hDm j) (hD j) hρ2 _ (hw j)
+      (hw1 j)).trans (add_le_add_right (hP j) _)
+
+/-- **The upper tail of the free energy of the linear energies.** If the mean of the logarithm of
+the sum over `j` of the partition functions of the linear energies for the patterns `w j a • x a` is
+at most `Y`, then this logarithm exceeds `Y + u` with probability at most `exp (-u² / (2 v))`, for
+`v ≥ (2 R)² c T`. -/
+theorem measureReal_le_log_sum_linear_le (hb : 0 ≤ b) (hc : 0 ≤ c) (hT0 : 0 ≤ T)
+    {ρ : Fin m × Fin N → Measure ℝ} [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ}
+    (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R) {J : Type*} [Fintype J] [Nonempty J]
+    {D : J → Set (EuclideanSpace ℝ (Fin m))} (hDm : ∀ j, MeasurableSet (D j))
+    (hD : ∀ j, ∀ z ∈ D j, ‖z‖ ^ 2 ≤ T) {w : J → Fin m → ℝ} (hw : ∀ j a, b * w j a ^ 2 ≤ c) {Y : ℝ}
+    (hY : ∫ x : Fin m × Fin N → ℝ, Real.log (∑ j, ∫ p, Real.exp (∑ l, x l * (w j l.1 *
+      coef[b, N, D j] l p)) ∂signGaussian[N, m]) ∂Measure.pi ρ ≤ Y)
+    {u : ℝ} (hu : 0 ≤ u) {v : ℝ≥0} (hv : (2 * R) ^ 2 * (c * T) ≤ v) :
+    (Measure.pi ρ).real {x | Y + u ≤ Real.log (∑ j, ∫ p, Real.exp (∑ l, x l * (w j l.1 *
+      coef[b, N, D j] l p)) ∂signGaussian[N, m])} ≤ Real.exp (-(u ^ 2 / (2 * v))) := by
+  have h := (hasSubgammaMGF_log_sum_integral_exp_add_sum_mul_sub_integral
+    (η := signGaussian[N, m]) (w := fun (_ : J) _ => 0) (W := 0)
+    (φ := fun j l p => w j l.1 * coef[b, N, D j] l p) hR (fun _ => measurable_const)
+    (fun _ _ => by simp) (fun j l => (measurable_coef (hDm j) l).const_mul _)
+    (fun j p => (Finset.sum_le_sum fun k _ => sq_mul_coef_le hb hc (hw j k.1) k p).trans
+      (sum_sq_coef_le hc hT0 (hD j) p)) hv).measureReal_ge_le hu
+  rw [NNReal.coe_zero, zero_mul, add_zero] at h
+  simp only [zero_add] at h
+  refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans (h.trans_eq (by ring_nf))
+  have hx' : _ ≤ _ := hx
+  change u ≤ _ - _
+  linarith
+
+/-- The constants for which the errors of the replacement are small. -/
+theorem exists_replacement_error_le (b : ℝ) {r A ε : ℝ} (hr : 0 < r) (hA : 0 ≤ A)
+    (hε : 0 < ε) : ∃ δ t B : ℝ, 0 < δ ∧ 0 < t ∧ t ≤ 1 ∧ r ^ 3 * Real.exp (2 * (√b * δ) * r) +
+        ∫ y, |y| ^ 3 * Real.exp (2 * (√b * δ) * |y|) ∂gaussianReal 0 1 ≤ B ∧
+      Real.exp (2 * (√b * δ)) * B * (√b * δ * A) + 2 * r ^ 2 * A * t ≤ ε := by
+  set B := r ^ 3 * Real.exp (2 * √b * r) +
+    ∫ y, |y| ^ 3 * Real.exp (2 * √b * |y|) ∂gaussianReal 0 1 with hB
+  have hB0 : 0 ≤ B := add_nonneg (by positivity) (integral_nonneg fun y => by positivity)
+  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
+      Real.exp (2 * √b) * B * (√b * A) * δ ≤ ε / 2 :=
+    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ 2 * r ^ 2 * A * t ≤ ε / 2 :=
+    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  have hbδ : √b * δ ≤ √b := mul_le_of_le_one_right (Real.sqrt_nonneg _) hδ1
+  refine ⟨δ, t, B, hδ0, ht0, ht1, add_le_add (by gcongr)
+    (integral_abs_pow_three_mul_exp_mono (by positivity) hbδ), ?_⟩
+  have h2 : Real.exp (2 * (√b * δ)) * B * (√b * δ * A) ≤
+      Real.exp (2 * √b) * B * (√b * A) * δ := by
+    calc _ = Real.exp (2 * (√b * δ)) * (B * (√b * A) * δ) := by ring
+      _ ≤ Real.exp (2 * √b) * (B * (√b * A) * δ) := by gcongr
+      _ = _ := by ring
+  linarith
 
 end SpinGlasses.HopfieldLinear
