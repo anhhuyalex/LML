@@ -1615,6 +1615,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlappingProductsNormalApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PairMeasurableContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PenalizedMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositiveAssociation

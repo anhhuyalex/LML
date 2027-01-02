@@ -3006,15 +3006,31 @@ Let $F$ be a bounded continuous function on $\mathbb R^2$, let $\rho\ge0$ and $\
 The mean of $F$ is a continuous function of the covariance matrix. The difference of the two means is a continuous function of $S$ that vanishes if $S_{11}=S_{22}=\rho$, since then $|S_{12}|\le\rho$. The matrices with diagonal entries in $[0,\rho+1]$ form a compact set.
 \end{proof}
 
+\begin{lemma}[Gaussian pairs and functions with jumps]\label{lem:inference-zk:gaussian-pair-measurable}
+  \lean{ProbabilityTheory.abs_integral_mul_multivariateGaussian_sub_le,
+        ProbabilityTheory.exists_continuous_forall_integral_abs_sub_gaussianReal_le,
+        ProbabilityTheory.continuous_integral_mul_multivariateGaussian_truncated,
+        ProbabilityTheory.exists_pos_forall_abs_integral_mul_multivariateGaussian_sub_lt,
+        ProbabilityTheory.exists_pos_forall_abs_integral_mul_multivariateGaussian_sub_lt_of_nonneg}
+  \leanok
+  \uses{lem:inference-zk:gaussian-pair-uniform, lem:inference-zk:label-entropy-monotone}
+\litsource{No source found for this form}
+Let $k$ be a bounded measurable function; it can have jumps. If $\rho>0$, then Lemma~\ref{lem:inference-zk:gaussian-pair-uniform} holds for $F(x,y)=k(x)k(y)$. If $\rho=0$, it holds for the pairs with $S_{11}=S_{22}=0$. For centred Gaussian pairs of variance $\rho\ge0$ the mean of $k(Z)k(Z')$ is a continuous function of the covariance in $[-\rho,\rho]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $v\in[\rho/2,2\rho]$ the density of $N(0,v)$ is at most twice the density of $N(0,2\rho)$. Choose a bounded continuous function $k'$ that is close to $k$ in the mean under $N(0,2\rho)$. Then $k'$ is close to $k$ in the mean under all these laws. If $|k|,|k'|\le K$, the means of $k(Z)k(Z')$ and $k'(Z)k'(Z')$ differ by at most $K(\mathbb E|k(Z)-k'(Z)|+\mathbb E|k(Z')-k'(Z')|)$, whatever the covariance is. So the claims for $k$ follow from the claims for $k'$.
+\end{proof}
+
 \begin{theorem}[The optimal prediction in the limit]\label{thm:inference-zk:glm-prediction-overlap-limit}
   \lean{ProbabilityTheory.IsRegularOutputChannel.exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le,
         ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw,
         ProbabilityTheory.abs_integral_twoSampleDensity_mul_sub_le,
         ProbabilityTheory.integral_twoSampleDensity_mul_fst_and_snd}
   \leanok
-  \uses{thm:inference-zk:glm-prediction-overlap, lem:inference-zk:gaussian-pair-uniform}
+  \uses{thm:inference-zk:glm-prediction-overlap, lem:inference-zk:gaussian-pair-measurable}
 \litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Section~5.1, where the limit of the overlap is used in this way}
-Consider a generalized linear model with a regular output channel and a bounded prior with second moment $\rho$. Let $k$ be a bounded continuous function. For $|c|\le\rho$ let $M(c)=\mathbb E[k(Z)k(Z')]$, where $(Z,Z')$ is a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $Q_n=\langle X,x\rangle/n$ be the overlap of the signal and a sample of its posterior law, and let $\bar Q_n$ be its truncation to $[-\rho,\rho]$. Then, as $n\to\infty$,
+Consider a generalized linear model with a regular output channel and a bounded prior with second moment $\rho$. Let $k$ be a bounded measurable function. For $|c|\le\rho$ let $M(c)=\mathbb E[k(Z)k(Z')]$, where $(Z,Z')$ is a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $Q_n=\langle X,x\rangle/n$ be the overlap of the signal and a sample of its posterior law, and let $\bar Q_n$ be its truncation to $[-\rho,\rho]$. Then, as $n\to\infty$,
 \[
   \mathbb E\bigl\langle k(n^{-1/2}\langle u,x\rangle)\bigr\rangle^2-\mathbb E\,M(\bar Q_n)\longrightarrow0 .
 \]
@@ -3022,7 +3038,7 @@ The convergence is uniform in the number of observations.
 \end{theorem}
 \begin{proof}
   \leanok
-Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X|^2/n$, $|x|^2/n$ and covariance $Q_n$. The signal and the sample both have the prior as their law, the second one by the Nishimori identity. By the weak law of large numbers the two variances are close to $\rho$, except on an event of probability $O(1/n)$. Outside this event, use the uniform estimate for Gaussian pairs.
+Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X|^2/n$, $|x|^2/n$ and covariance $Q_n$. The signal and the sample both have the prior as their law, the second one by the Nishimori identity. By the weak law of large numbers the two variances are close to $\rho$, except on an event of probability $O(1/n)$. Outside this event, use Lemma~\ref{lem:inference-zk:gaussian-pair-measurable}. If $\rho=0$, both variances vanish almost surely.
 \end{proof}
 
 \begin{lemma}[Products of functions of correlated Gaussian variables]\label{lem:inference-zk:correlated-pair-monotone}
@@ -3030,14 +3046,16 @@ Given $X$ and $x$, the two inputs are a centred Gaussian pair with variances $|X
         ProbabilityTheory.strictMonoOn_integral_mul_correlated,
         ProbabilityTheory.map_multivariateGaussian_fin_two_eq,
         ProbabilityTheory.integral_mul_multivariateGaussian_le_abs,
-        ProbabilityTheory.strictMonoOn_integral_mul_multivariateGaussian}
+        ProbabilityTheory.strictMonoOn_integral_mul_multivariateGaussian,
+        ProbabilityTheory.integral_mul_correlated_neg_lt,
+        ProbabilityTheory.integral_mul_multivariateGaussian_neg_lt}
   \leanok
 \losource{Section 8 and Appendix A, for the Hermite expansion}
-Let $(Z,Z')$ be a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $k(Z)$ be square integrable, and let $M(c)=\mathbb E[k(Z)k(Z')]$. Then $M(c)\le M(|c|)$. If $k$ is not almost everywhere constant, then $M$ is strictly increasing on $[0,\rho]$.
+Let $(Z,Z')$ be a centred Gaussian pair with variances $\rho$ and covariance $c$. Let $k(Z)$ be square integrable, and let $M(c)=\mathbb E[k(Z)k(Z')]$. Then $M(c)\le M(|c|)$. If $k$ is not almost everywhere constant, then $M$ is strictly increasing on $[0,\rho]$. If $k$ is not almost everywhere even, then $M(-c)<M(c)$ for $0<c\le\rho$.
 \end{lemma}
 \begin{proof}
   \leanok
-By scaling, let $\rho=1$. Then $M(c)=\sum_n c^n a_n^2/n!$, where $a_n=\mathbb E[H_n(Z)k(Z)]$ are the Hermite coefficients. This gives the first claim. If $a_n=0$ for all $n\ge1$, then $\mathbb E k(Z)^2=M(1)=a_0^2=(\mathbb E k(Z))^2$, so $k$ is almost everywhere constant.
+By scaling, let $\rho=1$. Then $M(c)=\sum_n c^n a_n^2/n!$, where $a_n=\mathbb E[H_n(Z)k(Z)]$ are the Hermite coefficients. This gives the first claim. If $a_n=0$ for all $n\ge1$, then $\mathbb E k(Z)^2=M(1)=a_0^2=(\mathbb E k(Z))^2$, so $k$ is almost everywhere constant. If $a_n=0$ for all odd $n$, then $M(-1)=M(1)$, which says $\mathbb E(k(Z)-k(-Z))^2=0$, so $k$ is almost everywhere even.
 \end{proof}
 
 \begin{theorem}[The overlap converges]\label{thm:inference-zk:glm-overlap-convergence}
@@ -3055,6 +3073,19 @@ Consider a generalized linear model with a regular output channel and a bounded 
 The upper bound $\mathbb P(|Q_n|\ge b)\to0$ for $b>q$ comes from a side channel of vanishing strength. For the lower bound, choose a bounded function $h$ of the observation whose mean $k(s)$ depends on the input $s$: the sign of the difference of the two densities. The mean square of the optimal prediction of $k$ is asymptotically at least $M(q)$. It also differs from $\mathbb E\,M(\bar Q_n)$ by $o(1)$. Since $M(\bar Q_n)\le M(|\bar Q_n|)$ and $M$ is strictly increasing, $|Q_n|$ cannot stay below $q$ with positive probability.
 \end{proof}
 
+\begin{theorem}[The overlap converges with its sign]\label{thm:inference-zk:glm-overlap-convergence-signed}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_measureReal_le_abs_sub_glmOverlapLaw,
+        MeasureTheory.tendsto_measureReal_le_abs_sub_of_forall_eventually_lt_integral}
+  \leanok
+  \uses{lem:inference-zk:correlated-pair-monotone, thm:inference-zk:glm-overlap-convergence, lem:inference-zk:gaussian-pair-measurable}
+\litsource{No source found for this form; Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Theorem~2, state the limit of the absolute value}
+In the situation of Theorem~\ref{thm:inference-zk:glm-overlap-convergence}, suppose that the laws of the observation differ for the inputs $s$ and $-s$, for some $s$. Then $Q_n\to q$ in probability, without the absolute value.
+\end{theorem}
+\begin{proof}
+  \leanok
+Choose a bounded function $h$ of the observation whose means $k(s)$ and $k(-s)$ differ. The function $k$ is continuous and not even, so $M(-q)<M(q)$ if $q>0$. Since $|Q_n|\to q$ in probability, $\mathbb E\,M(|\bar Q_n|)\to M(q)$. Asymptotically $\mathbb E\,M(\bar Q_n)$ is at least $M(q)$, so the mean of the nonnegative variable $M(|\bar Q_n|)-M(\bar Q_n)$ tends to zero. Where $Q_n$ is close to $-q$, this variable is close to $M(q)-M(-q)>0$. So the probability of this event tends to zero.
+\end{proof}
+
 \begin{theorem}[The optimal prediction error]\label{thm:inference-zk:glm-prediction-limit}
   \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment}
   \leanok
@@ -3069,6 +3100,18 @@ where $Z$ and $W$ are independent standard Gaussian variables. The mean square e
 \begin{proof}
   \leanok
 Theorem~\ref{thm:inference-zk:glm-prediction-lower} gives the lower bound. If $k$ is constant, the mean square of the prediction does not depend on the overlap, and the claim is clear. Otherwise the laws of the observation differ for two inputs, so the overlap satisfies $|Q_n|\to q$ in probability. The mean square of the prediction differs by $o(1)$ from $\mathbb E\,M(Q_n)$, where $Q_n$ is truncated to $[-\rho,\rho]$. Here $M(Q_n)\le M(|Q_n|)$, and $\mathbb E\,M(|Q_n|)\to M(q)$ because $M$ is bounded and continuous.
+\end{proof}
+
+\begin{corollary}[The optimal prediction of any bounded function]\label{cor:inference-zk:glm-prediction-measurable}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment_of_measurable}
+  \leanok
+  \uses{thm:inference-zk:glm-overlap-convergence-signed, thm:inference-zk:glm-prediction-overlap-limit, lem:inference-zk:gaussian-pair-measurable}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Theorem~4, for functions of the observation; the form for functions of the input is not in the source}
+In the situation of Theorem~\ref{thm:inference-zk:glm-overlap-convergence-signed}, let $k$ be any bounded measurable function of the input, for example its sign. Then the mean square of the optimal prediction of $k$ for a new observation tends to the number $M(q)$ of Theorem~\ref{thm:inference-zk:glm-prediction-limit}.
+\end{corollary}
+\begin{proof}
+  \leanok
+The mean square of the prediction differs by $o(1)$ from $\mathbb E\,M(\bar Q_n)$, where $M$ belongs to $k$. This function is bounded and continuous, and $Q_n\to q$ in probability.
 \end{proof}
 
 \begin{lemma}[The error of the optimal estimator and two posterior samples]\label{lem:inference-zk:two-sample-mmse}

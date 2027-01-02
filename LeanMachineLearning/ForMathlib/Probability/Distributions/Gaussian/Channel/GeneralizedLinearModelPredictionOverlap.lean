@@ -12,6 +12,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyProductDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Bayes.ObservationExchange
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PairMeasurableContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
@@ -19,6 +20,7 @@ import LeanMachineLearning.ForMathlib.Probability.Bayes.TwoSampleDensity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapTerm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelTwoSamples
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Pi
 
 /-!
@@ -196,6 +198,36 @@ theorem measureReal_le_abs_inv_card_mul_sum_mul_self_sub_le [Nonempty ι] {B : �
   rw [ENNReal.toReal_ofReal (div_nonneg (variance_nonneg _ _) (by positivity))] at h
   simpa only [div_eq_inv_mul, sq, measureReal_def] using h
 
+omit [SigmaFinite ν] in
+/-- Vectors with independent coordinates of second moment `ρ`: apart from a set of small measure,
+the normalized squared norm is close to `ρ`, and it vanishes if `ρ = 0`. -/
+private theorem measurableSet_and_measureReal_normalized_norm_sq_le [Nonempty ι] {B : ℝ}
+    (hB : ∀ᵐ x ∂μ, |x| ≤ B) {t : ℝ} (ht : 0 < t) :
+    MeasurableSet {x : ι → ℝ | |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i - ∫ x, x ^ 2 ∂μ| < t ∧
+        (∫ x, x ^ 2 ∂μ = 0 → (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i = 0)}ᶜ ∧
+      (Measure.pi fun _ : ι => μ).real {x | |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i -
+        ∫ x, x ^ 2 ∂μ| < t ∧ (∫ x, x ^ 2 ∂μ = 0 →
+          (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i = 0)}ᶜ ≤
+        Var[fun x => x ^ 2; μ] / (Fintype.card ι * t ^ 2) := by
+  have hm : Measurable fun x : ι → ℝ => (Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i := by fun_prop
+  have h1 : MeasurableSet {x : ι → ℝ |
+      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i - ∫ x, x ^ 2 ∂μ| < t} :=
+    measurableSet_lt (by fun_prop) measurable_const
+  refine ⟨(h1.inter (.imp (.const (∫ x, x ^ 2 ∂μ = 0))
+    (hm (measurableSet_singleton 0)))).compl, ?_⟩
+  refine le_trans ?_ (measureReal_le_abs_inv_card_mul_sum_mul_self_sub_le (ι := ι) hB ht)
+  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+  have h0 : ∫ x, x ^ 2 ∂μ = 0 → ∀ᵐ x ∂Measure.pi fun _ : ι => μ, ∀ i, x i = 0 := fun h => by
+    have h1 := (integral_eq_zero_iff_of_nonneg (fun x => sq_nonneg x)
+      (TauCeti.integrable_pow_of_ae_abs_le hB 2)).1 h
+    exact ae_all_iff.2 fun i =>
+      (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae
+        (h1.mono fun x hx => pow_eq_zero_iff two_ne_zero |>.1 hx)
+  by_cases hρ : ∫ x, x ^ 2 ∂μ = 0
+  · filter_upwards [h0 hρ] with x hx h
+    exact absurd ⟨by simpa [hx, hρ] using ht, fun _ => by simp [hx]⟩ h
+  · exact .of_forall fun x h => not_lt.1 fun h1 => h ⟨h1, fun h2 => absurd h2 hρ⟩
+
 namespace IsRegularOutputChannel
 
 variable {C m M : Y → ℝ} (hf : IsRegularOutputChannel ν f C m M) {B : ℝ} (hB : ∀ᵐ x ∂μ, |x| ≤ B)
@@ -293,15 +325,14 @@ theorem glmPredictionSecondMoment_eq_integral_glmJointLaw :
   obtain ⟨hi, h⟩ := hf.integrable_and_integral_tilted_glmJointLaw_design_eq (κ := κ) hB hFm hFb
   exact (glmPredictionSecondMoment_eq_integral_twoSampleDensity hi hk hK).trans h.symm
 
-omit hk in
 /-- **The optimal prediction is a function of the overlap, up to a small error.** Let `ρ` be the
-second moment of the prior, and let `k` be bounded and continuous. The mean square of the optimal
+second moment of the prior, and let `k` be bounded and measurable. The mean square of the optimal
 prediction of `k s` differs little from the mean of a function of the overlap. This function is the
 mean of `k (x 0) * k (x 1)` for centred Gaussian variables of variance `ρ` whose covariance is the
 overlap, truncated to `[-ρ, ρ]`. The error is at most `ε + A / n` for every `ε > 0`, where `n` is
 the number of unknowns and `A` does not depend on `n` or on the number of observations. -/
 theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le
-    (hkc : Continuous k) {ε : ℝ} (hε : 0 < ε) :
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ A : ℝ, ∀ (κ ι : Type*) [Fintype κ] [Fintype ι] [Nonempty ι],
       |glmPredictionSecondMoment κ ι μ ν f k -
         ∫ t, ∫ x, k (x 0) * k (x 1) ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
@@ -309,12 +340,11 @@ theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_l
               max (-∫ x, x ^ 2 ∂μ) (min t (∫ x, x ^ 2 ∂μ)), ∫ x, x ^ 2 ∂μ]
           ∂glmOverlapLaw κ ι μ ν f (√(Fintype.card ι))⁻¹ 0 0 0| ≤ ε + A / Fintype.card ι := by
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg x
-  have hF : Continuous fun x : EuclideanSpace ℝ (Fin 2) => k (x 0) * k (x 1) := by fun_prop
   have hFK (x : EuclideanSpace ℝ (Fin 2)) : ‖k (x 0) * k (x 1)‖ ≤ K * K :=
     norm_mul_le_of_le (hK _) (hK _)
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_integral_multivariateGaussian_fin_two_sub_lt
-    hF hFK hρ hε
-  have hGc := continuous_integral_multivariateGaussian_truncated hF hFK hρ
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_abs_integral_mul_multivariateGaussian_sub_lt_of_nonneg
+    hk hK hρ hε
+  have hGc := continuous_integral_mul_multivariateGaussian_truncated hk hK hρ
   have hGK (S : Matrix (Fin 2) (Fin 2) ℝ) :
       ‖∫ x, k (x 0) * k (x 1) ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S‖ ≤ K * K :=
     (norm_integral_le_of_norm_le_const (.of_forall hFK)).trans_eq (by simp)
@@ -326,7 +356,7 @@ theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_l
   simp only [hG] at h hGc ⊢
   refine ⟨4 * (K * K) * (Var[fun x => x ^ 2; μ] / (δ / 2) ^ 2), fun κ ι _ _ _ => ?_⟩
   obtain ⟨hFm, hFb⟩ := measurable_integral_mul_and_norm_le
-    (τ := Measure.pi fun _ : ι => gaussianReal 0 1) (measurable_comp_input (ι := ι) hkc.measurable)
+    (τ := Measure.pi fun _ : ι => gaussianReal 0 1) (measurable_comp_input (ι := ι) hk)
       fun _ _ => hK _
   have hGm : Measurable fun v : (ι → ℝ) × (ι → ℝ) =>
       G ((Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1 i * v.2 i) := hGc.measurable.comp (by fun_prop)
@@ -335,28 +365,26 @@ theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_l
   have := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ) (ι := ι) hB (√(Fintype.card ι))⁻¹ 0 0 0
   rw [hf.integral_glmOverlapLaw hGc.stronglyMeasurable
     (.of_bound hGc.aestronglyMeasurable (K * K) (.of_forall hGb)), hQ,
-    glmPredictionSecondMoment_eq_integral_twoSampleDensity hi hkc.measurable hK]
-  have hA : MeasurableSet {x : ι → ℝ | δ / 2 ≤ |(Fintype.card ι : ℝ)⁻¹ * ∑ i, x i * x i - ρ|} :=
-    measurableSet_le measurable_const (by fun_prop)
+    glmPredictionSecondMoment_eq_integral_twoSampleDensity hi hk hK]
+  have hA := measurableSet_and_measureReal_normalized_norm_sq_le (ι := ι) hB (half_pos hδ)
+  rw [hρ'] at hA
   refine (abs_integral_twoSampleDensity_mul_sub_le (hf.measurable_design_likelihood (κ := κ))
     (fun z x => Finset.prod_nonneg fun j _ => (hf.density_pos _ _).le)
-    (hf.integral_design_likelihood_eq_one (κ := κ)) hi hFm hGm hFb (fun v => hGb _) hε.le hA
+    (hf.integral_design_likelihood_eq_one (κ := κ)) hi hFm hGm hFb (fun v => hGb _) hε.le hA.1
     fun v h1 h2 => ?_).trans ?_
-  · simp only [mem_ofPred_eq, not_le] at h1 h2
-    rw [integral_comp_input_mul_comp_input hkc.measurable]
-    exact (h _ (posSemidef_normalized_gram _) (by simpa using add_lt_add h1 h2)).le
-  · have h3 := measureReal_le_abs_inv_card_mul_sum_mul_self_sub_le (ι := ι) hB (half_pos hδ)
-    rw [hρ'] at h3
-    have hK0 : 0 ≤ 4 * (K * K) := mul_nonneg zero_le_four (mul_self_nonneg K)
-    refine add_le_add le_rfl ((mul_le_mul_of_nonneg_left h3 hK0).trans_eq ?_)
+  · simp only [mem_compl_iff, not_not, mem_ofPred_eq] at h1 h2
+    rw [integral_comp_input_mul_comp_input hk]
+    exact (h _ (posSemidef_normalized_gram _) (by simpa using add_lt_add h1.1 h2.1)
+      fun h0 => by simpa using And.intro (h1.2 h0) (h2.2 h0)).le
+  · have hK0 : 0 ≤ 4 * (K * K) := mul_nonneg zero_le_four (mul_self_nonneg K)
+    refine add_le_add le_rfl ((mul_le_mul_of_nonneg_left hA.2 hK0).trans_eq ?_)
     field_simp
 
-omit hk in
 /-- **The optimal prediction and the overlap in the limit.** As the number of unknowns tends to
 infinity, the mean square of the optimal prediction and the mean of the function of the overlap in
 `exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le` have the same limits. No
 condition on the number of observations is needed. -/
-theorem tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw (hkc : Continuous k)
+theorem tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw
     {T : Type*} {l : Filter T} {κ ι : T → Type*} [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)]
     [∀ i, Nonempty (ι i)] (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
     Tendsto (fun i => glmPredictionSecondMoment (κ i) (ι i) μ ν f k -
@@ -366,7 +394,7 @@ theorem tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw (hkc : Cont
         ∂glmOverlapLaw (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 0 0) l (𝓝 0) := by
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   obtain ⟨A, hA⟩ := hf.exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_le
-    hB hK hkc (half_pos hε)
+    hB hk hK (half_pos hε)
   have h := (tendsto_const_nhds (x := A)).div_atTop (tendsto_natCast_atTop_atTop.comp hcard)
   filter_upwards [h.eventually_lt_const (half_pos hε)] with i hi
   rw [Real.dist_0_eq_abs]

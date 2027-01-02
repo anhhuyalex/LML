@@ -156,7 +156,7 @@ end Product
 open Matrix in
 /-- A positive semidefinite matrix with both diagonal entries equal to `ρ` does not change when the
 other entry is truncated to `[-ρ, ρ]`. -/
-private theorem of_truncated_eq_self {S : Matrix (Fin 2) (Fin 2) ℝ} (hS : S.PosSemidef) {ρ : ℝ}
+theorem of_truncated_eq_self {S : Matrix (Fin 2) (Fin 2) ℝ} (hS : S.PosSemidef) {ρ : ℝ}
     (hρ : 0 ≤ ρ) (h00 : S 0 0 = ρ) (h11 : S 1 1 = ρ) :
     !![ρ, max (-ρ) (min (S 0 1) ρ); max (-ρ) (min (S 0 1) ρ), ρ] = S := by
   have h10 : S 1 0 = S 0 1 := by simpa using hS.isHermitian.apply 0 1

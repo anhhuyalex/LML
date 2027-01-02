@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The mean of a product of two functions of correlated Gaussian variables
@@ -27,6 +28,9 @@ constant, and a negative `c` gives at most the value of `|c|`.
 * `ProbabilityTheory.integral_mul_multivariateGaussian_le_abs`,
   `ProbabilityTheory.strictMonoOn_integral_mul_multivariateGaussian`: the same for the bivariate
   Gaussian law with equal variances.
+* `ProbabilityTheory.integral_mul_correlated_neg_lt`,
+  `ProbabilityTheory.integral_mul_multivariateGaussian_neg_lt`: the value at `-c` is strictly
+  smaller than the value at `c > 0`, unless `f` is almost everywhere even.
 
 ## References
 
@@ -91,6 +95,57 @@ theorem strictMonoOn_integral_mul_correlated {f : ℝ → ℝ} (hf : MemLp f 2 (
   · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hr.1 hrs.le m) (by positivity)
   · exact mul_lt_mul_of_pos_right (pow_lt_pow_left₀ hrs hr.1 hn0) (by positivity)
 
+/-- **A negative correlation gives a strictly smaller value.** For standard Gaussian variables `Z`,
+`Z'` with correlation `r ∈ (0, 1]` and a square-integrable function `f` that is not almost
+everywhere even, the mean `E[f Z * f Z']` is larger than for the correlation `-r`. -/
+theorem integral_mul_correlated_neg_lt {f : ℝ → ℝ} (hf : MemLp f 2 (gaussianReal 0 1))
+    (hv : ¬ f =ᵐ[gaussianReal 0 1] fun z => f (-z)) {r : ℝ} (hr : r ∈ Ioc 0 1) :
+    ∫ p, f p.1 * f (-r * p.1 + √(1 - (-r) ^ 2) * p.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) <
+      ∫ p, f p.1 * f (r * p.1 + √(1 - r ^ 2) * p.2)
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) := by
+  have hr1 : |r| ≤ 1 := (abs_of_nonneg hr.1.le).trans_le hr.2
+  obtain ⟨n, hno, hn⟩ : ∃ n, Odd n ∧ ∫ z, aeval z (hermite n) * f z ∂gaussianReal 0 1 ≠ 0 := by
+    by_contra! h
+    refine hv ?_
+    -- otherwise the correlations `1` and `-1` give the same value
+    have h1 := (hasSum_sq_integral_mul_correlated hf (r := -1) (by simp)).unique
+      ((hasSum_sq_integral_mul_correlated hf (r := 1) (by simp)).congr_fun fun n => by
+        rcases n.even_or_odd with he | ho
+        · rw [he.neg_one_pow, one_pow]
+        · rw [h n ho]
+          simp)
+    simp only [even_two.neg_pow, one_pow, sub_self, sqrt_zero, zero_mul, add_zero, one_mul,
+      neg_mul] at h1
+    rw [integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) (fun z => f z * f (-z)),
+      integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) (fun z => f z * f z)] at h1
+    simp only [probReal_univ, one_smul] at h1
+    have hN : MeasurePreserving (fun z : ℝ => -z) (gaussianReal 0 1) (gaussianReal 0 1) :=
+      Measure.measurePreserving_neg _
+    have hf' : MemLp (fun z => f (-z)) 2 (gaussianReal 0 1) := hf.comp_measurePreserving hN
+    have h2 : ∫ z, f (-z) * f (-z) ∂gaussianReal 0 1 = ∫ z, f z * f z ∂gaussianReal 0 1 :=
+      integral_neg_eq_self (fun z => f z * f z) _
+    have h3 : ∫ z, (f z - f (-z)) ^ 2 ∂gaussianReal 0 1 = 0 := by
+      have e (z : ℝ) : (f z - f (-z)) ^ 2 = f z * f z + f (-z) * f (-z) - 2 * (f z * f (-z)) := by
+        ring
+      simp only [e]
+      have i1 : Integrable (fun z => f z * f z) (gaussianReal 0 1) := hf.integrable_mul hf
+      have i2 : Integrable (fun z => f (-z) * f (-z)) (gaussianReal 0 1) := hf'.integrable_mul hf'
+      have i3 : Integrable (fun z => f z * f (-z)) (gaussianReal 0 1) := hf.integrable_mul hf'
+      rw [integral_sub (i1.fun_add i2) (i3.const_mul 2), integral_add i1 i2]
+      rw [integral_const_mul, h1, h2]
+      ring
+    have h4 := (integral_eq_zero_iff_of_nonneg (fun z => sq_nonneg _)
+      (hf.sub hf').integrable_sq).1 h3
+    exact h4.mono fun z hz => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hz)
+  refine hasSum_lt (i := n) (fun m => ?_) ?_
+    (hasSum_sq_integral_mul_correlated hf (r := -r) (by rwa [abs_neg]))
+    (hasSum_sq_integral_mul_correlated hf hr1)
+  · refine mul_le_mul_of_nonneg_right ((le_abs_self _).trans_eq ?_) (by positivity)
+    rw [abs_pow, abs_neg, abs_of_pos hr.1]
+  · refine mul_lt_mul_of_pos_right ?_ (by positivity)
+    rw [hno.neg_pow]
+    exact neg_lt_self (pow_pos hr.1 n)
+
 /-- The map `z ↦ √ρ * z` takes the standard Gaussian law to the centred one of variance `ρ`. -/
 private theorem measurePreserving_sqrt_mul {ρ : ℝ} :
     MeasurePreserving (fun z : ℝ => √ρ * z) (gaussianReal 0 1) (gaussianReal 0 ρ.toNNReal) :=
@@ -143,5 +198,26 @@ theorem strictMonoOn_integral_mul_multivariateGaussian {k : ℝ → ℝ} (hk : M
   rw [integral_mul_multivariateGaussian_eq_div hk hρ ((abs_of_nonneg hc.1).trans_le hc.2),
     integral_mul_multivariateGaussian_eq_div hk hρ ((abs_of_nonneg hd.1).trans_le hd.2)]
   exact h
+
+/-- **The mean `E[k Z * k Z']` is smaller for the covariance `-c` than for `c`**, if `Z`, `Z'` are
+centred Gaussian variables of variance `ρ`, `c ∈ (0, ρ]`, and `k` is not almost everywhere even. -/
+theorem integral_mul_multivariateGaussian_neg_lt {k : ℝ → ℝ} (hk : Measurable k) {ρ : ℝ}
+    (hk2 : MemLp k 2 (gaussianReal 0 ρ.toNNReal))
+    (hv : ¬ k =ᵐ[gaussianReal 0 ρ.toNNReal] fun z => k (-z)) {c : ℝ} (hc : c ∈ Ioc 0 ρ) :
+    ∫ x, k (x 0) * k (x 1)
+        ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![ρ, -c; -c, ρ] <
+      ∫ x, k (x 0) * k (x 1)
+        ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![ρ, c; c, ρ] := by
+  have hρ : 0 < ρ := hc.1.trans_le hc.2
+  have hc' : |c| ≤ ρ := (abs_of_pos hc.1).trans_le hc.2
+  have hT := measurePreserving_sqrt_mul (ρ := ρ)
+  have h := integral_mul_correlated_neg_lt (hk2.comp_measurePreserving hT) (r := c / ρ)
+    (fun h => hv ?_) ⟨div_pos hc.1 hρ, (div_le_one hρ).2 hc.2⟩
+  · rw [integral_mul_multivariateGaussian_eq_div hk hρ hc',
+      integral_mul_multivariateGaussian_eq_div hk hρ (by rwa [abs_neg]), neg_div]
+    exact h
+  · rw [← hT.map_eq]
+    refine (ae_map_iff hT.aemeasurable (measurableSet_eq_fun hk (by fun_prop))).2 ?_
+    exact h.mono fun z hz => by simpa only [Function.comp_apply, mul_neg] using hz
 
 end ProbabilityTheory
