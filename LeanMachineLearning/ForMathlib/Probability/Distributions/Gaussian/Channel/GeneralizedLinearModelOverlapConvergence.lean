@@ -7,13 +7,15 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOptimalOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapLaw
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelSignObservation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianCovarianceMap
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelOverlapLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPredictionLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelPredictionOverlap
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.CorrelatedPairMonotone
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianCovarianceMap
 import LeanMachineLearning.ForMathlib.Probability.Moments.MonotoneMomentFamily
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -35,6 +37,8 @@ increases strictly, so `|Q|` cannot stay below `q`.
 
 * `ProbabilityTheory.IsRegularOutputChannel.tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw`: the
   convergence of the absolute value of the overlap.
+* `ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment`: the limit of the
+  mean square of the optimal prediction for a new observation.
 
 ## References
 
@@ -149,6 +153,71 @@ theorem tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw [SigmaFinite ν]
   obtain ⟨d, hcd, hd⟩ := exists_between hc
   filter_upwards [hlow d hd, hcmp.eventually_lt_const (sub_pos.2 hcd)] with i h3 h4
   linarith
+
+/-- **The optimal prediction for a new observation.** Let the prior be bounded, let the number of
+unknowns tend to infinity, and let the number of observations per unknown tend to `α > 0`. Suppose
+that `q` is the only optimal overlap of the replica-symmetric formula. Let `k s` be the mean of a
+function `h` with values in `[-1, 1]` of an observation with the input `s`. Then the mean square of
+the optimal prediction of `k s` for a new observation tends to
+`E[E[k (√q z + √(ρ - q) w) | z] ^ 2]`, where `z` and `w` are independent standard Gaussian variables
+and `ρ` is the second moment of the prior. -/
+theorem tendsto_glmPredictionSecondMoment [SigmaFinite ν]
+    (hf : IsRegularOutputChannel ν f C m M) {μ : Measure ℝ} [IsProbabilityMeasure μ] {B : ℝ}
+    (hB : ∀ᵐ x ∂μ, |x| ≤ B) {h : Y → ℝ} (hh : Measurable h) (hh1 : ∀ y, |h y| ≤ 1) {T : Type*}
+    {l : Filter T} {κ ι : T → Type*} [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)]
+    [∀ i, Nonempty (ι i)] {α : ℝ} (hα : 0 < α)
+    (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
+    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) {q : ℝ}
+    (hq : ∀ p, IsOptimalGLMOverlap μ ν f α 0 p → p = q) :
+    Tendsto (fun i => glmPredictionSecondMoment (κ i) (ι i) μ ν f fun s => ∫ y, h y * f y s ∂ν) l
+      (𝓝 (gaussianCovMap (fun s => ∫ y, h y * f y s ∂ν) (∫ x, x ^ 2 ∂μ) q)) := by
+  have h2 : Integrable (fun x => x ^ 2) μ := TauCeti.integrable_pow_of_ae_abs_le hB 2
+  obtain ⟨p, hp⟩ := hf.exists_isOptimalGLMOverlap h2 hα.le le_rfl
+  have hq01 : q ∈ Icc 0 (∫ x, x ^ 2 ∂μ) := hq p hp ▸ hp.mem_Icc h2 le_rfl
+  have hkc := hf.continuous_integral_mul_density hh hh1
+  have hk1 := hf.abs_integral_mul_density_le hh1
+  have hcmp := hf.tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw hB hk1 hkc hcard
+    (κ := κ) (l := l)
+  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+    (√(Fintype.card (ι i)))⁻¹ 0 0 0
+  have e : max (-∫ x, x ^ 2 ∂μ) (min q (∫ x, x ^ 2 ∂μ)) = q := by
+    rw [min_eq_left hq01.2, max_eq_right (by linarith [hq01.1, hq01.2])]
+  have hcov := integral_mul_multivariateGaussian_eq_gaussianCovMap hkc.measurable hk1 hq01.1 hq01.2
+  by_cases hne : ∃ s₁ s₂, ∫ y, h y * f y s₁ ∂ν ≠ ∫ y, h y * f y s₂ ∂ν
+  · obtain ⟨s₁, s₂, hne⟩ := hne
+    have hQ (ε : ℝ) (hε : 0 < ε) := hf.tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw hB hα hlim
+      hcard hq (s₁ := s₁) (s₂ := s₂) (fun hs => hne (integral_congr_ae (hs.mono fun y hy => by
+        beta_reduce at hy ⊢
+        rw [hy]))) hε
+    have hlow (b : ℝ) := hf.eventually_lt_glmPredictionSecondMoment (b := b) hB hh hh1 hα hlim hcard
+      hq
+    obtain ⟨hG, hGb, -, habs, -⟩ := truncated_mean_properties hkc hk1 (hq01.1.trans hq01.2) hne
+      fun _ => rfl
+    obtain ⟨G, hG'⟩ : ∃ G : ℝ → ℝ, ∀ c, ∫ x, (∫ y, h y * f y (x 0) ∂ν) * (∫ y, h y * f y (x 1) ∂ν)
+      ∂multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
+        !![∫ x, x ^ 2 ∂μ, max (-∫ x, x ^ 2 ∂μ) (min c (∫ x, x ^ 2 ∂μ));
+          max (-∫ x, x ^ 2 ∂μ) (min c (∫ x, x ^ 2 ∂μ)), ∫ x, x ^ 2 ∂μ] = G c := ⟨_, fun _ => rfl⟩
+    rw [← hcov, ← e, hG'] at hlow ⊢
+    simp only [hG'] at hcmp hG hGb habs
+    have hup := tendsto_integral_comp_of_tendsto_measureReal_le_dist (X := fun _ x => |x|)
+      (fun i => glmOverlapLaw (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 0 0)
+      (hG.continuousAt (x := q)) (fun i => (hG.comp continuous_abs).aestronglyMeasurable)
+      (.of_forall fun i => .of_forall fun x => hGb |x|) hQ
+    refine tendsto_order.2 ⟨hlow, fun b hb => ?_⟩
+    filter_upwards [(hcmp.add hup).eventually_lt_const (by rwa [zero_add])] with i hi
+    have h3 : ∫ x, G x ∂glmOverlapLaw (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 0 0 ≤
+        ∫ x, G |x| ∂glmOverlapLaw (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 0 0 :=
+      integral_mono (.of_bound hG.aestronglyMeasurable 1 (.of_forall hGb))
+        (.of_bound (hG.comp continuous_abs).aestronglyMeasurable 1 (.of_forall fun x => hGb |x|))
+          habs
+    linarith
+  · push Not at hne
+    obtain ⟨k, hk⟩ : ∃ k : ℝ → ℝ, ∀ s, ∫ y, h y * f y s ∂ν = k s := ⟨_, fun _ => rfl⟩
+    have hk0 (s : ℝ) : k s = k 0 := by rw [← hk, ← hk, hne]
+    simp only [hk] at hcmp hcov ⊢
+    rw [← hcov]
+    simp only [hk0] at hcmp ⊢
+    simpa using hcmp.add_const (k 0 * k 0)
 
 end IsRegularOutputChannel
 

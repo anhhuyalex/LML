@@ -3055,6 +3055,22 @@ Consider a generalized linear model with a regular output channel and a bounded 
 The upper bound $\mathbb P(|Q_n|\ge b)\to0$ for $b>q$ comes from a side channel of vanishing strength. For the lower bound, choose a bounded function $h$ of the observation whose mean $k(s)$ depends on the input $s$: the sign of the difference of the two densities. The mean square of the optimal prediction of $k$ is asymptotically at least $M(q)$. It also differs from $\mathbb E\,M(\bar Q_n)$ by $o(1)$. Since $M(\bar Q_n)\le M(|\bar Q_n|)$ and $M$ is strictly increasing, $|Q_n|$ cannot stay below $q$ with positive probability.
 \end{proof}
 
+\begin{theorem}[The optimal prediction error]\label{thm:inference-zk:glm-prediction-limit}
+  \lean{ProbabilityTheory.IsRegularOutputChannel.tendsto_glmPredictionSecondMoment}
+  \leanok
+  \uses{lem:inference-zk:correlated-pair-monotone, thm:inference-zk:glm-overlap-convergence, thm:inference-zk:glm-prediction-overlap-limit, thm:inference-zk:glm-prediction-lower}
+\litsource{Barbier, Krzakala, Macris, Miolane and Zdeborov\'a, arXiv:1708.03395, Theorems~3 and~4 (the optimal generalization error); the hypotheses here differ}
+Consider a generalized linear model with a regular output channel and a bounded prior with second moment $\rho$. Let $n\to\infty$ and let the number of observations per unknown tend to $\alpha>0$. Suppose that the replica-symmetric formula has only one optimal overlap $q$. Let $h$ be a measurable function of an observation with values in $[-1,1]$, and let $k(s)$ be its mean for the input $s$. Then the mean square of the optimal prediction of $k$ for a new observation tends to
+\[
+M(q)=\mathbb E\Bigl[\mathbb E\bigl[k(\sqrt q\,Z+\sqrt{\rho-q}\,W)\bigm|Z\bigr]^2\Bigr],
+\]
+where $Z$ and $W$ are independent standard Gaussian variables. The mean square error of the optimal prediction of $h$ is the mean of $h^2$ for a new observation minus the mean square of the prediction. The channel need not be informative.
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:inference-zk:glm-prediction-lower} gives the lower bound. If $k$ is constant, the mean square of the prediction does not depend on the overlap, and the claim is clear. Otherwise the laws of the observation differ for two inputs, so the overlap satisfies $|Q_n|\to q$ in probability. The mean square of the prediction differs by $o(1)$ from $\mathbb E\,M(Q_n)$, where $Q_n$ is truncated to $[-\rho,\rho]$. Here $M(Q_n)\le M(|Q_n|)$, and $\mathbb E\,M(|Q_n|)\to M(q)$ because $M$ is bounded and continuous.
+\end{proof}
+
 \begin{lemma}[The error of the optimal estimator and two posterior samples]\label{lem:inference-zk:two-sample-mmse}
   \lean{ProbabilityTheory.integral_sq_sub_integral_tilted_log_eq,
         ProbabilityTheory.IsRegularOutputChannel.integral_sq_sub_integral_tilted_glm_eq}
