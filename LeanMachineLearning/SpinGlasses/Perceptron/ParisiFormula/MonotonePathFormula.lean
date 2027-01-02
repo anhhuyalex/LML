@@ -141,8 +141,9 @@ theorem monotoneFieldFunctional_le_of_forall_integral_le (hh : IsMonotonePath T 
   have hL := lipschitzWith_log_cosh_sub_const (T / 2)
   rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh.mem_Icc u hu).2,
     monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh'.mem_Icc u hu).2]
-  exact monotonePathRecursion_le_of_forall_integral_le hL.continuous.measurable
-    hL.isBigO_one_add_abs hh hh' hle
+  have hi := integrable_mul_and_integrable_exp_of_isBigO hL.continuous.measurable
+    hL.isBigO_one_add_abs √T
+  exact monotonePathRecursion_le_of_forall_integral_le hL.continuous.measurable hi.1 hi.2 hh hh' hle
 
 /-- **The field functional is nonpositive.** -/
 theorem monotoneFieldFunctional_nonpos (hh : IsMonotonePath T h) :
@@ -371,40 +372,51 @@ theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + 
   iInf_isMonotonePath_eq_of_integrable hf h.1 h.2 α
 
 /-- **The infimum over step paths with the largest value less than `1`** (Corollary 3.3,
-Eq. (3.11)), for every measurable function `f` of linear growth and every `α`. -/
-theorem iInf_isStepPath_lt_one_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (α : ℝ) :
+Eq. (3.11)), for every measurable function `f` such that `f(G)` and `exp f(G)` are integrable, and
+every `α`. -/
+theorem iInf_isStepPath_lt_one_eq (hf : Measurable f)
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (α : ℝ) :
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k < 1),
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) =
     ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) :=
-  (((isPathContinuous_monotonePathRecursion hf hO 1).const_mul
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  have hi' : Integrable (fun y => f (√1 * y)) (gaussianReal 0 1) := by simpa using hi
+  have he' : Integrable (fun y => Real.exp (f (√1 * y))) (gaussianReal 0 1) := by simpa using he
+  exact (((isPathContinuous_monotonePathRecursion_of_integrable hf hi' he').const_mul
     α).iInf_isStepPath_lt_one_eq_iInf_isMonotonePath isingFieldFunctional fun _ _ _ hp hp1 => by
-      rw [monotonePathRecursion_stepPath hf hO hp hp1]).trans (iInf_isMonotonePath_eq hf hO α)
+      rw [monotonePathRecursion_stepPath_of_integrable hf hi' he' hp hp1]).trans
+        (iInf_isMonotonePath_eq_of_integrable hf hi he α)
 
 /-- **The variational value is the infimum over step paths with the largest value less than `1`**
-(Corollary 3.3). -/
-theorem perceptronParisiValue_eq_iInf_lt_one (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (α : ℝ) :
+(Corollary 3.3), if `f(G)` and `exp f(G)` are integrable. -/
+theorem perceptronParisiValue_eq_iInf_lt_one (hf : Measurable f)
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (α : ℝ) :
     perceptronParisiValue f α =
       (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k < 1),
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal :=
-  congrArg EReal.toReal (iInf_isStepPath_lt_one_eq hf hO α).symm
+  congrArg EReal.toReal (iInf_isStepPath_lt_one_eq hf hi he α).symm
 
 /-- **The variational value is the infimum over monotone paths** `q : (0, 1) → [0, 1]`, as in
-Theorem 2.3, Eq. (2.9). -/
+Theorem 2.3, Eq. (2.9), if `f(G)` and `exp f(G)` are integrable, as in Theorem 8.3. -/
 theorem perceptronParisiValue_eq_iInf_isMonotonePath (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) : perceptronParisiValue f α =
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (α : ℝ) :
+    perceptronParisiValue f α =
       (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
         ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q).toReal :=
-  congrArg EReal.toReal (iInf_isMonotonePath_eq hf hO α).symm
+  congrArg EReal.toReal (iInf_isMonotonePath_eq_of_integrable hf hi he α).symm
 
 /-- The variational value is at most the value of the functional at any monotone path. -/
 theorem perceptronParisiValue_le_add_isingEntropy {f : ℝ → ℝ} (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {α : ℝ} (hα : 0 ≤ α) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1))
+    {α : ℝ} (hα : 0 ≤ α) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
     (perceptronParisiValue f α : EReal) ≤
       ((α * monotonePathRecursion f 1 p : ℝ) : EReal) + isingEntropy p := by
-  rw [coe_perceptronParisiValue hf hO hα, ← iInf_isMonotonePath_eq hf hO α]
+  rw [coe_perceptronParisiValue_of_integrable hf hi he hα,
+    ← iInf_isMonotonePath_eq_of_integrable hf hi he α]
   exact iInf₂_le p hp
 
 /-- Every bounded field path `h` gives a lower bound for the entropy of a bounded path `q`. -/

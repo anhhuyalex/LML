@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.Probability.Independence.PiPi
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldGroundState
@@ -260,53 +261,60 @@ theorem exists_eventually_measureReal_lt_sum_small_overlap_le {α : ℝ} {M : �
     (mul_le_mul_of_nonneg_left (by linarith) hN.le)) hx).trans (h.trans hcN)
 
 /-- **From a partial partition function to the Gibbs mass.** Let `p x` be a property of the
-configurations. If its Gibbs mass is more than `exp (-c N)`, then its part of the partition function
-is more than `exp (N (P - g - c))`, unless the free energy per spin differs from `P` by at least
-`g`. Markov's inequality bounds the probability of the second event. -/
-theorem measureReal_exp_neg_lt_gibbs_le {N m : ℕ} (hN : N ≠ 0) {ρ : Fin m → Fin N → Measure ℝ}
-    [∀ a i, IsProbabilityMeasure (ρ a i)] {R : ℝ} (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) (b c P : ℝ)
-    {g : ℝ} (hg : 0 < g) (p : (Fin m → Fin N → ℝ) → (Fin N → ℤˣ) → Prop)
+configurations, and let the patterns have any law. If the Gibbs mass of `p x` is more than
+`exp (-c N)`, then its part of the partition function is more than `exp (N (P - c))`, unless the
+free energy per spin is less than `P`. -/
+theorem measureReal_exp_neg_lt_gibbs_le {N m : ℕ} (hN : N ≠ 0) (μ : Measure (Fin m → Fin N → ℝ))
+    [IsFiniteMeasure μ] (b c P : ℝ) (p : (Fin m → Fin N → ℝ) → (Fin N → ℤˣ) → Prop)
     [∀ x, DecidablePred (p x)] :
-    (Measure.pi fun a => Measure.pi (ρ a)).real {x | Real.exp (-(c * N)) <
-        (Measure.count.tilted fun σ : Fin N → ℤˣ =>
-          ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real {σ | p x σ}} ≤
-      (Measure.pi fun a => Measure.pi (ρ a)).real {x | Real.exp (N * (P - g - c)) <
-        (2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ with p x σ,
-          Real.exp (∑ a, b / 2 * patternField[N, σ, x a] ^ 2)} +
-      g⁻¹ * ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
-        ∂(Measure.pi fun a => Measure.pi (ρ a)) := by
+    μ.real {x | Real.exp (-(c * N)) < (Measure.count.tilted fun σ : Fin N → ℤˣ =>
+        ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real {σ | p x σ}} ≤
+      μ.real {x | Real.exp (N * (P - c)) < (2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ with p x σ,
+        Real.exp (∑ a, b / 2 * patternField[N, σ, x a] ^ 2)} +
+      μ.real {x | (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x < P} := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have hi := (((integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq (fun a i =>
-    (integrable_and_integral_norm_pow_le_of_ae_norm_le (f := fun y : ℝ => y) (by fun_prop)
-      (hR a i) 2).1.congr (.of_forall fun y => by simp)) b).const_mul (N : ℝ)⁻¹).sub
-        (integrable_const P)).abs
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => abs_nonneg _) hi g
-  rw [← le_inv_mul_iff₀ hg] at hmarkov
-  refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans
-    ((measureReal_union_le _ _).trans (add_le_add_right hmarkov _))
+  refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans (measureReal_union_le _ _)
   refine or_iff_not_imp_right.2 fun hF => ?_
-  have hF := not_le.1 (notMem_ofPred_iff.1 hF)
-  have hF' : N * (P - g) < perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x := by
-    rw [← lt_inv_mul_iff₀ hN0]
-    linarith [(abs_lt.1 hF).1, Pi.sub_apply (fun x : Fin m → Fin N → ℝ =>
-      (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x) (fun _ => P) x]
-  rw [perceptronFreeEnergy_def, Real.lt_log_iff_exp_lt (by positivity)] at hF'
+  have hF' : N * P ≤ perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x :=
+    (le_inv_mul_iff₀ hN0).1 (not_lt.1 (notMem_ofPred_iff.1 hF))
+  rw [perceptronFreeEnergy_def, Real.le_log_iff_exp_le (by positivity)] at hF'
   rw [mem_ofPred_eq, real_count_tilted_setOf, lt_div_iff₀ (by positivity)] at hx
   rw [mem_ofPred_eq, Finset.sum_subtype _ (p := p x) (by simp)]
-  refine lt_trans ?_ (mul_lt_mul_of_pos_left hx (by positivity : (0 : ℝ) < (2 ^ N)⁻¹))
+  refine lt_of_le_of_lt ?_ (mul_lt_mul_of_pos_left hx (by positivity : (0 : ℝ) < (2 ^ N)⁻¹))
   rw [mul_left_comm]
-  refine lt_of_eq_of_lt ?_ (mul_lt_mul_of_pos_left hF' (Real.exp_pos _))
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hF' (Real.exp_pos _).le)
   rw [← Real.exp_add]
   congr 1
   ring
 
+/-- If the free energy per spin converges to `P` in `L¹` and `P' < P`, then the probability that it
+is less than `P'` tends to `0`, for independent entries of the patterns with values in `[-R, R]`. -/
+theorem tendsto_measureReal_perceptronFreeEnergy_half_mul_sq_lt {M : ℕ → ℕ}
+    {μ : ∀ N, Fin (M N) → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)] {R P P' : ℝ}
+    (hR : ∀ N a i, ∀ᵐ y ∂μ N a i, |y| ≤ R)
+    (hP : Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x -
+      P| ∂(Measure.pi fun a => Measure.pi (μ N a))) atTop (𝓝 0)) (hlt : P' < P) :
+    Tendsto (fun N : ℕ => (Measure.pi fun a => Measure.pi (μ N a)).real
+      {x | (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x < P'}) atTop (𝓝 0) := by
+  have hi (N : ℕ) : Integrable (fun x => (N : ℝ)⁻¹ * perceptronFreeEnergy
+      (fun y => b / 2 * y ^ 2) x - P) (Measure.pi fun a => Measure.pi (μ N a)) :=
+    ((integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq (fun a i =>
+      (integrable_and_integral_norm_pow_le_of_ae_norm_le (f := fun y : ℝ => y) (by fun_prop)
+        (hR N a i) 2).1.congr (.of_forall fun y => by simp)) b).const_mul (N : ℝ)⁻¹).sub
+          (integrable_const P)
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun N => measureReal_mono fun x hx => ?_)
+    (tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall hi) hP (sub_pos.2 hlt))
+  rw [mem_ofPred_eq] at hx ⊢
+  exact le_abs.2 (.inr (by linarith))
+
 /-- **Retrieval of a pattern.** Let `b ≥ 0` and `M N / N → α > 0`, and let the entries of the
-patterns be independent with mean `0`, variance `1` and values in `[-R, R]`. Let the free energy per
-spin converge to `P` in `L¹`, and let `P₀` be the limit of its mean for Gaussian patterns. If
-`P₀ < P`, then there are `η, c > 0`, which do not depend on the laws of the entries, such that with
-probability tending to `1` the configurations with `|N⁻¹ σ · x a| ≤ η` for all `a` have a Gibbs mass
-of at most `exp (-c N)`. So some pattern has an overlap of more than `η` with the configuration, up
-to an exponentially small Gibbs mass. -/
+patterns be independent with mean `0`, variance `1` and values in `[-R, R]`. Let `P₀` be the limit
+of the mean free energy per spin for Gaussian patterns, and let `P₀ < P`. If the free energy per
+spin is at least `P` with probability tending to `1`, then there are `η, c > 0`, which do not depend
+on the laws of the entries, such that with probability tending to `1` the configurations with
+`|N⁻¹ σ · x a| ≤ η` for all `a` have a Gibbs mass of at most `exp (-c N)`. So some pattern has an
+overlap of more than `η` with the configuration, up to an exponentially small Gibbs mass. The free
+energy per spin need not converge. -/
 theorem exists_tendsto_measureReal_lt_gibbs_small_overlap {α : ℝ} {M : ℕ → ℕ} (hb : 0 ≤ b)
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {P₀ P : ℝ}
     (hP₀ : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
@@ -314,13 +322,13 @@ theorem exists_tendsto_measureReal_lt_gibbs_small_overlap {α : ℝ} {M : ℕ �
     ∃ η > 0, ∃ c > 0, ∀ (μ : ∀ N, Fin (M N) → Fin N → Measure ℝ)
       [∀ N a i, IsProbabilityMeasure (μ N a i)], (∀ N a i, ∫ y, y ∂μ N a i = 0) →
       (∀ N a i, ∫ y, y ^ 2 ∂μ N a i = 1) → (∀ N a i, ∀ᵐ y ∂μ N a i, |y| ≤ R) →
-      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
-        ∂(Measure.pi fun a => Measure.pi (μ N a))) atTop (𝓝 0) →
+      Tendsto (fun N : ℕ => (Measure.pi fun a => Measure.pi (μ N a)).real
+        {x | (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x < P}) atTop (𝓝 0) →
       Tendsto (fun N : ℕ => (Measure.pi fun a => Measure.pi (μ N a)).real {x |
         Real.exp (-(c * N)) < (Measure.count.tilted fun σ : Fin N → ℤˣ =>
           ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real
             {σ | ∀ a, |patternField[N, σ, x a]| ≤ η * √N}}) atTop (𝓝 0) := by
-  obtain ⟨g, hg⟩ : ∃ g, g = (P - P₀) / 4 := ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g, g = (P - P₀) / 2 := ⟨_, rfl⟩
   have hg0 : 0 < g := by linarith
   obtain ⟨η, hη, c, hc, h⟩ := exists_eventually_measureReal_lt_sum_small_overlap_le hb hα hM hP₀ R
     hg0
@@ -328,11 +336,11 @@ theorem exists_tendsto_measureReal_lt_gibbs_small_overlap {α : ℝ} {M : ℕ �
   have hexp : Tendsto (fun N : ℕ => Real.exp (-(c * N))) atTop (𝓝 0) :=
     Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hc)
   refine squeeze_zero' (.of_forall fun N => measureReal_nonneg) ?_
-    (by simpa only [mul_zero, add_zero] using hexp.add (hP.const_mul (2 * g)⁻¹))
+    (by simpa only [add_zero] using hexp.add hP)
   filter_upwards [h, eventually_ne_atTop 0] with N h hN0
-  refine (measureReal_exp_neg_lt_gibbs_le hN0 (hR N) b g P (by positivity : 0 < 2 * g)
+  refine (measureReal_exp_neg_lt_gibbs_le hN0 _ b g P
     fun x σ => ∀ a, |patternField[N, σ, x a]| ≤ η * √N).trans (add_le_add_left ?_ _)
-  rw [show P - 2 * g - g = P₀ + g by rw [hg]; ring]
+  rw [show P - g = P₀ + g by rw [hg]; ring]
   exact h _ (h0 N) (h1 N) (hR N)
 
 /-- **Retrieval for random signs at a small load and a low temperature.** Let `M N / N → α > 0`, and
@@ -364,10 +372,13 @@ theorem exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher {α : ℝ} 
     rw [← integral_const_mul,
       ← integral_sub_const_of_isProbabilityMeasure _ _ _ hi]
     exact norm_integral_le_integral_norm _
+  obtain ⟨P', hP₀', hP'⟩ := exists_between hlt
   obtain ⟨η, hη, c, hc, hmain⟩ :=
-    exists_tendsto_measureReal_lt_gibbs_small_overlap hb0.le hα hM hmean hlt 1
+    exists_tendsto_measureReal_lt_gibbs_small_overlap hb0.le hα hM hmean hP₀' 1
   obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
+  have hR (N : ℕ) (_ : Fin (M N)) (_ : Fin N) : ∀ᵐ y ∂rademacherMeasure, |y| ≤ 1 :=
+    HasLaw.id.ae_norm_eq_one_of_rademacherMeasure.mono fun _ hy => hy.le
   exact ⟨η, hη, c, hc, hmain (fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
-    (fun _ _ _ => HasLaw.id.ae_norm_eq_one_of_rademacherMeasure.mono fun _ hy => hy.le) hP⟩
+    hR (tendsto_measureReal_perceptronFreeEnergy_half_mul_sq_lt hR hP hP')⟩
 
 end SpinGlasses

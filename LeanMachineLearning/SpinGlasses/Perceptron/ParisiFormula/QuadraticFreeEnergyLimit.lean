@@ -109,7 +109,9 @@ private theorem exists_quadraticPathValue_add_isingEntropy_le (hb : 0 ≤ b) (h�
       ((α * quadraticPathValue b q : ℝ) : EReal) + isingEntropy q ≤ P := by
   have hgO (n : ℕ) : g n =O[⊤] fun x => 1 + |x| := isBigO_one_add_abs_of_forall_abs_le
     fun y => (abs_of_nonneg (hg0 n y)).trans_le (hgC n y)
-  choose p hp hpe using fun n => exists_isMonotonePath_eq_perceptronParisiValue (hg n) (hgO n) hα.le
+  have hi (n : ℕ) := integrable_and_integrable_exp_of_isBigO (hg n) (hgO n)
+  choose p hp hpe using fun n =>
+    exists_isMonotonePath_eq_perceptronParisiValue (hg n) (hi n).1 (hi n).2 hα.le
   obtain ⟨φ, q, hφ, hq, hlim⟩ := exists_subseq_isMonotonePath_tendsto hp
   -- the limit path satisfies the bound for every fixed truncation
   have hJ (J : ℕ) : ((α * monotonePathRecursion (g J) 1 q : ℝ) : EReal) + isingEntropy q ≤ P := by
@@ -156,15 +158,15 @@ private theorem exists_tendsto_perceptronParisiValue_half_mul_sq (hb : 0 ≤ b) 
         (P : EReal) ≤ ((α * quadraticPathValue b q : ℝ) : EReal) + isingEntropy q := by
   have hgO (n : ℕ) : g n =O[⊤] fun x => 1 + |x| := isBigO_one_add_abs_of_forall_abs_le
     fun y => (abs_of_nonneg (hg0 n y)).trans_le (hgC n y)
-  have hmono : Monotone fun n => perceptronParisiValue (g n) α := fun n m hnm => by
-    obtain ⟨h1, h2⟩ := integrable_and_integrable_exp_of_isBigO (hg n) (hgO n)
-    obtain ⟨h3, h4⟩ := integrable_and_integrable_exp_of_isBigO (hg m) (hgO m)
-    exact perceptronParisiValue_mono_of_integrable (hg n) h1 h2 (hg m) h3 h4 hα.le
-      fun y => hgm y hnm
+  have hi (n : ℕ) := integrable_and_integrable_exp_of_isBigO (hg n) (hgO n)
+  have hmono : Monotone fun n => perceptronParisiValue (g n) α := fun n m hnm =>
+    perceptronParisiValue_mono_of_integrable (hg n) (hi n).1 (hi n).2 (hg m) (hi m).1 (hi m).2
+      hα.le fun y => hgm y hnm
   have hup {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) (h0 : 0 < quadraticPathDenom b q 0) (n : ℕ) :
       (perceptronParisiValue (g n) α : EReal) ≤
         ((α * quadraticPathValue b q : ℝ) : EReal) + isingEntropy q :=
-    (perceptronParisiValue_le_add_isingEntropy (hg n) (hgO n) hα.le hq).trans (add_le_add_left
+    (perceptronParisiValue_le_add_isingEntropy (hg n) (hi n).1 (hi n).2 hα.le hq).trans
+      (add_le_add_left
       (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left
         ((hq.tendsto_monotonePathRecursion_half_mul_sq hb hg hg0 hgb hgC hgt h0).1 n) hα.le)) _)
   obtain ⟨A, hA⟩ : ∃ A : ℝ, ∀ n, perceptronParisiValue (g n) α ≤ A := by

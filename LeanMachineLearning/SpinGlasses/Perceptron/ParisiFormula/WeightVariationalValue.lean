@@ -79,7 +79,8 @@ theorem stepPathWeightRecursion_exp (f : ℝ → ℝ) (T : ℝ) (h : IsStepPath 
 theorem perceptronWeightParisiValue_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hα : 0 ≤ α) :
     perceptronWeightParisiValue (fun y => Real.exp (f y)) α = perceptronParisiValue f α := by
-  rw [coe_perceptronParisiValue hf hO hα, ← iInf_isStepPath_lt_one_eq hf hO,
+  have hi := integrable_and_integrable_exp_of_isBigO hf hO
+  rw [coe_perceptronParisiValue hf hO hα, ← iInf_isStepPath_lt_one_eq hf hi.1 hi.2,
     perceptronWeightParisiValue_def]
   exact iInf_congr fun k => iInf_congr fun ζ => iInf_congr fun q => iInf_congr fun h => by
     rw [stepPathWeightRecursion_exp f 1 h]

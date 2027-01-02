@@ -11858,22 +11858,22 @@ The compensation term of the exponent is at most $b^2d^3$ in absolute value, the
 \end{proof}
 
 \begin{theorem}[Theorem~1.12.3: the free energy of the vector SK model]\label{thm:sg-tal:vector-free-energy-limit}
-\lean{SpinGlasses.abs_sub_le_of_deriv_bound, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_of_pos, SpinGlasses.div_sq_add_div_le_div, SpinGlasses.exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt, SpinGlasses.tendsto_skVectorFreeEnergy, SpinGlasses.smallness_of_high_temperature, SpinGlasses.exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_high_temperature, SpinGlasses.tendsto_skVectorFreeEnergy_of_high_temperature}
+\lean{SpinGlasses.abs_sub_le_of_deriv_bound, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_of_pos, SpinGlasses.div_sq_add_div_le_div, SpinGlasses.exists_abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt, SpinGlasses.tendsto_skVectorFreeEnergy, SpinGlasses.smallness_of_high_temperature}
 \leanok
 \uses{thm:sg-tal:vector-free-energy-approx, thm:sg-tal:vector-pressure-family, thm:sg-tal:vector-pressure-small, thm:sg-tal:vector-fixed-point-exists}
 \talsource{Theorem~1.12.3}
-Let $0<\beta<\beta_1$ with $18\beta_1^2d^2<1$ and $\beta_1^2d^2\le1/200$, and let $(q,\rho)$ be the fixed point of $T$ at $\beta$ (Theorem~\ref{thm:sg-tal:vector-fixed-point-exists}). Then for every $N$ and every $s>0$,
+Let $\beta>0$ with $\beta^2d^2\le1/200$, and let $(q,\rho)$ be the fixed point of $T$ at $\beta$ (Theorem~\ref{thm:sg-tal:vector-fixed-point-exists}). Then for every $N$ and every $s>0$,
 \[
 \bigl|p_{N+1}(\beta)-G(\beta,(q,\rho))\bigr|\le\beta^2\Bigl(\frac12\Bigl(\varepsilon+\frac{d\varepsilon}s+2ds\Bigr)+\frac{d^2}{2(N+1)}\Bigr),\qquad\varepsilon=\frac{8d^4+2d^2}{N+1}.
 \]
-Choosing $s=(N+1)^{-1/2}$ gives $|p_{N+1}(\beta)-G(\beta,(q,\rho))|\le C/\sqrt{N+1}$, and in particular $p_N(\beta)\to G(\beta,(q,\rho))$. The two smallness conditions hold if $15\beta_1d\le1$; this corollary still requires $\beta<\beta_1$. A statement directly under $15\beta d\le1$, including equality, must choose $\beta_1$ inside its proof using the slack in the numerical conditions.
+Choosing $s=(N+1)^{-1/2}$ gives $|p_{N+1}(\beta)-G(\beta,(q,\rho))|\le C/\sqrt{N+1}$, and in particular $p_N(\beta)\to G(\beta,(q,\rho))$. The smallness condition holds if $15\beta d\le1$.
 \end{theorem}
 \begin{proof}
 \leanok
-Choose a branch $z(b)$ of fixed points for $b\in(0,\beta_1)$ (Theorem~\ref{thm:sg-tal:vector-fixed-point-exists}) and put $\Delta(b)=p_{N+1}(b)-G(b,z(b))$. Let $K=\frac12\big(\varepsilon+\frac{d\varepsilon}s+2ds\big)+\frac{d^2}{2(N+1)}$, so the claim is $|\Delta(\beta)|\le\beta^2K$.
+Let $\beta_1=\frac32\beta$. Then $18\beta_1^2d^2\le\frac{81}{400}<1$, so there is a branch $z(b)$ of fixed points for $b\in(0,\beta_1)$ (Theorem~\ref{thm:sg-tal:vector-fixed-point-exists}). Put $\Delta(b)=p_{N+1}(b)-G(b,z(b))$. Let $K=\frac12\big(\varepsilon+\frac{d\varepsilon}s+2ds\big)+\frac{d^2}{2(N+1)}$, so the claim is $|\Delta(\beta)|\le\beta^2K$.
 \emph{Step 1 (derivative of $\Delta$).} By Theorems~\ref{thm:sg-tal:vector-free-energy-approx} and~\ref{thm:sg-tal:vector-pressure-family} (the two derivatives agree up to the overlap error),
 \[
-|\Delta'(b)|\le K\,b\qquad(0<b<\beta_1).
+|\Delta'(b)|\le K\,b\qquad(0<b\le\beta).
 \]
 \emph{Step 2 (start at $0$).} By Theorem~\ref{thm:sg-tal:vector-pressure-small}, $\Delta(b)\to0$ as $b\to0^+$.
 \emph{Step 3 (mean value inequality).} For $0<b_0<\beta$,
@@ -11885,7 +11885,7 @@ Let $b_0\to0^+$. Uniqueness of the fixed point identifies $z(\beta)$ with $(q,\r
 \end{proof}
 
 \begin{theorem}[Theorems~1.12.1--1.12.3 in the closed high-temperature range]\label{thm:sg-tal:vector-high-temperature}
-\lean{SpinGlasses.sum_sq_skVectorOverlapDeviation_average_le, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos, SpinGlasses.existsUnique_skVectorFixedPoint_of_high_temperature, SpinGlasses.skVectorPressure_zero, SpinGlasses.exists_gt_sq_mul_sq_bounds, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_high_temperature, SpinGlasses.tendsto_skVectorFreeEnergy_of_nonneg, SpinGlasses.existsUnique_skVectorFixedPoint_overlap_free_energy}
+\lean{SpinGlasses.sum_sq_skVectorOverlapDeviation_average_le, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_pos, SpinGlasses.existsUnique_skVectorFixedPoint_of_high_temperature, SpinGlasses.skVectorPressure_zero, SpinGlasses.abs_skVectorFreeEnergy_sub_pressure_le_inv_sqrt_of_high_temperature, SpinGlasses.tendsto_skVectorFreeEnergy_of_nonneg, SpinGlasses.existsUnique_skVectorFixedPoint_overlap_free_energy}
 \leanok
 \uses{thm:sg-tal:vector-fixed-point-exists, thm:sg-tal:vector-overlap-concrete, thm:sg-tal:vector-free-energy-limit}
 \talsource{Theorems~1.12.1--1.12.3; Eqs.~(1.368)--(1.374)}
@@ -11919,16 +11919,12 @@ and system size. No auxiliary upper inverse temperature or fixed point is an inp
 \beta^2d^2\le\tfrac1{225}\le\tfrac1{200},\qquad 18\beta^2d^2\le\tfrac{18}{225}<1 .
 \]
 \emph{Step 2 (fixed point and overlaps).} Apply the existing fixed-point theorem once, before choosing $M$. Its Gaussian law-transfer lemma identifies the fixed-point equations with (1.372)--(1.373). The existing concrete overlap estimate gives the overlap bound $c_d/M\le K_d/M$; the replica-average conversion is shared with the free-energy derivative proof.
-\emph{Step 3 (pressure).} For $d>0$ choose the proof-local upper parameter $b=\frac{7/100}d$. Then $\beta\le\frac1{15d}<b$ and
-\[
-18b^2d^2=18\cdot0.0049<1,\qquad b^2d^2=0.0049\le\tfrac1{200}
-\]
-even when $15\beta d=1$. The existing quantitative pressure proof, with its explicit coefficient exposed, gives
+\emph{Step 3 (pressure).} Since $\beta^2d^2\le\frac1{200}$, Theorem~\ref{thm:sg-tal:vector-free-energy-limit} applies for $\beta>0$, also when $15\beta d=1$. With its explicit constant it gives
 \[
 |p_M(\beta,\mu)-G(\beta,(q,\rho))|\le\frac{\beta^2P_d}{\sqrt M}\le\frac{P_d}{\sqrt M}\le\frac{K_d}{\sqrt M},
 \]
 using $\beta\le1$ for positive integral $d$ (a consequence of $15\beta d\le1$) and $K_d=c_d+P_d\ge P_d$. This also gives the limit.
-\emph{Degenerate cases.} For $d=0$ the coefficient $P_d$ is zero and the upper parameter $b=\beta+1$ meets the numerical conditions. For $\beta=0$ both the free energy and the pressure vanish directly. All arguments permit singular covariance matrices.
+\emph{Degenerate cases.} For $d=0$ the coefficient $P_d$ is zero. For $\beta=0$ both the free energy and the pressure vanish directly. All arguments permit singular covariance matrices.
 \end{proof}
 
 \begin{lemma}[Normalizing finite product Gibbs laws]\label{lem:sg-tal:vector-product-normalization}

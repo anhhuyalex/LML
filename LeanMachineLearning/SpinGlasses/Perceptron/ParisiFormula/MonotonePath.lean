@@ -481,21 +481,24 @@ theorem monotonePathRecursion_zero (h : IsMonotonePath T q) :
     monotonePathRecursion (fun _ => 0) T q = 0 := by
   simpa using abs_monotonePathRecursion_le (f := fun _ => 0) measurable_const (C := 0) (by simp) h
 
-/-- **The tail order** (Eq. (3.9)) for monotone paths: if `∫ q ≤ ∫ q'` over `[s, 1]` for every
-`s ∈ [0, 1]`, then the value at `q'` is at most the value at `q`. -/
+/-- **The tail order** (Eq. (3.9)) for monotone paths, if `f(√T G)` and `exp f(√T G)` are
+integrable: if `∫ q ≤ ∫ q'` over `[s, 1]` for every `s ∈ [0, 1]`, then the value at `q'` is at most
+the value at `q`. -/
 theorem monotonePathRecursion_le_of_forall_integral_le (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (h : IsMonotonePath T q) (h' : IsMonotonePath T q')
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsMonotonePath T q) (h' : IsMonotonePath T q')
     (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, q u ≤ ∫ u in s..1, q' u) :
     monotonePathRecursion f T q' ≤ monotonePathRecursion f T q := by
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := h.exists_seq_isStepPath
   obtain ⟨ξ', -, r', -, hr', -, hlr'⟩ := h'.exists_seq_isStepPath
   refine le_of_tendsto_of_tendsto'
-    (tendsto_stepPathRecursion_monotonePathRecursion hf hO h' (fun n => (hr' n).1)
-      (fun n => (hr' n).2.1) hlr')
-    (tendsto_stepPathRecursion_monotonePathRecursion hf hO h (fun n => (hr n).1)
-      (fun n => (hr n).2.1) hlr) fun n => ?_
-  refine stepPathRecursion_le_of_forall_integral_le hf hO (hr n).1 (hr' n).1 (hr n).2.1
-    (hr' n).2.1 fun s hs => ?_
+    (tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf hfi hfe h'
+      (fun n => (hr' n).1) (fun n => (hr' n).2.1) hlr')
+    (tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf hfi hfe h
+      (fun n => (hr n).1) (fun n => (hr n).2.1) hlr) fun n => ?_
+  refine stepPathRecursion_le_of_forall_integral_le_of_integrable hf hfi hfe (hr n).1 (hr' n).1
+    (hr n).2.1 (hr' n).2.1 fun s hs => ?_
   have hsub : uIcc s 1 ⊆ uIcc (0 : ℝ) 1 := by
     rw [uIcc_of_le hs.2, uIcc_of_le zero_le_one]; exact Icc_subset_Icc_left hs.1
   calc ∫ u in s..1, stepPath (n + 1) (ξ n) (r n) u ≤ ∫ u in s..1, q u :=
@@ -553,16 +556,20 @@ theorem IsStepPath.integral_le_of_forall_node (h : IsStepPath k ζ p) (hq : Mono
 path `q` has tail integrals at least those of a step path at the nodes of its partition, then the
 value of the recursion at `q` is at most the value at the step path. -/
 theorem monotonePathRecursion_le_stepPathRecursion_of_forall_node (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) (h : IsStepPath k ζ p) (hT : p k ≤ T)
-    (hq : IsMonotonePath T q)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (h : IsStepPath k ζ p) (hT : p k ≤ T) (hq : IsMonotonePath T q)
     (hle : ∀ j ≤ k, ∫ u in ζ j..1, stepPath k ζ p u ≤ ∫ u in ζ j..1, q u) :
     monotonePathRecursion f T q ≤ stepPathRecursion f T k ζ p := by
-  rw [← monotonePathRecursion_stepPath hf hO h hT]
-  exact monotonePathRecursion_le_of_forall_integral_le hf hO (h.isMonotonePath hT) hq
+  rw [← monotonePathRecursion_stepPath_of_integrable hf hfi hfe h hT]
+  exact monotonePathRecursion_le_of_forall_integral_le hf hfi hfe (h.isMonotonePath hT) hq
     (h.integral_le_of_forall_node hq.monotoneOn hq.intervalIntegrable hle)
 
-/-- The value depends only on the path almost everywhere on `(0, 1)`. -/
-theorem monotonePathRecursion_congr_ae (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+/-- The value depends only on the path almost everywhere on `(0, 1)`, if `f(√T G)` and
+`exp f(√T G)` are integrable. -/
+theorem monotonePathRecursion_congr_ae_of_integrable (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
     (h : IsMonotonePath T q) (h' : IsMonotonePath T q') (hae : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
     monotonePathRecursion f T q = monotonePathRecursion f T q' := by
   have e : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, q u = ∫ u in s..1, q' u := fun s hs => by
@@ -571,8 +578,16 @@ theorem monotonePathRecursion_congr_ae (hf : Measurable f) (hO : f =O[⊤] fun x
       ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
     exact ae_mono (Measure.restrict_mono (Ioo_subset_Ioo_left hs.1) le_rfl) hae
   exact le_antisymm
-    (monotonePathRecursion_le_of_forall_integral_le hf hO h' h fun s hs => (e s hs).ge)
-    (monotonePathRecursion_le_of_forall_integral_le hf hO h h' fun s hs => (e s hs).le)
+    (monotonePathRecursion_le_of_forall_integral_le hf hfi hfe h' h fun s hs => (e s hs).ge)
+    (monotonePathRecursion_le_of_forall_integral_le hf hfi hfe h h' fun s hs => (e s hs).le)
+
+/-- The value depends only on the path almost everywhere on `(0, 1)`, for functions of linear
+growth. -/
+theorem monotonePathRecursion_congr_ae (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (h : IsMonotonePath T q) (h' : IsMonotonePath T q') (hae : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
+    monotonePathRecursion f T q = monotonePathRecursion f T q' :=
+  have hi := integrable_mul_and_integrable_exp_of_isBigO hf hO √T
+  monotonePathRecursion_congr_ae_of_integrable hf hi.1 hi.2 h h' hae
 
 /-- A bound that depends continuously on the `L¹` distance passes from step paths to monotone
 paths. -/
@@ -705,23 +720,29 @@ theorem monotonePathRecursion_congr_of_ae_eq {g : ℝ → ℝ} (hf : Measurable 
     (fun k ζ p hp hT => by
       rw [stepPathRecursion_congr_of_ae_eq hf hg hfi hfe hfg hp hT, sub_self, abs_zero]) h))).symm
 
+/-- The value of the recursion at a constant path, if `f(√T G)` and `exp f(√T G)` are
+integrable. -/
+theorem monotonePathRecursion_const_of_integrable {c : ℝ} (hf : Measurable f)
+    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
+    (hc : c ∈ Icc 0 T) :
+    monotonePathRecursion f T (fun _ => c) = ∫ x, Real.log (∫ y, Real.exp
+      (f (√c * x + √(T - c) * y)) ∂gaussianReal 0 1) ∂gaussianReal 0 1 := by
+  have hs := isStepPath_const hc.1
+  rw [← monotonePathRecursion_congr_ae_of_integrable hf hfi hfe
+    (hs.isMonotonePath (by simpa using hc.2)) (.const hc)
+    ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const c hu.1.le),
+    monotonePathRecursion_stepPath_of_integrable hf hfi hfe hs (by simpa using hc.2),
+    stepPathRecursion_of_one_interval _ _ hs]
+  simp
+
 /-- The value of the recursion at a constant path, for a bounded function. -/
 theorem monotonePathRecursion_const_of_abs_le {f : ℝ → ℝ} {C T c : ℝ} (hf : Measurable f)
     (hC : ∀ x, |f x| ≤ C) (hc : c ∈ Icc 0 T) :
     monotonePathRecursion f T (fun _ => c) = ∫ x, Real.log (∫ y, Real.exp
-      (f (√c * x + √(T - c) * y)) ∂gaussianReal 0 1) ∂gaussianReal 0 1 := by
-  have hs := isStepPath_const hc.1
-  have hO := isBigO_one_add_abs_of_forall_abs_le hC
-  have h1 : Integrable (fun y => f (√T * y)) (gaussianReal 0 1) :=
-    .of_bound (hf.comp (by fun_prop)).aestronglyMeasurable C (.of_forall fun _ => hC _)
-  have h2 : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1) :=
-    .of_bound (hf.comp (by fun_prop)).exp.aestronglyMeasurable (Real.exp C) (.of_forall fun _ => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_exp.2 ((le_abs_self _).trans (hC _)))
-  rw [← monotonePathRecursion_congr_ae hf hO (hs.isMonotonePath (by simpa using hc.2)) (.const hc)
-    ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const c hu.1.le),
-    monotonePathRecursion_stepPath_of_integrable hf h1 h2 hs (by simpa using hc.2),
-    stepPathRecursion_of_one_interval _ _ hs]
-  simp
+      (f (√c * x + √(T - c) * y)) ∂gaussianReal 0 1) ∂gaussianReal 0 1 :=
+  have hi := integrable_mul_and_integrable_exp_of_isBigO hf
+    (isBigO_one_add_abs_of_forall_abs_le hC) √T
+  monotonePathRecursion_const_of_integrable hf hi.1 hi.2 hc
 
 end SpinGlasses

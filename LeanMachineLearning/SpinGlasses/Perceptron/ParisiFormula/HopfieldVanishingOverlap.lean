@@ -315,8 +315,9 @@ private theorem exp_mul_sum_filter_exp_le (hbc : b ≤ c) {η : ℝ} (hη : 0 �
 `M N / N → α > 0`, and let the entries of the patterns be independent with mean `0`, variance `1`
 and values in `[-R, R]`. Let `P` be the limit as `K → ∞` of the suprema over `s ∈ (-1, 1)` of the
 variational value for `min (b y² / 2) K` plus `b s² / 2`, and let `Q h` be the limit with `h s` in
-the place of `b s² / 2`. Let `Q h - h² / (2 b) < P` for all `h ≠ 0` in `[-b, b]`, and let the free
-energy per spin converge to `P` in `L¹`. Then for every `η > 0` there is `d > 0`, which does not
+the place of `b s² / 2`. Let `Q h - h² / (2 b) < P` for all `h ≠ 0` in `[-b, b]`, and for every
+`ε > 0` let the free energy per spin be at least `P - ε` with probability tending to `1`. This holds
+if it converges to `P`. Then for every `η > 0` there is `d > 0`, which does not
 depend on the laws of the entries, such that with probability tending to `1` the configurations with
 `|N⁻¹ σ · x a| > η` for some `a` have a Gibbs mass of at most `exp (-d N)`. -/
 theorem exists_tendsto_measureReal_lt_gibbs_large_overlap {α : ℝ} {M : ℕ → ℕ} (hb : 0 < b)
@@ -329,8 +330,8 @@ theorem exists_tendsto_measureReal_lt_gibbs_large_overlap {α : ℝ} {M : ℕ �
     ∃ d > 0, ∀ (μ : ∀ N, Fin (M N) → Fin N → Measure ℝ)
       [∀ N a i, IsProbabilityMeasure (μ N a i)], (∀ N a i, ∫ y, y ∂μ N a i = 0) →
       (∀ N a i, ∫ y, y ^ 2 ∂μ N a i = 1) → (∀ N a i, ∀ᵐ y ∂μ N a i, |y| ≤ R) →
-      Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
-        ∂(Measure.pi fun a => Measure.pi (μ N a))) atTop (𝓝 0) →
+      (∀ ε > 0, Tendsto (fun N : ℕ => (Measure.pi fun a => Measure.pi (μ N a)).real
+        {x | (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x < P - ε}) atTop (𝓝 0)) →
       Tendsto (fun N : ℕ => (Measure.pi fun a => Measure.pi (μ N a)).real {x |
         Real.exp (-(d * N)) < (Measure.count.tilted fun σ : Fin N → ℤˣ =>
           ∑ a, b / 2 * patternField[N, σ, x a] ^ 2).real
@@ -344,9 +345,9 @@ theorem exists_tendsto_measureReal_lt_gibbs_large_overlap {α : ℝ} {M : ℕ �
   have hexp : Tendsto (fun N : ℕ => Real.exp (-(d * N))) atTop (𝓝 0) :=
     Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hd)
   refine squeeze_zero' (.of_forall fun N => measureReal_nonneg) ?_
-    (by simpa only [mul_zero, add_zero] using hexp.add (hL.const_mul g⁻¹))
+    (by simpa only [add_zero] using hexp.add (hL g hg0))
   filter_upwards [h, eventually_ne_atTop 0] with N h hN0
-  refine (measureReal_exp_neg_lt_gibbs_le hN0 (hR N) b g P hg0
+  refine (measureReal_exp_neg_lt_gibbs_le hN0 _ b g (P - g)
     fun x σ => ∃ a, η * √N < |patternField[N, σ, x a]|).trans (add_le_add_left ?_ _)
   refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans
     (h _ (h0 N) (h1 N) (hR N))
@@ -396,10 +397,12 @@ theorem exists_tendsto_measureReal_lt_gibbs_large_overlap_rademacher {α : ℝ} 
   obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
   have hs : ∀ᵐ y ∂rademacherMeasure, |y| = 1 := HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
   exact ⟨d, hd, hmain (fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
-    (fun _ _ _ => hs.mono fun _ hy => hy.le)
-    (tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le hb.le hP hα hM
-      (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
-      (fun _ _ _ => hs.mono fun _ hy => hy.le) fun _ _ => hs)⟩
+    (fun _ _ _ => hs.mono fun _ hy => hy.le) fun ε hε =>
+      tendsto_measureReal_perceptronFreeEnergy_half_mul_sq_lt (R := 1)
+        (fun _ _ _ => hs.mono fun _ hy => hy.le)
+        (tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le hb.le hP hα hM
+          (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
+          (fun _ _ _ => hs.mono fun _ hy => hy.le) fun _ _ => hs) (sub_lt_self P hε)⟩
 
 /-- **No macroscopic overlaps for `b ≤ 1`, at every load.** Let `0 < b ≤ 1` and `M N / N → α > 0`,
 and let the entries of the patterns be independent uniform signs. Then for every `η > 0` there is

@@ -665,7 +665,8 @@ theorem IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq_atTop (hb : 0 �
   obtain ⟨p, hp, hqp, hp0, hA⟩ := h.exists_le_lt_quadraticPathValue hb h0 A
   filter_upwards [(hp.tendsto_monotonePathRecursion_half_mul_sq hb hg hg0 hgb hgC hgt
     hp0).2.eventually_const_lt hA] with n hn
-  refine hn.le.trans (monotonePathRecursion_le_of_forall_integral_le (hg n) (hgO n) h hp
+  have hi := integrable_mul_and_integrable_exp_of_isBigO (hg n) (hgO n) √1
+  refine hn.le.trans (monotonePathRecursion_le_of_forall_integral_le (hg n) hi.1 hi.2 h hp
     fun t ht => ?_)
   refine intervalIntegral.integral_mono_on_of_le_Ioo ht.2
     (h.intervalIntegrable.mono_set ?_) (hp.intervalIntegrable.mono_set ?_) fun u hu => ?_

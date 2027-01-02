@@ -520,8 +520,10 @@ theorem integral_monotonePathRecursion_le_of_forall_node {T : ℝ} (h : IsStepPa
     ∫ θ, monotonePathRecursion (f θ) T p ∂ν ≤ ∫ θ, stepPathRecursion (f θ) T k ζ q ∂ν :=
   integral_mono (integrable_monotonePathRecursion_left hf hC hp)
     (integrable_stepPathRecursion_left hf hC T k ζ q) fun θ =>
-      monotonePathRecursion_le_stepPathRecursion_of_forall_node hf.of_uncurry_left
-        (isBigO_one_add_abs_of_forall_abs_le (hC θ)) h hT hp hle
+      have hi := integrable_mul_and_integrable_exp_of_isBigO hf.of_uncurry_left
+        (isBigO_one_add_abs_of_forall_abs_le (hC θ)) √T
+      monotonePathRecursion_le_stepPathRecursion_of_forall_node hf.of_uncurry_left hi.1 hi.2 h hT
+        hp hle
 
 end Bounded
 

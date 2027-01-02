@@ -121,14 +121,18 @@ theorem coe_isingParisiValue_eq_iInf (hV : IsPathContinuous 1 V)
 end IsPathContinuous
 
 /-- **The variational problem of the Ising perceptron has a minimizer:** for every measurable
-function of linear growth and every `α ≥ 0` there is a monotone path `p : (0, 1) → [0, 1]` with
-`α V(p) + S(p) = 𝒫(α)`. -/
+function `f` such that `f(G)` and `exp f(G)` are integrable, and every `α ≥ 0`, there is a monotone
+path `p : (0, 1) → [0, 1]` with `α V(p) + S(p) = 𝒫(α)`. -/
 theorem exists_isMonotonePath_eq_perceptronParisiValue {f : ℝ → ℝ} (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {α : ℝ} (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1))
+    {α : ℝ} (hα : 0 ≤ α) : ∃ p, IsMonotonePath 1 p ∧
       ((α * monotonePathRecursion f 1 p : ℝ) : EReal) + isingEntropy p =
         perceptronParisiValue f α :=
-  ((isPathContinuous_monotonePathRecursion hf hO 1).const_mul α).exists_isMonotonePath_eq
-    ((iInf_isMonotonePath_eq hf hO α).trans (coe_perceptronParisiValue hf hO hα).symm)
+  ((isPathContinuous_monotonePathRecursion_of_integrable hf (T := 1) (by simpa using hi)
+    (by simpa using he)).const_mul α).exists_isMonotonePath_eq
+      ((iInf_isMonotonePath_eq_of_integrable hf hi he α).trans
+        (coe_perceptronParisiValue_of_integrable hf hi he hα).symm)
 
 /-- **The variational problem for random activation functions has a minimizer,** under the
 integrability conditions and for `α ≥ 0`. -/
