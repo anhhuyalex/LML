@@ -14,6 +14,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Ratio limit for Laplace integrals and Boltzmann measures
@@ -47,22 +48,11 @@ theorem exists_pos_forall_le_sub_of_isCompact {K : Set X} (hK : IsCompact K)
     (huniq : ∀ x ∈ K, f x = f x₀ → x = x₀) {U : Set X} (hU : U ∈ 𝓝 x₀) :
     ∃ δ > 0, ∀ x ∈ K, x ∉ U → f x ≤ f x₀ - δ := by
   obtain ⟨V, hVU, hVopen, hx₀V⟩ := mem_nhds_iff.1 hU
-  set C : Set X := K \ V
-  have hC : IsCompact C := hK.inter_right hVopen.isClosed_compl
-  by_cases hne : C.Nonempty
-  · obtain ⟨y, hy, hymax⟩ := hC.exists_isMaxOn hne (hf.mono sdiff_subset)
-    have hlt : f y < f x₀ := lt_of_le_of_ne (hmax hy.1) fun heq =>
-      hy.2 (huniq y hy.1 heq ▸ hx₀V)
-    refine ⟨f x₀ - f y, sub_pos.2 hlt, fun x hxK hxU => ?_⟩
-    have hxC : x ∈ C := ⟨hxK, fun hxV => hxU (hVU hxV)⟩
-    have hxy : f x ≤ f y := hymax hxC
-    linarith
-  · rw [Set.not_nonempty_iff_eq_empty] at hne
-    refine ⟨1, one_pos, fun x hxK hxU => ?_⟩
-    exfalso
-    have hxC : x ∈ C := ⟨hxK, fun hxV => hxU (hVU hxV)⟩
-    rw [hne] at hxC
-    exact hxC
+  obtain ⟨B, hB, h⟩ := (hK.inter_right hVopen.isClosed_compl).exists_mem_Ioo_forall_lt
+    (hf.mono inter_subset_left) (sub_one_lt (f x₀)) fun x hx =>
+      lt_of_le_of_ne (hmax hx.1) fun heq => hx.2 (huniq x hx.1 heq ▸ hx₀V)
+  exact ⟨f x₀ - B, sub_pos.2 hB.2, fun x hxK hxU => by
+    linarith [h x ⟨hxK, fun hxV => hxU (hVU hxV)⟩]⟩
 
 /-- Measure-theoretic version of `exists_pos_forall_le_sub_of_isCompact` for a measure
 concentrated on a compact set `K`. -/

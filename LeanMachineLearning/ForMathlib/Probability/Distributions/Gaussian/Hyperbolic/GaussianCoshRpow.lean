@@ -6,6 +6,10 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Probability.Distributions.Chi.Gaussian
+public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -18,6 +22,8 @@ For `0 ≤ m ≤ 1` the inequality `(a + b) ^ m ≤ a ^ m + b ^ m` gives
 ## Main results
 
 * `ProbabilityTheory.integral_cosh_rpow_gaussianReal_le`: the bound.
+* `ProbabilityTheory.integral_cosh_rpow_gaussianReal_le_cdf`: a sharper bound for small `m w`, with
+  the distribution function of `G`.
 -/
 
 @[expose] public section
@@ -27,6 +33,21 @@ open MeasureTheory
 namespace ProbabilityTheory
 
 variable {m : ℝ}
+
+/-- **A bound of the moments by the distribution function:**
+`𝔼 cosh(w G) ^ m ≤ 2 exp(m² w² / 2) Φ(m |w|)` for `0 ≤ m`. This is the exact value of
+`𝔼 exp(m |w G|)`. -/
+theorem integral_cosh_rpow_gaussianReal_le_cdf (hm : 0 ≤ m) (w : ℝ) :
+    ∫ x, Real.cosh (w * x) ^ m ∂gaussianReal 0 1 ≤
+      2 * Real.exp (m ^ 2 * w ^ 2 / 2) * cdf (gaussianReal 0 1) (m * |w|) := by
+  have h := TauCeti.Probability.integral_exp_mul_abs_gaussianReal (m * |w|)
+  rw [mul_pow, sq_abs] at h
+  rw [← h]
+  refine integral_mono_of_nonneg (ae_of_all _ fun x => Real.rpow_nonneg (Real.cosh_pos _).le _)
+    (integrable_exp_mul_abs_gaussianReal _) (ae_of_all _ fun x => ?_)
+  dsimp only
+  rw [mul_assoc, ← abs_mul, mul_comm m, Real.exp_mul]
+  exact Real.rpow_le_rpow (Real.cosh_pos _).le (Real.cosh_le_exp_abs _) hm
 
 /-- **A bound of the moments of `cosh` of a Gaussian variable:**
 `𝔼 cosh(w G) ^ m ≤ 2 ^ (1 - m) exp(m² w² / 2)` for `0 ≤ m ≤ 1`. -/

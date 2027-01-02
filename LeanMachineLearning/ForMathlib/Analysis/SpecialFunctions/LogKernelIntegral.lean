@@ -27,6 +27,7 @@ Chapter 7): `k = 1`, which gives `log (1 + t)`, and `k = -log`, which gives
 * `Real.integral_mul_div_one_add_mul_sub_mem_Icc`,
   `Real.integral_neg_log_mul_div_one_add_mul_sub_mem_Icc`: the error of starting the integral at
   `ε`, or at `exp (-γ)`, instead of `0`.
+* `Real.mul_integral_inv_sub_mul`: the integral of the inverse of an affine function.
 * `Real.integral_div_one_add_mul`: the weight `1` gives `log (1 + t)`.
 * `Real.integral_comp_exp_neg_mul_div_one_add`, `Real.integral_mul_exp_neg_mul_div_one_add`: the
   integral of `k a`, or of `γ c`, against the probability `a R / (1 + a R)`, where
@@ -129,20 +130,25 @@ theorem integral_neg_log_zero_left (b : ℝ) : ∫ y in (0 : ℝ)..b, -log y = b
   simp only [zero_mul]
   ring
 
+/-- **The integral of the inverse of an affine function** with the slope `c` and the value `A` at
+the right end `v`. -/
+theorem mul_integral_inv_sub_mul {A c u v : ℝ} (hA : 0 < A) (hu : 0 < A - c * (v - u)) :
+    c * ∫ t in u..v, (A - c * (v - t))⁻¹ = log (A / (A - c * (v - u))) := by
+  have h := intervalIntegral.mul_integral_comp_add_mul (a := u) (b := v)
+    (f := fun x : ℝ => x⁻¹) c (A - c * v)
+  have e1 (t : ℝ) : A - c * v + c * t = A - c * (v - t) := by ring
+  have e2 : A - c * (v - v) = A := by ring
+  simpa only [e1, e2, integral_inv_of_pos hu hA] using h
+
 /-- For the weight `1`: `∫ y in a..1, t / (1 + t * y) = log (1 + t) - log (1 + t * a)`. -/
-theorem integral_div_one_add_mul {a t : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (ht : 0 ≤ t) :
+theorem integral_div_one_add_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) :
     ∫ y in a..1, t / (1 + t * y) = log (1 + t) - log (1 + t * a) := by
-  have hpos : ∀ y ∈ uIcc a 1, 0 < 1 + t * y := fun y hy => by
-    rw [uIcc_of_le ha1] at hy
-    have := mul_nonneg ht (ha.trans hy.1)
-    positivity
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := a) (b := 1)
-    (f := fun y => log (1 + t * y)) (f' := fun y => t / (1 + t * y))
-    (fun y hy => by
-      simpa using (((hasDerivAt_id y).const_mul t).const_add 1).log (hpos y hy).ne')
-    (ContinuousOn.intervalIntegrable
-      (ContinuousOn.div (by fun_prop) (by fun_prop) fun y hy => (hpos y hy).ne'))
-  simpa using h
+  have e (y : ℝ) : 1 + t - t * (1 - y) = 1 + t * y := by ring
+  have h := mul_integral_inv_sub_mul (A := 1 + t) (c := t) (u := a) (v := 1) (by positivity)
+    (by rw [e]; positivity)
+  simp only [e] at h
+  simp only [div_eq_mul_inv t, intervalIntegral.integral_const_mul]
+  rw [h, log_div (by positivity) (by positivity)]
 
 section NegLog
 

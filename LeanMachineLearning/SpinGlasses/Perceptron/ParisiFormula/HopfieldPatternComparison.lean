@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFre
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.Independence.PiPi
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialMatrixImage
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
 
 /-!
@@ -210,5 +211,30 @@ theorem integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_comp_le
     gcongr
     · exact hn.1.le
     · exact hn.2.le
+
+/-- For bounded entries the sums of the squares of the fields exceed a multiple of `N` with
+probability at most `exp (-N)`. -/
+theorem measureReal_not_forall_sum_sq_patternField_le (hN : N ≠ 0)
+    {ρ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (ρ a i)] {R a : ℝ} (hR0 : 0 < R)
+    (h0 : ∀ a i, ∫ y, y ∂ρ a i = 0) (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) (ha : (m : ℝ) ≤ a * N) :
+    (Measure.pi fun a => Measure.pi (ρ a)).real {x | ¬ ∀ σ : Fin N → ℤˣ,
+      ∑ a, patternField[N, σ, x a] ^ 2 ≤
+        16 * (4 + (Real.log 2 + a * Real.log 5 + R ^ 2 / 2) ^ 2) * N} ≤ Real.exp (-N) := by
+  have hs (a : Fin m) (i : Fin N) : HasSubexponentialMGF (fun x : Fin m → Fin N → ℝ => x a i)
+      (R ^ 2) (1 : ℝ)⁻¹ (Measure.pi fun a => Measure.pi (ρ a)) := by
+    obtain ⟨c, hc, hs⟩ := exists_hasSubgaussianMGF_eval_pi_of_abs_le (ρ := ρ a) hR0 (h0 a) (hR a)
+    rw [← hc]
+    exact HasSubexponentialMGF.of_map (X := fun y : Fin N → ℝ => y i)
+      (measurable_pi_apply a).aemeasurable (by
+        rw [(measurePreserving_eval (fun a => Measure.pi (ρ a)) a).map_eq]
+        exact (hs i).toHasSubexponentialMGF _)
+  refine (measureReal_mono fun x hx => ?_).trans
+    (integrable_and_integral_sup'_sum_sq_patternField_le (x := fun x : Fin m → Fin N → ℝ => x)
+      (iIndepFun_uncurry_pi (μ := ρ) (X := fun _ _ y => y)
+      fun _ _ => measurable_id) hs (sq_nonneg R) one_pos hN ha).2.2
+  obtain ⟨σ, hσ⟩ := not_forall.1 hx
+  refine le_trans ?_ (Finset.le_sup'
+    (fun σ : Fin N → ℤˣ => ∑ a, patternField[N, σ, x a] ^ 2) (Finset.mem_univ σ))
+  simpa only [one_pow, div_one, mul_one] using (not_le.1 hσ).le
 
 end SpinGlasses

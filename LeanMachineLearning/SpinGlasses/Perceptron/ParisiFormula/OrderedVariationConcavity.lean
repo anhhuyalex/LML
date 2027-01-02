@@ -59,7 +59,7 @@ variable {k : ℕ} {ζ h h' x x' y y' P Q : ℕ → ℝ} {K κ : ℝ} {L : (ℕ 
   {ρ : (ℕ → ℝ) → ℕ → ℝ}
 
 /-- The maximum of two step paths with the same partition, taken at each value, is a step path. -/
-theorem IsStepPath.max (hP : IsStepPath k ζ P) (hQ : IsStepPath k ζ Q) :
+protected theorem IsStepPath.max (hP : IsStepPath k ζ P) (hQ : IsStepPath k ζ Q) :
     IsStepPath k ζ fun p => max (P p) (Q p) where
   weight_zero := hP.weight_zero
   weight_last := hP.weight_last

@@ -211,16 +211,16 @@ theorem tendsto_integral_sq_mul_sub_of_variance_le {D : ∀ i, Ω i → ℝ} {r 
 /-- **Limits in mean are unique,** also if the probability spaces vary: if the mean distances of
 `X i` to `p` and to `q` tend to `0`, then `p = q`. -/
 theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.NeBot]
-    {X : ∀ i, Ω i → E} (hX : ∀ i, Integrable (X i) (P i)) {p q : E}
+    {X : ∀ i, Ω i → E} (hX : ∀ᶠ i in l, Integrable (X i) (P i)) {p q : E}
     (hp : Tendsto (fun i => ∫ ω, ‖X i ω - p‖ ∂P i) l (𝓝 0))
     (hq : Tendsto (fun i => ∫ ω, ‖X i ω - q‖ ∂P i) l (𝓝 0)) : p = q := by
-  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (add_zero (0 : ℝ) ▸ hp.add hq)
-    fun i => ?_))
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto (add_zero (0 : ℝ) ▸ hp.add hq)
+    (hX.mono fun i hX => ?_)))
   have h := integral_mono (μ := P i) (integrable_const ‖p - q‖)
-    (((hX i).sub (integrable_const p)).norm.add ((hX i).sub (integrable_const q)).norm) fun ω => by
+    ((hX.sub (integrable_const p)).norm.add (hX.sub (integrable_const q)).norm) fun ω => by
       simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub p (X i ω) q
-  rwa [integral_const, probReal_univ, one_smul, integral_add' ((hX i).sub (integrable_const p)).norm
-    ((hX i).sub (integrable_const q)).norm] at h
+  rwa [integral_const, probReal_univ, one_smul, integral_add' (hX.sub (integrable_const p)).norm
+    (hX.sub (integrable_const q)).norm] at h
 
 /-- **Convergence in mean and the square root.** If `D i` tends to the constant `a` in mean, on
 probability spaces that may vary with `i`, then `√(D i)` tends to `√a` in mean, because
