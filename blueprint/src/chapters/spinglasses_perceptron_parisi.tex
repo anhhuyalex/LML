@@ -8331,6 +8331,22 @@ where $\mathbb E'$ is over the Gaussians of the further constraint and of the re
 The normalized field coefficients are unit vectors, and their inner product exceeds a level $c$ only if the overlap of the first $N$ spins exceeds $c/2$, once $cN\ge2$. Theorem~\ref{thm:pp:interpolating-overlap} then gives the correlation hypothesis of the bound for a noisy random half-space (Proposition~9.3.11). For $cN<2$ the level $Le^{-N/L}$ is large enough that no hypothesis on the correlations is needed.
 \end{proof}
 
+\begin{theorem}[Replicas of the interpolating system are widely spread]\label{thm:pp:interpolating-spread}
+  \lean{sum_mul_mul_card_le,
+        SpinGlasses.measureReal_map_fst_smartPath_tilted_singleton,
+        SpinGlasses.measureReal_smartPath_tilted_mem_mul_card_le,
+        SpinGlasses.exists_forall_measureReal_pi_smartPath_not_widelySpread_le}
+  \leanok
+  \uses{thm:pp:interpolating-pairs, thm:pp:sign-balls, thm:pp:widely-spread-add}
+\litsource{Talagrand, Volume~II, Propositions~9.4.4 and~9.4.5}
+In the setting of Theorem~\ref{thm:pp:interpolating-pairs} the Gibbs probability that the first $N$ spins lie in $S$ is at most $2\lvert S\rvert/\lvert A\rvert$. For every $n$ there are $\delta_0,\delta,L>0$ such that on a good disorder with $\lvert A\rvert\ge2^Ne^{-\delta_0N}$, for $n+1$ independent configurations, with probability at least $1-Le^{-N/L}$ there are $z_l$ with $\lvert z_l\rvert\le1$, $s_l\cdot z_l\ge\delta$ and $s_{l'}\cdot z_l=0$ for $l'\ne l$, where $s_l=\sigma^l/\sqrt N$ are the normalized first spins.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:interpolating-pairs, thm:pp:sign-balls, thm:pp:widely-spread-add}
+The mass bound is the one-point form of Theorem~\ref{thm:pp:tilted-pairs}. Uniform sign vectors divided by $\sqrt N$ lie in a small ball with probability at most $e^{-N/2}$, so the Gibbs measure charges such a ball by at most $2e^{-N/4}$. Then apply the bound on the probability that independent samples are not widely spread (Proposition~9.4.4).
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

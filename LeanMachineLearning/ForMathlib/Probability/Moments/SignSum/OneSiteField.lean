@@ -72,6 +72,27 @@ theorem sum_exp_mul_exp_mul_eq_card_mul_cosh_sq {B : Finset (α × α)} (hg : Fu
   rw [sum_congr rfl fun p _ => mul_comm (exp _) (exp _), h1,
     sum_congr rfl fun p _ => mul_comm (exp _) (cosh y), h2, sum_const, nsmul_eq_mul, sq]
 
+/-- **A weight with a field on one sign** (Talagrand, Volume II, Proposition 9.4.5). Let
+`0 ≤ w ≤ 1` be at least `c` on `A`, and let `A` and `S` be stable under an involution that reverses
+the sign `ε`. Then the mass of `S` for the weight `w exp (y ε)` is at most `|S| / (c |A|)`, for
+every `y`. -/
+theorem sum_mul_mul_card_le [Fintype α] {w : α → ℝ} {A S : Finset α} {c : ℝ}
+    (hg : Function.Involutive g) (hε : ∀ a, ε (g a) = -ε a) (hw0 : ∀ a, 0 ≤ w a)
+    (hw1 : ∀ a, w a ≤ 1) (hc : 0 ≤ c) (hwA : ∀ a ∈ A, c ≤ w a) (hA : ∀ a ∈ A, g a ∈ A)
+    (hS : ∀ a ∈ S, g a ∈ S) (y : ℝ) :
+    (∑ a ∈ S, w a * exp (y * ((ε a : ℤ) : ℝ))) * (c * A.card) ≤
+      S.card * ∑ a, w a * exp (y * ((ε a : ℤ) : ℝ)) := by
+  have hZ : c * A.card * cosh y ≤ ∑ a, w a * exp (y * ((ε a : ℤ) : ℝ)) := by
+    rw [mul_assoc, ← sum_exp_mul_eq_card_mul_cosh hg hε hA, mul_sum]
+    exact le_trans (sum_le_sum fun a ha => mul_le_mul_of_nonneg_right (hwA a ha) (exp_pos _).le)
+      (sum_le_univ_sum_of_nonneg fun a => mul_nonneg (hw0 a) (exp_pos _).le)
+  have hnum : ∑ a ∈ S, w a * exp (y * ((ε a : ℤ) : ℝ)) ≤ S.card * cosh y := by
+    rw [← sum_exp_mul_eq_card_mul_cosh hg hε hS]
+    exact sum_le_sum fun a _ => mul_le_of_le_one_left (exp_pos _).le (hw1 _)
+  refine (mul_le_mul_of_nonneg_right hnum (mul_nonneg hc (Nat.cast_nonneg _))).trans ?_
+  rw [mul_assoc, mul_comm (cosh y)]
+  exact mul_le_mul_of_nonneg_left hZ (Nat.cast_nonneg _)
+
 /-- **Pairs under a weight with a field on one sign** (Talagrand, Volume II, Lemma 9.3.9 and
 Proposition 9.3.10). Let `0 ≤ w ≤ 1` be at least `c` on `A`, let `A` be stable under an involution
 that reverses the sign `ε`, and let `B` be a set of pairs stable under it in either member. Then

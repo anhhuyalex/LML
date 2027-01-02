@@ -17,6 +17,8 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AbsoluteMaximumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.OneSiteField
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignBall
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.WidelySpread
 
 /-!
 # The interpolating system of the cavity in `M` on the discrete cube
@@ -267,6 +269,39 @@ private theorem measureReal_bad_disorder_le {N M : ℕ} (hN : N ≠ 0) (τ r : �
   · rw [measureReal_prod_prod, probReal_univ, mul_one]
   · rw [measureReal_prod_prod, probReal_univ, one_mul]
 
+/-- The Gibbs probability of a configuration of the spins is its weight divided by the sum of the
+weights. -/
+theorem measureReal_map_fst_smartPath_tilted_singleton (hu : Measurable u)
+    (hu0 : ∀ y, u y ≤ 0) (σ : PerceptronSpin N) :
+    let W : PerceptronSpin N → ℝ := fun σ =>
+      (∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
+        ∂Measure.pi fun _ : Fin M => gaussianReal 0 1) *
+      exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ))
+    (((smartPathBase N M).tilted (smartPathEnergy u t ω)).map Prod.fst).real {σ} =
+      W σ / ∑ σ', W σ' := by
+  intro W
+  have hint : Integrable (fun x => exp (smartPathEnergy u t ω x))
+      ((Measure.count : Measure (PerceptronSpin N)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
+    rw [← smartPathBase_eq]
+    exact integrable_exp_perceptron_smart_path_energy hu hu0 ω t
+  have hZW (σ : PerceptronSpin N) : ∫ ξ, exp (smartPathEnergy u t ω (σ, ξ))
+      ∂Measure.pi (fun _ : Fin M => gaussianReal 0 1) = W σ := by
+    refine (integral_congr_ae (ae_of_all _ fun ξ => ?_)).trans (integral_mul_const _ _)
+    simp only [smartPathEnergy_eq]
+    rw [← exp_add]
+    ring_nf
+  have hW0 (σ : PerceptronSpin N) : 0 < W σ :=
+    mul_pos (integral_exp_pos (integrable_exp_sum_smartPathField hu hu0 σ)) (exp_pos _)
+  have h1 : ∫ σ', exp (log (W σ')) ∂Measure.count = ∑ σ', W σ' := by
+    rw [integral_count]
+    exact sum_congr rfl fun σ' _ => exp_log (hW0 σ')
+  rw [smartPathBase_eq, map_fst_tilted_prod hint]
+  simp only [hZW]
+  rw [measureReal_def, tilted_apply_eq_ofReal_integral, ENNReal.toReal_ofReal
+    (integral_nonneg fun _ => by positivity), integral_singleton, h1, exp_log (hW0 σ)]
+  simp [measureReal_def]
+
 /-- **The overlap bound for the Gibbs measure** (Talagrand, Volume II, Proposition 9.3.10, (9.47)),
 under the hypotheses of `sum_smartPath_weight_overlap_le`. -/
 theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (hc : 0 ≤ c)
@@ -279,34 +314,14 @@ theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (h
         ((smartPathBase N M).tilted (smartPathEnergy u t ω))).real
         {p | c ≤ |overlap[N, p.1.1.1, p.2.1.1]|} ≤ 8 * exp (-(N * c ^ 2 / 4)) := by
   set G := (smartPathBase N M).tilted (smartPathEnergy u t ω) with hG
-  set Z : PerceptronSpin N → ℝ := fun σ => ∫ ξ, exp (smartPathEnergy u t ω (σ, ξ))
-    ∂Measure.pi fun _ : Fin M => gaussianReal 0 1 with hZ
-  have hint : Integrable (fun x => exp (smartPathEnergy u t ω x))
-      ((Measure.count : Measure (PerceptronSpin N)).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-    rw [← smartPathBase_eq]
-    exact integrable_exp_perceptron_smart_path_energy hu hu0 ω t
-  have hZW (σ : PerceptronSpin N) : Z σ = (∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
+  set Z : PerceptronSpin N → ℝ := fun σ =>
+    (∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
       ∂Measure.pi fun _ : Fin M => gaussianReal 0 1) *
-      exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ)) := by
-    rw [hZ, ← integral_mul_const]
-    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-    simp only [smartPathEnergy_eq]
-    rw [← exp_add]
-    ring_nf
-  have hZ0 (σ : PerceptronSpin N) : 0 < Z σ := by
-    rw [hZW]
-    exact mul_pos (integral_exp_pos (integrable_exp_sum_smartPathField hu hu0 σ)) (exp_pos _)
-  have hmap : G.map Prod.fst = Measure.count.tilted fun σ => log (Z σ) := by
-    rw [hG, smartPathBase_eq]
-    exact map_fst_tilted_prod hint
-  have hsingle (σ : PerceptronSpin N) : (G.map Prod.fst).real {σ} = Z σ / ∑ σ', Z σ' := by
-    have h1 : ∫ σ', exp (log (Z σ')) ∂Measure.count = ∑ σ', Z σ' := by
-      rw [integral_count]
-      exact sum_congr rfl fun σ' _ => exp_log (hZ0 σ')
-    rw [hmap, measureReal_def, tilted_apply_eq_ofReal_integral, ENNReal.toReal_ofReal
-      (integral_nonneg fun _ => by positivity), integral_singleton, h1, exp_log (hZ0 σ)]
-    simp [measureReal_def]
+    exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ)) with hZ
+  have hZ0 (σ : PerceptronSpin N) : 0 < Z σ :=
+    mul_pos (integral_exp_pos (integrable_exp_sum_smartPathField hu hu0 σ)) (exp_pos _)
+  have hsingle (σ : PerceptronSpin N) : (G.map Prod.fst).real {σ} = Z σ / ∑ σ', Z σ' :=
+    measureReal_map_fst_smartPath_tilted_singleton hu hu0 σ
   set F := univ.filter fun p : PerceptronSpin N × PerceptronSpin N =>
     c ≤ |overlap[N, p.1.1, p.2.1]| with hF
   have hpush : (G.prod G).real {p | c ≤ |overlap[N, p.1.1.1, p.2.1.1]|} =
@@ -317,7 +332,6 @@ theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (h
     ext p
     simp [hF]
   have hW := sum_smartPath_weight_overlap_le hN hc hu hu0 huτ ht0 ht1 hg hM A hA hAc
-  simp only [← hZW] at hW
   rw [hpush, ← sum_measureReal_singleton]
   have hZs : 0 < ∑ σ, Z σ := sum_pos (fun σ _ => hZ0 σ) univ_nonempty
   have hpair (p : PerceptronSpin N × PerceptronSpin N) :
@@ -326,6 +340,156 @@ theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (h
       div_mul_div_comm, sq]
   rw [sum_congr rfl fun p _ => hpair p, ← sum_div, div_le_iff₀ (pow_pos hZs 2)]
   exact hW
+
+/-- **The Gibbs measure charges a set of spins little** (Talagrand, Volume II, Proposition 9.4.5).
+Let all spin configurations in `A` satisfy all constraints with a margin of two. Then the Gibbs
+probability that the spins other than the last one lie in `S` is at most `2 |S| / |A|`. -/
+theorem measureReal_smartPath_tilted_mem_mul_card_le (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
+    (huτ : ∀ y, τ ≤ y → u y = 0) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hg : ∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ)) (hM : M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2)
+    (A : Finset (Fin N → ℤˣ))
+    (hA : ∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))
+    (S : Finset (Fin N → ℤˣ)) :
+    ((smartPathBase N M).tilted (smartPathEnergy u t ω)).real {x | x.1.1 ∈ S} * A.card ≤
+      2 * S.card := by
+  set G := (smartPathBase N M).tilted (smartPathEnergy u t ω) with hG
+  set w : PerceptronSpin N → ℝ := fun σ => ∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
+    ∂Measure.pi fun _ : Fin M => gaussianReal 0 1 with hw
+  set Z : PerceptronSpin N → ℝ := fun σ =>
+    w σ * exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ)) with hZ
+  have hw1 (σ : PerceptronSpin N) : w σ ≤ 1 := by
+    refine (integral_mono_of_nonneg (ae_of_all _ fun _ => (exp_pos _).le)
+      (integrable_const (1 : ℝ)) (ae_of_all _ fun ξ => ?_)).trans (by simp)
+    exact exp_le_one_iff.2 (sum_nonpos fun k _ => hu0 _)
+  have hZs : 0 < ∑ σ, Z σ := sum_pos (fun σ _ =>
+    mul_pos (integral_exp_pos (integrable_exp_sum_smartPathField hu hu0 σ)) (exp_pos _))
+    univ_nonempty
+  have hmass : G.real {x | x.1.1 ∈ S} = (∑ σ ∈ S ×ˢ univ, Z σ) / ∑ σ, Z σ := by
+    have h : G.real {x | x.1.1 ∈ S} =
+        (G.map Prod.fst).real ((S ×ˢ univ : Finset (PerceptronSpin N)) : Set _) := by
+      rw [map_measureReal_apply measurable_fst (Finset.measurableSet _)]
+      congr 1
+      ext x
+      simp [Int.units_eq_one_or]
+    rw [h, ← sum_measureReal_singleton, sum_div]
+    exact sum_congr rfl fun σ _ => measureReal_map_fst_smartPath_tilted_singleton hu hu0 σ
+  have h := sum_mul_mul_card_le (α := PerceptronSpin N) (g := Prod.map id fun e => -e)
+    (ε := Prod.snd) (w := w) (A := A ×ˢ univ) (S := S ×ˢ univ) (c := 1 / 2)
+    (Function.Involutive.prodMap (fun _ => rfl) neg_involutive) (fun _ => rfl)
+    (fun σ => integral_nonneg fun _ => (exp_pos _).le) hw1 (by norm_num)
+    (fun σ hσ => (by linarith : (1 : ℝ) / 2 ≤ 1 - M * exp (-((N + 1 : ℕ) / 2))).trans
+      (one_sub_le_integral_exp_sum_smartPathField hu hu0 huτ ht0 ht1 hg σ
+        (hA _ (mem_product.1 hσ).1)))
+    (fun σ hσ => mem_product.2 ⟨(mem_product.1 hσ).1, mem_univ _⟩)
+    (fun σ hσ => mem_product.2 ⟨(mem_product.1 hσ).1, mem_univ _⟩) (√(1 - t) * ω.2)
+  rw [card_product, card_product, card_univ, Fintype.card_units_int,
+    show (1 / 2 : ℝ) * ((A.card * 2 : ℕ) : ℝ) = A.card by push_cast; ring] at h
+  rw [hmass, div_mul_eq_mul_div, div_le_iff₀ hZs]
+  exact h.trans_eq (by push_cast; ring)
+
+/-- The count of the configurations in a small ball around `y`, from the bound for the uniform
+measure. -/
+private theorem card_filter_le_of_ball {N : ℕ} {θ ρ : ℝ}
+    (H : ∀ (ι : Type) [Fintype ι] (y : ι → ℝ) (I : Finset ι),
+      (1 - ρ) * Fintype.card ι ≤ I.card → (uniformOn Set.univ).real {s : ι → ℤˣ |
+        ∑ i ∈ I, ((√(Fintype.card ι : ℝ))⁻¹ * ((s i : ℤ) : ℝ) - y i) ^ 2 ≤ θ} ≤
+          exp (-(1 / 2 * Fintype.card ι)))
+    (hρ : 0 < ρ) (y : EuclideanSpace ℝ (Fin N)) :
+    ((univ.filter fun σ : Fin N → ℤˣ =>
+      ∑ i, ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) - y i) ^ 2 ≤ θ).card : ℝ) ≤
+      2 ^ N * exp (-(N / 2)) := by
+  set S := univ.filter fun σ : Fin N → ℤˣ =>
+    ∑ i, ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) - y i) ^ 2 ≤ θ with hS
+  have h := H (Fin N) (fun i => y i) univ (by
+    rw [card_univ]
+    exact mul_le_of_le_one_left (Nat.cast_nonneg _) (by linarith))
+  rw [Fintype.card_fin, show {σ : Fin N → ℤˣ | ∑ i,
+      ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) - y i) ^ 2 ≤ θ} = (S : Set _) by ext; simp [hS],
+    ← sum_measureReal_singleton] at h
+  have h1 (σ : Fin N → ℤˣ) : (uniformOn (Set.univ : Set (Fin N → ℤˣ))).real {σ} = (2 ^ N)⁻¹ := by
+    simp [measureReal_def, uniformOn_univ]
+  rw [sum_congr rfl fun σ _ => h1 σ, sum_const, nsmul_eq_mul, ← div_eq_mul_inv,
+    div_le_iff₀' (by positivity)] at h
+  refine h.trans_eq ?_
+  ring_nf
+
+private theorem le_two_mul_exp_of_mul_card_le {N : ℕ} {m a S : ℝ} (h : m * a ≤ 2 * S)
+    (hS : S ≤ 2 ^ N * exp (-(N / 2))) (ha : 2 ^ N * exp (-(1 / 4 * N)) ≤ a) (ha0 : 0 < a) :
+    m ≤ 2 * exp (-(N / 4)) := by
+  refine le_of_mul_le_mul_right (h.trans ?_) ha0
+  have hexp : exp (-((N : ℝ) / 2)) = exp (-(N / 4)) * exp (-(1 / 4 * N)) := by
+    rw [← exp_add]
+    ring_nf
+  calc 2 * S ≤ 2 * (2 ^ N * exp (-(N / 2))) := mul_le_mul_of_nonneg_left hS (by norm_num)
+    _ = 2 * exp (-(N / 4)) * (2 ^ N * exp (-(1 / 4 * N))) := by rw [hexp]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left ha (by positivity)
+
+private theorem norm_toLp_inv_sqrt_sign_le_one {N : ℕ} (σ : Fin N → ℤˣ) :
+    ‖WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)‖ ≤ 1 := by
+  rw [EuclideanSpace.norm_eq, Real.sqrt_le_one]
+  have h1 (e : ℤˣ) : ((e : ℤ) : ℝ) ^ 2 = 1 := by
+    rcases Int.units_eq_one_or e with rfl | rfl <;> simp
+  simp only [Real.norm_eq_abs, sq_abs, mul_pow, h1, mul_one, sum_const, card_univ,
+    Fintype.card_fin, nsmul_eq_mul, inv_pow, Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) N)]
+  exact mul_inv_le_one
+
+/-- **Replicas of the interpolating system are widely spread** (Talagrand, Volume II, Propositions
+9.4.4 and 9.4.5). On a good disorder, except on a set of exponentially small probability for
+independent copies of the Gibbs measure, the normalized spins other than the last one of each
+replica are away from the span of those of the others: there is a dual family of vectors of norm at
+most one. -/
+theorem exists_forall_measureReal_pi_smartPath_not_widelySpread_le (n : ℕ) :
+    ∃ ε δ L : ℝ, 0 < ε ∧ 0 < δ ∧ 0 < L ∧ ∀ (N M : ℕ) (u : ℝ → ℝ) (t τ : ℝ)
+      (ω : SmartPathDisorder N M) (A : Finset (Fin N → ℤˣ)), Measurable u → (∀ y, u y ≤ 0) →
+      (∀ y, τ ≤ y → u y = 0) → 0 ≤ t → t ≤ 1 → (∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ)) →
+      M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2 →
+      (∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ)) →
+      2 ^ N * exp (-(ε * N)) ≤ A.card →
+      let s : SmartPathState N M → EuclideanSpace ℝ (Fin N) :=
+        fun x => WithLp.toLp 2 fun i => (√(N : ℝ))⁻¹ * ((x.1.1 i : ℤ) : ℝ)
+      (Measure.pi fun _ : Fin (n + 1) =>
+          (smartPathBase N M).tilted (smartPathEnergy u t ω)).real
+        {xs | ¬ ∀ l, ∃ z : EuclideanSpace ℝ (Fin N), ‖z‖ ≤ 1 ∧ δ ≤ ⟪s (xs l), z⟫ ∧
+          ∀ l', l' ≠ l → ⟪s (xs l'), z⟫ = 0} ≤ L * exp (-(N / L)) := by
+  have hlog : (1 / 2 : ℝ) < log 2 := lt_trans (by norm_num) log_two_gt_d9
+  obtain ⟨θ, ρ, hθ, hρ, Hball⟩ :=
+    exists_forall_measureReal_uniformOn_sum_sq_sub_le (by norm_num) hlog
+  set δ : ℝ := √θ / 2 with hδ
+  have hδ0 : 0 < δ := div_pos (Real.sqrt_pos.2 hθ) two_pos
+  set K : ℝ := (n + 1) * (3 + 2 / δ) ^ n * 2 with hK
+  have hK0 : 0 < K := by positivity
+  refine ⟨1 / 4, δ, max K 4, by norm_num, hδ0, lt_max_of_lt_right four_pos, ?_⟩
+  intro N M u t τ ω A hu hu0 huτ ht0 ht1 hg hM hA hAc s
+  set G := (smartPathBase N M).tilted (smartPathEnergy u t ω) with hG
+  have : IsProbabilityMeasure G :=
+    isProbabilityMeasure_tilted (integrable_exp_perceptron_smart_path_energy hu hu0 ω t)
+  have hsm : Measurable s :=
+    (measurable_of_finite fun σ : PerceptronSpin N => WithLp.toLp 2 fun i =>
+      (√(N : ℝ))⁻¹ * ((σ.1 i : ℤ) : ℝ)).comp measurable_fst
+  have hball (y : EuclideanSpace ℝ (Fin N)) :
+      G.real {x | ‖s x - y‖ ≤ 2 * δ} ≤ 2 * exp (-(N / 4)) := by
+    have hA0 : (0 : ℝ) < A.card := lt_of_lt_of_le (by positivity) hAc
+    set S := univ.filter fun σ : Fin N → ℤˣ =>
+      ∑ i, ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) - y i) ^ 2 ≤ θ with hS
+    have hset : {x | ‖s x - y‖ ≤ 2 * δ} = {x : SmartPathState N M | x.1.1 ∈ S} := by
+      ext x
+      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hδ, mul_div_cancel₀ _ two_ne_zero,
+        EuclideanSpace.norm_eq, Real.sqrt_le_sqrt_iff hθ.le]
+      simp [hS, s]
+    have hScard : (S.card : ℝ) ≤ 2 ^ N * exp (-(N / 2)) :=
+      card_filter_le_of_ball Hball hρ y
+    have h := measureReal_smartPath_tilted_mem_mul_card_le hu hu0 huτ ht0 ht1 hg hM A hA S
+    rw [hset]
+    exact le_two_mul_exp_of_mul_card_le h hScard hAc hA0
+  have hs1 (x : SmartPathState N M) : ‖s x‖ ≤ 1 := norm_toLp_inv_sqrt_sign_le_one x.1.1
+  refine (measureReal_pi_not_widelySpread_le hsm hs1 hδ0 hball n).trans ?_
+  have hexp : exp (-((N : ℝ) / 4)) ≤ exp (-(N / max K 4)) :=
+    exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left (Nat.cast_nonneg _) four_pos
+      (le_max_right _ _)))
+  calc (n + 1) * (3 + 2 / δ) ^ n * (2 * exp (-(N / 4))) = K * exp (-(N / 4)) := by
+        rw [hK]; ring
+    _ ≤ max K 4 * exp (-(N / max K 4)) :=
+      mul_le_mul (le_max_left _ _) hexp (exp_pos _).le (le_trans hK0.le (le_max_left _ _))
 
 /-- The normalized field coefficients of two configurations have an inner product above `c` only
 if their spins other than the last one have an overlap of at least `c / 2`, once `c N ≥ 2`. -/
