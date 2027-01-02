@@ -362,8 +362,10 @@ theorem exists_forall_abs_glmPredictionSecondMoment_sub_integral_glmOverlapLaw_l
       G ((Fintype.card ι : ℝ)⁻¹ * ∑ i, v.1 i * v.2 i) := hGc.measurable.comp (by fun_prop)
   obtain ⟨hi, hQ⟩ := hf.integrable_and_integral_tilted_glmJointLaw_design_eq (κ := κ) hB hGm
     fun v => hGb _
-  have := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ) (ι := ι) hB (√(Fintype.card ι))⁻¹ 0 0 0
-  rw [hf.integral_glmOverlapLaw hGc.stronglyMeasurable
+  have := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ) (ι := ι)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
+    (√(Fintype.card ι))⁻¹ 0 0 0
+  rw [integral_glmOverlapLaw hf.measurable_density hf.density_pos hGc.stronglyMeasurable
     (.of_bound hGc.aestronglyMeasurable (K * K) (.of_forall hGb)), hQ,
     glmPredictionSecondMoment_eq_integral_twoSampleDensity hi hk hK]
   have hA := measurableSet_and_measureReal_normalized_norm_sq_le (ι := ι) hB (half_pos hδ)

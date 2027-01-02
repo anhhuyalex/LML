@@ -2117,14 +2117,15 @@ Let $c^2\le c'^2$ and $d^2\le d'^2$. Split the observed parameters for $(c',d')$
 \begin{lemma}[The density of two samples of a posterior law]\label{lem:inference-zk:two-sample-density}
   \lean{ProbabilityTheory.twoSampleDensity,
         ProbabilityTheory.integrable_and_integral_mul_twoSampleDensity,
+        ProbabilityTheory.isProbabilityMeasure_withDensity_twoSampleDensity,
         ProbabilityTheory.integral_integral_tilted_log_eq,
         ProbabilityTheory.sq_integral_integral_mul_div_le,
         MeasureTheory.integrable_and_norm_integral_sq_le_of_ae_norm_sq_le_mul}
   \leanok
 \zksource{Theorem~13, for posterior laws given by a density; the Cauchy--Schwarz inequality is standard}
-Let $\rho$ and $\mu$ be s-finite measures, let $L(\omega,\xi)\ge0$ be jointly measurable and integrable in $\xi$, and let $Z(\omega)=\int L(\omega,\xi)\,d\mu(\xi)$. Put $T(\omega,\xi,\xi')=L(\omega,\xi)L(\omega,\xi')/Z(\omega)$.
+Let $\rho$ and $\mu$ be s-finite measures, let $L(\omega,\xi)\ge0$ be jointly measurable and integrable in $\xi$ for almost every $\omega$, and let $Z(\omega)=\int L(\omega,\xi)\,d\mu(\xi)$. Put $T(\omega,\xi,\xi')=L(\omega,\xi)L(\omega,\xi')/Z(\omega)$.
 \begin{enumerate}
-\item $\int\Psi(\omega)\,T\,d(\rho\otimes\mu\otimes\mu)=\int\Psi Z\,d\rho$ if $\Psi Z$ is integrable.
+\item $\int\Psi(\omega)\,T\,d(\rho\otimes\mu\otimes\mu)=\int\Psi Z\,d\rho$ if $\Psi Z$ is integrable. So if $L$ is a probability density, then so is $T$.
 \item (Nishimori identity) Let $L>0$, let $(\omega,\xi)$ have the density $L$ with respect to $\rho\otimes\mu$, and let $\xi'$ be a sample of the posterior law $L(\omega,\cdot)\,\mu/Z(\omega)$. Then $(\omega,\xi,\xi')$ has the density $T$, which is symmetric in $\xi$ and $\xi'$.
 \item If $|D(\omega,\xi,\xi')|\le|W(\omega)|\,L(\omega,\xi)L(\omega,\xi')$ and the right-hand side is finite, then
 \[
@@ -2722,17 +2723,17 @@ By Theorem~\ref{thm:inference-zk:density-supporting-line}, $\frac12\mathbb EQ_n$
 
 \begin{definition}[The law of the overlap]\label{def:inference-zk:glm-overlap-law}
   \lean{ProbabilityTheory.glmOverlapLaw,
-        ProbabilityTheory.IsRegularOutputChannel.isProbabilityMeasure_glmOverlapLaw,
-        ProbabilityTheory.IsRegularOutputChannel.ae_abs_le_glmOverlapLaw,
-        ProbabilityTheory.IsRegularOutputChannel.integral_glmOverlapLaw,
+        ProbabilityTheory.isProbabilityMeasure_glmOverlapLaw,
+        ProbabilityTheory.ae_abs_le_glmOverlapLaw,
+        ProbabilityTheory.integral_glmOverlapLaw,
         ProbabilityTheory.IsRegularOutputChannel.integral_id_glmOverlapLaw,
         ProbabilityTheory.IsRegularOutputChannel.integral_sq_sub_glmOverlapLaw,
         ProbabilityTheory.IsRegularOutputChannel.integral_pow_glmOverlapLaw_nonneg_and_mono,
         ProbabilityTheory.integral_integral_tilted_glm_overlap_pow_nonneg_and_mono}
   \leanok
-  \uses{def:inference-zk:glm,thm:inference-zk:glm-two-samples,thm:inference-zk:overlap-moments-monotone}
+  \uses{def:inference-zk:glm,lem:inference-zk:two-sample-density,thm:inference-zk:glm-two-samples,thm:inference-zk:overlap-moments-monotone}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Eq.~(105)}
-The law of the overlap $Q_n=\frac1n\sum_iX_ix_i$ of the signal $X$ and a sample $x$ of its posterior law, as a probability measure on $\mathbb R$. If the prior is on $[-B,B]$, then this law is on $[-B^2,B^2]$. All its moments are nonnegative, and nondecreasing in the strength of the side channel.
+The law of the overlap $Q_n=\frac1n\sum_iX_ix_i$ of the signal $X$ and a sample $x$ of its posterior law, as a probability measure on $\mathbb R$. The pair $(X,x)$ is given by the density $T$ of two samples of Lemma~\ref{lem:inference-zk:two-sample-density}. This makes sense for every measurable channel, also if the likelihood can be zero, as for labels without noise. If the prior is on $[-B,B]$, then this law is on $[-B^2,B^2]$. For a regular channel all its moments are nonnegative, and nondecreasing in the strength of the side channel.
 \end{definition}
 
 \begin{theorem}[The upper bound for the overlap]\label{thm:inference-zk:glm-overlap-upper}

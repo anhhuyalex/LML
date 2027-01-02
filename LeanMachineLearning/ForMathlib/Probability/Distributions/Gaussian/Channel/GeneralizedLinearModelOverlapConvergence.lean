@@ -166,7 +166,8 @@ theorem tendsto_measureReal_le_abs_abs_sub_glmOverlapLaw [SigmaFinite ν]
   have hk1 := hf.abs_integral_mul_density_le hh1
   have hup (b : ℝ) (hb : b > q) := hf.tendsto_measureReal_le_abs_glmOverlapLaw hB hlim hcard le_rfl
     hq hb
-  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have hP (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 0 0
   rw [sqrt_zero] at hup
   obtain ⟨hG, hGb, hmono, habs, hlt⟩ :=
@@ -196,7 +197,8 @@ theorem tendsto_measureReal_le_abs_sub_glmOverlapLaw [SigmaFinite ν]
     (hf.integrable_density (-s)) hs
   have hkc := hf.continuous_integral_mul_density hh hh1
   have hk1 := hf.abs_integral_mul_density_le hh1
-  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have hP (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 0 0
   obtain ⟨hG, hGb, -, habs, -⟩ :=
     truncated_mean_properties hkc hk1 (hq01.1.trans hq01.2) hne fun _ => rfl
@@ -237,7 +239,8 @@ theorem tendsto_glmPredictionSecondMoment_of_measurable [SigmaFinite ν]
   have h2 : Integrable (fun x => x ^ 2) μ := TauCeti.integrable_pow_of_ae_abs_le hB 2
   obtain ⟨p, hp⟩ := hf.exists_isOptimalGLMOverlap h2 hα.le le_rfl
   have hq01 : q ∈ Icc 0 (∫ x, x ^ 2 ∂μ) := hq p hp ▸ hp.mem_Icc h2 le_rfl
-  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have hP (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 0 0
   have hG := continuous_integral_mul_multivariateGaussian_truncated hk hK (hq01.1.trans hq01.2)
   have h1 := tendsto_integral_comp_of_tendsto_measureReal_le_dist (X := fun _ x => x)
@@ -276,7 +279,8 @@ theorem tendsto_glmPredictionSecondMoment [SigmaFinite ν]
   have hk1 := hf.abs_integral_mul_density_le hh1
   have hcmp := hf.tendsto_glmPredictionSecondMoment_sub_integral_glmOverlapLaw hB hkc.measurable hk1
     hcard (κ := κ) (l := l)
-  have hP (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have hP (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 0 0
   have e : max (-∫ x, x ^ 2 ∂μ) (min q (∫ x, x ^ 2 ∂μ)) = q := by
     rw [min_eq_left hq01.2, max_eq_right (by linarith [hq01.1, hq01.2])]

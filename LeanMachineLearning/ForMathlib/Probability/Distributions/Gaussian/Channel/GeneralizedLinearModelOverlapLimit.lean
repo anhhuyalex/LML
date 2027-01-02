@@ -92,11 +92,12 @@ theorem eventually_integral_pow_glmOverlapLaw_lt (hγ : 0 ≤ γ)
   have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity
   have hd := (hf.hasDerivWithinAt_glmSideRSFreeEntropy (integrable_pow_of_ae_abs_le hB 2) hα hγ
     hq).mono (Ici_subset_Ici.2 hγ)
-  have (i : T) (t : ℝ) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have (i : T) (t : ℝ) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 √t 0
   refine eventually_integral_pow_lt_of_monotoneOn
     (P := fun i t => glmOverlapLaw (κ i) (ι i) μ ν f (√(Fintype.card (ι i)))⁻¹ 0 √t 0)
-    (fun i t => hf.ae_abs_le_glmOverlapLaw hB _ _ _ _) (fun i k t _ t' _ h => ?_) (fun i t => ?_)
+    (fun i t => ae_abs_le_glmOverlapLaw hB _ _ _ _) (fun i k t _ t' _ h => ?_) (fun i t => ?_)
     (fun b hb => ?_) (fun s hs S => hf.tendsto_lintegral_sqrt_integral_sq_sub_glmOverlapLaw hB hlim
       hcard (hγ.trans_lt hs) S) k hc
   · exact (hf.integral_pow_glmOverlapLaw_nonneg_and_mono hB _ 0 0
@@ -125,10 +126,11 @@ theorem tendsto_measureReal_le_abs_glmOverlapLaw (hγ : 0 ≤ γ)
   have hα : 0 ≤ α := ge_of_tendsto' hlim fun i => by positivity
   have h2 := integrable_pow_of_ae_abs_le hB 2
   obtain ⟨p, hp⟩ := hf.exists_isOptimalGLMOverlap h2 hα hγ
-  have (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 √γ 0
   exact tendsto_measureReal_le_abs_of_eventually_integral_pow_lt
-    (fun i => hf.ae_abs_le_glmOverlapLaw hB _ _ _ _) ((hp.mem_Icc h2 hγ).1.trans_eq (hq p hp))
+    (fun i => ae_abs_le_glmOverlapLaw hB _ _ _ _) ((hp.mem_Icc h2 hγ).1.trans_eq (hq p hp))
     (fun k c hc => hf.eventually_integral_pow_glmOverlapLaw_lt hB hlim hcard hγ hq k hc) hb
 
 /-- **The limit of the overlap with a side channel.** Let `q` be the unique optimal overlap at the
@@ -144,10 +146,11 @@ theorem tendsto_integral_sq_sub_glmOverlapLaw (hγ : 0 < γ)
   have h2 := integrable_pow_of_ae_abs_le hB 2
   obtain ⟨p, hp⟩ := hf.exists_isOptimalGLMOverlap h2 hα hγ.le
   have hd := (hf.hasDerivWithinAt_glmSideRSFreeEntropy h2 hα hγ.le hq).hasDerivAt (Ici_mem_nhds hγ)
-  have (i : T) := hf.isProbabilityMeasure_glmOverlapLaw (κ := κ i) (ι := ι i) hB
+  have (i : T) := isProbabilityMeasure_glmOverlapLaw (μ := μ) (κ := κ i) (ι := ι i)
+    hf.measurable_density (fun y s => (hf.density_pos y s).le) hf.integral_eq_one
     (√(Fintype.card (ι i)))⁻¹ 0 √γ 0
   refine tendsto_integral_sq_sub_of_tendsto_integral
-    (fun i => hf.ae_abs_le_glmOverlapLaw hB _ _ _ _) ?_
+    (fun i => ae_abs_le_glmOverlapLaw hB _ _ _ _) ?_
     fun c hc => hf.eventually_integral_pow_glmOverlapLaw_lt hB hlim hcard hγ.le hq 2 hc
   simp only [hf.integral_id_glmOverlapLaw hB]
   exact hf.tendsto_glmMeanOverlap hB hγ hlim hcard (hq p hp ▸ hp)
