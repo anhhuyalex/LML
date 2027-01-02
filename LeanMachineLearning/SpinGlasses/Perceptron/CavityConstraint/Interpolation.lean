@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.GoodEvent
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -87,6 +89,17 @@ theorem le_smartPathField (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {x : SmartPathState N 
   rw [smartPathField_eq, smartPathFieldNoAux_eq]
   linarith [(abs_le.1 h1).1, (abs_le.1 h2).1]
 
+private theorem integrable_exp_sum_smartPathField (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
+    (σ : PerceptronSpin N) :
+    Integrable (fun ξ => exp (∑ k, u (smartPathField t ω (σ, ξ) k)))
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
+  have hm : Measurable fun ξ : Fin M → ℝ => exp (∑ k, u (smartPathField t ω (σ, ξ) k)) := by
+    simp only [smartPathField_eq, smartPathFieldNoAux_eq]
+    fun_prop
+  refine Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun ξ => ?_)
+  rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
+  exact sum_nonpos fun k _ => hu0 _
+
 /-- **The average over the auxiliary variables is close to one on good configurations**
 (Talagrand, Volume II, Lemma 9.3.9). -/
 theorem one_sub_le_integral_exp_sum_smartPathField (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
@@ -106,13 +119,8 @@ theorem one_sub_le_integral_exp_sum_smartPathField (hu : Measurable u) (hu0 : �
       (Real.sqrt_nonneg (N + 1 : ℕ))
     simpa only [sub_zero, Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (N + 1)), NNReal.coe_one,
       mul_one, neg_div, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
-  have hint : Integrable (fun ξ => exp (∑ k, u (smartPathField t ω (σ, ξ) k))) γ := by
-    have hm : Measurable fun ξ : Fin M → ℝ => exp (∑ k, u (smartPathField t ω (σ, ξ) k)) := by
-      simp only [smartPathField_eq, smartPathFieldNoAux_eq]
-      fun_prop
-    refine Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun ξ => ?_)
-    rw [Real.norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
-    exact sum_nonpos fun k _ => hu0 _
+  have hint : Integrable (fun ξ => exp (∑ k, u (smartPathField t ω (σ, ξ) k))) γ :=
+    integrable_exp_sum_smartPathField hu hu0 σ
   have hind : ∫ ξ, Eᶜ.indicator 1 ξ ∂γ ≤ ∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k)) ∂γ := by
     refine integral_mono ((integrable_const 1).indicator hEm.compl) hint fun ξ => ?_
     by_cases hξ : ξ ∈ Eᶜ
@@ -255,6 +263,66 @@ private theorem measureReal_bad_disorder_le {N M : ℕ} (hN : N ≠ 0) (τ r : �
     simp only [Set.mem_toFinset, Set.mem_ofPred_eq, mem_filter, mem_univ, true_and, hfield]
   · rw [measureReal_prod_prod, probReal_univ, mul_one]
   · rw [measureReal_prod_prod, probReal_univ, one_mul]
+
+/-- **The overlap bound for the Gibbs measure** (Talagrand, Volume II, Proposition 9.3.10, (9.47)),
+under the hypotheses of `sum_smartPath_weight_overlap_le`. -/
+theorem measureReal_prod_smartPath_tilted_overlap_le (hN : N ≠ 0) {c : ℝ} (hc : 0 ≤ c)
+    (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0) (huτ : ∀ y, τ ≤ y → u y = 0) (ht0 : 0 ≤ t)
+    (ht1 : t ≤ 1) (hg : ∀ k, |ω.1.2 k| ≤ √(N + 1 : ℕ))
+    (hM : M * exp (-((N + 1 : ℕ) / 2)) ≤ 1 / 2) (A : Finset (Fin N → ℤˣ))
+    (hA : ∀ σ ∈ A, ∀ k, τ + 2 ≤ (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ))
+    (hAc : 2 ^ N * exp (-(N * c ^ 2 / 8)) ≤ A.card) :
+    (((smartPathBase N M).tilted (smartPathEnergy u t ω)).prod
+        ((smartPathBase N M).tilted (smartPathEnergy u t ω))).real
+        {p | c ≤ |overlap[N, p.1.1.1, p.2.1.1]|} ≤ 8 * exp (-(N * c ^ 2 / 4)) := by
+  set G := (smartPathBase N M).tilted (smartPathEnergy u t ω) with hG
+  set Z : PerceptronSpin N → ℝ := fun σ => ∫ ξ, exp (smartPathEnergy u t ω (σ, ξ))
+    ∂Measure.pi fun _ : Fin M => gaussianReal 0 1 with hZ
+  have hint : Integrable (fun x => exp (smartPathEnergy u t ω x))
+      ((Measure.count : Measure (PerceptronSpin N)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
+    rw [← smartPathBase_eq]
+    exact integrable_exp_perceptron_smart_path_energy hu hu0 ω t
+  have hZW (σ : PerceptronSpin N) : Z σ = (∫ ξ, exp (∑ k, u (smartPathField t ω (σ, ξ) k))
+      ∂Measure.pi fun _ : Fin M => gaussianReal 0 1) *
+      exp (√(1 - t) * ω.2 * ((σ.2 : ℤ) : ℝ)) := by
+    rw [hZ, ← integral_mul_const]
+    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+    simp only [smartPathEnergy_eq]
+    rw [← exp_add]
+    ring_nf
+  have hZ0 (σ : PerceptronSpin N) : 0 < Z σ := by
+    rw [hZW]
+    exact mul_pos (integral_exp_pos (integrable_exp_sum_smartPathField hu hu0 σ)) (exp_pos _)
+  have hmap : G.map Prod.fst = Measure.count.tilted fun σ => log (Z σ) := by
+    rw [hG, smartPathBase_eq]
+    exact map_fst_tilted_prod hint
+  have hsingle (σ : PerceptronSpin N) : (G.map Prod.fst).real {σ} = Z σ / ∑ σ', Z σ' := by
+    have h1 : ∫ σ', exp (log (Z σ')) ∂Measure.count = ∑ σ', Z σ' := by
+      rw [integral_count]
+      exact sum_congr rfl fun σ' _ => exp_log (hZ0 σ')
+    rw [hmap, measureReal_def, tilted_apply_eq_ofReal_integral, ENNReal.toReal_ofReal
+      (integral_nonneg fun _ => by positivity), integral_singleton, h1, exp_log (hZ0 σ)]
+    simp [measureReal_def]
+  set F := univ.filter fun p : PerceptronSpin N × PerceptronSpin N =>
+    c ≤ |overlap[N, p.1.1, p.2.1]| with hF
+  have hpush : (G.prod G).real {p | c ≤ |overlap[N, p.1.1.1, p.2.1.1]|} =
+      ((G.map Prod.fst).prod (G.map Prod.fst)).real (F : Set _) := by
+    rw [Measure.map_prod_map _ _ measurable_fst measurable_fst,
+      map_measureReal_apply (by fun_prop) (Set.toFinite _).measurableSet]
+    congr 1
+    ext p
+    simp [hF]
+  have hW := sum_smartPath_weight_overlap_le hN hc hu hu0 huτ ht0 ht1 hg hM A hA hAc
+  simp only [← hZW] at hW
+  rw [hpush, ← sum_measureReal_singleton]
+  have hZs : 0 < ∑ σ, Z σ := sum_pos (fun σ _ => hZ0 σ) univ_nonempty
+  have hpair (p : PerceptronSpin N × PerceptronSpin N) :
+      ((G.map Prod.fst).prod (G.map Prod.fst)).real {p} = Z p.1 * Z p.2 / (∑ σ, Z σ) ^ 2 := by
+    rw [show ({p} : Set _) = {p.1} ×ˢ {p.2} by simp, measureReal_prod_prod, hsingle, hsingle,
+      div_mul_div_comm, sq]
+  rw [sum_congr rfl fun p _ => hpair p, ← sum_div, div_le_iff₀ (pow_pos hZs 2)]
+  exact hW
 
 private theorem le_mul_exp_div (x : ℝ) {a : ℝ} (ha : 0 < a) : x ≤ a * exp (x / a) := by
   have := mul_le_mul_of_nonneg_left (add_one_le_exp (x / a)) ha.le
