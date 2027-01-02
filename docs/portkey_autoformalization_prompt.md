@@ -1,11 +1,12 @@
-You are formalizing in Lean 4 and Mathlib how many random patterns a dense associative memory (a softmax, or attention, memory) can retrieve. The next step is **step 89 of the roadmap**: the two sharp thresholds for retrieving all patterns at once. LML has the positive halves. You prove the negative halves.
+You are formalizing in Lean 4 and Mathlib how many random patterns a dense associative memory (a softmax, or attention, memory) can retrieve. The next step is **step 91 of the roadmap**: the sharp threshold for patterns from a hidden manifold, sign(Fz/√D), retrieved from a noisy cue. LML has the general theorem (step 90), which reduces this to the convergence of one quantity.
 
 Read these before writing Lean:
-- [`LML/docs/Structured_memory_capacity_plan.md`](LML/docs/Structured_memory_capacity_plan.md): the notation, the section "Step 89" with both proofs on paper, and the table "What LML has". For task 4, read the section "Step 90" too.
-- [`SimultaneousRetrieval.lean`](LML/LeanMachineLearning/SpinGlasses/AssociativeMemory/SimultaneousRetrieval.lean): the positive halves. Your theorems should use the same setting and the same form of statement.
-- The part of `LML/blueprint/src/chapters/spinglasses_talagrand_hopfield.tex` whose labels contain `dam-`.
+- [`LML/docs/Structured_memory_capacity_plan.md`](LML/docs/Structured_memory_capacity_plan.md): the section "Step 91" with the model, the proof on paper, the formula and the numbers, and the table "What LML has".
+- [`NoisyCueRetrieval.lean`](LML/LeanMachineLearning/ForMathlib/InformationTheory/NoisyCueRetrieval.lean): the theorem of step 90, which you apply.
+- [`NoisyCueRademacher.lean`](LML/LeanMachineLearning/SpinGlasses/AssociativeMemory/NoisyCueRademacher.lean): the application to independent signs. Your theorems should have the same form of statement.
+- [`MemorylessChannel.lean`](LML/LeanMachineLearning/ForMathlib/InformationTheory/MemorylessChannel.lean): how step 90 is applied when the entries are independent.
 
-The main source is Lucibello and Mézard 2024, `LML/docs/literature/Associative_memories/Lucibello_Mezard_2024_dense_associative_memories_2304.14964.pdf`.
+The main source for the model is Achilli et al. (arXiv:2503.09518), who treat other patterns and clean cues by the replica method.
 
 Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
 
@@ -60,38 +61,26 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 
 ## Tasks for the next runner
 
-**Setting.** There are N neurons and M = e^(αN) independent random patterns ξ^μ. The memory receives a cue y and gives pattern μ the weight exp(λ ξ^μ·y) / Σ_κ exp(λ ξ^κ·y). Pattern ν is *retrieved* from its cue if its weight tends to 1. H(ρ) = −ρ log ρ − (1 − ρ) log(1 − ρ), with natural logarithms.
+**Model.** F is an N × D matrix with independent standard Gaussian entries, D/N → δ > 0, and each of the M = e^(αN) patterns is ξ^μ = sign(Fz^μ/√D) with independent standard Gaussian z^μ in D dimensions. The patterns are independent given F, not without it. The cue is a stored pattern in which each sign is flipped independently with probability ρ, 0 < ρ < 1/2. P(y) is the probability of the cue y given F, and H(ρ) = −ρ log ρ − (1 − ρ) log(1 − ρ).
 
-| Patterns and cue | All are retrieved (in LML) | Some pattern is not retrieved (to prove) |
-| --- | --- | --- |
-| Signs; the cue has ⌊ρN⌋ wrong signs, 0 ≤ ρ < 1/2 | 2α < log 2 − H(ρ), for large enough λ | 2α > log 2 − H(ρ), for every λ > 0 |
-| Gaussian; the cue is the pattern | α < (log 2)/4, for λ ≥ 1 | α > (log 2)/4, for every λ > 0 |
+**Claim.** −(1/N) log P(y) converges in probability to a number h(δ, ρ) given by the GLM formula. The stored pattern is retrieved if α < h − H(ρ) and λ ≥ artanh(1 − 2ρ). It is not retrieved if α > h − H(ρ), for every λ > 0.
 
-The positive halves are `exists_tendsto_measureReal_pi_exists_softmax_le_rademacher` and `exists_tendsto_measureReal_pi_exists_softmax_le_gaussian_of_one_le`.
+The tasks are ordered.
 
-**Idea of both proofs.** If ξ^μ·y ≥ ξ^ν·y for some μ ≠ ν, where y is the cue of ν, then the weight of ν is at most 1/2. Call such a pair (ν, μ) *bad*. Count the bad pairs, or a part of them, and show that Var X / (𝔼X)² → 0 for their number X. Then X > 0 with probability tending to 1.
+1. **A variance bound.** Follow steps 3 and 4 of the plan: given the hidden vector of the stored pattern, the pairs (row of F, flip) are independent, and changing one pair changes log P(y) by at most log((1 − ρ)/ρ). Then show that the conditional mean does not depend on z. Use `BoundedDifferencesVariance.lean`; search before you prove a new inequality. Put the rotation argument in `ForMathlib/` if it does not mention patterns.
+2. **The GLM limit.** Identify the mean of log P(y) with the free entropy of a generalised linear model with a Gaussian prior and output sign(s) with flips, and apply `tendsto_glmFreeEntropy_count` (see `GeneralizedLinearModelMeasurableChannel.lean`). LML divides by D, so convert carefully: h = −δ times the formula at 1/δ observations per weight. Check the normalisation of both sides on paper first.
+3. **The two thresholds.** Apply step 90. Apply it conditionally on F, or to the joint law of F, z and the cue; decide which on paper, because the other patterns must be independent of the stored one given F. Never assume the convergence of the information density: derive it from tasks 1 and 2.
+4. **Blueprint and plans.** State what is proved and what is not: the formula in the plan with sup over q and the one in Lean with sup over r and inf over q agree after r is eliminated, which is part of step 93.
 
-1. **Signs.** The places of the wrong signs are fixed (not random) and may depend on the pattern. Follow the plan's three steps.
-   - Search for the second moment step first: `PaleyZygmund.lean` and Mathlib's `meas_ge_le_variance_div_sq`. If "Var X / (𝔼X)² → 0 implies P(X = 0) → 0" along a filter is missing, prove it in `ForMathlib/` without mentioning patterns. Task 2 uses it again.
-   - For the probability of one pair, use `exp_mul_binEntropy_lt_succ_mul_choose` or `tendsto_log_choose_div` (`BinomialEntropy.lean`).
-   - The events of (ν, μ) and (μ, ν) may be dependent. For ρ = 0 they are the same event. This costs only a factor 2 in the variance.
-   - Then derive the positive half in the form 2α < log 2 − H(ρ) from the existing theorem, which is stated with parameters θ and r (`log_two_sub_binEntropy_tanh` in `BinaryEntropyTanh.lean` connects the two forms). Put both halves next to each other in the blueprint.
-2. **Gaussian patterns.** The plan's section "Gaussian patterns" has the proof. Its difficult part is the covariance of two pairs with the same μ. It needs the one-variable inequality max_c [½ log(1 − c²) − 1/(2(1 + c)) + 1/2] < (log 2)/4 for −1 < c < 1. The left side is about 0.069 and the right side about 0.173, so a rough bound is enough. Check the whole argument on paper first: it is ours and nobody has reviewed it. Lucibello and Mézard prove the lower bound and leave open whether (log 2)/4 is sharp. Repeat the literature search before you call the result new.
-3. **One attention step returns every stored pattern (short).** Show that one step moves every cue to within e^(−cN) of its pattern, with probability tending to 1.
-   - Combine `norm_attentionUpdate_sub_le` (`AttentionEnergy.lean`) with the two positive halves. State the combination once, for patterns in any real inner product space whose squared norms are all at most K·N with probability tending to 1.
-   - For signs the squared norm is N.
-   - For Gaussian patterns, use `integrable_exp_mul_sum_sq_pi_gaussianReal_and_le` (`Gaussian/Moments/ExpSq.lean`) and a union bound (`MeasureTheory/Measure/UnionBound.lean`).
-4. **Then step 90:** one theorem for retrieval from a noisy cue. If the information density of pattern and cue, divided by N, converges in probability to a constant I, the weight of the stored pattern tends to 1 for α < I and to 0 for α > I. The plan has the exact statement and the proof. It is general, so it belongs in `ForMathlib/`. Test it on signs with random flips, where I = log 2 − H(ρ). Steps 91 and 92 build on it; do not start them before step 90 is finished.
+Do not start steps 92 or 93 before step 91 is finished. Do not assume concentration of the GLM free entropy: task 1 proves what is needed.
 
-**How to state the results.** Use finite index types and a general filter, as in `SimultaneousRetrieval.lean`, with a lower bound e^(aN) on the number of patterns. Never assume what the proof should derive, such as a variance bound or concentration. Record in the plan what you kept less general, and why.
+**How to state the results.** Use finite index types and a general filter, with a lower bound e^(aN) on the number of patterns. Record in the plan what you kept less general, and why.
 
-**Where things go.** Tasks 1 to 3 are new files in `SpinGlasses/AssociativeMemory/`. General lemmas go to `ForMathlib/`. The blueprint nodes go to the `dam-` part of the Hopfield chapter: tasks 1 and 2 in the subsection `sec:sg-tal:dam-simultaneous`, task 3 in `sec:sg-tal:dam-attention`. Update the remark `rem:sg-tal:dam-open`, which lists open points.
-
-**Already done elsewhere; do not redo.** Steps 16 (densities from 1 up to 2 on the sphere) and 85 (energy of Gaussian patterns) are finished on the branch `hop85`, in another session. They may not be on `main` yet, so the plans you see may still list them as open.
+**Where things go.** The application is a new file in `SpinGlasses/AssociativeMemory/`. General lemmas go to `ForMathlib/`. The blueprint nodes go to the `dam-` part of `LML/blueprint/src/chapters/spinglasses_talagrand_hopfield.tex`, after the subsection "Retrieval from a noisy cue".
 
 For every step:
-- mark it in `Structured_memory_capacity_plan.md` (step 89 or 90), in `Formalization_Roadmap.md`, and for tasks 1 and 3 also in `Gardner_Hopfield_plan.md` (step 21 and the section "Dense associative memories"), with declaration names and exact hypotheses;
-- update the blueprint, with a remark that compares the theorem with the paper: hypotheses, conclusion, and every error found. Credit the source, and say so when a result is in no source we know;
+- mark it in `Structured_memory_capacity_plan.md` (step 91) and in `Formalization_Roadmap.md`, with declaration names and exact hypotheses;
+- update the blueprint, with a remark that compares the theorem with the literature: hypotheses, conclusion, and every error found. Credit the source, and say so when a result is in no source we know;
 - update `blueprint/lean_decls`, and run `python3 scripts/check_blueprint_decls.py` (with Lean) after a declaration is deleted or renamed;
 - build the root module `LeanMachineLearning`, not only the changed files: two files can declare the same name;
 - work in small steps that compile, and register each new file at once, because a usage limit can end the run without warning;
