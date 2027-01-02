@@ -338,7 +338,7 @@ theorem exists_mem_torusWindingCycles_card_le (m : ℕ) [NeZero m] (j : ι) :
         ¬ (Pi.single j (i : ℤ) : ι → ℤ) = Pi.single j ((i + 1 : ℕ) : ℤ) + Pi.single e.2 1 := by
       intro h
       have h3 := congrFun h j
-      have h4 : (0 : ℤ) ≤ (Pi.single e.2 1 : ι → ℤ) j := 
+      have h4 : (0 : ℤ) ≤ (Pi.single e.2 1 : ι → ℤ) j :=
         (Pi.single_nonneg (α := fun _ : ι ↦ ℤ) (i := e.2)).2 zero_le_one j
       simp only [Pi.add_apply, Pi.single_eq_same] at h3
       lia

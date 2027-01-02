@@ -663,6 +663,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaSymmetric
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgePosDef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SchurTest
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTraceBound
@@ -2326,6 +2327,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.ModifiedLogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BennettVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BernsteinMomentEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianIntegralPosDef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgePosDef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -170,9 +171,7 @@ theorem integral_exp_neg_half_sum_sq_pi_gaussianReal {m n κ : Type*} [Fintype m
       (MeasurableEquiv.curry n m ℝ).symm.measurableEmbedding)]
   simp only [Function.comp_apply, hcol]
   have hpd : (1 + V * Vᵀ).PosDef := by
-    have h := posSemidef_self_mul_conjTranspose V
-    rw [conjTranspose_eq_transpose_of_trivial] at h
-    exact PosDef.one.add_posSemidef h
+    simpa using posDef_smul_one_add_mul_transpose V one_pos
   have h1F : ∫ g, F g ∂(Measure.pi fun _ : m => gaussianReal 0 1) = (√(1 + V * Vᵀ).det)⁻¹ := by
     simpa [hF] using
       integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal hpd 0

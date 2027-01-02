@@ -10,8 +10,8 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiag
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPosterior
-public import
-  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianQuadraticExp
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgePosDef
 
 /-!
 # The posterior of a linear model with a Gaussian scale mixture prior
@@ -47,15 +47,46 @@ namespace ProbabilityTheory
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq κ] in
+/-- The factor `√s` in both matrices of a product gives the factor `s`. -/
+private lemma sqrt_smul_mul_sqrt_smul {α : Type*} {s : ℝ} (hs : 0 ≤ s) (M : Matrix α κ ℝ)
+    (N : Matrix κ ι ℝ) : (√s • M) * (√s • N) = s • (M * N) := by
+  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_self_sqrt hs]
+
+omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] in
+private lemma dotProduct_sqrt_smul_ofLp (a : ι → ℝ) (s : ℝ) (u : EuclideanSpace ℝ ι) :
+    a ⬝ᵥ (√s • u.ofLp) = ⟪WithLp.toLp 2 (√s • a), u⟫_ℝ := by
+  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm u.ofLp]
+  rw [WithLp.ofLp_toLp, dotProduct_smul, smul_dotProduct]
+
+/-- `1 + β s Q` in an eigenbasis of `Q`. -/
+private lemma one_add_smul_orthogonal_mul_diagonal {β s : ℝ} (hβ : β ≠ 0) {U : Matrix κ κ ℝ}
+    (hU : U * Uᵀ = 1) (lam : κ → ℝ) : 1 + (β * s) • (U * diagonal lam * Uᵀ) =
+      U * diagonal (fun i => β * (β⁻¹ + s * lam i)) * Uᵀ := by
+  have h : diagonal (fun i => β * (β⁻¹ + s * lam i)) = 1 + (β * s) • diagonal lam := by
+    rw [← diagonal_one, ← diagonal_smul, diagonal_add]
+    refine congrArg _ (funext fun i => ?_)
+    rw [Pi.smul_apply, smul_eq_mul, mul_add]
+    rw [mul_inv_cancel₀ hβ, mul_assoc]
+  rw [h, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one]
+  rw [hU, Matrix.mul_smul, Matrix.smul_mul]
+
+omit [DecidableEq κ] in
+private lemma sqrt_prod_mul {β : ℝ} (hβ : 0 ≤ β) (g : κ → ℝ) :
+    √(∏ i, β * g i) = √β ^ Fintype.card κ * √(∏ i, g i) := by
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, sqrt_mul (pow_nonneg hβ _)]
+  congr 1
+  refine (sqrt_eq_iff_eq_sq (pow_nonneg hβ _) (pow_nonneg (sqrt_nonneg _) _)).2 ?_
+  rw [pow_right_comm, sq_sqrt hβ]
+
 /-- `β A (1 + β Aᵀ A)⁻¹ Aᵀ = 1 - (1 + β A Aᵀ)⁻¹`. -/
 private lemma smul_mul_inv_mul_transpose (A : Matrix κ ι ℝ) {β : ℝ} (hβ : 0 < β) :
     β • (A * (1 + β • (Aᵀ * A))⁻¹ * Aᵀ) = 1 - (1 + β • (A * Aᵀ))⁻¹ := by
   set P := 1 + β • (Aᵀ * A) with hP
   set N := 1 + β • (A * Aᵀ) with hN
-  have hPu : IsUnit P.det := (PosDef.one.add_posSemidef (PosSemidef.smul
-    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)).det_pos.ne'.isUnit
-  have hNu : IsUnit N.det := (PosDef.one.add_posSemidef (PosSemidef.smul
-    (by simpa using posSemidef_self_mul_conjTranspose A) hβ.le)).det_pos.ne'.isUnit
+  have hPu : IsUnit P.det := (posDef_one_add_smul_transpose_mul A hβ.le).det_pos.ne'.isUnit
+  have hNu : IsUnit N.det := by
+    simpa [hN] using (posDef_one_add_smul_transpose_mul Aᵀ hβ.le).det_pos.ne'.isUnit
   have hcomm : N * A = A * P := by
     rw [hN, hP, Matrix.add_mul]
     rw [Matrix.mul_add, Matrix.one_mul, Matrix.mul_one]
@@ -79,8 +110,7 @@ theorem integral_exp_sq_residual_stdGaussian (A : Matrix κ ι ℝ) (y : κ → 
   classical
   set B := β • (Aᵀ * A) with hB
   set b := β • (Aᵀ *ᵥ y) with hb
-  have hpd : (1 + B).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
-    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)
+  have hpd : (1 + B).PosDef := posDef_one_add_smul_transpose_mul A hβ.le
   have hexp (g : ι → ℝ) : exp (-(β / 2) * ((y - A *ᵥ g) ⬝ᵥ (y - A *ᵥ g))) =
       exp (-(β / 2) * (y ⬝ᵥ y)) * exp (-(1 / 2 * g ⬝ᵥ B *ᵥ g) + b ⬝ᵥ g) := by
     rw [← exp_add]
@@ -129,8 +159,8 @@ theorem integral_mul_exp_sq_residual_stdGaussian (A : Matrix κ ι ℝ) (y : κ 
   have hpos : 0 < ∫ u, exp (-(β / 2) * ((y - A *ᵥ u.ofLp) ⬝ᵥ (y - A *ᵥ u.ofLp)))
       ∂stdGaussian (EuclideanSpace ℝ ι) := by
     rw [integral_exp_sq_residual_stdGaussian A y hβ]
-    have hN : (1 + β • (A * Aᵀ)).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
-      (by simpa using posSemidef_self_mul_conjTranspose A) hβ.le)
+    have hN : (1 + β • (A * Aᵀ)).PosDef := by
+      simpa using posDef_one_add_smul_transpose_mul Aᵀ hβ.le
     exact mul_pos (inv_pos.2 (sqrt_pos.2 hN.det_pos)) (exp_pos _)
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun u => ?_)
@@ -277,23 +307,8 @@ private lemma evidence_eq_mixtureWeight (A : Matrix κ ι ℝ) {β s : ℝ} (hβ
     add_pos (inv_pos.2 hβ) (mul_pos hs (hlam i))
   have hN : 1 + β • ((√s • A) * (√s • A)ᵀ) =
       U * diagonal (fun i => β * (β⁻¹ + s * lam i)) * Uᵀ := by
-    have h : diagonal (fun i => β * (β⁻¹ + s * lam i)) =
-        1 + (β * s) • diagonal lam := by
-      rw [← diagonal_one, ← diagonal_smul, diagonal_add]
-      refine congrArg _ (funext fun i => ?_)
-      rw [Pi.smul_apply, smul_eq_mul, mul_add]
-      rw [mul_inv_cancel₀ hβ.ne', mul_assoc]
-    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    rw [smul_smul, mul_assoc, mul_self_sqrt hs.le, hQ]
-    rw [h, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one]
-    rw [hU2, Matrix.mul_smul, Matrix.smul_mul]
-  have hprod : √(∏ i, β * (β⁻¹ + s * lam i)) =
-      √β ^ Fintype.card κ * √(∏ i, (β⁻¹ + s * lam i)) := by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      sqrt_mul (pow_nonneg hβ.le _)]
-    congr 1
-    refine (sqrt_eq_iff_eq_sq (pow_nonneg hβ.le _) (pow_nonneg (sqrt_nonneg _) _)).2 ?_
-    rw [pow_right_comm, sq_sqrt hβ.le]
+    rw [transpose_smul, sqrt_smul_mul_sqrt_smul hs.le, smul_smul, hQ]
+    exact one_add_smul_orthogonal_mul_diagonal hβ.ne' hU2 lam
   have hsum : -(β / 2) * ∑ i, (β * (β⁻¹ + s * lam i))⁻¹ * (Uᵀ *ᵥ y) i ^ 2 =
       -(∑ i, (Uᵀ *ᵥ y) i ^ 2 / (β⁻¹ + s * lam i)) / 2 := by
     rw [neg_div, neg_mul, Finset.mul_sum, Finset.sum_div]
@@ -302,7 +317,7 @@ private lemma evidence_eq_mixtureWeight (A : Matrix κ ι ℝ) {β s : ℝ} (hβ
     field_simp
   rw [hN, Matrix.det_orthogonal_mul_diagonal_mul_transpose hU2,
     Matrix.inv_orthogonal_mul_diagonal_mul_transpose hU2     fun i => (mul_pos hβ (hpos i)).ne']
-  rw [Matrix.dotProduct_mul_diagonal_mul_transpose_mulVec, hprod, hsum]
+  rw [Matrix.dotProduct_mul_diagonal_mul_transpose_mulVec, sqrt_prod_mul hβ.le, hsum]
   rw [mixtureWeight, mul_inv, mul_assoc]
 
 /-- The posterior expectation at finite `β` in terms of the rescaled evidence. -/
@@ -523,18 +538,15 @@ private lemma integral_sq_error_conditional {α : Type*} [Fintype α] (A : Matri
         (θ - M *ᵥ (Aᵀ *ᵥ ((A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ *ᵥ y))) ⬝ᵥ
           (θ - M *ᵥ (Aᵀ *ᵥ ((A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ *ᵥ y))) := by
   have hS : (1 + β • ((√s • A)ᵀ * (√s • A)))⁻¹.PosSemidef :=
-    (PosDef.one.add_posSemidef (PosSemidef.smul
-      (by simpa using posSemidef_conjTranspose_mul_self (√s • A)) hβ.le)).inv.posSemidef
+    (posDef_one_add_smul_transpose_mul (√s • A) hβ.le).inv.posSemidef
   have hco (u : ι → ℝ) : M *ᵥ (√s • u) = (√s • M) *ᵥ u := by rw [mulVec_smul, smul_mulVec]
   have hcov : (1 + β • ((√s • A)ᵀ * (√s • A)))⁻¹ =
       1 - Aᵀ * (A * Aᵀ + (β * s)⁻¹ • 1)⁻¹ * A := by
     have h : β • ((√s • A)ᵀ * (√s • A)) = (β * s) • (Aᵀ * A) := by
-      rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-      rw [smul_smul, mul_assoc, mul_self_sqrt hs.le]
+      rw [transpose_smul, sqrt_smul_mul_sqrt_smul hs.le, smul_smul]
     rw [h, inv_one_add_smul_transpose_mul_self A (mul_pos hβ hs), add_comm (A * Aᵀ)]
   have htr (P : Matrix ι ι ℝ) : (√s • M) * P * (√s • M)ᵀ = s • (M * P * Mᵀ) := by
-    rw [transpose_smul, Matrix.smul_mul, Matrix.smul_mul]
-    rw [Matrix.mul_smul, smul_smul, mul_self_sqrt hs.le]
+    rw [transpose_smul, Matrix.smul_mul, sqrt_smul_mul_sqrt_smul hs.le]
   simp only [hco]
   rw [integral_sq_sub_mulVec_multivariateGaussian _ _ _ hS, htr, trace_smul, smul_eq_mul]
   rw [← hco, sqrt_smul_posteriorMean A y hβ hs, hcov, add_comm]
@@ -558,12 +570,9 @@ theorem tendsto_posteriorMean_gaussianScaleMixture (A : Matrix κ ι ℝ) {y : �
     (H₂ := fun R => a ⬝ᵥ Aᵀ *ᵥ (R *ᵥ y)) continuous_const
     (continuous_const.dotProduct (continuous_const.matrix_mulVec
       (continuous_id.matrix_mulVec continuous_const))) fun β s hβ hs0 => by
-    have hco (u : EuclideanSpace ℝ ι) :
-        a ⬝ᵥ (√s • u.ofLp) = ⟪WithLp.toLp 2 (√s • a), u⟫_ℝ := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm u.ofLp]
-      rw [WithLp.ofLp_toLp, dotProduct_smul, smul_dotProduct]
-    simp only [hco]
-    rw [integral_inner IsGaussian.integrable_fun_id, integral_id_multivariateGaussian, ← hco]
+    simp only [dotProduct_sqrt_smul_ofLp]
+    rw [integral_inner IsGaussian.integrable_fun_id, integral_id_multivariateGaussian,
+      ← dotProduct_sqrt_smul_ofLp]
     rw [sqrt_smul_posteriorMean A y hβ hs0, mul_zero, zero_add]
   obtain ⟨-, -, hpos⟩ := limitDensity_integrable (Fintype.card κ)
     (dotProduct_inv_mulVec_pos hQ hy) hν hs hint
@@ -643,15 +652,8 @@ private lemma evidence_eq_exp_mul_mixtureWeight (A : Matrix κ ι ℝ) (y : κ �
   have hpos (i : ι) : 0 < β⁻¹ + s * lam i := add_pos (inv_pos.2 hβ) (mul_pos hs (hlam i))
   have hN : 1 + β • ((√s • A)ᵀ * (√s • A)) =
       U * diagonal (fun i => β * (β⁻¹ + s * lam i)) * Uᵀ := by
-    have h : diagonal (fun i => β * (β⁻¹ + s * lam i)) = 1 + (β * s) • diagonal lam := by
-      rw [← diagonal_one, ← diagonal_smul, diagonal_add]
-      refine congrArg _ (funext fun i => ?_)
-      rw [Pi.smul_apply, smul_eq_mul, mul_add]
-      rw [mul_inv_cancel₀ hβ.ne', mul_assoc]
-    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    rw [smul_smul, mul_assoc, mul_self_sqrt hs.le, hG]
-    rw [h, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one]
-    rw [hU2, Matrix.mul_smul, Matrix.smul_mul]
+    rw [transpose_smul, sqrt_smul_mul_sqrt_smul hs.le, smul_smul, hG]
+    exact one_add_smul_orthogonal_mul_diagonal hβ.ne' hU2 lam
   have hdet : (1 + β • ((√s • A) * (√s • A)ᵀ)).det = ∏ i, β * (β⁻¹ + s * lam i) := by
     rw [← Matrix.smul_mul, det_one_add_mul_comm, Matrix.mul_smul]
     rw [hN, Matrix.det_orthogonal_mul_diagonal_mul_transpose hU2]
@@ -669,13 +671,6 @@ private lemma evidence_eq_exp_mul_mixtureWeight (A : Matrix κ ι ℝ) (y : κ �
     rw [← hz, smul_eq_mul, ← mul_assoc (√s), mul_self_sqrt hs.le] at h
     rw [← mul_assoc β] at h
     linarith
-  have hprod : √(∏ i, β * (β⁻¹ + s * lam i)) =
-      √β ^ Fintype.card ι * √(∏ i, (β⁻¹ + s * lam i)) := by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      sqrt_mul (pow_nonneg hβ.le _)]
-    congr 1
-    refine (sqrt_eq_iff_eq_sq (pow_nonneg hβ.le _) (pow_nonneg (sqrt_nonneg _) _)).2 ?_
-    rw [pow_right_comm, sq_sqrt hβ.le]
   have hsum : -(β / 2) * (y ⬝ᵥ y - β * s * ∑ i, (β * (β⁻¹ + s * lam i))⁻¹ * z i ^ 2) =
       -(β / 2) * (y ⬝ᵥ y - ∑ i, z i ^ 2 / lam i) +
         -(∑ i, (z i / √(lam i)) ^ 2 / (β⁻¹ + s * lam i)) / 2 := by
@@ -683,7 +678,7 @@ private lemma evidence_eq_exp_mul_mixtureWeight (A : Matrix κ ι ℝ) (y : κ �
     field_simp
     ring
   rw [hdet, hquad, hsum, exp_add]
-  rw [hprod, mixtureWeight, mul_inv]
+  rw [sqrt_prod_mul hβ.le, mixtureWeight, mul_inv]
   ring
 
 omit [DecidableEq κ] in
@@ -694,8 +689,7 @@ private lemma inv_one_add_smul_eq_smul_resolvent (A : Matrix κ ι ℝ) (hG : (A
       (β * s)⁻¹ • (Aᵀ * A + (β * s)⁻¹ • 1)⁻¹ := by
   have hβs : 0 < β * s := mul_pos hβ hs
   have h : β • ((√s • A)ᵀ * (√s • A)) = (β * s) • (Aᵀ * A) := by
-    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    rw [smul_smul, mul_assoc, mul_self_sqrt hs.le]
+    rw [transpose_smul, sqrt_smul_mul_sqrt_smul hs.le, smul_smul]
   have hu : IsUnit (Aᵀ * A + (β * s)⁻¹ • 1).det :=
     (hG.add_posSemidef (PosSemidef.smul PosSemidef.one (inv_nonneg.2 hβs.le))).det_pos.ne'.isUnit
   refine inv_eq_right_inv ?_
@@ -803,12 +797,9 @@ theorem tendsto_posteriorMean_of_posDef_transpose_mul (A : Matrix κ ι ℝ) {y 
     (H₂ := fun R => a ⬝ᵥ R *ᵥ (Aᵀ *ᵥ y)) continuous_const
     (continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const))
     fun β s hβ hs0 => ?_
-  have hco (u : EuclideanSpace ℝ ι) :
-      a ⬝ᵥ (√s • u.ofLp) = ⟪WithLp.toLp 2 (√s • a), u⟫_ℝ := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm u.ofLp]
-    rw [WithLp.ofLp_toLp, dotProduct_smul, smul_dotProduct]
-  simp only [hco]
-  rw [integral_inner IsGaussian.integrable_fun_id, integral_id_multivariateGaussian, ← hco]
+  simp only [dotProduct_sqrt_smul_ofLp]
+  rw [integral_inner IsGaussian.integrable_fun_id, integral_id_multivariateGaussian,
+      ← dotProduct_sqrt_smul_ofLp]
   rw [sqrt_smul_posteriorMean_eq_resolvent A y hG hβ hs0, mul_zero, zero_add]
 
 omit [DecidableEq κ] in
@@ -836,12 +827,10 @@ theorem tendsto_posteriorSqError_of_posDef_transpose_mul {α : Type*} [Fintype �
     ((continuous_const.matrix_mul continuous_id).matrix_mul continuous_const).matrix_trace
     (hv.dotProduct hv) fun β s hβ hs0 => ?_
   have hS : (1 + β • ((√s • A)ᵀ * (√s • A)))⁻¹.PosSemidef :=
-    (PosDef.one.add_posSemidef (PosSemidef.smul
-      (by simpa using posSemidef_conjTranspose_mul_self (√s • A)) hβ.le)).inv.posSemidef
+    (posDef_one_add_smul_transpose_mul (√s • A) hβ.le).inv.posSemidef
   have hco (u : ι → ℝ) : M *ᵥ (√s • u) = (√s • M) *ᵥ u := by rw [mulVec_smul, smul_mulVec]
   have htr (P : Matrix ι ι ℝ) : (√s • M) * P * (√s • M)ᵀ = s • (M * P * Mᵀ) := by
-    rw [transpose_smul, Matrix.smul_mul, Matrix.smul_mul]
-    rw [Matrix.mul_smul, smul_smul, mul_self_sqrt hs0.le]
+    rw [transpose_smul, Matrix.smul_mul, sqrt_smul_mul_sqrt_smul hs0.le]
   simp only [hco]
   rw [integral_sq_sub_mulVec_multivariateGaussian _ _ _ hS, htr, trace_smul, smul_eq_mul]
   have hmean : (√s • M) *ᵥ (β • ((1 + β • ((√s • A)ᵀ * (√s • A)))⁻¹ *ᵥ ((√s • A)ᵀ *ᵥ y))) =

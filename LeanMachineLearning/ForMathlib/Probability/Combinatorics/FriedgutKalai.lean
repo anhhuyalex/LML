@@ -16,6 +16,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Influences and sharp thresholds on the biased cube
@@ -73,8 +74,7 @@ open Finset Function MeasureTheory Set unitInterval
 theorem Real.sqrt_mul_one_sub_le_twoPointConstant {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     √(p * (1 - p)) ≤ Real.twoPointConstant p := by
   rcases eq_or_ne p (1 / 2) with rfl | hp
-  · rw [Real.twoPointConstant_half, show (1 / 2 : ℝ) * (1 - 1 / 2) = (1 / 2) ^ 2 by norm_num,
-      Real.sqrt_sq (by norm_num)]
+  · rw [Real.twoPointConstant_half, sub_half, Real.sqrt_mul_self one_half_pos.le]
   have h := TauCeti.sqrt_mul_lt_logMean (sub_pos.2 hp1) hp0 fun h => hp (by linarith)
   rw [← Real.twoPointConstant_eq_logMean, mul_comm (1 - p)] at h
   exact h.le
@@ -155,8 +155,9 @@ theorem variance_pi_bernoulli_le_sum_div_log {κ : Type*} [Fintype κ] [Decidabl
   have hlog : Real.log (lpNorm δ 2 (Measure.pi ν) / lpNorm δ 1 (Measure.pi ν)) =
       Real.log (S / (4 * p * (1 - p) * T ^ 2)) / 2 := by
     have e : p * (1 - p) * S / (2 * (p * (1 - p)) * T) ^ 2 = S / (4 * p * (1 - p) * T ^ 2) := by
-      rw [show (2 * ((p : ℝ) * (1 - p)) * T) ^ 2 =
-        p * (1 - p) * (4 * p * (1 - p) * T ^ 2) by ring, mul_div_mul_left _ _ hpq.ne']
+      have h : (2 * ((p : ℝ) * (1 - p)) * T) ^ 2 =
+        p * (1 - p) * (4 * p * (1 - p) * T ^ 2) := by ring
+      rw [h, mul_div_mul_left _ _ hpq.ne']
     rw [h2, h1, ← e]
     rw [← Real.log_sqrt (div_nonneg hx (sq_nonneg _)), Real.sqrt_div hx,
       Real.sqrt_sq (mul_nonneg (mul_nonneg zero_le_two hpq.le) hT0)]
@@ -194,13 +195,10 @@ private theorem variance_indicator_image_val (u : Finset ι) (S : Set (Set ι)) 
     Var[fun q : u → Bool => S.indicator (1 : Set ι → ℝ) (Subtype.val '' {j | q j = true});
         Measure.pi fun _ => Ber(true, false, p)] =
       setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) := by
-  set f : (u → Bool) → ℝ := fun q => S.indicator 1 (Subtype.val '' {j | q j = true}) with hf
-  have hsq : f ^ 2 = f := by
-    funext q
-    by_cases hq : Subtype.val '' {j | q j = true} ∈ S <;> simp [hf, hq]
-  rw [variance_eq_sub MemLp.of_discrete, hsq, setBernoulli_real_eq_integral_pi u S p]
-  simp only [hf]
-  ring
+  have h : (fun q : u → Bool => S.indicator (1 : Set ι → ℝ) (Subtype.val '' {j | q j = true})) =
+      {q | Subtype.val '' {j | q j = true} ∈ S}.indicator 1 := rfl
+  rw [setBernoulli_real_eq_integral_pi u S p, h, TauCeti.variance_indicator_one .of_discrete,
+    integral_indicator_one .of_discrete]
 
 /-- **Talagrand's `L¹`-`L²` inequality for influences** (van Handel, Corollary 8.19): for
 `p ∈ (0, 1)`, with `c p` the two-point logarithmic Sobolev constant and `Iᵢ` the influence,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Width
 public import TauCeti.Probability.Distributions.Gaussian.Width
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MaximalDisjointFamily
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.Measure
@@ -69,9 +70,6 @@ theorem integral_comp_add_right_stdGaussian_of_even {F : Type*} [NormedAddCommGr
     Integrable (fun x => Real.cosh ⟪x, v⟫ • g x) (stdGaussian E) ∧
       ∫ x, g (x + v) ∂stdGaussian E =
         Real.exp (-(‖v‖ ^ 2 / 2)) • ∫ x, Real.cosh ⟪x, v⟫ • g x ∂stdGaussian E := by
-  let e := LinearIsometryEquiv.neg ℝ (E := E)
-  have hmp := e.measurePreserving_stdGaussian
-  have he := e.toHomeomorph.measurableEmbedding
   let q : E → F := fun x => Real.exp (⟪x, v⟫ - ‖v‖ ^ 2 / 2) • g x
   have hq : ∫ x, g (x + v) ∂stdGaussian E = ∫ x, q x ∂stdGaussian E :=
     TauCeti.Probability.integral_comp_add_right_stdGaussian g v
@@ -82,8 +80,8 @@ theorem integral_comp_add_right_stdGaussian_of_even {F : Type*} [NormedAddCommGr
       integrable_withDensity_iff_integrable_smul₀' (by fun_prop) (by simp)] at h
     refine h.congr (ae_of_all _ fun x => ?_)
     simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le, q]
-  have hqn : ∫ x, q (-x) ∂stdGaussian E = ∫ x, q x ∂stdGaussian E := hmp.integral_comp he q
-  have hqni : Integrable (fun x => q (-x)) (stdGaussian E) := (hmp.integrable_comp_emb he).2 hqi
+  have hqn : ∫ x, q (-x) ∂stdGaussian E = ∫ x, q x ∂stdGaussian E := integral_neg_eq_self q _
+  have hqni : Integrable (fun x => q (-x)) (stdGaussian E) := hqi.comp_neg
   have hcosh (x : E) : Real.cosh ⟪x, v⟫ • g x =
       (Real.exp (‖v‖ ^ 2 / 2) / 2) • (q x + q (-x)) := by
     simp only [q, heven x, inner_neg_left, ← add_smul, smul_smul, Real.cosh_eq, sub_eq_add_neg,
@@ -191,13 +189,11 @@ theorem _root_.Bornology.IsBounded.integrable_and_integral_widthFunction_stdGaus
       ∫ z, T.widthFunction z ∂stdGaussian E = 2 * T.gaussianWidth := by
   have hsi : Integrable T.realSupportFunction (stdGaussian E) :=
     (IsGaussian.integrable_id (μ := stdGaussian E)).realSupportFunction hT
-  have he := (LinearIsometryEquiv.neg ℝ (E := E)).measurePreserving_stdGaussian
-  have hemb := (LinearIsometryEquiv.neg ℝ (E := E)).toHomeomorph.measurableEmbedding
   have hneg : ∫ z, T.realSupportFunction (-z) ∂stdGaussian E = T.gaussianWidth :=
-    (he.integral_comp hemb T.realSupportFunction).trans
+    (integral_neg_eq_self T.realSupportFunction _).trans
       (Set.gaussianWidth_eq_integral_realSupportFunction T).symm
   have hsi' : Integrable (fun z => T.realSupportFunction (-z)) (stdGaussian E) :=
-    (he.integrable_comp_emb hemb).2 hsi
+    hsi.comp_neg
   have h : T.widthFunction = fun z => T.realSupportFunction z + T.realSupportFunction (-z) :=
     funext fun z => Set.widthFunction_def T z
   rw [h]

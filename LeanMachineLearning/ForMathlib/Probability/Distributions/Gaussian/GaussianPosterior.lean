@@ -11,6 +11,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgePosDef
+import LeanMachineLearning.ForMathlib.Probability.Moments.BiasVariance
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The posterior of a Gaussian linear model
@@ -80,9 +83,7 @@ theorem tilted_stdGaussian_sq_residual_eq_multivariateGaussian (A : Matrix κ ι
       multivariateGaussian (WithLp.toLp 2 (β • ((1 + β • (Aᵀ * A))⁻¹ *ᵥ (Aᵀ *ᵥ y))))
         (1 + β • (Aᵀ * A))⁻¹ := by
   set P := 1 + β • (Aᵀ * A) with hP
-  have hPpd : P.PosDef := by
-    refine PosDef.one.add_posSemidef (PosSemidef.smul ?_ hβ)
-    simpa using posSemidef_conjTranspose_mul_self A
+  have hPpd : P.PosDef := posDef_one_add_smul_transpose_mul A hβ
   set m : ι → ℝ := β • (P⁻¹ *ᵥ (Aᵀ *ᵥ y)) with hm
   have hPm : P *ᵥ m = β • (Aᵀ *ᵥ y) := by
     rw [hm, mulVec_smul, mulVec_mulVec]
@@ -125,8 +126,7 @@ theorem smul_inv_one_add_mulVec_transpose_mulVec [DecidableEq κ] (A : Matrix κ
     {β : ℝ} (hβ : 0 < β) :
     β • ((1 + β • (Aᵀ * A))⁻¹ *ᵥ (Aᵀ *ᵥ y)) = Aᵀ *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y) := by
   set N := β⁻¹ • 1 + A * Aᵀ with hN
-  have hpd : N.PosDef := (PosDef.one.smul (inv_pos.2 hβ)).add_posSemidef
-    (by simpa using posSemidef_self_mul_conjTranspose A)
+  have hpd : N.PosDef := posDef_smul_one_add_mul_transpose A (inv_pos.2 hβ)
   have hN' : IsUnit N.det := N.isUnit_iff_isUnit_det.1 hpd.isUnit
   have h : (1 + β • (Aᵀ * A))⁻¹ * Aᵀ = β⁻¹ • (Aᵀ * N⁻¹) := by
     rw [inv_one_add_smul_transpose_mul_self A hβ, ← hN, Matrix.sub_mul, Matrix.one_mul]
@@ -149,8 +149,7 @@ theorem posSemidef_mul_transpose_sub_dual [DecidableEq κ] {α : Type*} [Finite 
     (B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)).PosSemidef := by
   classical
   have := Fintype.ofFinite α
-  have hpd : (1 + β • (Aᵀ * A)).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
-    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)
+  have hpd := posDef_one_add_smul_transpose_mul A hβ.le
   have e : B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ) =
       B * (1 + β • (Aᵀ * A))⁻¹ * Bᵀ := by
     rw [inv_one_add_smul_transpose_mul_self A hβ, Matrix.mul_sub, Matrix.sub_mul,
@@ -171,8 +170,7 @@ theorem map_mulVec_tilted_stdGaussian_sq_residual [DecidableEq κ] {α : Type*} 
       multivariateGaussian (WithLp.toLp 2 ((B * Aᵀ) *ᵥ ((β⁻¹ • 1 + A * Aᵀ)⁻¹ *ᵥ y)))
         (B * Bᵀ - B * Aᵀ * (β⁻¹ • 1 + A * Aᵀ)⁻¹ * (A * Bᵀ)) := by
   classical
-  have hpd : (1 + β • (Aᵀ * A)).PosDef := PosDef.one.add_posSemidef (PosSemidef.smul
-    (by simpa using posSemidef_conjTranspose_mul_self A) hβ.le)
+  have hpd := posDef_one_add_smul_transpose_mul A hβ.le
   rw [tilted_stdGaussian_sq_residual_eq_multivariateGaussian A y hβ.le,
     map_mulVec_multivariateGaussian _ _ hpd.inv.posSemidef,
     smul_inv_one_add_mulVec_transpose_mulVec A y hβ]
@@ -247,85 +245,26 @@ theorem integral_exp_inner_mul_I_tilted_stdGaussian_sq_residual [DecidableEq κ]
     integral_map (by fun_prop) (by fun_prop), real_inner_comm _ j] at h
   exact h
 
-/-- **The variance of a linear image of a Gaussian vector**: `E |M (u - m)|² = tr (M Σ Mᵀ)`. -/
+/-- **The variance of a linear image of a Gaussian vector**: `E |M (u - m)|² = tr (M Σ Mᵀ)`. This is
+the Gaussian case of `integral_sq_mulVec_sub_integral`. -/
 theorem integral_sq_mulVec_sub_multivariateGaussian {α : Type*} [Fintype α] (M : Matrix α ι ℝ)
     (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
     ∫ u, (M *ᵥ (u - m).ofLp) ⬝ᵥ (M *ᵥ (u - m).ofLp) ∂multivariateGaussian m S =
       (M * S * Mᵀ).trace := by
-  set t : α → EuclideanSpace ℝ ι := fun a => WithLp.toLp 2 (M a) with ht
-  have hco (a : α) (u : EuclideanSpace ℝ ι) : (M *ᵥ (u - m).ofLp) a = ⟪t a, u⟫_ℝ - ⟪t a, m⟫_ℝ := by
-    rw [← inner_sub_right, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-      dotProduct_comm]
-    rfl
-  have hlaw (a : α) := measurePreserving_inner_multivariateGaussian (μ := m) hS (t a)
-  have hmem (a : α) : MemLp (fun u => ⟪t a, u⟫_ℝ - ⟪t a, m⟫_ℝ) 2 (multivariateGaussian m S) :=
-    ((memLp_id_gaussianReal 2).comp_measurePreserving (hlaw a)).sub (memLp_const _)
-  have hvar (a : α) : ∫ u, (⟪t a, u⟫_ℝ - ⟪t a, m⟫_ℝ) ^ 2 ∂multivariateGaussian m S =
-      (M * S * Mᵀ) a a := by
-    have hmean : ∫ u, ⟪t a, u⟫_ℝ ∂multivariateGaussian m S = ⟪t a, m⟫_ℝ := by
-      refine (integral_inner IsGaussian.integrable_id (t a)).trans (congrArg _ ?_)
-      exact integral_id_multivariateGaussian
-    have h := (hlaw a).variance_fun_comp (f := fun x => x) aemeasurable_id
-    rw [variance_fun_id_gaussianReal, variance_eq_integral (by fun_prop), hmean] at h
-    rw [h, Real.coe_toNNReal _ (by simpa using hS.dotProduct_mulVec_nonneg (t a).ofLp),
-      Matrix.mul_assoc]
-    rfl
-  have hsq (u : EuclideanSpace ℝ ι) : (M *ᵥ (u - m).ofLp) ⬝ᵥ (M *ᵥ (u - m).ofLp) =
-      ∑ a, (⟪t a, u⟫_ℝ - ⟪t a, m⟫_ℝ) ^ 2 :=
-    Finset.sum_congr rfl fun a _ => by rw [← hco, sq]
-  rw [integral_congr_ae (.of_forall hsq), integral_finsetSum _ fun a _ => (hmem a).integrable_sq]
-  exact Finset.sum_congr rfl fun a _ => hvar a
+  simpa only [id, Measure.map_id', integral_id_multivariateGaussian,
+    TauCeti.Probability.covMatrix_multivariateGaussian m hS] using
+    integral_sq_mulVec_sub_integral M (P := multivariateGaussian m S) (X := fun u => u)
+      IsGaussian.memLp_two_id
 
 /-- **Bias and variance of a linear image of a Gaussian vector**:
-`E |θ - M u|² = |θ - M m|² + tr (M Σ Mᵀ)`. -/
+`E |θ - M u|² = |θ - M m|² + tr (M Σ Mᵀ)`. This is the Gaussian case of `integral_sq_sub_mulVec`. -/
 theorem integral_sq_sub_mulVec_multivariateGaussian {α : Type*} [Fintype α] (M : Matrix α ι ℝ)
     (θ : α → ℝ) (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
     ∫ u, (θ - M *ᵥ u.ofLp) ⬝ᵥ (θ - M *ᵥ u.ofLp) ∂multivariateGaussian m S =
       (θ - M *ᵥ m.ofLp) ⬝ᵥ (θ - M *ᵥ m.ofLp) + (M * S * Mᵀ).trace := by
-  set μ := multivariateGaussian m S with hμ
-  set b := θ - M *ᵥ m.ofLp with hb
-  have hco (u : EuclideanSpace ℝ ι) (a : α) :
-      (M *ᵥ (u - m).ofLp) a = ⟪WithLp.toLp 2 (M a), u - m⟫_ℝ := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
-    rfl
-  have hsub : MemLp (fun u : EuclideanSpace ℝ ι => u - m) 2 μ :=
-    IsGaussian.memLp_two_id.sub (memLp_const _)
-  have hmem (a : α) : MemLp (fun u => (M *ᵥ (u - m).ofLp) a) 2 μ := by
-    simp only [hco]
-    exact hsub.const_inner _
-  have hzero (a : α) : ∫ u, (M *ᵥ (u - m).ofLp) a ∂μ = 0 := by
-    have h0 : ∫ u, u - m ∂μ = 0 := by
-      rw [integral_sub IsGaussian.integrable_fun_id (integrable_const _), hμ,
-        integral_id_multivariateGaussian, integral_const]
-      rw [probReal_univ, one_smul, sub_self]
-    simp only [hco]
-    rw [integral_inner (hsub.integrable one_le_two), h0, inner_zero_right]
-  have hint1 : Integrable (fun u => ∑ a, b a * (M *ᵥ (u - m).ofLp) a) μ :=
-    integrable_finsetSum _ fun a _ => ((hmem a).integrable one_le_two).const_mul _
-  have hint2 : Integrable (fun u => (M *ᵥ (u - m).ofLp) ⬝ᵥ (M *ᵥ (u - m).ofLp)) μ := by
-    refine integrable_finsetSum _ fun a _ => ?_
-    simpa only [sq] using (hmem a).integrable_sq
-  have hlin : ∫ u, b ⬝ᵥ (M *ᵥ (u - m).ofLp) ∂μ = 0 := by
-    simp only [dotProduct]
-    rw [integral_finsetSum _ fun a _ => ((hmem a).integrable one_le_two).const_mul _]
-    exact Finset.sum_eq_zero fun a _ => by rw [integral_const_mul, hzero, mul_zero]
-  have hsq (u : EuclideanSpace ℝ ι) : (θ - M *ᵥ u.ofLp) ⬝ᵥ (θ - M *ᵥ u.ofLp) =
-      b ⬝ᵥ b - 2 * (b ⬝ᵥ (M *ᵥ (u - m).ofLp)) +
-        (M *ᵥ (u - m).ofLp) ⬝ᵥ (M *ᵥ (u - m).ofLp) := by
-    have e : θ - M *ᵥ u.ofLp = b - M *ᵥ (u - m).ofLp := by
-      rw [hb, WithLp.ofLp_sub, mulVec_sub]
-      abel
-    rw [e]
-    clear_value b
-    simp only [sub_dotProduct, dotProduct_sub, dotProduct_comm (M *ᵥ (u - m).ofLp) b]
-    ring
-  have hint1' : Integrable (fun u => 2 * (b ⬝ᵥ (M *ᵥ (u - m).ofLp))) μ := hint1.const_mul 2
-  have h12 : Integrable (fun u => b ⬝ᵥ b - 2 * (b ⬝ᵥ (M *ᵥ (u - m).ofLp))) μ :=
-    (integrable_const _).sub hint1'
-  simp only [hsq]
-  rw [integral_add h12 hint2, integral_sub (integrable_const _) hint1', integral_const,
-    probReal_univ]
-  rw [one_smul, integral_const_mul, hlin, mul_zero]
-  rw [sub_zero, hμ, integral_sq_mulVec_sub_multivariateGaussian M m hS]
+  simpa only [id, Measure.map_id', integral_id_multivariateGaussian,
+    TauCeti.Probability.covMatrix_multivariateGaussian m hS] using
+    integral_sq_sub_mulVec M θ (P := multivariateGaussian m S) (X := fun u => u)
+      IsGaussian.memLp_two_id
 
 end ProbabilityTheory

@@ -159,17 +159,19 @@ private lemma barrier_variance {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 2 / 5) :
   have h7 : t ^ 2 / 2 ≤ 1 + (t - 1) * b := sq_div_two_le h0 h1
   have h8 : (t + t ^ 2 / 2) * ((a - 3 * t - 1) / 9 - (b - t - 1)) ≤ 1 + (t - 1) * b := by
     refine (mul_le_mul_of_nonneg_left h6 hl).trans (le_trans ?_ h7)
-    exact mul_le_of_le_one_left (by positivity) (by nlinarith)
+    exact mul_le_of_le_one_left (by positivity) (by nlinarith only [h0, h1])
   have h9 := mul_le_mul_of_nonneg_left h8 (sub_nonneg.2 hW)
   -- replace `b` by `b'`
   have h10 : 0 ≤ (b - b') * (U * (1 - 2 * t - t ^ 2 / 2)) :=
-    mul_nonneg (sub_nonneg.2 hb) (mul_nonneg (by linarith) (by nlinarith))
+    mul_nonneg (sub_nonneg.2 hb) (mul_nonneg (by positivity)
+      (by nlinarith only [h0, h1]))
   -- replace `a` by `a'`
   have h11 : 0 ≤ (a - a') * (t / 3 + (t + t ^ 2 / 2) * U / 9) :=
     mul_nonneg (sub_nonneg.2 ha) (by positivity)
   have h12 : 0 ≤ t ^ 3 * (t ^ 8 / 216 + 7 / 216 * t ^ 7 + 41 / 432 * t ^ 6 + 55 / 432 * t ^ 5 +
       11 / 216 * t ^ 4 + (1 / 6 + 5 / 18 * t - 13 / 36 * t ^ 2 - 59 / 432 * t ^ 3)) := by
-    have : 0 ≤ 1 / 6 + 5 / 18 * t - 13 / 36 * t ^ 2 - 59 / 432 * t ^ 3 := by nlinarith
+    have : 0 ≤ 1 / 6 + 5 / 18 * t - 13 / 36 * t ^ 2 - 59 / 432 * t ^ 3 := by
+      nlinarith only [h0, h1, h5]
     positivity
   have h13 : t * (a' - 1) / 3 - t * (b' - 1) -
       (1 - (t + t ^ 2 / 2) * U) * ((a' - 3 * t - 1) / 9 - (b' - t - 1)) -

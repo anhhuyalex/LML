@@ -73,7 +73,7 @@ private lemma abs_trace_sq_div_sub_lt_of_stencil {d : Type*} [Fintype d] [Decida
     rw [abs_mul, abs_of_pos hld]
     have := mul_le_mul_of_nonneg_left hxy hld.le
     have := (abs_nonneg _).trans_lt hz
-    nlinarith
+    linarith [mul_le_mul_of_nonneg_left hxy hld.le]
   have h1 := abs_lt.1 (hq _ _ _ _ e2 e1 e0)
   have h2 := abs_lt.1 (hq _ _ _ _ e1' e2' e0)
   have h3 := abs_lt.1 hlo

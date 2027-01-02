@@ -167,7 +167,7 @@ private theorem measureReal_exists_lt_abs_sub_le_of_countable (hc : c ≠ 0) {T 
     have : ‖x₀‖ ≤ t * R := (hR x₀ hx₀).trans (le_mul_of_one_le_left R.coe_nonneg ht)
     nlinarith [mul_le_mul_of_nonneg_left this c.coe_nonneg]
   have h8 : (0 : ℝ) ≤ c * (t * R) := by positivity
-  refine hlt.not_ge (abs_le.2 ⟨?_, ?_⟩) <;> nlinarith
+  refine hlt.not_ge (abs_le.2 ⟨?_, ?_⟩) <;> linarith
 
 /-- **The matrix deviation inequality** (Vershynin, *High-Dimensional Probability*, Theorem 9.1.1).
 Let `X i`, `i ∈ κ`, be independent random vectors such that `⟪X i, u⟫` is sub-Gaussian with

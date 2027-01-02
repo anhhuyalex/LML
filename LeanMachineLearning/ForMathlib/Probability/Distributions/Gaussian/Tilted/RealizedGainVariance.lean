@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainSampled
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LinearEnergy
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # Concentration of the realized gain
@@ -93,9 +94,8 @@ omit [MeasurableMul 𝒢] [ρ.IsMulLeftInvariant] in
 /-- The derivative of a level in the direction `e k` is the level mean of the character `χ k`. -/
 theorem fderiv_recursion_eq_levelMean {j : ℕ} (hj : j ≤ n) (k : κ) (y : Fin n → F) :
     fderiv ℝ (V j) (tiltedChainPosition (fun i => L i) j y) (e k) = ⟪(χ k)⟫[j] y := by
-  have hn : ∃ D₂ K, HasLipschitzHessian D D₂ K (V n) := by
-    rw [funext hVn]
-    exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
+  have hn := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD le_rfl
   rw [fderiv_recursion_eq_tiltedChainMean (fun i => (L i).continuous.measurable)
     (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV hn hj]
   simp only [funext hVn, fderiv_log_integral_exp_clm hvm.aestronglyMeasurable hvD,
@@ -125,14 +125,6 @@ private theorem integral_sum_mul_bilin_sum_smul_eq {Ω ι : Type*} [MeasurableSp
   rw [integral_finsetSum _ fun l _ => (h i k l).const_mul (w k * w l)]
   exact Finset.sum_congr rfl fun l _ => integral_const_mul _ _
 
-include hVn hvm hvD in
-omit [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [MeasurableSpace E] [BorelSpace E]
-  [SecondCountableTopology E] [Group 𝒢] [MeasurableMul 𝒢] [ρ.IsMulLeftInvariant] in
-/-- The last function of the recursion has a bounded first and a Lipschitz second derivative. -/
-private theorem exists_hasLipschitzHessian_last : ∃ D₂ K, HasLipschitzHessian D D₂ K (V n) := by
-  rw [funext hVn]
-  exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
-
 include hV hVn hvm hvD hR hv he in
 /-- Under the symmetry `τ`, the second derivative of a level in the directions `e k` and `e l` is
 multiplied by the values of the characters `χ k` and `χ l` at `τ`. -/
@@ -141,9 +133,8 @@ theorem fderiv_fderiv_level_comp_symmetry {j : ℕ} (hj : j ≤ n) (k l : κ)
     fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j fun i => Θ τ i (y i))
         (e k) (e l) = ((χ k τ : ℤ) : ℝ) * ((χ l τ : ℤ) : ℝ) *
       fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j y) (e k) (e l) := by
-  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion
-    (fun i => (L i).continuous.measurable) (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i))
-    hV (exists_hasLipschitzHessian_last hVn hvm hvD) hj
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD hj
   have hΘ (τ : 𝒢) (i : Fin n) : MeasurePreserving (Θ τ i).toHomeomorph.toMeasurableEquiv
       (stdGaussian F) (stdGaussian F) :=
     ⟨(Θ τ i).continuous.measurable, stdGaussian_map (Θ τ i)⟩
@@ -172,13 +163,10 @@ private theorem integrable_and_integral_mul_residual_eq
           ((1 - ⟪(χ k)⟫[j] y) * (1 - ⟪(χ l)⟫[j] y)) ∂𝐆 =
         ∫ y, fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j y) (e k) (e l) *
           (⟪(χ k * χ l)⟫[j] y - ⟪(χ k)⟫[j] y * ⟪(χ l)⟫[j] y) ∂𝐆 := by
-  have hn := exists_hasLipschitzHessian_last hVn hvm hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
-  have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm := measurable_recursion hA hexp hV hn
+  have hVm := measurable_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
   have hvu : Measurable (uncurry fun σ x => v σ x) :=
-    (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable
-      ((hvm.comp_measurable measurable_fst).prodMk measurable_snd.stronglyMeasurable)).measurable
+    ((hvm.comp_measurable measurable_fst).clm_apply measurable_snd.stronglyMeasurable).measurable
   have hΘ (τ : 𝒢) (i : Fin n) : MeasurePreserving (Θ τ i).toHomeomorph.toMeasurableEquiv
       (stdGaussian F) (stdGaussian F) :=
     ⟨(Θ τ i).continuous.measurable, stdGaussian_map (Θ τ i)⟩
@@ -186,8 +174,9 @@ private theorem integrable_and_integral_mul_residual_eq
       R τ (x + L i z) = R τ x + L i ((Θ τ i).toHomeomorph.toMeasurableEquiv z) :=
     (map_add _ _ _).trans (congrArg _ (hR τ i z))
   have hvi := integrable_exp_clm_apply (hvm.aestronglyMeasurable (μ := ρ)) hvD
-  have hi := integrable_exp_mul_recursion hA hexp hV hn
-  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
+  have hi := integrable_exp_mul_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD hj
   have hB := (h.continuous_fderiv_fderiv_apply (e k) (e l)).measurable.comp
     (measurable_tiltedChainPosition hA j)
   have hBb (y : Fin n → F) := h.norm_fderiv_fderiv_apply_le
@@ -230,7 +219,8 @@ theorem variance_sum_sq_residual_character_le (hζ0 : 0 ≤ ζ 0) (hζ : ∀ i <
     exact fderiv_fderiv_log_integral_exp_clm_self_nonneg hvm.aestronglyMeasurable hvD x u
   obtain ⟨X, hX⟩ := exists_clm_eq_tiltedChainPosition L
   have h := (memLp_and_variance_sum_sq_residual_le hV
-    (exists_hasLipschitzHessian_last hVn hvm hvD) hζ0 hζ hζn hpos (v 1) hX s e (fun _ => 1) w a
+    (exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
+      le_rfl) hζ0 hζ hζn hpos (v 1) hX s e (fun _ => 1) w a
     fun _ _ => rfl).2
   simp only [hX, fderiv_recursion_eq_levelMean hV hVn hvm hvD hv he he1 (Fin.isLt _)] at h
   refine h.trans_eq (congrArg (4 * ·) ?_)

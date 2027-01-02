@@ -15,8 +15,6 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
 import LeanMachineLearning.ForMathlib.Probability.QuantileLevels
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Measure.Bool
-import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 
 /-!
 # The spacing of the quantiles of a function of independent variables
@@ -372,12 +370,6 @@ theorem quantile_sub_quantile_two_pow_le_sqrt (π : ι → Measure Bool)
       ∑ i, max (f x - f (update x i (!x i))) 0 ^ 2 ≤ v) :
     ((Measure.pi π).map f).quantile (1 - (2 ^ (k + 1))⁻¹) -
       ((Measure.pi π).map f).quantile (1 - (2 ^ k)⁻¹) ≤ √(12 * v / k) := by
-  have hπ' (i) : (π i).real {false} = 1 / 2 := by
-    have := probReal_singleton_true_eq_one_sub (μ := π i)
-    linarith [hπ i]
-  have hlog (i) (g : Bool → ℝ) : 1 / 2 * (π i).entropy (fun x ↦ g x ^ 2) ≤ Var[g; π i] := by
-    simpa [hπ', Real.twoPointConstant_half] using
-      (π i).twoPointConstant_mul_entropy_sq_le_variance g
   have hdrop (x) (i) : ∫ t, max (f x - f (update x i t)) 0 ^ 2 ∂π i =
       max (f x - f (update x i (!x i))) 0 ^ 2 / 2 := by
     simp [integral_update_bool_eq_half_add (hπ i) (fun y ↦ max (f x - f y) 0 ^ 2)]
@@ -386,7 +378,8 @@ theorem quantile_sub_quantile_two_pow_le_sqrt (π : ι → Measure Bool)
     rw [one_div]
     exact inv_anti₀ two_pos (le_self_pow₀ one_le_two hk)
   have h := quantile_sub_quantile_le_sqrt π (f := f) (v := v / 2) (δ := (2 ^ k)⁻¹ / 2)
-    one_half_pos le_rfl hlog (by positivity) (by linarith) (by positivity) hq fun x hx _ ↦ by
+    one_half_pos le_rfl (fun i ↦ Measure.half_mul_entropy_sq_le_variance (hπ i)) (by positivity)
+    (by linarith) (by positivity) hq fun x hx _ ↦ by
       simp only [hdrop, ← Finset.sum_div]
       exact div_le_div_of_nonneg_right (hv x hx) zero_le_two
   rw [show ((2 : ℝ) ^ k)⁻¹ / 2 = (2 ^ (k + 1))⁻¹ by rw [pow_succ, mul_inv, div_eq_mul_inv],

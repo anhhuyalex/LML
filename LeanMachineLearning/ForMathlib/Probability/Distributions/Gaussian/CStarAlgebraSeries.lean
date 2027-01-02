@@ -79,19 +79,13 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ι → Ω → ℝ}
 
-/-- Independent standard Gaussian variables form a standard Gaussian vector. -/
-private theorem hasLaw_toLp_stdGaussian (hind : iIndepFun ξ μ)
-    (hξ : ∀ i, HasLaw (ξ i) (gaussianReal 0 1) μ) :
-    HasLaw (fun ω ↦ WithLp.toLp 2 fun i ↦ ξ i ω) (stdGaussian (EuclideanSpace ℝ ι)) μ :=
-  (hind.hasLaw_pi hξ).toLp_stdGaussian
-
 /-- **The variance of the norm of a Gaussian series.** For independent standard Gaussian variables
 `ξ i` and fixed elements `a i` of a unital C⋆-algebra, `Var ‖∑ i, ξ i a i‖ ≤ ‖∑ i, a i⋆ a i‖`. -/
 theorem variance_norm_sum_smul_le (hind : iIndepFun ξ μ)
     (hξ : ∀ i, HasLaw (ξ i) (gaussianReal 0 1) μ) (a : ι → A) :
     Var[fun ω ↦ ‖∑ i, ξ i ω • a i‖; μ] ≤ ‖∑ i, star (a i) * a i‖ := by
   have hL := CStarAlgebra.lipschitzWith_norm_sum_smul a
-  have hlaw := hasLaw_toLp_stdGaussian hind hξ
+  have hlaw := (hind.hasLaw_pi hξ).toLp_stdGaussian
   have h := (TauCeti.Probability.poincareInequality_stdGaussian
     (EuclideanSpace ℝ ι)).variance_le_of_lipschitzWith zero_le_one hL
   rw [one_mul, Real.coe_sqrt, coe_nnNorm, Real.sq_sqrt (norm_nonneg _)] at h
@@ -105,7 +99,7 @@ theorem measureReal_integral_add_le_norm_sum_smul_le (hind : iIndepFun ξ μ)
     μ.real {ω | ∫ ω', ‖∑ i, ξ i ω' • a i‖ ∂μ + t ≤ ‖∑ i, ξ i ω • a i‖} ≤
       Real.exp (-t ^ 2 / (2 * ‖∑ i, star (a i) * a i‖)) := by
   have hL := CStarAlgebra.lipschitzWith_norm_sum_smul a
-  have hlaw := hasLaw_toLp_stdGaussian hind hξ
+  have hlaw := (hind.hasLaw_pi hξ).toLp_stdGaussian
   have h := TauCeti.Probability.measureReal_sub_integral_ge_le_of_lipschitzWith_stdGaussian _ hL ht
   rw [Real.coe_sqrt, coe_nnNorm, Real.sq_sqrt (norm_nonneg _)] at h
   refine Eq.trans_le ?_ h

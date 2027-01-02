@@ -32,8 +32,7 @@ the value `1` from the weight `1 - ε` on. The error is
   value of the residual path is the value of the path.
 * `SpinGlasses.stepPathRecursion_overlap_le_add_sq`: the comparison for one pattern and one step
   path.
-* `SpinGlasses.monotonePathRecursion_antitone_of_integrable`,
-  `SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_antitone`: the value is
+* `SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_antitone`: the mean value is
   nonincreasing in the path.
 * `SpinGlasses.teacherEnergyValue_le_add_div_integral`: the comparison of the mean values for every
   monotone path.
@@ -203,17 +202,6 @@ theorem stepPathRecursion_overlap_le_add_sq (hf : Measurable f) (z : ℝ) (h : I
   simp only [ite_true, zero_add, ← sub_mul, mul_pow]
 
 /-! ### Monotone paths -/
-
-/-- The value at a monotone path is nonincreasing in the path. -/
-theorem monotonePathRecursion_antitone_of_integrable {T : ℝ} {q q' : ℝ → ℝ} (hf : Measurable f)
-    (hfi : Integrable (fun y => f (√T * y)) (gaussianReal 0 1))
-    (hfe : Integrable (fun y => Real.exp (f (√T * y))) (gaussianReal 0 1))
-    (hq : ∀ u ∈ Ioo (0 : ℝ) 1, 0 ≤ q u) (hq' : ∀ u ∈ Ioo (0 : ℝ) 1, q' u ≤ T)
-    (hle : ∀ u ∈ Ioo (0 : ℝ) 1, q u ≤ q' u) :
-    monotonePathRecursion f T q' ≤ monotonePathRecursion f T q := by
-  have := nonempty_stepPath_le hq
-  exact le_ciInf fun r => monotonePathRecursion_le_stepPathRecursion hf hfi hfe hq' r.property.1
-    fun u hu => (r.property.2 u hu).trans (hle u hu)
 
 /-- The mean value at a monotone path is nonincreasing in the path. -/
 theorem IsIntegrableActivation.integral_monotonePathRecursion_antitone {Θ : Type*}

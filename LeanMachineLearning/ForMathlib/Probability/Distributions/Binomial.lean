@@ -94,16 +94,10 @@ theorem tendsto_choose_mul_pow_of_tendsto_natCast_mul {α : Type*} {l : Filter �
     Tendsto (fun i => (N i).choose k * p i ^ k * (1 - p i) ^ (N i - k)) l
       (𝓝 (Real.exp (-r) * r ^ k / k.factorial)) := by
   have hNR : Tendsto (fun i => (N i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hN
-  have hinv : Tendsto (fun i => (N i : ℝ)⁻¹) l (𝓝 0) := tendsto_inv_atTop_zero.comp hNR
   have hp0 : Tendsto p l (𝓝 0) := by
-    refine (zero_mul r ▸ hinv.mul hp).congr' ?_
+    refine (zero_mul r ▸ (tendsto_inv_atTop_zero.comp hNR).mul hp).congr' ?_
     filter_upwards [hNR.eventually_gt_atTop 0] with i hi
     exact inv_mul_cancel_left₀ hi.ne' _
-  have hone : Tendsto (fun i => (N i : ℝ) / N i) l (𝓝 1) :=
-    tendsto_const_nhds.congr' <| by
-      filter_upwards [hNR.eventually_gt_atTop 0] with i hi
-      exact (div_self hi.ne').symm
-  have hchoose := TauCeti.tendsto_choose_div_pow_of_tendsto_div hone hinv k
   have hexp : Tendsto (fun i => (1 - p i) ^ N i) l (𝓝 (Real.exp (-r))) := by
     have hg : Tendsto (fun i => (N i : ℂ) * ((-p i : ℝ) : ℂ)) l (𝓝 ((-r : ℝ) : ℂ)) :=
       ((Complex.continuous_ofReal.tendsto _).comp hp.neg).congr fun i => by simp
@@ -111,18 +105,15 @@ theorem tendsto_choose_mul_pow_of_tendsto_natCast_mul {α : Type*} {l : Filter �
     simpa [sub_eq_add_neg] using Complex.tendsto_one_add_pow_exp_of_tendsto_mul hN hg
   have hlow : Tendsto (fun i => (1 - p i) ^ k) l (𝓝 1) := by
     simpa using (hp0.const_sub 1).pow k
-  have h := ((hchoose.mul (hp.pow k)).mul hexp).div hlow one_ne_zero
-  have hlim : 1 ^ k / (k.factorial : ℝ) * r ^ k * Real.exp (-r) / 1 =
+  have h := ((TauCeti.tendsto_choose_mul_pow_of_tendsto_mul hN hp k).mul hexp).div hlow one_ne_zero
+  have hlim : r ^ k / (k.factorial : ℝ) * Real.exp (-r) / 1 =
       Real.exp (-r) * r ^ k / k.factorial := by ring
   refine (hlim ▸ h).congr' ?_
-  filter_upwards [hN.eventually_ge_atTop k, hNR.eventually_gt_atTop 0,
-    hp0.eventually_lt_const one_pos] with i hik hi hpi
+  filter_upwards [hN.eventually_ge_atTop k, hp0.eventually_lt_const one_pos] with i hik hpi
   have h1 : (1 - p i) ^ k ≠ 0 := pow_ne_zero _ (sub_pos.2 hpi).ne'
   have hpow : (1 - p i) ^ (N i - k) * (1 - p i) ^ k = (1 - p i) ^ N i := by
     rw [← pow_add, Nat.sub_add_cancel hik]
   rw [Pi.div_apply, div_eq_iff h1, mul_assoc _ ((1 - p i) ^ _), hpow]
-  field_simp
-  ring
 
 /-- **Poisson limit theorem.** If `N i → ∞` and `N i p i → r` along a filter, the probability that
 `Bin(N i, p i)` takes the value `k` tends to the probability that `Po(r)` takes it. -/

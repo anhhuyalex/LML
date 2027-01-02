@@ -70,11 +70,10 @@ private theorem one_div_eight_le_one_sub_cdf : 1 / 8 ≤ 1 - cdf (gaussianReal 0
   linarith
 
 /-- The standard Gaussian density at `1.145` is at most `0.2075`. -/
-private theorem gaussianPDFReal_le : gaussianPDFReal 0 1 (229 / 200) ≤ 0.2075 := by
+private theorem gaussianPDFReal_229_div_200_le : gaussianPDFReal 0 1 (229 / 200) ≤ 0.2075 := by
   have hpi : 2.5066 ≤ √(2 * π) := Real.le_sqrt_of_sq_le (by nlinarith [pi_gt_d6])
   have he : rexp (-(229 / 200) ^ 2 / 2) ≤ 0.52 := by
-    rw [show -(229 / 200 : ℝ) ^ 2 / 2 = -(52441 / 80000) by norm_num, Real.exp_neg,
-      inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
+    rw [neg_div, Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
     refine le_trans ?_ (Real.sum_le_exp_of_nonneg (by norm_num) 6)
     norm_num [Finset.sum_range_succ, Nat.factorial]
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
@@ -100,10 +99,12 @@ theorem gaussianHazard_le_sqrt_two_mul_log {t n : ℝ} (hn : 4 ≤ n)
     rw [gaussianHazard_def, hsc]
     have := (antitoneOn_gaussianPDFReal 0 1 (by norm_num : (229 / 200 : ℝ) ∈ Ici 0)
       (mem_Ici.2 ((by norm_num : (0 : ℝ) ≤ 229 / 200).trans hxs)) hxs).trans
-      gaussianPDFReal_le
+      gaussianPDFReal_229_div_200_le
     rw [div_le_iff₀ (by norm_num)]
     linarith
-  have hl : log 4 = 2 * log 2 := by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num
+  have hl : log 4 = 2 * log 2 := by
+    have h22 : (4 : ℝ) = 2 ^ 2 := by norm_num
+    rw [h22, log_pow, Nat.cast_ofNat]
   rw [log_div (by linarith) (by norm_num), hl] at h
   refine Real.le_sqrt_of_sq_le ?_
   nlinarith [log_two_gt_d9, gaussianHazard_pos s]

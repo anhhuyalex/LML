@@ -174,8 +174,8 @@ theorem exists_isUpperSet_threshold_lt : ∃ (S : Set (Set (Fin 20))) (p q r : I
     rw [hS.pivotalSet_eq, Set.mem_sdiff, Set.mem_ofPred_eq, insert_eq_of_mem hi] at hs
     exact hs.1
   have hlog : Real.log (1 / (1 / 4)) = 2 * Real.log 2 := by
-    rw [show (1 / (1 / 4) : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
+    have h : (1 / (1 / 4) : ℝ) = 2 ^ 2 := by norm_num
+    rw [h, Real.log_pow, Nat.cast_ofNat]
   have hl := Real.log_pos one_lt_two
   have hgap : 1 / 4 ≤ 20 * ((q : ℝ) - p) := by
     have h1 := abs_pow_sub_pow_le (q : ℝ) p 20
@@ -191,8 +191,10 @@ theorem exists_isUpperSet_threshold_lt : ∃ (S : Set (Set (Fin 20))) (p q r : I
     have h5 := (le_abs_self _).trans (h1.trans (mul_le_of_le_one_right h4 h2))
     norm_num at h5
     linarith only [h5]
-  rw [hlog, show Real.log 2 * (1 / 2 - 1 / 4) / ((1 / 4) ^ 2 * (2 * Real.log 2)) = 2 by
-    field_simp; norm_num]
+  have h2 : Real.log 2 * (1 / 2 - 1 / 4) / ((1 / 4) ^ 2 * (2 * Real.log 2)) = 2 := by
+    field_simp
+    norm_num
+  rw [hlog, h2]
   calc _ ≤ 2 * (5 / 8 : ℝ) ^ 20 := by gcongr
     _ < q - p := by norm_num at hgap ⊢; linarith
 

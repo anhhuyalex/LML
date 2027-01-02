@@ -6445,13 +6445,15 @@ $\mathrm{diam}(T)\le\sigma$; disjointness and the diameters of the $A_i$ are not
 \begin{theorem}[Partitioning scheme]\label{thm:vanhandel:partitioning-scheme}
   \lean{Metric.HasSeparatedGrowthOn.exists_label, Metric.exists_labels_of_hasSeparatedGrowthOn,
         Metric.chainingFunctional_le_of_hasSeparatedGrowthOn,
-        Metric.chainingFunctional_le_of_hasSeparatedGrowthAt}
+        Metric.chainingFunctional_le_of_hasSeparatedGrowthAt,
+        Metric.chainingFunctional_le_of_hasSeparatedGrowthAt_zpow}
   \leanok
   \uses{def:vanhandel:growth, def:vanhandel:chaining-functional}
 \litsource{van Handel, Theorem~6.38}
 Let $F$ be monotone and satisfy the growth condition with $c>0$ and $0<\alpha\le\frac12$ at every scale. Then
 $\gamma_\alpha(T)\le\frac1c\big(2+\frac4\alpha\big)F(T)$. It is enough that the growth condition at the scale $\varepsilon$ holds for
-the sets of diameter at most $2\varepsilon/\alpha$.
+the sets of diameter at most $2\varepsilon/\alpha$. It is also enough that the growth condition holds at the scales $\alpha^n$, $n\in\mathbb Z$, as
+in the book. Then $\gamma_\alpha(T)\le\frac4{c\alpha^2}F(T)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6465,6 +6467,7 @@ $r\alpha^{n+1}$. A part three levels further down is such a set $H$, so the ineq
 \sum_nc\,r\alpha^{n+1}\sqrt{\log(\ell_n(t)+1)}\le3F(T)+\sum_n\delta_n .
 \]
 The growth condition for two points bounds the diameter of $T$ by a multiple of $F(T)$, which determines $r$.
+If the condition is known only at the scales $\alpha^n$, take for $r$ the smallest power of $\alpha$ which is at least $F(T)/(c\alpha)$.
 \end{proof}
 
 \begin{theorem}[Majorizing measure theorem]\label{thm:vanhandel:majorizing}
@@ -6912,7 +6915,7 @@ Let the vector $Y^{(n)}$ have $N_n$ independent standard Gaussian coordinates, w
 \[
 \frac{\max_{i\le N_n}Y^{(n)}_i}{\sqrt{2\log N_n}}\longrightarrow1\qquad\text{in probability,}
 \]
-whatever the joint law of the vectors. For $c\ge0$ and $N$ variables with $\mathbf Ee^{\lambda Z_i}\le e^{\lambda^2/2}$, which may be dependent,
+whatever the joint law of the vectors. In Lean the index $n$ may run along any filter. For $c\ge0$ and $N$ variables with $\mathbf Ee^{\lambda Z_i}\le e^{\lambda^2/2}$, which may be dependent,
 $\mathbf P[\max_iZ_i\ge c\sqrt{\log N}]\le N^{1-c^2/2}$.
 \end{theorem}
 \begin{proof}

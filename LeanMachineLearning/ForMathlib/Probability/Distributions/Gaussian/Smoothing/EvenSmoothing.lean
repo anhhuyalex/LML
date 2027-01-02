@@ -75,19 +75,15 @@ private theorem smooth_abs (U : ℝ → ℝ) (s t : ℝ) : smooth[U, |s|, t] = s
 /-- The exponent `t U(s z)` is Lipschitz. -/
 private theorem lipschitzWith_mul_comp_mul (hU : Differentiable ℝ U) (hD : ∀ x, |deriv U x| ≤ D)
     (s t : ℝ) : LipschitzWith (‖t‖₊ * (D.toNNReal * ‖s‖₊)) fun z => t * U (s * z) := by
-  have h1 : LipschitzWith ‖s‖₊ fun z : ℝ => s * z :=
-    (lipschitzWith_iff_norm_sub_le).2 fun a b => by rw [← mul_sub, norm_mul]; rfl
-  have h2 : LipschitzWith ‖t‖₊ fun z : ℝ => t * z :=
-    (lipschitzWith_iff_norm_sub_le).2 fun a b => by rw [← mul_sub, norm_mul]; rfl
-  exact h2.comp ((hU.lipschitzWith_of_abs_deriv_le hD).comp h1)
+  exact (lipschitzWith_smul t).comp
+    ((hU.lipschitzWith_of_abs_deriv_le hD).comp (lipschitzWith_smul s))
 
 /-- Integrability of bounded functions times the weights in a field. -/
 private theorem integrable_mul_exp_mul_comp (hU : Differentiable ℝ U) (hD : ∀ x, |deriv U x| ≤ D)
     (s t x : ℝ) {φ : ℝ → ℝ} (hφ : Measurable φ) {C : ℝ} (hC : ∀ z, |φ z| ≤ C) :
     Integrable (fun z => φ z * Real.exp (t * U (s * z) + x * z)) γ := by
   have h : LipschitzWith (‖t‖₊ * (D.toNNReal * ‖s‖₊) + ‖x‖₊) fun z => t * U (s * z) + x * z :=
-    (lipschitzWith_mul_comp_mul hU hD s t).add
-      ((lipschitzWith_iff_norm_sub_le).2 fun a b => by rw [← mul_sub, norm_mul]; rfl)
+    (lipschitzWith_mul_comp_mul hU hD s t).add (lipschitzWith_smul x)
   have he := h.integrable_exp_mul_gaussianReal (m := 0) (v := 1) 1 0 1
   simp only [one_mul, zero_add] at he
   exact he.bdd_mul hφ.aestronglyMeasurable (ae_of_all _ hC)

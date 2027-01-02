@@ -151,7 +151,9 @@ private lemma integral_iSup_block_le [Nonempty ι] {S : Type*} [Countable S] [No
     gcongr
     nlinarith [hc2 s, hhalf s]
   · have h1 : √(Fintype.card ι * c / 4) = √(Fintype.card ι * c) / 2 := by
-      rw [sqrt_div' _ (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]
+      rw [sqrt_div' _ (by norm_num)]
+      congr 1
+      exact (sqrt_eq_iff_mul_self_eq_of_pos two_pos).2 (by norm_num)
     have h2 : √2 ≤ 3 / 2 := sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
     have h3 : 0 < √(Fintype.card ι * c) := sqrt_pos.2 hnc
     have h4 : √(2 * (Fintype.card ι * c)) = √2 * √(Fintype.card ι * c) := sqrt_mul (by norm_num) _

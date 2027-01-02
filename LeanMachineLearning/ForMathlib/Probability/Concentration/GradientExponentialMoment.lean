@@ -93,14 +93,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The exponential of a bounded function is integrable. -/
 private theorem integrable_exp_mul_of_bounded {B : ℝ} (hg : Continuous g) (hB : ∀ x, |g x| ≤ B)
-    (s : ℝ) : Integrable (fun x ↦ exp (s * g x)) μ := by
-  refine .of_bound (by fun_prop : Continuous _).aestronglyMeasurable (exp (|s| * B))
-    (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le, Real.exp_le_exp]
-  refine (le_abs_self _).trans ?_
-  rw [abs_mul]
-  gcongr
-  exact hB x
+    (s : ℝ) : Integrable (fun x ↦ exp (s * g x)) μ :=
+  ProbabilityTheory.integrable_exp_mul_of_mem_Icc hg.measurable.aemeasurable
+    (.of_forall fun x ↦ abs_le.1 (hB x))
 
 /-- The logarithmic Sobolev inequality for `exp (s g / 2)`, where `g` is bounded and `‖∇g‖²` has the
 integrable majorant `V`. -/

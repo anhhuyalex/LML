@@ -159,7 +159,7 @@ theorem exists_tendsto_overlapArray_ne_dirac_of_convexOn {L : ℝ≥0} (hL : Lip
   have hm := hL.continuous.measurable
   have hO := hL.isBigO_one_add_abs
   have he := integrable_and_integrable_exp_of_isBigO hm hO
-  obtain ⟨p₀, hp₀, h⟩ := exists_isMonotonePath_eq_perceptronParisiValue hm hO hα0
+  obtain ⟨p₀, hp₀, h⟩ := exists_isMonotonePath_eq_perceptronParisiValue hm he.1 he.2 hα0
   obtain ⟨Γ, hΓ, hq, hlim⟩ := exists_tendsto_overlapArray_of_forall_ne hm he.1 he.2 hf0 hu0
     hu hB hi ha hν hβ hα hM hp₀
     (fun p hp hpP => ae_eq_of_add_isingEntropy_eq_perceptronParisiValue hL hconv hα0 hp

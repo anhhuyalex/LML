@@ -229,7 +229,7 @@ theorem logSobolevInequality_tilted_volume_of_mem_Icc {E : Type*} [NormedAddComm
     AEMeasurable.sub (by fun_prop) hV
   have h' := h.tilted (by positivity) (hW.mono_ac hac) (a := -b) (b := -a)
     (hac.ae_le (hab.mono fun x hx ↦ ⟨by linarith [hx.2], by linarith [hx.1]⟩))
-  rw [tilted_tilted hi, show -a - -b = b - a by ring] at h'
+  rw [tilted_tilted hi, neg_sub_neg] at h'
   convert h' using 3 with x
   simp only [Pi.add_apply]
   ring

@@ -136,9 +136,8 @@ private lemma abs_log_sum_exp_cylinder_sub_le (K : Fin 2 → ℝ) (m k : ℕ) :
       (2 ^ ((m + 1) * (k + 1)))⁻¹ * ∑ s, exp (E s) := by
     rw [toReal_partitionFunction_rademacherMeasure, ← Fintype.card_congr e,
       Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
-    congr 1
-    exact (Fintype.sum_equiv ((Equiv.curry _ _ _).symm.trans (e.arrowCongr (Equiv.refl _)))
-      _ _ fun _ ↦ rfl).symm
+    exact congrArg (((2 : ℝ) ^ ((m + 1) * (k + 1)))⁻¹ * ·) (Fintype.sum_equiv
+      ((Equiv.curry _ _ _).symm.trans (e.arrowCongr (Equiv.refl _))) _ _ fun _ ↦ rfl).symm
   have hcyl (s : Fin (m + 1) → Fin (k + 1) → ℤˣ) :
       (∏ y, exp (∑ j, K 1 * (s y j : ℝ) * (s y (finRotate _ j) : ℝ))) *
         ∏ y : Fin m, exp (∑ i, K 0 * (s y.castSucc i : ℝ) * (s y.succ i : ℝ)) =

@@ -250,9 +250,10 @@ theorem integral_integral_mul_deriv_eq (hg : IsTypedGaussianField κ ν θ g q) 
         (integrable_finsetSum _ fun s _ => ((hlaw.eval s).integrable).abs).const_mul D₁
     exact (hi.comp_snd (κ.map θ)).mono' hm.1.aestronglyMeasurable (.of_forall fun p =>
       abs_integral_count_tilted_mul_le _ _ _ fun s => hu'b _ _)
-  · exact integral_congr_ae (.of_forall fun t =>
-      hlaw.integral_integral_count_tilted_mul_deriv_eq hg.integral_eq_zero hg.integral_mul_eq h
-        (hu t) (hu' t) (hu'b t) (hu''b t))
+  · refine integral_congr_ae (.of_forall fun t => ?_)
+    dsimp only
+    exact hlaw.integral_integral_count_tilted_mul_deriv_eq hg.integral_eq_zero hg.integral_mul_eq h
+      (hu t) (hu' t) (hu'b t) (hu''b t)
 
 /-- **Gaussian integration by parts for one of several independent fields with random types.** The
 energy is `∑ b, u (θ (x b)) (g s (x b)) + H z s`, for independent copies `x b` of the space of the

@@ -591,7 +591,7 @@ Other:
   `Gaussian/Channel/Posteriors` now uses Tau Ceti's theorem.
 * Done: `NTK.variance_average_pi` had no callers and is a case of `TauCeti.variance_finiteMean_pi`;
   deleted.
-* `NTK.chebyshev_average_pi` against Tau Ceti's sample-mean bounds: not checked.
+* Done: `NTK.chebyshev_average_pi` is no longer in the library.
 * `iidGaussianProbabilityMeasure` (`DeepLinear/Limits`) against `Measure.pi` of `gaussianReal`.
 
 ## Gaussian KL divergence (H.99), (H.101), (H.114)
@@ -1576,8 +1576,9 @@ To do:
 1. Widths below the input width (`c ℓ ≥ 1`): the same limit should hold; `G` is then singular.
    Perturb `G` by `ε` (the error is continuous in `G`) or split the Gaussian input.
 2. The limit `λ ↓ 0` of the closed forms (`m → min 1 (1/α) …`), which gives (12.23)/(12.25).
-3. `tendsto_lintegral_of_root` and `tendsto_lintegral_of_good` overlap: the first is the case
-   `G = fun _ _ => True`. Merge them and move the result to `ForMathlib` next to
+3. Done: `tendsto_lintegral_of_good` is deleted, and `MeasureTheory.tendsto_lintegral_of_root` is in
+   `ForMathlib/Probability/RandomMatrix/RidgeRootStatistic.lean`. The finding was: `tendsto_lintegral_of_root` and
+   `tendsto_lintegral_of_good` overlap: the first is the case `G = fun _ _ => True`. Merge them and move the result to `ForMathlib` next to
    `tendsto_lintegral_of_forall_seq`.
 4. `exists_tendsto_measure_norm_gram` and `exists_tendsto_measure_not_le_gram` are statements about
    `matrixProduct`: move them next to `exists_tendsto_measureReal_opNorm_matrixProduct`.
@@ -1610,7 +1611,7 @@ Done (a): the sample-covariance bound is now
 over any filter and without nonemptiness of the sample type. Tau Ceti's
 `norm_sampleCovariance_sub_le` is the finite-size sub-Gaussian statement; ours is not derived from it.
 Still to do from this pass: (b) the perturbation lemmas for `G (G + t)⁻¹`
-(`norm_resolvent_sub_le`, `abs_ridgeRoot_sub_le`) are model-independent and could move to
+(`abs_ridgeRoot_sub_le`, private in `LatentTeacherRidge.lean`; `norm_resolvent_sub_le` is gone) are model-independent and could move to
 `ForMathlib/LinearAlgebra/Matrix`; no second caller yet.
 
 ## Structured data covariance: first trace (done, 2027-01-01)

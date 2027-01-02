@@ -58,7 +58,8 @@ private theorem tsum_ofReal_two_pow_div_le :
     ∑' j : ℕ, ENNReal.ofReal (2 ^ (j + 1) / (1 + 4 ^ j)) ≤ 3 := by
   have h (j : ℕ) : ENNReal.ofReal (2 ^ (j + 1 + 1) / (1 + 4 ^ (j + 1))) ≤ 2⁻¹ ^ j := by
     have h1 : (2 : ℝ) ^ (j + 1 + 1) / (1 + 4 ^ (j + 1)) ≤ 2⁻¹ ^ j := by
-      rw [div_le_iff₀ (by positivity), show (4 : ℝ) = 2 * 2 by norm_num, mul_pow, inv_pow]
+      have h4 : (4 : ℝ) = 2 * 2 := by norm_num
+      rw [div_le_iff₀ (by positivity), h4, mul_pow, inv_pow]
       field_simp
       have h2 : (2 : ℝ) ^ (j + 1 + 1) * 2 ^ j = (2 ^ (j + 1)) ^ 2 := by ring
       linarith
@@ -197,7 +198,8 @@ private theorem integral_iSup_sum_weight_le [Countable T] [Nonempty T]
 private theorem threshold_le {m w b x : ℝ} (hm : 0 ≤ m) (hb : 0 ≤ b) (hx : 0 ≤ x) :
     m + (√(2 * (w + 2 * b * m) * x) + b / 3 * x) ≤ 2 * m + √(2 * w * x) + 4 / 3 * b * x := by
   have h1 : √(2 * (w + 2 * b * m) * x) ≤ √(2 * w * x) + √(4 * (b * x) * m) := by
-    rw [show 2 * (w + 2 * b * m) * x = 2 * w * x + 4 * (b * x) * m by ring]
+    have h : 2 * (w + 2 * b * m) * x = 2 * w * x + 4 * (b * x) * m := by ring
+    rw [h]
     exact Real.sqrt_add_le_add_sqrt _ _
   have h2 : √(4 * (b * x) * m) ≤ b * x + m :=
     Real.sqrt_le_iff.2 ⟨by positivity, by linarith [sq_nonneg (b * x - m)]⟩
@@ -274,8 +276,8 @@ private theorem threshold_mul_le {n b x ε l p q : ℝ} (hn : 0 < n) (hr : 0 < r
       n * (ε * (r ^ 2 + l)) := by
   have hs : 0 < √n := Real.sqrt_pos.2 hn
   have h1 : √(2 * (n * q ^ 2) * x) = √n * (q * √(2 * x)) := by
-    rw [show 2 * (n * q ^ 2) * x = n * (q ^ 2 * (2 * x)) by ring, Real.sqrt_mul hn.le,
-      Real.sqrt_mul (sq_nonneg q), Real.sqrt_sq hq]
+    have h : 2 * (n * q ^ 2) * x = n * (q ^ 2 * (2 * x)) := by ring
+    rw [h, Real.sqrt_mul hn.le, Real.sqrt_mul (sq_nonneg q), Real.sqrt_sq hq]
   have h2 : 8 * (√n * p) + √(2 * (n * q ^ 2) * x) + 4 / 3 * b * x =
       √n * (8 * p + q * √(2 * x) + 4 * b * x / (3 * √n)) := by
     rw [h1]
@@ -283,7 +285,7 @@ private theorem threshold_mul_le {n b x ε l p q : ℝ} (hn : 0 < n) (hr : 0 < r
   rw [h2]
   refine (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h hs.le)
     (by positivity)).trans_eq ?_
-  rw [show √n * (√n * ε * r ^ 2) = √n * √n * ε * r ^ 2 by ring, Real.mul_self_sqrt hn.le]
+  rw [mul_assoc √n ε, ← mul_assoc √n √n, Real.mul_self_sqrt hn.le]
   field_simp
 
 /-- **Uniform deviations of an empirical process with an error proportional to `L t`** (Boucheron,

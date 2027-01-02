@@ -13,7 +13,6 @@ import LeanMachineLearning.ForMathlib.Probability.MartingaleLogSobolev
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
-import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 
 /-!
 # The upper tail of a function with small mean squared drops
@@ -53,7 +52,7 @@ tail holds if the drops of `-f` are small, by the theorem for `-f`.
 public section
 
 open Finset Function MeasureTheory
-open Real (exp exp_add exp_natCast_mul one_sub_le_exp_neg twoPointConstant_half lt_log_iff_exp_lt
+open Real (exp exp_add exp_natCast_mul one_sub_le_exp_neg lt_log_iff_exp_lt
   log_inv log_pow log_two_lt_d9)
 open scoped NNReal
 
@@ -143,12 +142,9 @@ theorem measureReal_integral_add_le_le_exp_of_flip_drop_le (hπ : ∀ i, (π i).
     {f : (ι → Bool) → ℝ} {v : ℝ≥0}
     (hv : ∀ x, ∑ i, max (f x - f (update x i (!x i))) 0 ^ 2 ≤ v) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi π).real {x | ∫ y, f y ∂Measure.pi π + t ≤ f x} ≤ exp (-(t ^ 2 / v)) := by
-  have hπ' (i) : (π i).real {false} = 1 / 2 := by
-    have := probReal_singleton_true_eq_one_sub (μ := π i)
-    linarith [hπ i]
   have hlog (i) (g : Bool → ℝ) :
       ((1 / 2 : ℝ≥0) : ℝ) * (π i).entropy (fun x ↦ g x ^ 2) ≤ Var[g; π i] := by
-    simpa [hπ', twoPointConstant_half] using (π i).twoPointConstant_mul_entropy_sq_le_variance g
+    simpa using Measure.half_mul_entropy_sq_le_variance (hπ i) g
   have hdrop (x) (i) : ∫ t, max (f x - f (update x i t)) 0 ^ 2 ∂π i =
       max (f x - f (update x i (!x i))) 0 ^ 2 / 2 := by
     simp [integral_update_bool_eq_half_add (hπ i) (fun y ↦ max (f x - f y) 0 ^ 2)]
@@ -172,8 +168,7 @@ theorem exists_flip_drop_le_and_exp_lt_measureReal (π : Fin 5 → Measure Bool)
       (∀ x, ∑ i, max (f x - f (update x i (!x i))) 0 ^ 2 ≤ 1) ∧
       exp (-t ^ 2) < (Measure.pi π).real {x | f x < ∫ y, f y ∂Measure.pi π - t} := by
   have hπ' (i) : (π i).real {false} = 1 / 2 := by
-    have := probReal_singleton_true_eq_one_sub (μ := π i)
-    linarith [hπ i]
+    rw [measureReal_singleton_false, probReal_univ, hπ, sub_half]
   have hpt (x : Fin 5 → Bool) : (Measure.pi π).real {x} = 1 / 32 := by
     have h (i) : (π i).real {x i} = 1 / 2 := by cases x i <;> simp [hπ, hπ']
     rw [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]

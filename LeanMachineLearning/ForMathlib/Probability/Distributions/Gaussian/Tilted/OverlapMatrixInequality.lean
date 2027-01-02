@@ -21,6 +21,8 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMartingale
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainSampled
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LinearEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
 # The matrix inequality for the fluctuations of overlaps
@@ -90,16 +92,6 @@ local notation "𝐁[" j ", " y "]" => Matrix.of fun k l => fderiv ℝ (fderiv �
 local notation "𝐂[" j ", " y "]" => Matrix.of fun k l =>
   ⟪(χ k * χ l)⟫[j] y - ⟪(χ k)⟫[j] y * ⟪(χ l)⟫[j] y
 
-omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [Group 𝒢] [MeasurableMul 𝒢]
-  [ρ.IsMulLeftInvariant] in
-include hVn hvm hvD in
-/-- The last function of the recursion is convex with a bounded and Lipschitz second derivative. -/
-private theorem regular_and_convex_last : (∃ D₂ K, HasLipschitzHessian D D₂ K (V n)) ∧
-    ∀ x u, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x u u := by
-  rw [funext hVn]
-  exact ⟨exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD,
-    fderiv_fderiv_log_integral_exp_clm_self_nonneg hvm.aestronglyMeasurable hvD⟩
-
 include hV hVn hvm hvD hR hv
 
 /-- The symmetries act on a chain with Gaussian steps by measure preserving maps, and the regularity
@@ -117,13 +109,10 @@ private theorem chain_symmetry_facts : (∀ j ≤ n, Measurable (V j)) ∧
           ∫ y, (⟪(ψ * φ)⟫[j] y - ⟪ψ⟫[j] y * ⟪φ⟫[j] y) ^ 2 ∂𝐆 +
             cov[fun y => 2 * ⟪ψ⟫[j] y - ⟪ψ⟫[j] y ^ 2, fun y => 2 * ⟪φ⟫[j] y - ⟪φ⟫[j] y ^ 2; 𝐆] -
               2 * ∫ y, ⟪ψ⟫[j] y * ⟪φ⟫[j] y * (⟪(ψ * φ)⟫[j] y - ⟪ψ⟫[j] y * ⟪φ⟫[j] y) ∂𝐆 := by
-  obtain ⟨hn, -⟩ := regular_and_convex_last hVn hvm hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
-  have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm := measurable_recursion hA hexp hV hn
+  have hVm := measurable_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
   have hvu : Measurable (uncurry fun σ x => v σ x) :=
-    (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable
-      ((hvm.comp_measurable measurable_fst).prodMk measurable_snd.stronglyMeasurable)).measurable
+    ((hvm.comp_measurable measurable_fst).clm_apply measurable_snd.stronglyMeasurable).measurable
   have hΘ (τ : 𝒢) (i : Fin n) : MeasurePreserving (Θ τ i).toHomeomorph.toMeasurableEquiv
       (stdGaussian F) (stdGaussian F) :=
     ⟨(Θ τ i).continuous.measurable, stdGaussian_map (Θ τ i)⟩
@@ -131,7 +120,7 @@ private theorem chain_symmetry_facts : (∀ j ≤ n, Measurable (V j)) ∧
       R τ (x + L i z) = R τ x + L i ((Θ τ i).toHomeomorph.toMeasurableEquiv z) :=
     (map_add _ _ _).trans (congrArg _ (hR τ i z))
   have hvi := integrable_exp_clm_apply (hvm.aestronglyMeasurable (μ := ρ)) hvD
-  have hi := integrable_exp_mul_recursion hA hexp hV hn
+  have hi := integrable_exp_mul_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable hvD
   refine ⟨hVm, hi, isProbabilityMeasure_tilted_tiltedChain_of_symmetry (ρ := ρ)
     (A := fun i => L i) (v := fun σ x => v σ x) hV hVn hΘ hR' hv hvu hvi hA hVm hi
       fun τ => map_zero _, isProbabilityMeasure_tilted_tiltedChainLogDensity hA hVm hi hV le_rfl,
@@ -153,8 +142,7 @@ private theorem fderiv_le_one (hζ : ∀ i < n, ζ i ≤ ζ (i + 1)) (hζn : ζ 
     |fderiv ℝ (V j) x (e k)| ≤ 1 ∧ fderiv ℝ (fderiv ℝ (V j)) x (e k) (e k) ≤ 1 := by
   obtain ⟨-, hi, -⟩ := chain_symmetry_facts hV hVn hvm hvD hR hv
   have hv1 (σ : 𝒢) : v σ (e k) ^ 2 = 1 := by
-    rw [energy_apply_eq_character hv he he1]
-    rcases Int.units_eq_one_or (χ k σ) with h | h <;> simp [h]
+    rw [energy_apply_eq_character hv he he1, Int.cast_units_sq]
   have h1 := le_of_abs_le (abs_tiltedChainMean_le (f := fun x => ∫ σ, v σ (e k) ^ 2
     ∂Measure.tilted ρ fun σ => v σ x) (C := 1) hi (fun x => norm_integral_tilted_le_of_ae_norm_le
       (Y := fun σ => v σ (e k) ^ 2) (integrable_exp_clm_apply hvm.aestronglyMeasurable hvD x)
@@ -185,10 +173,9 @@ private theorem memLp_level_matrices {j : ℕ} (hj : j ≤ n) (k l : κ) :
     MemLp (fun y => (𝐁[j, y] : Matrix κ κ ℝ) k l) 2 𝐆 ∧
       MemLp (fun y => (𝐂[j, y] : Matrix κ κ ℝ) k l) 2 𝐆 := by
   obtain ⟨-, -, hP, -, -, hmean, -⟩ := chain_symmetry_facts hV hVn hvm hvD hR hv
-  obtain ⟨hn, -⟩ := regular_and_convex_last hVn hvm hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
-  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA
-    (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV hn hj
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD hj
   have hχψ : Measurable fun σ => (((χ k * χ l) σ : ℤ) : ℝ) := by
     simp only [mul_apply, Units.val_mul, Int.cast_mul]
     exact (hχ k).mul (hχ l)
@@ -210,8 +197,7 @@ private theorem integral_levelMean_sq_facts : (∀ j ≤ n, ∀ k l,
     ∀ i j, i ≤ j → j ≤ n → ∀ k, ∫ y, (⟪(χ k)⟫[j] y - ⟪(χ k)⟫[i] y) ^ 2 ∂𝐆 =
       ∫ y, ⟪(χ k)⟫[j] y ^ 2 ∂𝐆 - ∫ y, ⟪(χ k)⟫[i] y ^ 2 ∂𝐆 := by
   obtain ⟨hVm, hi, -, -, hinv, hmean, -⟩ := chain_symmetry_facts hV hVn hvm hvD hR hv
-  have hu (ψ : 𝒢 →* ℤˣ) (τ : 𝒢) : ((ψ τ : ℤ) : ℝ) ^ 2 = 1 := by
-    rcases Int.units_eq_one_or (ψ τ) with h | h <;> simp [h]
+  have hu (ψ : 𝒢 →* ℤˣ) (τ : 𝒢) : ((ψ τ : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq (ψ τ)
   have hsq {ψ : 𝒢 →* ℤˣ} (hψ : Measurable fun σ => ((ψ σ : ℤ) : ℝ)) (j : ℕ) (hj : j ≤ n) :
       ∫ y, ⟪ψ⟫[j] y ^ 2 ∂𝐆 = ∫ y, ⟪ψ⟫[j] y ^ 2 ∂𝐏 := by
     obtain ⟨m1, b1, s1⟩ := hmean hψ j hj
@@ -226,8 +212,7 @@ private theorem integral_levelMean_sq_facts : (∀ j ≤ n, ∀ k l,
     obtain ⟨m2, b2, s2⟩ := hmean (hχ k) i (hij.trans hj)
     have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
     have hvu : Measurable (uncurry fun σ x => v σ x) :=
-      (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable ((hvm.comp_measurable
-        measurable_fst).prodMk measurable_snd.stronglyMeasurable)).measurable
+      ((hvm.comp_measurable measurable_fst).clm_apply measurable_snd.stronglyMeasurable).measurable
     have hm := measurable_integral_tilted_uncurry (ρ := ρ) (v := fun σ x => v σ x) hvu (hχ k)
     have hb := abs_integral_character_tilted_le (ρ := ρ) (v := fun σ x => v σ x)
       (integrable_exp_clm_apply hvm.aestronglyMeasurable hvD) (χ k)
@@ -267,10 +252,8 @@ private theorem integral_sq_fderiv_fderiv_eq {j : ℕ} (hj : j ≤ n) (k l : κ)
       ∫ y, fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j y) (e k) (e l) ^ 2
         ∂𝐏 := by
   obtain ⟨-, -, -, -, hinv, -⟩ := chain_symmetry_facts hV hVn hvm hvD hR hv
-  obtain ⟨hreg, -⟩ := regular_and_convex_last hVn hvm hvD
-  obtain ⟨D₂, K', h⟩ := exists_hasLipschitzHessian_of_recursion
-    (fun i => (L i).continuous.measurable)
-    (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV hreg hj
+  obtain ⟨D₂, K', h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn
+    hvm.aestronglyMeasurable hvD hj
   refine (integral_congr_ae (ae_of_all _ fun y => (pow_two _).symm)).trans
     (hinv (((h.continuous_fderiv_fderiv_apply (e k) (e l)).measurable.comp
       (measurable_tiltedChainPosition (fun i => (L i).continuous.measurable) j)).pow_const 2)
@@ -325,7 +308,11 @@ theorem exists_posSemidef_sum_overlap_covariance_le_of_symmetry [Finite κ] [Dec
     hj k l
   have hder {j : ℕ} (hj : j ≤ n) (x : E) (k : κ) := fderiv_le_one hV hVn hvm hvD hR hv he he1
     (fun i hi => (hζ1 i hi).le) hζn hj x k
-  obtain ⟨hreg, hpos⟩ := regular_and_convex_last hVn hvm hvD
+  have hreg := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn hvm.aestronglyMeasurable
+    hvD le_rfl
+  have hpos (x u : E) : 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x u u := by
+    rw [funext hVn]
+    exact fderiv_fderiv_log_integral_exp_clm_self_nonneg hvm.aestronglyMeasurable hvD x u
   obtain ⟨R', hR', hd, hBB⟩ := exists_posSemidef_sum_integral_sq_fderiv_fderiv_le (e := e) hV hreg
     hζ0 hpos (fun x k => (hder le_rfl x k).1) (fun j hj x k => (hder hj x k).2) hf hc hL
   have hC1 (j : ℕ) (hj : j ≤ n) (y : Fin n → F) (k : κ) : (𝐂[j, y] : Matrix κ κ ℝ) k k ≤ 1 := by

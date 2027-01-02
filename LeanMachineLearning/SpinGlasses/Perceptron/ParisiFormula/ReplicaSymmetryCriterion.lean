@@ -147,7 +147,8 @@ theorem perceptronParisiValue_eq_const_of_forall_exists_le (hf : LipschitzWith K
     exact integral_tanh_sq_mem_Icc _
   refine le_antisymm (perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hm hO hα
     (isStepPath_const hc1.1) (by simpa using hc1.2)) ?_
-  rw [coe_perceptronParisiValue hm hO hα, ← iInf_isStepPath_lt_one_eq hm hO]
+  have hi := integrable_and_integrable_exp_of_isBigO hm hO
+  rw [coe_perceptronParisiValue hm hO hα, ← iInf_isStepPath_lt_one_eq hm hi.1 hi.2]
   refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
   refine hq.stepPathRecursion_const_add_isingEntropy_le hf hconv hα hr hc hq1
     fun p hp => h _ ⟨hq.value_nonneg hp, (hq.value_le_last hp).trans_lt hq1⟩

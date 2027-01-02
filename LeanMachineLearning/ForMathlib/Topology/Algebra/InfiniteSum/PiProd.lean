@@ -60,13 +60,13 @@ theorem summable_subtype_guard_iff {β M : Type*} [AddCommMonoid M] [Topological
 is absolutely summable. -/
 theorem summable_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     Summable fun σ : J → α => ∏ j, f j (σ j) :=
-  (TauCeti.summable_norm_prod_of_summable_norm fun j => (hf j).abs).of_norm
+  (TauCeti.summable_norm_prod_of_summable_norm (f := f) fun j => (hf j).abs).of_norm
 
 /-- A countable product of summable real series over a finite coordinate set (no sign condition).
 This is the infinite-series counterpart of `Finset.prod_univ_sum`. -/
 theorem tsum_prod_pi {f : J → α → ℝ} (hf : ∀ j, Summable (f j)) :
     (∑' σ : J → α, ∏ j, f j (σ j)) = ∏ j, ∑' a, f j a :=
-  (TauCeti.prod_tsum_of_summable_norm fun j => (hf j).abs).symm
+  (TauCeti.prod_tsum_of_summable_norm (f := f) fun j => (hf j).abs).symm
 
 /-- Every positive power of a summable real family is summable (no sign condition): the terms
 are bounded by `∑' |w|`, so `|w a| ^ (k + 1) ≤ |w a| * (∑' b, |w b|) ^ k`. -/
@@ -285,20 +285,6 @@ theorem norm_tsum_prod_pi_smul_le {𝕜 E : Type*} [NormedField 𝕜] [Seminorme
     _ ≤ M := mul_le_of_le_one_right hM
       (pow_le_one₀ (tsum_nonneg fun _ => norm_nonneg _) hw)
 
-/-- A bounded function of finitely many independent samples, valued in a real normed space, has
-its original norm bound when averaged against normalized nonnegative, summable weights. -/
-theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) (hws : Summable w)
-    (hw : ∑' a, w a = 1) {Ψ : (J → α) → E} {M : ℝ}
-    (hΨ : ∀ σ, ‖Ψ σ‖ ≤ M) :
-    ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖ ≤ M := by
-  have hn : (fun a => ‖w a‖) = w := funext fun a => Real.norm_of_nonneg (hw0 a)
-  have : Nonempty α := by
-    by_contra h
-    simp [not_nonempty_iff.1 h] at hw
-  exact norm_tsum_prod_pi_smul_le (by rwa [hn]) (by rw [hn, hw])
-    ((norm_nonneg _).trans (hΨ fun _ => Classical.arbitrary α)) hΨ
-
 /-- A bounded function of finitely many independent samples has its original bound
 when averaged against normalized nonnegative, summable weights. -/
 theorem abs_tsum_prod_pi_mul_le_bound
@@ -306,9 +292,13 @@ theorem abs_tsum_prod_pi_mul_le_bound
     (hw : ∑' a, w a = 1) {Ψ : (J → α) → ℝ} {M : ℝ}
     (hΨ : ∀ σ, |Ψ σ| ≤ M) :
     |∑' σ : J → α, (∏ j, w (σ j)) * Ψ σ| ≤ M := by
-  simpa only [Real.norm_eq_abs, smul_eq_mul] using
-    norm_tsum_prod_pi_smul_le_bound (J := J) hw0 hws hw (Ψ := Ψ)
-      fun σ => (Real.norm_eq_abs _).trans_le (hΨ σ)
+  have hn : (fun a => ‖w a‖) = w := funext fun a => Real.norm_of_nonneg (hw0 a)
+  have : Nonempty α := by
+    by_contra h
+    simp [not_nonempty_iff.1 h] at hw
+  simpa only [Real.norm_eq_abs, smul_eq_mul] using norm_tsum_prod_pi_smul_le (𝕜 := ℝ) (Ψ := Ψ)
+    (by rwa [hn]) (by rw [hn, hw]) ((abs_nonneg _).trans (hΨ fun _ => Classical.arbitrary α))
+    fun σ => (Real.norm_eq_abs _).trans_le (hΨ σ)
 
 /-- For normalized nonnegative weights, the weighted absolute value of an observable
 at one replica is bounded by its one-coordinate marginal. -/

@@ -80,7 +80,7 @@ theorem ncard_cliqueSet_eq_sum_prod [Fintype V] (G : SimpleGraph V) (r : ℕ) :
       refine ⟨fun h e ↦ ?_, fun h a ha b hb hab ↦ ?_⟩
       · induction e with
         | _ a b => simpa using fun ha hb hab ↦ h ha hb hab
-      · exact h s(a, b) (by simp_all)
+      · exact h s(a, b) (by simpa using ⟨⟨ha, hb⟩, hab⟩)
     simp only [Set.indicator_apply, Pi.one_apply, prod_boole, hiff]
     congr
   simp only [h, sum_boole]
@@ -255,7 +255,7 @@ theorem measureReal_cliqueFree_three_le :
   have h : ∑ m ∈ Icc 2 3, (Nat.choose 3 m * (Nat.card V - 3).choose (3 - m) : ℕ) *
       (p : ℝ) ^ (2 * Nat.choose 3 2 - m.choose 2) =
       (p : ℝ) ^ 3 * (1 + 3 * (Nat.card V - 3 : ℕ) * (p : ℝ) ^ 2) := by
-    rw [show Icc 2 3 = {2, 3} from rfl, sum_pair (by simp)]
+    rw [sum_Icc_succ_top (by norm_num), Icc_self, sum_singleton]
     simp [Nat.choose]
     ring
   rw [h, ← mul_div_mul_left _ (2 * (1 + _)) (pow_ne_zero 3 hp)]
@@ -279,8 +279,9 @@ theorem exists_exp_lt_measureReal_cliqueFree_three :
   rw [hset, probReal_compl_eq_one_sub (Set.toFinite _).measurableSet,
     binomialRandom_real_setOf_isClique]
   have h := Real.add_one_lt_exp (x := (1 / 212 : ℝ)) (by norm_num)
-  rw [show -(Nat.choose 3 3 * (p : ℝ) ^ 2) / (2 * (1 + 2 * 3 * (p : ℝ) ^ 2)) = -(1 / 212 : ℝ) by
-    norm_num [p], Real.exp_neg]
+  have he : -(Nat.choose 3 3 * (p : ℝ) ^ 2) / (2 * (1 + 2 * 3 * (p : ℝ) ^ 2)) = -(1 / 212 : ℝ) := by
+    norm_num [p]
+  rw [he, Real.exp_neg]
   refine (inv_strictAnti₀ (by norm_num) h).trans ?_
   norm_num [p, Nat.choose]
 

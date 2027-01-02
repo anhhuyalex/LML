@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.CDF
@@ -54,9 +55,6 @@ theorem integral_cosh_rpow_gaussianReal_le_cdf (hm : 0 ≤ m) (w : ℝ) :
 theorem integral_cosh_rpow_gaussianReal_le (hm : 0 ≤ m) (hm1 : m ≤ 1) (w : ℝ) :
     ∫ x, Real.cosh (w * x) ^ m ∂gaussianReal 0 1 ≤ 2 ^ (1 - m) * Real.exp (m ^ 2 * w ^ 2 / 2) := by
   have hi (s : ℝ) := integrable_exp_mul_gaussianReal (μ := 0) (v := 1) s
-  have he (s : ℝ) : ∫ x, Real.exp (s * x) ∂gaussianReal 0 1 = Real.exp (s ^ 2 / 2) := by
-    have h := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) s
-    simpa [mgf] using h
   have hle (x : ℝ) : Real.cosh (w * x) ^ m ≤
       2 ^ (-m) * (Real.exp (m * w * x) + Real.exp (-(m * w) * x)) := by
     rw [Real.cosh_eq, Real.div_rpow (by positivity) two_pos.le, Real.rpow_neg two_pos.le,
@@ -69,7 +67,8 @@ theorem integral_cosh_rpow_gaussianReal_le (hm : 0 ≤ m) (hm1 : m ≤ 1) (w : �
         integral_mono_of_nonneg (ae_of_all _ fun x => Real.rpow_nonneg (Real.cosh_pos _).le _)
           (((hi _).add (hi _)).const_mul _) (ae_of_all _ hle)
     _ = 2 ^ (-m) * 2 * Real.exp (m ^ 2 * w ^ 2 / 2) := by
-        rw [integral_const_mul, integral_add (hi _) (hi _), he, he]
+        rw [integral_const_mul, integral_add (hi _) (hi _)]
+        simp only [integral_exp_mul_gaussianReal_zero_one]
         ring_nf
     _ = _ := by
         rw [show (1 - m) = -m + 1 by ring, Real.rpow_add_one two_ne_zero]

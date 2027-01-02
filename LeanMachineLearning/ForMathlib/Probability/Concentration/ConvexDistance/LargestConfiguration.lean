@@ -43,13 +43,17 @@ inequality: `P (N ≤ a) P (N ≥ a + t) ≤ exp (-t² / (4 (a + t)))`. With `a`
 upper tail, and with `a + t` a median it bounds the lower tail. -/
 theorem measureReal_le_mul_measureReal_add_le_of_isGreatest (hQm : ∀ s, MeasurableSet (Q s))
     (hQ : Antitone Q) (hQd : ∀ s, DependsOn (· ∈ Q s) s)
-    (hN : ∀ x, IsGreatest {n | ∃ s, x ∈ Q s ∧ #s = n} (N x)) {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) :
+    (hN : ∀ x, IsGreatest {n | ∃ s, x ∈ Q s ∧ #s = n} (N x)) {a t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi P).real {x | (N x : ℝ) ≤ a} * (Measure.pi P).real {x | a + t ≤ N x} ≤
       Real.exp (-t ^ 2 / (4 * (a + t))) := by
   classical
   rcases ht.eq_or_lt with rfl | ht0
   · simpa using (mul_le_of_le_one_left measureReal_nonneg measureReal_le_one).trans
       (measureReal_le_one (μ := Measure.pi P) (s := {x | a ≤ (N x : ℝ)}))
+  rcases lt_or_ge a 0 with ha | ha
+  · have h0 : {x | (N x : ℝ) ≤ a} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x hx ↦ (ha.trans_le (Nat.cast_nonneg _)).not_ge hx
+    simpa [h0] using (Real.exp_pos _).le
   have hat : 0 < a + t := by positivity
   choose s hs hsN using exists_card_eq_and_forall_le_of_isGreatest hQ hQd hN
   have hNm := measurable_of_isGreatest hQm hN

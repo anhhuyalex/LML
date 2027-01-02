@@ -56,6 +56,14 @@ private lemma exists_tail_eq (hx : x ∈ Ioo (0 : ℝ) 1) :
   rw [h, gaussianIsoperimetricProfile_one_sub] at h'
   rw [gaussianHazard_def, h, sub_sub_cancel, h']
 
+/-- The point at which the Gaussian tail is `x` tends to infinity as `x` decreases to `0`. -/
+private lemma eventually_lt_of_tail_eq (K : ℝ) :
+    ∀ᶠ x in 𝓝[>] 0, ∀ t, 1 - cdf (gaussianReal 0 1) t = x → K < t := by
+  filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero K))]
+    with x hx t ht
+  by_contra! h
+  linarith only [monotone_cdf (gaussianReal 0 1) h, hx.2, ht]
+
 /-- The mean value theorem for the squared hazard rate and the logarithm of the tail. -/
 private lemma exists_sq_gaussianHazard_sub_eq (s t : ℝ) : ∃ ξ, min s t ≤ ξ ∧
     gaussianHazard s ^ 2 - gaussianHazard t ^ 2 = 2 * (gaussianHazard ξ * (gaussianHazard ξ - ξ)) *
@@ -143,13 +151,9 @@ theorem antitoneOn_gaussianIsoperimetricProfile_div :
 theorem tendsto_gaussianIsoperimetricProfile_div_atTop :
     Tendsto (fun x => gaussianIsoperimetricProfile x / x) (𝓝[>] 0) atTop := by
   refine tendsto_atTop.2 fun K => ?_
-  have hK : 0 < 1 - cdf (gaussianReal 0 1) K := sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero K)
-  filter_upwards [Ioo_mem_nhdsGT hK, Ioo_mem_nhdsGT one_pos] with x hxK hx
+  filter_upwards [eventually_lt_of_tail_eq K, Ioo_mem_nhdsGT one_pos] with x hxK hx
   obtain ⟨t, ht, ht'⟩ := exists_tail_eq hx
-  have hKt : K < t := by
-    by_contra! h
-    linarith only [monotone_cdf (gaussianReal 0 1) h, hxK.2, ht]
-  exact ht' ▸ (hKt.trans (lt_gaussianHazard t)).le
+  exact ht' ▸ ((hxK t ht).trans (lt_gaussianHazard t)).le
 
 /-- Multiplication by a positive number preserves convergence to `0` from the right. -/
 private lemma tendsto_mul_const_nhdsGT_zero {a : ℝ} (ha : 0 < a) :
@@ -167,11 +171,8 @@ private lemma tendsto_sq_gaussianIsoperimetricProfile_div_sub {a : ℝ} (ha : 0 
   choose! ξ hξ h using exists_sq_gaussianHazard_sub_eq
   have htop : Tendsto t (𝓝[>] 0) atTop := by
     refine tendsto_atTop.2 fun K => ?_
-    have hK : 0 < 1 - cdf (gaussianReal 0 1) K :=
-      sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero K)
-    filter_upwards [Ioo_mem_nhdsGT hK, Ioo_mem_nhdsGT one_pos] with x hxK hx
-    by_contra! hc
-    linarith only [monotone_cdf (gaussianReal 0 1) hc.le, hxK.2, ht x hx]
+    filter_upwards [eventually_lt_of_tail_eq K, Ioo_mem_nhdsGT one_pos] with x hxK hx
+      using (hxK _ (ht x hx)).le
   have hmul := tendsto_mul_const_nhdsGT_zero ha
   have hξt : Tendsto (fun ε => ξ (t (ε * a)) (t ε)) (𝓝[>] 0) atTop := by
     refine tendsto_atTop.2 fun K => ?_

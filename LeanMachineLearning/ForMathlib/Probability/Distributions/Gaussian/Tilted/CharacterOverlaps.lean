@@ -65,15 +65,10 @@ private theorem character_chain_facts : (∀ j ≤ n, Measurable (V j)) ∧
     (∀ (i : Fin n) x, Integrable (fun z => Real.exp (ζ i * V (i + 1) (x + diagonalScaling (c i) z)))
       γ) ∧ (Measurable (Function.uncurry fun σ x => characterEnergy ψ σ x)) ∧
       ∀ x, Integrable (fun σ => Real.exp (characterEnergy ψ σ x)) ρ := by
-  have hr : ∃ D₂ K, HasLipschitzHessian (Fintype.card I) D₂ K (V n) := by
-    rw [funext hVn]
-    exact exists_hasLipschitzHessian_log_integral_exp_characterEnergy hψ
-  have hA (i : Fin n) : Measurable (diagonalScaling (c i)) :=
-    (diagonalScaling (c i)).continuous.measurable
-  have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (diagonalScaling (c i))
-  refine ⟨measurable_recursion hA hexp hV hr, integrable_exp_mul_recursion hA hexp hV hr, ?_,
-    integrable_exp_clm_apply (stronglyMeasurable_characterEnergy hψ).aestronglyMeasurable
-      (norm_characterEnergy_le ψ)⟩
+  have hm := (stronglyMeasurable_characterEnergy hψ).aestronglyMeasurable (μ := ρ)
+  have hD := norm_characterEnergy_le ψ
+  refine ⟨measurable_recursion_of_linearEnergy hV hVn hm hD,
+    integrable_exp_mul_recursion_of_linearEnergy hV hVn hm hD, ?_, integrable_exp_clm_apply hm hD⟩
   simp only [Function.uncurry_def, characterEnergy_apply]
   exact Finset.measurable_fun_sum _ fun a _ => ((hψ a).comp measurable_fst).mul (by fun_prop)
 
@@ -168,9 +163,8 @@ theorem integral_fderiv_fderiv_characterEnergy_eq [DecidableEq I] (hn : 0 < n)
   have hA (i : Fin n) : Measurable (diagonalScaling (c i)) :=
     (diagonalScaling (c i)).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (diagonalScaling (c i))
-  obtain ⟨D₂, K, h1⟩ := exists_hasLipschitzHessian_of_recursion (j := 1) hA hexp hV
-    (D := Fintype.card I)
-    (by rw [funext hVn]; exact exists_hasLipschitzHessian_log_integral_exp_characterEnergy hψ) hn
+  obtain ⟨D₂, K, h1⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy (j := 1) hV hVn
+    (stronglyMeasurable_characterEnergy hψ).aestronglyMeasurable (norm_characterEnergy_le ψ) hn
   have h := integral_fderiv_fderiv_first_step_eq hA hexp hV (stronglyMeasurable_characterEnergy hψ)
     (norm_characterEnergy_le ψ) hVn hn (by simp [hζ]) (by simp [hζ, hn0]) (u := Pi.single a 1)
     fun σ => by rw [characterEnergy_single, Int.cast_units_sq]

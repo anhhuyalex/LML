@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Stein's lemma (Gaussian integration by parts)
@@ -569,11 +570,8 @@ theorem integral_mulVec_mul_comp_mulVec_eq_sum_of_exp_sum_growth (A : Matrix κ 
       ((measurable_fderiv_apply_const ℝ F _).comp L.continuous.measurable).aestronglyMeasurable
       (hFg' l)
   have hsum : ∀ (w : κ → ℝ) (y : κ → ℝ),
-      fderiv ℝ F y w = ∑ l, w l * fderiv ℝ F y (Pi.single l 1) := fun w y => by
-    have : w = ∑ l, w l • (Pi.single l (1 : ℝ) : κ → ℝ) := by
-      ext m; simp [Pi.single_apply]
-    conv_lhs => rw [this]
-    simp only [map_sum, map_smul, smul_eq_mul]
+      fderiv ℝ F y w = ∑ l, w l * fderiv ℝ F y (Pi.single l 1) := fun w y =>
+    ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ F y) w
   have hcomp : ∀ x w, fderiv ℝ (fun ξ => F (A *ᵥ ξ)) x w =
       ∑ l, (A *ᵥ w) l * fderiv ℝ F (A *ᵥ x) (Pi.single l 1) := fun x w => by
     have h := ((hF (L x)).hasFDerivAt.comp x L.hasFDerivAt).fderiv

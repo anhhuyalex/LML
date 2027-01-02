@@ -223,8 +223,8 @@ private theorem card_filter_subset_parts_mul_le (β : Finset (Finset H))
     P.val.disjoint.subset (coe_subset.2 hP)
   have h2 : 2 * #β ≤ Fintype.card H := by
     have := card_le_card (show β.biUnion id ⊆ univ from subset_univ _)
-    rwa [card_biUnion hdisj, sum_congr rfl (f := fun B => #(id B)) (g := fun _ => 2)
-      fun B hB => P.property B (hP hB), sum_const, smul_eq_mul, mul_comm, card_univ] at this
+    rwa [card_biUnion hdisj, sum_const_nat (f := fun B => #(id B)) fun B hB =>
+      P.property B (hP hB), mul_comm, card_univ] at this
   obtain ⟨t, -, ht⟩ := exists_subset_card_eq
     (show Fintype.card H - 2 * #β ≤ (univ : Finset H).card by simp)
   have hcard : #t + 2 * #β = #(univ : Finset H) := by rw [card_univ]; omega

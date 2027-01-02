@@ -1,8 +1,7 @@
 # Boucheron, Lugosi and Massart, *Concentration Inequalities*: formalization plan
 
 Source: `docs/SpinGlasses_Boucheron_source_text.md` (Oxford University Press, 2013; the text is in the
-user's checkout and is not committed). Blueprint: `blueprint/src/chapters/probability_boucheron.tex`
-(to be created). Branch `vanhandel`. Started 2026-12-29, after van Handel's notes.
+user's checkout and is not committed). Blueprint: `blueprint/src/chapters/probability_boucheron.tex`. Branch `vanhandel`. Started 2026-12-29, after van Handel's notes.
 
 ## Rules
 
@@ -145,7 +144,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 13.6 | done, corrected (false for two variables, true from three on): `Gaussian/SharpExpectedMaximum.lean`, with the best constant `1/√(π log 2)` for all `n`, and Sudakov's inequality with the best constant. The law of the maximum of a sample is `Probability/MaximumDistributionFunction.lean`, for any law. These replace the constants `1/4` and `1/8` of the van Handel chapter. Kept: `1/16` in the super-Sudakov inequality (`1/6` would be possible), since the constants of four later files depend on it |
 | Exercises 13.5, 13.19, 13.20 | done with better constants, for any square integrable variables: `Moments/EllipsoidSupremum.lean`. Lower bound in the hint of 13.19: done in corrected form for any Hilbert space (`Concentration/NormIndependentCoordinates.lean`, `thm:boucheron:ball-lower-bound`), false for `κ ≤ 1` (`Concentration/NormSumLowerBoundCounterexample.lean`), not treated for `1 < κ < 1 + √2`. Q1: no earlier version; the unit ball case of the supremum is `TauCeti.norm_eq_iSup_real_inner`. Q2: the upper bound needs only pairwise independence; independence is used in the lower bound (Efron–Stein); a Hilbert space is needed for `𝔼 ‖S‖² = V` |
 | Exercise 13.12 | done: `Combinatorics/SetFamily/CubeEdges.lean`; the bound `V / 2` and the self-bounding property are false (erratum, `Concentration/InclusionGraphDensity.lean`) |
-| Exercise 13.16 | the second-moment bound is in `Concentration/EmpiricalSecondMoment.lean`; the bound of the supremum waits for Exercise 13.15 |
+| Exercise 13.16 | the second-moment bound is in `Concentration/EmpiricalSecondMoment.lean`; the bound of the supremum is in the row "Exercises 13.15, 13.16, 13.17" |
 | Exercise 13.21 | done with the constant 1, for every seminorm: `Analysis/LocallyConvex/AbsConvexHullSupremum.lean` |
 | Exercise 13.26 | done for all centered Gaussian pairs with equal variances, and with better constants: `Gaussian/Moments/DifferenceOfSquares.lean`. Kept: equal variances, needed for the independence of sum and difference |
 | Exercise 13.27 | done for all countable families with an integrable envelope: `Analysis/StarShaping.lean`, `MeasureTheory/Integral/StarShaping.lean`; continuity at 0 is false (erratum). Kept: countable, for the measurability |
@@ -274,8 +273,8 @@ A second pass compared each statement with the wording of the book. State:
    influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
 2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
    formalized elsewhere".
-3. Open: the exercises. Chapters 2 to 5 are done except for the parts marked open in their rows. About 130 exercises of
-   Chapters 5 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
+3. The exercises (counted on 2 January 2027): every exercise of Chapters 2 to 15 is treated in a row above or in the
+   blueprint. Open are only parts of exercises, listed in the section "Open parts".
 
 Kept, with the reason:
 
@@ -288,13 +287,28 @@ Kept, with the reason:
 * `lintegral_exp_le_one_of_integral_mul_le_entropy` (4.13) uses bounded densities only, which is a weaker assumption
   than that of the book. `U` is measurable; an a.e. measurable version has no caller.
 
+## Open parts
+
+State of 2 January 2027. Nothing else in the library waits for these parts.
+
+* 3.13; the constant `√(π / 2)` in 5.17; the lower bound of 6.14 with the corrected centering; the order in 11.4.
+* The third bound of 12.13; the variance bound of 13.40; the lower bound of 13.19 for `1 < κ < 1 + √2`.
+* The printed inequality of 10.9 is neither proved nor refuted.
+* Corollary 12.12, last display: `P(Z ≥ E Z + 2 t / log (t / v)) ≤ exp (-t)` for `t ≥ 3 v`. It should follow from
+  `measureReal_integral_add_le_iSup_sum_le_bennett` and `h (2 r / log r) ≥ r` for `r ≥ 3`, where
+  `h u = (1 + u) log (1 + u) - u`. That inequality is checked only numerically, at `r = 3, e ^ 2, e ^ 3, e ^ 5`.
+* Errata whose counterexample is proved in the blueprint only: 15.4 (asymptotic) and 15.10 (`n = 1`, a centered
+  exponential variable). The second one is a short computation and can be added in Lean.
+
 ## Order of work
+
+This was the order used. All seven items are done; what is left is in "Open parts".
 
 1. Φ-entropies (Chapter 14): the general form of variance and entropy. Subadditivity holds for the
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
+4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8). No row is marked "to check" any more.
 5. The entropy method (Chapter 6): done.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
@@ -316,6 +330,10 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
 | Proposition 6.1, general form | `cgf_le_of_entropy_le_mul_deriv_sub`, `cgf_le_of_entropy_le_mul_exp_sub` | `Probability/Moments/HerbstComparison.lean` |
 | Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
+| Section 2.4, averages of independent sub-gamma variables (tool for 13.13) | `TauCeti.HasSubgammaMGF.average_of_iIndepFun` | `Probability/Moments/SubGammaAverage.lean` |
+| Exponential moments of suprema of sums of bounded terms (tool for Chapter 12) | `integrable_exp_mul_iSup_sum`, `integrable_iSup_sum_mul_exp`, `integrable_and_integral_iSup_sum_nonneg` | `Probability/Moments/SupremumOfBoundedSums.lean` |
+| Bernstein's moment condition and the entropy of exponentials (tool for 12.5) | `sum_lintegral_mul_exp_sub_exp_add_one_le`, `integrable_exp_mul_of_moment_le` | `Probability/Moments/BernsteinMomentEntropy.lean` |
+| Chernoff's bound for functions with values in `[0, ∞]` (tool for 12.1, 12.3, 12.4) | `measure_le_mul_ofReal_exp_neg` | `MeasureTheory/Integral/LintegralExpMarkov.lean` |
 | Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
 | Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
 | Theorems 6.16, 6.27–6.29 (constants better by up to a factor two) | `integrable_and_cgf_pi_le_of_{drop,rise}_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
@@ -332,7 +350,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
 | Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
 | Proposition 14.3 | `concaveOn_inv_of_convexOn_phiEntropy` | `Necessity.lean` |
-| Lemma 14.4 | `phiEntropy_le_integral_sub_subgradient{,_sub}`, `…_mul_sub` | `Symmetrization.lean` |
+| Lemma 14.4 | `phiEntropy_le_integral_sub_subgradient`, `…_mul_sub` | `Symmetrization.lean` |
 | Lemma 14.5 | `concaveOn_secant`, `bregmanDiv_add_le` | `Analysis/Convex/JointlyConvexBregmanReal.lean` |
 | Theorems 14.6, 14.7 | `ofReal_phiEntropy_pi_le_sum_lintegral{,_sq,_posPart_sq}` | `Sobolev.lean` |
 | Exercise 14.4 | `Real.convexOn_one_add_sqrt_rpow_add_rpow` | `Analysis/Convex/CompSqrt.lean` |
@@ -375,7 +393,8 @@ need not be monotone and `c` can have any sign. Kept: probability measures; for 
 divide `μ` and `F` by the total mass. `measureReal_stdGaussian_le_infDist_le` now holds for all
 `t > 0` with the bound `exp (-t ^ 2 / 2) / 2`; before it was `2 exp (-t ^ 2 / 8)` for `t ≥ 4`.
 
-The cutoff functions `NTK.cutoff_eq_one`, `NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`
+(Historical: these three names no longer exist in LML.) The cutoff functions `NTK.cutoff_eq_one`,
+`NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`
 have a small Lipschitz constant `1 / A`, which the NTK proof uses. They are kept next to
 `exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one`.
 
@@ -444,7 +463,7 @@ Kept separate, with the reason:
 - `variance_le_half_sum_integral_sq_sub` (`EfronSteinLindeberg.lean`) follows from Theorem 14.1 and
   Lemma 14.4 for `Φ x = x ^ 2`. The file formalizes another proof, by the Lindeberg replacement,
   which is the exercise it cites.
-- `ConvexOpt.smooth_upper_bound`, `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv` and
+- `ConvexOpt.smooth_upper_bound`, `norm_sub_sub_fderiv_le_of_lipschitz_fderiv` and
   `norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs` are quadratic bounds for a function with a
   derivative and without convexity. `sub_sub_subgradient_le_mul_sq` needs a subgradient and no
   derivative. Neither implies the other.
@@ -509,8 +528,8 @@ Kept separate, with the reason:
 ## Deviations from the book, and errata
 
 Each erratum has an entry in the errata section of the blueprint chapter. The counterexamples are in
-Lean, except the one for Exercise 15.4, which is asymptotic (central limit theorem) and is proved in
-the blueprint only.
+Lean, except two that are proved in the blueprint only: the one for Exercise 15.4, which is asymptotic
+(central limit theorem), and the one for Exercise 15.10.
 
 - **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
   measurability assumption.

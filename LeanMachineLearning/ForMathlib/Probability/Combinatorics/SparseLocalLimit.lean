@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
@@ -99,13 +100,6 @@ private theorem rootMean_eq_inl (hg : Measurable (uncurry g)) {V : Type*} [Finty
       (Fintype.equivFinOfCardEq hcard).symm).trans (Equiv.Set.sumCompl (Set.range e)) with hτ
   have he : τ ∘ Sum.inl = e := funext fun j => by simp [hτ]
   rw [← he, rootMean_congr hg τ p l Sum.inl hΦ]
-
-omit [MeasurableAdd₂ M] in
-/-- A bounded measurable function is integrable against a finite measure. -/
-private theorem integrable_of_forall_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {f : α → ℝ} {C : ℝ} (hf : Measurable f) (h : ∀ x, |f x| ≤ C) :
-    Integrable f μ :=
-  .of_bound hf.aestronglyMeasurable C (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (h x))
 
 omit [MeasurableSpace M] [MeasurableAdd₂ M] in
 private theorem abs_rootMean_le {V α : Type*} [Fintype V] (p : I) (l : ℕ) (e : α → V)
@@ -371,8 +365,11 @@ private theorem integral_integral_eq_rootMean_of_pairwise_disjoint (hg : Measura
     ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
         (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
         ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) =
-      rootMean ρ g m₀ (V := Fin (∑ j, #(S j)) ⊕ Fin (n - ∑ j, #(S j))) q l Sum.inl
-        (childTest ρ g Φ fun j => #(S j)) := by
+      if ∑ j, #(S j) ≤ n then
+        rootMean ρ g m₀ (V := Fin (∑ j, #(S j)) ⊕ Fin (n - ∑ j, #(S j))) q l Sum.inl
+          (childTest ρ g Φ fun j => #(S j)) else 0 := by
+  rw [ite_eq_left (by
+    simpa using sum_card_le_card_of_pairwiseDisjoint (s := univ) fun j _ j' _ h => hS j j' h)]
   obtain ⟨ι, hsumS⟩ := exists_embedding_sum_eq (M := M) S hS
   have hroot : ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
       (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
@@ -390,7 +387,7 @@ private theorem integral_integral_eq_rootMean_of_pairwise_disjoint (hg : Measura
       ((measurable_pi_apply j).comp measurable_fst)
       (Finset.measurable_sum _ fun b _ => (hrec b).comp measurable_snd))
     have hΘi : Integrable Θ ((Measure.pi fun _ : Fin m => ρ).prod
-        (Measure.pi fun _ : Fin n => ρ)) := integrable_of_forall_abs_le hΘm fun _ => hC _
+        (Measure.pi fun _ : Fin n => ρ)) := integrable_of_measurable_bound hΘm fun _ => hC _
     calc ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
           (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
           ∂Measure.pi (fun _ => ρ)
@@ -481,7 +478,7 @@ private theorem abs_rootMean_succ_sub_integral_le {m n : ℕ} {Φ : (Fin m → M
   -- the edges at the roots are independent of the graph on the other vertices
   have hprod : ∫ X, ∫ H, T (X, H) ∂G(Fin n, q) ∂(Measure.infinitePi fun _ => Ber(True, False, q)) =
       ∫ x, T x ∂((Measure.infinitePi fun _ => Ber(True, False, q)).prod G(Fin n, q)) :=
-    (integral_prod _ (integrable_of_forall_abs_le hTm hTC)).symm
+    (integral_prod _ (integrable_of_measurable_bound hTm hTC)).symm
   refine (congrArg (fun z : ℝ => |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - z|)
     hprod).trans_le ?_
   rw [← map_adj_comap_binomialRandom,
@@ -516,7 +513,7 @@ private theorem integral_card_infinitePi_bernoulli {m n : ℕ} {B : (Fin m → �
     rw [← Set.ncard_coe_finset]
     exact congrArg Set.ncard (Set.ext fun b => hS X j b)
   have hBi : Integrable B (Measure.pi fun _ : Fin m => Bin(Nat.card (Fin n), q)) :=
-    integrable_of_forall_abs_le (measurable_of_countable _) hB
+    integrable_of_measurable_bound (measurable_of_countable _) hB
   have h := integral_ncard_row_infinitePi_bernoulli q hBi
   rw [Nat.card_fin] at h
   exact (congrArg (fun F : (Fin m × Fin n → Prop) → Fin m → ℕ => ∫ X, B (F X)
@@ -538,7 +535,7 @@ private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n
   have h0C : 0 ≤ C := (abs_nonneg _).trans (hC fun _ => 0)
   set B : (Fin m → ℕ) → ℝ := fun d =>
     if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) q l
-      Sum.inl (childTest ρ g Φ d) else 0 with hB
+      Sum.inl (childTest ρ g Φ d) else 0
   have hBC : ∀ d, |B d| ≤ C := abs_ite_rootMean_le hC q l n
   set w : (Fin m → ℕ) → ℝ := fun d => (Measure.pi fun _ : Fin m => Bin(n, q)).real {d} with hw
   set A : Set (SimpleGraph (Fin m ⊕ Fin n)) := ⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
@@ -549,11 +546,10 @@ private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n
     ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
       (∑ b ∈ S X j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
       ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) with hF
-  set dX : (Fin m × Fin n → Prop) → Fin m → ℕ := fun X j => #(S X j) with hdX
+  set dX : (Fin m × Fin n → Prop) → Fin m → ℕ := fun X j => #(S X j)
   set μX : Measure (Fin m × Fin n → Prop) := Measure.infinitePi fun _ => Ber(True, False, q)
-    with hμX
   set Dis : (Fin m × Fin n → Prop) → Prop := fun X =>
-    ∀ j j', j ≠ j' → Disjoint {b | X (j, b)} {b | X (j', b)} with hDis
+    ∀ j j', j ≠ j' → Disjoint {b | X (j, b)} {b | X (j', b)}
   have hFC : ∀ X, |F X| ≤ C := fun X => abs_integral_le_of_forall_abs_le _ fun H =>
     abs_integral_le_of_forall_abs_le _ fun _ => hC _
   have h1 : |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∫ X, F X ∂μX| ≤
@@ -562,19 +558,15 @@ private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n
   -- for disjoint neighbourhoods the value only depends on their sizes
   have hFB : ∀ X, Dis X → F X = B (dX X) := by
     intro X hX
-    have hX' : ∀ j j', j ≠ j' → Disjoint (S X j) (S X j') := fun j j' h => by
-      rw [← Finset.disjoint_coe]
-      simpa [hS] using hX j j' h
-    have hcard : ∑ j, #(S X j) ≤ n := by
-      simpa using sum_card_le_card_of_pairwiseDisjoint (s := univ) fun j _ j' _ h => hX' j j' h
-    simp only [hB, hdX, ite_eq_left hcard]
-    exact integral_integral_eq_rootMean_of_pairwise_disjoint hg hΦ hC q l (S X) hX'
+    refine integral_integral_eq_rootMean_of_pairwise_disjoint hg hΦ hC q l (S X) fun j j' h => ?_
+    rw [← Finset.disjoint_coe]
+    simpa [hS] using hX j j' h
   -- the roots rarely share a neighbour
   have h3 : |∫ X, F X ∂μX - ∫ X, B (dX X) ∂μX| ≤ 2 * C * G(Fin m ⊕ Fin n, q).real A := by
     rw [← Real.norm_eq_abs]
     refine (norm_integral_sub_integral_le_of_ae_eq_off (C := 2 * C)
-      (integrable_of_forall_abs_le (measurable_of_countable _) hFC)
-      (integrable_of_forall_abs_le (measurable_of_countable _) fun X => hBC _)
+      (integrable_of_measurable_bound (measurable_of_countable _) hFC)
+      (integrable_of_measurable_bound (measurable_of_countable _) fun X => hBC _)
       (measure_lt_top _ {X | ¬Dis X})
       (ae_of_all _ fun X hX => hFB X (not_not.1 hX)) (ae_of_all _ fun X _ => ?_)).trans ?_
     · rw [Real.norm_eq_abs, two_mul]

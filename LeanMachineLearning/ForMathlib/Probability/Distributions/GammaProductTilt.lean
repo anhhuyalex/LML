@@ -50,12 +50,10 @@ theorem map_log_gammaMeasure (a r : ℝ) :
     lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) hh.aemeasurable]
   have h0 : ∫⁻ x, (gammaPDF a r * fun x => h (log x)) x =
       ∫⁻ x in Ioi 0, (gammaPDF a r * fun x => h (log x)) x := by
-    rw [← setLIntegral_univ, ← Iio_union_Ici (a := (0 : ℝ)),
-      lintegral_union measurableSet_Ici (Iio_disjoint_Ici le_rfl),
-      setLIntegral_congr (Ioi_ae_eq_Ici (a := (0 : ℝ))).symm,
-      setLIntegral_eq_zero measurableSet_Iio, zero_add]
-    intro x hx
-    simp [gammaPDF_of_neg hx]
+    rw [setLIntegral_congr Ioi_ae_eq_Ici]
+    refine (setLIntegral_eq_of_support_subset fun x hx => ?_).symm
+    refine le_of_not_gt fun h0 => hx ?_
+    simp [gammaPDF_of_neg h0]
   have himage : exp '' univ = Ioi 0 := by rw [image_univ, range_exp]
   rw [h0, ← himage, lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
     (fun t _ => (hasDerivAt_exp t).hasDerivWithinAt) exp_injective.injOn, setLIntegral_univ]
@@ -63,8 +61,11 @@ theorem map_log_gammaMeasure (a r : ℝ) :
   simp only [Pi.mul_apply, log_exp, abs_of_pos (exp_pos t)]
   rw [gammaPDF_of_nonneg (exp_pos t).le, ← mul_assoc, ← ENNReal.ofReal_mul (exp_pos t).le]
   congr 2
-  rw [← exp_mul, sub_eq_add_neg (a * t), exp_add,
-    show a * t = t + t * (a - 1) by ring, exp_add]
+  have h1 : exp (a * t - r * exp t) = exp t * exp (t * (a - 1)) * exp (-(r * exp t)) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    ring
+  rw [← exp_mul, h1]
   ring
 
 variable {κ : Type*} [Fintype κ]

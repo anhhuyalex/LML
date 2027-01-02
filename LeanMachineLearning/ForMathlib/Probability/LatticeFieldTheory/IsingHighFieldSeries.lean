@@ -389,8 +389,8 @@ private lemma sum_sum_ite_eq_add_single (n : ι → ℕ) (i : ι) :
   have hcount : ∑ x : Λ n, (if (x : ι → ℤ) + Pi.single i 1 ∈ Λ n then (1 : ℝ) else 0) =
       ((Λ (Function.update n i (n i - 1))).card : ℝ) := by
     rw [← hf]
-    refine (sum_coe_sort (Λ n) fun x ↦
-      if x + Pi.single i 1 ∈ Λ n then (1 : ℝ) else 0).trans ?_
+    have h1 := sum_coe_sort (Λ n) fun x ↦ if x + Pi.single i 1 ∈ Λ n then (1 : ℝ) else 0
+    refine h1.trans ?_
     convert sum_boole (R := ℝ) (fun x ↦ x + Pi.single i 1 ∈ Λ n) (Λ n)
   rw [sum_congr rfl fun x _ ↦ h x, hcount, Fintype.card_piFinset,
     ← mul_prod_erase univ _ (mem_univ i), Nat.cast_mul, Nat.cast_prod]

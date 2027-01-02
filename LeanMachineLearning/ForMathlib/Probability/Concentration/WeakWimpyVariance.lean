@@ -188,8 +188,8 @@ theorem integral_iSup_sum_sq_le_of_memLp (hfm : ∀ t i, Measurable (f t i))
       (by simp)
     simpa using h s hs
   · refine (h (4 * K) (by linarith)).trans_eq ?_
-    rw [Real.sqrt_mul zero_le_four, show √(4 : ℝ) = 2 by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]]
+    have h4 : √(4 : ℝ) = 2 := (Real.sqrt_eq_iff_mul_self_eq_of_pos two_pos).2 (by norm_num)
+    rw [Real.sqrt_mul zero_le_four, h4]
     field_simp
     ring
 

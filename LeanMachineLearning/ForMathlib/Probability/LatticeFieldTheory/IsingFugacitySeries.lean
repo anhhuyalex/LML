@@ -274,7 +274,7 @@ theorem hasSum_fugacity_series_pressure (hK : ∀ i, 0 ≤ K i) {h : ℝ} (hh : 
     have hdiff : Tendsto (fun k : ℕ ↦ log Z[𝔈 e[k], 𝔍 e[k], h] / Fintype.card (𝕋 k) -
         log Z[E□ k, J□ k, h] / Fintype.card (Λ k)) atTop (𝓝 0) :=
       squeeze_zero_norm (fun k ↦ abs_pressure_sub_le K hK k h) h0
-    simpa using hdiff.add hboxh
+    simpa only [sub_add_cancel, zero_add] using hdiff.add hboxh
   refine (tendsto_nhds_unique ((hper.sub_const (∑ i, K i + h)).congr
     fun k ↦ (hsum k).tsum_eq.symm) hlim) ▸ hS.hasSum
 

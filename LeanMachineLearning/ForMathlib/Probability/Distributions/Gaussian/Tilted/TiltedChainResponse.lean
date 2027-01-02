@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthonormalSubs
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.ConvexTiltVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LinearEnergy
 
 /-!
 # The response budget of a tilted chain with Gaussian steps
@@ -28,6 +29,10 @@ follows from Itô's isometry. With finitely many levels it is an inequality.
 ## Main results
 
 * `HasLipschitzHessian.sq_norm_integral_fderiv_fderiv_comp_le_variance`: the bound for one step.
+* `ProbabilityTheory.exists_hasLipschitzHessian_recursion_of_linearEnergy`,
+  `ProbabilityTheory.measurable_recursion_of_linearEnergy`,
+  `ProbabilityTheory.integrable_exp_mul_recursion_of_linearEnergy`: the regularity of all levels, if
+  the last function is the logarithm of a partition function with bounded linear energies.
 * `ProbabilityTheory.sum_integral_sq_norm_response_le`: the response budget.
 * `ProbabilityTheory.mul_sum_integral_sum_sq_response_le`: the response budget in coordinates.
 -/
@@ -79,6 +84,40 @@ theorem integrable_exp_mul_norm_clm_stdGaussian (L : F →L[ℝ] E) (r : ℝ) :
   have hL : LipschitzWith (1 * ‖L‖₊) fun z => ‖L z‖ := lipschitzWith_one_norm.comp L.lipschitzWith
   simpa using hL.integrable_exp_mul_comp_add (HasGaussianLaw.integrable_exp_mul_norm
     (IsGaussian.hasGaussianLaw_id (μ := stdGaussian F)) _) aestronglyMeasurable_id 0
+
+section LinearEnergy
+
+variable {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasure ρ]
+  {v : Ω → E →L[ℝ] ℝ} (hVn : ∀ x, V n x = Real.log (∫ σ, Real.exp (v σ x) ∂ρ))
+  (hv : AEStronglyMeasurable v ρ) (hvD : ∀ σ, ‖v σ‖ ≤ D)
+
+include hV hVn hv hvD
+
+/-- **The regularity of all levels for a partition function.** If the last function of a recursion
+with Gaussian steps is `x ↦ log ∫ exp (v σ x) dρ` for linear forms `v σ` of norm at most `D`, then
+every level has a first derivative of norm at most `D` and a bounded and Lipschitz second
+derivative. -/
+theorem exists_hasLipschitzHessian_recursion_of_linearEnergy {j : ℕ} (hj : j ≤ n) :
+    ∃ D₂ K, HasLipschitzHessian D D₂ K (V j) :=
+  exists_hasLipschitzHessian_of_recursion (fun i => (L i).continuous.measurable)
+    (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV
+    (funext hVn ▸ exists_hasLipschitzHessian_log_integral_exp_clm hv hvD) hj
+
+/-- For a partition function with bounded linear energies, the functions of all levels are
+measurable. -/
+theorem measurable_recursion_of_linearEnergy (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn hv hvD hj
+  exact h.differentiable.continuous.measurable
+
+/-- For a partition function with bounded linear energies, the density of every Gaussian step has a
+finite integral. -/
+theorem integrable_exp_mul_recursion_of_linearEnergy (i : Fin n) (x : E) :
+    Integrable (fun z => Real.exp (ζ i * V (i + 1) (x + L i z))) (stdGaussian F) :=
+  integrable_exp_mul_recursion (fun i => (L i).continuous.measurable)
+    (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i)) hV
+    (exists_hasLipschitzHessian_recursion_of_linearEnergy hV hVn hv hvD le_rfl) i x
+
+end LinearEnergy
 
 include hV hn in
 /-- The response budget for functions that are at most the squared norm of the response. -/

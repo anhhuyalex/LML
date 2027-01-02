@@ -21,6 +21,8 @@ vanish (`TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal`,
 
 * `ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal_eq_factorial_div`: the even central
   moments in the form `(2n)! / (2ⁿ n!) vⁿ` used by the Wick calculus and Hanen's theorem.
+* `ProbabilityTheory.integral_pow_six_gaussianReal_zero_one`: the sixth moment of a standard normal
+  variable.
 * `ProbabilityTheory.sqrt_div_eight_le_lpNorm_gaussianReal`: `‖g‖_q ≥ √(q / 8)` for `q ≥ 2`.
 -/
 
@@ -46,6 +48,12 @@ theorem integral_sub_pow_two_mul_gaussianReal_eq_factorial_div (m : ℝ) (v : �
     rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
     push_cast
     field_simp
+
+/-- The sixth moment of a standard normal variable is `15`. -/
+theorem integral_pow_six_gaussianReal_zero_one : ∫ x : ℝ, x ^ 6 ∂gaussianReal 0 1 = 15 := by
+  have h := integral_sub_pow_two_mul_gaussianReal_eq_factorial_div 0 1 3
+  norm_num [Nat.factorial] at h
+  exact h
 
 /-- **A lower bound for the moments of a standard normal variable** of the right order:
 `‖g‖_q ≥ √(q / 8)` for all real `q ≥ 2`. -/

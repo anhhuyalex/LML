@@ -157,20 +157,34 @@ variable [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
 
 /-! ### Tight increments -/
 
+omit [MeasurableSpace Θ] [Finite Θ] [MeasurableSingletonClass Θ] in
+/-- If `m ≤ M + R`, then a property holds for at most `R` more of the first `m` numbers than of the
+first `M` numbers. -/
+private theorem card_filter_fin_le_add {m M R : ℕ} (h : m ≤ M + R) (p : ℕ → Prop)
+    [DecidablePred p] : (Finset.univ.filter fun b : Fin m => p b).card ≤
+      (Finset.univ.filter fun b : Fin M => p b).card + R := by
+  have e (n : ℕ) : (Finset.univ.filter fun b : Fin n => p b).card = Nat.count p n := by
+    rw [Nat.count_eq_card_filter_range, ← Finset.card_map Fin.valEmbedding]
+    congr 1
+    ext k
+    simp [Fin.exists_iff, and_comm]
+  rw [e, e]
+  refine (Nat.count_monotone p h).trans ?_
+  rw [Nat.count_add]
+  exact Nat.add_le_add_left (Nat.count_le _) _
+
 /-- **The increments at a nearby number of patterns bound the functional.** Consider perturbed
 perceptrons with `N i → ∞` spins, `M i` patterns, `M i / N i → α`, and given types of the patterns
-with converging proportions. Let `|m i - M i| ≤ R`, and let `C` be a closed set of laws such that
-the functional is larger than `c` at the quantile paths of all Ghirlanda–Guerra laws in `C`. Then
-the probability of the parameters at which the overlap law with `M i` patterns is in `C` and the
-increment with `m i` patterns is at most `c` tends to `0`. -/
+whose proportions among the first `M i` patterns converge. Let `|m i - M i| ≤ R`, and let `C` be a
+closed set of laws such that the functional is larger than `c` at the quantile paths of all
+Ghirlanda–Guerra laws in `C`. Then the probability of the parameters at which the overlap law with
+`M i` patterns is in `C` and the increment with `m i` patterns is at most `c` tends to `0`. -/
 theorem tendsto_measureReal_familyOverlapLaw_mem_and_familyIncrement_le [DecidableEq Θ] {ι : Type*}
     {l : Filter ι} {N M m : ι → ℕ} {R : ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => (M i : ℝ) / N i) l (𝓝 α)) (hm : ∀ i, m i ≤ M i + R)
     (hm' : ∀ i, M i ≤ m i + R) (hf : ∀ θ, ContDiff ℝ 3 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ))
     {τ : ι → ℕ → Θ} (hτ : ∀ t, Tendsto (fun i =>
       ((Finset.univ.filter fun b : Fin (M i) => τ i b = t).card : ℝ) / N i) l (𝓝 (α * ν.real {t})))
-    (hτ' : ∀ t, Tendsto (fun i =>
-      ((Finset.univ.filter fun b : Fin (m i) => τ i b = t).card : ℝ) / N i) l (𝓝 (α * ν.real {t})))
     {s s' : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (hs' : ∀ i, 0 ≤ s' i) (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0))
     (hss : Tendsto (fun i => s' i ^ 2 - s i ^ 2) l (𝓝 0))
@@ -186,6 +200,9 @@ theorem tendsto_measureReal_familyOverlapLaw_mem_and_familyIncrement_le [Decidab
         (𝓝 0) := by
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
+  have hτ' (t : Θ) := tendsto_natCast_div_of_le_add (tendsto_natCast_atTop_atTop.comp hN) (hτ t)
+    (fun i => card_filter_fin_le_add (hm i) (τ i · = t))
+    fun i => card_filter_fin_le_add (hm' i) (τ i · = t)
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
   have hL (θ : Θ) := ContDiff.lipschitzWith_of_hasCompactSupport (hfc θ) (hf θ) (by norm_num)
@@ -264,12 +281,10 @@ theorem tendsto_measureReal_familyOverlapLaw_mem_and_typedIncrement_le {ι : Typ
     (fun i z => {y | Λ i (e i z, y) ∈ C ∧ familyIncrement[N i, m i, ν, f,
       fun b : Fin (m i) => e i z b, α, s i, s' i, y] ≤ c}) ?_
   · simpa only [h2, h3, mem_ofPred_eq] using h
-  have hmα := tendsto_natCast_div_of_le_add (tendsto_natCast_atTop_atTop.comp hN) hα hm hm'
-  filter_upwards [ae_forall_tendsto_card_filter_div ν hN hα,
-    ae_forall_tendsto_card_filter_div ν hN hmα] with τ hτ hτ'
+  filter_upwards [ae_forall_tendsto_card_filter_div ν hN hα] with τ hτ
   simp only [h2, h3]
   exact tendsto_measureReal_familyOverlapLaw_mem_and_familyIncrement_le hN hα hm hm' hf hfc
-    (τ := fun _ => τ) hτ hτ' hs hs' hst hMs hss hsN (fun i y => hΛ i (τ, y)) hC hCc
+    (τ := fun _ => τ) hτ hs hs' hst hMs hss hsN (fun i y => hΛ i (τ, y)) hC hCc
 
 /-- **Markov's inequality for the increments.** If the mean of the increments is close to the
 variational value, then the increments are close to it at most types and parameters. -/

@@ -686,6 +686,7 @@ private lemma exists_polynomial_eq_coefficient (n : ℕ) :
   have h2 := hP m (Real.exp (-4 * K))
   simp only [hwdef, Polynomial.eval_pow, Polynomial.eval_X, ← prod_ite_eq_exp_pow] at h2
   rw [← h2, h1]
+  generalize C[fun _ : ι ↦ Real.exp (-2 * K), m] = c
   field_simp
 
 /-- The partition function at the field `artanh √(1 - w)` through the high-temperature

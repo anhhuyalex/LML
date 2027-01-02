@@ -10,6 +10,7 @@ public import
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The kernel correction of a deep linear network at zero temperature
@@ -119,7 +120,7 @@ private lemma exists_evidence_kronecker_mul_le (hG : G.PosDef) (hY : (Yᵀ * Y).
   set c : ℝ := (√2)⁻¹ with hc
   have hc2 : c * c = 2⁻¹ := by rw [hc, ← mul_inv, mul_self_sqrt zero_le_two]
   have hY' : ((c • Y)ᵀ * (c • Y)).PosDef := by
-    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc2]
+    simp only [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc2]
     exact hY.smul (by norm_num)
   obtain ⟨C, hC⟩ := exists_evidence_kronecker_le hG hY'
   set N : ℝ := Fintype.card (p × d) + 1 with hN
@@ -134,8 +135,8 @@ private lemma exists_evidence_kronecker_mul_le (hG : G.PosDef) (hY : (Yᵀ * Y).
   have h := hC b hb L hL
   have hy' : (fun k : p × d => (c • Y) k.1 k.2) = c • y := rfl
   have hq' : (c • y) ⬝ᵥ K⁻¹ *ᵥ (c • y) = q / 2 := by
-    rw [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_smul, hc2, smul_eq_mul, ← hq]
-    ring
+    simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_smul, hc2]
+    exact inv_mul_eq_div 2 q
   rw [hy', ← hK, hq'] at h
   have hsplit : exp (-q / 2) = exp (-(q / 2) / 2) * exp (-(q / 4)) := by
     rw [← exp_add]
@@ -175,22 +176,23 @@ private lemma abs_kernelCorrection_le (hG : G.PosDef) {L : Matrix d d ℝ} (hL :
     rw [← hN, ← hQ] at this
     linarith
   have hquad : y ⬝ᵥ (K⁻¹ * N * K⁻¹) *ᵥ y = (vecMulVec u u * N).trace := by
-    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose, hKiT, ← hu,
-      vecMulVec_mul, trace_vecMulVec, dotProduct_comm u (u ᵥ* N), ← dotProduct_mulVec]
+    rw [← dotProduct_mulVec_eq_trace_vecMulVec_mul, ← mulVec_mulVec, ← mulVec_mulVec]
+    rw [dotProduct_mulVec, ← mulVec_transpose, hKiT]
   have huQ : (vecMulVec u u * Q).trace ≤ y ⬝ᵥ u := by
-    have h1 : (vecMulVec u u * Q).trace = u ⬝ᵥ Q *ᵥ u := by
-      rw [vecMulVec_mul, trace_vecMulVec, dotProduct_comm u (u ᵥ* Q), ← dotProduct_mulVec]
     have h2 : u ⬝ᵥ K *ᵥ u = y ⬝ᵥ u := by
-      rw [hu, mulVec_mulVec, mul_nonsing_inv _ hKu, one_mulVec, dotProduct_comm]
+      have h : K *ᵥ u = y := by rw [hu, mulVec_mulVec, mul_nonsing_inv _ hKu, one_mulVec]
+      rw [h, dotProduct_comm]
     have h3 : u ⬝ᵥ K *ᵥ u = b * (u ⬝ᵥ u) + u ⬝ᵥ Q *ᵥ u := by
-      rw [hK, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
+      simp only [hK, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add, dotProduct_smul,
+        smul_eq_mul]
     have h4 : 0 ≤ u ⬝ᵥ u := Finset.sum_nonneg fun _ _ => mul_self_nonneg _
-    nlinarith [mul_nonneg hb.le h4]
+    rw [← dotProduct_mulVec_eq_trace_vecMulVec_mul]
+    linarith [mul_nonneg hb.le h4]
   have htr : (K⁻¹ * Q).trace ≤ Fintype.card (p × d) := by
     have h1 : K⁻¹ * Q = 1 - b • K⁻¹ := by
       have h : Q = K - b • 1 := by rw [hK, add_sub_cancel_left]
-      rw [h, Matrix.mul_sub, nonsing_inv_mul _ hKu, Matrix.mul_smul, Matrix.mul_one]
-    rw [h1, trace_sub, trace_one, trace_smul, smul_eq_mul]
+      rw [h, Matrix.mul_sub, nonsing_inv_mul _ hKu, mul_smul_one]
+    simp only [h1, trace_sub, trace_one, trace_smul, smul_eq_mul]
     linarith [mul_nonneg hb.le hKpd.inv.posSemidef.trace_nonneg]
   have h1 := hbound _ (by simpa using posSemidef_vecMulVec_self_star u :
     (vecMulVec u u).PosSemidef)

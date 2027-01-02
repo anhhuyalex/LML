@@ -903,7 +903,7 @@ function has no effect, by Lemma~\ref{lem:pp:chain-mean}(3).
   \leanok
   \uses{thm:pp:entropy, thm:pp:path-order, def:pp:functionals}
 \litsource{OpenAI 2026, Corollary~3.3, (3.11)}
-\textbf{[Corollary~3.3, (3.11)]} Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
+\textbf{[Corollary~3.3, (3.11)]} Let $f$ be measurable such that $f(G)$ and $e^{f(G)}$ are integrable, and let $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
 the step paths with $q_k\le1$.
 \end{theorem}
 \begin{proof}
@@ -1867,8 +1867,10 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
         SpinGlasses.stepPathRecursion_le_monotonePathRecursion,
         SpinGlasses.monotonePathRecursion_stepPath,
         SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion,
+        SpinGlasses.monotonePathRecursion_antitone_of_integrable,
         SpinGlasses.monotonePathRecursion_le_of_forall_integral_le,
         SpinGlasses.monotonePathRecursion_congr_ae,
+        SpinGlasses.monotonePathRecursion_congr_ae_of_integrable,
         SpinGlasses.abs_monotonePathRecursion_sub_le,
         SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt,
         SpinGlasses.monotonePathRecursion_mem_Icc,
@@ -1886,12 +1888,12 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
 \item At a step path the two definitions of $\mathcal V_{f,T}$ agree.
 \item If step paths $p_n$ converge in $L^1(0,1)$ to a monotone path $q$, then $\mathcal V_{f,T}(p_n)\to\mathcal V_{f,T}(q)$. So $\mathcal V_{f,T}$ is the only extension with this property, and it depends only on the
 path almost everywhere.
-\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$.
+\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$. In particular this holds if $q\le q'$ on $(0,1)$.
 \item If $f$ has the Lipschitz constant $D$, then $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'-q|$. In general $\mathcal V_{f,T}$ is uniformly continuous for the $L^1$ distance.
 \item $\mathbb Ef(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
 \item If $|\mathcal V_{g,T}-\mathcal V_{f,T}|\le C$ at all step paths, then the same holds at all monotone paths.
 \end{enumerate}
-Linear growth is not needed for (1), (2), (5) and the uniform continuity in (4): it is enough that $f$ is measurable and that $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable. Statement (6) holds for all functions $f$ and $g$. If $f$ satisfies these conditions and $g$ is measurable with $g(\sqrt TG)=f(\sqrt TG)$ almost surely, then $\mathcal V_{g,T}=\mathcal V_{f,T}$ at all monotone paths.
+Linear growth is not needed for (1), (2), (3), (5) and the uniform continuity in (4): it is enough that $f$ is measurable and that $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable. Statement (6) holds for all functions $f$ and $g$. If $f$ satisfies these conditions and $g$ is measurable with $g(\sqrt TG)=f(\sqrt TG)$ almost surely, then $\mathcal V_{g,T}=\mathcal V_{f,T}$ at all monotone paths.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2401,7 +2403,7 @@ $D(s)\ge\min(D(\zeta_{k-1}),D(\zeta_k))\ge0$.
 \[
  \int_{\zeta_j}^1q(u)\,du\le\int_{\zeta_j}^1p(u)\,du\qquad(0\le j\le k).
 \]
-Then $\int_s^1q\le\int_s^1p$ for every $s\in[0,1]$, and hence $\mathcal V_{f,T}(p)\le\mathcal V_{f,T}(q)$ for every measurable $f$ of linear growth. In the Lean statement of the first claim, $p$ is any function that is nondecreasing on $(0,1)$ and integrable on $[0,1]$.
+Then $\int_s^1q\le\int_s^1p$ for every $s\in[0,1]$, and hence $\mathcal V_{f,T}(p)\le\mathcal V_{f,T}(q)$ for every measurable $f$ such that $f(\sqrt TG)$ and $e^{f(\sqrt TG)}$ are integrable. In the Lean statement of the first claim, $p$ is any function that is nondecreasing on $(0,1)$ and integrable on $[0,1]$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4106,7 +4108,7 @@ so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-for
   \leanok
   \uses{thm:pp:monotone-formula, thm:pp:entropy-semicontinuity, thm:pp:path-order, thm:pp:finite-value, def:pp:quantile-path, thm:sg:gg-law-space, thm:sg:gg-existence}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:limiting-overlaps}}
-Let $f$ be measurable with linear growth and let $\alpha\in\mathbb R$.
+Let $f$ be measurable such that $f(G)$ and $e^{f(G)}$ are integrable, and let $\alpha\in\mathbb R$.
 \begin{enumerate}
 \item Let $p_n$ and $p$ be nondecreasing paths with values in $[0,1]$ and $p_n\to p$ almost everywhere on $(0,1)$. Then $V_f(p_n)\to V_f(p)$ and $S(p)\le\liminf S(p_n)$, so $\Phi(p)\le\liminf\Phi(p_n)$.
 \item If $\alpha\ge0$, there is a nondecreasing path $p$ with $\Phi(p)=\mathscr P_f(\alpha)$.
@@ -6567,6 +6569,7 @@ In the setting of Theorem~\ref{thm:pp:teacher-log-likelihood}, let the channel $
 \begin{theorem}[The constant path at an overlap with the teacher]\label{thm:pp:teacher-constant-path}
   \lean{SpinGlasses.stepPathConjugate_magnetizationFieldFunctional_const,
         SpinGlasses.monotonePathRecursion_const_of_abs_le,
+        SpinGlasses.monotonePathRecursion_const_of_integrable,
         ProbabilityTheory.IsGaussian.integral_comp_prodMk_smul_add_smul_comm,
         ProbabilityTheory.integral_integral_mul_log_integral_eq_outputFreeEntropy,
         MeasureTheory.measurePreserving_smul_of_ae_eq_one_or_eq_neg_one,
@@ -9614,6 +9617,7 @@ By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and 
 \begin{theorem}[A pattern is retrieved if the free energy exceeds the Gaussian one]\label{thm:pp:hopfield-retrieval}
   \lean{SpinGlasses.exists_eventually_measureReal_lt_sum_small_overlap_le,
         SpinGlasses.measureReal_exp_neg_lt_gibbs_le,
+        SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_half_mul_sq_lt,
         SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap,
         SpinGlasses.exists_tendsto_measureReal_lt_gibbs_small_overlap_rademacher,
         ProbabilityTheory.exp_half_norm_sq_le_four_mul_integral_indicator,
@@ -9622,7 +9626,7 @@ By Theorem~\ref{thm:pp:hopfield-sign-ground-state}, $E\ge\frac{1+\alpha}2$, and 
   \leanok
   \uses{thm:pp:hopfield-sign-limit, thm:pp:hopfield-sign-gaussian}
 \litsource{No source found for this statement. Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306) expect that a limit above the Gaussian one marks the retrieval phase}
-Let $b\ge0$ and $M_N/N\to\alpha>0$, and let the entries of the patterns $x_a$ be independent with mean $0$, variance $1$ and values in $[-R,R]$. Let the free energy per spin converge to $P$ in $L^1$, and let $P_0$ be the limit of its mean for Gaussian patterns.
+Let $b\ge0$ and $M_N/N\to\alpha>0$, and let the entries of the patterns $x_a$ be independent with mean $0$, variance $1$ and values in $[-R,R]$. Let $P_0$ be the limit of the mean free energy per spin for Gaussian patterns, and let the free energy per spin be at least $P$ with probability tending to $1$. It need not converge.
 \begin{enumerate}
 \item If $P_0<P$, then there are $\eta,c>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|\le\eta\text{ for all }a\}$ has a Gibbs mass of at most $e^{-cN}$. The numbers $\eta$ and $c$ do not depend on the laws of the entries.
 \item This applies to random signs if $bE_G+\log2<b\,\frac{1+\alpha}2$, where $E_G$ is the limit of the largest energy per spin for Gaussian patterns. In particular it applies for every $0<\alpha<0.055$ and $b>\log2\,/\,(0.091635-1.66609\,\alpha)$.
@@ -9665,7 +9669,7 @@ For the first part let $V(s)$ be the variational value at the overlap $s$. Then 
 \litsource{No source found for this statement; the limit of the free energy is from Ali, Boursier, Chen, Ho, Issa and Mourrat (arXiv:2611.03306), Corollary 1.5}
 Let $b>0$ and $M_N/N\to\alpha>0$, let the patterns $x_a$ have independent random signs as entries, and let $Q$ be as in Lemma~\ref{lem:pp:hopfield-unique-field}. Let $Q(h)-h^2/(2b)<Q(0)$ for all $h\in[-b,b]$ with $h\ne0$. Then for every $\eta>0$ there is $d>0$ such that, with probability tending to $1$, the set $\{\sigma:\ |N^{-1}\sigma\cdot x_a|>\eta\text{ for some }a\}$ has a Gibbs mass of at most $e^{-dN}$. This applies to every $b\le1$ and every $\alpha>0$.
 
-The same holds for independent entries with mean $0$, variance $1$ and a common bound, if their free energy per spin converges in $L^1$ to the same limit as for random signs.
+The same holds for independent entries with mean $0$, variance $1$ and a common bound, if for every $\varepsilon>0$ their free energy per spin is at least $P_b-\varepsilon$ with probability tending to $1$, where $P_b$ is the limit for random signs.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -9738,7 +9742,7 @@ The function $by^2/2$ is nonnegative, so Theorem~\ref{thm:pp:pattern-subgaussian
 \end{proof}
 
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
-For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the annealed value is infinite. Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature} uses the invariance of the Gaussian law under orthogonal combinations of the patterns. This argument fails for random signs, so our results for other entries, Theorems~\ref{thm:pp:subgaussian-hopfield} and~\ref{thm:pp:subgaussian-hopfield-endpoint}, are restricted to $vb\le1$. The restriction is not only a matter of the proof: for $b>1$ and a small load the limit for random signs is a different number, by Theorem~\ref{thm:pp:hopfield-sign-gap}. The limit in this range is the replica-symmetric value of Theorem~\ref{thm:sg-tal:hop-free-energy-limit}. For random signs and $b>1$ we prove no limit at larger loads. A formula for random signs at every $b>0$ and $\alpha>0$ is Theorem~1.1 of the preprint of Ali, Boursier, Chen, Ho, Issa and Mourrat (2026, arXiv:2611.03306); it is not formalized here. By their Corollary~1.5 the limit is the supremum over $0\le h\le b$ of the limit for Gaussian patterns with the uniform field $h$, minus $h^2/(2b)$. The condition $\alpha>0$ is needed for $b>1$: if $M_N=0$, the free energy is $0$, and for $M_N=1$ its limit per spin is positive, although $M_N/N\to0$ in both cases. We do not compare our formula with the one of the source for $b\ge1$, or with the one for Gaussian patterns in the preprint of Ali et al., except that all of them describe the same limit.
+For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the annealed value is infinite. Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature} uses the invariance of the Gaussian law under orthogonal combinations of the patterns. This argument fails for random signs. Theorems~\ref{thm:pp:subgaussian-hopfield} and~\ref{thm:pp:subgaussian-hopfield-endpoint}, which give the Gaussian limit for other entries, are restricted to $vb\le1$. The restriction is not only a matter of the proof: for $b>1$ and a small load the limit for random signs is a different number, by Theorem~\ref{thm:pp:hopfield-sign-gap}. The limit in this range is the replica-symmetric value of Theorem~\ref{thm:sg-tal:hop-free-energy-limit}. For random signs, every $b>0$ and every $\alpha>0$, Theorem~\ref{thm:pp:hopfield-sign-limit} gives the limit. It is the supremum over $|h|\le b$ of the limit $Q(h)$ for Gaussian patterns with the uniform field $h$, minus $h^2/(2b)$. This is the form of Corollary~1.5 in the preprint of Ali, Boursier, Chen, Ho, Issa and Mourrat (2026, arXiv:2611.03306), where the supremum is over $0\le h\le b$. The two suprema are equal, because the change of all spins from $\sigma$ to $-\sigma$ shows that $Q(-h)=Q(h)$. The formula in their Theorem~1.1 is not formalized here. The condition $\alpha>0$ is needed for $b>1$: if $M_N=0$, the free energy is $0$, and for $M_N=1$ its limit per spin is positive, although $M_N/N\to0$ in both cases. We do not compare our formula with the one of the source for $b\ge1$, or with the one for Gaussian patterns in the preprint of Ali et al., except that all of them describe the same limit.
 \end{remark}
 
 \begin{lemma}[The mean of $\log\cosh$ and the second moment]\label{lem:pp:log-cosh-second-moment}

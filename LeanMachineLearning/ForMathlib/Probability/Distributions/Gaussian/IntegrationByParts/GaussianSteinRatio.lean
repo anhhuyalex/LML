@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.Deriv.InvPow
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Gaussian integration by parts for a ratio with a normalizer
@@ -222,7 +223,7 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
         (∫ ω, W i ω • (fun l => X l ω) ∂P) =
       ∑ l, (∫ ω, W i ω * X l ω ∂P) *
         (fderiv ℝ F (fun k => X k ω) (Pi.single l 1) * H (Z fun m => Y m ω)) := fun ω => by
-    rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ F _), smul_eq_mul, Finset.mul_sum]
+    rw [ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ F _), smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [hcovX l, smul_eq_mul]
     ring
@@ -230,7 +231,7 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
         (∫ ω, W i ω • (fun m => Y m ω) ∂P)) • F (fun l => X l ω) =
       ∑ m, (∫ ω, W i ω * Y m ω ∂P) * (F (fun l => X l ω) *
         fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) * H' (Z fun k => Y k ω)) := fun ω => by
-    rw [apply_eq_sum_smul_apply_pi_single (fderiv ℝ Z _), smul_eq_mul, Finset.mul_sum,
+    rw [ContinuousLinearMap.apply_eq_sum_smul_single (fderiv ℝ Z _), smul_eq_mul, Finset.mul_sum,
       Finset.sum_mul]
     refine Finset.sum_congr rfl fun m _ => ?_
     rw [hcovY m, smul_eq_mul]

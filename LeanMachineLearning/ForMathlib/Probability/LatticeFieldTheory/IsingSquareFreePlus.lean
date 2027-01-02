@@ -96,8 +96,7 @@ private lemma tendsto_pressure_cube (K : Fin 2 → ℝ) (b : ℝ) :
   have hcard : (#(C[n]) : ℝ) = ∏ _i : Fin 2, (n : ℝ) := by
     simp [Fintype.card_piFinset]
   rw [Function.comp_apply, hcard, integral_count]
-  congr 2
-  exact sum_congr rfl fun s _ ↦ congrArg exp (isingEnergy_nearestNeighbourCoupling K b _ s).symm
+  simp only [isingEnergy_nearestNeighbourCoupling]
 
 /-- The symbol of Onsager's formula is positive off the critical line. -/
 private lemma symbol_pos {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (h : sinh x * sinh y ≠ 1) (θ φ : ℝ) :

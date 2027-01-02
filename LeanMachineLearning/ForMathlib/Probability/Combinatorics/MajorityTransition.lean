@@ -160,8 +160,8 @@ private theorem setBernoulli_real_le_four_pow_mul {u : Finset ι} {m : ℕ} (hu 
   have hcard : (#(u.powerset.filter fun t : Finset ι => (t : Set ι) ∈ S) : ℝ) = 4 ^ m := by
     have hterm : ∀ t ∈ u.powerset.filter fun t : Finset ι => (t : Set ι) ∈ S,
         ((half : I) : ℝ) ^ #t * (1 - (half : I)) ^ (#u - #t) = (1 / 2 : ℝ) ^ #u := fun t ht => by
-      rw [show ((half : I) : ℝ) = 1 / 2 by norm_num, show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num,
-        ← pow_add, Nat.add_sub_of_le (card_le_card (mem_powerset.1 (mem_filter.1 ht).1))]
+      rw [coe_half, sub_half, ← pow_add,
+        Nat.add_sub_of_le (card_le_card (mem_powerset.1 (mem_filter.1 ht).1))]
     have h2 : (2 : ℝ) ^ #u = 4 ^ m * 2 := by rw [hu, pow_succ, pow_mul]; norm_num
     rw [setBernoulli_real_eq_sum_powerset, sum_congr rfl hterm, sum_const] at hS
     rw [nsmul_eq_mul, div_pow, one_pow, h2] at hS

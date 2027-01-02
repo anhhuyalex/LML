@@ -11,6 +11,8 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicont
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -158,11 +160,6 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian
   rw [← integral_const_mul]
   exact integral_mono hc (hi.const_mul _) hle
 
-/-- The standard Gaussian is invariant under negation. -/
-private theorem measurePreserving_neg_stdGaussian :
-    MeasurePreserving (fun x : E => -x) (stdGaussian E) (stdGaussian E) :=
-  ⟨measurable_neg, stdGaussian_map (LinearIsometryEquiv.neg ℝ (E := E))⟩
-
 /-- A Lipschitz function is differentiable at `c + b • v` for almost every Gaussian `v`, if
 `b ≠ 0`. -/
 theorem ae_differentiableAt_comp_add_smul_stdGaussian {f : E → ℝ} {K : ℝ≥0}
@@ -181,7 +178,6 @@ private theorem ae_norm_fderiv_comp_add_smul_sub_sq_le {f : E → ℝ} {K : ℝ�
     (hf : LipschitzWith K f) (c : E) {b : ℝ} (hb : b ≠ 0) :
     ∀ᵐ v ∂stdGaussian E, ‖fderiv ℝ (fun w => f (c + b • w) - f (c - b • w)) v‖ ^ 2 ≤
       2 * b ^ 2 * (‖fderiv ℝ f (c + b • v)‖ ^ 2 + ‖fderiv ℝ f (c + b • -v)‖ ^ 2) := by
-  have hsub (v : E) : c - b • v = c + b • (-v) := by rw [smul_neg, sub_eq_add_neg]
   set g : E → ℝ := fun v => f (c + b • v) - f (c - b • v) with hg
   filter_upwards [ae_differentiableAt_comp_add_smul_stdGaussian hf c hb,
     ae_differentiableAt_comp_add_smul_stdGaussian hf c (neg_ne_zero.2 hb)] with v h1 h2
@@ -214,15 +210,13 @@ private theorem integral_sq_comp_add_smul_sub_comp_sub_smul_le {f : E → ℝ} {
       4 * b ^ 2 * ∫ v, ‖fderiv ℝ f (c + b • v)‖ ^ 2 ∂stdGaussian E := by
   set g : E → ℝ := fun v => f (c + b • v) - f (c - b • v) with hg
   set D : E → ℝ := fun v => ‖fderiv ℝ f (c + b • v)‖ ^ 2 with hD
-  have hneg := measurePreserving_neg_stdGaussian (E := E)
-  have hsub (v : E) : c - b • v = c + b • (-v) := by rw [smul_neg, sub_eq_add_neg]
   have hDm : Measurable D := by
     exact ((measurable_fderiv ℝ f).comp (by fun_prop)).norm.pow_const 2
   have hDi : Integrable D (stdGaussian E) := by
     refine Integrable.of_bound hDm.aestronglyMeasurable ((K : ℝ) ^ 2) (ae_of_all _ fun v => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hf) 2
-  have hDn : Integrable (fun v => D (-v)) (stdGaussian E) := hneg.integrable_comp_of_integrable hDi
+  have hDn : Integrable (fun v => D (-v)) (stdGaussian E) := hDi.comp_neg
   have hgl : LocallyLipschitz g := by
     have h (e : ℝ) : LipschitzWith (K * ‖e‖₊) fun v : E => f (c + e • v) :=
       hf.comp (LipschitzWith.of_dist_le_mul fun x y => by
@@ -238,17 +232,12 @@ private theorem integral_sq_comp_add_smul_sub_comp_sub_smul_le {f : E → ℝ} {
     filter_upwards [hderiv] with v hv
     rwa [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   obtain ⟨hgL, hvar⟩ := memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian hgl hgi
-  have hmean : ∫ v, g v ∂stdGaussian E = 0 := by
-    have h : ∫ v, g (-v) ∂stdGaussian E = ∫ v, g v ∂stdGaussian E :=
-      hneg.integral_comp (MeasurableEquiv.neg E).measurableEmbedding g
-    have hodd (v : E) : g (-v) = -g v := by simp [hg, sub_eq_add_neg]
-    simp only [hodd, integral_neg] at h
-    linarith
+  have hmean : ∫ v, g v ∂stdGaussian E = 0 :=
+    integral_eq_zero_of_odd (.of_forall fun v => by
+      simp [hg, sub_eq_add_neg])
   rw [variance_of_integral_eq_zero hgL.aemeasurable hmean] at hvar
   refine (hvar.trans (integral_mono_ae hgi hbound hderiv)).trans_eq ?_
-  have hsym : ∫ v, D (-v) ∂stdGaussian E = ∫ v, D v ∂stdGaussian E :=
-    hneg.integral_comp (MeasurableEquiv.neg E).measurableEmbedding D
-  rw [integral_const_mul, integral_add hDi hDn, hsym]
+  rw [integral_const_mul, integral_add hDi hDn, integral_neg_eq_self D]
   ring
 
 /-- **Increment of a Lipschitz function between correlated Gaussian vectors.** For independent

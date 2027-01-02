@@ -149,7 +149,7 @@ theorem evariance_le_lintegral_sq_mul_tail (hid : Integrable id μ) {f g : ℝ �
   have hK (s : ℝ) : ∫⁻ y, ∫⁻ x, (A s x y + A s y x) ∂μ ∂μ =
       2 * ENNReal.ofReal (∫ x in Ici s, (x - ∫ y, y ∂μ) ∂μ) := by
     have hm : Measurable fun z : ℝ × ℝ => A s z.2 z.1 :=
-      hA.comp (measurable_const.prodMk (measurable_snd.prodMk measurable_fst))
+      hA.comp (f := fun z : ℝ × ℝ => (s, z.2, z.1)) (by fun_prop)
     have hswap : ∫⁻ y, ∫⁻ x, A s y x ∂μ ∂μ = ∫⁻ y, ∫⁻ x, A s x y ∂μ ∂μ :=
       lintegral_lintegral_swap (hm.comp measurable_swap).aemeasurable
     have hadd (y : ℝ) : ∫⁻ x, (A s x y + A s y x) ∂μ =

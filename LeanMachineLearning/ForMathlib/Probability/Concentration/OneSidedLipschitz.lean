@@ -71,7 +71,7 @@ cost (van Handel, proof of Theorem 4.20, for a general cost). -/
 theorem sq_ofReal_integral_sub_le_mul_weakTransportCost [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hf : Integrable f μ) (hg : Integrable g ν) (hV : AEMeasurable V μ)
     (hVtop : ∫⁻ x, V x ∂μ ≠ ∞)
-    (hC : Measurable fun q : X × ProbabilityMeasure Y => C q.1 q.2.toMeasure)
+    (hC : Measurable fun q : X × ProbabilityMeasure Y ↦ C q.1 q.2.toMeasure)
     (h : ∀ᵐ x ∂μ, ∀ ρ : Measure Y, IsProbabilityMeasure ρ → Integrable g ρ →
       ENNReal.ofReal (f x - ∫ y, g y ∂ρ) ^ 2 ≤ V x * C x ρ) :
     ENNReal.ofReal (∫ x, f x ∂μ - ∫ y, g y ∂ν) ^ 2 ≤
@@ -80,7 +80,7 @@ theorem sq_ofReal_integral_sub_le_mul_weakTransportCost [IsProbabilityMeasure μ
       ENNReal.ofReal (∫ x, f x ∂μ - ∫ y, g y ∂ν) ^ 2 ≤
         (∫⁻ x, V x ∂μ) * ∫⁻ x, C x (κ x) ∂μ := by
     subst hmarg
-    have hmean : Integrable (fun x => ∫ y, g y ∂κ x) μ := by
+    have hmean : Integrable (fun x ↦ ∫ y, g y ∂κ x) μ := by
       rw [Measure.comp_eq_comp_const_apply] at hg
       exact hg.integral_comp
     have hν : ∫ y, g y ∂(κ ∘ₘ μ) = ∫ x, ∫ y, g y ∂κ x ∂μ := by
@@ -94,7 +94,7 @@ theorem sq_ofReal_integral_sub_le_mul_weakTransportCost [IsProbabilityMeasure μ
   rcases eq_or_ne (∫⁻ x, V x ∂μ) 0 with h0 | h0
   · simpa [h0] using key (Kernel.const X ν) inferInstance (by simp)
   · rw [mul_comm, ← ENNReal.div_le_iff h0 hVtop, weakTransportCost_def]
-    refine le_iInf₂ fun κ hκ => le_iInf fun hmarg => ?_
+    refine le_iInf₂ fun κ hκ ↦ le_iInf fun hmarg ↦ ?_
     rw [ENNReal.div_le_iff h0 hVtop, mul_comm]
     exact key κ hκ hmarg
 
@@ -108,37 +108,37 @@ variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (
 /-- The one-sided Lipschitz property controls the difference to the mean of a second function under
 any law. -/
 private lemma sq_ofReal_sub_integral_le [∀ i, MeasurableSingletonClass (α i)] {x : ∀ i, α i}
-    {a : ℝ} (hx : ∀ y, a - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i) {v : ℝ}
+    {a : ℝ} (hx : ∀ y, a - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i) {v : ℝ}
     (hv : ∑ i, c i x ^ 2 ≤ v) (ρ : Measure (∀ i, α i)) [IsProbabilityMeasure ρ]
     (hρ : Integrable f ρ) :
     ENNReal.ofReal (a - ∫ y, f y ∂ρ) ^ 2 ≤ ENNReal.ofReal v * ∑ i, ρ {y | y i ≠ x i} ^ 2 := by
   have hs (i : ι) : MeasurableSet {y : ∀ i, α i | y i ≠ x i} :=
     measurable_pi_apply i (measurableSet_singleton (x i)).compl
   have hmean : a - ∫ y, f y ∂ρ ≤ ∑ i, c i x * ρ.real {y | y i ≠ x i} := by
-    have hint (i : ι) : Integrable ({y : ∀ i, α i | y i ≠ x i}.indicator fun _ => c i x) ρ :=
+    have hint (i : ι) : Integrable ({y : ∀ i, α i | y i ≠ x i}.indicator fun _ ↦ c i x) ρ :=
       (integrable_const _).indicator (hs i)
     calc a - ∫ y, f y ∂ρ = ∫ y, (a - f y) ∂ρ := by
           rw [integral_sub (integrable_const _) hρ, integral_const, probReal_univ, one_smul]
-      _ ≤ ∫ y, ∑ i, {y : ∀ i, α i | y i ≠ x i}.indicator (fun _ => c i x) y ∂ρ := by
+      _ ≤ ∫ y, ∑ i, {y : ∀ i, α i | y i ≠ x i}.indicator (fun _ ↦ c i x) y ∂ρ := by
           refine integral_mono ((integrable_const _).sub hρ)
-            (integrable_finsetSum _ fun i _ => hint i) fun y => (hx y).trans_eq ?_
-          refine Finset.sum_congr rfl fun i _ => ?_
+            (integrable_finsetSum _ fun i _ ↦ hint i) fun y ↦ (hx y).trans_eq ?_
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
           by_cases h : x i = y i <;> simp [h, eq_comm]
       _ = ∑ i, c i x * ρ.real {y | y i ≠ x i} := by
-          rw [integral_finsetSum _ fun i _ => hint i]
-          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [integral_finsetSum _ fun i _ ↦ hint i]
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [integral_indicator_const _ (hs i), smul_eq_mul, mul_comm]
   have hsum : ∑ i, ρ {y | y i ≠ x i} ^ 2 = ENNReal.ofReal (∑ i, ρ.real {y | y i ≠ x i} ^ 2) := by
-    rw [ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [ENNReal.ofReal_pow measureReal_nonneg, ofReal_measureReal]
-  have hv0 : 0 ≤ v := (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hv
+  have hv0 : 0 ≤ v := (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hv
   rcases le_total (a - ∫ y, f y ∂ρ) 0 with h0 | h0
   · simp [ENNReal.ofReal_of_nonpos h0]
   rw [hsum, ← ENNReal.ofReal_pow h0, ← ENNReal.ofReal_mul hv0]
   refine ENNReal.ofReal_le_ofReal ((pow_le_pow_left₀ h0 hmean 2).trans ?_)
   exact (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans
-    (mul_le_mul_of_nonneg_right hv (Finset.sum_nonneg fun i _ => sq_nonneg _))
+    (mul_le_mul_of_nonneg_right hv (Finset.sum_nonneg fun i _ ↦ sq_nonneg _))
 
 variable [∀ i, StandardBorelSpace (α i)] {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
 
@@ -147,13 +147,13 @@ omit [∀ i, StandardBorelSpace (α i)] in
 theorem integrable_pi_of_sub_le_sum_indicator {V : (∀ i, α i) → ℝ}
     (hf : AEMeasurable f (Measure.pi P)) (hV : Integrable V (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ V x) : Integrable f (Measure.pi P) := by
   refine integrable_of_ae_forall_sub_le hf (hV.add (integrable_const (Fintype.card ι : ℝ))) ?_
   filter_upwards [hfc, hc] with x hx hcx y
   refine (hx y).trans ?_
-  calc ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i ≤ ∑ i, (c i x ^ 2 + 1) := by
-        refine Finset.sum_le_sum fun i _ => indicator_apply_le' (fun _ => ?_) fun _ => ?_
+  calc ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i ≤ ∑ i, (c i x ^ 2 + 1) := by
+        refine Finset.sum_le_sum fun i _ ↦ indicator_apply_le' (fun _ ↦ ?_) fun _ ↦ ?_
         · nlinarith [sq_nonneg (c i x - 1)]
         · positivity
     _ ≤ V x + Fintype.card ι := by
@@ -177,16 +177,16 @@ private lemma le_sqrt_of_sq_ofReal_le {a v : ℝ} (hv : 0 ≤ v) {D T : ℝ≥0�
 function, with the essential supremum of the sum of the squared weights. -/
 theorem hasSubgammaMGF_sub_integral_pi {v : ℝ≥0} (hf : AEMeasurable f (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ v) :
-    HasSubgammaMGF (fun x => f x - ∫ y, f y ∂Measure.pi P) v 0 (Measure.pi P) := by
+    HasSubgammaMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi P) v 0 (Measure.pi P) := by
   have hint := integrable_pi_of_sub_le_sum_indicator hf (integrable_const (v : ℝ)) hfc hc
-  refine (hasSubgammaMGF_zero_iff_forall_klDiv hint).2 fun ν _ hν hfν => ?_
+  refine (hasSubgammaMGF_zero_iff_forall_klDiv hint).2 fun ν _ hν hfν ↦ ?_
   have hac := (klDiv_ne_top_iff.1 hν).1
   refine le_sqrt_of_sq_ofReal_le v.coe_nonneg hν (weakTransportCost_ne_sq_pi_le P ν) ?_
-  have h := sq_ofReal_integral_sub_le_mul_weakTransportCost (V := fun _ => ENNReal.ofReal v)
-    (C := fun x ρ => ∑ i, ρ {y | y i ≠ x i} ^ 2) hfν hint aemeasurable_const (by simp)
-    (Finset.measurable_sum _ fun i _ =>
+  have h := sq_ofReal_integral_sub_le_mul_weakTransportCost (V := fun _ ↦ ENNReal.ofReal v)
+    (C := fun x ρ ↦ ∑ i, ρ {y | y i ≠ x i} ^ 2) hfν hint aemeasurable_const (by simp)
+    (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2)
     (by
       filter_upwards [hac.ae_le hfc, hac.ae_le hc] with x hx hcx ρ _ hρ
@@ -198,15 +198,15 @@ one-sided Lipschitz function, with the mean of the sum of the squared weights. -
 theorem hasSubgammaMGF_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasurable f (Measure.pi P))
     (hV : Integrable V (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ V x) :
-    HasSubgammaMGF (fun x => ∫ y, f y ∂Measure.pi P - f x) (∫ x, V x ∂Measure.pi P).toNNReal 0
+    HasSubgammaMGF (fun x ↦ ∫ y, f y ∂Measure.pi P - f x) (∫ x, V x ∂Measure.pi P).toNNReal 0
       (Measure.pi P) := by
   have hint := integrable_pi_of_sub_le_sum_indicator hf hV hfc hc
   have hV0 : 0 ≤ᵐ[Measure.pi P] V :=
-    hc.mono fun x hx => (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hx
+    hc.mono fun x hx ↦ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx
   have h := (hasSubgammaMGF_zero_iff_forall_klDiv (v := (∫ x, V x ∂Measure.pi P).toNNReal)
-    hint.neg).2 fun ν _ hν hfν => ?_
+    hint.neg).2 fun ν _ hν hfν ↦ ?_
   · simpa only [Pi.neg_apply, integral_neg, sub_neg_eq_add, neg_add_eq_sub] using h
   simp only [Pi.neg_apply, integral_neg, neg_sub_neg]
   rw [Real.coe_toNNReal _ (integral_nonneg_of_ae hV0)]
@@ -215,7 +215,7 @@ theorem hasSubgammaMGF_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasu
   rw [ofReal_integral_eq_lintegral_ofReal hV hV0]
   refine sq_ofReal_integral_sub_le_mul_weakTransportCost hint (integrable_neg_iff.1 hfν)
     hV.aemeasurable.ennreal_ofReal hV.lintegral_lt_top.ne
-    (Finset.measurable_sum _ fun i _ =>
+    (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2) ?_
   filter_upwards [hfc, hc] with x hx hcx ρ _ hρ
   exact sq_ofReal_sub_integral_le hx hcx ρ hρ
@@ -225,9 +225,9 @@ theorem hasSubgammaMGF_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasu
 variance proxy `v` under every product probability measure. -/
 theorem hasSubgaussianMGF_sub_integral_pi {v : ℝ≥0} (hf : AEMeasurable f (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ v) :
-    HasSubgaussianMGF (fun x => f x - ∫ y, f y ∂Measure.pi P) v (Measure.pi P) := by
+    HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi P) v (Measure.pi P) := by
   refine hasSubgaussianMGF_iff_hasSubgammaMGF.2 ⟨hasSubgammaMGF_sub_integral_pi hf hfc hc, ?_⟩
   have h := hasSubgammaMGF_integral_sub_pi hf (integrable_const (v : ℝ)) hfc hc
   simp only [integral_const, probReal_univ, one_smul, Real.toNNReal_coe] at h
@@ -238,7 +238,7 @@ theorem hasSubgaussianMGF_sub_integral_pi {v : ℝ≥0} (hf : AEMeasurable f (Me
 /-- The upper tail bound in Talagrand's inequality (van Handel, Remark 4.25). -/
 theorem measureReal_integral_add_le_pi {v : ℝ≥0} (hf : AEMeasurable f (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ v) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi P).real {x | ∫ y, f y ∂Measure.pi P + t ≤ f x} ≤
       Real.exp (-t ^ 2 / (2 * v)) := by
@@ -250,12 +250,12 @@ theorem measureReal_integral_add_le_pi {v : ℝ≥0} (hf : AEMeasurable f (Measu
 theorem measureReal_le_integral_sub_pi {V : (∀ i, α i) → ℝ} (hf : AEMeasurable f (Measure.pi P))
     (hV : Integrable V (Measure.pi P))
     (hfc : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - f y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ V x) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂Measure.pi P - t} ≤
       Real.exp (-t ^ 2 / (2 * ∫ x, V x ∂Measure.pi P)) := by
   have hV0 : 0 ≤ ∫ x, V x ∂Measure.pi P := integral_nonneg_of_ae
-    (hc.mono fun x hx => (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hx)
+    (hc.mono fun x hx ↦ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx)
   have h := (hasSubgammaMGF_integral_sub_pi hf hV hfc hc).measureReal_ge_le ht
   simpa [Real.coe_toNNReal _ hV0, le_sub_comm, neg_div] using h
 
@@ -267,7 +267,7 @@ theorem measureReal_le_integral_sub_pi_of_sub_le {g V : (∀ i, α i) → ℝ}
     (hf : Integrable f (Measure.pi P)) (hg : Integrable g (Measure.pi P))
     (hV : Integrable V (Measure.pi P))
     (hfg : ∀ᵐ x ∂Measure.pi P, ∀ y,
-      f x - g y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i => c i x) i)
+      f x - g y ≤ ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i)
     (hc : ∀ᵐ x ∂Measure.pi P, ∑ i, c i x ^ 2 ≤ V x) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi P).real {x | g x ≤ ∫ y, f y ∂Measure.pi P - t} ≤
       Real.exp (-t ^ 2 / (2 * ∫ x, V x ∂Measure.pi P)) := by
@@ -278,7 +278,7 @@ theorem measureReal_le_integral_sub_pi_of_sub_le {g V : (∀ i, α i) → ℝ}
   · simp [measureReal_def, h0, Real.exp_nonneg]
   have := cond_isProbabilityMeasure h0
   have hV0 : 0 ≤ᵐ[Measure.pi P] V :=
-    hc.mono fun x hx => (Finset.sum_nonneg fun i _ => sq_nonneg _).trans hx
+    hc.mono fun x hx ↦ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx
   have hgν : Integrable g (Measure.pi P)[|A] := hg.restrict.smul_measure (by simpa using h0)
   have hmean : ∫ y, g y ∂(Measure.pi P)[|A] ≤ ∫ y, f y ∂Measure.pi P - t := by
     simpa using integral_mono_ae hgν (integrable_const _) (ae_cond_mem₀ hA)
@@ -301,7 +301,7 @@ theorem measureReal_le_integral_sub_pi_of_sub_le {g V : (∀ i, α i) → ℝ}
   rw [ofReal_integral_eq_lintegral_ofReal hV hV0]
   refine (pow_le_pow_left (ENNReal.ofReal_le_ofReal (le_sub_comm.1 hmean)) 2).trans ?_
   refine sq_ofReal_integral_sub_le_mul_weakTransportCost hf hgν hV.aemeasurable.ennreal_ofReal
-    hV.lintegral_lt_top.ne (Finset.measurable_sum _ fun i _ =>
+    hV.lintegral_lt_top.ne (Finset.measurable_sum Finset.univ fun i _ ↦
       (measurable_measure_apply_ne (measurable_pi_apply i)).pow_const 2) ?_
   filter_upwards [hfg, hc] with x hx hcx ρ _ hρ
   exact sq_ofReal_sub_integral_le hx hcx ρ hρ

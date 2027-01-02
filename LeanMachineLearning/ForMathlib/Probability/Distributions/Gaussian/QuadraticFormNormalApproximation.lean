@@ -85,9 +85,8 @@ namespace ProbabilityTheory
 private lemma integral_norm_pow_four_rpow_le {Ω G : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
     [NormedAddCommGroup G] {g : Ω → G} {B : ℝ} (hB : 0 ≤ B) (h : ∫ x, ‖g x‖ ^ 4 ∂P ≤ B ^ 4) :
     (∫ x, ‖g x‖ ^ 4 ∂P) ^ (1 / 4 : ℝ) ≤ B := by
-  refine (Real.rpow_le_rpow (integral_nonneg fun _ => by positivity) h (by norm_num)).trans_eq ?_
-  rw [one_div]
-  exact Real.pow_rpow_inv_natCast hB four_ne_zero
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (integral_nonneg fun _ => by positivity) hB four_pos]
+  exact_mod_cast h
 
 /-- **Normal approximation of a quadratic form of a Gaussian vector.** Let `Z` be a standard
 Gaussian vector and `S = T + T†`. If the variance `V` of `⟪Z, T Z⟫` is not zero, its standardized

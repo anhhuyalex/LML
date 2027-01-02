@@ -250,8 +250,9 @@ theorem exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq {f : ℝ
         perceptronParisiValue f α ∧
       ∀ p', IsMonotonePath 1 p' → ((α * monotonePathRecursion f 1 p' : ℝ) : EReal) +
         isingEntropy p' = perceptronParisiValue f α → p' =ᵐ[volume.restrict (Ioo 0 1)] p := by
-  obtain ⟨p, hp, h⟩ := exists_isMonotonePath_eq_perceptronParisiValue hf.continuous.measurable
-    hf.isBigO_one_add_abs hα
+  have hi := integrable_and_integrable_exp_of_isBigO hf.continuous.measurable hf.isBigO_one_add_abs
+  obtain ⟨p, hp, h⟩ :=
+    exists_isMonotonePath_eq_perceptronParisiValue hf.continuous.measurable hi.1 hi.2 hα
   exact ⟨p, hp, h, fun p' hp' h' =>
     ae_eq_of_add_isingEntropy_eq_perceptronParisiValue hf hconv hα hp' hp h' h⟩
 

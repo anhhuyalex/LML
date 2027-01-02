@@ -13,8 +13,11 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PolynomialApproxima
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import Mathlib.Topology.ContinuousMap.Weierstrass
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
@@ -161,50 +164,21 @@ theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
   refine integral_congr_ae (ae_of_all _ fun σ => ?_)
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
     (hg.comp_right fun p : R × κ => (σ p.1, p.2)).hasGaussianLaw_pi
-  have hcov : (Matrix.of fun p p' : R × κ =>
-      cov[fun ω => g (σ p.1, p.2) ω, fun ω => g (σ p'.1, p'.2) ω; P]) =
-      Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by
-    ext p p'
-    rw [Matrix.of_apply, Matrix.of_apply,
-      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two]
-    rw [hg0 _, hg0 _, mul_zero,
-      sub_zero]
-    exact hgK (σ p.1) (σ p'.1) p.2 p'.2
-  have hlaw := map_toLp_eq_multivariateGaussian (X := fun (p : R × κ) ω => g (σ p.1, p.2) ω)
-    hgl (fun p => hg0 _)
-  rw [hcov] at hlaw
-  dsimp only
-  rw [← hlaw, integral_map
-    (f := fun x : EuclideanSpace ℝ (R × κ) => F (fun r r' => obs (q (σ r) (σ r')),
-      fun r i => x.ofLp (r, i)))
-    (hgl.toLp_pi 2).aemeasurable
-    (hF.comp (continuous_const.prodMk (continuous_pi fun r => continuous_pi fun i =>
-      (EuclideanSpace.proj (r, i)).continuous))).aestronglyMeasurable]
+  simpa only [id_eq, hgK] using integral_comp_comp_eq_integral_multivariateGaussian hgl
+    (fun p => hg0 (σ p.1, p.2)) id
+    (f := fun y => F (fun r r' => obs (q (σ r) (σ r')), fun r i => y (r, i)))
+    (hF.comp (by fun_prop)).measurable
 
 omit [Fintype R] [Fintype κ] [DecidableEq R] [DecidableEq κ] in
-/-- Block covariance matrix of a Gaussian process at finitely many replicas is PSD. -/
-theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] [Finite κ]
-    [MeasurableSpace Ω]
+/-- The block matrix of the second moments of a Gaussian process is positive semidefinite. The
+process need not be centered, and the index types can be infinite. -/
+theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [MeasurableSpace Ω]
     {q : S → S → X} {covK : X → κ → κ → ℝ} {P : Measure Ω} {g : S × κ → Ω → ℝ}
-    (hg : IsGaussianProcess g P) (hg0 : ∀ x, ∫ ω, g x ω ∂P = 0)
+    (hg : IsGaussianProcess g P)
     (hgK : ∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = covK (q s s') i j) (σ : R → S) :
     (Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2).PosSemidef := by
-  have := Fintype.ofFinite R
-  have := Fintype.ofFinite κ
-  have hP := hg.isProbabilityMeasure
-  have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
-    (hg.comp_right fun p : R × κ => (σ p.1, p.2)).hasGaussianLaw_pi
-  have hcov : (Matrix.of fun p p' : R × κ =>
-      cov[fun ω => g (σ p.1, p.2) ω, fun ω => g (σ p'.1, p'.2) ω; P]) =
-      Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2 := by
-    ext p p'
-    rw [Matrix.of_apply, Matrix.of_apply,
-      covariance_eq_sub (hgl.eval p).memLp_two (hgl.eval p').memLp_two]
-    rw [hg0 _, hg0 _, mul_zero,
-      sub_zero]
-    exact hgK (σ p.1) (σ p'.1) p.2 p'.2
-  rw [← hcov]
-  exact posSemidef_covariance fun p => (hgl.eval p).memLp_two
+  simpa only [star_trivial, hgK] using TauCeti.posSemidef_integral_mul_star (𝕜 := ℝ)
+    fun p : R × κ => (hg.hasGaussianLaw_eval (σ p.1, p.2)).memLp_two
 
 end MatrixHelpers
 
@@ -273,7 +247,7 @@ theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R]
   rw [integral_pi_gaussian_eq_integral_multivariateGaussian (G d) hq hobs hgm hg hg0 hgK
     hF hM]
   exact integral_congr_ae (ae_of_all _ fun σ =>
-    hφ_eq _ _ (posSemidef_blockMatrix_of_isGaussianProcess hg hg0 hgK σ))
+    hφ_eq _ _ (posSemidef_blockMatrix_of_isGaussianProcess hg hgK σ))
 
 /-- **Fubini for a random parameter of a replica average.** The parameter `t` of a bounded function
 can be averaged first, before the average over the replicas. -/

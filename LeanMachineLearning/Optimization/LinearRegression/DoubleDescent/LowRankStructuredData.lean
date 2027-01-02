@@ -761,8 +761,7 @@ private lemma tendsto_measure_statistics {s β : ℝ} (hM : ∀ k, (M k)ᵀ = M 
   have h3 := tendsto_measure_gaussianSamples_ridge_bias (ι := fun k => Fin (r k))
     (M := fun k => 𝐌'[k]) (ν := fun k => ν'[k]) (A := fun _ => 1) (fun _ => norm_one.le) hs
     one_pos hν'0 heq hβ0 hn hrat he2 hδ
-  simp only [hMM, div_one, one_pow, one_mul, Matrix.one_mul, Fintype.card_fin,
-    one_smul] at h1 h2 h3
+  simp only [hMM, div_one, one_pow, one_mul, Fintype.card_fin, one_smul] at h1 h2 h3
   have hcol (k : ℕ) := measurePreserving_mulVec_col (r := r k) 𝐌'[k]
   refine ⟨?_, ?_, ?_⟩
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ => zero_le)

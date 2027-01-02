@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
@@ -64,10 +65,6 @@ theorem integral_tanh_sq_sqrt_le_quartic {r : ℝ} (hr : 0 ≤ r) {u : ℝ}
     rw [h3]
     have : 0 ≤ δ ^ 4 := by positivity
     linarith
-  have h2 : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 := integral_sq_gaussianReal_zero_one
-  have h4 : ∫ z : ℝ, z ^ 4 ∂gaussianReal 0 1 = 3 := integral_pow_four_gaussianReal_zero_one
-  have h6 : ∫ z : ℝ, z ^ 6 ∂gaussianReal 0 1 = 15 := by
-    rw [integral_pow_add_two_gaussianReal 4, h4]; norm_num
   have hi (k : ℕ) (c : ℝ) := (TauCeti.integrable_pow_gaussianReal 0 1 k).const_mul c
   have e (z : ℝ) : 3 / 2 * (1 - (1 - 3 / 2 * u) *
       (1 + u * (3 / 2 - 2 / 3 * z ^ 2) + (u * (3 / 2 - 2 / 3 * z ^ 2)) ^ 2 +
@@ -82,7 +79,9 @@ theorem integral_tanh_sq_sqrt_le_quartic {r : ℝ} (hr : 0 ≤ r) {u : ℝ}
   rw [integral_add' (((integrable_const _).add (hi 2 _)).add (hi 4 _)) (hi 6 _),
     integral_add' ((integrable_const _).add (hi 2 _)) (hi 4 _),
     integral_add' (integrable_const _) (hi 2 _)]
-  simp only [integral_const, integral_const_mul, probReal_univ, one_smul, h2, h4, h6]
+  simp only [integral_const, integral_const_mul, probReal_univ, one_smul,
+    integral_sq_gaussianReal_zero_one, integral_pow_four_gaussianReal_zero_one,
+    integral_pow_six_gaussianReal_zero_one]
   ring
 
 /-- **The first replica-symmetric equation has no solution with a small `r`:** if `q > 0` and

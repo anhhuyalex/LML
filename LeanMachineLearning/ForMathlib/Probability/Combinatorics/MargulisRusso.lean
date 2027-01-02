@@ -410,15 +410,8 @@ theorem setBernoulli_real_mem_Ioo {S : Set (Set ι)} {u : Finset ι}
       rw [setBernoulli_real_singleton p (Set.empty_subset _) u.finite_toSet, ncard_empty, pow_zero,
         one_mul]
       exact pow_pos (sub_pos.2 hp.2) _
-    have h1 : S ⊆ {∅}ᶜ := fun s hs h => h0 (mem_singleton_iff.1 h ▸ hs)
-    have h2 : setBer((u : Set ι), p).real S ≤ setBer((u : Set ι), p).real {∅}ᶜ :=
-      measureReal_mono h1
-    have h3 : (0 : ℝ) < setBer((u : Set ι), p).real {∅} := by
-      rw [setBernoulli_real_singleton p (Set.empty_subset _) u.finite_toSet, ncard_empty, pow_zero,
-        one_mul]
-      exact pow_pos (sub_pos.2 hp.2) _
-    rw [probReal_compl_eq_one_sub (measurableSet_singleton _)] at h2
-    linarith only [h2, h3]
+    rw [compl_eq_univ_sdiff, setBernoulli_real_sdiff u (subset_univ S), probReal_univ] at h
+    exact sub_pos.1 h
 
 /-- **An increasing event has strictly increasing probability** on the whole of `[0, 1]`, if it
 contains `u` and does not contain `∅`. -/

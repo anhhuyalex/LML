@@ -54,7 +54,6 @@ variable {V : Type*}
 theorem binomialRandom_real_edgeSet_superset [Countable V] {p : I} {E : Finset (Sym2 V)}
     (hE : (E : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) :
     G(V, p).real {G | (E : Set (Sym2 V)) ⊆ G.edgeSet} = (p : ℝ) ^ #E := by
-  classical
   simpa using binomialRandom_real_setOf_subset_and_disjoint_edgeSet p (B := ∅) hE (by simp)
     (disjoint_empty_right _)
 
@@ -282,7 +281,8 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
       split_ifs with hi
       · simp [hx]
       · rw [List.length_ofFn] at hi
-        rw [List.getElem_singleton, show i + 1 = q.length by omega, Walk.getVert_length]
+        have hi' : i + 1 = q.length := by omega
+        rw [List.getElem_singleton, hi', Walk.getVert_length]
     have hedges : q.edges = E k x := by
       rw [Walk.edges_eq_zipWith_support, hsupp]
     refine Set.mem_iUnion₂.2 ⟨k, mem_range.2 (by omega), Set.mem_iUnion.2 ⟨x, ?_, ?_⟩⟩

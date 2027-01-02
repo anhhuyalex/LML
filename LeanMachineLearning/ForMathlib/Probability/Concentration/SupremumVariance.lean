@@ -319,7 +319,7 @@ private theorem integral_sq_increment_le [Nonempty T] {i : ι} {A b v : ℝ} {c 
       ∫ y, D y ^ 2 ∂P i + 2 * δ * ∫ y, D y ∂P i + δ ^ 2 := by
     have h4 : Integrable (fun y ↦ 2 * δ * D y) (P i) := hD1.const_mul _
     have h5 : Integrable (fun y ↦ D y ^ 2 + 2 * δ * D y) (P i) := hDL.integrable_sq.add h4
-    simp_rw [show ∀ y, (D y + δ) ^ 2 = D y ^ 2 + 2 * δ * D y + δ ^ 2 from fun y ↦ by ring]
+    simp only [add_sq, mul_right_comm (2 : ℝ) (D _) δ]
     rw [integral_add h5 (integrable_const _), integral_add hDL.integrable_sq h4,
       integral_const_mul]
     simp

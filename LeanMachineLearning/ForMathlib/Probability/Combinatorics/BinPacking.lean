@@ -180,7 +180,6 @@ of `y`, plus twice the total size of the items of `x` that differ from those of 
 theorem binPackingNumber_le_add_two_mul_sum {y : ι → ℝ} (hx : ∀ i, x i ∈ Set.Icc 0 1)
     (hy : ∀ i, y i ∈ Set.Icc 0 1) :
     (binPackingNumber x : ℝ) ≤ binPackingNumber y + ∑ i with x i ≠ y i, 2 * x i + 1 := by
-  classical
   set D : Set ι := {i | x i ≠ y i}
   have h1 : binPackingNumber (Dᶜ.indicator x) ≤ binPackingNumber y :=
     binPackingNumber_mono (fun i ↦ by
@@ -298,7 +297,6 @@ theorem measureReal_binPackingNumber_le_integral_sub_le (hP : ∀ i, ∀ᵐ x �
     (Measure.pi P).real {x | (binPackingNumber x : ℝ) ≤
         ∫ y, (binPackingNumber y : ℝ) ∂Measure.pi P - 1 - t} ≤
       Real.exp (-t ^ 2 / (8 * ∑ i, ∫ x, x ^ 2 ∂P i)) := by
-  classical
   have h01 : ∀ᵐ x ∂Measure.pi P, ∀ i, x i ∈ Set.Icc (0 : ℝ) 1 :=
     ae_all_iff.2 fun i ↦ (measurePreserving_eval P i).quasiMeasurePreserving.ae (hP i)
   -- Move the sizes into `[0, 1]`, so that the comparison holds for all families of sizes.
@@ -355,7 +353,6 @@ theorem measureReal_binPackingNumber_le_mul_le (hP : ∀ i, ∀ᵐ x ∂P i, x �
     (Measure.pi P).real {x | (binPackingNumber x : ℝ) ≤ a} *
         (Measure.pi P).real {x | a + 1 + t ≤ binPackingNumber x} ≤
       2 * Real.exp (-t ^ 2 / (16 * (2 * ∑ i, ∫ x, x ^ 2 ∂P i + t))) := by
-  classical
   set S := ∑ i, ∫ x, x ^ 2 ∂P i with hSdef
   have hS : 0 ≤ S := sum_nonneg fun i _ ↦ integral_nonneg fun x ↦ sq_nonneg x
   have h01 : ∀ᵐ x ∂Measure.pi P, x ∈ {x : ι → ℝ | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1} :=
@@ -383,7 +380,8 @@ theorem measureReal_binPackingNumber_le_mul_le (hP : ∀ i, ∀ᵐ x ∂P i, x �
     refine Real.exp_le_exp.2 ?_
     rw [neg_div, neg_le_neg_iff, div_le_iff₀ (by positivity)]
     nlinarith [mul_nonneg ht.le hS, sq_nonneg t]
-  rw [show 4 * (4 * (2 * S + t)) = 16 * (2 * S + t) by ring] at key
+  have h16 : 4 * (4 * (2 * S + t)) = 16 * (2 * S + t) := by ring
+  rw [h16] at key
   linarith
 
 /-- **Concentration of the number of bins about a median.** Let the sizes be independent with values
@@ -400,7 +398,8 @@ theorem measureReal_abs_binPackingNumber_sub_median_ge_le
     map_measureReal_apply hf measurableSet_Ici] at hm
   have hu := measureReal_binPackingNumber_le_mul_le P hP m ht
   have hl := measureReal_binPackingNumber_le_mul_le P hP (m - 1 - t) ht
-  rw [show m - 1 - t + 1 + t = m by ring] at hl
+  have hm' : m - 1 - t + 1 + t = m := by ring
+  rw [hm'] at hl
   have h1 := (mul_le_mul_of_nonneg_right hm.1 measureReal_nonneg).trans hu
   have h2 := (mul_le_mul_of_nonneg_left hm.2 measureReal_nonneg).trans hl
   have hsplit : {x : ι → ℝ | t + 1 ≤ |(binPackingNumber x : ℝ) - m|} ⊆

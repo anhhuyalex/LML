@@ -145,8 +145,10 @@ private lemma lintegral_matrixProduct_succ (n : ℕ → ℕ) {L : ℕ} (hm : 0 <
     refine Measurable.lintegral_prod_right' (f := fun u : ((Fin (n (L + 1)) → Fin (n L) → ℝ) ×
       (∀ ℓ : Fin L, Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ)) × (Fin (n (L + 1)) → ℝ) =>
         Φ u.1.2 ((√(n (L + 1) : ℝ))⁻¹ • (Matrix.of u.1.1)ᵀ *ᵥ u.2)) ?_
-    exact hΦ.comp ((measurable_snd.comp measurable_fst).prodMk
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h := hΦ.comp ((measurable_snd.comp measurable_fst).prodMk
       (hv.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)))
+    exact h
   have h1 : ∫⁻ X, ∫⁻ w, h ((matrixProduct n (L + 1) X)ᵀ *ᵥ w) ∂N[n (L + 1)] ∂Γ[n, L + 1] =
       ∫⁻ z, H z ∂W.prod Γ[n, L] := by
     refine Eq.trans (lintegral_congr fun X => lintegral_congr fun w => ?_)
@@ -155,7 +157,7 @@ private lemma lintegral_matrixProduct_succ (n : ℕ → ℕ) {L : ℕ} (hm : 0 <
       mulVec_mulVec]
   rw [h1, lintegral_prod_symm _ hHm.aemeasurable]
   refine lintegral_congr fun X => ?_
-  have hΦX : Measurable (Φ X) := hΦ.comp measurable_prodMk_left
+  have hΦX : Measurable (Φ X) := hΦ.comp (f := fun v => (X, v)) measurable_prodMk_left
   have hl : Measurable fun q : (Fin (n (L + 1)) → Fin (n L) → ℝ) × (Fin (n (L + 1)) → ℝ) =>
       Φ X ((√(n (L + 1) : ℝ))⁻¹ • (Matrix.of q.1)ᵀ *ᵥ q.2) := hΦX.comp hv
   have hr : Measurable fun q : ℝ × (Fin (n L) → ℝ) => Φ X (√q.1 • q.2) := hΦX.comp hs
@@ -241,7 +243,8 @@ private lemma map_transpose_matrixProduct_mulVec_succ (n : ℕ → ℕ) {L : ℕ
       refine Measurable.lintegral_prod_right' (f := fun w : ((∀ ℓ : Fin L,
         Fin (n (ℓ + 1)) → Fin (n ℓ) → ℝ) × ℝ) × (Fin (n L) → ℝ) =>
           Φ w.1.1 (√w.1.2 • w.2)) ?_
-      exact hΦm.comp ((measurable_fst.comp measurable_fst).prodMk (by fun_prop))
+      exact hΦm.comp (f := fun w : (_ × ℝ) × (Fin (n L) → ℝ) => (w.1.1, √w.1.2 • w.2))
+        (by fun_prop)
     rw [lintegral_lintegral_swap hj.aemeasurable]
     have hpos : ∀ᵐ c ∂γ, 0 < c := TauCeti.Probability.ae_pos_gammaMeasure _ _
     refine lintegral_congr_ae (hpos.mono fun c hc => ?_)

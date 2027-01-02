@@ -48,12 +48,14 @@ theorem ContDiffAt.hasDerivAt_fderiv_apply_snd {F : Type*} [NormedAddCommGroup F
     (hV.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have h1 : HasDerivAt (fun r => fderiv ℝ V (r, x) (0, 1))
       (fderiv ℝ (fderiv ℝ V) (t, x) (1, 0) (0, 1)) t := by
-    refine ((hd.hasFDerivAt.comp_hasDerivAt t (hr t x)).clm_apply
+    have h := hd.hasFDerivAt.comp_hasDerivAt t (hr t x)
+    refine (h.clm_apply
       (hasDerivAt_const t ((0, 1) : ℝ × ℝ))).congr_deriv ?_
     rw [map_zero, add_zero]
   have h2 : HasDerivAt (fun y => fderiv ℝ V (t, y) (1, 0))
       (fderiv ℝ (fderiv ℝ V) (t, x) (0, 1) (1, 0)) x := by
-    refine ((hd.hasFDerivAt.comp_hasDerivAt x (hl t x)).clm_apply
+    have h := hd.hasFDerivAt.comp_hasDerivAt x (hl t x)
+    refine (h.clm_apply
       (hasDerivAt_const x ((1, 0) : ℝ × ℝ))).congr_deriv ?_
     rw [map_zero, add_zero]
   have h3 : g =ᶠ[𝓝 x] fun y => fderiv ℝ V (t, y) (1, 0) := by

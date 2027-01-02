@@ -448,7 +448,6 @@ private theorem cgf_div_le_of_mul_le (hfm : ∀ t i, Measurable (f t i))
     cgf (fun x ↦ (1 - e)⁻¹ * (Z x - Fintype.card ι * e)) (Measure.pi P) (s * (1 - e)) ≤
       (2 * (Fintype.card ι * (σ / 2 + (e - e ^ 2 / 2))) / (1 - e) ^ 2) *
         (exp (s * (1 - e)) - s * (1 - e) - 1) := by
-  classical
   have he' : 0 < 1 - e := sub_pos.2 he
   have hκ : 0 ≤ σ / 2 + (e - e ^ 2 / 2) := by
     linarith [mul_nonneg he0 he'.le, mul_nonneg he0 he0]
@@ -498,7 +497,6 @@ theorem cgf_iSup_sum_sub_integral_le (hfm : ∀ t i, Measurable (f t i))
     cgf (fun x ↦ (⨆ t, ∑ j, f t j (x j)) - Fintype.card ι * e) (Measure.pi P) s ≤
       Fintype.card ι * (σ + (2 - e) * e) / (1 - e) ^ 2 *
         (exp ((1 - e) * s) - (1 - e) * s - 1) := by
-  classical
   have he' : 0 < 1 - e := sub_pos.2 he
   obtain ⟨hZI, hm0⟩ := integrable_and_integral_iSup_sum_nonneg hfm hle hmean
     fun t i ↦ (hL t i).integrable one_le_two
@@ -549,7 +547,6 @@ theorem mgf_iSup_sum_sub_integral_le (hfm : ∀ t i, Measurable (f t i))
     mgf (fun x ↦ (⨆ t, ∑ i, f t i (x i)) - ∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P)
         (Measure.pi P) s ≤
       exp ((2 * (∫ y, ⨆ t, ∑ i, f t i (y i) ∂Measure.pi P) + v) * (exp s - s - 1)) := by
-  classical
   obtain ⟨hZI, hm0⟩ := integrable_and_integral_iSup_sum_nonneg (P := P) hfm hle hmean
     fun t i ↦ (hL t i).integrable one_le_two
   have hφ : 0 ≤ exp s - s - 1 := by linarith [add_one_le_exp s]

@@ -395,7 +395,8 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   plus-boundary identification; both now use one theorem (`IsingPlusBoundary.lean`) and the
   general graph lemma `exists_sum_piFinset_exp_isingEnergy_eq`.
 - [ ] Two ordered measures on `I → Bool` with the same one-site marginals are equal
-  (`eq_of_real_plusOn_singleton_eq` proves it for Gibbs states): state it for any countable `I` in
+  (for a plus state and a Gibbs state, Tau Ceti has `IsPlusState.eq_iff_measure_plusOn_eq`;
+  `eq_of_real_plusOn_singleton_eq` no longer exists): state it for any countable `I` in
   `ForMathlib`; one caller.
 - [ ] The weighted Jensen bound `exp_mul_sum_le_sum_exp` in `IsingLowTemperature.lean` is
   general; one caller.
@@ -891,8 +892,8 @@ declarations was found.
 - [ ] Generalize: `Matrix.dotProduct_symmetric_pow_mulVec` with
   `Matrix.exists_pos_mulVec_eq_smul_tendsto_log` holds for any finite set of layer states, also for the
   layers of a 3D model. State it as one theorem when a 3D caller exists.
-- [ ] `linearIndependent_planeWave` (`IsingCylinder.lean`, private) is close to Mathlib's
-  `AddChar.linearIndependent`; try to derive it.
+- [x] Closed: `linearIndependent_planeWave` no longer exists (29 December, `85aa82b85`). It was close to Mathlib's
+  `AddChar.linearIndependent`.
 - [ ] `momentum_vector_sq_add_sq_ne_zero` (private) is an instance of: an invertible real matrix keeps
   the sum of the squares of a nonzero real vector nonzero over `ℂ`.
 - [ ] `Matrix.sum_symmDiff_mul_div_eq_det` takes a real state with complex annihilators; any field
@@ -1026,7 +1027,7 @@ in its own generality, in steps.
     same proof. No caller yet.
   - [ ] `integral_tilted_isingEnergy_indicator_eq_comap` builds the induced-image isomorphism inline; it relies on the
     definitional value of the map, which `exists_induce_image_iso` gives only propositionally. Kept.
-  - [ ] `continuous_integral_isingEnergy` (private) is a finite-volume case of continuity of tilted averages;
+  - [x] Closed: `continuous_integral_isingEnergy` is replaced by `SimpleGraph.continuous_integral_tilted_isingEnergy`. It was a finite-volume case of continuity of tilted averages;
     `continuous_integral_tilted_of_isFiniteMeasure` needs bounds uniform in the parameter. A locally uniform version
     would cover both.
   - [ ] `measure_three_infinite_clusters_eq_zero` uses `ℤ^d` only through the cube and shell counts; it holds on any
@@ -1074,7 +1075,7 @@ of scope.
 | `β_c` = random-cluster critical point | `IsingRandomCluster.lean` |
 | Lee–Yang on finite graphs; Lee–Yang measure of the pressure | `LeeYang.lean`, `Ising.exists_leeYang_measure` |
 | GHS; Griffiths I and II | `IsingDifferentialInequality.lean`, `IsingEnergy.lean` |
-| DLR states; uniqueness when plus = minus | `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` (`IsingUniqueness.lean`) |
+| DLR states; uniqueness when plus = minus | Tau Ceti `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` (`Gibbs/Ising/Magnetization.lean`) |
 | 1D chain by transfer matrix | `IsingChain.lean`, `TransferMatrix.lean` |
 | Yang's magnetization, `β ≥ 0` (Atlas fork) | `TauCeti.IsPlusState.sq_integral_spin_two` (equal couplings, plus state) |
 | Critical magnetization zero and continuous, `d ≥ 3` | `TauCeti.continuousAt_integral_spin_criticalBeta` (also `d = 2`) |
@@ -1093,15 +1094,14 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Three proofs that a finite-volume Ising expectation is continuous in its parameters are now one lemma,
   `SimpleGraph.continuous_integral_tilted_isingEnergy` (`Gibbs/IsingEnergy.lean`), for any continuous family of
   fields and couplings.
-- [ ] Tau Ceti newer than the pin (`Probability/Gibbs/Ising/Magnetization.lean`, seen through LeanExplore at
-  `5913d8b6`) has `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` under the same name as LML's, and
-  right-continuity of the plus magnetization in the **field**. When the pin moves, delete LML's copy of the criterion.
+- [x] Done, LML's copy is deleted and the pin contains the theorem: Tau Ceti (`Probability/Gibbs/Ising/Magnetization.lean`) has `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` under the same name as LML's, and
+  right-continuity of the plus magnetization in the **field**.
   Ours in `β` (`continuousWithinAt_integral_spin_Ici`) is the complementary statement.
 - [ ] Right-continuity in `β` is stated for `σ₀`. It holds for every increasing local event, by the same proof
   (compare Tau Ceti's `IsPlusState.continuousWithinAt_integral_field`). No caller yet.
 - [ ] Right-continuity jointly in `(β, h)`: same proof. No caller yet.
-- [ ] Continuity at `β_c` and Yang's formula have equal couplings. Anisotropic ones need sharpness and the
-  infrared bound for them.
+- [ ] Continuity at `β_c` has equal couplings. Anisotropic ones need sharpness and the infrared bound for them.
+  (Yang's formula has unequal couplings since 1 January: `exists_plusState_square_yang`.)
 - [ ] The double current and `NoPercolation` take any couplings `J ≥ 0`; the application takes nearest neighbours.
   Finite-range and summable reflection-positive couplings need the infrared bound for them.
 - [ ] `IsingContinuity.lean` is near 900 lines: split the general theorem (decay implies no magnetization) from the

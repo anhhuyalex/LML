@@ -45,7 +45,7 @@ theorem evariance_le_lintegral_eNorm_sub_sq
     evariance f μ ≤ ∫⁻ x, ‖f x - a‖ₑ ^ 2 ∂μ := by
   rw [TauCeti.lintegral_eNorm_sq_eq_evariance_add]
   refine le_add_right (le_of_eq ?_)
-  change evariance f μ = evariance (f - fun _ => a) μ
+  rw [show (fun x => f x - a) = f - fun _ => a from rfl]
   by_cases h : MemLp f 2 μ
   · rw [← h.ofReal_variance_eq, ← (h.sub (memLp_const a)).ofReal_variance_eq]
     exact congrArg _ (variance_sub_const hf a).symm

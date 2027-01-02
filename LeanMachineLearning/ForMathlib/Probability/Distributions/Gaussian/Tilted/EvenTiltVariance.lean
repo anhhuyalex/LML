@@ -79,7 +79,7 @@ private theorem integrable_pow_mul_exp (hu : LipschitzWith K u) {n : ℕ} (hn : 
 
 private theorem lipschitzWith_add_mul (hu : LipschitzWith K u) (x : ℝ) :
     LipschitzWith (K + ‖x‖₊) fun z => u z + x * z :=
-  hu.add ((lipschitzWith_iff_norm_sub_le).2 fun a b => by rw [← mul_sub, norm_mul]; rfl)
+  hu.add (lipschitzWith_smul x)
 
 private theorem lipschitzWith_pairExp (hu : LipschitzWith K u) (p : ℝ) :
     LipschitzWith (K * ‖(√2)⁻¹‖₊ + K * ‖(√2)⁻¹‖₊) fun q => pairExp[u, p, q] := by

@@ -161,7 +161,8 @@ theorem abs_sum_powerset_sub_expect_powersetCard_le (hL : 0 ≤ L)
     field_simp
   have hdiff : ∑ k, w k * a k - a M = ∑ k, w k * (a k - a M) := by
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hw1, one_mul]
-  rw [hsum, show (∑ S ∈ E.powersetCard M, F S) / n.choose M = a M from rfl, hdiff]
+  change |_ - a M| ≤ _
+  rw [hsum, hdiff]
   refine (abs_sum_le_sum_abs _ _).trans ?_
   have hle : ∀ k : Fin (n + 1),
       |w k * (a k - a M)| ≤ L * (w k * |(k : ℝ) - n * p| + w k * |n * (p : ℝ) - M|) :=

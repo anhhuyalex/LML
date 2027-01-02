@@ -244,7 +244,7 @@ By Theorem~\ref{thm:ea:fluctuations} the variances are summable, and the claim f
 \section{Tools for the matrix bound}
 \label{sec:ea:matrix-tools}
 
-The comparison of the model with the Sherrington--Kirkpatrick model by Marinari, Mourrat and Parisi (arXiv:2612.39737) rests on a bound for the matrix of the fluctuations of the overlaps (their Proposition~3.1). Its proof uses the inequality of Brascamp and Lieb with the inverse of the matrix of second derivatives. This bound itself is not formalized yet.
+The comparison of the model with the Sherrington--Kirkpatrick model by Marinari, Mourrat and Parisi (arXiv:2612.39737) rests on a bound for the matrix of the fluctuations of the overlaps (their Proposition~3.1). Its proof uses the inequality of Brascamp and Lieb with the inverse of the matrix of second derivatives. This section contains that inequality and the bounds for variances that the proof needs. The matrix bound itself is Theorem~\ref{thm:ea:matrix-inequality}, for finitely many levels in place of the continuum of the paper. Remark~\ref{rem:ea:matrix-inequality-continuum} compares the constants.
 
 \begin{lemma}[A variance bound without derivatives]\label{lem:ea:midpoint-variance}
   \lean{MeasureTheory.variance_le_integral_of_frequently_midpoint_gap,

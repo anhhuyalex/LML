@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import Mathlib.Analysis.Convex.Integral
 
@@ -72,8 +73,6 @@ variable `Z` and every real `t`, `𝔼 log cosh (t Z) ≤ t² / 2 - t⁴ / 4 + t
 theorem ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le (t : ℝ) :
     ∫ z, Real.log (Real.cosh (t * z)) ∂gaussianReal 0 1 ≤ t ^ 2 / 2 - t ^ 4 / 4 + t ^ 6 / 3 := by
   have hi (k : ℕ) (c : ℝ) := (TauCeti.integrable_pow_gaussianReal 0 1 k).const_mul c
-  have h6 : ∫ z : ℝ, z ^ 6 ∂gaussianReal 0 1 = 15 := by
-    rw [integral_pow_add_two_gaussianReal 4, integral_pow_four_gaussianReal_zero_one]; norm_num
   refine (integral_mono_of_nonneg (ae_of_all _ fun z => Real.log_cosh_nonneg _)
     (((hi 2 (t ^ 2 / 2)).sub (hi 4 (t ^ 4 / 12))).add (hi 6 (t ^ 6 / 45)))
     (ae_of_all _ fun z => ?_)).trans_eq ?_
@@ -82,7 +81,7 @@ theorem ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le (t : ℝ) :
     ring
   · rw [integral_add' ((hi 2 _).sub (hi 4 _)) (hi 6 _), integral_sub' (hi 2 _) (hi 4 _)]
     simp only [integral_const_mul, integral_sq_gaussianReal_zero_one,
-      integral_pow_four_gaussianReal_zero_one, h6]
+      integral_pow_four_gaussianReal_zero_one, integral_pow_six_gaussianReal_zero_one]
     ring
 
 /-- **The mean of `log cosh` and the second moment:** let `X` have a finite second moment for a

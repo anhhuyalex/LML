@@ -108,7 +108,7 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : AEMeasura
     (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * a (R ω) ∂P)
     (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ ω, a (R ω) ^ 2 ∂P) :
     B =ᵐ[P] fun ω => a (R ω) := by
-  have haR : AEStronglyMeasurable (fun ω => a (R ω)) P := 
+  have haR : AEStronglyMeasurable (fun ω => a (R ω)) P :=
     (ha.comp_aemeasurable hR).aestronglyMeasurable
   have hbd : ∀ᵐ ω ∂P, ‖a (R ω)‖ ≤ M := ae_of_all _ fun ω => haM _
   have haRi : Integrable (fun ω => a (R ω)) P := .of_bound haR M hbd
