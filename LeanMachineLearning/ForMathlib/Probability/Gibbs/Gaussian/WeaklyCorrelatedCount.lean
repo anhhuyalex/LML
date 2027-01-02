@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogSumExpLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
@@ -30,6 +32,7 @@ close to it, and by a geometric lemma a small displacement changes few of the va
 * `ProbabilityTheory.measureReal_card_filter_inner_le_mul_exp_le`: Talagrand's Theorem 9.3.1.
 * `ProbabilityTheory.exists_forall_measureReal_card_filter_inner_le_mul_le_pow`: Corollary 9.3.4.
 * `ProbabilityTheory.exists_forall_measureReal_measureReal_inner_le_le_pow`: Proposition 9.3.5.
+* `ProbabilityTheory.exists_forall_integral_max_measureReal_inner_rpow_neg_le`: Corollary 9.3.6.
 -/
 
 public section
@@ -334,5 +337,93 @@ theorem exists_forall_measureReal_measureReal_inner_le_le_pow :
   exact h E (Fin n) (fun a => σ (t a)) ε τ (fun a => hσ1 _) (fun a a' h => ht.2 a a' h)
     (by rw [Fintype.card_fin, div_le_iff₀ (Nat.cast_pos.2 hn0), mul_comm, ← div_le_iff₀ hε]
         exact Nat.le_ceil _) hε2
+
+/-- A lower tail `P (mass ≤ x) ≤ 4 (4 x) ^ 24` for `x ≥ b` gives the mass truncated from below at
+`b` a polynomial lower tail at every level. -/
+private theorem measureReal_max_le_le_rpow {E T : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [MeasurableSpace T]
+    {G : Measure T} {σ : T → E} {b τ ε₀ x : ℝ} (hε₀ : 0 < ε₀)
+    (hε₀1 : ε₀ ≤ 1)
+    (h : ∀ y, 0 < y → b ≤ y → 4 * y ≤ ε₀ →
+      (stdGaussian E).real {g | G.real {t | τ ≤ ⟪σ t, g⟫} ≤ y} ≤ 4 * (4 * y) ^ 24)
+    (hx : 0 < x) (hxx : x ≤ ε₀ / 8) :
+    (stdGaussian E).real {g | max b (G.real {t | τ ≤ ⟪σ t, g⟫}) ≤ x} ≤
+      (x / (ε₀ / 8)) ^ (24 : ℝ) := by
+  rw [show (24 : ℝ) = ((24 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+  rcases lt_or_ge x b with hxb | hbx
+  · have he : {g : E | max b (G.real {t | τ ≤ ⟪σ t, g⟫}) ≤ x} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun g hg => (hxb.trans_le (le_max_left _ _)).not_ge hg
+    rw [he, measureReal_empty]
+    positivity
+  have hsub : {g : E | max b (G.real {t | τ ≤ ⟪σ t, g⟫}) ≤ x} ⊆
+      {g | G.real {t | τ ≤ ⟪σ t, g⟫} ≤ x} := fun g (hg : _ ≤ x) => (le_max_right _ _).trans hg
+  refine (measureReal_mono hsub).trans ((h x hx hbx (by linarith)).trans ?_)
+  have h2 : 8 * x ≤ x / (ε₀ / 8) := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
+  refine le_trans ?_ (pow_le_pow_left₀ (by positivity) h2 24)
+  rw [mul_pow, mul_pow, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (by norm_num) (pow_nonneg hx.le 24)
+
+/-- **A negative moment of the mass of a random half-space** (Talagrand, Volume II,
+Corollary 9.3.6). If the pairs with a correlation above the universal number `c` have a mass of
+order at most `b ^ 2`, the mass truncated from below at `b` has an inverse twelfth moment of order
+at most `exp (C τ ^ 2)`. -/
+theorem exists_forall_integral_max_measureReal_inner_rpow_neg_le :
+    ∃ c C : ℝ, 0 < c ∧ c ≤ 1 / 2 ∧ 0 < C ∧ ∀ (E : Type u) [NormedAddCommGroup E]
+      [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+      (T : Type v) [MeasurableSpace T] (G : Measure T) [IsProbabilityMeasure G] (σ : T → E)
+      (η b τ : ℝ), Measurable σ → (∀ t, ‖σ t‖ = 1) →
+      (G.prod G).real {q | c < ⟪σ q.1, σ q.2⟫} ≤ η → C * η ≤ b ^ 2 → 0 < b →
+      Integrable (fun g => max b (G.real {t | τ ≤ ⟪σ t, g⟫}) ^ (-12 : ℝ)) (stdGaussian E) ∧
+        ∫ g, max b (G.real {t | τ ≤ ⟪σ t, g⟫}) ^ (-12 : ℝ) ∂stdGaussian E ≤
+          C * Real.exp (C * τ ^ 2) := by
+  obtain ⟨c, K, hc0, hc, hK1, h⟩ :=
+    exists_forall_measureReal_measureReal_inner_le_le_pow.{u, v}
+  have hK0 : 0 < K := one_pos.trans_le hK1
+  set C : ℝ := 2 * (8 * K) ^ 12 with hC
+  have hKC : 12 * K ≤ C ∧ K ^ 2 ≤ C := by
+    have h8 : 8 * K ≤ (8 * K) ^ 12 := le_self_pow₀ (by linarith) (by norm_num)
+    have h2 : K ^ 2 ≤ (8 * K) ^ 12 :=
+      (pow_le_pow_right₀ hK1 (by norm_num : 2 ≤ 12)).trans
+        (pow_le_pow_left₀ hK0.le (by linarith) 12)
+    have h0 : 0 ≤ (8 * K) ^ 12 := by positivity
+    constructor <;> linarith
+  refine ⟨c, C, hc0, hc, by positivity, ?_⟩
+  intro E _ _ _ _ _ T _ G _ σ η b τ hσ hσ1 hG hη hb
+  set ε₀ : ℝ := Real.exp (-(K * τ ^ 2)) / K with hε₀
+  have hε₀0 : 0 < ε₀ := by positivity
+  have hε₀1 : ε₀ ≤ 1 := (div_le_one hK0).2
+    ((Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))).trans hK1)
+  have hη0 : 0 ≤ η := measureReal_nonneg.trans hG
+  have hm : Measurable fun g => max b (G.real {t | τ ≤ ⟪σ t, g⟫}) :=
+    measurable_const.max (measurable_measureReal_setOf_le (G := G)
+      (u := fun t g => ⟪σ t, g⟫)
+      (continuous_inner.measurable2 (hσ.comp measurable_fst) measurable_snd) τ)
+  have htail (x : ℝ) (hx : 0 < x) (hxx : x ≤ ε₀ / 8) :=
+    measureReal_max_le_le_rpow (G := G) (σ := σ) (τ := τ) hε₀0 hε₀1
+      (fun y hy hbx hyy => by
+        have hηy : 8 * K ^ 2 * η ≤ (4 * y) ^ 2 := by
+          have h1 : K ^ 2 * η ≤ y ^ 2 :=
+            (mul_le_mul_of_nonneg_right hKC.2 hη0).trans
+              (hη.trans (pow_le_pow_left₀ hb.le hbx 2))
+          nlinarith
+        have h1 := h E T G σ η (4 * y) τ hσ hσ1 hG hηy (by positivity) (by linarith)
+        rwa [show 4 * y / 4 = y by ring] at h1) hx hxx
+  obtain ⟨hint, hle⟩ := integrable_rpow_neg_of_measureReal_le_le (P := stdGaussian E) (c := 24)
+    (k := 12) hm.aemeasurable (.of_forall fun g => hb.le.trans (le_max_left _ _))
+    (by positivity : 0 < ε₀ / 8) (by norm_num) (by norm_num) htail
+  refine ⟨hint, hle.trans ?_⟩
+  have h3 : (ε₀ / 8) ^ (-12 : ℝ) = (8 * K) ^ 12 * Real.exp (12 * K * τ ^ 2) := by
+    rw [Real.rpow_neg (by positivity), show (12 : ℝ) = ((12 : ℕ) : ℝ) by norm_num,
+      Real.rpow_natCast, ← inv_pow,
+      show (ε₀ / 8)⁻¹ = 8 * K * Real.exp (K * τ ^ 2) by
+        rw [hε₀, Real.exp_neg]; field_simp,
+      mul_pow, ← Real.exp_natCast_mul]
+    push_cast
+    ring_nf
+  rw [h3, show (24 : ℝ) / (24 - 12) = 2 by norm_num, mul_right_comm, mul_comm _ (2 : ℝ), ← hC]
+  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_right hKC.1 (sq_nonneg τ))) (by positivity)
 
 end ProbabilityTheory

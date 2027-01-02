@@ -8070,9 +8070,10 @@ The book states (9.21) with $M(1+\tau^2)$ in the quadratic term. Bernstein's ine
   \lean{ProbabilityTheory.card_filter_le_inv_of_inner_le,
         ProbabilityTheory.measureReal_card_filter_inner_le_mul_exp_le,
         ProbabilityTheory.exists_forall_measureReal_card_filter_inner_le_mul_le_pow,
-        ProbabilityTheory.exists_forall_measureReal_measureReal_inner_le_le_pow}
+        ProbabilityTheory.exists_forall_measureReal_measureReal_inner_le_le_pow,
+        ProbabilityTheory.exists_forall_integral_max_measureReal_inner_rpow_neg_le}
   \leanok
-\litsource{Talagrand, Volume~II, Lemma~9.3.2, Theorem~9.3.1, Corollary~9.3.4 and Proposition~9.3.5}
+\litsource{Talagrand, Volume~II, Lemma~9.3.2, Theorem~9.3.1, Corollary~9.3.4, Proposition~9.3.5 and Corollary~9.3.6}
 Let $x_\ell$, $\ell\le n$, be unit vectors with $x_\ell\cdot x_{\ell'}\le c\le\frac12$ for $\ell\ne\ell'$ and $c>0$, and let $g$ be a standard Gaussian vector.
 \begin{enumerate}
 \item If $s\ge1$ and $65536s^2\le\log(nc/2)$, then
@@ -8081,11 +8082,12 @@ Let $x_\ell$, $\ell\le n$, be unit vectors with $x_\ell\cdot x_{\ell'}\le c\le\f
 \]
 \item For universal $c$ and $K$: if $K/n\le\varepsilon\le e^{-K\tau^2}/K$, then $\mathbb P(\#\{\ell:x_\ell\cdot g\ge\tau\}\le\varepsilon n)\le\varepsilon^{24}$.
 \item For universal $c$ and $K$: let $G$ be a probability measure, $\sigma(t)$ unit vectors with $(G\otimes G)\{\sigma(t)\cdot\sigma(t')>c\}\le\eta$ and $8K^2\eta\le\varepsilon^2$, and $0<\varepsilon\le e^{-K\tau^2}/K$. Then $\mathbb P(G\{t:\sigma(t)\cdot g\ge\tau\}\le\varepsilon/4)\le4\varepsilon^{24}$.
+\item For universal $c$ and $C$: if $(G\otimes G)\{\sigma(t)\cdot\sigma(t')>c\}\le\eta$, $C\eta\le b^2$ and $b>0$, then $\mathbb E\max(b,G\{t:\sigma(t)\cdot g\ge\tau\})^{-12}\le Ce^{C\tau^2}$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) By inequality (8.13), with probability at least $\frac12$ there are more than $ne^{-12288s^2}$ values above $2s$. By Gaussian isoperimetry, $g$ is within $s/\sqrt{2c}$ of such a point $g'$, except with probability $\frac12e^{-s^2/(4c)}$. At most $1/c$ of the values $x_\ell\cdot(g'-g)$ exceed $s$. (2) Choose $s$ with $e^{-65536s^2}=\varepsilon$. (3) Sample $n\approx K/\varepsilon$ points of $G$ and apply (2) to the samples, which are weakly correlated with probability at least $\frac12$.
+(1) By inequality (8.13), with probability at least $\frac12$ there are more than $ne^{-12288s^2}$ values above $2s$. By Gaussian isoperimetry, $g$ is within $s/\sqrt{2c}$ of such a point $g'$, except with probability $\frac12e^{-s^2/(4c)}$. At most $1/c$ of the values $x_\ell\cdot(g'-g)$ exceed $s$. (2) Choose $s$ with $e^{-65536s^2}=\varepsilon$. (3) Sample $n\approx K/\varepsilon$ points of $G$ and apply (2) to the samples, which are weakly correlated with probability at least $\frac12$. (4) Integrate the tail bound of (3) by the layer cake formula.
 \end{proof}
 
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
