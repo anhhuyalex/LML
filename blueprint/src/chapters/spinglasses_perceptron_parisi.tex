@@ -7922,6 +7922,49 @@ For (2), choose $r\ge0$ with $c=\mathbb E\tanh^2(\sqrt rG)$. Let $V(d)$ be the f
 which is continuous on $[0,1)$. So $V$ has the derivative $-\frac12\rho(c)$ at $c$ within $[0,\infty)$, also for $c=0$. Since $c$ is a minimizer of $\Phi$, Theorem~\ref{thm:pp:second-rs-equation}(4) gives $r=\alpha\rho(c)$. The formula for $\Phi(c)$ is Theorem~\ref{thm:pp:rs-upper}.
 \end{proof}
 
+\begin{theorem}[The two equations have exactly one solution]\label{thm:pp:cube-gardner-unique}
+  \lean{SpinGlasses.existsUnique_halfspace_fixed_point,
+        SpinGlasses.convexOn_const_of_concaveOn,
+        ProbabilityTheory.one_div_le_one_sub_integral_tanh_sq_sqrt,
+        ProbabilityTheory.div_three_le_measureReal_gaussianReal_Icc,
+        ConvexOn.isMinOn_of_hasFDerivWithinAt_zero_of_le,
+        ConvexOn.of_tendsto}
+  \leanok
+  \uses{thm:pp:cube-gardner}
+\litsource{Talagrand, Volume~II, Section~9.6, states after Theorem~9.6.1 that the solutions of (9.106) are unique with a bit of extra work, and gives no proof}
+Let $2\cdot10^9(1+\tau^2)\alpha\le1$ and $\alpha\ge0$. There is exactly one pair $(c,r)\in\mathbb R^2$ with
+\[
+ c=\mathbb E\tanh^2(\sqrt rG),\qquad r=\frac\alpha{1-c}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt cG}{\sqrt{1-c}}\Big)^2,
+\]
+where $\sqrt r=0$ for $r<0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Existence is part~(2) of Theorem~\ref{thm:pp:cube-gardner}. Let $(c,r)$ be a solution and let $\Phi$ be as in that theorem.
+
+\emph{Step 1 (a priori bounds).} On the event $|G|\le(1+\sqrt r)^{-1}$ we have $|\sqrt rG|\le1$, so
+\[
+ 1-c=\mathbb E\cosh^{-2}(\sqrt rG)\ge\frac1{9(1+\sqrt r)}.
+\]
+So $c<1$ and $r\ge0$. Since $\mathcal A(v)^2\le\max(v,0)^2+2$, the second equation gives
+\[
+ r(1-c)^2\le2\alpha(1+\tau^2)\le10^{-9}.
+\]
+Hence $\sqrt r(1-c)\le10^{-4}$, then $1-c\ge\frac1{10}$, then $r\le\frac14$, and $c\le r\le\frac14$.
+
+\emph{Step 2 (convexity).} Each function $\Phi_n$ of the proof of Theorem~\ref{thm:pp:cube-gardner} is convex on $[0,\frac14]$. So its limit $\Phi$ is convex there.
+
+\emph{Step 3 (a solution is a minimizer).} Let $V(d)$ be the factor of $\alpha$ in $\Phi(d)$, and let $F(r)$ be the functional of the entropy at the constant field $r$, so that $S(d)\ge F(r)+\frac{rd}2$ for all $d$, with equality at $d=c$. The function
+\[
+ g(d)=\alpha V(d)+F(r)+\frac{rd}2
+\]
+is at most $\Phi(d)$, is equal to $\Phi(c)$ at $c$, and has at $c$ the derivative
+\[
+ g'(c)=-\frac{\alpha}{2(1-c)}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt cG}{\sqrt{1-c}}\Big)^2+\frac r2=0 .
+\]
+A convex function has a minimum at such a point. So $c$ minimizes $\Phi$ on $[0,\frac14]$. By part~(1) of Theorem~\ref{thm:pp:cube-gardner} there is only one minimizer. The second equation then gives $r$.
+\end{proof}
+
 \begin{remark}[Comparison with Talagrand's Chapter 9]\label{rem:pp:cube-gardner-comparison}
 Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The two results are different in the following points.
 \begin{enumerate}
@@ -7929,7 +7972,7 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 \item The condition on the density is $K\alpha(1+\tau^2)\le1$, where $K=2\cdot10^9$. The condition of the book is $L\alpha\exp(L\tau^2)\le1$, with a constant $L$ without a value. For large $|\tau|$ the condition here allows larger densities, because $K(1+\tau^2)$ grows more slowly than $L\exp(L\tau^2)$. For small $|\tau|$ a comparison needs a value of $L$. Neither theorem contains the other, because the book has better error bounds, see (3) and (4).
 \item The book has the rate $L/N$ in (9.103) and an exponential inequality in (9.107), which is useful for $t$ of the order $N^{-1/2}$. Here the convergence is in $L^1$ and in probability, without a rate.
 \item The book bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in (9.66). This is not proved here. The uniqueness of the minimizer in Theorem~\ref{thm:pp:low-density-minimizer} is the input for a convergence of the overlap without a rate.
-\item The book obtains a solution of (9.106) from a continuous map of $[0,\frac12]$ into itself, and its uniqueness from (9.66). Here the solution comes from the minimizer. The minimizer $c$ is unique, but Theorem~\ref{thm:pp:cube-gardner} does not say that the two equations have only one solution.
+\item The book obtains a solution of (9.106) from a continuous map of $[0,\frac12]$ into itself, and its uniqueness from (9.66). Here the solution comes from the minimizer. That the equations (9.106) have only one solution is Theorem~\ref{thm:pp:cube-gardner-unique}, with a different proof, without the overlap estimate.
 \end{enumerate}
 \end{remark}
 

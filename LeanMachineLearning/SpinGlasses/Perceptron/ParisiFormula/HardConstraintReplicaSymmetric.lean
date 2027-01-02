@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SupportMinimum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.TruncatedLogConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
@@ -13,9 +14,13 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetric
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMomentLower
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
@@ -42,6 +47,7 @@ Hence the values and the minimizers converge.
 * `SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub`: the explicit
   formula with the two fixed-point equations, in mean, with and without truncation, and in
   probability.
+* `SpinGlasses.existsUnique_halfspace_fixed_point`: the two equations have exactly one solution.
 
 ## References
 
@@ -164,6 +170,28 @@ private theorem exists_const_forall_add_sq_sub_le_penalty (hα : 0 ≤ α)
         rw [stepPath_const c hu.1]) (left_mem_Icc.2 zero_le_one)] at h
     simpa only [intervalIntegral.integral_const, sub_zero, one_smul] using EReal.coe_le_coe_iff.1 h
 
+/-- The functionals of the penalties at a constant path converge to that of the half-space. -/
+private theorem tendsto_penalty_functional (α τ : ℝ) {d : ℝ} (hd : d ∈ Ico (0 : ℝ) 1) :
+    Tendsto (fun n : ℕ => α * stepPathRecursion
+      (fun x => -(n * max (τ - x) 0)) 1 1 (fun p => p) κ[d] +
+        (isingEntropy (stepPath 1 (fun p => p) κ[d])).toReal) atTop (𝓝 Φ[τ, α, d]) := by
+  refine Tendsto.add_const _ (Tendsto.const_mul α
+    (tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩))
+  · filter_upwards [eventually_stepPathRecursion_const_sub_mem_Icc τ hd.2 one_pos] with n hn
+    exact ha.trans_le (sub_nonneg.1 (hn d ⟨hd.1, le_rfl⟩).1)
+  · filter_upwards [eventually_stepPathRecursion_const_sub_mem_Icc τ hd.2
+      (half_pos (sub_pos.2 ha))] with n hn
+    linarith [(hn d ⟨hd.1, le_rfl⟩).2]
+
+/-- The functional of the half-space at constant paths is convex on `[0, 1 / 4]`. -/
+private theorem convexOn_const_halfspace (hα : 0 ≤ α)
+    (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) :
+    ConvexOn ℝ (Icc 0 (1 / 4)) fun c => Φ[τ, α, c] := by
+  have hp (n : ℕ) := neg_mul_max_sub_zero_properties n.cast_nonneg τ
+  exact ConvexOn.of_tendsto (l := atTop) (convex_Icc _ _)
+    (fun n => convexOn_const_of_concaveOn (hp n).2.2.2 (hp n).1 (hp n).2.1 (hp n).2.2.1 hα hατ)
+    fun d hd => tendsto_penalty_functional α τ ⟨hd.1, hd.2.trans_lt (by norm_num)⟩
+
 /-- **The variational values of the penalties** converge to the minimum over the constant paths,
 and the functional of the hard constraint has quadratic growth. -/
 private theorem exists_const_tendsto_perceptronParisiValue_penalty (hα : 0 ≤ α)
@@ -174,16 +202,7 @@ private theorem exists_const_tendsto_perceptronParisiValue_penalty (hα : 0 ≤ 
   choose m hm he H using fun n => exists_const_forall_add_sq_sub_le_penalty hα hατ n
   obtain ⟨c, hc, hmin⟩ := exists_isMinOn_const_halfspace α τ
   have hc1 : c ∈ Ico (0 : ℝ) 1 := ⟨hc.1, hc.2.trans_lt (by norm_num)⟩
-  have hV (d : ℝ) (hd : d ∈ Ico (0 : ℝ) 1) : Tendsto (fun n : ℕ => α * stepPathRecursion
-      (fun x => -(n * max (τ - x) 0)) 1 1 (fun p => p) κ[d] +
-        (isingEntropy (stepPath 1 (fun p => p) κ[d])).toReal) atTop (𝓝 Φ[τ, α, d]) := by
-    refine Tendsto.add_const _ (Tendsto.const_mul α
-        (tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩))
-    · filter_upwards [eventually_stepPathRecursion_const_sub_mem_Icc τ hd.2 one_pos] with n hn
-      exact ha.trans_le (sub_nonneg.1 (hn d ⟨hd.1, le_rfl⟩).1)
-    · filter_upwards [eventually_stepPathRecursion_const_sub_mem_Icc τ hd.2
-        (half_pos (sub_pos.2 ha))] with n hn
-      linarith [(hn d ⟨hd.1, le_rfl⟩).2]
+  have hV (d : ℝ) (hd : d ∈ Ico (0 : ℝ) 1) := tendsto_penalty_functional α τ hd
   have hlow : ∀ᶠ n : ℕ in atTop,
       Φ[τ, α, c] ≤ perceptronParisiValue (fun x => -(n * max (τ - x) 0)) α := by
     filter_upwards [eventually_stepPathRecursion_const_sub_mem_Icc τ (T := 1 / 4) (by norm_num)
@@ -315,5 +334,114 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
   have h := tendsto_integral_abs_log_ncard_sub_toReal (C := Ici τ) measurableSet_Ici Subset.rfl
     hατ' hM
   rwa [hV, EReal.toReal_coe] at h
+
+/-! ### Uniqueness of the solution of the fixed-point equations -/
+
+/-- A priori bound: a solution of the two equations has `c ∈ [0, 1 / 4]` if `α` is small. -/
+private theorem mem_Icc_of_halfspace_fixed_point (hα : 0 ≤ α)
+    (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1)
+    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hr : r = α * ((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c))) :
+    0 ≤ r ∧ c ∈ Icc (0 : ℝ) (1 / 4) := by
+  have hc0 : 0 ≤ c := hc ▸ integral_nonneg fun z => sq_nonneg _
+  have hlow := one_div_le_one_sub_integral_tanh_sq_sqrt r
+  rw [← hc] at hlow
+  have hu : 0 < 1 - c := lt_of_lt_of_le (by positivity) hlow
+  have hr0 : 0 ≤ r := hr ▸ mul_nonneg hα (div_nonneg (integral_nonneg fun z => sq_nonneg _) hu.le)
+  have hA : ∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1 ≤ (2 * τ ^ 2 + 2) / (1 - c) := by
+    have hi := TauCeti.integrable_pow_gaussianReal 0 1 2
+    refine (integral_mono_of_nonneg (.of_forall fun z => sq_nonneg _)
+      (((hi.const_mul (2 * c / (1 - c))).add (integrable_const (2 * τ ^ 2 / (1 - c) + 2))))
+      (.of_forall fun z => ?_)).trans_eq ?_
+    · refine (sq_gaussianPDFReal_div_measureReal_Ici_le _).trans ?_
+      have h1 : max ((τ - √c * z) / √(1 - c)) 0 ^ 2 ≤ (τ - √c * z) ^ 2 / (1 - c) := by
+        rw [← Real.sq_sqrt hu.le, ← div_pow, Real.sq_sqrt hu.le]
+        refine sq_le_sq.2 ?_
+        rw [abs_of_nonneg (le_max_right _ _)]
+        exact max_le (le_abs_self _) (abs_nonneg _)
+      have h2 : (τ - √c * z) ^ 2 ≤ 2 * τ ^ 2 + 2 * c * z ^ 2 := by
+        nlinarith [sq_nonneg (τ + √c * z), Real.sq_sqrt hc0]
+      refine (add_le_add (h1.trans (div_le_div_of_nonneg_right h2 hu.le)) le_rfl).trans_eq ?_
+      simp only [Pi.add_apply]
+      ring
+    · simp only [Pi.add_apply]
+      rw [integral_add (hi.const_mul _) (integrable_const _), integral_const_mul,
+        integral_sq_gaussianReal_zero_one]
+      simp only [integral_const, probReal_univ, one_smul]
+      field_simp
+      ring
+  have hru : r * (1 - c) ^ 2 ≤ α * (2 * τ ^ 2 + 2) := by
+    have h := mul_le_mul_of_nonneg_left ((le_div_iff₀ hu).1 hA) hα
+    rw [hr]
+    refine le_of_eq_of_le ?_ h
+    field_simp
+  have hsmall : √r * (1 - c) ≤ 1 / 10000 := by
+    refine le_of_pow_le_pow_left₀ two_ne_zero (by norm_num) ?_
+    rw [mul_pow, Real.sq_sqrt hr0]
+    linarith
+  have hgap : 1 / 10 ≤ 1 - c := by
+    have h := (div_le_iff₀ (by positivity)).1 hlow
+    linarith
+  have hr4 : r ≤ 1 / 4 := by
+    have h := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) hgap 2) hr0
+    have : 0 ≤ α * τ ^ 2 := by positivity
+    linarith
+  exact ⟨hr0, hc0, hc ▸ (integral_tanh_sq_sqrt_le hr0).trans hr4⟩
+
+/-- A solution of the two equations minimizes the functional of the constant paths. -/
+private theorem isMinOn_of_halfspace_fixed_point (hα : 0 ≤ α)
+    (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) (hr0 : 0 ≤ r) (hcI : c ∈ Icc (0 : ℝ) (1 / 4))
+    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hr : r = α * ((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c))) :
+    IsMinOn (fun d => Φ[τ, α, d]) (Icc 0 (1 / 4)) c := by
+  have hc1 : c < 1 := hcI.2.trans_lt (by norm_num)
+  set F := isingFieldFunctional 1 (fun p => p) κ[r] with hF
+  have hS : (isingEntropy (stepPath 1 (fun p => p) κ[c])).toReal = F + r * c / 2 := by
+    rw [isingEntropy_const hr0 hc, EReal.toReal_coe]
+  have hV : HasDerivWithinAt (fun c => 𝓛[τ, c])
+      (-((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1)) / (2 * (1 - c))) (Icc 0 (1 / 4)) c :=
+    (hasDerivWithinAt_integral_log_gaussianTail_overlap τ hcI.1 hc1).mono Icc_subset_Ici_self
+  refine (convexOn_const_halfspace hα hατ).isMinOn_of_hasFDerivWithinAt_zero_of_le
+    (g := fun v => α * 𝓛[τ, v] + (F + r * v / 2)) hcI ?_ (fun v hv => ?_) (by rw [hS])
+  · have h := (hV.const_mul α).add
+      ((((hasDerivWithinAt_id c _).const_mul r).div_const 2).const_add F)
+    refine (h.congr_deriv (?_ : _ = (0 : ℝ))).hasFDerivWithinAt.congr_fderiv (by ext; simp)
+    rw [mul_one, hr]
+    generalize ∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1 = I
+    have : 1 - c ≠ 0 := (sub_pos.2 hc1).ne'
+    field_simp
+    ring
+  · have hv1 : v ∈ Ico (0 : ℝ) 1 := ⟨hv.1, hv.2.trans_lt (by norm_num)⟩
+    obtain ⟨ρ, hvρ, hρ⟩ := exists_integral_tanh_sq_sqrt_eq hv1
+    have h := isingFieldFunctional_const_add_sub_le (hv.1.trans hvρ) hρ.symm hr0 v
+    rw [sub_self, mul_zero, zero_div, ← hF] at h
+    rw [isingEntropy_const (hv.1.trans hvρ) hρ.symm, EReal.toReal_coe]
+    linarith
+
+/-- **The fixed-point equations of Gardner's formula for the discrete cube have exactly one
+solution** if `2 · 10⁹ (1 + τ²) α ≤ 1`: there is exactly one pair `(c, r)` of real numbers with
+`c = 𝔼 tanh² (z √r)` and `r = α / (1 - c) · 𝔼 A((τ - √c z) / √(1 - c))²`, where `A` is the inverse
+Mills ratio. No bound on `c` or `r` is assumed. Talagrand (Vol. II, after (9.108)) remarks that "a
+bit of extra work would show that these solutions are unique" and gives no proof. Here a solution
+is a minimizer of the functional of the constant paths, which has only one. -/
+theorem existsUnique_halfspace_fixed_point (hα : 0 ≤ α)
+    (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) :
+    ∃! p : ℝ × ℝ, p.1 = ∫ z, Real.tanh (z * √p.2) ^ 2 ∂gaussianReal 0 1 ∧
+      p.2 = α * ((∫ z, 𝓐[τ, p.1, z] ^ 2 ∂gaussianReal 0 1) / (1 - p.1)) := by
+  obtain ⟨c, -, r, -, hc, hr, -⟩ :=
+    exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub hα hατ
+  obtain ⟨m, hmI, -, hm⟩ := exists_const_tendsto_perceptronParisiValue_penalty hα hατ
+  have key (p : ℝ × ℝ) (hc : p.1 = ∫ z, Real.tanh (z * √p.2) ^ 2 ∂gaussianReal 0 1)
+      (hr : p.2 = α * ((∫ z, 𝓐[τ, p.1, z] ^ 2 ∂gaussianReal 0 1) / (1 - p.1))) : p.1 = m := by
+    obtain ⟨hr0, hcI⟩ := mem_Icc_of_halfspace_fixed_point hα hατ hc hr
+    have hmin := isMinOn_of_halfspace_fixed_point hα hατ hr0 hcI hc hr
+    have h1 := hm p.1 ⟨hcI.1, hcI.2.trans_lt (by norm_num)⟩
+    have h2 : (p.1 - m) ^ 2 = 0 :=
+      le_antisymm (by linarith [show Φ[τ, α, p.1] ≤ Φ[τ, α, m] from hmin hmI]) (sq_nonneg _)
+    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2)
+  refine ⟨(c, r), ⟨hc, hr⟩, fun p hp => ?_⟩
+  have h1 : p.1 = c := (key p hp.1 hp.2).trans (key (c, r) hc hr).symm
+  refine Prod.ext h1 ?_
+  rw [hp.2, h1, ← hr]
 
 end SpinGlasses

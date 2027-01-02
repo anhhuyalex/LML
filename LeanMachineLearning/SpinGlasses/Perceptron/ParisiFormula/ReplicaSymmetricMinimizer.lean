@@ -368,6 +368,40 @@ theorem exists_const_forall_add_integral_sq_sub_le_of_concaveOn {τ : ℝ}
     fun u _ => sq_nonneg (q u - c))
   linarith
 
+/-- **Convexity at the constant paths for concave functions.** Under the hypotheses of
+`SpinGlasses.exists_const_forall_add_integral_sq_sub_le_of_concaveOn`, the functional
+`c ↦ α V(c) + S(c)` of the constant paths is convex on `[0, 1 / 4]`. -/
+theorem convexOn_const_of_concaveOn {τ : ℝ}
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hf0 : ∀ x, f x ≤ 0)
+    (hfτ : ∀ x, τ ≤ x → f x = 0) (hfc : ConcaveOn ℝ univ f) (hα : 0 ≤ α)
+    (hατ : 2 * 10 ^ 9 * (1 + τ ^ 2) * α ≤ 1) :
+    ConvexOn ℝ (Icc 0 (1 / 4)) fun c => Φ[f, α, c] := by
+  have hf : Measurable f := (continuousOn_univ.1 (hfc.continuousOn isOpen_univ)).measurable
+  have hO := isBigO_of_oscillation hC
+  set A := 6144 * (3 + τ ^ 2 / 2) with hA
+  have hA0 : 0 < A := by positivity
+  have hα₁ : 0 < (224 * A)⁻¹ := by positivity
+  have hAα : A * (224 * A)⁻¹ = 1 / 224 := by field_simp
+  have hΛ := neg_mul_le_perceptronParisiValue_of_nonpos hf hO hf0 hfτ hα₁.le
+    (by rw [← hA, hAα]; norm_num)
+  rw [← hA, mul_comm A] at hΛ
+  have hV := convexOn_stepPathRecursion_const_add_sq_of_oscillation hf hC hf0 (T := 1 / 2)
+    (by norm_num) (fun s x => (abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_concaveOn
+      (r := 1) (ζ := fun _ => 1) hf hC hf0 hfc (by norm_num) (fun _ => s)
+      (fun _ _ => zero_le_one) x).trans_eq (show _ = (2 : ℝ) by norm_num)) (by norm_num)
+    (neg_add_inv_le_stepPathRecursion_const_half hf hO hα₁ hΛ)
+  have h := strongConvexOn_const hα hV
+  rw [strongConvexOn_iff_convex, inv_inv] at h
+  have hαM : α * (2 ^ 2 + 8 * 2 ^ 2 * (A + 224 * A)) ≤ 1 := by
+    have : 0 ≤ α * τ ^ 2 := by positivity
+    rw [hA]
+    linarith
+  refine (h.add (((even_two.convexOn_pow (𝕜 := ℝ)).subset (subset_univ _)
+    (convex_Icc _ _)).smul (div_nonneg (sub_nonneg.2 hαM) (by norm_num : (0 : ℝ) ≤ 4)))).congr
+      fun c _ => ?_
+  simp only [Pi.add_apply, smul_eq_mul, Real.norm_eq_abs, sq_abs]
+  ring
+
 /-! ### Bounded functions -/
 
 /-- A real constant cancels in an inequality in `[-∞, ∞]`. -/
