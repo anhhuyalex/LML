@@ -8347,6 +8347,23 @@ In the setting of Theorem~\ref{thm:pp:interpolating-pairs} the Gibbs probability
 The mass bound is the one-point form of Theorem~\ref{thm:pp:tilted-pairs}. Uniform sign vectors divided by $\sqrt N$ lie in a small ball with probability at most $e^{-N/2}$, so the Gibbs measure charges such a ball by at most $2e^{-N/4}$. Then apply the bound on the probability that independent samples are not widely spread (Proposition~9.4.4).
 \end{proof}
 
+\begin{theorem}[Averages of derivatives over replicas]\label{thm:pp:cavity-derivative-average}
+  \lean{SpinGlasses.exists_forall_abs_integral_replica_iteratedFDeriv_le}
+  \leanok
+  \uses{thm:pp:interpolating-spread, thm:pp:replica-mean-derivative, thm:pp:widely-spread-add}
+\litsource{Talagrand, Volume~II, (9.85) and~(9.86), for $n+1$ replicas and any smooth $V$}
+On a good disorder, let $x_l(\sigma)$ be the coefficients of the field of the $l$-th replica along (9.73) and $q\le\frac12$. For independent copies of the Gibbs measure, a bounded observable $f$ and a derivative $\partial^kV$ with $\lvert V\rvert\le B$, $\lvert\partial^kV\rvert\le D$,
+\[
+  \Bigl|\mathbb E\bigl\langle f\,\partial^kV(x_0\cdot g,\dots,x_n\cdot g)\bigr\rangle\Bigr|\le\sqrt{k!}\,\delta^{-k}B\,\langle\lvert f\rvert\rangle+\max\lvert f\rvert\,D\,Le^{-N/L},
+\]
+with universal $\delta,L>0$ depending only on $n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:pp:interpolating-spread, thm:pp:replica-mean-derivative, thm:pp:widely-spread-add}
+The field is $\sqrt{1-v}\sqrt{1-q}\,\xi^l+\sqrt v\sqrt{N/(N+1)}\,s_l\cdot g$ plus a part orthogonal to both. When the normalized spins $s_l$ are widely spread, Proposition~9.4.6 shows that the $x_l$ are too, uniformly in $v$. Then apply the bound for averages of high derivatives (Proposition~9.4.3), and Theorem~\ref{thm:pp:interpolating-spread} for the exceptional set.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 

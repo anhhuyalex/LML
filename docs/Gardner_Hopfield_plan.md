@@ -57,6 +57,7 @@ State of Theorem 9.5.1 (2 January 2027). In Lean: existence of a solution of (9.
 - Lemma 9.3.9 and Proposition 9.3.10 are in Lean without the model: `sum_mul_mul_card_sq_le`. They are applied to the interpolating system in `sum_smartPath_weight_mul_card_sq_le`. (9.47) is in Lean: `sum_smartPath_weight_overlap_le`, with the probability of a bad disorder in `exists_forall_measureReal_bad_disorder_le`.
 - (9.81) is in Lean: `exists_forall_integral_max_average_rpow_neg_le`, for 0 ≤ q ≤ 1/97. Next (9.83).
 - Propositions 9.4.4-9.4.5 for the interpolating system are in Lean: `exists_forall_measureReal_pi_smartPath_not_widelySpread_le`. `Interpolation.lean` is at 740 lines: put (9.83)-(9.86) in a new file.
+- (9.85)-(9.86) are in Lean: `exists_forall_abs_integral_replica_iteratedFDeriv_le` (`DerivativeBound.lean`).
 - The Cauchy-Schwarz step (9.83), and the terms of `hasDerivAt_cavity_v_ibp`.
 
 Open generalizations of the Section 9.4 and (9.68) tools, each without a caller so far:

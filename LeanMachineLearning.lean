@@ -3312,6 +3312,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.Regula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayStability
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
+public import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.DerivativeBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.GoodEvent
 public import LeanMachineLearning.SpinGlasses.Perceptron.CavityConstraint.Interpolation
