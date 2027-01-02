@@ -25,6 +25,7 @@ at most `1` fail to be widely spread with probability at most `(n + 1) (3 + 2 / 
 
 * `MeasureTheory.exists_dual_of_le_norm_sub_sum`
 * `MeasureTheory.measureReal_pi_not_widelySpread_le`
+* `MeasureTheory.exists_dual_add_orthonormal`: adding independent directions (Proposition 9.4.6).
 -/
 
 public section
@@ -154,5 +155,35 @@ theorem measureReal_pi_not_widelySpread_le [MeasurableSpace E] [BorelSpace E]
   refine (Finset.sum_le_sum fun l _ => hBl l).trans_eq ?_
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add_one,
     mul_assoc]
+
+/-- **A widely spread family stays widely spread after adding independent directions** (Talagrand,
+*Mean Field Models for Spin Glasses*, Volume II, Proposition 9.4.6). Let `z` be dual to `x` at
+level `δ`, let `e` be orthonormal and orthogonal to `x` and `z`, and let the noise `y` be
+orthogonal to `z` and `e`. Then the family `a e l + b x l + y l` has the dual family
+`a' e l + b' z l` at level `a a' + b b' δ`. -/
+theorem exists_dual_add_orthonormal {κ : Type*} {x y z e : κ → E} {δ a a' b b' : ℝ}
+    (hz : ∀ l, ‖z l‖ ≤ 1) (hxz : ∀ l, δ ≤ ⟪x l, z l⟫)
+    (horth : ∀ l l', l ≠ l' → ⟪x l', z l⟫ = 0) (he : Orthonormal ℝ e)
+    (hex : ∀ l l', ⟪e l, x l'⟫ = 0) (hez : ∀ l l', ⟪e l, z l'⟫ = 0)
+    (hyz : ∀ l l', ⟪y l, z l'⟫ = 0) (hye : ∀ l l', ⟪y l, e l'⟫ = 0)
+    (hbb : 0 ≤ b * b') (hab : a' ^ 2 + b' ^ 2 ≤ 1) :
+    ∃ g : κ → E, (∀ l, ‖g l‖ ≤ 1) ∧
+      (∀ l, a * a' + b * b' * δ ≤ ⟪a • e l + b • x l + y l, g l⟫) ∧
+      ∀ l l', l ≠ l' → ⟪a • e l' + b • x l' + y l', g l⟫ = 0 := by
+  have hinner (l l' : κ) : ⟪a • e l' + b • x l' + y l', a' • e l + b' • z l⟫ =
+      a * a' * ⟪e l', e l⟫ + b * b' * ⟪x l', z l⟫ := by
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      hez, hyz, hye, real_inner_comm (e l) (x l'), hex]
+    ring
+  refine ⟨fun l => a' • e l + b' • z l, fun l => ?_, fun l => ?_, fun l l' h => ?_⟩
+  · refine (sq_le_one_iff₀ (norm_nonneg _)).1 ?_
+    rw [norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
+      hez, he.1, mul_zero, mul_zero, mul_zero, add_zero, mul_pow, mul_pow, Real.norm_eq_abs,
+      Real.norm_eq_abs, sq_abs, sq_abs, one_pow, mul_one]
+    refine (add_le_add le_rfl (mul_le_of_le_one_right (sq_nonneg _) ?_)).trans hab
+    exact pow_le_one₀ (norm_nonneg _) (hz l)
+  · rw [hinner, real_inner_self_eq_norm_sq, he.1, one_pow, mul_one]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (hxz l) hbb)
+  · rw [hinner, he.2 h.symm, horth l l' h, mul_zero, mul_zero, add_zero]
 
 end MeasureTheory

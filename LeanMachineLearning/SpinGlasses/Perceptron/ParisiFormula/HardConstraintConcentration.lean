@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SeparatedHalfspaceConcentration
-import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignBall
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
@@ -59,53 +59,6 @@ local macro "𝓧[" κ:term ", " C:term ", " N:term ", " x:term "]" : term =>
   `(Real.log (max (Real.exp (-($κ * ($N : ℕ))))
     (({σ : Fin $N → ℤˣ | ∀ a, patternField[$N, σ, $x a] ∈ $C}.ncard : ℝ) / 2 ^ $N)))
 
-/-- The uniform measure on the discrete cube is separated: the signs divided by `√N` that nearly
-agree with given ones on a large set of coordinates have an exponentially small mass. -/
-private theorem exists_forall_measureReal_uniformOn_sum_sub_sq_le {δ : ℝ} (hδ0 : 0 ≤ δ)
-    (hδ : δ < Real.log 2) : ∃ θ ρ : ℝ, 0 < θ ∧ 0 < ρ ∧ ∀ (N : ℕ) (t : Fin N → ℤˣ)
-      (I : Finset (Fin N)), (1 - ρ) * N ≤ I.card →
-        (uniformOn Set.univ).real {s : Fin N → ℤˣ | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
-          (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 ≤ θ} ≤ Real.exp (-(δ * N)) := by
-  obtain ⟨c, hc, H⟩ := exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le hδ0 hδ
-  refine ⟨1 - c, (1 - c) / 4, sub_pos.2 hc.2, div_pos (sub_pos.2 hc.2) four_pos,
-    fun N t I hI => ?_⟩
-  rcases N.eq_zero_or_pos with rfl | hN
-  · simp
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hsub : {s : Fin N → ℤˣ | ∑ i ∈ I, ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
-      (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 ≤ 1 - c} ⊆
-      {s | c * N ≤ ∑ i, ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)} := fun s hs => by
-    have hsq (u : ℤˣ) : ((u : ℤ) : ℝ) ^ 2 = 1 := by
-      rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-    have hle (i : Fin N) : 1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ) ≤ 2 := by
-      have := hsq (s i)
-      have := hsq (t i)
-      nlinarith [sq_nonneg (((s i : ℤ) : ℝ) + ((t i : ℤ) : ℝ))]
-    have hI' : ∑ i ∈ I, (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
-      have e (i : Fin N) : ((√(N : ℝ))⁻¹ * ((s i : ℤ) : ℝ) -
-          (√(N : ℝ))⁻¹ * ((t i : ℤ) : ℝ)) ^ 2 =
-          2 * (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) / N := by
-        rw [← mul_sub, mul_pow, inv_pow, Real.sq_sqrt hN'.le, sub_sq, hsq, hsq]
-        ring
-      have h := hs.out
-      simp only [e, ← Finset.sum_div, ← Finset.mul_sum] at h
-      rw [div_le_iff₀ hN'] at h
-      linarith
-    have hJ : ∑ i ∈ Iᶜ, (1 - ((s i : ℤ) : ℝ) * ((t i : ℤ) : ℝ)) ≤ (1 - c) * N / 2 := by
-      refine (Finset.sum_le_card_nsmul _ _ 2 fun i _ => hle i).trans ?_
-      rw [nsmul_eq_mul, Finset.card_compl, Fintype.card_fin,
-        Nat.cast_sub (I.card_le_univ.trans_eq (Fintype.card_fin N))]
-      linarith
-    have h := add_le_add hI' hJ
-    rw [Finset.sum_add_sum_compl, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_one] at h
-    change c * N ≤ _
-    linarith
-  have h := H (Fin N) (fun i => ((t i : ℤ) : ℝ)) fun i => by
-    rcases Int.units_eq_one_or (t i) with h | h <;> simp [h]
-  rw [Fintype.card_fin] at h
-  exact (measureReal_mono hsub).trans h
-
 /-- **The truncated number of solutions concentrates exponentially around its mean**, at every
 density. Let the entries of the patterns be independent sub-Gaussian variables with variance proxy
 `V` and second moments at least `v > 0`, for example standard Gaussians or random signs. Their laws
@@ -131,7 +84,7 @@ theorem exists_forall_measureReal_abs_log_max_ncard_sub_integral_le_exp (τ α :
   have key := h (T := Fin N → ℤˣ) (ν := uniformOn Set.univ) (ι := Fin N) (J := Fin M)
     (a := fun σ i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) (μ := μ) (w := fun _ => C.indicator 1)
     (X := fun x => 𝓧[κ, C, N, x]) (by simpa using hM) (measurable_of_finite _)
-    (by simpa using habs) (by simpa using H N) hsub hvar (fun _ => hw)
+    (by simpa using habs) (by simpa using H (Fin N)) hsub hvar (fun _ => hw)
     (fun _ => indicator_nonneg fun _ _ => zero_le_one) (fun _ => hhi)
     (fun _ y hy => indicator_of_mem (hCτ hy) _) fun x => by
       rw [ncard_patternField_mem_div_eq_integral, Fintype.card_fin]

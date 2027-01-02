@@ -2523,6 +2523,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SelfBoundingMom
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SelfNormalizedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.MarcinkiewiczFirstMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignBall
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity

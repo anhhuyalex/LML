@@ -8194,6 +8194,29 @@ There is a constant $L$ such that if $L(1+\tau^2)\alpha\le1$ and $w$ is measurab
 The quotient bound gives $\mathbb E(\cdot)^2\le L(1+\tau^2)$ for $q\le\frac12$. Hence $q\mapsto\mathbb E\tanh^2(z\sqrt{r(q)})$ is a continuous map of $[0,\frac12]$ into itself.
 \end{proof}
 
+\begin{theorem}[Small balls of the cube]\label{thm:pp:sign-balls}
+  \lean{ProbabilityTheory.exists_forall_measureReal_uniformOn_sum_sub_sq_le,
+        ProbabilityTheory.exists_forall_measureReal_uniformOn_sum_sq_sub_le}
+  \leanok
+\litsource{Talagrand, Volume~II, proof of Proposition~9.4.5, for the uniform measure}
+For $0\le\delta<\log2$ there are $\theta,\rho>0$ such that for every $y\in\mathbb R^n$ and every set $I$ of at least $(1-\rho)n$ coordinates, the signs with $\sum_{i\in I}(s_i/\sqrt n-y_i)^2\le\theta$ have uniform mass at most $e^{-\delta n}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $y$ a sign vector divided by $\sqrt n$, such signs have a large correlation with it. For general $y$, two points of the ball are within squared distance $4\theta$ of each other.
+\end{proof}
+
+\begin{theorem}[Adding independent directions to a widely spread family]\label{thm:pp:widely-spread-add}
+  \lean{MeasureTheory.exists_dual_add_orthonormal}
+  \leanok
+\litsource{Talagrand, Volume~II, Proposition~9.4.6, in an inner product space}
+Let $z_\ell$ with $|z_\ell|\le1$ be dual to $x_\ell$ at level $\delta$, let $(e_\ell)$ be orthonormal and orthogonal to all $x_{\ell'}$ and $z_{\ell'}$, and let $y_\ell$ be orthogonal to all $z_{\ell'}$ and $e_{\ell'}$. If $bb'\ge0$ and $a'^2+b'^2\le1$, then $ae_\ell+bx_\ell+y_\ell$ has the dual family $a'e_\ell+b'z_\ell$ at level $aa'+bb'\delta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Expand the inner products.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
