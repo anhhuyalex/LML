@@ -55,7 +55,7 @@ Order for what is left: step 16 first, because its hard part is done; then the f
 - [x] **18. Small points from the second reading (S).** Done 23 December. `exists_threshold_patternField_mem` now says that log 2 + 𝒫_C(α), the growth rate of the number of solutions, is positive below α_c and negative above α_c. The blueprint remark `rem:pp:cube-gardner-comparison` compares the cube theorem with Theorem 9.6.1: Lean allows a larger region for large thresholds, and the book has a better error bound.
 - [x] **19. A reader for the newest theorems (S).** Done 24 December for the statements of 12b and 16. No error was found.
 - [x] **20. An erratum to Theorem 8.4.1.** Done 24 December (`Gardner/SphereMeanVolume.lean`). The book says that K depends only on τ and α₀. For every τ ≥ 0 no such K exists; it must depend on ε too, as in our version. The proof compares the Gardner formula with the mean volume, which is exactly P(z ≥ τ)^M.
-- [ ] **21. Dense associative memories, next results (S–M).** See the section “Dense associative memories” below. First: one attention step returns every stored pattern.
+- [ ] **21. Dense associative memories, next results (S–M).** See the section “Dense associative memories” below. Done 2 January 2027: one attention step returns every stored pattern, and the converse for signs and for Gaussian patterns (items 1 and 2 there). Left: items 3 to 5.
 - [x] **22. Hopfield with Gaussian patterns, at every temperature and load.** Done 29 December; step 57 of the [Formalization roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u).
   - **The free energy.** For every β ≥ 0 and α > 0 the limit is the minimum over the paths q of (αβ/2) ∫ dt/D(t) + S(q), with D(t) = 1 − β ∫ (1 − max(q, t)), among the paths with D(0) > 0 (`QuadraticFreeEnergyLimit.lean`). The minimizer is unique. For β ≥ 1 the proof uses that Gaussian patterns are invariant under orthogonal combinations, so the fields share the energy equally.
   - **The exact high-temperature phase.** For β < 1 the limit is the annealed value −(α/2) log(1 − β) exactly when β(1 + √α) ≤ 1, also for random signs (`GaussianHopfield.lean`).
@@ -330,22 +330,23 @@ The files are in `SpinGlasses/AssociativeMemory/`, and the blueprint is the part
 | `PolynomialInteraction`, `ExponentialInteraction` | The capacities of Demircigil et al. |
 | `SoftmaxRetrieval`, `RetrievalThreshold` | Threshold for one pattern, from the random energy model, and its closed forms |
 | `SimultaneousRetrieval` | A sufficient condition for the retrieval of all patterns at once |
+| `SignRetrievalThreshold`, `GaussianRetrievalThreshold` | Above the thresholds `(log 2 - H(ρ)) / 2` and `(log 2) / 4`, some pattern is not retrieved |
+| `AttentionOneStep` | One attention step moves every cue exponentially close to its pattern |
 | `AttentionEnergy` | One update is a row of attention and lowers the energy; the softmax weight bounds the error of a step |
 
 **Open, in this order.**
 
-1. Combine the bound for one attention step with the retrieval theorems: for random signs directly,
-   and for Gaussian patterns after a bound on the norms that holds with high probability.
-2. The converse for signs: for `α > (log 2) / 2` two patterns are equal with probability tending to
-   one, so not all patterns are retrieved. A birthday bound that compiles is saved in
-   `lml-worktrees/memory-notes/drafts-round4/`.
+1. - [x] Done 2 January 2027 (`AttentionOneStep.lean`). Combine the bound for one attention step with
+   the retrieval theorems, for random signs and for Gaussian patterns.
+2. - [x] Done 2 January 2027 (`SignRetrievalThreshold.lean`), for cues with a fraction `ρ` of wrong
+   signs: not all patterns are retrieved if `2 α > log 2 - H(ρ)`. `GaussianRetrievalThreshold.lean` has
+   the same for Gaussian patterns and `α > (log 2) / 4`.
 3. The basins of attraction, and patterns on the sphere (Lucibello and Mézard).
 4. Parts (1) of Theorems 1.1 and 1.2 of Demircigil et al., where a small fraction of errors is
    allowed.
 5. Convergence of the iterates of the attention map (Ramsauer et al., Theorem 2).
 
-**Limits of what is proved.** The condition for all patterns is sufficient. For Gaussian patterns we
-do not know that it is sharp, and the paper leaves this open too. The wrong signs of a query are
+**Limits of what is proved.** For signs the wrong signs of a query are
 independent of the patterns; signs chosen by an adversary are not covered.
 
 ## Duplicate search of 24 December 2026

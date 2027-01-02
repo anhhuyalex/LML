@@ -429,6 +429,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosCha
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SoftmaxBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Softplus
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SparseSubsetSum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
@@ -609,6 +610,8 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.P
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.ProductMarginals
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.TrajectoryChainRule
+public import LeanMachineLearning.ForMathlib.InformationTheory.MemorylessChannel
+public import LeanMachineLearning.ForMathlib.InformationTheory.NoisyCueRetrieval
 public import LeanMachineLearning.ForMathlib.InformationTheory.WeightedMacWilliams
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AMPFixedPoint
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
@@ -1506,6 +1509,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureKernelCorrection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixturePosterior
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DesignMixtureZeroTemperature
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DominatingInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DualSudakov
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpectedMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianBilinearVariance
@@ -2473,6 +2477,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NestedSetDeviat
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PairSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PoissonFarTail
@@ -3149,10 +3154,14 @@ public import LeanMachineLearning.SequentialLearning.StationaryEnv
 public import LeanMachineLearning.SequentialLearning.StoppedHistory
 public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.AttentionEnergy
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.AttentionOneStep
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.ExponentialInteraction
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.GaussianRetrievalThreshold
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.InteractionFunction
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.NoisyCueRademacher
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.PolynomialInteraction
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.RetrievalThreshold
+public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SignRetrievalThreshold
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SimultaneousRetrieval
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
 public import LeanMachineLearning.SpinGlasses.Basic

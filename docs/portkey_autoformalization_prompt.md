@@ -1,16 +1,11 @@
-You are formalizing, in Lean 4 and Mathlib, the free energy of the Ising random perceptron (milestone
-**M14**: OpenAI, *The free energy of the Ising random perceptron*, 2026). After it comes **M12**,
-replica symmetry up to the AT line (Lopatto; Kusuoka–Nakajima). The plan is
-[`LML/docs/M14_M12_perceptron_AT_line_plan.md`](LML/docs/M14_M12_perceptron_AT_line_plan.md). Read its
-sections "Status of the Lean work" (file map and declaration names) and "Open: the limit theorem"
-before writing Lean. The source is the text of the paper,
-[`LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt`](LML/docs/literature/M14_Ising_perceptron/OpenAI_2026_free_energy_Ising_random_perceptron.txt)
-(extracted from the PDF next to it). Section 5, the upper bound, starts at line 1527: the enriched
-model at 1549, Lemma 5.2 at 1647, Lemma 5.3 at 1684, Lemma 5.4 at 1767, Lemma 5.5 at 1856 and
-Lemma 5.6 at 1958. Lemma 4.6 is at line 1202, Lemma 4.7 at 1318, Section 6 at 2052, Section 7 at
-2479 and Section 8 at 3054. The other papers of the plan are PDFs in the same folder. The Lean files are in
-`LML/LeanMachineLearning/SpinGlasses/Perceptron/ParisiFormula/`. The blueprint chapter is
-`LML/blueprint/src/chapters/spinglasses_perceptron_parisi.tex`.
+You are formalizing in Lean 4 and Mathlib how many random patterns a dense associative memory (a softmax, or attention, memory) can retrieve. The next step is **step 89 of the roadmap**: the two sharp thresholds for retrieving all patterns at once. LML has the positive halves. You prove the negative halves.
+
+Read these before writing Lean:
+- [`LML/docs/Structured_memory_capacity_plan.md`](LML/docs/Structured_memory_capacity_plan.md): the notation, the section "Step 89" with both proofs on paper, and the table "What LML has". For task 4, read the section "Step 90" too.
+- [`SimultaneousRetrieval.lean`](LML/LeanMachineLearning/SpinGlasses/AssociativeMemory/SimultaneousRetrieval.lean): the positive halves. Your theorems should use the same setting and the same form of statement.
+- The part of `LML/blueprint/src/chapters/spinglasses_talagrand_hopfield.tex` whose labels contain `dam-`.
+
+The main source is Lucibello and Mézard 2024, `LML/docs/literature/Associative_memories/Lucibello_Mezard_2024_dense_associative_memories_2304.14964.pdf`.
 
 Work on the repository, not just a report. First explain in your own words, comprehensibly for a human, what you need to do; then execute. The tasks below are ordered; quality comes before new mathematics. Make substantial progress, and leave every finished step sorry-free, built, linted and in the blueprint. Reuse prior work: search this repository, Mathlib and Tau Ceti before writing a helper (see the two search sections below). Write every declaration to Tau Ceti's conventions (section "Conventions", first block): LML code is meant to move into Tau Ceti, and where an LML rule and a Tau Ceti rule differ, Tau Ceti's wins.
 
@@ -65,128 +60,46 @@ LML depends on Tau Ceti (`TauCetiProject/TauCeti`), a large library of probabili
 
 ## Tasks for the next runner
 
-**Where things stand (M14, 18 December, commit `3924accb`).** Sections 2 and 3 of the paper are
-done, as are Lemmas 4.6 (one field), 4.8 and 8.1. Section 5 (the upper bound) is in four files of
-`SpinGlasses/Perceptron/ParisiFormula/`:
-- `EnrichedModel.lean`: the enriched model with a finite set `L` of cascade leaves and fixed leaf
-  weights: Lemma 5.2 for fixed weights, (5.7), (5.8), the minimizer, (5.12), and the
-  Ghirlanda–Guerra defect bound at one parameter `abs_enriched_ghirlandaGuerra_defect_le`
-  (Lemma 5.5; it needs a finite state space).
-- `CascadeEnrichedModel.lean`: the same averaged over `cascadeLaw(ζ)` with weights normalized on `L`
-  (`cascadeTruncatedMeanLogPartition`), the derivatives, the comparison functional
-  `cascadeComparisonFunctional` of (5.9) and its face bounds ((5.11), and `t = 0` with the paper's
-  entropy `S_I`).
-- `CascadeTruncationLimit.lean` (new): the full tree `Fin r → ℕ` (`FullTreeIndex`,
-  `FullFieldDisorder`, `FullPerturbDisorder`, `fullLeafEnergy`) with measure-preserving
-  restrictions to each finite `L`, and the limits as `L ↑ ℕ^r` of the mean pressure
-  (`tendsto_cascadeTruncatedMeanLogPartition`), of every bounded Gibbs average of finitely many
-  replicas (`tendsto_cascade_integral_gibbs_replica`; this covers the tree-overlap indicators and
-  the `h`-derivative), of the `t`-derivative (`tendsto_cascade_time_derivative`) and of the `L¹`
-  deviations (`tendsto_integral_abs_enrichedLogPartition_sub_mean`).
-- `FullCascadeInvariance.lean` (new, **unfinished**): the last run hit the usage limit while
-  writing it. It is not in `LeanMachineLearning.lean` and has never been compiled. It splits the
-  full-tree disorder into a root mark and independent vertex marks with law
-  `labelLaw(fun _ => vertexMarkLaw N)` (`assembleFullDisorder`) and states the exact (5.5) for the
-  full cascade, `fullCascade_treeOverlap_ge_eq`, from the tilted-cascade invariance
-  `integral_tilted_cascade_overlap_ge` (`ParisiRecursion.lean`, proved). Its module docstring also
-  announces Lemma 5.2 for the full cascade, `variance_fullCascade_logPartition_le`, which is not in
-  the file.
+**Setting.** There are N neurons and M = e^(αN) independent random patterns ξ^μ. The memory receives a cue y and gives pattern μ the weight exp(λ ξ^μ·y) / Σ_κ exp(λ ξ^κ·y). Pattern ν is *retrieved* from its cue if its weight tends to 1. H(ρ) = −ρ log ρ − (1 − ρ) log(1 − ρ), with natural logarithms.
 
-The merge clean-up list M1–M17 of `LML/docs/Zdeborova_plan.md` and the wrapper removal are done.
-Open: finishing `FullCascadeInvariance.lean`, the choice of `L_N`, Proposition 5.1, Sections 6 and
-7, and the limit theorem. The reports of the last runs are in `docs/agent_reports/20261218_1*.md`.
+| Patterns and cue | All are retrieved (in LML) | Some pattern is not retrieved (to prove) |
+| --- | --- | --- |
+| Signs; the cue has ⌊ρN⌋ wrong signs, 0 ≤ ρ < 1/2 | 2α < log 2 − H(ρ), for large enough λ | 2α > log 2 − H(ρ), for every λ > 0 |
+| Gaussian; the cue is the pattern | α < (log 2)/4, for λ ≥ 1 | α > (log 2)/4, for every λ > 0 |
 
-1. **Finish `FullCascadeInvariance.lean`.**
-   - Compile it (`lake env lean` on the file, then `lake build` of the module); fix the errors;
-     register it in `LeanMachineLearning.lean` by hand in sorted position; add a blueprint node
-     and `lean_decls` entries.
-   - Conventions: the statement of `fullCascade_treeOverlap_ge_eq` has `let PF := …` (no `let` in
-     statements; write the measures out or use the scoped notations `fullFieldLaw[r, N]`, …). The
-     proof contains a general Fubini step `hfubini2` for three probability measures and a bounded
-     integrand: search Mathlib (`integral_prod_symm`, `integral_integral_swap`) and, if it is not
-     there, make it a lemma in `ForMathlib/MeasureTheory/`. Split proofs longer than about 80 lines.
-     Check `vertexMarkLaw` against the thin-wrapper rule.
-   - Faithfulness: the paper builds the hierarchical field and the perturbations from independent
-     **vertex increments** (paper lines 1575–1595; the field has covariance `h_{γ∧η}` from a root
-     increment of variance `h_0` and vertex increments of variance `h_i − h_{i−1}`). Check that
-     `assembleFullDisorder` is measure preserving onto the law used in `CascadeTruncationLimit.lean`,
-     so that the (5.5) proved here is about the same model as the limits there. If the two models
-     differ, record it in `sec:pp:errata` and fix the definitions rather than adding a hypothesis.
-   - Then prove Lemma 5.2 for the full cascade (paper line 1647): the variance of the full-cascade
-     log-partition function over all the disorder is at most `C_H N` uniformly in `h_r ≤ H`. Use
-     `variance_prod_eq` (law of total variance), `variance_enrichedLogPartition_poisson_le` for the
-     pattern part, and `memLp_two_and_variance_log_tsum_cascade_mul_le` (`ParisiRecursion.lean`)
-     for the cascade part. Do not bound the cascade term by a maximum over leaves. Either prove the
-     announced `variance_fullCascade_logPartition_le` or correct the module docstring.
-2. **Choose `L_N`.** For each `N` and each parameter in the compact box, the limits of
-   `CascadeTruncationLimit.lean` give a finite `L_N` with all truncation errors below `1/N`: the
-   mean pressure and its derivatives, the `L¹` deviation (Lemma 5.2 up to `1/N`), and the tree-overlap
-   law ((5.5) up to `1/N`). Uniformity over the box is needed where the minimizer is chosen after
-   `L_N`; if pointwise limits are not enough, use equicontinuity in the parameters (the derivative
-   bounds are uniform) or choose the minimizer first and record the order of choices in the plan.
-3. **Proposition 5.1.** Follow the paper from line 1538 (the statement) to the paragraph "Proof of
-   Proposition 5.1" at line 1986. At the minimizers of `cascadeComparisonFunctional` for `L_N`, apply
-   `abs_enriched_ghirlandaGuerra_defect_le`. Extract a limit of the joint arrays with
-   `exists_tendsto_exchangeable_arrays` and get the identities with `ghirlandaGuerra_prod_of_tendsto`.
-   Lemma 5.6 is `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn`. Finish with
-   `integral_spin_mul_indicator_tree_ge_eq_tail_integral` and
-   `monotonePathRecursion_le_stepPathRecursion_of_forall_node`. An average over the perturbation
-   parameters cannot replace the minimizer.
-4. **Remaining audit items, as time allows.** The plan's section "How the code should be written",
-   entry "Audit of the runner commits of 18 December", lists items 4 (rest), 6, 10, 11, 12 and 13 as
-   open. The most useful: 10 (move the model-free lemmas out of the perceptron files, for example
-   `truncatedCascadeWeight` and the cascade-weight integrability lemmas to `RuelleCascade/`), 12
-   (split the proofs of 140–250 lines) and 11 (derive `tendsto_integral_neg_log_sum_cascadeWeight`
-   from `integrable_log_tsum_and_tendsto_integral_log_sum`). For each, fix it or record why it was
-   kept. Do not let this delay tasks 1–3.
-5. **Afterwards:** Lemma 4.7 for several observables and Section 6, then Section 7, the limit
-   theorem (the planned Lean statement is in the plan), and the M12 stages.
+The positive halves are `exists_tendsto_measureReal_pi_exists_softmax_le_rademacher` and `exists_tendsto_measureReal_pi_exists_softmax_le_gaussian_of_one_le`.
 
-The audits set a standard for every step: never assume what the paper derives (an earlier lemma
-assumed the bound that the paper gets from the definition of `S_I`), and never require more of a
-parameter than the paper's choice satisfies (`b q > 0` for every `q` excluded the paper's weights).
+**Idea of both proofs.** If ξ^μ·y ≥ ξ^ν·y for some μ ≠ ν, where y is the cue of ν, then the weight of ν is at most 1/2. Call such a pair (ν, μ) *bad*. Count the bad pairs, or a part of them, and show that Var X / (𝔼X)² → 0 for their number X. Then X > 0 with probability tending to 1.
 
-**Traps in M14.**
-- The paper is unrefereed and partly AI-generated. Check every step on paper before formalizing it.
-  Record each gap or correction as a remark in the blueprint section `sec:pp:errata`, which stays
-  last in the chapter.
-- In `FiniteFreeEnergy.lean` the name `ω` clashes with the `ContDiff` scoped notation; use `ξ`/`Ξ`.
-- Cascades are given by their laws (`cascadeLaw(ζ).prod labelLaw(τ)`). Never construct Poisson
-  blocks by hand; reuse `poissonMeasure` and the lemmas in `ForMathlib/Probability/Distributions/Poisson/`.
-- Keep the plan's list "Kept less general, and why" up to date.
-- The usage limit can end a run without warning (it left `FullCascadeInvariance.lean` uncompiled and
-  unregistered). Compile and register a new library file in small steps, and keep its module
-  docstring in step with what is actually proved.
+1. **Signs.** The places of the wrong signs are fixed (not random) and may depend on the pattern. Follow the plan's three steps.
+   - Search for the second moment step first: `PaleyZygmund.lean` and Mathlib's `meas_ge_le_variance_div_sq`. If "Var X / (𝔼X)² → 0 implies P(X = 0) → 0" along a filter is missing, prove it in `ForMathlib/` without mentioning patterns. Task 2 uses it again.
+   - For the probability of one pair, use `exp_mul_binEntropy_lt_succ_mul_choose` or `tendsto_log_choose_div` (`BinomialEntropy.lean`).
+   - The events of (ν, μ) and (μ, ν) may be dependent. For ρ = 0 they are the same event. This costs only a factor 2 in the variance.
+   - Then derive the positive half in the form 2α < log 2 − H(ρ) from the existing theorem, which is stated with parameters θ and r (`log_two_sub_binEntropy_tanh` in `BinaryEntropyTanh.lean` connects the two forms). Put both halves next to each other in the blueprint.
+2. **Gaussian patterns.** The plan's section "Gaussian patterns" has the proof. Its difficult part is the covariance of two pairs with the same μ. It needs the one-variable inequality max_c [½ log(1 − c²) − 1/(2(1 + c)) + 1/2] < (log 2)/4 for −1 < c < 1. The left side is about 0.069 and the right side about 0.173, so a rough bound is enough. Check the whole argument on paper first: it is ours and nobody has reviewed it. Lucibello and Mézard prove the lower bound and leave open whether (log 2)/4 is sharp. Repeat the literature search before you call the result new.
+3. **One attention step returns every stored pattern (short).** Show that one step moves every cue to within e^(−cN) of its pattern, with probability tending to 1.
+   - Combine `norm_attentionUpdate_sub_le` (`AttentionEnergy.lean`) with the two positive halves. State the combination once, for patterns in any real inner product space whose squared norms are all at most K·N with probability tending to 1.
+   - For signs the squared norm is N.
+   - For Gaussian patterns, use `integrable_exp_mul_sum_sq_pi_gaussianReal_and_le` (`Gaussian/Moments/ExpSq.lean`) and a union bound (`MeasureTheory/Measure/UnionBound.lean`).
+4. **Then step 90:** one theorem for retrieval from a noisy cue. If the information density of pattern and cue, divided by N, converges in probability to a constant I, the weight of the stored pattern tends to 1 for α < I and to 0 for α > I. The plan has the exact statement and the proof. It is general, so it belongs in `ForMathlib/`. Test it on signs with random flips, where I = log 2 − H(ρ). Steps 91 and 92 build on it; do not start them before step 90 is finished.
 
-**Other open work, only if M14 is blocked.**
-- Talagrand Chapter 7: consolidation and the Poisson formulas (7.9)–(7.10). See the
-  [follow-up plan](docs/SpinGlasses_Talagrand_AssignmentProblem_remaining_results_plan.md#9-audit-of-the-december-15-commits);
-  the faithfulness traps are in section 7.2 of the Chapter 7 plan. Never formalize the printed (7.13).
-- Krzakala–Zdeborová, random field Ising model: the first section of
-  [`LML/docs/Zdeborova_plan.md`](LML/docs/Zdeborova_plan.md) (A9–A12), and the optional
-  generality item M18 at the top of its "To do".
-- Panchenko: the to-do list in section 7 of
-  [the plan of Chapter 4](docs/SpinGlasses_Panchenko_Chapter4_formalization_plan.md).
-- Talagrand Chapters 5 and 6: the optional items in the plans of those chapters.
+**How to state the results.** Use finite index types and a general filter, as in `SimultaneousRetrieval.lean`, with a lower bound e^(aN) on the number of patterns. Never assume what the proof should derive, such as a variance bound or concentration. Record in the plan what you kept less general, and why.
+
+**Where things go.** Tasks 1 to 3 are new files in `SpinGlasses/AssociativeMemory/`. General lemmas go to `ForMathlib/`. The blueprint nodes go to the `dam-` part of the Hopfield chapter: tasks 1 and 2 in the subsection `sec:sg-tal:dam-simultaneous`, task 3 in `sec:sg-tal:dam-attention`. Update the remark `rem:sg-tal:dam-open`, which lists open points.
+
+**Already done elsewhere; do not redo.** Steps 16 (densities from 1 up to 2 on the sphere) and 85 (energy of Gaussian patterns) are finished on the branch `hop85`, in another session. They may not be on `main` yet, so the plans you see may still list them as open.
 
 For every step:
-- update the plan you worked on (for M14, the status table and the file map of `LML/docs/M14_M12_perceptron_AT_line_plan.md`, with declaration names and exact hypotheses);
-- update the blueprint chapter, with the four-question comparison remark for new source-facing theorems (for M14, compare with the paper in place of the book);
+- mark it in `Structured_memory_capacity_plan.md` (step 89 or 90), in `Formalization_Roadmap.md`, and for tasks 1 and 3 also in `Gardner_Hopfield_plan.md` (step 21 and the section "Dense associative memories"), with declaration names and exact hypotheses;
+- update the blueprint, with a remark that compares the theorem with the paper: hypotheses, conclusion, and every error found. Credit the source, and say so when a result is in no source we know;
 - update `blueprint/lean_decls`, and run `python3 scripts/check_blueprint_decls.py` (with Lean) after a declaration is deleted or renamed;
 - build the root module `LeanMachineLearning`, not only the changed files: two files can declare the same name;
+- work in small steps that compile, and register each new file at once, because a usage limit can end the run without warning;
 - report what remains open.
 
-Prefer importing a Tau Ceti module to copying its code (see "How to search Tau Ceti" above). Tau Ceti code may be copied only when an import is impossible (for example, because of a name clash), and only with the docstring and blueprint citations described in the audit.
+These tasks open no Tau Ceti pull request. Under "Common verification and status updates", you can skip the parts on Tau Ceti pushes, pull requests and reviews. The section "Conventions" applies in full.
 
-### Inference notes, Section 1.2.3
-
-For Krzakala–Zdeborová work, use the [inference plan](docs/Inference_Zdeborova_formalization_plan.md#5-section-123-the-real-gärtnerellis-theorem).
-The finite-dimensional open- and closed-set bounds and compact rate sublevel sets are implemented,
-including a possibly proper effective domain with steepness for the lower bound.
-The probability proof shares signed coordinate tests and the tilted-CGF identity.
-The convex-analysis proof uses the subgradient sum rule and the bound on derivatives along
-an interior segment in `ForMathlib/Analysis/Convex/Subgradient/Deriv.lean`.
-Use open-set lower bounds for Section 1.2.3 and the existing lattice fibre theorem for (1.8).
+Prefer importing a Tau Ceti module to copying its code (see "How to search Tau Ceti" above). Copy Tau Ceti code only when an import is impossible (for example, because of a name clash), and credit it in the docstring and the blueprint.
 
 ### Blueprint proof-writing guidance
 
@@ -242,6 +155,8 @@ Verification has three levels. Run the full build and the full lint only at the 
      - Item Q3 of the quality pass goes through every new or changed declaration and names each hypothesis and instance, with the reason it is needed. A counterexample is a complete example (which index type, which parameters, both values). Check it in Lean. The reviewer rejected our first version, which only said that the covariance identity fails if `β_p ≠ 0` for some `p` outside `s`. The accepted version of the entry is quoted under Q3 of the quality pass below.
   22. *Apply checks 1, 3, 12, 14, 15 and 19 to every declaration, with a list* (first reviews of #68066 and #68153, 2026-12-24). All six findings of these two reviews were covered by checks that we had run without going through every declaration.
      - Run `python3 docs/tauceti_declaration_sweep.py HEAD origin/main` in the worktree. It lists the private declarations and those whose first explicit argument belongs to another namespace. Give a verdict for each line. The misses were a private lemma about `z ↦ m + √S z` that involves no measure (now `Matrix.lipschitzWith_add_toEuclideanCLM_sqrt`), and a theorem whose first argument is `hf : LipschitzWith K f` but whose name was in `TauCeti.Probability`. Name such a theorem like its siblings (`LipschitzWith.hasSubgaussianMGF_stdGaussian_sub_integral`).
+     - *Notation hides the first argument* (#76673, 2026-12-31). A first explicit argument `hf : ∀ᶠ x in l, …` is a proof of `Filter.Eventually`, so the theorem goes in that namespace (`Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto`). The script now reports `∀ᶠ` and `∃ᶠ`. If you reorder the hypotheses, reorder the suffixes of the name too, also in private helpers.
+     - *Filters and neighborhoods in docstrings* (#76673). Say "along a nontrivial countably generated filter" if the statement needs it, and say which conditions hold on one common neighborhood for eventually all indices (`l ×ˢ 𝓝 t`) and which hold pointwise.
      - A definition that later files of the topic will use goes in the file with the other definitions, even if the pull request proves only one kind of result about it (`replicaMean` belongs in `Basic.lean`, not in `Symmetry.lean`).
      - A docstring, and the module docstring, names every hypothesis without which the statement is false: "measurable bijection", not "bijection".
      - For each `exact` or `refine` whose term mentions a function built from `Equiv` or `MeasurableEquiv` combinators, state the coercion first in a small lemma (`⇑(relabelDisorder e) = Prod.map …`) and `rw` with it.
@@ -314,6 +229,8 @@ Verification has three levels. Run the full build and the full lint only at the 
      - *The quality pass is in the description before the pull request is opened* (#72340, #72342). `gh pr create --body-file` does not add the template, and both pull requests were opened without the block, which blocks the review. Before `gh pr create`, run `grep -cE '^- Q[1-5] ' BODY_FILE`; the answer must be 5. If the block is added later, reply in the thread too, because an edit of the description starts no review.
      - *The roadmap line holds only the name* (#75533, 2026-12-30). Write `Roadmap: SherringtonKirkpatrickModel` or `Roadmap: none` alone on its line, and put the section and the intention in the next paragraph. With more text on the line, the bot sets the label `roadmap/Unknown`.
      - *Special cases already on main* (#72340). After adding a general theorem, search its file and its topic for older theorems that it now implies, and derive them from it. We added a strong law for `[0, ∞]` and left the older infinite-mean law with its own proof of 60 lines by the same truncation. Check 22 asks this for theorems that we generalize; it holds for new theorems as well.
+     - *Naming an overlap is not enough* (#72340, review of 2027-01-01). Our description said that `TauCeti.DivFunction.map_lintegral_le` on main was a special case and unchanged. The reviewer asked us to derive it. When a theorem of ours becomes more general, repeat the search for special cases, and derive each one from it in the same pull request. Also weaken the hypotheses of the special case if the general theorem allows it (there: `f ∘ g` only almost everywhere measurable).
+     - *`Measure.map` of a map that is not measurable* (2027-01-01). Since the change in Mathlib it is an unspecified Dirac mass if the measure is not zero, and no longer `0`. `Kernel.map` is still `0`. So measurability can sometimes be dropped for kernels (`Kernel.infinitePi_map`), not for measures, and a pushforward of a probability measure is always a probability measure.
      - *Private lemmas with only general objects in the statement* (#72340). If a private lemma mentions no object of the topic, state it generally, make it public and put it in the file of its subject. Ours were the convexity and the semicontinuity of `t ↦ C * t ^ 2` on `[0, ∞]`; both follow from closure under multiplication by a constant.
      - *The name says what is bounded* (#72340). `sum_comp_lintegral_pi_le` bounded an infimum over couplings, not the sum. Read the left side of the conclusion from the outside in, and check that the name does not claim more; compare with the sibling theorem.
      - *Weakest hypothesis of helper lemmas* (#71151). For each hypothesis `X.PosDef`, `IsUnit X` or `0 < x`, look at what the proof extracts from it. If it is only `x ≠ 0`, assume that. A counterexample such as `S = 0` shows that some hypothesis is needed, not that this one is the weakest.
@@ -341,13 +258,47 @@ Verification has three levels. Run the full build and the full lint only at the 
      - *Make the module list again after every merge of main* (#73487). Main had moved a module that was on our list `mods_<w>.txt`. Derive the list from `git diff --name-only --diff-filter=d origin/main...HEAD`.
      - *Scaling and translation laws are substitutions* (#67384, second review). We proved that a dilation multiplies a power-weight measure by comparing masses of half-lines, with a case split. Main has the substitution (`setLIntegral_comp_mul_left_mul_rpow`), in a module that the file already imported. Before a proof with `Measure.ext_of_Iio_of_Ioi` or a π-system, search for the change of variables, and list the lemmas of each imported module.
      - *New users of a changed statement can land on main after your check* (#72342, 2026-12-29). We improved the constant of Sudakov's minoration. Two days after our check, `GrowthLemma.lean` landed on main, and its last `linarith` used the old constant, so CI failed without any conflict in git. While a pull request that changes a statement on main is open, run `git fetch origin main` and `git grep -n NAME origin/main -- TauCeti` for each changed name every day, and compare with the users that you built. If a new user breaks, merge main and pass the improvement on to it, constants in docstrings included.
+     - *Compare the docstrings with your own Q3 list* (#78012, #78013, 2027-01-01). Each counterexample in Q3 shows a hypothesis without which the theorem is false, so the docstring and the line in the module summary must name that hypothesis. Both branches had passed all checks, and five texts still left one out (finite measure, countable index set, the condition on the space of entries). Go through the Q3 list and tick off each item in the two texts before the full check.
+     - *A branch that waited for approval is checked again.* `python3 -I tauceti-worktrees/slurm/impact.py`, run in the worktree, lists the modules that ours import, and the modules that import ours, which main changed since the base. If a list is not empty, rebase and repeat the full check before opening.
+     - *Main can make one of our helper results unnecessary while the pull request waits* (#72340, 2027-01-01). The only text conflict was in a module docstring, but main had gained the conditional Jensen inequality for functions with values in `[0, ∞]`, and our unconditional one is its case for the trivial σ-algebra. After each merge of main, read the titles of main's new commits in the directories of our changed files, and repeat the duplicate search for every helper that the branch adds. If main covers one, derive it in a few lines or delete it, delete also what only its old proof used, and update the description.
      - *Is the statement true without a moment hypothesis?* (§1.4 and §1.2 of the SK roadmap, 2026-12-29). Lean's integral and variance are `0` when they do not converge, so a hypothesis of integrability is often unnecessary, or the statement without it is empty. Decide which: state the bound in `[0, ∞]` (`evariance`, `eLpNorm`, `∫⁻`), where it needs no such hypothesis and says something, and derive the real form. For a random weight, prove that the hypothesis fails only if the weight is almost surely infinite.
      - *Search before you write a helper file, not after it compiles* (§1.4 and §1.2 of the SK roadmap, 2026-12-29). Two new files, on the `L¹` error of a truncation and on the mean absolute deviation, were finished before the search showed that main has both facts under other words: `AECover.tendsto_integral_norm_indicator_sub` (truncation as an indicator) and `setIntegral_norm_sub_setAverage_le_two_mul` (deviation from the average on a set, with the set `univ`). Search each helper in at least two phrasings: as probability (expectation, truncation, deviation) and as analysis (integral over `univ`, set average, indicator, covering sets). The same search weakened a hypothesis: Jensen's inequality for lower integrals replaced a Chebyshev argument, and bounded variances became bounded mean deviations.
      - *Search the private helpers of a port too, including small definitions* (Girsanov, 2026-12-29). A private truncation with four lemmas repeated Mathlib's `ProbabilityTheory.truncation` (`Mathlib/Probability/StrongLaw.lean`), a private measurability lemma repeated `AEMeasurable.mul_of_withDensity`, and an argument for changing a variable on a null set repeated `Indep.comap_congr_left`. For each private declaration, search the object by its usual name in Mathlib and on `main` before writing its API.
      - *Three questions for the finished branch* (#75532, 2026-12-30; six findings, all foreseeable). (1) For each `private` lemma: does its statement mention the subject of the file? If not, make it public in the general file, and search main for the places that prove the same step inline. The time integral of a predictable process was private in the Girsanov file, while three other files repeated its proof. (2) If the conclusion concerns `[0, S]`, do the hypotheses concern only `[0, S]`? An example assumed continuity of the paths on the whole half-line. (3) Does each sentence of the module docstring that states a theorem name every hypothesis of it? Ours left out the continuity of the paths.
      - *Two more questions* (#73487 and #72342, 2026-12-31; both findings foreseeable). (4) Does a hypothesis use a predicate about a **family** (`IsTightMeasureSet S`, `UniformIntegrable`, a set of functions), while the lemma is stated for one member, such as `{μ}`? Prove it for the family, with one object that serves all members and an explicit bound instead of `≠ ∞`; often the proof does not change. This also applies to a lemma that is called the converse of another one: compare the two statements argument by argument. (5) Does a proof split into cases only because a lemma it uses has a side condition, such as `1 ≤ r`? Open the proof of that lemma: it may be a corollary of a statement without the condition. Use that statement in all cases.
+     - *A word that our own file defines, and findings that were already settled* (#73487, 2027-01-01, a `block`). `Coercive.lean` defines "coercive" as: each sublevel set lies in a **measurable** compact set. On 30 December a review said that our converse proves only compact sublevel sets, and we corrected the docstring. On 31 December we generalized the theorem to a set of measures for another review, wrote its docstring anew, and the word "coercive" came back; the condition "open sets are measurable" also disappeared from the module overview. Two rules follow. (1) If a module docstring defines a word ("Call `V` coercive if …"), search the file for that word, and at each place where a theorem **concludes** it, compare the definition with the Lean conclusion part by part. (2) When a docstring or statement is rewritten, read all earlier review threads of the pull request about that declaration, the resolved ones too, and check that the new text still satisfies each of them. Read the deleted lines of the diff as well: every condition that disappears needs a reason.
+     - *Search the code of open pull requests before writing, not only their titles* (2027-01-01). We wrote and checked a bound for the mean norm of a sum of independent vectors, and found only before opening that #72126, whose title is about kernel mean embeddings, already added the same theorem under the same name. Before starting an item, list the open pull requests that change the file you will change, or that a search for the topic returns, and search their patches for the declaration (`gh api repos/TauCetiProject/TauCeti/pulls/N/files --paginate --jq '.[]|.filename,.patch'`). Repeat this just before `gh pr create`.
      - *Ask where a hypothesis is used pointwise* (same PR). "`Y i` is almost everywhere measurable for `P`" and "`Y i → Y₀` almost everywhere" were used only where the density is not zero. The first then follows from the law hypothesis, and the second weakens to `Z₀ ω ≠ 0 → …`.
      - *A timeout reported at the first line of a theorem* can come from one argument of the final term. A lemma was applied with `(ξ := fun s ω ↦ …)`, and its last hypothesis then contained the unreduced `(fun s ω ↦ …) s ω`; passing a proof whose statement was identical after reduction took over 100 seconds. Write `refine lemma … ?_` and then `exact hs`: the new goal is reduced, and the step is instant. Naming the fact first with `have` did not help. To find the step, replace the later steps by `sorry` in several copies and check them in one job (`slurm/tm.sh`).
+     - *Lessons of the reviews of 2027-01-01* (#73486, #76604, #76673, #77516, #77517; all foreseeable).
+       (1) **Hypotheses that hide in the prose.** A docstring that states a theorem must also say "finite measure", "almost everywhere measurable" and "s-finite" when the theorem assumes them. Read the instance arguments and the `AEMeasurable` arguments aloud against the docstring.
+       (2) **Signed scale.** If a parameter `a` may be negative, do not call it a standard deviation; say "scale" or "`a` of any sign".
+       (3) **Private general lemmas, a second time.** In #73486 and #77516, and in the replica branch before it was opened, a general lemma was private in the file that used it. For each private lemma, remove the words of the subject and restate it with the fewest objects: three jointly Gaussian variables with a common variance bound became one Gaussian variable and the Cauchy–Schwarz inequality, and "the conditional law on `A`" became "any measure". Then search main for the same argument written inline; the beta-gas file had one.
+       (4) **Weaken differentiability and growth to Lipschitz** when the proof uses only the growth bound.
+       (5) **One pull request, one subject.** A refactor that the main theorem does not need goes into its own pull request.
+       (6) **`Roadmap: none` only after reading the roadmaps** whose subject fits. #76604 is a step of `InfinitelyDivisibleLawsAndTriangularArrays` §5.2.
+       (7) **Q2 names the search for each main statement**: what was searched on main, and what in open pull requests. "No duplicates" alone is returned.
+       (8) **Standard tools by name.** Before a proof by hand, search main for the tool of its kind: equality of process laws from finite-dimensional laws, Taylor remainder, derivative through an embedding.
+     - *Lessons of the review of 2027-01-01 of #75532* (Girsanov; 23 findings, all but the last two foreseeable).
+       (1) **Hypotheses along a filter are eventual.** In a limit theorem write `∀ᶠ i in l, …` for every hypothesis on the terms of the family (measurability, law, independence, being an integral), not `∀ i, …`. Pass to a sequence with `Filter.exists_seq_forall_of_frequently`, or restrict the filter to the good indices.
+       (2) **Let the law or measure vary too.** If a limit theorem assumes the same law `ν` for all terms, try laws that converge weakly to `ν`.
+       (3) **`HasOuterApproxClosed` before `PseudoMetrizableSpace`.** If the metric is used only for comparing measures or for limits of measurable functions, the weaker class is enough (`measurable_of_tendsto_hasOuterApproxClosed`).
+       (4) **Drop `m ≤ mΩ` and measurability of a set** by a common measurable superset: Mathlib's `exists_measurable_superset_forall_eq` for masses, `exists_measurable_superset_forall_restrict_eq` for restrictions. Apply this to our own new lemmas as well: `tendsto_withDensity_apply` holds for all sets.
+       (5) **Name the filter and the exceptions in the prose.** Write "along a countably generated filter" and "almost every path" in the module summary too, not only in the docstring of the theorem.
+       (6) **A lemma proved in an example file belongs to the library** if its statement does not mention the example.
+       (7) **Two long proofs of one file with the same end** (here: from increments to a Brownian motion) need a common lemma before the first push.
+       (8) **A non-measurable density gives counterexamples.** The union `C n` of the first `n` rational translates of a Vitali set has inner measure `0` and tends to everything; this settles most questions "is `AEMeasurable (f i)` needed?".
+     - *Lessons of the review of 2027-01-01 of #77898* (Gaussian inequality; all foreseeable).
+       (1) **A special model next to a general theorem.** A lemma stated for the Ising measure must be tried for the general single-site measure first: if main has the general theorem in another index form, derive the new form there, and specialize only at the call.
+       (2) **Private "step" lemmas that do not mention the theorem.** Restate them with the fewest objects (any measure, any two random currents `m ≤ n`) and put them in the file of their topic.
+       (3) **A sum over an injective image.** `sum_congr`, then `sum_image`, then `sum_le_sum_of_subset_of_nonneg` is `Finset.sum_le_sum_of_injOn`; also look for `prod_le_prod_of_injOn₀`.
+       (4) **The proof sketch has cases too.** If the Lean proof splits off a degenerate case (a normalizer that is `0`), the overview must say so, and a summary of a theorem must name its sign hypothesis.
+       (5) **No closing `rfl` after `simp only`** that unfolds an embedding or `Sym2.map`: name the lemmas (`Function.Embedding.subtype_apply`, `Sym2.map_mk`), in a second `simp only` if the first must see the map folded.
+       (6) **File prefix.** `file_prefixes.py` reporting a shared prefix means: move both files into a folder in the same pull request.
+       (7) **Measure line lengths after the last edit, rewraps included.** Run `python3 docs/tauceti_line_lengths.py $(git merge-base HEAD origin/main)` in the worktree just before the full check; one docstring line of 101 characters cost a full run.
+     - *Lessons of the review of 2027-01-02 of #73487* (exponential tightness; both foreseeable).
+       (1) **No homomorphism built inside a proof.** `map_sum (⟨⟨f, _⟩, _⟩ : A →+ B)` means that "`f` commutes with finite sums" is missing or not found: search for the named lemma first (`EReal.coe_ennreal_finsetSum`), and otherwise add it in the file of `f`. Find such terms with `git diff "$b" HEAD | grep -nE '^\+.*(map_(sum|prod) \(⟨|→\+ |→\* )'`.
+       (2) **Q3 covers the instance hypotheses of every theorem, one theorem at a time.** `[T2Space X]` explained for a lemma is not explained for the theorem that uses the lemma. Before posting, print each public statement and tick off every `[...]` and `(...)` in the Q3 line. Try the necessity of "tight", "Polish" and "finite" with a subset of `[0, 1]` of inner measure `0` and outer measure `1`, and with a measure of infinite mass on a compact set.
      - *Check for an import cycle before accepting a reuse suggestion* (#73773). `Independence/Basic` cannot use `IdentDistrib.congr`, because `IdentDistrib/Basic` imports it indirectly. Say so in the thread, with the chain of imports.
 
   Commands for checks 12, 13 and 18. Run them as one block with `bash` in the worktree after committing; the block takes under a minute.
@@ -414,7 +365,7 @@ Verification has three levels. Run the full build and the full lint only at the 
     # $J/mods_g2.txt lists the changed modules of the worktree tauceti-worktrees/g2, one name per line
     sbatch --wait --export=NONE -J tau-g2 -o $J/g2.out $J/full.sh g2; cat $J/g2.out
     ```
-    More scripts are in the same folder. `quick.sh WORKTREE MODULES…` fetches the cache index of main and builds the modules named. `local.sh WORKTREE` runs all the checks on the committed state, in a copy on the node's own disk; it takes the list of changed modules from the commit (since 2026-12-31; before, an old hand-written `mods_WORKTREE.txt` could leave out changed files, and then their importers were not built), and `direct.py WORKTREE` must afterwards report `not built 0` for the direct importers; **use it for the final run** (`sbatch --parsable --export=HOME,USER -t 240 -J tau-l-g2 -o $J/l_g2.out $J/local.sh g2`; push with `push_pr.sh g2 PR l_g2.out`). Do not use `fresh.sh` for this: Lake cannot save its downloads on `/mnt/cup` (the disk refuses the rename it uses) and silently compiles main's modules instead, 23,000–43,000 of them in a large check. If a build compiles modules that do not import your changes, run one of them with `lake build -v`: the reason is only shown there. `imp.sh WORKTREE FILES…` tests check 4, by dropping each import and by making each public import private; the worktree must be built. An `imp.sh` run after a failed build prints "needed" for every import, so check first that the build succeeded. `lean1.sh WORKTREE FILE` checks one scratch file against a built worktree, and `leanm.sh WORKTREE FILES…` checks several in parallel. If the session restarts, the Slurm jobs keep running: look at `squeue` before you submit anything again. `serve.sh WORKTREE` (a Slurm job) keeps a copy of a worktree ready for compiling, and `ask.sh WORKTREE MODULES…` compiles the present working tree there, usually in 15 to 60 seconds; use them while editing. `reflow.py FILES…` wraps comment lines that are too long. Check line lengths **before** starting a full check: an overlong line cost a restart twice on 2026-12-31.
+    More scripts are in the same folder. `quick.sh WORKTREE MODULES…` fetches the cache index of main and builds the modules named. `local.sh WORKTREE` runs all the checks on the committed state, in a copy on the node's own disk; it takes the list of changed modules from the commit (since 2026-12-31; before, an old hand-written `mods_WORKTREE.txt` could leave out changed files, and then their importers were not built), and `direct.py WORKTREE` must afterwards report `not built 0` for the direct importers; **use it for the final run** (`env -i HOME=$HOME USER=$USER PATH=/usr/bin:/bin $(which sbatch) --parsable --export=ALL -t 240 -J tau-l-g2 -o $J/l_g2.out $J/local.sh g2`; push with `push_pr.sh g2 PR l_g2.out`). Do not use `fresh.sh` for this: Lake cannot save its downloads on `/mnt/cup` (the disk refuses the rename it uses) and silently compiles main's modules instead, 23,000–43,000 of them in a large check. If a build compiles modules that do not import your changes, run one of them with `lake build -v`: the reason is only shown there. `imp.sh WORKTREE FILES…` tests check 4, by dropping each import and by making each public import private; the worktree must be built. An `imp.sh` run after a failed build prints "needed" for every import, so check first that the build succeeded. `lean1.sh WORKTREE FILE` checks one scratch file against a built worktree, and `leanm.sh WORKTREE FILES…` checks several in parallel. If the session restarts, the Slurm jobs keep running: look at `squeue` before you submit anything again. `serve.sh WORKTREE` (a Slurm job) keeps a copy of a worktree ready for compiling, and `ask.sh WORKTREE MODULES…` compiles the present working tree there, usually in 15 to 60 seconds; use them while editing. `reflow.py FILES…` wraps comment lines that are too long. Check line lengths **before** starting a full check: an overlong line cost a restart twice on 2026-12-31.
     Before submitting, commit, rebase onto a main commit whose cache index is published, and fetch the index (`lake cache get … --mappings-only`, step 3 above). The summary is in `$J/g2.out` and the full logs are in `$J/full_g2/`. The job fails if one of the seven steps fails, and names it on the last line; still read the `exit` status of each step, and compare the commit printed at the top with the one you will push.
   - *Submit from a background command,* so that you are notified at the end instead of polling. `squeue -u $USER` shows the state. Stopping the `on_cluster.sh` wrapper cancels its job; a job started with `sbatch` must be cancelled with `scancel JOBID`. Cancel only your own jobs.
   - *Nodes do not see `/tmp` or `/var/tmp` of the login machine.* Scripts, module lists, the Lake configuration, caches and logs must be on `/mnt/cup/labs`. A node does have internet access.
@@ -426,7 +377,7 @@ Do not launch concurrent builds in the same checkout, and do not repeat a succes
 *When a review asks for a change, decide before acting.* First check who posted it: only members of the `TauCetiProject/reviewers` team and the two review Apps (`tauceti-review-bot`, `tauceti-review-poster`) count for merging (`gh api orgs/TauCetiProject/teams/reviewers/members --paginate --jq '.[].login'`). Findings of anyone else are optional advice: use the ones that improve the code, and do not argue with the rest. Accept findings that are correct, and fix them in a new commit: a push re-runs the review. Push back, by replying in the finding's thread (that re-runs only that rubric; editing the description does not), when the suggestion has a concrete cost that the reviewer did not weigh. Example: a reuse that saves two lines but imports a module from a higher-level area (`TauCeti.Probability.Moments.Pi` into `MeasureTheory/Measure/Tilted.lean`). State the cost in one or two sentences and cite the import. To answer a Quality-pass finding, edit the description and then reply in the thread with the corrected lines. Accept a naming finding about the receiver namespace (check 14) by default. We contested two by pointing to a sibling lemma, and the reviewer upheld both; a later reviewer accepted the argument on #65743 only, where several lemmas of the file already had the same mismatch. Contest only in that situation, and name those siblings in the PR description at the outset.
 
 - **Integration:** update callers, `public import`s needed downstream, the root module, `blueprint/lean_decls` and TeX declaration references together. Preserve names of referenced definitions in theorem names. Do not commit manually.
-- **Blueprint:** The M14 chapter is `blueprint/src/chapters/spinglasses_perceptron_parisi.tex`. Chapter 7 is `blueprint/src/chapters/spinglasses_talagrand_assignment.tex` and Chapter 3 is `blueprint/src/chapters/spinglasses_talagrand_shcherbina_tirozzi.tex`; a new Talagrand chapter goes in a new file named `spinglasses_talagrand_*.tex` with an `\input` line in `blueprint/src/content.tex` (Chapter 4 is `spinglasses_talagrand_hopfield.tex`). Earlier chapters keep their files and labels. Give full hypotheses, source references and proofs that match Lean. Check environment balance and `\uses`/`\ref` targets; keep TeX ASCII and the declaration registry free of blank lines. Render if tooling is available, and report rendering separately from Lean checks.
+- **Blueprint:** Associative memories are in `blueprint/src/chapters/spinglasses_talagrand_hopfield.tex` (labels `dam-`). Existing chapters keep their files and labels. Give full hypotheses, source references and proofs that match Lean. Check environment balance and `\uses`/`\ref` targets; keep TeX ASCII and the declaration registry free of blank lines. Render if tooling is available, and report rendering separately from Lean checks.
 - **Status:** update the current block and milestone checkboxes in the plan of the section you worked on with declaration names, exact hypotheses, Git revision and log paths. Update an older plan only if a shared-code change affects its results or verification. Retain historical reviews as history. Separate source implementation from completed verification, and conditional conclusions from unproved hypotheses.
 
 ## Conventions
@@ -441,7 +392,10 @@ LML requires Tau Ceti, and its results are meant to be contributed there. Every 
   - *Q3 Hypotheses:* for each hypothesis and instance argument (`#check @foo` shows the ones from `variable` lines too), decide from the statement, not by deleting and rebuilding: *dropped* (the statement holds without it), *derived* (it follows from the others), *needed to state* (the statement does not elaborate without it) or *kept*, and a kept one needs a counterexample. A reason taken from the proof ("needed by `exists_isCoupling_iff`", "what the portmanteau bound needs") is not accepted by the quality-pass rubric: give a concrete counterexample (for example `x n = 0` and `μ = δ₀` show that a dense-range conclusion needs a measure of full support), or mark Q3 `declined` and say why none is available, such as a degenerate case for which Mathlib has no API. In Q2, say what you searched for, including statements under other names in open PRs: list the open PRs that mention the key identifiers (`gh pr list --search`) and grep their diffs for the defining formula. Look for degenerate cases (empty type, `N = 0`) where both sides are junk values, and for classes stronger than needed (`CommRing` where `Semiring` works).
     *How to write the Q3 entry.* Go through every new or changed declaration, not only the main theorem, and give the reason for each hypothesis and each instance. A kept hypothesis gets a concrete counterexample: choose every parameter, compute both sides, and say that they differ. The model is the hypothesis "`β_p = 0` for `p` outside `s`" of `couplingMatrix_mul_transpose` (#67876): "Take `s = ∅`, one site and `ξ = Mixture.sherringtonKirkpatrick 1`. The coupling matrix has no columns, so its covariance is `0`, while `energyCovariance ξ ι x x = 1/2`." Prove the counterexample in a scratch Lean file, and write "checked in Lean" only if you did. If you checked it numerically or by hand, say that instead. "The identity fails without this hypothesis" is not a counterexample.
   - *Q4 Section variables:* no declaration picks up a `variable` it does not use; write `omit [...] in`.
+    *Use the fixed titles.* The five lines are Q1 Mathlib duplicates, Q2 Tau Ceti duplicates, Q3 Hypotheses, Q4 Section variables, Q5 Proofs of at most 50 lines. #76673 had "Q4 (API)" instead, so the section variables were not reported at all. Compatibility and imports go in a separate paragraph. If Q3 leaves out a declaration of the diff, even one in which only a proof changed, the line must begin `declined` and give the reason.
+    *The first word of the Q3 line decides.* If one hypothesis is kept without a counterexample, the first word is `declined`, followed by that hypothesis; what was changed or dropped comes after it. #74820 began with `changed` and said `Declined for one hypothesis` later in the line, and was blocked for that alone.
   - *Q5 Proofs of at most 50 lines:* measure with list A of `docs/tauceti_foresight.py`, then shorten (a Mathlib lemma, `grind`, a better induction) or split at natural stages; a reusable step becomes a public documented lemma, a proof-specific one a `private` lemma.
+    *Recount after every push, also when only a proof changed.* Run `python3 -I docs/tauceti_decl_lengths.py 4` in the worktree (by its absolute path): it lists the longest added or changed declarations, statement included; subtract the statement for the length of the proof. Name the longest declaration in the Q5 line and say which of the two lengths you give. On 2026-12-31 #74820 was blocked because the line said 42 and the diff had 47. Recounting our other pull requests found three more wrong lines, and in #76673 a longer theorem name had pushed a proof from 48 to 51 lines while the line said "no change".
 - **Forbidden in library code.** `sorry`, axioms other than `propext`, `Classical.choice` and `Quot.sound` (so no `native_decide`), `set_option` of any kind (heartbeats, linters, `hygiene false`), and meta code (`run_cmd`, `#eval`, elaborators, `initialize`, nonlocal macros). Measurement commands such as `#count_heartbeats` belong in scratch files only.
 - **No compatibility surface.** When you rename, move or delete a declaration or module, update every use in the same change and remove the old name: no aliases, no `@[deprecated]` shims, no forwarding modules.
 - **Length.** Lines of at most 100 characters, counted in characters, not bytes (`ℝ` is one character). The build's `longLine` linter reports longer lines; for a quick check, `LC_ALL=C.UTF-8 awk 'length > 100 {print FILENAME ":" FNR}' FILE` counts characters too. New files at most 1,000 lines; an existing file may grow to 1,500.

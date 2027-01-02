@@ -69,6 +69,16 @@ theorem measureReal_eq_mul_sq_integral_sub_le_variance [IsFiniteMeasure P] {X : 
     (div_nonneg (variance_nonneg X P) (sq_nonneg _)) h1
   rwa [le_div_iff₀ (by positivity), sq_abs] at h2
 
+omit [IsProbabilityMeasure P] in
+/-- **Chebyshev's bound for the probability of the value zero**: for `X` in `L²` of a finite measure
+with nonzero mean, `P(X = 0) ≤ Var[X; P] / (𝔼 X)²`. -/
+theorem measureReal_eq_zero_le_variance_div_sq [IsFiniteMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) (hmean : ∫ ω, X ω ∂P ≠ 0) :
+    P.real {ω | X ω = 0} ≤ Var[X; P] / (∫ ω, X ω ∂P) ^ 2 := by
+  have h := measureReal_eq_mul_sq_integral_sub_le_variance hX 0
+  rw [sub_zero] at h
+  exact (le_div_iff₀ (sq_pos_of_ne_zero hmean)).2 h
+
 /-- **Paley--Zygmund inequality (Talagrand (A.80)).** For an almost everywhere nonnegative `X`
 in `L²`, `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`. -/
 theorem integral_sq_le_four_mul_integral_sq_mul_measureReal_ge {X : Ω → ℝ}
