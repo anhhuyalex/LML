@@ -10,7 +10,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyProductDensity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The end values of the interpolation for generalized linear models
@@ -156,9 +155,12 @@ theorem integral_integral_mul_log_glm_zero [SigmaFinite ν] {μ : Measure ℝ} [
 /-- **The free entropy of the original model** is the value of the interpolating model without
 side channel, without known and hidden noise and with the variance `1 / n` of the design. -/
 theorem integral_integral_mul_log_glm_design [SigmaFinite ν] {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] {B : ℝ} (hB : ∀ᵐ x ∂μ, |x| ≤ B) (hfm : Measurable (Function.uncurry f))
-    (hfc : ∀ y, Continuous (f y)) (hm : ∀ y, 0 < m y) (hf : ∀ y s, f y s ∈ Icc (m y) (M y))
-    (hi : Integrable (fun y => M y * (1 + |log (m y)| + |log (M y)|)) ν) :
+    [IsProbabilityMeasure μ] (hfm : Measurable (Function.uncurry f))
+    (hI : Integrable (fun z : (κ → Y) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) =>
+      glmPartition μ (glmProductLikelihood f z.1) (glmParam (√(Fintype.card ι))⁻¹ 0 0 0 z.2) *
+        log (glmPartition μ (glmProductLikelihood f z.1)
+          (glmParam (√(Fintype.card ι))⁻¹ 0 0 0 z.2)))
+      ((Measure.pi fun _ => ν).prod (Measure.pi fun _ => gaussianReal 0 1))) :
     ∫ y : κ → Y, ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
       glmPartition μ (glmProductLikelihood f y) (glmParam (√(Fintype.card ι))⁻¹ 0 0 0 g) *
         log (glmPartition μ (glmProductLikelihood f y) (glmParam (√(Fintype.card ι))⁻¹ 0 0 0 g))
@@ -175,8 +177,6 @@ theorem integral_integral_mul_log_glm_design [SigmaFinite ν] {μ : Measure ℝ}
     exact (integral_fun_fst (μ := Measure.pi fun _ : ι => μ)
       (ν := Measure.pi fun _ : κ => gaussianReal 0 1) fun x : ι → ℝ =>
         ∏ k, f (y k) ((√(Fintype.card ι))⁻¹ * ∑ i, g (.inl (k, i)) * x i)).trans (by simp)
-  have hI := integrable_mul_log_glm_product (κ := κ) (ι := ι) hB hfm hfc hm hf hi
-    (√(Fintype.card ι))⁻¹ 0 0 0
   have hL : Measurable fun p : (κ → ι → ℝ) × (κ → Y) => glmLikelihood μ f (.of p.1) p.2 := by
     have h (k : κ) : Measurable fun q : ((κ → ι → ℝ) × (κ → Y)) × (ι → ℝ) =>
         f (q.1.2 k) ((√(Fintype.card ι))⁻¹ * ∑ i, q.1.1 k i * q.2 i) :=

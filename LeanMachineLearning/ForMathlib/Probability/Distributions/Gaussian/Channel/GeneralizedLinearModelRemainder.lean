@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelScore
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalPlusNoiseLaw
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionallyCentredProduct
 import TauCeti.Probability.Moments.Sample.Mean
@@ -171,21 +172,19 @@ theorem integrable_and_integral_mul_exp_glmStatistic_snd {F : (ι → ℝ) × (�
       (Measure.prod γ 𝒫) ∧
     ∫ δ, F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2 ∂Measure.prod γ 𝒫 =
       ∫ ξ, F ξ ∂𝒫 := by
-  have h1 (ξ : (ι → ℝ) × (κ → ℝ)) := integral_exp_glmStatistic_snd ξ.1 ξ.2 φ c d σ
-  have hm : AEStronglyMeasurable
-      (fun δ => F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2)
-      (Measure.prod γ 𝒫) := by
-    exact hF.aestronglyMeasurable.comp_snd.mul (Continuous.aestronglyMeasurable (by fun_prop))
-  have hi : Integrable
-      (fun δ => F δ.2 * exp (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2)
-      (Measure.prod γ 𝒫) := by
-    refine (integrable_prod_iff' hm).2 ⟨.of_forall fun ξ => ?_, hF.norm.congr (.of_forall ?_)⟩
-    · exact (Integrable.of_integral_ne_zero ((h1 ξ).trans_ne one_ne_zero)).const_mul (F ξ)
-    · intro ξ
-      simp only [norm_mul, integral_const_mul, norm_of_nonneg (exp_pos _).le, h1, mul_one]
-  refine ⟨hi, ?_⟩
-  rw [integral_prod_symm _ hi]
-  simp only [integral_const_mul, h1, mul_one]
+  have h := integrable_and_integral_mul_exp_signal_pi_gaussianReal (ι := (κ × ι) ⊕ κ ⊕ ι) (m := 𝒫)
+    (u := fun ξ => Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) fun i => d * ξ.1 i))
+    (.of_eval fun j => by rcases j with j | j | j <;> simp only [Sum.elim_inl, Sum.elim_inr] <;>
+      fun_prop) hF
+  have h1 (δ : ((κ × ι) ⊕ κ ⊕ ι → ℝ) × ((ι → ℝ) × (κ → ℝ))) :
+      ∑ j, (δ.1 j * Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) fun i => d * δ.2.1 i) j -
+        Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) fun i => d * δ.2.1 i) j ^ 2 / 2) =
+      (glmStatistic δ.2.1 δ.2.2 (glmParam φ c d σ δ.1)).2 := by
+    simp only [glmStatistic_apply, glmParam_def, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+      mul_zero, zero_pow two_ne_zero, zero_div, Finset.sum_const_zero, zero_add,
+      Finset.sum_sub_distrib, mul_pow, Finset.mul_sum, Finset.sum_div]
+    exact congrArg₂ _ (Finset.sum_congr rfl fun i _ => by ring) rfl
+  simpa only [h1] using h
 
 /-- The mean square of the deviation of `|x| ^ 2 / n` from its mean, for a signal `x` with
 independent coordinates. -/

@@ -113,10 +113,11 @@ theorem glmSideFreeEntropy_inv_sqrt_card (κ ι : Type*) [Fintype κ] [Fintype �
     (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
     glmSideFreeEntropy κ ι μ ν f (√(Fintype.card ι))⁻¹ 0 0 0 = glmFreeEntropy κ ι μ ν f := by
   rw [glmSideFreeEntropy_def]
-  exact integral_integral_mul_log_glm_design hB hf.measurable_density
-    (fun y => (hf.hasLogBoundedDerivs y).contDiff.continuous) hf.lower_pos hf.mem_Icc
-    (integrable_glm_bounds hf.measurable_derivBound hf.measurable_upper hf.derivBound_nonneg
-      (fun y => (hf.upper_pos y).le) hf.integrable_sq_mul).2.2.2
+  exact integral_integral_mul_log_glm_design hf.measurable_density
+    (integrable_mul_log_glm_product hB hf.measurable_density
+      (fun y => (hf.hasLogBoundedDerivs y).contDiff.continuous) hf.lower_pos hf.mem_Icc
+      (integrable_glm_bounds hf.measurable_derivBound hf.measurable_upper hf.derivBound_nonneg
+        (fun y => (hf.upper_pos y).le) hf.integrable_sq_mul).2.2.2 _ _ _ _)
 
 /-- **The ends of the interpolation.** For a small `s` the free entropy per coordinate at the time
 `0` is close to the one of the original model, and at the time `1` it is close to the one of the

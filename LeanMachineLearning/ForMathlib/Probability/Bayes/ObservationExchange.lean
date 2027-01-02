@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointUnion
 import LeanMachineLearning.ForMathlib.Probability.Bayes.ConditionalMeanComparison
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # The information of one additional observation
@@ -122,9 +123,7 @@ theorem integral_mul_log_mul_integral_eq [SFinite μ] [IsProbabilityMeasure ρ]
     simp only [integral_mul_const, hq1, one_mul, hZ]
   have hid (w : W) : c * (Z * m w) * log (c * (Z * m w)) =
       c * Z * log (c * Z) * m w + c * Z * (m w * log (m w)) := by
-    have h := negMulLog_mul (c * Z) (m w)
-    simp only [negMulLog, mul_assoc] at h ⊢
-    linarith
+    rw [← mul_assoc, mul_log_mul, add_comm]
   have hm' : ∫ w, (∫ x, q w x * a x ∂μ) / Z * log ((∫ x, q w x * a x ∂μ) / Z) ∂ρ =
       ∫ w, m w * log (m w) ∂ρ := by rw [hm]
   rw [hm']

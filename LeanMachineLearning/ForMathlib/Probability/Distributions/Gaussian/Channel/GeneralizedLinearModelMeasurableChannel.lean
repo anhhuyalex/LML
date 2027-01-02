@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModel
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelUniformBounds
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannel
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
@@ -15,6 +16,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelComparison
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelInputLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.GeneralizedLinearModelSideChannelComparison
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannelApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RegularOutputChannelFreeEntropy
@@ -31,7 +33,9 @@ where `s` is the input. The replica-symmetric formula for the limit of the free 
 coordinate is proved in `GeneralizedLinearModelLimit.lean` for priors with bounded support and for
 regular output channels, whose densities are smooth in the input and bounded below. Here the prior
 only needs a finite second moment, and the densities only need to be jointly measurable and bounded.
-So the observation can be the sign of the input, without noise.
+So the observation can be the sign of the input, without noise. The signal can also be observed
+through a Gaussian side channel, and the formula without it is the case of the signal-to-noise ratio
+zero.
 
 The proof has two steps, and in each step the free entropy per coordinate and the formula change
 only a little, uniformly in the size of the model. First the prior of a model with a regular channel
@@ -40,8 +44,9 @@ one, which is close in `L¹` for a Gaussian input.
 
 ## Main results
 
-* `ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_measurable`: the formula if the number of
-  observations per coordinate is bounded.
+* `ProbabilityTheory.tendsto_glmSideFreeEntropy_sub_of_measurable`: the formula with a side channel,
+  if the number of observations per coordinate is bounded.
+* `ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_measurable`: the formula without a side channel.
 * `ProbabilityTheory.tendsto_glmFreeEntropy_of_measurable`: the limit if this number converges.
 * `ProbabilityTheory.tendsto_glmFreeEntropy_count`: finitely many possible outputs, for example
   logistic regression.
@@ -95,13 +100,13 @@ theorem IsRegularOutputChannel.integral_integral_abs_density_mul_sub_le {C m M :
   rw [← sub_mul, abs_mul, mul_assoc]
 
 /-- In the replica-symmetric formula the overlap can be written as a fraction of its maximum. -/
-private theorem glmRSFreeEntropy_eq_iSup_iInf_fraction (μ : Measure ℝ) (ν : Measure Y)
-    (f : Y → ℝ → ℝ) (α : ℝ) {ρ : ℝ} (hρ : ∫ x, x ^ 2 ∂μ = ρ) {S : Set ℝ}
-    (h : glmRSFreeEntropy μ ν f α = ⨆ r : S, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
-      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ r -
+private theorem glmSideRSFreeEntropy_eq_iSup_iInf_fraction (μ : Measure ℝ) (ν : Measure Y)
+    (f : Y → ℝ → ℝ) (α γ : ℝ) {ρ : ℝ} (hρ : ∫ x, x ^ 2 ∂μ = ρ) {S : Set ℝ}
+    (h : glmSideRSFreeEntropy μ ν f α γ = ⨆ r : S, ⨅ q : Icc 0 (∫ x, x ^ 2 ∂μ),
+      (α * outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) q + scalarChannelFreeEntropy μ (γ + r) -
         1 / 2 * r * q)) :
-    glmRSFreeEntropy μ ν f α = ⨆ r : S, ⨅ t : Icc (0 : ℝ) 1,
-      (α * outputFreeEntropy ν f ρ (t * ρ) + scalarChannelFreeEntropy μ r -
+    glmSideRSFreeEntropy μ ν f α γ = ⨆ r : S, ⨅ t : Icc (0 : ℝ) 1,
+      (α * outputFreeEntropy ν f ρ (t * ρ) + scalarChannelFreeEntropy μ (γ + r) -
         1 / 2 * r * (t * ρ)) := by
   have hρ0 : 0 ≤ ρ := hρ ▸ integral_nonneg fun _ => sq_nonneg _
   rw [hρ] at h
@@ -117,18 +122,19 @@ private theorem glmRSFreeEntropy_eq_iSup_iInf_fraction (μ : Measure ℝ) (ν : 
     · exact ⟨⟨q / ρ, div_nonneg hq.1 hρ0, div_le_one_of_le₀ hq.2 hρ0⟩,
         Subtype.ext (div_mul_cancel₀ q h0.ne')⟩
   exact (hs.iInf_comp fun q : Icc 0 ρ =>
-    α * outputFreeEntropy ν f ρ q + scalarChannelFreeEntropy μ r - 1 / 2 * r * q).symm
+    α * outputFreeEntropy ν f ρ q + scalarChannelFreeEntropy μ (γ + r) - 1 / 2 * r * q).symm
 
-/-- **Comparison of two replica-symmetric formulas with the same prior.** If the free entropies of
-the two output channels differ by at most `W` for every known fraction `t` of the variance of the
-input, then the formulas for `a` observations per coordinate differ by at most `a * W`. -/
-theorem abs_glmRSFreeEntropy_sub_le {Y' : Type*} [MeasurableSpace Y'] {ν' : Measure Y'}
-    {h : Y' → ℝ → ℝ} (μ : Measure ℝ) {a W : ℝ} (ha : 0 ≤ a)
+/-- **Comparison of two replica-symmetric formulas with the same prior** and the same side channel.
+If the free entropies of the two output channels differ by at most `W` for every known fraction `t`
+of the variance of the input, then the formulas for `a` observations per coordinate differ by at
+most `a * W`. -/
+theorem abs_glmSideRSFreeEntropy_sub_le {Y' : Type*} [MeasurableSpace Y'] {ν' : Measure Y'}
+    {h : Y' → ℝ → ℝ} (μ : Measure ℝ) {a W : ℝ} (ha : 0 ≤ a) (γ : ℝ)
     (hW : ∀ t ∈ Icc (0 : ℝ) 1, |outputFreeEntropy ν f (∫ x, x ^ 2 ∂μ) (t * ∫ x, x ^ 2 ∂μ) -
       outputFreeEntropy ν' h (∫ x, x ^ 2 ∂μ) (t * ∫ x, x ^ 2 ∂μ)| ≤ W) :
-    |glmRSFreeEntropy μ ν f a - glmRSFreeEntropy μ ν' h a| ≤ a * W := by
-  rw [glmRSFreeEntropy_eq_iSup_iInf_fraction μ ν f a rfl (glmRSFreeEntropy_def μ ν f a),
-    glmRSFreeEntropy_eq_iSup_iInf_fraction μ ν' h a rfl (glmRSFreeEntropy_def μ ν' h a)]
+    |glmSideRSFreeEntropy μ ν f a γ - glmSideRSFreeEntropy μ ν' h a γ| ≤ a * W := by
+  rw [glmSideRSFreeEntropy_eq_iSup_iInf_fraction μ ν f a γ rfl (glmSideRSFreeEntropy_def μ ν f a γ),
+    glmSideRSFreeEntropy_eq_iSup_iInf_fraction μ ν' h a γ rfl (glmSideRSFreeEntropy_def μ ν' h a γ)]
   have : Nonempty (Ici (0 : ℝ)) := ⟨⟨0, le_rfl⟩⟩
   refine abs_iSup_iInf_sub_iSup_iInf_le fun r t => ?_
   rw [sub_sub_sub_cancel_right, add_sub_add_right_eq_sub, ← mul_sub]
@@ -182,16 +188,18 @@ private theorem integral_integral_abs_sum_mul_le {Ω : Type*} [MeasurableSpace �
 /-- **The replica-symmetric formula is continuous in the prior**, for a regular output channel with
 the densities at most `K`. The numbers `ρ` and `ρ'` are the second moments of the two priors, which
 are the laws of `X` and `X'`. -/
-private theorem abs_glmRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ} (hK : 1 ≤ K)
+private theorem abs_glmSideRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ} (hK : 1 ≤ K)
     (hg : IsRegularOutputChannel ν g (fun _ => C) (fun _ => m) fun _ => K) {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X X' : Ω → ℝ} (hX : Measurable X)
-    (hX' : Measurable X') (h2 : MemLp X 2 P) (h2' : MemLp X' 2 P) {α ρ ρ' D : ℝ} (hα : 0 ≤ α)
+    (hX' : Measurable X') (h2 : MemLp X 2 P) (h2' : MemLp X' 2 P) {α γ ρ ρ' D : ℝ} (hα : 0 ≤ α)
+    (hγ : 0 ≤ γ)
     (hρ : ∫ ω, X ω ^ 2 ∂P = ρ) (hρ' : ∫ ω, X' ω ^ 2 ∂P = ρ') (hle : ρ' ≤ ρ)
     (hD : ∫ ω, (X ω - X' ω) ^ 2 ∂P = D) :
-    |glmRSFreeEntropy (P.map X) ν g α - glmRSFreeEntropy (P.map X') ν g α| ≤
+    |glmSideRSFreeEntropy (P.map X) ν g α γ - glmSideRSFreeEntropy (P.map X') ν g α γ| ≤
       α * ((1 + √K * (1 + log K)) * √(ν.real univ) *
         √((∫ _ : Y, C * K ∂ν) * |√ρ - √ρ'| * ∫ z, |z| ∂gaussianReal 0 1)) +
-      (α * ∫ _ : Y, C ^ 2 * K ∂ν) * (√ρ * √D + 1 / 2 * (ρ - ρ')) := by
+      ((γ + α * ∫ _ : Y, C ^ 2 * K ∂ν) * (√ρ * √D) +
+        (α * ∫ _ : Y, C ^ 2 * K ∂ν) * (1 / 2 * (ρ - ρ'))) := by
   have := (Measure.isProbabilityMeasure_map_iff hX.aemeasurable (μ := P)).2 inferInstance
   have := (Measure.isProbabilityMeasure_map_iff hX'.aemeasurable (μ := P)).2 inferInstance
   have hm {V : Ω → ℝ} (hV : Measurable V) : ∫ x, x ^ 2 ∂P.map V = ∫ ω, V ω ^ 2 ∂P :=
@@ -202,11 +210,10 @@ private theorem abs_glmRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ}
   have hg0 (y : Y) (s : ℝ) : g y s ∈ Icc 0 K := ⟨(hg.density_pos y s).le, (hg.mem_Icc y s).2⟩
   have hρ0 : 0 ≤ ρ' := hρ' ▸ integral_nonneg fun _ => sq_nonneg _
   have hRS {V : Ω → ℝ} (hV : Measurable V) (h : MemLp V 2 P)
-      [IsProbabilityMeasure (P.map V)] := hg.glmSideRSFreeEntropy_eq_iSup_Icc (hi hV h) hα le_rfl
+      [IsProbabilityMeasure (P.map V)] := hg.glmSideRSFreeEntropy_eq_iSup_Icc (hi hV h) hα hγ
         (R := α * ∫ _ : Y, C ^ 2 * K ∂ν) le_rfl
-  simp only [glmSideRSFreeEntropy_zero, zero_add] at hRS
-  rw [glmRSFreeEntropy_eq_iSup_iInf_fraction _ ν g α ((hm hX).trans hρ) (hRS hX h2),
-    glmRSFreeEntropy_eq_iSup_iInf_fraction _ ν g α ((hm hX').trans hρ') (hRS hX' h2')]
+  rw [glmSideRSFreeEntropy_eq_iSup_iInf_fraction _ ν g α γ ((hm hX).trans hρ) (hRS hX h2),
+    glmSideRSFreeEntropy_eq_iSup_iInf_fraction _ ν g α γ ((hm hX').trans hρ') (hRS hX' h2')]
   have hR0 : 0 ≤ α * ∫ _ : Y, C ^ 2 * K ∂ν :=
     mul_nonneg hα (integral_nonneg fun _ => mul_nonneg (sq_nonneg _) (zero_le_one.trans hK))
   have : Nonempty (Icc 0 (α * ∫ _ : Y, C ^ 2 * K ∂ν)) := ⟨⟨0, le_rfl, hR0⟩⟩
@@ -214,7 +221,8 @@ private theorem abs_glmRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ}
   have h3 := abs_outputFreeEntropy_sub_le_of_density hK hg.measurable_density hg.measurable_density
     hg0 hg0 hg.integral_eq_one hg.integral_eq_one √ρ √ρ' t.property
   rw [sq_sqrt (hρ0.trans hle), sq_sqrt hρ0] at h3
-  have h4 := abs_scalarChannelFreeEntropy_map_sub_le hX hX' h2 h2' r.property.1 hρ.le
+  have h4 := abs_scalarChannelFreeEntropy_map_sub_le hX hX' h2 h2'
+    (add_nonneg hγ r.property.1) hρ.le
     (hρ'.trans_le hle) hD.le
   have h5 := hg.integral_integral_abs_density_mul_sub_le √ρ √ρ'
   have hc : 0 ≤ (1 + √K * (1 + log K)) * √(ν.real univ) := by
@@ -222,10 +230,10 @@ private theorem abs_glmRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ}
     positivity
   have h6 := mul_le_mul_of_nonneg_left
     (h3.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt h5) hc)) hα
-  have h7 : (r : ℝ) * (√ρ * √D + 1 / 2 * (ρ - ρ')) ≤
-      (α * ∫ _ : Y, C ^ 2 * K ∂ν) * (√ρ * √D + 1 / 2 * (ρ - ρ')) :=
-    mul_le_mul_of_nonneg_right r.property.2
-      (add_nonneg (by positivity) (by linarith))
+  have h7 : (γ + r) * (√ρ * √D) ≤ (γ + α * ∫ _ : Y, C ^ 2 * K ∂ν) * (√ρ * √D) :=
+    mul_le_mul_of_nonneg_right (add_le_add_right r.property.2 γ) (by positivity)
+  have h7' : (r : ℝ) * (1 / 2 * (ρ - ρ')) ≤ (α * ∫ _ : Y, C ^ 2 * K ∂ν) * (1 / 2 * (ρ - ρ')) :=
+    mul_le_mul_of_nonneg_right r.property.2 (by linarith)
   have h8 : |1 / 2 * (r : ℝ) * (t * ρ) - 1 / 2 * r * (t * ρ')| ≤ r * (1 / 2 * (ρ - ρ')) := by
     have h9 : 1 / 2 * (r : ℝ) * (t * ρ) - 1 / 2 * r * (t * ρ') = t * (r * (1 / 2 * (ρ - ρ'))) := by
       ring
@@ -237,22 +245,28 @@ private theorem abs_glmRSFreeEntropy_map_sub_le [IsFiniteMeasure ν] {C m : ℝ}
   constructor <;> linarith [h4.1, h4.2, h6.1, h6.2, h8.1, h8.2]
 
 /-- **The free entropy of a generalized linear model is continuous in the prior**, for a regular
-output channel with the densities at most `K`. -/
-private theorem abs_glmFreeEntropy_map_sub_le_of_regular [IsFiniteMeasure ν] {C m : ℝ} (hK : 1 ≤ K)
-    (hg : IsRegularOutputChannel ν g (fun _ => C) (fun _ => m) fun _ => K) {Ω : Type*}
+output channel with the densities at most `K` and a side channel with the signal-to-noise ratio
+`γ`. -/
+private theorem abs_glmSideFreeEntropy_map_sub_le_of_regular [IsFiniteMeasure ν] {C m : ℝ}
+    (hK : 1 ≤ K) (hg : IsRegularOutputChannel ν g (fun _ => C) (fun _ => m) fun _ => K) {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X X' : Ω → ℝ} (hX : Measurable X)
-    (hX' : Measurable X') (h2 : MemLp X 2 P) (h2' : MemLp X' 2 P) (κ ι : Type*) [Fintype κ]
-    [Fintype ι] [Nonempty ι] :
-    |glmFreeEntropy κ ι (P.map X) ν g - glmFreeEntropy κ ι (P.map X') ν g| ≤
+    (hX' : Measurable X') (h2 : MemLp X 2 P) (h2' : MemLp X' 2 P) {γ : ℝ} (hγ : 0 ≤ γ)
+    (κ ι : Type*) [Fintype κ] [Fintype ι] [Nonempty ι] :
+    |glmSideFreeEntropy κ ι (P.map X) ν g (√(Fintype.card ι))⁻¹ 0 √γ 0 -
+        glmSideFreeEntropy κ ι (P.map X') ν g (√(Fintype.card ι))⁻¹ 0 √γ 0| ≤
       Fintype.card κ * ((1 + √K * (1 + log K)) * √(ν.real univ) *
-        √((∫ _ : Y, C * K ∂ν) * √(∫ ω, (X ω - X' ω) ^ 2 ∂P))) := by
+        √((∫ _ : Y, C * K ∂ν) * √(∫ ω, (X ω - X' ω) ^ 2 ∂P))) +
+      Fintype.card ι * (γ * (√(∫ ω, X ω ^ 2 ∂P + ∫ ω, X' ω ^ 2 ∂P) *
+        √(∫ ω, (X ω - X' ω) ^ 2 ∂P))) := by
   have hg0 (y : Y) (s : ℝ) : g y s ∈ Icc 0 K := ⟨(hg.density_pos y s).le, (hg.mem_Icc y s).2⟩
   have hc : 0 ≤ (1 + √K * (1 + log K)) * √(ν.real univ) := by
     have := log_nonneg hK
     positivity
-  refine (abs_glmFreeEntropy_map_sub_le hK hg.measurable_density hg.measurable_density hg0 hg0
-    hg.integral_eq_one hg.integral_eq_one hX hX').trans (mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hc) (Nat.cast_nonneg _))
+  refine (abs_glmSideFreeEntropy_map_sub_le hK hg.measurable_density hg.measurable_density hg0 hg0
+    hg.integral_eq_one hg.integral_eq_one hX hX' h2 h2' _ _).trans ?_
+  rw [sq_sqrt hγ]
+  refine add_le_add_left (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hc) (Nat.cast_nonneg _)) _
   obtain ⟨h3, h4⟩ := integral_integral_abs_sum_mul_le (h2.sub h2') ι
   have hC : 0 ≤ ∫ _ : Y, C * K ∂ν :=
     integral_nonneg fun y => mul_nonneg (hg.derivBound_nonneg y) (zero_le_one.trans hK)
@@ -269,23 +283,24 @@ private theorem abs_glmFreeEntropy_map_sub_le_of_regular [IsFiniteMeasure ν] {C
   simp only [← mul_sub, ← Finset.sum_sub_distrib, Pi.sub_apply]
 
 /-- The comparison of two models, for the free entropies per coordinate. The free entropies `F` and
-`F'` differ by at most `W` per observation, and the number of observations per coordinate is at most
-`A + 1`. -/
+`F'` differ by at most `W` per observation plus `V` per coordinate, and the number of observations
+per coordinate is at most `A + 1`. -/
 theorem abs_inv_card_mul_sub_le {κ ι : Type*} [Fintype κ] [Fintype ι] [Nonempty ι]
-    {F F' A W α : ℝ} (hW : 0 ≤ W) (hα : α ≤ A) (h : |F - F'| ≤ Fintype.card κ * W)
+    {F F' A W V α : ℝ} (hW : 0 ≤ W) (hα : α ≤ A)
+    (h : |F - F'| ≤ Fintype.card κ * W + Fintype.card ι * V)
     (hκ : (Fintype.card κ : ℝ) / Fintype.card ι - α ≤ 1) :
-    |(Fintype.card ι : ℝ)⁻¹ * F - (Fintype.card ι : ℝ)⁻¹ * F'| ≤ (A + 1) * W := by
+    |(Fintype.card ι : ℝ)⁻¹ * F - (Fintype.card ι : ℝ)⁻¹ * F'| ≤ (A + 1) * W + V := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hn)]
   refine (mul_le_mul_of_nonneg_left h (inv_pos.2 hn).le).trans ?_
-  rw [← mul_assoc, inv_mul_eq_div]
-  exact mul_le_mul_of_nonneg_right (by linarith) hW
+  rw [mul_add, inv_mul_cancel_left₀ hn.ne', ← mul_assoc, inv_mul_eq_div]
+  exact add_le_add_left (mul_le_mul_of_nonneg_right (by linarith) hW) V
 
 section Limit
 
 variable [IsFiniteMeasure ν] {μ : Measure ℝ} [IsProbabilityMeasure μ] {T : Type*} {l : Filter T}
   {κ ι : T → Type*} [∀ i, Fintype (κ i)] [∀ i, Fintype (ι i)] [∀ i, Nonempty (ι i)] {A : ℝ}
-  {α : T → ℝ}
+  {α γ : T → ℝ} {Γ : ℝ}
 
 /-- **The error of a truncation of the prior.** The prior `μ` is replaced by its image under a
 function `τ` with `|τ x| ≤ |x|`. Then the difference between the free entropy per coordinate and the
@@ -295,12 +310,15 @@ the second moment of `μ`. -/
 private theorem exists_truncation_error {C m : ℝ} (hK : 1 ≤ K)
     (hg : IsRegularOutputChannel ν g (fun _ => C) (fun _ => m) fun _ => K)
     (h2 : Integrable (fun x => x ^ 2) μ) (hα : ∀ᶠ i in l, α i ∈ Icc 0 A)
+    (hγ : ∀ᶠ i in l, γ i ∈ Icc 0 Γ)
     (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i) - α i) l (𝓝 0)) :
     ∃ E : ℝ × ℝ → ℝ, Continuous E ∧ E (0, ∫ x, x ^ 2 ∂μ) = 0 ∧ ∀ τ : ℝ → ℝ, Measurable τ →
       (∀ x, |τ x| ≤ |x|) → ∀ᶠ i in l,
-        dist ((Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) (μ.map τ) ν g -
-          glmRSFreeEntropy (μ.map τ) ν g (α i)) ((Fintype.card (ι i) : ℝ)⁻¹ *
-            glmFreeEntropy (κ i) (ι i) μ ν g - glmRSFreeEntropy μ ν g (α i)) ≤
+        dist ((Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) (μ.map τ) ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+          glmSideRSFreeEntropy (μ.map τ) ν g (α i) (γ i)) ((Fintype.card (ι i) : ℝ)⁻¹ *
+            glmSideFreeEntropy (κ i) (ι i) μ ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 - glmSideRSFreeEntropy μ ν g (α i) (γ i)) ≤
           E (∫ x, (x - τ x) ^ 2 ∂μ, ∫ x, τ x ^ 2 ∂μ) := by
   have hid : MemLp (fun x : ℝ => x) 2 μ :=
     (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2
@@ -314,37 +332,50 @@ private theorem exists_truncation_error {C m : ℝ} (hK : 1 ≤ K)
     hS ▸ integral_nonneg fun _ => mul_nonneg (sq_nonneg _) (zero_le_one.trans hK)
   obtain ⟨W, hW⟩ : ∃ W, ∫ z, |z| ∂gaussianReal 0 1 = W := ⟨_, rfl⟩
   generalize hρ : ∫ x, x ^ 2 ∂μ = ρ
-  refine ⟨fun p => (A + 1) * (c * √(Λ * √p.1)) + (A * (c * √(Λ * |√ρ - √p.2| * W)) +
-    A * S * (√ρ * √p.1 + 1 / 2 * (ρ - p.2))), by fun_prop, by simp, fun τ hτ hτx => ?_⟩
+  refine ⟨fun p => (A + 1) * (c * √(Λ * √p.1)) + Γ * (√(ρ + ρ) * √p.1) +
+    (A * (c * √(Λ * |√ρ - √p.2| * W)) + ((Γ + A * S) * (√ρ * √p.1) +
+      A * S * (1 / 2 * (ρ - p.2)))), by fun_prop, by simp, fun τ hτ hτx => ?_⟩
   have hτ2 : MemLp τ 2 μ := hid.mono hτ.aestronglyMeasurable (.of_forall hτx)
   have hle : ∫ x, τ x ^ 2 ∂μ ≤ ρ :=
     hρ ▸ integral_mono hτ2.integrable_sq h2 fun x => sq_le_sq.2 (hτx x)
-  filter_upwards [hα, hlim.eventually_le_const one_pos] with i hi hκ
-  have h3 := abs_glmFreeEntropy_map_sub_le_of_regular hK hg measurable_id' hτ hid hτ2 (κ i) (ι i)
-  have h4 := abs_glmRSFreeEntropy_map_sub_le hK hg measurable_id' hτ hid hτ2 hi.1 hρ rfl hle rfl
-  simp only [Measure.map_id', hc, hΛ, hS, hW] at h3 h4
+  filter_upwards [hα, hγ, hlim.eventually_le_const one_pos] with i hi hγi hκ
+  have h3 := abs_glmSideFreeEntropy_map_sub_le_of_regular hK hg measurable_id' hτ hid hτ2 hγi.1
+    (κ i) (ι i)
+  have h4 := abs_glmSideRSFreeEntropy_map_sub_le hK hg measurable_id' hτ hid hτ2 hi.1 hγi.1 hρ rfl
+    hle rfl
+  simp only [Measure.map_id', hc, hΛ, hS, hW, hρ] at h3 h4
   have h5 := abs_inv_card_mul_sub_le (by positivity) hi.2 h3 hκ
   have h6 := mul_le_mul_of_nonneg_right hi.2
     (by positivity : 0 ≤ c * √(Λ * |√ρ - √(∫ x, τ x ^ 2 ∂μ)| * W))
-  have h7 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hi.2 hS0)
-    (add_nonneg (by positivity) (by linarith) :
-      0 ≤ √ρ * √(∫ x, (x - τ x) ^ 2 ∂μ) + 1 / 2 * (ρ - ∫ x, τ x ^ 2 ∂μ))
+  have h7 : (γ i + α i * S) * (√ρ * √(∫ x, (x - τ x) ^ 2 ∂μ)) ≤
+      (Γ + A * S) * (√ρ * √(∫ x, (x - τ x) ^ 2 ∂μ)) :=
+    mul_le_mul_of_nonneg_right (add_le_add hγi.2 (mul_le_mul_of_nonneg_right hi.2 hS0))
+      (by positivity)
+  have h8 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hi.2 hS0)
+    (by linarith : 0 ≤ 1 / 2 * (ρ - ∫ x, τ x ^ 2 ∂μ))
+  have h9 : γ i * (√(ρ + ∫ x, τ x ^ 2 ∂μ) * √(∫ x, (x - τ x) ^ 2 ∂μ)) ≤
+      Γ * (√(ρ + ρ) * √(∫ x, (x - τ x) ^ 2 ∂μ)) :=
+    mul_le_mul hγi.2 (mul_le_mul_of_nonneg_right (sqrt_le_sqrt (add_le_add_right hle ρ))
+      (sqrt_nonneg _)) (by positivity) (hγi.1.trans hγi.2)
   rw [dist_comm, dist_eq, sub_sub_sub_comm]
-  exact (abs_sub _ _).trans (add_le_add h5 (h4.trans (add_le_add h6 h7)))
+  exact (abs_sub _ _).trans (add_le_add (h5.trans (add_le_add_right h9 _))
+    (h4.trans (add_le_add h6 (add_le_add h7 h8))))
 
 /-- **The replica-symmetric formula for a prior with a finite second moment**, and for a regular
 output channel with constant bounds. The prior is replaced by its truncation to `[-L, L]`, and then
 `L` tends to infinity. -/
-private theorem tendsto_glmFreeEntropy_sub_of_const_bounds {C m : ℝ} (hK : 1 ≤ K)
+private theorem tendsto_glmSideFreeEntropy_sub_of_const_bounds {C m : ℝ} (hK : 1 ≤ K)
     (hg : IsRegularOutputChannel ν g (fun _ => C) (fun _ => m) fun _ => K)
     (h2 : Integrable (fun x => x ^ 2) μ) (hα : ∀ᶠ i in l, α i ∈ Icc 0 A)
+    (hγ : ∀ᶠ i in l, γ i ∈ Icc 0 Γ)
     (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i) - α i) l (𝓝 0))
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
-    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν g -
-      glmRSFreeEntropy μ ν g (α i)) l (𝓝 0) := by
+    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+      glmSideRSFreeEntropy μ ν g (α i) (γ i)) l (𝓝 0) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  obtain ⟨E, hE, hE0, herr⟩ := exists_truncation_error hK hg h2 hα hlim
+  obtain ⟨E, hE, hE0, herr⟩ := exists_truncation_error hK hg h2 hα hγ hlim
   have h3 : Tendsto (fun L : ℝ => E (∫ x, (x - max (-L) (min L x)) ^ 2 ∂μ,
       ∫ x, max (-L) (min L x) ^ 2 ∂μ)) atTop (𝓝 0) := by
     have h4 := (tendstoWithGrowth_map_truncation h2).tendsto_integral (f := fun x => x ^ 2)
@@ -358,15 +389,18 @@ private theorem tendsto_glmFreeEntropy_sub_of_const_bounds {C m : ℝ} (hK : 1 �
   have h6 := tendsto_dist_of_tendsto_dist_of_forall_dist_le (p := (atTop : Filter ℝ)) (l := l)
     (b := fun _ => (0 : ℝ)) (b₀ := 0)
     (a := fun L i => (Fintype.card (ι i) : ℝ)⁻¹ *
-      glmFreeEntropy (κ i) (ι i) (μ.map fun t => max (-L) (min L t)) ν g -
-        glmRSFreeEntropy (μ.map fun t => max (-L) (min L t)) ν g (α i))
-    (a₀ := fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν g -
-      glmRSFreeEntropy μ ν g (α i)) ?_ ?_ tendsto_const_nhds
+      glmSideFreeEntropy (κ i) (ι i) (μ.map fun t => max (-L) (min L t)) ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+        glmSideRSFreeEntropy (μ.map fun t => max (-L) (min L t)) ν g (α i) (γ i))
+    (a₀ := fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+      glmSideRSFreeEntropy μ ν g (α i) (γ i)) ?_ ?_ tendsto_const_nhds
   · exact tendsto_iff_dist_tendsto_zero.2 h6
   · filter_upwards [eventually_ge_atTop 0] with L hL
     have hm : Measurable fun t : ℝ => max (-L) (min L t) := by fun_prop
     have := (Measure.isProbabilityMeasure_map_iff hm.aemeasurable (μ := μ)).2 inferInstance
-    refine tendsto_iff_dist_tendsto_zero.1 (hg.tendsto_glmFreeEntropy_sub (B := L) ?_ hα hlim hcard)
+    refine tendsto_iff_dist_tendsto_zero.1 (hg.tendsto_glmSideFreeEntropy_sub (B := L) ?_ hα hγ hlim
+      hcard)
     refine (ae_map_iff hm.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))).2
       (.of_forall fun x => ?_)
     exact abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
@@ -381,7 +415,7 @@ channels have the mean distance `η > 0` in `L¹`, for a Gaussian input whose va
 moment of the prior. Then the difference between the free entropy per coordinate and the
 replica-symmetric formula changes at most by a constant times `√(2 η)`, if the number of coordinates
 is large. -/
-private theorem eventually_dist_glmFreeEntropy_sub_le (hK : 1 ≤ K)
+private theorem eventually_dist_glmSideFreeEntropy_sub_le (hK : 1 ≤ K)
     (hfm : Measurable (Function.uncurry f)) (hgm : Measurable (Function.uncurry g))
     (hf : ∀ y s, f y s ∈ Icc 0 K) (hg : ∀ y s, g y s ∈ Icc 0 K) (hf1 : ∀ s, ∫ y, f y s ∂ν = 1)
     (hg1 : ∀ s, ∫ y, g y s ∂ν = 1) (h2 : Integrable (fun x => x ^ 2) μ)
@@ -390,9 +424,11 @@ private theorem eventually_dist_glmFreeEntropy_sub_le (hK : 1 ≤ K)
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) {η : ℝ} (hη : 0 < η)
     (hfg : ∫ z, ∫ y, |f y (√(∫ x, x ^ 2 ∂μ) * z) - g y (√(∫ x, x ^ 2 ∂μ) * z)| ∂ν
       ∂gaussianReal 0 1 ≤ η) : ∀ᶠ i in l,
-      dist ((Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν g -
-        glmRSFreeEntropy μ ν g (α i)) ((Fintype.card (ι i) : ℝ)⁻¹ *
-          glmFreeEntropy (κ i) (ι i) μ ν f - glmRSFreeEntropy μ ν f (α i)) ≤
+      dist ((Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν g
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+        glmSideRSFreeEntropy μ ν g (α i) (γ i)) ((Fintype.card (ι i) : ℝ)⁻¹ *
+          glmSideFreeEntropy (κ i) (ι i) μ ν f
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 - glmSideRSFreeEntropy μ ν f (α i) (γ i)) ≤
         (2 * A + 1) * ((1 + √K * (1 + log K)) * √(ν.real univ) * √(2 * η)) := by
   have hc : 0 ≤ (1 + √K * (1 + log K)) * √(ν.real univ) := by
     have := log_nonneg hK
@@ -406,9 +442,10 @@ private theorem eventually_dist_glmFreeEntropy_sub_le (hK : 1 ≤ K)
       exact norm_integral_le_of_norm_le_const (.of_forall fun y => (abs_abs _).trans_le
         (abs_sub_le_of_nonneg_of_le (hf _ _).1 (hf _ _).2 (hg _ _).1 (hg _ _).2))) hcard
   have hρ : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
-  have h4 {a : ℝ} (ha : 0 ≤ a) : |glmRSFreeEntropy μ ν f a - glmRSFreeEntropy μ ν g a| ≤
-      a * ((1 + √K * (1 + log K)) * √(ν.real univ) * √(2 * η)) := by
-    refine abs_glmRSFreeEntropy_sub_le μ ha fun t ht => ?_
+  have h4 {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
+      |glmSideRSFreeEntropy μ ν f a x - glmSideRSFreeEntropy μ ν g a x| ≤
+        a * ((1 + √K * (1 + log K)) * √(ν.real univ) * √(2 * η)) := by
+    refine abs_glmSideRSFreeEntropy_sub_le μ ha x fun t ht => ?_
     have h5 := abs_outputFreeEntropy_sub_le_of_density hK hfm hgm hf hg hf1 hg1
       √(∫ x, x ^ 2 ∂μ) √(∫ x, x ^ 2 ∂μ) ht
     rw [sq_sqrt hρ] at h5
@@ -416,12 +453,19 @@ private theorem eventually_dist_glmFreeEntropy_sub_le (hK : 1 ≤ K)
   filter_upwards [hα, hlim.eventually_le_const one_pos,
     h3.eventually_le_const (hfg.trans_lt (by linarith : η < 2 * η))] with i hi hκ h5
   have hA : 0 ≤ A := hi.1.trans hi.2
-  have h6 := abs_glmFreeEntropy_map_sub_le (κ := κ i) (ι := ι i) hK hfm hgm hf hg hf1 hg1
-    (P := μ) measurable_id' measurable_id'
-  rw [Measure.map_id'] at h6
-  have h7 := abs_inv_card_mul_sub_le (by positivity) hi.2 (h6.trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (sqrt_le_sqrt h5) hc) (Nat.cast_nonneg _))) hκ
-  have h8 := (h4 hi.1).trans (mul_le_mul_of_nonneg_right hi.2 (by positivity))
+  have hid : MemLp (fun x : ℝ => x) 2 μ :=
+    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h2
+  have h6 := abs_glmSideFreeEntropy_map_sub_le (κ := κ i) (ι := ι i) hK hfm hgm hf hg hf1 hg1
+    (P := μ) measurable_id' measurable_id' hid hid (√(Fintype.card (ι i)))⁻¹ √(γ i)
+  simp only [Measure.map_id', sub_self, zero_pow two_ne_zero, integral_zero, sqrt_zero,
+    mul_zero] at h6
+  have h7 := abs_inv_card_mul_sub_le (V := 0)
+    (W := (1 + √K * (1 + log K)) * √(ν.real univ) * √(2 * η)) (by positivity) hi.2
+    (by simpa only [mul_zero, add_zero] using h6.trans (add_le_add_left
+      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (sqrt_le_sqrt h5) hc)
+        (Nat.cast_nonneg _)) _)) hκ
+  rw [add_zero] at h7
+  have h8 := (h4 hi.1 (γ i)).trans (mul_le_mul_of_nonneg_right hi.2 (by positivity))
   rw [dist_comm, dist_eq, sub_sub_sub_comm]
   refine (abs_sub _ _).trans ((add_le_add h7 h8).trans_eq (by ring))
 
@@ -430,17 +474,20 @@ channel.** Let `ν` be a finite measure, and let `f · s` be probability densiti
 `ν`, which are jointly measurable and at most `K`. Let the second moment of the prior `μ` be finite.
 If the number of coordinates of the signal tends to infinity and the number of observations per
 coordinate minus `α i ∈ [0, A]` tends to zero, then the difference between the free entropy per
-coordinate and the replica-symmetric formula for `α i` tends to zero.
+coordinate and the replica-symmetric formula for `α i` and `γ i` tends to zero. Here `γ i ∈ [0, Γ]`
+is the signal-to-noise ratio of a Gaussian side channel for every coordinate of the signal.
 
 The density need not be continuous in the input, it may be zero, and the prior may be unbounded.
 For example, the observations can be the signs of the inputs. -/
-theorem tendsto_glmFreeEntropy_sub_of_measurable (hfm : Measurable (Function.uncurry f))
+theorem tendsto_glmSideFreeEntropy_sub_of_measurable (hfm : Measurable (Function.uncurry f))
     (hf : ∀ y s, f y s ∈ Icc 0 K) (hf1 : ∀ s, ∫ y, f y s ∂ν = 1)
     (h2 : Integrable (fun x => x ^ 2) μ) (hα : ∀ᶠ i in l, α i ∈ Icc 0 A)
+    (hγ : ∀ᶠ i in l, γ i ∈ Icc 0 Γ)
     (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i) - α i) l (𝓝 0))
     (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
-    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν f -
-      glmRSFreeEntropy μ ν f (α i)) l (𝓝 0) := by
+    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν f
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+      glmSideRSFreeEntropy μ ν f (α i) (γ i)) l (𝓝 0) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
   have hA : 0 ≤ A := hα.exists.elim fun i hi => hi.1.trans hi.2
@@ -450,14 +497,17 @@ theorem tendsto_glmFreeEntropy_sub_of_measurable (hfm : Measurable (Function.unc
     exists_isRegularOutputChannel_integral_abs_sub_le hfm hfK hf1 √(∫ x, x ^ 2 ∂μ) hη
   have h3 := tendsto_dist_of_tendsto_dist_of_forall_dist_le (p := 𝓝[>] (0 : ℝ)) (l := l)
     (b := fun _ => (0 : ℝ)) (b₀ := 0)
-    (a := fun η i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν (g η) -
-      glmRSFreeEntropy μ ν (g η) (α i))
-    (a₀ := fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν f -
-      glmRSFreeEntropy μ ν f (α i)) ?_ ?_ tendsto_const_nhds
+    (a := fun η i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν (g η)
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+      glmSideRSFreeEntropy μ ν (g η) (α i) (γ i))
+    (a₀ := fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν f
+          (√(Fintype.card (ι i)))⁻¹ 0 √(γ i) 0 -
+      glmSideRSFreeEntropy μ ν f (α i) (γ i)) ?_ ?_ tendsto_const_nhds
   · exact tendsto_iff_dist_tendsto_zero.2 h3
   · filter_upwards [self_mem_nhdsWithin] with η hη
     exact tendsto_iff_dist_tendsto_zero.1
-      (tendsto_glmFreeEntropy_sub_of_const_bounds (le_max_right K 1) (hg η hη) h2 hα hlim hcard)
+      (tendsto_glmSideFreeEntropy_sub_of_const_bounds (le_max_right K 1) (hg η hη) h2 hα hγ hlim
+        hcard)
   · intro ε hε
     have h4 : Tendsto (fun η => (2 * A + 1) * ((1 + √(max K 1) * (1 + log (max K 1))) *
         √(ν.real univ) * √(2 * η))) (𝓝[>] 0) (𝓝 0) := by
@@ -465,9 +515,42 @@ theorem tendsto_glmFreeEntropy_sub_of_measurable (hfm : Measurable (Function.unc
         √(ν.real univ) * √(2 * η)) := by fun_prop
       simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
     filter_upwards [h4.eventually_le_const hε, self_mem_nhdsWithin] with η h5 hη
-    exact (eventually_dist_glmFreeEntropy_sub_le (le_max_right K 1) hfm (hg η hη).measurable_density
-      hfK (fun y s => ⟨((hg η hη).density_pos y s).le, ((hg η hη).mem_Icc y s).2⟩) hf1
+    exact (eventually_dist_glmSideFreeEntropy_sub_le (le_max_right K 1) hfm
+      (hg η hη).measurable_density hfK (fun y s => ⟨((hg η hη).density_pos y s).le,
+        ((hg η hη).mem_Icc y s).2⟩) hf1
       (hg η hη).integral_eq_one h2 hα hlim hcard hη (hfg η hη)).mono fun i hi => hi.trans h5
+
+/-- **The replica-symmetric formula without a side channel**, for a measurable output channel and a
+prior with a finite second moment. This is the case `γ i = 0` of
+`ProbabilityTheory.tendsto_glmSideFreeEntropy_sub_of_measurable`. -/
+theorem tendsto_glmFreeEntropy_sub_of_measurable (hfm : Measurable (Function.uncurry f))
+    (hf : ∀ y s, f y s ∈ Icc 0 K) (hf1 : ∀ s, ∫ y, f y s ∂ν = 1)
+    (h2 : Integrable (fun x => x ^ 2) μ) (hα : ∀ᶠ i in l, α i ∈ Icc 0 A)
+    (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i) - α i) l (𝓝 0))
+    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
+    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmFreeEntropy (κ i) (ι i) μ ν f -
+      glmRSFreeEntropy μ ν f (α i)) l (𝓝 0) := by
+  simpa only [sqrt_zero, glmSideFreeEntropy_inv_sqrt_card_of_le hfm hf hf1 h2,
+    glmSideRSFreeEntropy_zero] using tendsto_glmSideFreeEntropy_sub_of_measurable (Γ := 0)
+      (γ := fun _ => 0) hfm hf hf1 h2 hα (.of_forall fun _ => ⟨le_rfl, le_rfl⟩) hlim hcard
+
+/-- **The limit of the free entropy with a side channel**, for a measurable output channel and a
+prior with a finite second moment, if the number of observations per coordinate of the signal tends
+to `a`. The signal-to-noise ratio of the side channel is `x ≥ 0`. -/
+theorem tendsto_glmSideFreeEntropy_of_measurable (hfm : Measurable (Function.uncurry f))
+    (hf : ∀ y s, f y s ∈ Icc 0 K) (hf1 : ∀ s, ∫ y, f y s ∂ν = 1)
+    (h2 : Integrable (fun x => x ^ 2) μ) {a x : ℝ} (hx : 0 ≤ x)
+    (hlim : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 a))
+    (hcard : Tendsto (fun i => Fintype.card (ι i)) l atTop) :
+    Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * glmSideFreeEntropy (κ i) (ι i) μ ν f
+      (√(Fintype.card (ι i)))⁻¹ 0 √x 0) l (𝓝 (glmSideRSFreeEntropy μ ν f a x)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have ha : 0 ≤ a := ge_of_tendsto' hlim fun i => by positivity
+  refine tendsto_sub_nhds_zero_iff.1 (tendsto_glmSideFreeEntropy_sub_of_measurable (A := a)
+    (Γ := x) hfm hf hf1 h2 (.of_forall fun _ => ⟨ha, le_rfl⟩) (.of_forall fun _ => ⟨hx, le_rfl⟩)
+      ?_ hcard)
+  simpa using hlim.sub_const a
 
 /-- **The limit of the free entropy of a generalized linear model with a measurable output
 channel**, if the number of observations per coordinate of the signal tends to `a`. The hypotheses

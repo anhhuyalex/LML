@@ -3187,15 +3187,32 @@ The first bound is $\log u\ge1-1/u$ with $u=e\sqrt x$. The second one follows fr
   \leanok
   \uses{lem:inference-zk:mul-log-holder}
 \litsource{No source found for this statement}
-Let $\xi$ have the law $\mu$. Given $\xi$, let the observations $y_k$, $k=1,\dots,m$, be independent with densities $a_k(\cdot,\xi)\in[0,K]$ with respect to finite measures $\rho_k$, where $K\ge1$. Let $G_a(y)=\int\prod_ka_k(y_k,\xi)\,\mu(d\xi)$. For other densities $b_k\in[0,K]$,
+Let $\xi$ have the law $\mu$, which is a probability measure. Given $\xi$, let the observations $y_k$, $k=1,\dots,m$, be independent with densities $a_k(\cdot,\xi)\in[0,K]$ with respect to finite measures $\rho_k$, where $K\ge1$. Let $G_a(y)=\int\prod_ka_k(y_k,\xi)\,\mu(d\xi)$. For other densities $b_k\in[0,K]$,
 \[
   \Bigl|\int G_a\log G_a-\int G_b\log G_b\Bigr|\le\bigl(1+\sqrt K\,(1+\log K)\bigr)\sum_{k}\sqrt{\rho_k(E_k)}\,\Bigl(\int\!\!\int|a_k(y,\xi)-b_k(y,\xi)|\,\rho_k(dy)\,\mu(d\xi)\Bigr)^{1/2},
 \]
-where $E_k$ is the space of the observation $y_k$.
+where $E_k$ is the space of the observation $y_k$. If $\mu$ is only a finite measure, the square root on the right has the additional factor $\sqrt{\mu(\Xi)}$, where $\Xi$ is the space of $\xi$.
 \end{theorem}
 \begin{proof}
   \leanok
-Replace the densities one after the other. Let $S$ be the density of the other observations. The mixture $G$ is at most $K\,S$, so $x=G/S$ and the same ratio $y$ for the new density are in $[0,K]$. The terms with $\log S$ have the same integral for both mixtures. Apply Lemma~\ref{lem:inference-zk:mul-log-holder} to $x$ and $y$, multiply by $S$, and use the Cauchy--Schwarz inequality. So the bound does not depend on the other observations.
+Replace the densities one after the other. Let $S$ be the density of the other observations. The mixture $G$ is at most $K\,S$, so $x=G/S$ and the same ratio $y$ for the new density are in $[0,K]$. The terms with $\log S$ have the same integral for both mixtures. Apply Lemma~\ref{lem:inference-zk:mul-log-holder} to $x$ and $y$, multiply by $S$, and use the Cauchy--Schwarz inequality. So the bound does not depend on the other observations. For a finite measure, divide $\mu$ by its mass.
+\end{proof}
+
+\begin{theorem}[Comparison with side information]\label{thm:inference-zk:entropy-side-information}
+  \lean{MeasureTheory.abs_integral_integral_pi_mixture_mul_log_sub_le,
+        MeasureTheory.integrable_pi_mixture_weight_mul_log}
+  \leanok
+  \uses{thm:inference-zk:entropy-mixture-comparison}
+\litsource{No source found for this statement}
+In Theorem~\ref{thm:inference-zk:entropy-mixture-comparison} let the densities $a_k(\cdot,z,\xi)$ and $b_k(\cdot,z,\xi)$ also depend on side information $z$. Let $R(z,\xi)\ge0$ be an integrable density of $z$ with respect to a measure $\tau$, which is the same in both models, and let $G_a(z,y)=\int\prod_ka_k(y_k,z,\xi)\,R(z,\xi)\,\mu(d\xi)$. Let $Q$ be the measure with the density $R$ with respect to $\tau\otimes\mu$. Then the integrals of $G_a\log G_a$ and of $G_b\log G_b$ over $y$ and $z$ differ by at most
+\[
+  \bigl(1+\sqrt K\,(1+\log K)\bigr)\sum_k\sqrt{\rho_k(E_k)}\,\sqrt{|Q|}\,\Bigl(\int\!\!\int|a_k(y,z,\xi)-b_k(y,z,\xi)|\,\rho_k(dy)\,Q(dz,d\xi)\Bigr)^{1/2},
+\]
+where $|Q|$ is the mass of $Q$. The density $R$ need not be bounded. If $\tau$ and $\mu$ are finite and $R\log R$ is integrable, then $G_a\log G_a$ is integrable.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a fixed $z$ apply Theorem~\ref{thm:inference-zk:entropy-mixture-comparison} to the finite measure $R(z,\xi)\,\mu(d\xi)$. Then integrate over $z$ and use the Cauchy--Schwarz inequality.
 \end{proof}
 
 \begin{theorem}[Comparison of two generalized linear models]\label{thm:inference-zk:glm-comparison}
@@ -3213,6 +3230,53 @@ with a standard Gaussian vector $u$. The same bound, with $m=1$ and the inputs $
 \begin{proof}
   \leanok
 For a fixed design this is Theorem~\ref{thm:inference-zk:entropy-mixture-comparison} with the signal as the hidden variable. Take the mean over the design and use Jensen's inequality for the square root.
+\end{proof}
+
+\begin{lemma}[The likelihood of a signal with Gaussian noise]\label{lem:inference-zk:signal-likelihood}
+  \lean{ProbabilityTheory.integrable_and_integral_mul_exp_signal_pi_gaussianReal,
+        ProbabilityTheory.integrable_exp_signal_mul_log_pi_gaussianReal}
+  \leanok
+\litsource{No source found; a standard fact}
+Let $a$ have the finite law $m$, let $u(a)\in\mathbb R^N$ be a signal, and let $L(y,a)=\exp\bigl(y\cdot u(a)-|u(a)|^2/2\bigr)$. Let $\gamma$ be the standard Gaussian law. Then $\int\!\int D(a)\,L(y,a)\,\gamma(dy)\,m(da)=\int D\,dm$ for every integrable $D$. If $u$ is square-integrable, then $L\log L$ is integrable with respect to $\gamma\otimes m$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$L$ is the density of the law of $(z+u(a),a)$, where $z$ is an independent standard Gaussian vector. Under this law $\log L=z\cdot u(a)+|u(a)|^2/2$, which is integrable.
+\end{proof}
+
+\begin{theorem}[Comparison with a Gaussian side channel]\label{thm:inference-zk:gaussian-side-channel-comparison}
+  \lean{ProbabilityTheory.abs_integral_integral_prod_mul_exp_mul_log_sub_le,
+        ProbabilityTheory.integrable_mul_log_integral_prod_mul_exp,
+        ProbabilityTheory.abs_integral_integral_weight_mul_log_sub_le,
+        ProbabilityTheory.integrable_mul_log_integral_weight_mul_exp}
+  \leanok
+  \uses{thm:inference-zk:entropy-side-information,lem:inference-zk:signal-likelihood}
+\litsource{No source found for this statement}
+Let the known variable $t$ and the hidden variable $\omega$ be independent. Given both, let the observations $y_k$ be independent with densities $a_k(\cdot,t,\omega)\in[0,K]$ with respect to finite measures $\rho_k$, where $K\ge1$. Let $V(t,\omega)+z$ be a further observation, with a square-integrable signal $V\in\mathbb R^N$ and a standard Gaussian vector $z$. Let $Z$ be the density of all data. In a second model let the densities be $b_k\in[0,K]$ and the signal $V'$. Then the integrals of $Z\log Z$ in the two models differ by at most
+\[
+  \bigl(1+\sqrt K\,(1+\log K)\bigr)\sum_k\sqrt{\rho_k(E_k)}\,\Bigl(\mathbb E\int|a_k-b_k|\,d\rho_k\Bigr)^{1/2}+\sqrt{\mathbb E|V|^2+\mathbb E|V'|^2}\;\sqrt{\mathbb E|V-V'|^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+First replace the densities $a_k$ by $b_k$. This is Theorem~\ref{thm:inference-zk:entropy-side-information}, where the side information is $t$ and the Gaussian observation. By Lemma~\ref{lem:inference-zk:signal-likelihood} the Gaussian observation does not change the mean distance of $a_k$ and $b_k$. Then replace $V$ by $V'$. For fixed $t$ and $y$ the density of $y$ is a weight of the law of $\omega$, and the free entropy of a Gaussian channel is Lipschitz continuous in the signal, in $L^2$. Integrate over $t$ and $y$ and use the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[Comparison of two generalized linear models with a side channel]\label{thm:inference-zk:glm-side-comparison}
+  \lean{ProbabilityTheory.abs_glmSideFreeEntropy_map_sub_le,
+        ProbabilityTheory.integrable_mul_log_glm_product_of_le,
+        ProbabilityTheory.glmSideFreeEntropy_inv_sqrt_card_of_le}
+  \leanok
+  \uses{def:inference-zk:glm,thm:inference-zk:gaussian-side-channel-comparison}
+\litsource{No source found for this statement}
+In Theorem~\ref{thm:inference-zk:glm-comparison} let every coordinate of the signal also be observed through a Gaussian channel with the signal-to-noise ratio $\gamma\ge0$, and let $X$ and $X'$ be square-integrable. Then the free entropies of the two models with $n$ coordinates differ by at most the bound given there plus
+\[
+  n\,\gamma\,\sqrt{\mathbb EX^2+\mathbb EX'^2}\;\sqrt{\mathbb E(X-X')^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+This is Theorem~\ref{thm:inference-zk:gaussian-side-channel-comparison}, where $t$ is the design and the signal of the Gaussian observation is $\sqrt\gamma$ times the signal of the model.
 \end{proof}
 
 \begin{lemma}[The input is asymptotically Gaussian]\label{lem:inference-zk:glm-input-limit}
@@ -3247,18 +3311,20 @@ Replace $f$ by $(1-\varepsilon)f+\varepsilon/\nu(Y)$, which is bounded below, an
 \end{proof}
 
 \begin{theorem}[The replica formula for measurable output channels]\label{thm:inference-zk:glm-measurable-channel}
-  \lean{ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_measurable,
+  \lean{ProbabilityTheory.tendsto_glmSideFreeEntropy_sub_of_measurable,
+        ProbabilityTheory.tendsto_glmSideFreeEntropy_of_measurable,
+        ProbabilityTheory.tendsto_glmFreeEntropy_sub_of_measurable,
         ProbabilityTheory.tendsto_glmFreeEntropy_of_measurable,
         ProbabilityTheory.IsRegularOutputChannel.integral_abs_density_sub_le,
         ProbabilityTheory.IsRegularOutputChannel.integral_integral_abs_density_mul_sub_le}
   \leanok
-  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-comparison,lem:inference-zk:glm-input-limit,thm:inference-zk:regular-channel-approximation}
+  \uses{thm:inference-zk:glm-replica-formula,thm:inference-zk:glm-comparison,thm:inference-zk:glm-side-comparison,lem:inference-zk:glm-input-limit,thm:inference-zk:regular-channel-approximation}
 \litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ, see Remark~\ref{rem:inference-zk:glm-open}}
-Let $\int x^2\,d\mu<\infty$. Let $f(\cdot,s)\in[0,K]$ be probability densities with respect to a finite measure $\nu$, jointly measurable. Let the design be Gaussian. If $n\to\infty$ and $m/n\to\alpha$, then $\frac1nF_{m,n}$ converges to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-replica-formula}. More generally, $\frac1nF_{m,n}-f_{\mathrm{RS}}(\alpha_n)\to0$ for every bounded sequence $\alpha_n\ge0$ with $m/n-\alpha_n\to0$.
+Let $\int x^2\,d\mu<\infty$. Let $f(\cdot,s)\in[0,K]$ be probability densities with respect to a finite measure $\nu$, jointly measurable. Let the design be Gaussian. If $n\to\infty$ and $m/n\to\alpha$, then $\frac1nF_{m,n}$ converges to the replica-symmetric formula of Theorem~\ref{thm:inference-zk:glm-replica-formula}. More generally, $\frac1nF_{m,n}-f_{\mathrm{RS}}(\alpha_n)\to0$ for every bounded sequence $\alpha_n\ge0$ with $m/n-\alpha_n\to0$. The same holds if every coordinate of the signal is also observed through a Gaussian channel with the signal-to-noise ratio $\gamma\ge0$. In the formula $\psi(r)$ is then replaced by $\psi(\gamma+r)$, and the convergence is uniform for bounded $\gamma$.
 \end{theorem}
 \begin{proof}
   \leanok
-First let the channel be regular, with bounds that do not depend on the output. Replace the prior by its truncation to $[-L,L]$. By Theorem~\ref{thm:inference-zk:glm-comparison}, $\frac1nF_{m,n}$ changes by a quantity that is uniform in $n$ and tends to zero as $L\to\infty$. The formula also changes little: write the overlap as a fraction of the second moment, and use the same theorem for the output channel and the Lipschitz bound of the scalar channel. Now let $f$ be measurable, and take the regular channel $g$ of Theorem~\ref{thm:inference-zk:regular-channel-approximation} with $c=\sqrt\rho$. By Lemma~\ref{lem:inference-zk:glm-input-limit} the mean distance of $f$ and $g$ for the input of the model converges to the one for the input $\sqrt\rho\,z$, which is at most $\eta$. So both sides change by at most a constant times $\sqrt\eta$ for large $n$.
+First let the channel be regular, with bounds that do not depend on the output. Replace the prior by its truncation to $[-L,L]$. By Theorem~\ref{thm:inference-zk:glm-side-comparison}, $\frac1nF_{m,n}$ changes by a quantity that is uniform in $n$ and tends to zero as $L\to\infty$. The formula also changes little: write the overlap as a fraction of the second moment, and use the same theorem for the output channel and the Lipschitz bound of the scalar channel. Now let $f$ be measurable, and take the regular channel $g$ of Theorem~\ref{thm:inference-zk:regular-channel-approximation} with $c=\sqrt\rho$. By Lemma~\ref{lem:inference-zk:glm-input-limit} the mean distance of $f$ and $g$ for the input of the model converges to the one for the input $\sqrt\rho\,z$, which is at most $\eta$. So both sides change by at most a constant times $\sqrt\eta$ for large $n$.
 \end{proof}
 
 \begin{theorem}[A perceptron with a teacher: reduction to one variable]\label{thm:inference-zk:glm-sign-label-reduction}
@@ -3546,7 +3612,7 @@ For a fixed design, the integral of $Z\log Z$ over the law of the noise is the f
   \lean{ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_le,
         ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_linear_growth,
         ProbabilityTheory.tendsto_glmFreeEntropy_nonlinearKernel_of_quadratic_growth,
-        ProbabilityTheory.abs_glmRSFreeEntropy_sub_le}
+        ProbabilityTheory.abs_glmSideRSFreeEntropy_sub_le}
   \leanok
   \uses{thm:inference-zk:glm-envelope,thm:inference-zk:gaussian-output-comparison,lem:inference-zk:glm-input-moments}
 \litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1; the hypotheses here differ}
