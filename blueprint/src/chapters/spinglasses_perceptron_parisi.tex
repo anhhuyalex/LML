@@ -8106,6 +8106,18 @@ Then $\mathbb E_{g,z}\max\big(b,\int\mathbb E_\xi f(w(t))\,dG(t)\big)^{-12}\le C
 If $\sigma(t)\cdot g\ge2\tau$, $\xi_1\ge0$ and $\sqrt q z+\sqrt{1-q}\,\xi_2\ge2\tau$, then $w(t)\ge(\sqrt v+\sqrt{1-v})\tau\ge\tau$. So the mean is at least $d(z)\,G\{t:\sigma(t)\cdot g\ge2\tau\}$, where $d(z)$ is the probability of the noise event. The variables $g$ and $z$ now separate: apply Theorem~\ref{thm:pp:weakly-correlated-count}~(4) at the level $2\tau$, and the Gaussian tail bound $\mathbb P(\xi\ge x)\ge e^{-x^2}/(2\sqrt2)$ to $d(z)$. The book treats $v\ge\frac12$ and $v\le\frac12$ separately.
 \end{proof}
 
+\begin{theorem}[Integration by parts of order $k$]\label{thm:pp:hermite-ibp}
+  \lean{ProbabilityTheory.integral_iteratedDeriv_gaussianReal_eq_integral_mul_hermite,
+        ProbabilityTheory.abs_integral_iteratedDeriv_gaussianReal_le}
+  \leanok
+\litsource{Talagrand, Volume~II, Lemma~9.4.1, in one variable; the constant $\sqrt{k!}$ is not in the book}
+Let $g$ be a standard Gaussian variable and $f$ a $C^k$ function whose derivatives up to order $k$ are bounded. Then $\mathbb E f^{(k)}(g)=\mathbb E f(g)He_k(g)$ and $|\mathbb E f^{(k)}(g)|\le\sqrt{k!}\,\sup|f|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Gaussian integration by parts and $He_{m+1}=xHe_m-He_m'$ move one derivative at a time. Then $\mathbb E|He_k(g)|\le(\mathbb EHe_k(g)^2)^{1/2}=\sqrt{k!}$.
+\end{proof}
+
 \begin{remark}[The case $x=0$ of Lemma~9.3.2]\label{rem:pp:talagrand-932}
 The book states that at most $1/c$ indices satisfy $x\cdot x_\ell\ge|x|\sqrt{2c}$, for every vector $x$. For $x=0$ every index satisfies it. For instance $n=3$, $c=\frac12$ and $x_1=x_2=x_3=x=0$ give three indices, and $3>1/c$. A limit $x\to0$ does not help, since the count jumps up at $x=0$. The statement needs a positive level $t\ge|x|\sqrt{2c}$, or the strict inequality $x\cdot x_\ell>|x|\sqrt{2c}$. The use in the proof of Theorem~9.3.1 is not affected.
 
